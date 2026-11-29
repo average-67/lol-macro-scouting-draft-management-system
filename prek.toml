@@ -1,4 +1,4 @@
-default_install_hook_types = ["pre-commit", "commit-msg", "pre-push"]
+default_install_hook_types = ["pre-commit", "commit-msg", "pre-push", "post-merge"]
 default_stages = ["pre-commit"]
 
 # general
@@ -38,6 +38,7 @@ hooks = [
   { id = "ruff-check", name = "ruff check", language = "system", entry = "uv run --frozen ruff check", types = ["python"] },
   { id = "ty", name = "ty", language = "system", entry = "uv run --frozen ty check", types = ["python"], pass_filenames = false },
   { id = "pytest", name = "pytest", language = "system", entry = "sh -c 'uv run --frozen pytest -q || [ $? -eq 5 ]'", stages = ["pre-push"], always_run = true, pass_filenames = false },
+  { id = "uv-sync", name = "uv sync", language = "system", entry = "uv sync", stages = ["post-merge"], always_run = true, pass_filenames = false },
   # frontend
   { id = "vitest", name = "vitest", language = "system", entry = "npm --prefix frontend test", stages = ["pre-push"], always_run = true, pass_filenames = false },
 ]
