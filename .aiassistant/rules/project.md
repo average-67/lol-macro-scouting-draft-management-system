@@ -8,4 +8,4 @@ Full guide: `AGENTS.md`. Requirements: `docs/requirements.md`.
 - Only `backend/src/lol_draft/dao/` talks to DuckDB. Routes call services; services call DAOs.
 - `contract/openapi.json` is generated. Never edit it by hand.
 - English only.
-- Frontend rules: to be added once `frontend/` is set up.
+- Coordinate frontend-specific project decisions with its developer; follow the existing app patterns.
