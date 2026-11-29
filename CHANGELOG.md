@@ -11,6 +11,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 ### Docs
 
 - **plan:** Add phased roadmap and task checklist (with Junie)
+- **changelog:** Update generated changelog (with Junie)
+- **project:** Align frontend guidance ownership (with Junie)
 
 ### Tooling
 
