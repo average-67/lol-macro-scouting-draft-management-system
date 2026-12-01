@@ -10,7 +10,7 @@ How we used JetBrains tools, with evidence. The Tools table becomes the Tooling 
 | DataGrip (or PyCharm's database tools) | exploring the DuckDB cache |  |
 | WebStorm | frontend |  |
 | JetBrains Air | agent tasks and agentic code review |  |
-| Junie | coding agent |  |
+| Junie | coding agent | Turned the research-based plan into 52 testable tasks and opened [PR #3](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/3) |
 | AI Assistant | chat, inline help and commit messages |  |
 
 Highlights link to the best Log rows, pull requests or screenshots.
@@ -39,3 +39,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-11-29 | Junie | Junie | Draft implementation plan and task phases | Read project guidance and requirements; filled the approach and three requirement-mapped phases, created checkable phase tasks with checkpoints | Kept existing stack and hosted-demo choices; added MVP, next-level, and release phases | `docs/plan.md`, `docs/tasks.md` |
 | 2026-11-29 | Junie | Junie | Clarify Riot IP and asset rules | Checked Riot's General Policies and aligned asset guidance with this coach-facing analytics tool | Pending developer review | [requirements](requirements.md), [AGENTS.md](../AGENTS.md), [tasks](tasks.md) |
 | 2026-11-29 | Junie | Junie | Review project setup and prepare planning PR | Reviewed documentation and tooling changes and fetched latest `main` | Kept the phased scope; left frontend-specific guidance to the other developer; pending developer review | `docs/plan.md`, `docs/tasks.md` |
+| 2026-12-01 | bury7 | Junie | Regenerate the task list from the research-based plan | Rewrote `docs/tasks.md` into five phases and 50 tasks from the new `docs/plan.md`, then committed the research, plan and requirements docs, which were written with Claude Code | Kept the structure; review found six scope errors (next row) | [PR #3](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/3) |
+| 2026-12-01 | bury7 | Junie | Fix task scope and open the planning PR | Applied six review fixes: limited "synthetic data" to tests (it had spread to the demo and video), moved tool-evidence tasks to phase 1, added champion icons, dropped an unenforceable AI-processing check and a pointless trailer test; pushed and opened PR #3 | Kept; the scope mistakes are a useful agent-error example for `AI_SHOWCASE.md` | PR #3 |
+| 2026-12-01 | bury7 | Junie | Cover the feature catalogue and rebase | Added tasks for 16 catalogue features missing from the list (52 tasks), pointed each to its metric definition, rebased the branch onto `main` to clear conflicts from a squash merge | Kept; CI green on all five checks | PR #3 |
+| 2026-12-01 | bury7 | Junie (Junie Lite, `gpt-6-luna`) | Summarize the research and plan back to us | Read research, plan, tasks and requirements without editing, and answered five questions: product and screens, the three findings that changed the plan, macro metrics, draft rules, tasks per phase | Kept; answers matched the docs. Session stats cover all of today's Junie work: 7.8M tokens, 200 tool calls, +196/-76 lines in 11 files | [summary](img/2026-12-01-junie-docs-summary.png), [stats](img/2026-12-01-junie-docs-stats.png) |
