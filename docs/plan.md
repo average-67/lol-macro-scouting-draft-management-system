@@ -53,6 +53,91 @@ Re-planning between games has about five minutes before the choice is due, so th
 
 JetBrains evidence is captured as the work happens: shared run configurations, HTTP Client requests per endpoint, SQL consoles for the analysis queries, `.junie/` rules and skills, and a row in `docs/jetbrains.md` for each agent session.
 
+## Feature catalogue
+
+Every feature and metric the product shows, the phase that builds it, and where its evidence comes from. Definitions, test results and figures are in `docs/research.md` (section numbers in brackets). Every figure shows `x/n games`, uses "when available" denominators where it is a pick or ban rate, and is shrunk or hidden below the minimum sample.
+
+### Opponent dossier (phase 1)
+
+| Feature | What the coach sees | Research |
+| -- | -- | -- |
+| Slot habits | Champion and role per pick-order slot, split by first or second pick, when available | §4 Draft |
+| Ban habits | Bans by phase and by pick order; bans aimed at us | §4 Draft |
+| Player pools | Champions per player with games, record, recency | §4 Player |
+| Pool width | Distinct champions per player against the league | §4 Series |
+| Flex use and credibility | Champions played in more than one role, with games per role; whether the team really plays it there | §4 Draft, §5 |
+| Shift by game number | Comfort share, first-time picks and top-20 share at G1, G2, G3+, against the league baseline | §2 |
+| First-time picks | Picks with no prior games for that player, and the lower win rate that goes with them | §2 |
+| Avoided champion | A meta champion a player never picks when it is open | §4 Draft, §5 |
+| Final-pick role | Which role the team holds for its last pick, flagged when it breaks their habit | §3 guide rules |
+| League baseline | Each figure beside the league value, to show what makes this team different | §5 |
+| Opponent strength | Strength of the opponents behind every record | §5 |
+| Self-scout | All of the above with Cloud9 as the target | §2 Cloud9 |
+
+### Draft board (phase 1)
+
+| Feature | What the coach sees | Research |
+| -- | -- | -- |
+| Rule engine | 20-step order by pick-order team, hard Fearless, four-way choice, edge cases | §6 |
+| Three champion states | Locked for the series, banned this game, open again | §5 |
+| Remaining pools | Each player's remaining comfort picks, both teams, after every action | §4 Series |
+| Spent counters | Usual answers to a pick that are already locked | §4 Series, §5 |
+| Freed bans | Bans no longer needed because the champion is locked | §5 |
+| Out-ban check | How many options a role has left against the bans still to come | §4 Series, §5 |
+| Forced blind | Which player must blind pick on pick four, and the safe picks left | §5 |
+| Suggestions | Several options with reason tags (meta, comfort, deny, flex) and what each sets up | §5, §7 Riot policy |
+| Champion icons | Data Dragon squares beside names, with Riot's notices | `docs/requirements.md` |
+
+### Macro context (phase 2)
+
+| Feature | What the coach sees | Research |
+| -- | -- | -- |
+| Team macro table | First blood, tower, dragon, herald, baron; first tower lane; gold difference at 10 and 15; conversion when ahead at 15 | §2, §4 Objectives |
+| First objective priority | Dragon or grubs first, and when | §4 Objectives |
+| Lane gold per player | Gold difference against the lane opponent at 10 and 15 | §4 Player |
+| Jungle route | Camp at the level-2 and level-3 events, by side and jungle champion | §1 derived fields, Appendix C |
+| Proximity and carry isolation | Share of 3:00 to 14:00 each pair of roles spends together; a bot carry left alone | §4 Early game, Appendix A |
+| Early gank zones | Kills with the jungler involved before 8:00, by zone | §4 Early game |
+| Time in enemy jungle | Jungler's share of 1:30 to 6:00 deep in the enemy half | §4 Early game |
+| First recall | First return to base, by role | Appendix A |
+| Control-ward map | Inferred placements by time window and side, labelled as inferred | §1, §4 Vision |
+| Item count at objectives | Completed items per carry at dragon, herald and baron times | §4 Objectives, §5 |
+| Loss pattern | Which lane was behind in the team's losses | §4 Objectives, §5 |
+| Draft filter | The panel follows the champions locked on the board | §5 |
+
+Level-1 invades and first-dragon contests are too rare to show as habits (§3).
+
+### Series plan and insights (phase 3)
+
+| Feature | What the coach sees | Research |
+| -- | -- | -- |
+| Choice history | What the opponent chose after a win and after a loss, by game number | §2 side and pick order |
+| Choice adviser | What each of blue, red, first pick and second pick buys with the champions still open | §5, §6 |
+| Spend or save | Cost of using a champion now, to them and to us | §4 Series |
+| Projected pools | Who runs out of comfort picks first in Games 4 and 5 | §4 Series |
+| Priority list per game number | Which champions rise and fall across a series | §2 priority tiers |
+| Paired bans | "If you ban X, expect Y" | §3 guide rules |
+| Ban intent and telegraph | A ban that removes the counters to a champion they then pick | §5 |
+| Duo tracker | Bot-lane pairings left, with "split the duo" as an option | §3 guide rules |
+| How to Win cards | Habit, record, what they pick instead, answers left, cost to us, evidence grade; no win-rate-drop claim | §3 |
+| Lane-trade note | A lane expected to be behind at 15, from attack type (Meraki, disclosed) | §3 melee plus ranged |
+| Match sheet | One printable page with the plan and a notes area | §6 on stage |
+| Coach notes | Free text per opponent for what no feed holds: scrims, comfort, form | §5 |
+
+### Optional (phase 4)
+
+Open Access ingest under its terms; likely picks with their measured hit rate; a win range only if it beats team strength plus side (§3).
+
+### Language
+
+The interface uses the coaches' terms from `docs/research.md` Appendix B (prio, power pick, blind, flex, target ban, match ban, out-banned, weak side, win condition). Text states counts and options; it never labels a draft good or bad from its result.
+
+## Presentation
+
+- **Demo opponent:** LYON, the team with the most history against Cloud9 and full macro data. Karmine Corp (the Worlds 2026 five-game series) is the alternative if Open Access is in by then.
+- **Story for the video:** the coach's problem in their own words (research §5 quotes), the day-before dossier, the series plan, a live Fearless series on the board with pools shrinking, the macro panel changing as picks lock, and the printed sheet.
+- **Honesty as a feature:** show the three tests from research §3 in the methodology write-up, including the next-pick baseline a rival entry did not publish.
+
 ## Phases
 
 ### 1. Core: dossier and board
