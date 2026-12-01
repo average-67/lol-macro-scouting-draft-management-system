@@ -1,48 +1,88 @@
 # Tasks
 
-Tasks follow the phases in [`plan.md`](plan.md). Check a task only when its completion condition is met and tested; each phase ends at a review checkpoint.
+Tasks follow the five phases in [`plan.md`](plan.md). Each numbered task is scoped to one pull request and has a testable completion condition using synthetic fixtures only; never use licensed GRID data as a test fixture. Check a task only when its completion condition is met and tested. Each phase ends at a review checkpoint.
 
-## Phase 1 — MVP
-
-### Requirements covered
-
-Plan §1: opponent draft tendency analysis, Fearless Draft organization, supporting macro context, and visible sample sizes.
-
-- [ ] 1.1 Implement GRID CSV ingestion (backend): done when teams, series, valid games, rosters, and draft actions are normalized with string IDs and only `session_valid = True` games included; synthetic fixtures cover filtering and series game order (plan §1).
-- [ ] 1.2 Implement on-demand macro feed parsing (backend): done when compressed feeds are streamed, partial states merge into the latest full state by ID, reversals are handled, and only supported jungle/objective events are emitted; tests use synthetic feed-shaped fixtures (plan §1).
-- [ ] 1.3 Persist queryable aggregate tables (backend): done when ingestion alone writes the DuckDB cache, raw feeds are not persisted or committed, and the DAO reads through the supplied connection (plan §1).
-- [ ] 1.4 Expose opponent draft tendencies (backend): done when API results can be filtered by opponent and patch or recent games, report pick/ban patterns and historical outcomes, and include the relevant game count (plan §1).
-- [ ] 1.5 Implement Fearless series draft rules (backend): done when draft state records ordered picks/bans by game and prevents champions picked in earlier games of that series from being selected again in later games (plan §1).
-- [ ] 1.6 Expose macro context (backend): done when API summaries report supported early jungle and objective patterns from valid games without inferring warding or player roles (plan §1).
-- [ ] 1.7 Provide baseline C9-specific draft suggestions (backend): done when an explainable rule ranks ban/priority candidates from opponent pick tendencies and available C9 champion results, includes supporting sample sizes, and makes no unsupported outcome claims (plan §1).
-- [ ] 1.8 Build opponent scouting views (frontend): done when a coach can select an opponent and patch/recent-game scope and review draft patterns, historical outcomes, and their game sample sizes (plan §1).
-- [ ] 1.9 Build the Fearless Draft organizer (frontend): done when a coach can advance through a multi-game pick/ban sequence and previously picked champions are visibly unavailable in later games (plan §1).
-- [ ] 1.10 Show macro context and baseline suggestions (frontend): done when available jungle/objective summaries and the evidence behind draft suggestions are readable alongside opponent patterns, with `x/n games` shown for every statistic (plan §1).
-- [ ] 1.11 Apply data and presentation safeguards (frontend): done when every displayed numerical result includes its sample size, the UI uses no unlicensed Riot art, maps, logos, champion icons, sounds or copied game UI, and Riot entity names are used only as factual identifiers rather than project branding (plan §1).
-- [ ] 1.12 Checkpoint — MVP review (frontend): done when backend tests pass and a coach can complete the opponent-scouting-to-Fearless-draft workflow using synthetic or properly licensed local data, with no raw GRID data in tracked or hosted artifacts (plan §1).
-
-## Phase 2 — Next-level features
+## Phase 1 — Core: dossier and board
 
 ### Requirements covered
 
-Plan §2: data-backed "How to Win" insights and live draft win-rate impact.
+Plan §1: opponent dossier and self-scout, draft shift and player pools, Fearless Draft board and remaining pools, and rule-based draft suggestions.
 
-- [ ] 2.1 Implement evidence-backed counter-strategy insights (backend): done when each insight explains the observed tendency and supporting comparison, includes sample sizes, and does not present correlation as a causal counterfactual (plan §2).
-- [ ] 2.2 Test recommendation evidence and insufficient-data behavior (backend): done when synthetic cases verify supporting counts, ranking, and a clear no-recommendation result when evidence is insufficient (plan §2).
-- [ ] 2.3 Build and validate a live draft win-probability estimator (backend): done when estimates use only pre-outcome draft features, are evaluated on held-out historical games, and return no estimate when sample or validation evidence is inadequate (plan §2).
-- [ ] 2.4 Expose insights and draft estimates through the API (backend): done when typed response schemas include the estimate or unavailable state, its sample size, and enough explanation for the frontend; the OpenAPI contract is regenerated and checked (plan §2).
-- [ ] 2.5 Present actionable coaching insights (frontend): done when each recommendation shows its evidence, relevant game sample, and a clear distinction between observed outcomes and suggested action (plan §2).
-- [ ] 2.6 Show live draft impact (frontend): done when the estimate updates as picks and bans change, displays its sample size, and communicates when the model cannot provide a reliable estimate (plan §2).
-- [ ] 2.7 Checkpoint — next-level review (frontend): done when recommendation tests and held-out model validation pass and a coach can see how a draft change affects available evidence and the displayed estimate (plan §2).
+- [ ] 1.1 Normalize starter metadata and drafts (backend): done when synthetic CSV fixtures verify string IDs, `session_valid = True` filtering, `game_number` ordering, roster membership, and draft-action normalization, including games without final-state rows (plan §1).
+- [ ] 1.2 Batch-parse series feeds (backend): done when synthetic compressed-feed fixtures verify one-pass streaming, full/partial `seriesState` merging by ID without treating missing fields as deletions, reversal handling, and no on-demand feed reads (plan §1).
+- [ ] 1.3 Derive player roles (backend): done when synthetic final-state fixtures verify jungle-CS assignment, early-position lane assignment, and per-player split majority handling of lane swaps; responses identify roles as derived (plan §1).
+- [ ] 1.4 Store queryable aggregates (backend): done when a synthetic end-to-end ingest verifies writes occur only during ingestion to the single DuckDB cache, SQL is confined to DAOs, Polars is used between processing stages, raw feeds are not persisted or committed, and fitted values are computed at build time rather than committed (plan §1).
+- [ ] 1.5 Expose opponent and self-scout dossier data (backend): done when synthetic games verify pick/ban habits by pick-order slot and ban phase, player champion pools, Game 1 versus Game 3+ shifts, league baselines, and links to supporting games in typed API responses (plan §1).
+- [ ] 1.6 Calculate availability-aware evidence (backend): done when synthetic drafts verify pick/ban denominators exclude unavailable champions, small samples shrink toward the team or league baseline, below-threshold evidence is hidden or labelled low-evidence, and every rate carries its `x/n games` count (plan §1).
+- [ ] 1.7 Build the opponent dossier and self-scout view (frontend): done when synthetic API fixtures let a coach select an opponent or Cloud9 and inspect slot/ban habits, player pools, Game 1-to-3+ shifts, league comparisons, sample sizes, and source-game links (plan §1).
+- [ ] 1.8 Implement the 20-action draft and choice rules (backend): done when synthetic draft sequences verify the exact 2026 ban/pick order relative to first-pick team, side is separate from first/second pick, the four-way choice assigns the opponent the other dimension, Game 1 holder configuration (including a holder choosing both dimensions where configured), and previous-loser choice from Game 2 (plan §1).
+- [ ] 1.9 Enforce series-level Fearless and game edge cases (backend): done when synthetic series verify 10 new champion locks per completed game across both teams while bans reset, missed bans are lost, bans on locked champions are wasted, competition-specific wrong-ban correction is configurable, trades and per-game substitute lineups work, release-patch restricted and manually disabled champions are excluded, and voided remakes release their picks (plan §1).
+- [ ] 1.10 Generate explainable draft options (backend): done when synthetic pools produce multiple choices with meta, comfort, deny, or flex reason tags and setup context, distinguish banned from series-locked champions, and never label a draft good/bad or claim why a team drafted it (plan §1).
+- [ ] 1.11 Build the local-state Fearless draft board (frontend): done when synthetic action fixtures verify instant board updates, the 20-action sequence, choice controls and configured decision deadlines (Game 1 by 5:00 pm the prior day, later choices within about 5 minutes after a game, and 12–13 minutes between games), per-game lineups, remaining pools, multiple suggestions, and visually distinct banned versus locked champions (plan §1).
+- [ ] 1.12 Apply evidence and Riot presentation safeguards (frontend): done when synthetic view tests show `x/n games` and supporting-game links for every numeric coaching result, display the exact Riot non-endorsement notice and the exact conditional Data Dragon asset notice in the footer, and avoid unapproved Riot/team logos, maps, art, sounds, copied game-client styling, official-affiliation branding, MMR/Elo calculations, displayed ratings, betting, and gambling (plan §1; requirements §Riot IP, data and assets).
+- [ ] 1.13 Checkpoint — core review (frontend): done when a coach completes opponent scouting or self-scout and a mock Fearless series through the board using synthetic fixtures, with all API tests passing and no licensed data in test or tracked artifacts (plan §1).
 
-## Phase 3 — Release and submission readiness
+## Phase 2 — Macro context
 
 ### Requirements covered
 
-Plan §3: working demo, public source and license, methodology and tool descriptions, demo video, and judging readiness.
+Plan §2: team macro table, jungle routes and proximity, early gank zones, inferred control-ward map, and draft-linked macro context.
 
-- [ ] 3.1 Package the hosted runtime (backend): done when one container serves the FastAPI API and built frontend, reads source data from `STL_DATA_DIR`, and exposes only aggregated results in the hosted demo (plan §3).
-- [ ] 3.2 Document local setup and data handling (backend): done when repository instructions explain installation, configuration, running the app, and how to provide GRID data without bundling or publishing it (plan §3).
-- [ ] 3.3 Verify the public coach workflow (frontend): done when the deployed demo is accessible and the scouting, Fearless Draft, macro, recommendation, and live-impact flows work with no raw GRID data exposed (plan §3).
-- [ ] 3.4 Prepare submission materials (frontend): done when the public repository has a visible root open-source license, feature and methodology descriptions, accurate JetBrains-tool evidence, and a public demo video under three minutes with no unpermitted third-party trademarks or copyrighted material/music (plan §3).
-- [ ] 3.5 Checkpoint — release review (frontend): done when the deployed demo and submission links are verified, the demo is planned to remain available through judging, and reviewers confirm the requirements and data/license safeguards are met (plan §3).
+- [ ] 2.1 Aggregate team macro context (backend): done when synthetic event/state fixtures verify first objectives, gold difference at 10 and 15 minutes, and first-objective priority with valid-game denominators and `x/n games` counts (plan §2).
+- [ ] 2.2 Derive jungle routes and proximity (backend): done when synthetic position and level-up fixtures map level-2/3 locations to nearest camps and calculate proximity by side and jungle champion without relying on fixed clock windows (plan §2).
+- [ ] 2.3 Derive early gank zones (backend): done when synthetic kill/event positions verify early gank-zone summaries by side and champion with sample sizes and no unsupported player-role claims (plan §2).
+- [ ] 2.4 Infer control-ward placements (backend): done when synthetic inventory/event fixtures identify Control Ward losses at player positions, label the result as inferred, exclude trinket-ward claims, and provide counts and denominators (plan §2).
+- [ ] 2.5 Expose draft-filtered macro summaries (backend): done when synthetic requests verify side and jungle-champion filters and the macro panel's response changes with the board's locked champions, while retaining sample sizes (plan §2).
+- [ ] 2.6 Show the macro panel and map (frontend): done when synthetic responses render objective, gold, route, proximity, gank-zone, and inferred control-ward locations beside the dossier on an original self-drawn schematic, filtered by locked picks (plan §2).
+- [ ] 2.7 Checkpoint — macro review (frontend): done when synthetic end-to-end tests confirm draft-linked macro views and all inferred metrics are labelled with supporting sample sizes (plan §2).
+
+## Phase 3 — Series plan and insights
+
+### Requirements covered
+
+Plan §3: choice adviser, spend-or-save projections, evidence-graded strategy insights, priority list, lane-trade note, and printable match sheet.
+
+- [ ] 3.1 Advise side and pick order (backend): done when synthetic series verify distinct blue/red versus first/second-pick choices, configured Game 1 choice holders, previous-loser choice rules, and multiple evidence-labelled options rather than a single prescribed answer (plan §3).
+- [ ] 3.2 Project spend-or-save pools (backend): done when synthetic series project each player's remaining legal comfort/options for Games 4 and 5 under hard Fearless and show what spending or saving a champion changes (plan §3).
+- [ ] 3.3 Build evidence-graded How to Win cards (backend): done when synthetic data verifies availability-based pick rate, champion record, picks when unavailable, remaining answers and comfort picks, Cloud9 cost, evidence grade, and no causal win-rate-drop claim (plan §3).
+- [ ] 3.4 Calculate draft strategy views (backend): done when synthetic drafts verify ban intent, telegraph, paired bans, spent counters, out-banned roles, and champion priority by game number from the shared aggregate tables, with evidence counts (plan §3).
+- [ ] 3.5 Add the lane-trade note (backend): done when synthetic champion-tag fixtures exercise a clearly labelled heuristic for a lane expected behind at 15 minutes, distinguish it from match results, and expose no lane counter-pick statistics (plan §3).
+- [ ] 3.6 Expose series-planning APIs (backend): done when synthetic requests cover choice advice, projected pools, insight cards, strategy views, and lane-trade notes through typed schemas with sample sizes and regenerated OpenAPI contract (plan §3).
+- [ ] 3.7 Build the series-plan view (frontend): done when synthetic API fixtures let a coach compare side/pick-order options and inspect spend-or-save projections for Games 4 and 5 with evidence and pool changes (plan §3).
+- [ ] 3.8 Present insights and strategy options (frontend): done when synthetic fixtures render How to Win cards, ban-intent/telegraph/paired-ban/spent-counter/out-ban views, and game-number priorities as multiple evidence-graded choices with `x/n games` (plan §3).
+- [ ] 3.9 Print the match sheet (frontend): done when synthetic series data renders as a readable one-page print view containing the series plan, remaining pools, evidence and sample sizes, can be removed after the draft, and is suitable as the only on-stage form (plan §3).
+- [ ] 3.10 Checkpoint — series-plan review (frontend): done when synthetic end-to-end tests cover adviser, projected pools, evidence cards, strategy views and print output without adding unsupported outcome claims (plan §3).
+
+## Phase 4 — Optional extensions
+
+### Requirements covered
+
+Plan §4: optional Open Access source, likely-pick hit rates, and a gated win range, in the stated order and only after Phases 1–3 are complete.
+
+- [ ] 4.1 Ingest optional GRID Open Access data (backend): done when synthetic API-response fixtures verify newer-series ingestion into the shared row shape with source identity, API-key configuration outside version control, rate-limit handling, and no raw/bulk export or model fitting/evaluation on this source (plan §4).
+- [ ] 4.2 Show Open Access attribution and restrictions (frontend): done when synthetic responses activate the exact `Official Riot Esports Data powered by GRID` attribution with the provided GRID logo form and adjacent exact notice (`[Product] and any product on it are not endorsed or sponsored by Riot Games or GRID.`), while UI/API checks prevent raw or bulk extraction and AI processing unless a qualifying paid business/enterprise plan prohibits provider use of the data (plan §4; requirements §Riot IP, data and assets).
+- [ ] 4.3 Add the legal likely-picks list (backend): done when synthetic recent-draft fixtures calculate and publish a measured hit rate for open roles over the last 45 days, excluding locked, banned, and picked champions and showing `x/n games` (plan §4).
+- [ ] 4.4 Gate the optional win range (backend): done when synthetic time-ordered fixtures test walk-forward comparison against team strength plus side and both gate outcomes, the board exposes a range only when the comparison beats that baseline with adequate evidence, and otherwise records a no-go with no fitted model artifact (plan §4).
+- [ ] 4.5 Show optional draft extensions (frontend): done when synthetic fixtures display likely picks with their measured hit rates and show or withhold the optional win range according to the tested evidence gate (plan §4).
+- [ ] 4.6 Checkpoint — optional-extension review (frontend): done when the Open Access path, attribution/restrictions, likely-pick rates and win-range gate pass synthetic tests, with Phases 1–3 already reviewed (plan §4).
+
+## Phase 5 — Release and submission
+
+### Requirements covered
+
+Plan §5: hosted demo, methodology and tool descriptions, evidence artifacts, demo video, AI workflow story, and availability through 2027-02-03.
+
+- [ ] 5.1 Package the hosted application (backend): done when synthetic aggregate fixtures build and smoke-test one container serving FastAPI and the production frontend, with the data directory configurable, no raw GRID data in the image, and a private image on a host that stays awake (plan §5).
+- [ ] 5.2 Secure and verify the hosted demo (backend): done when synthetic integration tests verify password protection, authenticated coach workflows, aggregate-only responses, and no public database/raw-data download route (plan §5).
+- [ ] 5.3 Document setup, data handling, and public source (backend): done when a clean synthetic-data setup follows the documented commands, GRID/Open Access inputs and retention limits are clear, external sources are disclosed, and the root open-source license is present for the public repository (plan §5).
+- [ ] 5.4 Prepare methodology and tool descriptions (frontend): done when public feature and methodology descriptions explain the coaching workflow and accurately describe each JetBrains tool's contribution, verified against synthetic app behavior and committed evidence paths (plan §5).
+- [ ] 5.5 Prepare the AI workflow story (frontend): done when `AI_SHOWCASE.md` covers the problem and team split, tool roles, plan-to-review loop, a feature, a bug, an agent mistake and its correction, metrics, concrete JetBrains feedback, and an index of evidence paths verified against synthetic workflow evidence (plan §5).
+- [ ] 5.6 Share IDE run configurations (backend): done when project run configurations are committed under `.run/` or `.idea/runConfigurations/`, contain no secrets or machine-specific absolute paths, and launch against synthetic data (plan §5).
+- [ ] 5.7 Add HTTP Client requests (backend): done when `backend/http/` contains one runnable request per API endpoint plus a shared environment template, and synthetic responses are reproducible without committing credentials or response history (plan §5).
+- [ ] 5.8 Add DuckDB query consoles (backend): done when `backend/sql/` contains the analysis queries and documented DuckDB data-source setup, verified against synthetic aggregate tables with no data-source file or absolute path committed (plan §5).
+- [ ] 5.9 Capture Junie project evidence (backend): done when committed `.junie/` contains project rules, one useful skill, and one command that runs against synthetic data, with no secrets or licensed data (plan §5).
+- [ ] 5.10 Credit Junie commits (backend): done when a check using synthetic commit-message fixtures confirms Junie-authored commits carry the exact `Co-authored-by: Junie <junie@jetbrains.com>` trailer (plan §5).
+- [ ] 5.11 Record agent-session evidence (backend): done when each agent session has a `docs/jetbrains.md` row and stats screenshot under `docs/img/`, with synthetic app data in screenshots and no licensed data or secrets (plan §5).
+- [ ] 5.12 Capture Air review evidence (frontend): done when Air review screenshots under `docs/img/` document the review and show only synthetic app data, with no licensed data or secrets (plan §5).
+- [ ] 5.13 Publish the demo video (frontend): done when a public video under three minutes shows the synthetic-data workflow end to end and contains no unpermitted third-party trademarks, logos, copyrighted material, or music (plan §5).
+- [ ] 5.14 Checkpoint — release review (frontend): done when synthetic-fixture tests pass for the public demo workflow and the public repository, license, methodology, evidence links, protected demo, submission links, and video are checked, with demo availability through 2027-02-03 confirmed (plan §5).
