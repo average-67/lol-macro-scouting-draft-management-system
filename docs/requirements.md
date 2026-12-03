@@ -20,11 +20,43 @@ Official esports data from GRID is available as a resource for this category.
 
 ## Riot IP, data and assets
 
-Riot's [General Policies](https://developer.riotgames.com/policies/general) (last updated May 29, 2025; reviewed November 29, 2026) prohibit creating or developing games using Riot IP and products that closely resemble Riot games or products in style or function. The policy lists Data Dragon, Press Kit, TFT and LoR assets for developing and marketing products, but those sources have scoped terms and are not blanket permission to use Riot IP; Press Kit logos and trademarks are limited to cases where their use is inevitable to serve the product's core value.
+Three sets of terms apply. This summary is for project planning, not legal advice; the linked texts win.
 
-This is a coach-facing draft and analytics tool, not a game. It may need accurate names for League of Legends champions, items, runes, maps, teams and draft actions to identify what the data describes. Use such references only as necessary, factual identifiers—not as project branding or to imply Riot or Cloud9 endorsement. That distinction is not blanket authorization: check the current Riot policies, applicable data/API terms and hackathon rules, and obtain permission where required.
+### Riot policies
 
-Use original product UI, charts, icons and other visual/audio assets. Do not copy Riot artwork, maps, logos, champion icons, screenshots, sounds, music or game UI without permission, or closely imitate Riot products' visual identity. Products using Riot developer tools or APIs may also have product-registration, audit, legal-notice and monetization requirements; verify which apply before using them. Any GRID use must independently follow its license. The demo video must also avoid third-party trademarks or copyrighted material/music without permission. This summary is for project planning, not legal advice.
+Riot's [General Policies](https://developer.riotgames.com/policies/general) (last updated May 29, 2025) and its Legal Policy for fan projects ("Legal Jibber Jabber") govern any use of Riot intellectual property. The GRID Open Access terms also require compliance with the Legal Policy.
+
+- **Allowed:** champion, item and team names as plain identifiers; champion square icons and static champion data from Data Dragon, which the General Policies list among assets usable "in the development and marketing of your product". The organizer confirmed icons and art are fine "as long as you're in compliance with the riot games 3rd party developer policies".
+- **Not allowed:** Riot or team logos and trademarks as branding, splash art, maps, screenshots, sounds, music, or a look that closely resembles Riot's games or products.
+- **Non-commercial only:** no charging, paywalls or paid features.
+- **Product behaviour:** offer several choices and highlight important decisions; do not remove decisions by giving a single answer. No MMR or Elo calculators. No betting or gambling features.
+- **Registration:** Riot asks products that serve players to register in the Developer Portal. The organizer said GRID-only entries need not. Whether a coach tool counts is unconfirmed.
+
+### GRID starter data licence
+
+The hackathon dataset is licensed for the hackathon only; see `AGENTS.md` and the data repository's `LICENSE.md`. Aggregates, charts and screenshots may be shown. Derived databases and fitted model parameters must not be committed or published, and use of the data ends with the hackathon.
+
+### GRID Riot Open Access terms (November 2026)
+
+These apply only if we use the Open Access API.
+
+- **Permitted:** building and operating our own product and displaying the data to its users (clause 5.1).
+- **No raw or bulk form:** no API, feed, download, export or dataset from which the data can be extracted (5.2). Aggregates and per-game draft lists inside the app are display, not export.
+- **Non-commercial**, and the data must not be used "to advertise, sponsor, endorse or promote any third-party product, service or brand" (6.1).
+- **Prohibited uses** include "betting, gambling, real-money fantasy, prediction markets, odds-making or trading" (7.1.1), a data product that competes with GRID or substitutes for Open Access (7.1.3), and anything that "could affect the integrity of a match or competition" (7.1.8).
+- **AI tools:** a third-party AI service may process the data only under a paid business or enterprise plan that gives the provider no right to use it (8.2). The data must not be used to "train, fine-tune, evaluate or benchmark any AI or machine-learning model" without written approval (8.3).
+- **API keys** must never be committed, exposed, or entered in prompts (3.3).
+- **Eligibility:** pre-revenue start-ups, academic users, independent developers and fans, below the revenue and funding ceiling (2.4, 2.5). One account per person.
+- **Retention:** keep player data only as long as the product needs it; stop using the data when access ends and delete it on request (10.2, 11.4).
+- **Publicity:** GRID and Riot may use our name, product name and screenshots in their marketing (15.2), and may ask for feedback sessions (4.2).
+
+### Notices the app must show
+
+1. Riot's boilerplate: "[Product] isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+1. If Riot assets such as champion icons are used: "[Product] was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project."
+1. If Open Access data is displayed: "Official Riot Esports Data powered by GRID" with the GRID logo in the form GRID provides, and next to it "[Product] and any product on it are not endorsed or sponsored by Riot Games or GRID."
+
+The demo video must avoid third-party trademarks and copyrighted material or music without permission. No Cloud9, JetBrains, Riot or team logos anywhere; the GRID logo only inside the attribution above.
 
 ## Core Capabilities
 
@@ -67,6 +99,10 @@ Answers from the organizers on the hackathon's Discussions page:
 A **hosted public demo** that shows statistics, charts and other results derived from the GRID data is allowed under section 4(b) of the data license, and so are screenshots and a demo video of those visualizations. Include only small excerpts of the raw data where needed to demonstrate the project; otherwise load the data from the GRID repository instead of bundling it. **Draft picks and bans are public information**, so a demo may show per-game picks and bans for any number of series. A public demo should stay online through the end of judging and does not need to be taken down afterwards, as long as the project keeps to the data license and Cloud9 does not ask for its removal.
 
 **Other data sources**, such as GRID's Riot Games Open Access program, may be used alongside the starter data. Any external dataset must be disclosed in the app or on the submission form, and its own terms must be followed.
+
+Answers from the organizers on the Cloud9 Discord (hackathon channel, read 2026-12-01). Advice there "does not constitute an official modification of the contest rules":
+
+**Fearless ruleset:** "hard fearless is correct and what we expect". **Demo:** a password-protected web demo is allowed and "encouraged because it will simplify judging"; the demo and video may be shared publicly. **Repository:** a small precomputed aggregate snapshot for one or two teams may be committed so judges can run the app; aggregate summaries may be sent to an LLM API. **Scope:** entries are not limited to a Cloud9-only subset, and judges in a category can be assumed to be subject-matter experts. **JetBrains evidence:** commit at least one of `.idea`, `.junie` or `.air` (and `.run`, `AGENTS.md`) unless it holds sensitive information, and declare how and where each tool was used; using other AI tools alongside is fine. **Data:** made-up data counts toward a working demo if labelled, but is questioned when real data was available; an app that only works after a local file upload "might not be a good user experience".
 
 ## Judging Criteria
 

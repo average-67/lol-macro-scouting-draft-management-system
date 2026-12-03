@@ -278,3 +278,8 @@ frontend/.tanstack/
 Thumbs.db
 desktop.ini
 *~
+
+# Local research inputs: third-party transcripts, chat exports, raw rule dumps
+/video_*
+/discord
+/raw-rules-*

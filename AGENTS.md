@@ -5,7 +5,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ## Rules
 
 - GRID data is licensed for this hackathon only. Read it from `STL_DATA_DIR` (default `../stl-hackathon-2026-grid-starter`). Never commit, paste or upload it or anything built from it; only aggregated results may appear in the hosted demo.
-- Use original product visuals and audio. Do not use Riot art, maps, logos, icons (including champion icons), sounds or other protected assets without permission; avoid Riot-style product UI or branding that implies official affiliation. Use game/entity names only as accurate, descriptive identifiers for the coaching analysis, and follow the [Riot IP and assets guidance](docs/requirements.md#riot-ip-data-and-assets).
+- Use original product visuals and audio. Champion square icons from Riot's Data Dragon are allowed, with Riot's legal notice shown in the app. Do not use other Riot art, maps, logos, splash art, screenshots, sounds or protected assets without permission; avoid Riot-style product UI or branding that implies official affiliation. Use game/entity names only as accurate, descriptive identifiers for the coaching analysis, and follow the [Riot IP and assets guidance](docs/requirements.md#riot-ip-data-and-assets).
 - Every number shown to coaches carries its sample size (`x/n games`).
 - English only. Turn off training and data retention in AI tools used here.
 - Never commit to `main`: branch, pull request, green CI. Commit messages: `type(scope): summary`.
@@ -36,6 +36,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ## Docs
 
 - `docs/requirements.md`: what to build and how it is judged.
+- `docs/research.md`: what we found before planning: data coverage, tests on the data, coach needs, rules, rivals.
 - `docs/plan.md`: how we build it: key choices with their reasons, approach and phases.
 - `docs/tasks.md`: checklist by phase. Tick `[x]` when a task is done and tested; pull requests name their tasks.
 - `docs/jetbrains.md`: what each JetBrains tool did, with evidence, and a log of notable AI sessions. Update it whenever a tool does real work.
