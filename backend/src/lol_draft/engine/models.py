@@ -14,3 +14,23 @@ class StrengthLine(BaseModel):
     records: dict[str, Rate]
     word_held: Rate | None = None
     text: str
+
+
+class PoolEntry(BaseModel):
+    champion: str
+    rate: Rate  # games on the champion out of the player's season games
+
+
+class RosterPlayer(BaseModel):
+    name: str
+    role: str | None
+    games: int
+    thin: bool  # fewer than 10 season games: most of their picks will be outside this pool
+    pool: list[PoolEntry]
+    note: str | None = None
+
+
+class Roster(BaseModel):
+    players: list[RosterPlayer]
+    kept: int | None  # core five kept from the previous event, out of 5
+    note: str | None = None
