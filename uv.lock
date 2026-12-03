@@ -186,6 +186,7 @@ version = "0.1.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "polars" },
     { name = "pydantic" },
     { name = "uvicorn", extra = ["standard"] },
@@ -194,6 +195,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "polars", specifier = ">=2.2.0" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },

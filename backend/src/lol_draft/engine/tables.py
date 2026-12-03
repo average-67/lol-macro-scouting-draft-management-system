@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Self
@@ -24,6 +24,8 @@ class Tables:
     players: pl.DataFrame
     teams: pl.DataFrame
     names: pl.DataFrame  # team, name
+    # hosted bundle only: lane meetings precomputed at the end of the data (no box scores)
+    lanes: pl.DataFrame | None = None
 
     @classmethod
     def load(cls, folder: Path) -> Self:
@@ -31,8 +33,8 @@ class Tables:
 
     def save(self, folder: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
-        for f in fields(self):
-            getattr(self, f.name).write_parquet(folder / f"{f.name}.parquet")
+        for name in NAMES:
+            getattr(self, name).write_parquet(folder / f"{name}.parquet")
 
     def before(self, as_of: datetime) -> Self:
         """Only games that started before `as_of`: the one way the engine sees the data."""
@@ -43,7 +45,13 @@ class Tables:
             players=self.players.filter(keep),
             teams=self.teams.filter(keep),
             names=self.names,
+            lanes=self.lanes,
         )
+
+    def end(self) -> datetime | None:
+        """Start of the latest game."""
+        dates = self.games["started_at"].sort().to_list() if self.games.height else []
+        return dates[-1] if dates else None
 
     def name(self, team: str) -> str:
         found = self.names.filter(pl.col("team") == team)["name"]

@@ -45,9 +45,12 @@ def icon_key(name: str) -> str:
 class Api:
     """The tables, the clock and the ID <-> slug mapping: no GRID ID leaves this class."""
 
-    def __init__(self, tables: Tables, now: datetime) -> None:
+    def __init__(
+        self, tables: Tables, now: datetime, macro: dict[str, Macro] | None = None
+    ) -> None:
         self.t = tables
         self.now = now
+        self.macro = macro
         self.slugs = {team: slug(name) for team, name in tables.names.iter_rows()}
 
     def team(self, wanted: str) -> str:
@@ -219,7 +222,10 @@ def analysis_router(api: Api) -> APIRouter:
 
     @r.get("/macro/{team}")
     def macro(team: str) -> Macro:
-        out = build_macro(api.t, api.team(team), api.now)
+        wanted = api.team(team)
+        out = (
+            api.macro.get(wanted) if api.macro is not None else build_macro(api.t, wanted, api.now)
+        )
         if out is None:
             raise HTTPException(status_code=404, detail=f"no games for {team}")
         return out

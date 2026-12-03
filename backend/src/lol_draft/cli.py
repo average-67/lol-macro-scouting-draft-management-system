@@ -12,11 +12,14 @@ from lol_draft.api.app import create_app
 from lol_draft.engine.replay import HitRow, replay
 from lol_draft.engine.tables import NAMES, Tables
 from lol_draft.ingest.build import build_tables
+from lol_draft.ingest.bundle import write_bundle
+from lol_draft.ingest.scan import record_responses, scan
 
 log = logging.getLogger("lol_draft")
 
 DEFAULT_DATA = Path("../stl-hackathon-2026-grid-starter")
 DEFAULT_TABLES = Path(".cache/tables")
+DEFAULT_BUNDLE = Path(".cache/bundle")
 
 type Command = Callable[[argparse.Namespace], int]
 
@@ -71,6 +74,21 @@ def serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def bundle(args: argparse.Namespace) -> int:
+    write_bundle(Tables.load(args.tables), args.out)
+    log.info("bundle written to %s", args.out)
+    return 0
+
+
+def run_scan(args: argparse.Namespace) -> int:
+    count = record_responses(args.bundle, args.responses)
+    findings = scan([args.bundle, args.responses], args.data / "meta")
+    for f in findings:
+        log.error("%s: %s %s", f.path, f.what, f.detail)
+    log.info("scanned the bundle and %d responses: %d findings", count, len(findings))
+    return 1 if findings else 0
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="lol-draft")
     sub = root.add_subparsers(dest="command", required=True)
@@ -95,11 +113,21 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8000)
     v.set_defaults(run=serve)
+    b = sub.add_parser("bundle", help="write the hosted bundle: no GRID IDs, no box scores")
+    b.add_argument("--tables", type=Path, default=DEFAULT_TABLES)
+    b.add_argument("--out", type=Path, default=DEFAULT_BUNDLE)
+    b.set_defaults(run=bundle)
+    c = sub.add_parser("scan", help="fail on any GRID ID, UUID or box-score key in the bundle")
+    c.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
+    c.add_argument("--responses", type=Path, default=Path(".cache/responses"))
+    c.add_argument("--data", type=Path, default=data_dir())
+    c.set_defaults(run=run_scan)
     return root
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     args = parser().parse_args(argv)
     command: Command = args.run
     return command(args)

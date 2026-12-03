@@ -12,6 +12,7 @@ maintainers = [
 ]
 dependencies = [
   "fastapi>=0.165.0",
+  "httpx>=0.28",
   "polars>=2.2.0",
   "pydantic>=2.12",
   "uvicorn[standard]>=0.54.0",
