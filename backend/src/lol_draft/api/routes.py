@@ -69,6 +69,17 @@ class Api:
             return self.slugs.get(value, value)
         return value
 
+    def public_text(self, text: str) -> str:
+        """Team IDs inside free text (rule messages) become slugs."""
+        return re.sub(r"[\w-]+", lambda m: self.slugs.get(m.group(), m.group()), text)
+
+    def played(self, team: str) -> str:
+        """The team ID, or 404 when it has no game before now."""
+        before = self.t.before(self.now).teams
+        if before.filter(pl.col("team") == team).is_empty():
+            raise HTTPException(status_code=404, detail="no games before the data cut")
+        return team
+
     def _key(self, key: str) -> str:
         head, sep, tail = key.partition(":")
         return self.slugs.get(head, head) + sep + tail
@@ -217,7 +228,8 @@ def analysis_router(api: Api) -> APIRouter:
 
     @r.get("/report/{team}")
     def report(team: str, opponent: Annotated[str | None, Query()] = None) -> Report:
-        out = build_report(api.t, api.team(team), api.now, api.team(opponent) if opponent else None)
+        scouted = api.played(api.team(team))
+        out = build_report(api.t, scouted, api.now, api.team(opponent) if opponent else None)
         return Report.model_validate(api.public(out.model_dump(mode="json")))
 
     @r.get("/macro/{team}")

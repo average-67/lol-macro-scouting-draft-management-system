@@ -126,3 +126,18 @@ def test_rule_error_is_422_with_code(world: tuple[TestClient, Tables]) -> None:
     )
     assert r.status_code == 422
     assert r.json()["code"] == "out_of_turn"
+
+
+def test_rule_error_names_teams_by_slug(world: tuple[TestClient, Tables]) -> None:
+    client, t = world
+    body = series_body(first="beta")
+    body["games"][0]["actions"] = [{"kind": "ban", "team": "alpha-esports", "champion": "Zed"}]
+    message = client.post("/api/draft/board", json=body).json()["message"]
+    assert "beta" in message
+    assert not any(team in message for team in t.names["team"].to_list())
+
+
+def test_report_before_any_game_is_404(world: tuple[TestClient, Tables]) -> None:
+    _, t = world
+    early = TestClient(create_app(t, now=START))
+    assert early.get("/api/report/beta").status_code == 404

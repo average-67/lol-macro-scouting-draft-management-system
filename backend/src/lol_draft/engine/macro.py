@@ -185,7 +185,8 @@ def _sides(rows: pl.DataFrame, league: str, season: int) -> list[FirstFact]:
     rate = Rate(x=int(cell["win"].sum()), n=cell.height, unit="games")
     series = cell["series"].n_unique()
     low, high = wilson(round((rate.share or 0) * series), series)
-    verdict = "small edge, within chance" if low <= EVEN <= high else "edge beyond chance"
+    leader = "blue" if (rate.share or 0) >= EVEN else "red"
+    verdict = "small edge, within chance" if low <= EVEN <= high else f"{leader} edge beyond chance"
     pooled = Rate(x=int(blue["win"].sum()), n=blue.height, unit="games")
     return [
         FirstFact(text=f"Blue won {rate.label} in {league} {season}: {verdict}", rate=rate),

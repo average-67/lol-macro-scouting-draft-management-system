@@ -34,6 +34,7 @@ def create_app(
 
     @app.exception_handler(RuleError)
     def rule_error(_: Request, exc: RuleError) -> JSONResponse:
-        return JSONResponse(status_code=422, content={"code": exc.code, "message": exc.message})
+        content = {"code": exc.code, "message": api.public_text(exc.message)}
+        return JSONResponse(status_code=422, content=content)
 
     return app

@@ -84,3 +84,12 @@ def test_start_side_per_league_split_and_side(tmp_path: Path) -> None:
 
 def test_bh_controls_false_discoveries() -> None:
     assert bh([0.001, 0.04, 0.5]) == pytest.approx([0.003, 0.06, 0.5])
+
+
+def test_side_verdict_names_the_side(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(40):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5, winner="red"))
+    side = macro_of(tables_of(grid), a.tid).side[0].text
+    assert side.endswith("red edge beyond chance")
