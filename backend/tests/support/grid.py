@@ -9,6 +9,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
+from lol_draft.engine.tables import Tables
+from lol_draft.ingest.build import build_tables
 from lol_draft.order import ORDER, ROLES
 
 type Json = dict[str, Any]
@@ -403,3 +405,11 @@ def _csv(path: Path, rows: list[dict[str, str]]) -> None:
         writer = csv.DictWriter(out, fieldnames=keys)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def tables_of(grid: FakeGrid) -> Tables:
+    """Write the fake data and run the real ingest on it."""
+    grid.write()
+    out = grid.root / "tables"
+    build_tables(grid.root, out, workers=1)
+    return Tables.load(out)
