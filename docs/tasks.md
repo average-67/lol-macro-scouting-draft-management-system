@@ -2,6 +2,29 @@
 
 Tasks follow the five phases in [`plan.md`](plan.md). Each numbered task is scoped to one pull request and has a testable completion condition using synthetic fixtures for tests only; demos, screenshots, and video use real aggregated results, never raw GRID data. Check a task only when its completion condition is met and tested. Each phase ends at a review checkpoint.
 
+## Backend v2: rebuild from the tested rules
+
+The backend was rebuilt from `docs/superpowers/specs/2026-12-03-backend-rebuild-design.md` and its plan. It replaces the backend side of tasks 1.1-1.6, 1.8-1.10, 2.1, 2.5, 3.1, 3.2, 4.3 and 4.4 where their done-conditions name the old design (DuckDB, DAOs, supporting-game links); those stay open until the frontend covers them.
+
+- [x] B.1 Evidence primitives: `x/n` rates, Wilson, shrinkage, habit lines with league baseline and lift gate.
+- [x] B.2 Synthetic GRID fixtures (`tests/support/grid.py`) and metadata ingest.
+- [x] B.3 Feed parser: partial-state merge, reversals, aligned 20-step drafts, gold at 15, firsts, jungle start.
+- [x] B.4 Roles: Maymin's per-game rule and a per-player vote per event.
+- [x] B.5 Parquet tables and `lol-draft ingest`.
+- [x] B.6 Strength line: season records, fixed 15-point cut-off, 10-game floor.
+- [x] B.7 Roster: latest-game rule, roster kept k/5, thin pools.
+- [x] B.8 Draft rules: 20-step order, hard Fearless, First Selection, game-1 holder suggestion.
+- [x] B.9 Board window: current and previous patch, all leagues; likely list.
+- [x] B.10 Draft board: tag-weighted options with the fitted likely tag.
+- [x] B.11 Fearless ledger: comfort left, coverage, ban streaks, new on stage, answers left.
+- [x] B.12 Opponent report: habits with league baselines, G1-2 vs G3+, First Selection, game-1 sheet.
+- [x] B.13 Macro: shrunk dragon share, GD@15, vision, wards cleared, start side, firsts, side facts.
+- [x] B.14 Win gate without game IDs.
+- [x] B.15 Walk-forward replay, leakage test, [benchmark](benchmark.md).
+- [x] B.16 API routes by team slug and the regenerated contract.
+- [x] B.17 Hosted bundle and licence scanner.
+- [x] B.18 Docs and pull request.
+
 ## Phase 1 — Core: dossier and board
 
 ### Requirements covered
