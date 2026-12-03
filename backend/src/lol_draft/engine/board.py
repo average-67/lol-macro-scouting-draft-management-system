@@ -13,7 +13,7 @@ from lol_draft.engine.rules import SeriesIn, SeriesState, series_state
 from lol_draft.engine.tables import Tables
 from lol_draft.engine.window import board_window, likely_counts, likely_label, presence
 
-type PickOrder = Literal["weighted", "borda"]
+type PickOrder = Literal["weighted", "borda", "likely"]  # likely: the likely list alone (replay)
 
 # 14-borda: weights fitted on the 2025 replay, frozen and scored on 2026
 WEIGHTS: dict[str, dict[str, float]] = {
@@ -272,7 +272,9 @@ def _likely_tags(
         c.add(champion, "likely", f"likely for {whose} open roles: {label}", count / total)
 
 
-def options(ctx: BoardContext, state: SeriesState, pick_order: PickOrder = "borda") -> list[Option]:
+def options(
+    ctx: BoardContext, state: SeriesState, pick_order: PickOrder = "weighted"
+) -> list[Option]:
     if state.next is None or state.next_team is None or ctx.window.games == 0:
         return []
     us = state.next_team
@@ -290,7 +292,7 @@ def options(ctx: BoardContext, state: SeriesState, pick_order: PickOrder = "bord
     _window_tags(c, ctx, us, kind)
     likely = likely_list(ctx, our_open if picking else their_open, gone)
     _likely_tags(c, ctx, likely, "our" if picking else "their")
-    order = c.ranked()
+    order = c.ranked() if pick_order != "likely" else [x for x, _ in likely]
     if picking:
         # a pick has to fill a role we still have open
         order = [x for x in order if not (ctx.roles_of.get(x, set(our_open)).isdisjoint(our_open))]
@@ -326,7 +328,7 @@ def build_board(
     t: Tables,
     s: SeriesIn,
     as_of: datetime,
-    pick_order: PickOrder = "borda",
+    pick_order: PickOrder = "weighted",
     hit_rate: Rate | None = None,
 ) -> Board:
     state = series_state(s)
