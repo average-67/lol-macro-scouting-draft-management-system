@@ -51,3 +51,13 @@ class ChampionRate(BaseModel):
     champion: str
     rate: Rate
     label: str
+
+
+class Option(BaseModel):
+    """A candidate for the next step. Tags are the reasons; the order is the ranking."""
+
+    champion: str
+    tags: list[str]
+    reasons: list[str]
+    player: str | None = None
+    presence: Rate | None = None

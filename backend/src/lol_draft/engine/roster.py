@@ -18,7 +18,12 @@ def _player(rows: pl.DataFrame, player: str, role: str | None) -> RosterPlayer:
     season = mine["season"].max()
     mine = mine.filter(pl.col("season") == season)
     games = mine.height
-    counts = mine.group_by("champion").len().sort(["len", "champion"], descending=[True, False])
+    counts = (
+        mine.drop_nulls("champion")
+        .group_by("champion")
+        .len()
+        .sort(["len", "champion"], descending=[True, False])
+    )
     pool = [
         PoolEntry(champion=c, rate=Rate(x=n, n=games, unit="games")) for c, n in counts.iter_rows()
     ]

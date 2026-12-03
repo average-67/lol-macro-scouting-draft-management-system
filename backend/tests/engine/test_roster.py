@@ -1,7 +1,9 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from lol_draft.engine.roster import current_roster, roster_kept
+import polars as pl
+
+from lol_draft.engine.roster import _player, current_roster, roster_kept
 from support.grid import FakeGrid, FakePlayer, FakeTeam, game, tables_of
 
 P1 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
@@ -96,3 +98,17 @@ def test_split_note_when_league_moved_on(tmp_path: Path) -> None:
         "lineup from LEC - Winter 2026; the league has played since: confirm before the series"
     )
     assert current_roster(t, c.tid, AS_OF).note is None
+
+
+def test_pool_skips_rows_without_champion() -> None:
+    rows = pl.DataFrame(
+        {
+            "player": ["p", "p"],
+            "name": ["P", "P"],
+            "season": [2026, 2026],
+            "champion": ["Ahri", None],
+        }
+    )
+    player = _player(rows, "p", "mid")
+    assert [e.champion for e in player.pool] == ["Ahri"]
+    assert player.games == 2
