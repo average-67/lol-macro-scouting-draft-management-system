@@ -5,8 +5,12 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from lol_draft.engine.replay import replay
-from lol_draft.engine.tables import Tables
+import polars as pl
+import uvicorn
+
+from lol_draft.api.app import create_app
+from lol_draft.engine.replay import HitRow, replay
+from lol_draft.engine.tables import NAMES, Tables
 from lol_draft.ingest.build import build_tables
 
 log = logging.getLogger("lol_draft")
@@ -43,6 +47,30 @@ def run_replay(args: argparse.Namespace) -> int:
     return 0
 
 
+def openapi(args: argparse.Namespace) -> int:
+    empty = Tables(**{name: pl.DataFrame() for name in NAMES})
+    text = json.dumps(create_app(empty).openapi(), indent=2, sort_keys=True) + "\n"
+    if args.check:
+        if not args.out.exists() or args.out.read_text() != text:
+            log.error("%s is out of date: run `uv run lol-draft openapi`", args.out)
+            return 1
+        return 0
+    args.out.write_text(text)
+    return 0
+
+
+def serve(args: argparse.Namespace) -> int:
+    rows = [
+        HitRow.model_validate(row)
+        for path in sorted(args.replay.glob("replay-*.json"))
+        for row in json.loads(path.read_text())
+    ]
+    uvicorn.run(
+        create_app(Tables.load(args.tables), benchmark=rows), host=args.host, port=args.port
+    )
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="lol-draft")
     sub = root.add_subparsers(dest="command", required=True)
@@ -57,6 +85,16 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--out", type=Path, default=Path(".cache/replay.json"))
     r.add_argument("--orders", nargs="+", default=["weighted", "borda", "likely"])
     r.set_defaults(run=run_replay)
+    o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
+    o.add_argument("--out", type=Path, default=Path("contract/openapi.json"))
+    o.add_argument("--check", action="store_true", help="fail when the contract is out of date")
+    o.set_defaults(run=openapi)
+    v = sub.add_parser("serve", help="serve the API over the ingested tables")
+    v.add_argument("--tables", type=Path, default=DEFAULT_TABLES)
+    v.add_argument("--replay", type=Path, default=Path(".cache"))
+    v.add_argument("--host", default="127.0.0.1")
+    v.add_argument("--port", type=int, default=8000)
+    v.set_defaults(run=serve)
     return root
 
 

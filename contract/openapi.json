@@ -1,11 +1,2067 @@
 {
   "components": {
-    "schemas": {}
+    "schemas": {
+      "ActionIn": {
+        "properties": {
+          "champion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion"
+          },
+          "kind": {
+            "enum": [
+              "pick",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "team"
+        ],
+        "title": "ActionIn",
+        "type": "object"
+      },
+      "AnswersLeft": {
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "gone": {
+            "items": {
+              "$ref": "#/components/schemas/LaneCounter"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/LaneCounter"
+            },
+            "title": "Open",
+            "type": "array"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "champion",
+          "role",
+          "gone",
+          "open",
+          "text"
+        ],
+        "title": "AnswersLeft",
+        "type": "object"
+      },
+      "Board": {
+        "properties": {
+          "cold_start": {
+            "title": "Cold Start",
+            "type": "boolean"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "likely": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ChampionRate"
+              },
+              "type": "array"
+            },
+            "title": "Likely",
+            "type": "object"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "rosters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Roster"
+            },
+            "title": "Rosters",
+            "type": "object"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SeriesState"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "state",
+          "window",
+          "rosters",
+          "likely",
+          "options",
+          "cold_start"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
+      "Bucket": {
+        "enum": [
+          "G1-2",
+          "G3+",
+          "all"
+        ],
+        "type": "string"
+      },
+      "BucketRow": {
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "league_g12": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "league_g3": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "team_g12": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "team_g3": {
+            "$ref": "#/components/schemas/Rate"
+          }
+        },
+        "required": [
+          "champion",
+          "team_g12",
+          "team_g3",
+          "league_g12",
+          "league_g3"
+        ],
+        "title": "BucketRow",
+        "type": "object"
+      },
+      "ChampionEntry": {
+        "properties": {
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "icon"
+        ],
+        "title": "ChampionEntry",
+        "type": "object"
+      },
+      "ChampionRate": {
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate"
+          }
+        },
+        "required": [
+          "champion",
+          "rate",
+          "label"
+        ],
+        "title": "ChampionRate",
+        "type": "object"
+      },
+      "ComfortLeft": {
+        "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "champions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Champions",
+            "type": "array"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "champions",
+          "left",
+          "band",
+          "text"
+        ],
+        "title": "ComfortLeft",
+        "type": "object"
+      },
+      "Coverage": {
+        "properties": {
+          "filled": {
+            "title": "Filled",
+            "type": "integer"
+          },
+          "short": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Short",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filled",
+          "total",
+          "short"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "FirstFact": {
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rate"
+        ],
+        "title": "FirstFact",
+        "type": "object"
+      },
+      "Game1Sheet": {
+        "properties": {
+          "bans": {
+            "items": {
+              "$ref": "#/components/schemas/RankedChampion"
+            },
+            "title": "Bans",
+            "type": "array"
+          },
+          "first_picks": {
+            "items": {
+              "$ref": "#/components/schemas/ChampionRate"
+            },
+            "title": "First Picks",
+            "type": "array"
+          },
+          "picks": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ChampionRate"
+              },
+              "type": "array"
+            },
+            "title": "Picks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "bans",
+          "picks",
+          "first_picks"
+        ],
+        "title": "Game1Sheet",
+        "type": "object"
+      },
+      "GameIn": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionIn"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "blue": {
+            "title": "Blue",
+            "type": "string"
+          },
+          "first_pick": {
+            "title": "First Pick",
+            "type": "string"
+          },
+          "red": {
+            "title": "Red",
+            "type": "string"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          }
+        },
+        "required": [
+          "blue",
+          "red",
+          "first_pick"
+        ],
+        "title": "GameIn",
+        "type": "object"
+      },
+      "GameSummary": {
+        "properties": {
+          "bans": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Bans",
+            "type": "object"
+          },
+          "blue": {
+            "title": "Blue",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "picks": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Picks",
+            "type": "object"
+          },
+          "red": {
+            "title": "Red",
+            "type": "string"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          }
+        },
+        "required": [
+          "number",
+          "blue",
+          "red",
+          "winner",
+          "picks",
+          "bans"
+        ],
+        "title": "GameSummary",
+        "type": "object"
+      },
+      "GateRow": {
+        "description": "Walk-forward: the better season record against record plus draft, games called right.",
+        "properties": {
+          "record_only": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "record_plus_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "record_only",
+          "record_plus_draft",
+          "verdict"
+        ],
+        "title": "GateRow",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "teams": {
+            "title": "Teams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "games",
+          "teams",
+          "first",
+          "last",
+          "as_of"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "HitRow": {
+        "description": "Top-6 hits: the real action among the six names shown at its step, as_of = game start.",
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "hits": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "kind": {
+            "enum": [
+              "pick",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "list_name": {
+            "title": "List Name",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "pick_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pick Number"
+          }
+        },
+        "required": [
+          "list_name",
+          "kind",
+          "bucket",
+          "pick_number",
+          "hits",
+          "low",
+          "high"
+        ],
+        "title": "HitRow",
+        "type": "object"
+      },
+      "LaneCounter": {
+        "properties": {
+          "behind": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "edge_gold": {
+            "title": "Edge Gold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "champion",
+          "behind",
+          "edge_gold"
+        ],
+        "title": "LaneCounter",
+        "type": "object"
+      },
+      "Ledger": {
+        "properties": {
+          "answers_left": {
+            "items": {
+              "$ref": "#/components/schemas/AnswersLeft"
+            },
+            "title": "Answers Left",
+            "type": "array"
+          },
+          "burned": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Burned",
+            "type": "array"
+          },
+          "comfort_left": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ComfortLeft"
+              },
+              "type": "array"
+            },
+            "title": "Comfort Left",
+            "type": "object"
+          },
+          "comfort_note": {
+            "default": "Counting one comfort pick used per game missed by 0.64 picks on average (2,000 player-games, 2026).",
+            "title": "Comfort Note",
+            "type": "string"
+          },
+          "coverage": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Coverage"
+            },
+            "title": "Coverage",
+            "type": "object"
+          },
+          "new_on_stage": {
+            "items": {
+              "$ref": "#/components/schemas/StageSummary"
+            },
+            "title": "New On Stage",
+            "type": "array"
+          },
+          "note_games2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Games2"
+          },
+          "streak_ended": {
+            "items": {
+              "$ref": "#/components/schemas/StreakEnded"
+            },
+            "title": "Streak Ended",
+            "type": "array"
+          }
+        },
+        "required": [
+          "burned",
+          "comfort_left",
+          "coverage",
+          "streak_ended",
+          "new_on_stage",
+          "answers_left",
+          "note_games2"
+        ],
+        "title": "Ledger",
+        "type": "object"
+      },
+      "Line": {
+        "description": "One finding: the fact with its count, the league rate beside it, and what kind it is.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held": {
+            "anyOf": [
+              {
+                "enum": [
+                  "repeats",
+                  "new",
+                  "faded"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
+          },
+          "kind": {
+            "default": "description",
+            "enum": [
+              "habit",
+              "meta",
+              "description"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lift"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rate"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "Macro": {
+        "properties": {
+          "dragon_share": {
+            "$ref": "#/components/schemas/MacroLine"
+          },
+          "firsts": {
+            "items": {
+              "$ref": "#/components/schemas/FirstFact"
+            },
+            "title": "Firsts",
+            "type": "array"
+          },
+          "gd15": {
+            "$ref": "#/components/schemas/MacroLine"
+          },
+          "side": {
+            "items": {
+              "$ref": "#/components/schemas/FirstFact"
+            },
+            "title": "Side",
+            "type": "array"
+          },
+          "start_side": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StartSide"
+            },
+            "title": "Start Side",
+            "type": "object"
+          },
+          "vision": {
+            "$ref": "#/components/schemas/MacroLine"
+          },
+          "wards_cleared": {
+            "$ref": "#/components/schemas/MacroLine"
+          }
+        },
+        "required": [
+          "start_side",
+          "dragon_share",
+          "gd15",
+          "vision",
+          "wards_cleared",
+          "firsts",
+          "side"
+        ],
+        "title": "Macro",
+        "type": "object"
+      },
+      "MacroLine": {
+        "properties": {
+          "games": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "league": {
+            "title": "League",
+            "type": "number"
+          },
+          "shrunk": {
+            "title": "Shrunk",
+            "type": "number"
+          },
+          "team": {
+            "title": "Team",
+            "type": "number"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word"
+          }
+        },
+        "required": [
+          "team",
+          "league",
+          "shrunk",
+          "games"
+        ],
+        "title": "MacroLine",
+        "type": "object"
+      },
+      "Option": {
+        "description": "A candidate for the next step. Tags are the reasons; the order is the ranking.",
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player"
+          },
+          "presence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "champion",
+          "tags",
+          "reasons"
+        ],
+        "title": "Option",
+        "type": "object"
+      },
+      "PoolEntry": {
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate"
+          }
+        },
+        "required": [
+          "champion",
+          "rate"
+        ],
+        "title": "PoolEntry",
+        "type": "object"
+      },
+      "RankedChampion": {
+        "properties": {
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "ours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ours"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "team": {
+            "$ref": "#/components/schemas/Rate"
+          }
+        },
+        "required": [
+          "champion",
+          "score",
+          "league",
+          "team",
+          "ours",
+          "marked"
+        ],
+        "title": "RankedChampion",
+        "type": "object"
+      },
+      "Rate": {
+        "description": "x events out of n chances; every number shown to a coach is one.",
+        "properties": {
+          "label": {
+            "readOnly": true,
+            "title": "Label",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Share"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "n",
+          "unit",
+          "label",
+          "share"
+        ],
+        "title": "Rate",
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "also_played": {
+            "items": {
+              "$ref": "#/components/schemas/RosterPlayer"
+            },
+            "title": "Also Played",
+            "type": "array"
+          },
+          "blind": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Blind",
+            "type": "array"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/BucketRow"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "first_selection": {
+            "items": {
+              "type": "string"
+            },
+            "title": "First Selection",
+            "type": "array"
+          },
+          "game1": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Game1Sheet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Habits",
+            "type": "array"
+          },
+          "identity": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Identity",
+            "type": "array"
+          },
+          "roster": {
+            "$ref": "#/components/schemas/Roster"
+          },
+          "target_bans": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Target Bans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roster",
+          "also_played",
+          "game1",
+          "habits",
+          "buckets",
+          "first_selection",
+          "target_bans",
+          "identity",
+          "blind"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "Roster": {
+        "properties": {
+          "kept": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/RosterPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "players",
+          "kept"
+        ],
+        "title": "Roster",
+        "type": "object"
+      },
+      "RosterPlayer": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "pool": {
+            "items": {
+              "$ref": "#/components/schemas/PoolEntry"
+            },
+            "title": "Pool",
+            "type": "array"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "games",
+          "thin",
+          "pool"
+        ],
+        "title": "RosterPlayer",
+        "type": "object"
+      },
+      "SeriesIn": {
+        "properties": {
+          "best_of": {
+            "default": 3,
+            "enum": [
+              1,
+              3,
+              5
+            ],
+            "title": "Best Of",
+            "type": "integer"
+          },
+          "game1_holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game1 Holder"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/GameIn"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "teams": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "teams"
+        ],
+        "title": "SeriesIn",
+        "type": "object"
+      },
+      "SeriesState": {
+        "properties": {
+          "banned_now": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Banned Now",
+            "type": "array"
+          },
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holder"
+          },
+          "locked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Locked",
+            "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Team"
+          },
+          "over": {
+            "title": "Over",
+            "type": "boolean"
+          },
+          "picked_now": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Picked Now",
+            "type": "object"
+          },
+          "wins": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Wins",
+            "type": "object"
+          }
+        },
+        "required": [
+          "locked",
+          "banned_now",
+          "picked_now",
+          "next",
+          "next_team",
+          "holder",
+          "game_number",
+          "wins",
+          "over"
+        ],
+        "title": "SeriesState",
+        "type": "object"
+      },
+      "SeriesSummary": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/GameSummary"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "opponent": {
+            "title": "Opponent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "date",
+          "event",
+          "opponent",
+          "games"
+        ],
+        "title": "SeriesSummary",
+        "type": "object"
+      },
+      "StageSummary": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "game_number": {
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "new": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New",
+            "type": "array"
+          },
+          "picks": {
+            "title": "Picks",
+            "type": "integer"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "game_number",
+          "expected",
+          "picks",
+          "new",
+          "league",
+          "text"
+        ],
+        "title": "StageSummary",
+        "type": "object"
+      },
+      "StartSide": {
+        "properties": {
+          "jungler": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word"
+          }
+        },
+        "required": [
+          "league",
+          "jungler",
+          "word"
+        ],
+        "title": "StartSide",
+        "type": "object"
+      },
+      "StepOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "pick",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "phase"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
+      "StreakEnded": {
+        "properties": {
+          "baseline": {
+            "title": "Baseline",
+            "type": "string"
+          },
+          "champion": {
+            "title": "Champion",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "champion",
+          "text",
+          "baseline"
+        ],
+        "title": "StreakEnded",
+        "type": "object"
+      },
+      "StrengthLine": {
+        "description": "A pre-game strength line in words from season win records; no probability, no rating.",
+        "properties": {
+          "favourite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favourite"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "too_few_games",
+                  "no_shared_league"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "title": "Records",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "enum": [
+                  "close",
+                  "clear_edge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word"
+          },
+          "word_held": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "word",
+          "records",
+          "text"
+        ],
+        "title": "StrengthLine",
+        "type": "object"
+      },
+      "TeamEntry": {
+        "properties": {
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "season",
+          "events",
+          "games"
+        ],
+        "title": "TeamEntry",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Window": {
+        "description": "The board's window: the current and previous patch, all leagues, games before up_to.",
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "leagues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "patches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Patches",
+            "type": "array"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "boolean"
+          },
+          "up_to": {
+            "format": "date-time",
+            "title": "Up To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patches",
+          "leagues",
+          "games",
+          "thin",
+          "up_to"
+        ],
+        "title": "Window",
+        "type": "object"
+      }
+    }
   },
   "info": {
     "title": "lol-draft",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
-  "paths": {}
+  "paths": {
+    "/api/benchmark": {
+      "get": {
+        "operationId": "benchmark_api_benchmark_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HitRow"
+                  },
+                  "title": "Response Benchmark Api Benchmark Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Benchmark"
+      }
+    },
+    "/api/champions": {
+      "get": {
+        "operationId": "champions_api_champions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChampionEntry"
+                  },
+                  "title": "Response Champions Api Champions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Champions"
+      }
+    },
+    "/api/draft/board": {
+      "post": {
+        "operationId": "board_api_draft_board_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board"
+      }
+    },
+    "/api/draft/win-gate": {
+      "get": {
+        "operationId": "win_gate_route_api_draft_win_gate_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GateRow"
+                  },
+                  "title": "Response Win Gate Route Api Draft Win Gate Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Win Gate Route"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/macro/{team}": {
+      "get": {
+        "operationId": "macro_api_macro__team__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "title": "Team",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Macro"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Macro"
+      }
+    },
+    "/api/report/{team}": {
+      "get": {
+        "operationId": "report_api_report__team__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Opponent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report"
+      }
+    },
+    "/api/series": {
+      "get": {
+        "operationId": "series_api_series_get",
+        "parameters": [
+          {
+            "description": "team name slug",
+            "in": "query",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "team name slug",
+              "title": "Team",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeriesSummary"
+                  },
+                  "title": "Response Series Api Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Series"
+      }
+    },
+    "/api/series/ledger": {
+      "post": {
+        "operationId": "ledger_api_series_ledger_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ledger"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ledger"
+      }
+    },
+    "/api/strength": {
+      "get": {
+        "operationId": "strength_api_strength_get",
+        "parameters": [
+          {
+            "description": "team name slug",
+            "in": "query",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "team name slug",
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "team name slug",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "team name slug",
+              "title": "Opponent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthLine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Strength"
+      }
+    },
+    "/api/teams": {
+      "get": {
+        "operationId": "teams_api_teams_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamEntry"
+                  },
+                  "title": "Response Teams Api Teams Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Teams"
+      }
+    }
+  }
 }
