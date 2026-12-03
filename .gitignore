@@ -283,3 +283,6 @@ desktop.ini
 /video_*
 /discord
 /raw-rules-*
+
+# agent scratch
+.superpowers/
