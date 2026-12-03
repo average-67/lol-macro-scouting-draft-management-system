@@ -13,6 +13,7 @@ maintainers = [
 dependencies = [
   "fastapi>=0.165.0",
   "httpx>=0.28",
+  "tzdata; sys_platform == 'win32'",  # zoneinfo needs it on Windows (polars UTC datetimes)
   "polars>=2.2.0",
   "pydantic>=2.12",
   "uvicorn[standard]>=0.54.0",
