@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -34,3 +35,19 @@ class Roster(BaseModel):
     players: list[RosterPlayer]
     kept: int | None  # core five kept from the previous event, out of 5
     note: str | None = None
+
+
+class Window(BaseModel):
+    """The board's window: the current and previous patch, all leagues, games before up_to."""
+
+    patches: list[str]
+    leagues: list[str]
+    games: int
+    thin: bool  # fewer than 15 games
+    up_to: datetime
+
+
+class ChampionRate(BaseModel):
+    champion: str
+    rate: Rate
+    label: str
