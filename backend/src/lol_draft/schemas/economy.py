@@ -21,8 +21,12 @@ class GoldCurve(Out):
         "last minute 2+ games reached."
     )
     games: list[int] = Field(description="Games that reached each minute, same index as lead.")
-    wins: list[float | None] = Field(description="The same in wins only; null under 2 wins.")
-    losses: list[float | None] = Field(description="The same in losses only; null under 2.")
+    wins: list[float | None] = Field(
+        description="Mean in wins; null unless at least 2 wins and 2 losses reached the minute."
+    )
+    losses: list[float | None] = Field(
+        description="Mean in losses; null unless at least 2 wins and 2 losses reached the minute."
+    )
     ahead: Ahead = Field(description="Games ahead at 15:00 and 20:00.")
 
 

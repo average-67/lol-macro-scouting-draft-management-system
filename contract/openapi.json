@@ -1492,7 +1492,7 @@
             "type": "array"
           },
           "losses": {
-            "description": "The same in losses only; null under 2.",
+            "description": "Mean in losses; null unless at least 2 wins and 2 losses reached the minute.",
             "items": {
               "anyOf": [
                 {
@@ -1507,7 +1507,7 @@
             "type": "array"
           },
           "wins": {
-            "description": "The same in wins only; null under 2 wins.",
+            "description": "Mean in wins; null unless at least 2 wins and 2 losses reached the minute.",
             "items": {
               "anyOf": [
                 {

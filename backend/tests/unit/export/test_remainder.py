@@ -3,7 +3,7 @@ from typing import cast
 import pytest
 
 from lol_draft.export.build import _no_single_games
-from lol_draft.export.check import answer_remainders, window_remainders
+from lol_draft.export.check import answer_remainders, payload, window_remainders
 
 
 def rate(n: int) -> dict:
@@ -66,3 +66,14 @@ def test_the_writer_hides_the_side_parts_of_a_record_that_leaves_one_game() -> N
     assert out["blue"]["hidden"]
     assert out["red"]["hidden"]
     assert out["games"]["n"] == 5
+
+
+@pytest.mark.parametrize(
+    ("win", "loss", "rules"),
+    [(0, None, ["unpaired_gold_split"]), (None, 0, ["unpaired_gold_split"]), (None, None, [])],
+)
+def test_gold_split_must_be_shown_or_hidden_together_at_each_minute(
+    win: int | None, loss: int | None, rules: list[str]
+) -> None:
+    curve = {"lead": [0, 50], "games": [6, 4], "wins": [20, win], "losses": [-20, loss]}
+    assert [f.rule for f in payload("answers", "economy", {"gold": curve})] == rules

@@ -95,6 +95,10 @@ def _groups(v: dict) -> list[str]:
         out.append("one_game_group")
     if "lead" in v and any(_one_game(g) for g in v.get("games") or []):
         out.append("one_game_group")
+    if {"lead", "wins", "losses"} <= v.keys() and [w is None for w in v["wins"]] != [
+        loss is None for loss in v["losses"]
+    ]:
+        out.append("unpaired_gold_split")
     if {"rows", "grid"} <= v.keys():
         if v["grid"] > GRID:
             out.append("fine_grid")

@@ -51,10 +51,14 @@ def gold(mine: list[Row]) -> GoldCurve:
     def at(m: int, *, keep: bool | None = None) -> list[float]:
         return [g[m] for g, w in games if len(g) > m and (keep is None or w == keep)]
 
-    def mean(values: list[float]) -> float | None:
-        return round(fmean(values), 1) if len(values) >= MIN_GAMES else None
-
     width = next((m for m in range(width) if len(at(m)) < MIN_GAMES), width)
+    wins, losses = [], []
+    for m in range(width):
+        won, lost = at(m, keep=True), at(m, keep=False)
+        # The overall mean and either split would reveal the other by subtraction.
+        show = min(len(won), len(lost)) >= MIN_GAMES
+        wins.append(round(fmean(won), 1) if show else None)
+        losses.append(round(fmean(lost), 1) if show else None)
 
     # lead[m - 1] is minute m (the feed starts at minute 1)
     def ahead(minute: int) -> Rate:
@@ -64,8 +68,8 @@ def gold(mine: list[Row]) -> GoldCurve:
     return GoldCurve(
         lead=[round(fmean(at(m)), 1) for m in range(width)],
         games=[len(at(m)) for m in range(width)],
-        wins=[mean(at(m, keep=True)) for m in range(width)],
-        losses=[mean(at(m, keep=False)) for m in range(width)],
+        wins=wins,
+        losses=losses,
         ahead=Ahead(at_15=ahead(15), at_20=ahead(20)),
     )
 
