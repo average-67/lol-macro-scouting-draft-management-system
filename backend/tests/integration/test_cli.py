@@ -84,6 +84,27 @@ def test_export_cli_refuses_to_replace_its_build_database(tmp_path: Path, alias_
     assert build.read_text() == "synthetic build"
 
 
+@pytest.mark.parametrize("alias_kind", ["same", "symlink", "hardlink"])
+def test_evaluate_cli_refuses_to_replace_its_build_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, alias_kind: str
+) -> None:
+    build = tmp_path / "build.duckdb"
+    build.write_text("synthetic build")
+    markdown = tmp_path / "alias.md"
+    if alias_kind == "symlink":
+        markdown.symlink_to(build)
+    elif alias_kind == "hardlink":
+        os.link(build, markdown)
+    else:
+        markdown = build
+    evaluate = Mock(return_value=Evaluation(rows=[ROW], by_step=[]))
+    monkeypatch.setattr(jobs, "evaluate", evaluate)
+
+    assert main(["evaluate", "--build", str(build), "--markdown", str(markdown)]) == 1
+    evaluate.assert_not_called()
+    assert build.read_text() == "synthetic build"
+
+
 def test_export_run_refuses_to_replace_its_build_database(tmp_path: Path) -> None:
     build = tmp_path / "build.duckdb"
     engine = connect(build, read_only=True)

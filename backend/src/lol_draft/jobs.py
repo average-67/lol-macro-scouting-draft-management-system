@@ -34,6 +34,9 @@ def run_ingest(args: argparse.Namespace) -> int:
 
 
 def run_evaluate(args: argparse.Namespace) -> int:
+    if export_build.same_output(args.build, args.markdown):
+        log.error("evaluation output must not replace the build database")
+        return 1
     build = connect(args.build, read_only=True)
     try:
         evaluation = evaluate(build)
