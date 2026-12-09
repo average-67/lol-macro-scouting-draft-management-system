@@ -114,6 +114,52 @@ def test_reversed_pick_is_dropped(tmp_path: Path, undo_action: str | None) -> No
     assert "Aatrox" not in picks
 
 
+def test_reversed_events_remove_only_their_effects(tmp_path: Path) -> None:
+    path = _feed(
+        tmp_path,
+        dragons={"blue": 2},
+        kills=[("blue", 240), ("red", 300)],
+        control_wards={"blue": (2, 0)},
+        towers=[("blue", "red-turret-top-1", 700), ("blue", "red-turret-mid-1", 800)],
+        plates=[("blue", "top", 300), ("blue", "bot", 400)],
+        monsters=[("blue", "VoidGrub", 500), ("blue", "VoidGrub", 600)],
+    )
+    lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
+    events = [event for line in lines for event in line["events"]]
+    types = [
+        "player-completed-slayOceanDrake",
+        "player-killed-player",
+        "player-lost-item",
+        "team-destroyed-tower",
+        "team-completed-destroyTurretPlateTop",
+        "player-completed-slayVoidGrub",
+    ]
+    for event_type in types:
+        event = next(event for event in events if event["type"] == event_type)
+        prefix, action, suffix = event_type.split("-", 2)
+        lines[-1]["events"].append(
+            dict(
+                event,
+                id=f"undo-{event['id']}",
+                type=f"{prefix}-!{action}-{suffix}",
+                action=f"!{event['action']}",
+            )
+        )
+    with zstd.open(path, "wt") as out:
+        out.writelines(json.dumps(line) + "\n" for line in lines)
+
+    blue, red = parse_feed(path)[0].teams
+
+    assert (blue.dragons, blue.kills_10, red.kills_10) == (1, 0, 1)
+    assert len(blue.ward_spots) == 1
+    assert (blue.towers, blue.plates) == (["mid1:800"], ["bot:400"])
+    assert (blue.objectives, blue.kill_spots, red.death_spots) == (
+        ["grubs:600", "dragon:900"],
+        [],
+        [],
+    )
+
+
 def test_control_wards_by_half(tmp_path: Path) -> None:
     g = parse_feed(_feed(tmp_path, control_wards={"blue": (3, 1), "red": (0, 2)}))[0]
     blue = next(t for t in g.teams if t.side == "blue")

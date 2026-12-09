@@ -163,11 +163,16 @@ class GameState:
             self.levels[actor.get("id", "")].setdefault(level, self.clock)
         if etype == KILL or etype.startswith(SLAY):
             self._action(etype, actor, reversed_=reversed_)
-        if not reversed_ and (etype == KILL or etype in TOWER_EVENTS):
-            self._spot(etype, event)
-        if not reversed_ and etype.startswith("team") and PLATE in etype:
+        if etype == KILL or etype in TOWER_EVENTS:
+            self._spot(etype, event, reversed_=reversed_)
+        if etype.startswith("team") and PLATE in etype:
             lane = etype.split(PLATE, 1)[1].lower()
-            self.plates.append((self.clock, str(actor.get("id", "")), lane))
+            plate = (self.clock, str(actor.get("id", "")), lane)
+            if reversed_:
+                if plate in self.plates:
+                    self.plates.remove(plate)
+            else:
+                self.plates.append(plate)
 
     def _draft_event(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         action = (
@@ -184,29 +189,36 @@ class GameState:
     def _action(self, etype: str, actor: Json, *, reversed_: bool) -> None:
         team = str((actor.get("state") or {}).get("teamId", ""))
         if etype == KILL:
+            kill = (self.clock, team)
             if not reversed_:
-                self.kills.append((self.clock, team))
-            elif self.kills:
-                self.kills.pop()
+                self.kills.append(kill)
+            elif kill in self.kills:
+                self.kills.remove(kill)
             return
         if etype == ELDER or etype.endswith(DRAGON_SUFFIX):
             key = (etype, self.clock, actor.get("id"), team or None)
             if not reversed_:
                 self.dragons.append(key)
-            else:
-                self.dragons = [d for d in self.dragons if (d[0], d[2]) != (etype, key[2])]
+            elif key in self.dragons:
+                self.dragons.remove(key)
         kind = etype.removeprefix(SLAY)
+        monster = (self.clock, kind, team)
         if not reversed_:
-            self.monsters.append((self.clock, kind, team))
-        else:
-            self.monsters = [m for m in self.monsters if (m[1], m[2]) != (kind, team)]
+            self.monsters.append(monster)
+        elif monster in self.monsters:
+            self.monsters.remove(monster)
 
-    def _spot(self, etype: str, raw: Json) -> None:
+    def _spot(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         actor, target = raw.get("actor") or {}, raw.get("target") or {}
         if etype in TOWER_EVENTS:
             team = actor.get("id") if actor.get("type") == "team" else None
             team = team or (actor.get("state") or {}).get("teamId", "")
-            self.towers.append((self.clock, str(team), str(target.get("id", ""))))
+            tower = (self.clock, str(team), str(target.get("id", "")))
+            if reversed_:
+                if tower in self.towers:
+                    self.towers.remove(tower)
+            else:
+                self.towers.append(tower)
             return
         victim = target.get("state") or {}
         pos = (victim.get("game") or {}).get("position")
@@ -215,29 +227,41 @@ class GameState:
             str(a.get("playerId", "")) for a in delta.get("killAssistsReceivedFromPlayer") or []
         ]
         if pos:
-            self.kill_spots.append(
-                (
-                    self.clock,
-                    str((actor.get("state") or {}).get("teamId", "")),
-                    str(actor.get("id", "")),
-                    str(victim.get("teamId", "")),
-                    str(target.get("id", "")),
-                    (float(pos["x"]), float(pos["y"])),
-                    helpers,
-                )
+            spot = (
+                self.clock,
+                str((actor.get("state") or {}).get("teamId", "")),
+                str(actor.get("id", "")),
+                str(victim.get("teamId", "")),
+                str(target.get("id", "")),
+                (float(pos["x"]), float(pos["y"])),
+                helpers,
             )
+            if reversed_:
+                if spot in self.kill_spots:
+                    self.kill_spots.remove(spot)
+            else:
+                self.kill_spots.append(spot)
 
     def _item(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         target = raw.get("target") or {}
         name = (target.get("state") or {}).get("name")
         if target.get("id") and name:
-            self.items[target["id"]] = name
-        if etype == "player-lost-item" and not reversed_ and target.get("id"):
+            if reversed_:
+                if self.items.get(target["id"]) == name:
+                    self.items.pop(target["id"])
+            else:
+                self.items[target["id"]] = name
+        if etype == "player-lost-item" and target.get("id"):
             actor = (raw.get("actor") or {}).get("state") or {}
             pos = (actor.get("game") or {}).get("position")
             spot = None if not pos else (float(pos["x"]), float(pos["y"]))
             pid = str((raw.get("actor") or {}).get("id", ""))
-            self.lost.append((target["id"], str(actor.get("teamId", "")), spot, self.clock, pid))
+            item = (target["id"], str(actor.get("teamId", "")), spot, self.clock, pid)
+            if reversed_:
+                if item in self.lost:
+                    self.lost.remove(item)
+            else:
+                self.lost.append(item)
 
     def _sample(self, player: Json, *, full: bool) -> None:
         pid, t = player.get("id"), self.clock
