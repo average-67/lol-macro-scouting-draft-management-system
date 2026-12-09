@@ -134,12 +134,33 @@ def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | s
 
 
 # The password gate and the rate limit cover every route; the cache and gzip change no body.
-GATES = problem(
-    401,
-    "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
-    ErrorCode.unauthorized,
-) | problem(
-    429,
-    "more than the rate limit (300 requests a minute by default) from one client",
-    ErrorCode.rate_limited,
+GATES = (
+    problem(
+        401,
+        "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
+        ErrorCode.unauthorized,
+    )
+    | problem(
+        429,
+        "more than the rate limit (300 requests a minute by default) from one client",
+        ErrorCode.rate_limited,
+    )
+    | {
+        413: {
+            "model": ErrorOut,
+            "description": "request body exceeds 65536 bytes",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        ErrorCode.invalid_request.value: {
+                            "value": {
+                                "code": ErrorCode.invalid_request.value,
+                                "params": {"max_bytes": 65_536},
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
 )

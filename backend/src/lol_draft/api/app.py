@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from lol_draft.api.body import BodyLimit
 from lol_draft.api.cache import AnswerCache, Next
 from lol_draft.api.deps import GATES
 from lol_draft.api.errors import error_response, install_handlers
@@ -63,7 +64,8 @@ database's counters, counted at the data cut. Aggregates only: no dates, no sing
 **Draft lists** count each player's games by recency bucket, and carry codes and counts only
 (`Why.code`): the client words them.
 
-Errors: every 404, 422, 401 and 429 is `{"code", "params"}`: a stable code and the values for its
+Errors: every 404, 413, 422, 401 and 429 is `{"code", "params"}`: a stable code and the values
+for its
 message; the client words it.
 """
 TAGS = [
@@ -182,6 +184,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     # after the cache, so the cache keeps plain bodies and each client gets its own encoding
     app.add_middleware(GZipMiddleware, minimum_size=2048)
+    app.add_middleware(BodyLimit)
     # outermost: a browser's preflight is answered before the password gate asks for credentials
     _cors(app, settings.cors_origins)
 

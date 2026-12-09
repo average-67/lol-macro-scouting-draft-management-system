@@ -3720,7 +3720,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route sits behind a password gate: HTTP Basic, any user\nname, the shared password; without it the answer is 401. Browser origins are allowed by CORS; each\nclient is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice under 2 games) answers 404\n`no_games_in_window`. The draft board, ledger, preview and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values for its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route sits behind a password gate: HTTP Basic, any user\nname, the shared password; without it the answer is 401. Browser origins are allowed by CORS; each\nclient is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice under 2 games) answers 404\n`no_games_in_window`. The draft board, ledger, preview and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values for its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -3772,6 +3772,26 @@
               }
             },
             "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -3899,6 +3919,26 @@
             },
             "description": "the champion has no games"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3996,6 +4036,26 @@
               }
             },
             "description": "unknown team slug in the body"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -4118,6 +4178,26 @@
             },
             "description": "unknown team slug in the body"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4219,6 +4299,26 @@
             },
             "description": "Not Found"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4305,6 +4405,26 @@
             },
             "description": "the export stored no reference"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4386,6 +4506,26 @@
               }
             },
             "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -4604,6 +4744,26 @@
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4776,6 +4936,26 @@
               }
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -4950,6 +5130,26 @@
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -5073,6 +5273,26 @@
               }
             },
             "description": "unknown team"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -5227,6 +5447,26 @@
               }
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -5410,6 +5650,26 @@
               }
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -5599,6 +5859,26 @@
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -5771,6 +6051,26 @@
               }
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -5986,6 +6286,26 @@
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -6160,6 +6480,26 @@
               }
             },
             "description": "unknown team, or no games in the window"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -6339,6 +6679,26 @@
               }
             },
             "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {

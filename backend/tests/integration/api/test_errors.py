@@ -87,6 +87,20 @@ def test_draft_input_lists_are_bounded_by_game_and_action_counts(client: TestCli
         assert response.json()["params"]["reason"] == "too_long"
 
 
+def test_request_body_size_is_capped_for_declared_and_streamed_bodies(client: TestClient) -> None:
+    bodies = [b"x" * 65_537, (b"x" * 1024 for _ in range(65))]
+
+    for body in bodies:
+        response = client.post(
+            "/api/draft/board", content=body, headers={"content-type": "application/json"}
+        )
+        assert response.status_code == 413, response.text
+        assert response.json() == {
+            "code": "invalid_request",
+            "params": {"max_bytes": 65_536},
+        }
+
+
 def test_game_number_and_side_together(client: TestClient) -> None:
     r = client.get("/api/teams/alpha-esports/players", params={"game_number": 1, "side": "red"})
     assert r.status_code == 422
