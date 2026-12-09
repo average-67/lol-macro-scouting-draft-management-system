@@ -1,0 +1,177 @@
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+import pytest
+
+from lol_draft.core.draft import ORDER
+from lol_draft.core.stats import x_of_n
+from lol_draft.schemas.rules import ActionIn, GameIn, LedgerIn
+from lol_draft.services.draft.lanes import lane_answers
+from lol_draft.services.draft.ledger import build_ledger, cover
+from support.grid import FakeGrid, FakeTeam, counters_of, game
+
+if TYPE_CHECKING:
+    from lol_draft.dao.counters import CounterDao
+
+A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+START = datetime(2026, 3, 1, tzinfo=UTC)
+A, B = "alpha", "beta"
+
+
+@pytest.fixture(scope="module")
+def counts(tmp_path_factory: pytest.TempPathFactory) -> CounterDao:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path_factory.mktemp("ledger"))
+    # last season: Alpha's mid on Azir three times, not comfort this season
+    for i in range(3):
+        when = START - timedelta(days=200 - i)
+        grid.add(
+            "LEC - Summer 2025", when, game(a, b, ["Kennen", "Vi", "Azir", "Jinx", "Nami"], B5)
+        )
+    # Gnar beats Aatrox in lane: five meetings, Beta's top ahead by 1,500 at 15
+    for i in range(5):
+        gold = {"Alptop": 5000.0, "Bettop": 6500.0}
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5, gold_15=gold))
+    # Jayce beats Renekton by more in four meetings: a strong laner against everyone
+    for i in range(4):
+        gold = {"Alptop": 4000.0, "Bettop": 6000.0}
+        picks = ["Renekton", "Vi", "Orianna" if i < 2 else "Taliyah", "Jinx", "Nami"]
+        grid.add(
+            "LEC - Spring 2026",
+            START + timedelta(days=10 + i),
+            game(a, b, picks, ["Jayce", *B5[1:]], gold_15=gold),
+        )
+    return counters_of(grid)
+
+
+# 20 steps: `first` bans `ban` at step 1; every other champion is unique to the game
+def full_game(first: str, second: str, number: int, ban: str, winner: str) -> GameIn:
+    actions = []
+    for step in ORDER:
+        team = first if step.slot == "A" else second
+        champion = ban if step.seq == 1 else f"G{number}S{step.seq}"
+        actions.append(ActionIn(kind=step.kind, team=team, champion=champion))
+    return GameIn(blue=first, red=second, first_pick=first, actions=actions, winner=winner)
+
+
+def test_cover_uses_each_champion_once() -> None:
+    short = cover({"A": {"x", "y"}, "B": {"x"}}, 2)
+    assert (short.filled, short.total) == (2, 4)
+    assert short.short == ["A", "B"]
+    full = cover({"A": {"x", "y"}, "B": {"z", "w"}}, 2)
+    assert (full.filled, full.total, full.short) == (4, 4, [])
+
+
+def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
+    games = [full_game(A, B, 1, "Zed", winner=A), full_game(B, A, 2, "Lux", winner=B)]
+    # game 2: Beta first, so Alpha bans at step 2; put Zed there too
+    games[1].actions[1] = ActionIn(kind="ban", team=A, champion="Zed")
+    third = GameIn(blue=A, red=B, first_pick=A)
+    s = LedgerIn(teams=(A, B), best_of=5, game1_holder=A, games=[*games, third])
+    ledger = build_ledger(counts, s)
+    ended = [(e.team, e.champion) for e in ledger.streak_ended]
+    assert (A, "Zed") in ended
+    assert all(c != "Lux" for _, c in ended)  # banned once only
+    picked, expected = ledger.streak_ended[0].baseline
+    assert (x_of_n(picked), x_of_n(expected)) == ("584/728 dropped bans", "490/728 dropped bans")
+
+
+def test_comfort_is_three_games_this_league_season(counts: CounterDao) -> None:
+    s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
+    mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
+    assert mid.champions == ["Ahri"]  # Azir: last season; Orianna: 2 games
+    assert mid.left == 1
+    assert mid.band is not None
+    assert x_of_n(mid.band) == "176/569 picks new on stage"
+
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])
+    mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
+    assert mid.left == 0
+    assert mid.band is not None
+    assert x_of_n(mid.band) == "190/446 picks new on stage"
+
+
+def test_ledger_banned_vs_locked(counts: CounterDao) -> None:
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    live = GameIn(
+        blue=A, red=B, first_pick=A, actions=[ActionIn(kind="ban", team=A, champion="Gnar")]
+    )
+    ledger = build_ledger(
+        counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    )
+    assert "Ahri" in ledger.locked
+    assert "Ahri" not in ledger.banned
+    assert ledger.banned == ["Gnar"]
+    assert "Gnar" not in ledger.locked
+    assert "Zed" not in ledger.locked  # banned in game 1: open again
+
+
+def test_lane_answers_come_from_lane_strength(counts: CounterDao) -> None:
+    answers = lane_answers(counts, "top", "Aatrox")
+    # Gnar: 7,500 over 8 lane games + 40 = 156; Aatrox -7,500 / 45 = -167; gap 323, plus the
+    # pair's extra (7,500 - 5 x 323) / (5 + 160) = 36
+    assert [c.champion for c in answers] == ["Gnar", "Jayce"]
+    assert answers[0].edge_gold == 359
+    assert x_of_n(answers[0].met) == "5/5 meetings"
+    assert answers[1].met.n == 0  # Jayce never met Aatrox: its lane strength alone
+    assert [c.champion for c in lane_answers(counts, "top", "Renekton")] == ["Jayce", "Gnar"]
+    assert lane_answers(counts, "top", "Gnar") == []
+
+
+def test_answers_left_and_new_on_stage(counts: CounterDao) -> None:
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    live = GameIn(
+        blue=A,
+        red=B,
+        first_pick=A,
+        actions=[
+            *[
+                ActionIn(kind="ban", team=x, champion=c)
+                for x, c in zip(
+                    [A, B] * 3, ["Zed", "Lux", "Kayn", "Zoe", "Yone", "Vex"], strict=True
+                )
+            ],
+            ActionIn(kind="pick", team=A, champion="Aatrox"),
+            ActionIn(kind="pick", team=B, champion="Renekton"),
+        ],
+    )
+    s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    ledger = build_ledger(counts, s)
+    aatrox = next(x for x in ledger.answers_left if x.champion == "Aatrox")
+    assert aatrox.gone == []
+    assert [c.champion for c in aatrox.open] == ["Gnar", "Jayce"]
+    gnar = aatrox.open[0]
+    assert (gnar.edge_gold, gnar.lane_games, gnar.own_games) == (359, 8, 5)
+    assert x_of_n(gnar.met) == "5/5 meetings"
+    renekton = next(x for x in ledger.answers_left if x.champion == "Renekton")
+    assert "Jayce" in [c.champion for c in renekton.open]
+    stage = next(x for x in ledger.new_on_stage if x.team == A)
+    assert (stage.game_number, stage.expected, stage.picks) == (1, 1, 5)
+    assert x_of_n(stage.league) == "736/5638 picks new on stage"
+    assert "safe" not in ledger.model_dump_json().lower()
+
+
+def test_an_answer_picked_this_game_is_gone(counts: CounterDao) -> None:
+    live = GameIn(
+        blue=A,
+        red=B,
+        first_pick=A,
+        actions=[
+            *[
+                ActionIn(kind="ban", team=x, champion=c)
+                for x, c in zip(
+                    [A, B] * 3, ["Zed", "Lux", "Kayn", "Zoe", "Yone", "Jayce"], strict=True
+                )
+            ],
+            ActionIn(kind="pick", team=A, champion="Aatrox"),
+        ],
+    )
+    s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[live])
+    aatrox = build_ledger(counts, s).answers_left[0]
+    assert aatrox.gone == ["Jayce"]
+    assert [c.champion for c in aatrox.open] == ["Gnar"]

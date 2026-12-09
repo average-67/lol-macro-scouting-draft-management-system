@@ -1,0 +1,162 @@
+from collections import Counter
+from typing import TYPE_CHECKING
+
+from lol_draft.core.draft import ORDER
+from lol_draft.core.evidence import Rate
+from lol_draft.schemas.enums import Role, Unit
+from lol_draft.schemas.ledger import (
+    AnswersLeft,
+    ComfortLeft,
+    Coverage,
+    Ledger,
+    StageSummary,
+    StreakEnded,
+)
+from lol_draft.services.draft.lanes import lane_answers
+from lol_draft.services.rules import series_state
+
+if TYPE_CHECKING:
+    from lol_draft.dao.counters import CounterDao
+    from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState
+
+STREAK_GAMES = 2
+# 11 F2: dropped two-game ban streaks (games 3+, 2025-26) were picked or banned in that game in
+# 584/728, against 67.3% (490/728) expected from those champions' meta presence
+STREAK_BASELINE = (
+    Rate(x=584, n=728, unit=Unit.dropped_bans),
+    Rate(x=490, n=728, unit=Unit.dropped_bans),
+)
+# 11 F5: picks new on stage before games 3-5 by comfort picks left (2025-26, players 10+ games)
+COMFORT_BANDS = {0: (190, 446), 1: (176, 569), 5: (122, 1059)}
+# 11-fearless §1: picks new to the player by game number (2025-26, players 10+ games)
+STAGE_RATES = {1: (736, 5638), 2: (723, 4793), 3: (526, 2683), 4: (175, 731), 5: (90, 291)}
+NEW_UNIT = Unit.picks_new_on_stage
+
+
+# Kuhn matching of player x remaining-game slots to open comfort champions, each once
+def cover(pools: dict[str, set[str]], games_left: int) -> Coverage:
+    players = sorted(pools)
+    slots = [p for _ in range(games_left) for p in players]
+    owner: dict[str, int] = {}
+
+    def place(slot: int, seen: set[str]) -> bool:
+        for champion in sorted(pools[slots[slot]]):
+            if champion in seen:
+                continue
+            seen.add(champion)
+            if champion not in owner or place(owner[champion], seen):
+                owner[champion] = slot
+                return True
+        return False
+
+    filled = sum(place(i, set()) for i in range(len(slots)))
+    used = Counter(slots[i] for i in owner.values())
+    short = [p for p in players if used[p] < games_left]
+    return Coverage(filled=filled, total=len(slots), short=short)
+
+
+def _complete(g: GameIn) -> bool:
+    return len(g.actions) == len(ORDER) and g.winner is not None
+
+
+def _band(left: int) -> Rate | None:
+    key = min(left, max(COMFORT_BANDS))
+    if key not in COMFORT_BANDS:
+        return None
+    x, n = COMFORT_BANDS[key]
+    return Rate(x=x, n=n, unit=NEW_UNIT)
+
+
+# per current player, top to support: comfort champions (3+ games) still open
+def _comfort(counts: CounterDao, team: str) -> dict[str, list[str]]:
+    found = counts.team_champions(team, "comfort")
+    return {p: found.get(p, []) for p in counts.lineup(team).values()}
+
+
+def comfort_left(comfort: dict[str, list[str]], locked: set[str]) -> list[ComfortLeft]:
+    out = []
+    for player, champions in comfort.items():
+        open_ = [c for c in champions if c not in locked]
+        out.append(
+            ComfortLeft(player=player, champions=open_, left=len(open_), band=_band(len(open_)))
+        )
+    return out
+
+
+def _streaks(s: SeriesIn, done: list[GameIn], state: SeriesState) -> list[StreakEnded]:
+    if len(done) < STREAK_GAMES or state.over:
+        return []
+    out = []
+    for team in s.teams:
+        bans = [
+            {a.champion for a in g.actions if a.kind == "ban" and a.team == team and a.champion}
+            for g in done[-STREAK_GAMES:]
+        ]
+        kept = set.intersection(*bans) - set(state.locked) - set(state.banned_now)
+        out += [StreakEnded(team=team, champion=c, baseline=STREAK_BASELINE) for c in sorted(kept)]
+    return out
+
+
+def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[StageSummary]:
+    played = {team: set(counts.team_champions(team, "played").get("", [])) for team in s.teams}
+    out = []
+    for number, g in enumerate(done, start=1):
+        x, n = STAGE_RATES[min(number, max(STAGE_RATES))]
+        league = Rate(x=x, n=n, unit=NEW_UNIT)
+        for team in s.teams:
+            picks = [a.champion for a in g.actions if a.kind == "pick" and a.team == team]
+            new = [c for c in picks if c and c not in played[team]]
+            out.append(
+                StageSummary(
+                    team=team,
+                    game_number=number,
+                    expected=len(picks) - len(new),
+                    picks=len(picks),
+                    new=new,
+                    league=league,
+                )
+            )
+    return out
+
+
+def _answers(counts: CounterDao, current: GameIn, state: SeriesState) -> list[AnswersLeft]:
+    unavailable = {*state.locked, *state.banned_now}
+    unavailable |= {c for picks in state.picked_now.values() for c in picks}
+    out = []
+    for action in current.actions:
+        if action.kind != "pick" or action.champion is None:
+            continue
+        champion = action.champion
+        role = counts.main_role(champion)
+        answers = [] if role is None else lane_answers(counts, role, champion)
+        out.append(
+            AnswersLeft(
+                team=action.team,
+                champion=champion,
+                role=Role(role) if role else None,
+                gone=[a.champion for a in answers if a.champion in unavailable],
+                open=[a for a in answers if a.champion not in unavailable],
+            )
+        )
+    return out
+
+
+def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
+    state = series_state(s)
+    done = [g for g in s.games if _complete(g)]
+    current = s.games[-1] if s.games and not _complete(s.games[-1]) else None
+    locked = set(state.locked)
+    comfort = {team: _comfort(counts, team) for team in s.teams}
+    games_left = 0 if state.over else s.best_of - len(done)
+    return Ledger(
+        locked=state.locked,
+        banned=state.banned_now,
+        comfort_left={team: comfort_left(c, locked) for team, c in comfort.items()},
+        coverage={
+            team: cover({p: set(cs) - locked for p, cs in c.items()}, games_left)
+            for team, c in comfort.items()
+        },
+        streak_ended=_streaks(s, done, state),
+        new_on_stage=_new_on_stage(counts, s, done),
+        answers_left=[] if current is None else _answers(counts, current, state),
+    )

@@ -1,0 +1,58 @@
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from lol_draft.core.draft import ROLES
+from lol_draft.dao import app_schema
+from lol_draft.dao.build_store import write
+from lol_draft.dao.counters import CounterDao
+from lol_draft.dao.engine import connect
+from lol_draft.export.counters import counter_rows
+from lol_draft.services.draft.counts import Counts
+from lol_draft.services.draft.scoring import Drafter
+from lol_draft.services.draft.situation import Seat, Situation
+from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+HANDLES = {f"{t}-{r}": f"{t} {r}" for t in (US, THEM) for r in ROLES}
+
+
+def stored(c: Counts, tmp_path: Path) -> CounterDao:
+    out = tmp_path / "app.duckdb"
+    write(counter_rows(c, {US: US, THEM: THEM}, HANDLES), out, app_schema.metadata)
+    return CounterDao(connect(out, read_only=True))
+
+
+def _by_handle(s: Situation) -> Situation:
+    seats = {
+        t: {r: Seat(x.name, x.name) for r, x in roles.items()} for t, roles in s.lineups.items()
+    }
+    return replace(s, lineups=seats)
+
+
+def test_the_stored_counters_give_the_same_lists_by_handle(tmp_path: Path) -> None:
+    c = counts()
+    local, served = Drafter(c), Drafter(stored(c, tmp_path))
+    for s in (situation("pick"), situation("ban"), situation("ban", phase=2)):
+        mine, theirs = local.options(s), served.options(_by_handle(s))
+        assert [(o.role, o.champion) for o in mine] == [(o.role, o.champion) for o in theirs]
+
+
+def test_the_stored_counters_drop_groups_under_two_games() -> None:
+    c = Counts()
+    c.add(draft("g0", OURS, THEIRS, ["Zed"]), lineup())
+    rows = counter_rows(c, {US: US, THEM: THEM}, {f"{US}-top": "us top"})
+    assert rows["player_pool"] == []  # one game of the player
+    assert rows["team_draft"] == []  # one game of the team
+    assert rows["role_slots"] == []
+    assert rows["role_answers"] == []  # every answer was made once
+
+
+def test_a_game_only_counts_what_came_before_it() -> None:
+    c = counts(3)
+    assert c.games() == 3
+    assert c.shown_games("us-top", "Aatrox").x == 3
+    assert c.answers("top", "Aatrox") == {"Gnar": 3}  # Gnar was picked into Aatrox
+    assert c.pairs("Jinx")[("Nami", "support")] == 3
+    assert c.slots_at(US, 7) == {"top": 3}
