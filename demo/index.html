@@ -150,7 +150,35 @@ svg text { fill: var(--muted); font-size: 11px; }
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 $("api").value = params.get("api") || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8100");
-$("password").value = sessionStorage.getItem("password") || "";
+const PASSWORD_ORIGIN = "password-origin";
+function apiOrigin(value = $("api").value) {
+  try { return new URL(value, location.href).origin; } catch { return ""; }
+}
+function clearPassword() {
+  sessionStorage.removeItem("password");
+  sessionStorage.removeItem(PASSWORD_ORIGIN);
+  $("password").value = "";
+}
+let passwordOrigin = apiOrigin();
+if (passwordOrigin && sessionStorage.getItem(PASSWORD_ORIGIN) === passwordOrigin) {
+  $("password").value = sessionStorage.getItem("password") || "";
+} else clearPassword();
+function syncApiOrigin() {
+  const origin = apiOrigin();
+  if (origin !== passwordOrigin) {
+    clearPassword();
+    passwordOrigin = origin;
+  }
+  return origin;
+}
+function savePassword() {
+  const origin = syncApiOrigin();
+  if ($("password").value && origin) {
+    sessionStorage.setItem("password", $("password").value);
+    sessionStorage.setItem(PASSWORD_ORIGIN, origin);
+  } else clearPassword();
+}
+$("api").addEventListener("input", syncApiOrigin);
 
 let teams = new Map();   // slug -> team
 let icons = new Map();   // champion -> Data Dragon key
@@ -271,10 +299,13 @@ function heat(r, sub) {
 
 async function call(path, body) {
   const h = {};
+  const target = $("api").value.replace(/\/$/, "") + path;
   if (body) h["Content-Type"] = "application/json";
-  if ($("password").value) h.Authorization = "Basic " + btoa("demo:" + $("password").value);
+  if ($("password").value && apiOrigin(target) === sessionStorage.getItem(PASSWORD_ORIGIN)) {
+    h.Authorization = "Basic " + btoa("demo:" + $("password").value);
+  }
   try {
-    const r = await fetch($("api").value.replace(/\/$/, "") + path, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
+    const r = await fetch(target, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
     return { ok: r.ok, status: r.status, data: await r.json().catch(() => null) };
   } catch {
     return { ok: false, status: 0, data: { code: "unreachable", params: {} } };
@@ -296,7 +327,7 @@ async function fill(id, paths, render) {
 
 // ---------- connect and choose ----------
 async function connect() {
-  sessionStorage.setItem("password", $("password").value);
+  savePassword();
   const [h, t, c, r] = await Promise.all([call("/api/health"), call("/api/teams"), call("/api/champions"), call("/api/reference")]);
   const down = [t, h, c, r].find((x) => !x.ok);
   if (down) {
