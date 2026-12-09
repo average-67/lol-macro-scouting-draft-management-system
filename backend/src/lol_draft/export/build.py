@@ -14,7 +14,6 @@ from pydantic import BaseModel
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import slug
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
@@ -168,8 +167,9 @@ class Exporter:
         }
 
     def rows_of(self) -> dict[str, list[dict[str, Any]]]:
-        self.ids = counters.team_ids(self.conn)
-        entries = counters.team_entries(self.conn, self.ids)
+        ids = counters.team_ids(self.conn)
+        entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
+        self.ids = {e.slug: ids[e.slug] for e in entries}
         teams = [e.slug for e in entries]
         self.windows = windows = {team: self._windows(team) for team in teams}
         self._league(entries)
@@ -224,7 +224,11 @@ class Exporter:
         out = [ALL]
         out += [e.value for e in filters.seasons if keep_group(e.games)]
         events = [e.value for e in filters.events if keep_group(e.games)]
-        return out + [slug(event) for event in events]
+        keys = catalog.event_slugs(
+            [e for e in filters.events if keep_group(e.games)],
+            {ALL, *(e.value for e in filters.seasons)},
+        )
+        return out + [keys[event] for event in events]
 
     def _remainders(self, key: str) -> None:
         events = catalog.event_games(self.conn, self.ids[key])

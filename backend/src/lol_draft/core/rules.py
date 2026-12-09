@@ -1,5 +1,5 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
-# 14: champion support and macro sample counts exported under the privacy floor
+# 14: sample counts, privacy floor and collision-safe export keys
 # 13: one-game season, event and patch filter values dropped
 # 12: draft slots and role votes follow their game sequence
 # 11: one-game remainders across season and event answer windows suppressed

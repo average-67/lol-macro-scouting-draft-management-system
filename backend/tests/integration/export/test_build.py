@@ -108,6 +108,57 @@ def test_exporter_drops_smallest_event_answer_slice(tmp_path: Path) -> None:
     )
 
 
+def test_export_drops_a_team_with_one_game_in_its_latest_season(tmp_path: Path) -> None:
+    db = BuildDb()
+    alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    solo = Side("solo", ["Ornn", "Xin Zhao", "Orianna", "Caitlyn", "Lulu"])
+    db.game(alpha, solo)
+    db.game(alpha, beta)
+    db.game(alpha, beta)
+    db.names.update({"a": "Alpha", "b": "Beta", "solo": "One-off"})
+    build = db.write(tmp_path / "build.duckdb")
+    out = tmp_path / "app.duckdb"
+    try:
+        manifest = run(build, out)
+    finally:
+        build.dispose()
+
+    assert manifest.findings == 0
+    assert manifest.rows["catalog_teams"] == 2
+
+
+def test_export_assigns_unique_keys_to_event_names_with_colliding_slugs(tmp_path: Path) -> None:
+    db = BuildDb()
+    alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    for event in ("A Event", "A-Event"):
+        for _ in range(2):
+            db.game(alpha, beta, event=event)
+    db.names.update({"a": "Alpha", "b": "Beta"})
+    build = db.write(tmp_path / "build.duckdb")
+    out = tmp_path / "app.duckdb"
+    try:
+        manifest = run(build, out)
+    finally:
+        build.dispose()
+    app = connect(out, read_only=True)
+    try:
+        with app.connect() as conn:
+            windows = set(
+                conn.execute(
+                    select(app_schema.catalog_windows.c.window).where(
+                        app_schema.catalog_windows.c.team == "alpha"
+                    )
+                ).scalars()
+            )
+    finally:
+        app.dispose()
+
+    assert manifest.findings == 0
+    assert windows == {"all", "2026", "a-event", "a-event-2"}
+
+
 def test_a_leaking_export_never_reaches_out(
     synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
