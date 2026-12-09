@@ -55,6 +55,20 @@ def test_an_unknown_field_in_a_draft_body_is_invalid(client: TestClient) -> None
     assert r.json()["code"] == "invalid_request"
 
 
+def test_game1_holder_must_be_one_of_the_request_teams(client: TestClient) -> None:
+    body = {"teams": ["alpha-esports", "beta"], "game1_holder": "nobody", "games": []}
+
+    r = client.post("/api/draft/board", json=body)
+
+    assert (r.status_code, r.json()) == (
+        422,
+        {
+            "code": "invalid_request",
+            "params": {"field": "body.game1_holder", "reason": "value_error"},
+        },
+    )
+
+
 def test_game_number_and_side_together(client: TestClient) -> None:
     r = client.get("/api/teams/alpha-esports/players", params={"game_number": 1, "side": "red"})
     assert r.status_code == 422

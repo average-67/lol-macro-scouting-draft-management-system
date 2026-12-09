@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, ValidationInfo, field_validator
 
 from lol_draft.core.draft import Kind
 from lol_draft.schemas.base import In, Out
@@ -60,6 +60,13 @@ class SeriesIn(In):
     games: list[GameIn] = Field(
         default_factory=list, description="Games in order; empty before game 1 starts."
     )
+
+    @field_validator("game1_holder")
+    @classmethod
+    def holder_is_a_team(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if value is not None and value not in info.data.get("teams", ()):
+            raise ValueError
+        return value
 
 
 class BoardIn(SeriesIn):
