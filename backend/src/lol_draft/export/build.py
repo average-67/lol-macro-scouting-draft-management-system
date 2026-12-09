@@ -4,6 +4,7 @@
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Rate
@@ -33,8 +34,6 @@ from lol_draft.services import (
 from lol_draft.services.rows import ALL, PARTS, WHOLE, Part
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
@@ -88,6 +87,12 @@ class Manifest:
     @property
     def findings(self) -> int:
         return len(self.issues)
+
+
+def same_output(build: Path, out: Path) -> bool:
+    return build.resolve() == out.resolve() or (
+        build.exists() and out.exists() and build.samefile(out)
+    )
 
 
 class Exporter:
@@ -263,6 +268,9 @@ class Exporter:
 # written beside `out` and moved into place only when the leak scan finds nothing, so a leaking
 # database never sits where a deploy would pick it up
 def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manifest:
+    if build.url.database and same_output(Path(build.url.database), out):
+        msg = "export output must not replace the build database"
+        raise ValueError(msg)
     known = Known(*known_ids(build))
     with build.connect() as conn:
         try:

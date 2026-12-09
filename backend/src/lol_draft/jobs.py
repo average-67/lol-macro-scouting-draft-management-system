@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
+from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.engine import connect
 from lol_draft.export import build as export_build
@@ -23,6 +24,9 @@ log = logging.getLogger("lol_draft")
 
 
 def run_ingest(args: argparse.Namespace) -> int:
+    if args.out.resolve().is_relative_to((BACKEND / "data").resolve()):
+        log.error("ingest output must not be inside backend/data")
+        return 1
     report = ingest(args.data, args.out, workers=args.workers)
     for line in report.lines():
         log.info("%s", line)
@@ -69,6 +73,9 @@ def cached_evaluation(path: Path, newest: float, build: Engine) -> Evaluation:
 
 
 def run_export(args: argparse.Namespace) -> int:
+    if export_build.same_output(args.build, args.out):
+        log.error("export output must not replace the build database")
+        return 1
     build = connect(args.build, read_only=True)
     try:
         newest = args.build.stat().st_mtime
