@@ -48,17 +48,58 @@ def test_vote_takes_the_players_usual_role_in_the_event() -> None:
     start = datetime(2026, 1, 1, tzinfo=UTC)
     roles = ["mid", "mid", "support", "mid", "mid", "top"]
     rows = [
-        {"player": "q" if i == 5 else "p", "event": "E", "started_at": start + timedelta(days=i)}
-        | {"game_role": role}
+        {
+            "player": "q" if i == 5 else "p",
+            "event": "E",
+            "game": f"g{i}",
+            "started_at": start + timedelta(days=i),
+            "game_role": role,
+        }
         for i, role in enumerate(roles)
     ]
-    assert vote(rows) == {("p", "E"): "mid", ("q", "E"): "top"}
+    assert vote(rows) == {("p", "E", f"g{i}"): "mid" for i in range(5)} | {("q", "E", "g5"): "top"}
 
 
 def test_vote_tie_goes_to_the_latest_game() -> None:
     start = datetime(2026, 1, 1, tzinfo=UTC)
     rows = [
-        {"player": "p", "event": "E", "started_at": start + timedelta(days=i), "game_role": role}
+        {
+            "player": "p",
+            "event": "E",
+            "game": f"g{i}",
+            "started_at": start + timedelta(days=i),
+            "game_role": role,
+        }
         for i, role in enumerate(["top", "mid"])
     ]
-    assert vote(rows) == {("p", "E"): "mid"}
+    assert vote(rows) == {("p", "E", "g0"): "top", ("p", "E", "g1"): "mid"}
+
+
+def test_vote_tied_games_do_not_vote_for_each_other() -> None:
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    rows = [
+        {"player": "p", "event": "E", "game": game, "started_at": start, "game_role": role}
+        for game, role in (("g1", "top"), ("g2", "mid"))
+    ]
+
+    assert vote(rows) == {("p", "E", "g1"): "top", ("p", "E", "g2"): "mid"}
+
+
+def test_vote_does_not_use_later_games_to_label_an_earlier_row() -> None:
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    rows = [
+        {
+            "player": "p",
+            "event": "E",
+            "game": f"g{i}",
+            "started_at": start + timedelta(days=i),
+            "game_role": role,
+        }
+        for i, role in enumerate(["top", "mid", "mid"])
+    ]
+
+    assert vote(rows) == {
+        ("p", "E", "g0"): "top",
+        ("p", "E", "g1"): "mid",
+        ("p", "E", "g2"): "mid",
+    }

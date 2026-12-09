@@ -1,5 +1,6 @@
 import math
-from collections import Counter
+from collections import Counter, defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.ingest.metrics import forward_fill
@@ -51,16 +52,28 @@ def _near_share(support: list[Sample]) -> Callable[[list[Sample]], float]:
     return share
 
 
-def vote(players: list[dict[str, Any]]) -> dict[tuple[str, str], str]:
-    games: Counter[tuple[str, str, str]] = Counter()
-    last: dict[tuple[str, str, str], Any] = {}
+def vote(players: list[dict[str, Any]]) -> dict[tuple[str, str, str], str]:
+    events: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for p in players:
-        if p["game_role"] is not None:
-            key = (p["player"], p["event"], p["game_role"])
-            games[key] += 1
-            last[key] = max(last.get(key, p["started_at"]), p["started_at"])
-    roles = {}
-    # ascending, so the role with the most games, then the latest, is written last
-    for player, event, role in sorted(games, key=lambda k: (games[k], last[k])):
-        roles[player, event] = role
+        events[p["player"], p["event"]].append(p)
+    roles: dict[tuple[str, str, str], str] = {}
+    for (player, event), games in events.items():
+        votes: Counter[str] = Counter()
+        last: dict[str, Any] = {}
+        games.sort(key=lambda p: p["started_at"])
+        for started_at, same_time in groupby(games, key=lambda p: p["started_at"]):
+            batch = list(same_time)
+            for p in batch:
+                current = votes.copy()
+                recent = last.copy()
+                if p["game_role"] is not None:
+                    current[p["game_role"]] += 1
+                    recent[p["game_role"]] = started_at
+                if current:
+                    role = max(reversed(current), key=lambda r: (current[r], recent[r]))
+                    roles[player, event, p["game"]] = role
+            for p in batch:
+                if p["game_role"] is not None:
+                    votes[p["game_role"]] += 1
+                    last[p["game_role"]] = started_at
     return roles

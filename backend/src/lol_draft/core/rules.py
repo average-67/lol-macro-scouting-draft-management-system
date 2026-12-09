@@ -1,5 +1,5 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
-# 12: draft habit pick and ban slots follow every action in sequence
+# 12: draft slots and role votes follow their game sequence
 # 11: one-game remainders across season and event answer windows suppressed
 # 10: one-game blind lift withheld; exact matchup cutoff
 # 9: gold curve splits suppressed together at each minute

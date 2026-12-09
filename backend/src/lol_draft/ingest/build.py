@@ -141,7 +141,8 @@ def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
         )
     roles = vote(players)
     for p in players:
-        p["role"] = roles.get((p["player"], p.pop("event")))
+        p["role"] = roles.get((p["player"], p["event"], p["game"]))
+        p.pop("event")
     phase = {s.seq: s.phase for s in ORDER}
     picker = {(p["game"], p["team"], p["champion"]): p["role"] for p in players}
     draft: list[Row] = [
