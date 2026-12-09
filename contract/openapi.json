@@ -153,9 +153,16 @@
             "description": "The same over every other team in scope."
           },
           "lift": {
-            "description": "rate x/n minus league x/n, 4 decimals.",
-            "title": "Lift",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "rate x/n minus league x/n, 4 decimals; null under the privacy floor.",
+            "title": "Lift"
           },
           "rate": {
             "$ref": "#/components/schemas/Rate",

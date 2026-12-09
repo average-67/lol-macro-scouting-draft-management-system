@@ -23,6 +23,20 @@ def test_lift_is_the_team_rate_minus_the_league_rate(build_db: Connection) -> No
     assert vi.roles == {Role.jungle: 16}
 
 
+def test_one_game_blind_pick_has_no_lift(connect: Connect) -> None:
+    db = BuildDb()
+    db.game(
+        Lineup("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+        Lineup("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+    )
+
+    top = next(b for b in draft_habits.build(connect(db), "a", "all").blind if b.role == Role.top)
+
+    assert (top.rate.x, top.rate.n) == (1, 1)
+    assert (top.league.x, top.league.n) == (0, 1)
+    assert top.lift is None
+
+
 def test_a_part_cuts_the_games_and_keeps_the_rival(build_db: Connection) -> None:
     red = draft_habits.build(build_db, "c9", "2026", part=Part(side=Side.red))
     assert red.games == 8

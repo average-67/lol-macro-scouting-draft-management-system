@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import THIN, Rate, wilson
+from lol_draft.core.floor import one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.rules import LIFT_GATE, Z999
 from lol_draft.core.stats import share_of
@@ -156,7 +157,14 @@ def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Bli
         if mine:
             rate = Rate(x=sum(mine), n=len(mine), unit=Unit.games)
             base = Rate(x=sum(league), n=len(league), unit=Unit.games)
-            out.append(Blind(role=Role(role), rate=rate, league=base, lift=lift(rate, base)))
+            out.append(
+                Blind(
+                    role=Role(role),
+                    rate=rate,
+                    league=base,
+                    lift=None if one_game(rate.n) or one_game(base.n) else lift(rate, base),
+                )
+            )
     return out
 
 
