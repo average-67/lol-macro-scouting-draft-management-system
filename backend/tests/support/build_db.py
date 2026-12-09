@@ -1,0 +1,203 @@
+# A build database written from rows made in code: the feature services' test world, without the
+# feed parser. Each game gets both teams' draft, players and team rows with plain defaults.
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from lol_draft.core.draft import ROLES
+from lol_draft.dao.build_store import write
+from lol_draft.dao.engine import connect
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from sqlalchemy import Connection, Engine
+
+type Connect = Callable[["BuildDb"], Connection]  # the services tests' fixture
+
+START = datetime(2026, 1, 10, tzinfo=UTC)
+# pick seq per team slot in draft order (A picks first): 7, 10, 11, 18, 19 and 8, 9, 12, 17, 20
+PICKS_A = (7, 10, 11, 18, 19)
+PICKS_B = (8, 9, 12, 17, 20)
+BANS_A = (1, 3, 5, 14, 16)
+BANS_B = (2, 4, 6, 13, 15)
+
+
+@dataclass
+class Side:
+    team: str
+    picks: list[str]
+    bans: list[str] = field(default_factory=list)
+    top_start: bool | None = True
+    scuttle: str | None = "bot"
+    gold_15: float = 5000.0
+    towers: list[str] = field(default_factory=list)
+    kills: list[tuple[float, float]] = field(default_factory=list)  # view x, y
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class BuildDb:
+    games: list[dict[str, Any]] = field(default_factory=list)
+    draft: list[dict[str, Any]] = field(default_factory=list)
+    players: list[dict[str, Any]] = field(default_factory=list)
+    teams: list[dict[str, Any]] = field(default_factory=list)
+    names: dict[str, str] = field(default_factory=dict)
+
+    def game(
+        self,
+        blue: Side,
+        red: Side,
+        *,
+        winner: str = "blue",
+        number: int = 1,
+        series: str | None = None,
+        event: str = "LCS 2026 Spring",
+        league: str = "LCS",
+        season: int = 2026,
+        first_pick: str = "blue",
+        minutes: float = 30.0,
+    ) -> None:
+        i = len(self.games)
+        gid = f"g{i}"
+        when = START + timedelta(hours=i)
+        sides = {"blue": blue, "red": red}
+        self.games.append(
+            {
+                "game": gid,
+                "series": series or f"s{i}",
+                "game_number": number,
+                "event": event,
+                "league": league,
+                "split": event,
+                "season": season,
+                "stage": "Regular",
+                "patch": "16.1",
+                "started_at": when,
+                "blue": blue.team,
+                "red": red.team,
+                "winner": sides[winner].team,
+                "first_pick_team": sides[first_pick].team,
+                "minutes": minutes,
+                "source": "grid",
+            }
+        )
+        for name, s in sides.items():
+            self.names.setdefault(s.team, s.team.upper())
+            first = name == first_pick
+            picks, bans = (PICKS_A, BANS_A) if first else (PICKS_B, BANS_B)
+            for seq, champion in zip(bans, s.bans, strict=False):
+                self._draft(
+                    gid=gid,
+                    when=when,
+                    seq=seq,
+                    kind="ban",
+                    team=s.team,
+                    champion=champion,
+                    role=None,
+                )
+            for seq, champion, role in zip(picks, s.picks, ROLES, strict=True):
+                self._draft(
+                    gid=gid,
+                    when=when,
+                    seq=seq,
+                    kind="pick",
+                    team=s.team,
+                    champion=champion,
+                    role=role,
+                )
+                self.players.append(
+                    {
+                        "game": gid,
+                        "team": s.team,
+                        "player": f"{s.team}-{role}",
+                        "name": f"{s.team}{role}",
+                        "champion": champion,
+                        "game_role": role,
+                        "gold_15": s.gold_15,
+                        "cs_15": 8.0,
+                        "started_at": when,
+                        "win": sides[winner] is s,
+                        "placeholder": False,
+                        "role": role,
+                        "position": len(self.players),
+                        "source": "grid",
+                    }
+                )
+            self.teams.append(
+                {
+                    "game": gid,
+                    "team": s.team,
+                    "side": name,
+                    "dragons": 2,
+                    "dragons_total": 4,
+                    "first_tower": bool(s.towers),
+                    "first_herald": False,
+                    "first_dragon": name == "blue",
+                    "first_blood": False,
+                    "first_grubs": False,
+                    "control_wards": 4,
+                    "control_wards_enemy": 1,
+                    "first_scuttle": False,
+                    "scuttle_side": s.scuttle,
+                    "towers": s.towers,
+                    "plates": [],
+                    "objectives": [],
+                    "kill_spots": [
+                        {"t": 300, "x": x, "y": y, "player": None, "assists": []}
+                        for x, y in s.kills
+                    ],
+                    "ward_spots": [],
+                    "death_spots": [],
+                    "gold_lead": [100.0 if name == winner else -100.0] * 20,
+                    "minutes": minutes,
+                    "gold_15": s.gold_15 * 5,
+                    "wards_cleared": 10,
+                    "vision_score": 60.0,
+                    "jungle_top_start": s.top_start,
+                    "started_at": when,
+                    "win": sides[winner] is s,
+                    "source": "grid",
+                }
+                | s.extra
+            )
+
+    def _draft(
+        self,
+        *,
+        gid: str,
+        when: datetime,
+        seq: int,
+        kind: str,
+        team: str,
+        champion: str,
+        role: str | None,
+    ) -> None:
+        phase = 1 if seq <= 12 else 2
+        self.draft.append(
+            {
+                "game": gid,
+                "seq": seq,
+                "kind": kind,
+                "team": team,
+                "champion": champion,
+                "phase": phase,
+                "role": role,
+                "started_at": when,
+                "source": "grid",
+            }
+        )
+
+    def write(self, path: Path) -> Engine:
+        names = [{"team": t, "name": n, "source": "grid"} for t, n in self.names.items()]
+        tables = {
+            "games": self.games,
+            "draft": self.draft,
+            "players": self.players,
+            "teams": self.teams,
+            "names": names,
+        }
+        write(tables, path)
+        return connect(path, read_only=True)
