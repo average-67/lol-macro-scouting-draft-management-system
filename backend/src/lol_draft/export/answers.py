@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, or_, select
 
 from lol_draft.core.windows import slug
-from lol_draft.dao.build_schema import games, names
+from lol_draft.dao.build_schema import games
 from lol_draft.schemas.catalog import FilterEntry, Filters
 from lol_draft.services.rows import ALL
 
@@ -15,14 +15,12 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
 
 
-# the facts of the export that /api/health reports: data cut (the event of the latest game), the
-# team names known and the games
+# the health facts from the build: data cut (the latest game's event) and game count
 def health_facts(conn: Connection) -> dict[str, object]:
     count = conn.execute(select(func.count()).select_from(games)).scalar_one()
     latest = select(games.c.event).order_by(games.c.started_at.desc(), games.c.game).limit(1)
     return {
         "data_cut": conn.execute(latest).scalar_one_or_none() or "",
-        "teams": conn.execute(select(func.count()).select_from(names)).scalar_one(),
         "games": count,
     }
 

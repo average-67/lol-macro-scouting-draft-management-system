@@ -257,6 +257,7 @@ class Exporter:
         values = {
             "version": EXPORT_VERSION,
             **catalog.health_facts(self.conn),
+            "teams": len(self.rows["catalog_teams"]),
             "seasons": catalog.seasons(self.conn),
             "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
             "rules": {"min_games": MIN_GAMES, "grid": GRID, "min_cell": MIN_CELL},

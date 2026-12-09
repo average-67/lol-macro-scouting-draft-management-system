@@ -1555,7 +1555,7 @@
             "description": "\"ok\" when the app database holds games, \"no_data\" when the export found none."
           },
           "teams": {
-            "description": "Team names known to the data, including teams with no game.",
+            "description": "Teams available to scout, as listed by /api/teams.",
             "title": "Teams",
             "type": "integer"
           }

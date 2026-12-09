@@ -15,7 +15,7 @@ class HealthOut(Out):
         description="The event of the latest game in the data, a window label (never a date): "
         'every answer counts games up to it; "" with no data.'
     )
-    teams: int = Field(description="Team names known to the data, including teams with no game.")
+    teams: int = Field(description="Teams available to scout, as listed by /api/teams.")
     games: int = Field(description="Valid games in the data, all leagues.")
     export_version: str = Field(
         description="Version of the app database's layout, written by `lol-draft export`."

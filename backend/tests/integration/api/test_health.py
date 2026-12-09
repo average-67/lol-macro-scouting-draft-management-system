@@ -5,6 +5,9 @@ from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.export import build as export
+from support.build_db import BuildDb, Side
+from support.client import client_of
 from support.grid import FakeGrid, exported_app, two_team_league
 
 if TYPE_CHECKING:
@@ -34,3 +37,45 @@ def test_health_carries_counts_and_the_export_version_never_a_date(client: TestC
 def test_an_export_without_games_says_no_data(tmp_path: Path) -> None:
     health = TestClient(create_app(exported_app(FakeGrid(tmp_path)))).get("/api/health").json()
     assert (health["status"], health["games"]) == ("no_data", 0)
+
+
+def synthetic_client(db: BuildDb, tmp_path: Path) -> TestClient:
+    build = db.write(tmp_path / "synthetic.duckdb")
+    app_db = tmp_path / "app.duckdb"
+    try:
+        assert export.run(build, app_db).issues == ()
+    finally:
+        build.dispose()
+    return client_of(app_db)
+
+
+def test_health_counts_only_scoutable_teams(tmp_path: Path) -> None:
+    db = BuildDb(names={"101": "Alpha", "102": "Beta", "103": "Inactive"})
+    alpha = Side("101", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("102", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    db.game(alpha, beta)
+    db.game(beta, alpha)
+    client = synthetic_client(db, tmp_path)
+    teams = client.get("/api/teams").json()
+    assert {team["slug"] for team in teams} == {"alpha", "beta"}
+    assert client.get("/api/health").json()["teams"] == 2
+
+
+def test_health_counts_duplicate_team_slugs_once(tmp_path: Path) -> None:
+    db = BuildDb(names={"101": "Alpha", "102": "Beta", "103": "Alpha!"})
+    alpha = Side("101", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("102", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    other_alpha = Side("103", alpha.picks)
+    for team in (alpha, other_alpha):
+        db.game(team, beta)
+        db.game(beta, team)
+    client = synthetic_client(db, tmp_path)
+    assert {team["slug"] for team in client.get("/api/teams").json()} == {"alpha", "beta"}
+    assert client.get("/api/health").json()["teams"] == 2
+
+
+def test_health_counts_no_teams_when_only_inactive_names_exist(tmp_path: Path) -> None:
+    client = synthetic_client(BuildDb(names={"101": "Inactive"}), tmp_path)
+    assert client.get("/api/teams").json() == []
+    health = client.get("/api/health").json()
+    assert (health["status"], health["teams"]) == ("no_data", 0)
