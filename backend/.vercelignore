@@ -5,6 +5,7 @@
 .venv/
 venv/
 http/
+sql/
 tests/
 AGENTS.md
 **/__pycache__/
