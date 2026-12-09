@@ -107,6 +107,7 @@ def test_settings_only_place_reading_env() -> None:
 
 
 def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("LOL_DRAFT_PASSWORD", "pw")
     monkeypatch.setenv("LOL_DRAFT_CORS_ORIGINS", "https://a.example, https://b.example")
     monkeypatch.setenv("LOL_DRAFT_RATE_LIMIT", "7")
@@ -116,3 +117,6 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         ("https://a.example", "https://b.example"),
         7,
     )
+    assert s.trust_forwarded_for
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert not Settings.from_env().trust_forwarded_for

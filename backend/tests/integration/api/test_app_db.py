@@ -116,3 +116,19 @@ def test_answers_are_rate_limited(settings: Settings) -> None:
     answers = [limited.get("/api/health") for _ in range(4)]
     assert [a.status_code for a in answers] == [200, 200, 200, 429]
     assert answers[3].json() == {"code": "rate_limited", "params": {}}
+
+
+def test_forged_forwarded_for_cannot_bypass_the_rate_limit(settings: Settings) -> None:
+    limited = TestClient(create_app(replace(settings, rate_limit=1, trust_forwarded_for=False)))
+    first = limited.get("/api/health", headers={"x-forwarded-for": "192.0.2.1"})
+    second = limited.get("/api/health", headers={"x-forwarded-for": "198.51.100.2"})
+
+    assert [first.status_code, second.status_code] == [200, 429]
+
+
+def test_vercel_forwarded_for_values_define_distinct_clients(settings: Settings) -> None:
+    limited = TestClient(create_app(replace(settings, rate_limit=1, trust_forwarded_for=True)))
+    first = limited.get("/api/health", headers={"x-forwarded-for": "192.0.2.1"})
+    second = limited.get("/api/health", headers={"x-forwarded-for": "198.51.100.2"})
+
+    assert [first.status_code, second.status_code] == [200, 200]

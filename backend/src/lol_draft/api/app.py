@@ -107,10 +107,13 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# Vercel's proxy puts the client in the first x-forwarded-for hop.
+# Vercel overwrites x-forwarded-for; local clients can forge it.
 def _client(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "")
+    if request.app.state.settings.trust_forwarded_for:
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded
+    return request.client.host if request.client else ""
 
 
 # in-process, per instance: on Vercel a WAF rule is the real limit
