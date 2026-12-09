@@ -1,0 +1,140 @@
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import func, select
+
+from lol_draft.dao import build_schema
+from lol_draft.dao.engine import connect
+from lol_draft.ingest.build import ingest
+from lol_draft.services.rows import Seen, seen
+from support.grid import FakeGrid, FakeTeam, game
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from sqlalchemy import Engine
+
+PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+
+
+def make(tmp_path: Path, as_of: datetime | None = None) -> Seen:
+    a = FakeTeam.of("Alpha", "Atop", "Ajg", "Amid", "Aadc", "LECTest1")
+    b = FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path / "grid")
+    grid.add(
+        "LEC - Spring 2026",
+        datetime(2026, 3, 1, tzinfo=UTC),
+        game(a, b, PICKS, OTHER, dragons={"blue": 2, "red": 1}),
+        game(b, a, OTHER, PICKS, winner="red"),
+    )
+    grid.add("LEC - Spring 2026", datetime(2026, 3, 8, tzinfo=UTC), game(a, b, PICKS, OTHER))
+    grid.write()
+    ingest(grid.root, tmp_path / "build.duckdb", workers=1)
+    engine = connect(tmp_path / "build.duckdb", read_only=True)
+    try:
+        with engine.connect() as conn:
+            return seen(conn, as_of)
+    finally:
+        engine.dispose()
+
+
+def test_builds_four_tables(tmp_path: Path) -> None:
+    t = make(tmp_path)
+    assert (len(t.games), len(t.draft), len(t.players)) == (3, 60, 30)
+
+
+def test_roles_placeholder_and_draft_roles(tmp_path: Path) -> None:
+    t = make(tmp_path)
+    roles = {p["champion"]: p["role"] for p in t.players if p["champion"] in PICKS}
+    assert roles == {
+        "Aatrox": "top",
+        "Vi": "jungle",
+        "Ahri": "mid",
+        "Jinx": "bot",
+        "Nami": "support",
+    }
+    assert {p["name"] for p in t.players if p["placeholder"]} == {"LECTest1"}
+    assert all(a["role"] is not None for a in t.draft if a["kind"] == "pick")
+    assert {a["phase"] for a in t.draft if a["seq"] <= 6} == {1}
+    assert [a["phase"] for a in t.draft if a["seq"] == 13] == [2, 2, 2]
+
+
+def test_team_rows(tmp_path: Path) -> None:
+    make(tmp_path)
+    teams = build_schema.teams.c
+    engine = connect(tmp_path / "build.duckdb", read_only=True)
+    with engine.connect() as db:
+        first = db.execute(
+            select(teams.dragons, teams.dragons_total).order_by(teams.started_at).limit(2)
+        ).all()
+        picks = select(func.count()).where(build_schema.games.c.first_pick_team.is_(None))
+        assert db.execute(picks).scalar_one() == 0
+    engine.dispose()
+    assert sorted(d for d, _ in first) == [1, 2]
+    assert [total for _, total in first] == [3, 3]
+
+
+def test_seen_keeps_only_earlier_games(tmp_path: Path) -> None:
+    t = make(tmp_path, as_of=datetime(2026, 3, 1, 0, 30, tzinfo=UTC))
+    assert (len(t.games), len(t.draft), len(t.players)) == (1, 20, 10)
+
+
+def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
+    grid = FakeGrid(tmp_path / "grid")
+    grid.add(
+        "LEC - Spring 2026",
+        datetime(2026, 3, 1, tzinfo=UTC),
+        game(
+            FakeTeam.of("Alpha"),
+            FakeTeam.of("Beta"),
+            PICKS,
+            OTHER,
+            control_wards={"blue": (2, 1)},
+            kills=[("blue", 240)],
+        ),
+    )
+    grid.write()
+    report = ingest(grid.root, tmp_path / "build.duckdb", workers=1)
+    assert {k: v for k, v in report.counts.items() if k.startswith("rows:")} == {
+        "rows:games": 1,
+        "rows:draft": 20,
+        "rows:players": 10,
+        "rows:teams": 2,
+        "rows:names": 2,
+    }
+    assert report.counts["games:without_feed"] == 0
+    assert (tmp_path / "ingest_report.json").is_file()
+    engine = connect(tmp_path / "build.duckdb", read_only=True)
+    try:
+        _check_rows(engine)
+    finally:
+        engine.dispose()
+    # a second ingest replaces the rows instead of adding to them
+    again = ingest(grid.root, tmp_path / "build.duckdb", workers=1)
+    assert again.counts == report.counts
+
+
+def _check_rows(engine: Engine) -> None:
+    with engine.connect() as db:
+        for table in build_schema.metadata.sorted_tables:
+            sources = db.execute(select(table.c.source).distinct()).scalars().all()
+            assert sources == ["grid"]
+        assert db.execute(select(func.count()).select_from(build_schema.draft)).scalar() == 20
+        # the spot lists of structs round-trip
+        teams = build_schema.teams.c
+        spot_columns = ["ward_spots", "kill_spots", "death_spots"]
+        stored = db.execute(
+            select(teams.team, *(teams[c] for c in spot_columns)).order_by(teams.team)
+        ).all()
+        assert all(isinstance(spot, dict) for r in stored for spots in r[1:] for spot in spots)
+        assert sum(len(r[1]) + len(r[2]) for r in stored) == 4  # 3 wards, 1 kill
+
+
+def test_players_carry_the_roster_file_position(tmp_path: Path) -> None:
+    t = make(tmp_path)
+    assert all(p["position"] is not None for p in t.players)
+    assert [p["position"] for p in t.players if p["game"] == t.players[0]["game"]] == sorted(
+        p["position"] for p in t.players if p["game"] == t.players[0]["game"]
+    )
+    assert len({p["position"] for p in t.players}) == len(t.players)
