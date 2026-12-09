@@ -23,6 +23,7 @@ Highlights link to the best Log rows, pull requests or screenshots.
 | `.air/review/review-prompt.md` | the checklist for Air code review |
 | `.agents/skills/` | nine review, TDD, debugging and verification skills Junie loads (MIT, sources pinned) |
 | `.idea/dataSources.xml`, `.idea/sqldialects.xml`, `backend/sql/` | the read-only DataGrip connection to the aggregate app database and the queries that cross-check the API |
+| `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter in Docker, no token) |
 | `.junie/rules/project.md` | Junie rules: commit and pull request attribution, tasks, this Log |
 | `.aiassistant/rules/` | AI Assistant project rules |
 | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` | guidelines that Junie and Air agents follow |
@@ -56,3 +57,4 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | bury7 | Junie in Air (GPT-6.2 Astra) | Fix the gold-curve leak the Air review found | Test-first on synthetic rows: recovered the exact -400 lead of a lone loss and of a lone win, then hid both split means unless 2 wins and 2 losses reach the minute, added a leak-scan rule, bumped `EXPORT_VERSION` to 9. 3 min 21 s, 1.0M tokens, 44 tool calls. Re-export: 7,395 of 8,327 minute splits still shown | Kept | `1c5bdd0`, [result](img/2026-12-09-junie-gold-leak-fix.png), [stats](img/2026-12-09-junie-gold-leak-stats.png) |
 | 2026-12-09 | bury7 | PyCharm HTTP client | Run the API requests with their response tests | `backend/http/catalog.http` against the served app database: 30 of 30 response tests passed | Kept | [screenshot](img/2026-12-09-pycharm-http-client.png) |
 | 2026-12-09 | bury7 | PyCharm debugger | Step through a live draft-board request | Debugged `lol-draft serve` (now a Python run configuration), sent the board request from the HTTP client, stopped in `Drafter.options()` with the draft situation and the call stack from `build_board` | Kept | [variables](img/2026-12-09-pycharm-debugger.png), [stack](img/2026-12-09-pycharm-debugger-stack.png) |
+| 2026-12-09 | bury7 | Qodana (community Python linter, Docker) | Run PyCharm's inspections over the whole repo | 88 results: no new bug; the warnings were false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) and are now excluded in `qodana.yaml`; the two real issues the IDE found earlier were already fixed by Junie | Kept | `qodana.yaml` |
