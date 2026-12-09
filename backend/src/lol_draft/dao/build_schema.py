@@ -1,0 +1,148 @@
+from duckdb_engine.datatypes import Struct
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    Double,
+    Integer,
+    MetaData,
+    String,
+    Table,
+)
+
+# the full tables `ingest` writes to the build database, each row with `source`, the data feed it
+# came from ("grid")
+metadata = MetaData()
+
+SPOT = Struct(
+    {"t": BigInteger, "x": Double, "y": Double, "player": String, "assists": ARRAY(String)}
+)
+
+
+def _source() -> Column:
+    return Column("source", String, nullable=False)
+
+
+def _started_at() -> Column:
+    return Column("started_at", DateTime(timezone=True))
+
+
+games = Table(
+    "games",
+    metadata,
+    Column("game", String),
+    Column("series", String),
+    Column("game_number", Integer),
+    Column("event", String),
+    Column("league", String),
+    Column("split", String),
+    Column("season", Integer),
+    Column("stage", String),
+    Column("patch", String),
+    _started_at(),
+    Column("blue", String),
+    Column("red", String),
+    Column("winner", String),
+    Column("first_pick_team", String),
+    Column("minutes", Double),
+    _source(),
+)
+
+draft = Table(
+    "draft",
+    metadata,
+    Column("game", String),
+    Column("seq", Integer),
+    Column("kind", String),
+    Column("team", String),
+    Column("champion", String),
+    Column("phase", Integer),
+    Column("role", String),
+    _started_at(),
+    _source(),
+)
+
+players = Table(
+    "players",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("player", String),
+    Column("name", String),
+    Column("champion", String),
+    Column("game_role", String),
+    Column("net_worth", Double),
+    Column("gold_15", Double),
+    Column("gold_10", Double),
+    Column("vision_score", Double),
+    Column("wards_cleared", BigInteger),
+    Column("cs_15", Double),
+    _started_at(),
+    Column("win", Boolean),
+    Column("placeholder", Boolean),
+    Column("role", String),
+    Column("position", Integer),
+    _source(),
+)
+
+teams = Table(
+    "teams",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("side", String),
+    Column("dragons", BigInteger),
+    Column("first_tower", Boolean),
+    Column("first_herald", Boolean),
+    Column("first_dragon", Boolean),
+    Column("first_blood", Boolean),
+    Column("first_grubs", Boolean),
+    Column("control_wards", BigInteger),
+    Column("control_wards_enemy", BigInteger),
+    Column("first_blood_s", BigInteger),
+    Column("kills_10", BigInteger),
+    Column("first_scuttle", Boolean),
+    Column("scuttle_side", String),
+    Column("first_epic", String),
+    Column("took_first_epic", Boolean),
+    Column("barons", BigInteger),
+    Column("invade", Boolean),
+    Column("gold_lead", ARRAY(Double)),
+    Column("ward_grid", ARRAY(BigInteger)),
+    Column("early_grid", ARRAY(BigInteger)),
+    Column("setup", String),
+    Column("objectives", ARRAY(String)),
+    Column("towers", ARRAY(String)),
+    Column("plates", ARRAY(String)),
+    Column("ward_spots", ARRAY(SPOT)),
+    Column("kill_spots", ARRAY(SPOT)),
+    Column("death_spots", ARRAY(SPOT)),
+    Column("minutes", Double),
+    Column("dragons_total", BigInteger),
+    Column("gold_15", Double),
+    Column("wards_cleared", BigInteger),
+    Column("vision_score", Double),
+    Column("jungle_top_start", Boolean),
+    _started_at(),
+    Column("win", Boolean),
+    _source(),
+)
+
+names = Table(
+    "names",
+    metadata,
+    Column("team", String),
+    Column("name", String),
+    _source(),
+)
+
+# what the last ingest read and dropped (ingest/report.py), one row per metric
+ingest_report = Table(
+    "ingest_report",
+    metadata,
+    Column("metric", String),
+    Column("value", BigInteger),
+    _source(),
+)

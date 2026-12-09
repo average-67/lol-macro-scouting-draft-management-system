@@ -1,0 +1,209 @@
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import TYPE_CHECKING
+
+from sqlalchemy import case, func, select
+
+from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
+from lol_draft.core.evidence import Rate
+from lol_draft.dao.app_schema import COUNTERS, lineups, metadata, team_champions
+from lol_draft.schemas.enums import Unit
+
+if TYPE_CHECKING:
+    from sqlalchemy import Engine
+# the tables whose row order the readers keep: lineups top to support, champion lists by name
+ORDER = {
+    lineups.name: (lineups.c.team, case({r: i for i, r in enumerate(ROLES)}, value=lineups.c.role)),
+    team_champions.name: (
+        team_champions.c.team,
+        team_champions.c.kind,
+        team_champions.c.player,
+        team_champions.c.champion,
+    ),
+}
+
+
+# the counter tables in memory, as the drafter, board and ledger read them
+@dataclass(slots=True)
+class _Loaded:
+    meta_games: int = 0
+    meta: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    banned: Counter[str] = field(default_factory=Counter)
+    phase_bans: dict[int, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    patches: Counter[str] = field(default_factory=Counter)
+    pool: dict[str, tuple[int, dict[str, list[int]]]] = field(default_factory=dict)
+    picks: dict[str, tuple[int, Counter[tuple[int, str, str | None]]]] = field(default_factory=dict)
+    bans_by: dict[str, tuple[int, Counter[tuple[int, str]]]] = field(default_factory=dict)
+    slots: dict[str, Counter[tuple[int, str | None]]] = field(
+        default_factory=lambda: defaultdict(Counter)
+    )
+    answers: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
+    pairs: dict[str, Counter[tuple[str, str | None]]] = field(default_factory=dict)
+    lineups: dict[str, dict[str, str]] = field(default_factory=lambda: defaultdict(dict))
+    champions: dict[tuple[str, str], dict[str, list[str]]] = field(default_factory=dict)
+    usual: dict[str, str] = field(default_factory=dict)
+    main: dict[str, str] = field(default_factory=dict)
+    strength: dict[str, dict[str, tuple[int, float]]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
+    met: dict[tuple[str, str], dict[str, tuple[int, int, float]]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
+
+    def add(self, table: str, row: tuple) -> None:
+        getattr(self, f"_{table}")(row)
+
+    def _draft_meta(self, row: tuple) -> None:
+        kind, key, champion, k, self.meta_games = row
+        if kind == "pick":
+            self.meta[key][champion] = k
+        elif kind == "banned":
+            self.banned[champion] = k
+        elif kind == "patch":
+            self.patches[key] = k
+        else:
+            self.phase_bans[int(key)][champion] = k
+
+    def _player_pool(self, row: tuple) -> None:
+        handle, champion, *ks, games = row
+        self.pool.setdefault(handle, (games, {}))[1][champion] = ks
+
+    def _team_draft(self, row: tuple) -> None:
+        team, kind, phase, role, champion, k, games = row
+        if kind == "pick":
+            self.picks.setdefault(team, (games, Counter()))[1][(phase, champion, role)] = k
+        else:
+            self.bans_by.setdefault(team, (games, Counter()))[1][(phase, champion)] = k
+
+    def _role_slots(self, row: tuple) -> None:
+        team, seq, role, k = row
+        self.slots[team][(seq, role)] = k
+
+    def _role_answers(self, row: tuple) -> None:
+        role, enemy, champion, k = row
+        self.answers.setdefault((role, enemy), Counter())[champion] = k
+
+    def _pairs(self, row: tuple) -> None:
+        mate, role, champion, k = row
+        self.pairs.setdefault(mate, Counter())[(champion, role)] = k
+
+    def _lineups(self, row: tuple) -> None:
+        team, role, player = row
+        self.lineups[team][role] = player
+
+    def _team_champions(self, row: tuple) -> None:
+        team, kind, player, champion = row
+        self.champions.setdefault((team, kind), {}).setdefault(player, []).append(champion)
+
+    def _champion_roles(self, row: tuple) -> None:
+        champion, usual, main = row
+        self.usual[champion], self.main[champion] = usual, main
+
+    def _lane_strength(self, row: tuple) -> None:
+        role, champion, games, strength = row
+        self.strength[role][champion] = (games, strength)
+
+    def _lane_pairs(self, row: tuple) -> None:
+        role, champion, opponent, n, behind, total = row
+        self.met[(role, champion)][opponent] = (n, behind, total)
+
+
+# the draft's live counters of the app database: the drafter's `DraftCounts` and what the board,
+# ledger and lane answers read; loaded once, read-only after
+class CounterDao:
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    # the groups of `keys` whose count is under `least`: summed over the group when the count is
+    # `k` (one row per champion), else its largest (one row per pair); what the leak scan reads
+    def small_groups(self, name: str, keys: list[str], column: str, least: int) -> int:
+        table = metadata.tables[name]
+        count = func.sum if column == "k" else func.max
+        groups = (
+            select(*(table.c[k] for k in keys))
+            .group_by(*(table.c[k] for k in keys))
+            .having(count(table.c[column]) < least)
+            .subquery()
+        )
+        with self.engine.connect() as db:
+            return db.execute(select(func.count()).select_from(groups)).scalar_one()
+
+    @cached_property
+    def _c(self) -> _Loaded:
+        out = _Loaded()
+        with self.engine.connect() as db:
+            for table in COUNTERS:
+                for row in db.execute(select(table).order_by(*ORDER.get(table.name, ()))):
+                    out.add(table.name, tuple(row))
+        return out
+
+    @cached_property
+    def _presence(self) -> dict[str, dict[str, float]]:
+        return presence_of(self._c.meta, self._c.banned, self._c.meta_games)
+
+    def games(self) -> int:
+        return self._c.meta_games
+
+    def role_meta(self) -> dict[str, Counter[str]]:
+        return defaultdict(Counter, self._c.meta)
+
+    def presence(self) -> dict[str, dict[str, float]]:
+        return self._presence
+
+    def league_bans(self, phase: int) -> Counter[str]:
+        return self._c.phase_bans.get(phase, Counter())
+
+    def player_rates(self, player: str | None, role: str, gone: frozenset[str]) -> dict[str, float]:
+        games, counts = self._c.pool.get(player or "", (0, {}))
+        own, total = pooled(counts, games)
+        league = League(self._c.meta, self._c.meta_games, self._presence)
+        return rates_of(own, total, role, gone, league)
+
+    def shown_games(self, player: str, champion: str) -> Rate:
+        games, counts = self._c.pool.get(player, (0, {}))
+        x = sum(counts.get(champion, [0, 0])[:2])
+        return Rate(x=x, n=min(games, SHOWN_GAMES), unit=Unit.games)
+
+    def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
+        n, counts = self._c.picks.get(team, (0, Counter()))
+        return Counter({(c, r): k for (ph, c, r), k in counts.items() if ph == phase}), n
+
+    def team_bans_in(self, team: str, phase: int) -> tuple[Counter[str], int]:
+        n, counts = self._c.bans_by.get(team, (0, Counter()))
+        return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def slots_at(self, team: str, seq: int) -> Counter[str | None]:
+        found = self._c.slots.get(team, Counter())
+        return Counter({r: k for (at, r), k in found.items() if at == seq})
+
+    def answers(self, role: str, enemy: str) -> Counter[str]:
+        return self._c.answers.get((role, enemy), Counter())
+
+    def pairs(self, mate: str) -> Counter[tuple[str, str | None]]:
+        return self._c.pairs.get(mate, Counter())
+
+    def patches(self) -> Counter[str]:
+        return self._c.patches
+
+    # role -> player of the team's latest game, top to support as written
+    def lineup(self, team: str) -> dict[str, str]:
+        return self._c.lineups.get(team, {})
+
+    # kind seen_split or played: the team's champions; comfort: player -> champions
+    def team_champions(self, team: str, kind: str) -> dict[str, list[str]]:
+        return self._c.champions.get((team, kind), {})
+
+    def usual_roles(self) -> dict[str, str]:
+        return self._c.usual
+
+    def main_role(self, champion: str) -> str | None:
+        return self._c.main.get(champion)
+
+    # champion -> (games, lane strength) in the role
+    def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
+        return self._c.strength.get(role, {})
+
+    # opponent -> (meetings, meetings with `champion` behind, its summed gold deficit)
+    def lane_meetings(self, role: str, champion: str) -> dict[str, tuple[int, int, float]]:
+        return self._c.met.get((role, champion), {})
