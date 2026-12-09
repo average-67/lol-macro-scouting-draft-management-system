@@ -13,6 +13,11 @@ def app_of(size: int) -> tuple[TestClient, list[str]]:
         calls.append(name)
         return {"a": a}
 
+    @app.get("/api/side")
+    def side(side: str) -> dict[str, str]:
+        calls.append(side)
+        return {"side": side}
+
     @app.get("/api/missing")
     def missing() -> None:
         calls.append("missing")
@@ -29,6 +34,14 @@ def test_a_parameter_the_route_ignores_makes_no_new_entry() -> None:
     assert client.get("/api/one/x?junk=2&a=1").json() == {"a": 1}
     assert client.get("/api/one/x?a=2").json() == {"a": 2}
     assert calls == ["x", "x"]
+
+
+def test_repeated_query_values_keep_their_order_in_the_cache_key() -> None:
+    client, calls = app_of(8)
+
+    assert client.get("/api/side?side=red&side=blue").json() == {"side": "blue"}
+    assert client.get("/api/side?side=blue&side=red").json() == {"side": "red"}
+    assert calls == ["blue", "red"]
 
 
 def test_the_least_recently_used_answer_goes_first() -> None:
