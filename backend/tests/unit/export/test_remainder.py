@@ -63,6 +63,17 @@ def test_season_game_slice_against_its_events() -> None:
     assert [f.rule for f in answer_remainders(rows)] == ["one_game_remainder"]
 
 
+def test_matchup_game_numbers_against_the_rival_record() -> None:
+    payload = {
+        "strength": {"season": 2025, "records": {"opponent": rate(3)}},
+        "side_by_game": [{"game_number": 1, "side": rate(2), "first_pick": rate(2)}],
+    }
+    matchup_row = row("2025", "", payload)
+    matchup_row.update(feature="matchup", opponent="opponent")
+
+    assert [f.rule for f in answer_remainders([matchup_row])] == ["one_game_remainder"]
+
+
 def test_blue_and_red_against_their_total() -> None:
     hidden = {"x": 0, "n": 0, "unit": "games", "hidden": True}
     payload = {"record": {"games": rate(5), "blue": rate(4), "red": hidden}}

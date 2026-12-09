@@ -168,9 +168,41 @@ def _event_answer_remainders(
     return out
 
 
+def _matchup_remainders(
+    rows: list[dict[str, Any]], catalog_windows: list[dict[str, Any]]
+) -> list[Finding]:
+    totals = {(r["team"], r["window"]): r["games"] for r in catalog_windows}
+    out = []
+    for r in rows:
+        body = r["payload"]
+        if r["feature"] != "matchup" or not r["opponent"] or not isinstance(body, dict):
+            continue
+        strength = body.get("strength") or {}
+        total = totals.get((r["opponent"], r["window"]))
+        if total is None and str(strength.get("season")) == r["window"]:
+            record = (strength.get("records") or {}).get(r["opponent"])
+            total = record.get("n") if isinstance(record, dict) else None
+        parts = [
+            game["side"]["n"]
+            for game in body.get("side_by_game", [])
+            if game.get("side", {}).get("n", 0) >= MIN_GAMES
+        ]
+        if _remainder(total, parts):
+            out.append(
+                Finding(
+                    "answers",
+                    f"matchup/{r['team']}/{r['opponent']}/{r['window']}/side_by_game",
+                    "one_game_remainder",
+                )
+            )
+    return out
+
+
 # a window's games over its game-of-series slices and over its side slices, and a record's games
 # over its blue and red games; season answers over their event answers
-def answer_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
+def answer_remainders(
+    rows: list[dict[str, Any]], catalog_windows: list[dict[str, Any]] | None = None
+) -> list[Finding]:
     groups: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
     windows: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
     out = []
@@ -198,6 +230,7 @@ def answer_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
                 out.append(
                     Finding("answers", f"{feature}/{team}/{window}/{prefix}", "one_game_remainder")
                 )
+    out += _matchup_remainders(rows, catalog_windows or [])
     return out
 
 
@@ -253,5 +286,5 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
         *out,
         *_counters(app),
         *window_remainders(stored.get("catalog_windows", [])),
-        *answer_remainders(stored.get("answers", [])),
+        *answer_remainders(stored.get("answers", []), stored.get("catalog_windows", [])),
     ]

@@ -99,3 +99,14 @@ def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> N
         (1, 4, 8, 4),
         (2, 0, 4, 0),
     ]
+
+
+def test_side_by_game_drops_the_smallest_group_after_a_one_game_remainder(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    for i, number in enumerate((1, 1, 2)):
+        db.game(Side("a", P1), Side("b", P2), number=number, series=f"series-{i}")
+    out = matchup.build(connect(db), "all", SLUGS, {})
+
+    assert out.side_by_game == []

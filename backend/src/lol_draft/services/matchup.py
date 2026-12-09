@@ -4,7 +4,7 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Rate
-from lol_draft.core.floor import keep_group
+from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
 from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
@@ -136,14 +136,22 @@ def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]
 
 
 def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
-    out = []
-    for number in GAME_NUMBERS:
-        mine = [r for r in rows if r.team == team and r.number == number]
-        if mine:
-            red = Rate(x=sum(r.red for r in mine), n=len(mine), unit=Unit.games)
-            first = Rate(x=sum(r.first_pick for r in mine), n=len(mine), unit=Unit.games)
-            out.append(GameSide(game_number=number, side=red, first_pick=first))
-    return out
+    total = sum(r.team == team for r in rows)
+    groups = {
+        number: [r for r in rows if r.team == team and r.number == number]
+        for number in GAME_NUMBERS
+    }
+    kept = {number: mine for number, mine in groups.items() if keep_group(len(mine))}
+    if one_game(total - sum(len(mine) for mine in kept.values())) and kept:
+        del kept[min(kept, key=lambda number: (len(kept[number]), number))]
+    return [
+        GameSide(
+            game_number=number,
+            side=Rate(x=sum(r.red for r in mine), n=len(mine), unit=Unit.games),
+            first_pick=Rate(x=sum(r.first_pick for r in mine), n=len(mine), unit=Unit.games),
+        )
+        for number, mine in kept.items()
+    ]
 
 
 def empty_pools(
