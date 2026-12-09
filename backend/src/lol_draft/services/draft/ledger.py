@@ -67,7 +67,6 @@ def _band(left: int) -> Rate | None:
     return Rate(x=x, n=n, unit=NEW_UNIT)
 
 
-# per current player, top to support: comfort champions (3+ games) still open
 def _comfort(counts: CounterDao, team: str) -> dict[str, list[str]]:
     found = counts.team_champions(team, "comfort")
     return {p: found.get(p, []) for p in counts.lineup(team).values()}

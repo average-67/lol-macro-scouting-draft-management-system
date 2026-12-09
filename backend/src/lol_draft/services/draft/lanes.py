@@ -1,7 +1,6 @@
-# 17-D1 (C1): a lane edge is mostly the champion's own lane strength, not the matchup. Each
-# champion's mean lane gold at 15 is shrunk with 40 games at 0 and the pair's own extra with
-# 160 (both fitted on 2025, scored on 2026). Flagging at +250 led at 15 in 452/672 (67%),
-# against 409/655 (62%) for the old 5-meeting raw rule, and it covers pairs that never met.
+# 17-D1 (C1): lane strength dominates matchup; shrink champions with 40 games at 0 and pairs
+# with 160, covering pairs that never met. Fitted on 2025, the +250 rule led at 15 in 452/672
+# (67%) of 2026 games, versus 409/655 (62%) for the old 5-meeting raw rule.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -19,7 +18,6 @@ CHAMPION_K = 40
 PAIR_K = 160
 
 
-# one other champion against the asked one in a role
 @dataclass(frozen=True, slots=True)
 class Edge:
     champion: str
@@ -30,7 +28,6 @@ class Edge:
     behind: int  # meetings with the asked champion behind
 
 
-# every champion of the role against `champion`: lane strengths apart, plus the pair's own extra
 def lane_edges(counts: CounterDao, role: str, champion: str) -> dict[str, Edge]:
     strong = counts.lane_strength(role)
     own_games, mine = strong.get(champion, (0, 0.0))
@@ -61,7 +58,6 @@ def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneAnswe
     ]
 
 
-# the role asked, else the champion's main role; unknown champion: 404
 def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneAnswers:
     role = role or counts.main_role(champion)
     if role is None:

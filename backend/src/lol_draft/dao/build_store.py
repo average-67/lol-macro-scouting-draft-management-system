@@ -12,9 +12,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 
-# replaces every table of the schema (the build tables by default) with the given rows (table name
-# -> row dicts); returns rows per table. `zstd`: every column compressed with zstd (the app database
-# ships with the deploy)
+# The deployed app database uses zstd compression for every column.
 def write(
     rows: dict[str, list[dict[str, Any]]],
     out: Path,

@@ -44,7 +44,6 @@ def _ratio(top: float | None, bottom: float | None) -> float | None:
     return None if top is None or not bottom else top / bottom
 
 
-# the per-game measures the lines read, beside each team-game row
 def measured(rows: list[Row]) -> list[Row]:
     gold: dict[str, list[float | None]] = {}
     for r in rows:
@@ -66,7 +65,6 @@ def measured(rows: list[Row]) -> list[Row]:
     return out
 
 
-# the team's rows, its comparison set (the same leagues in the window) and the latest event's rows
 class Scope:
     def __init__(self, conn: Connection, team: str, window: str) -> None:
         self.rows = measured(team_rows(conn, window))
@@ -90,7 +88,6 @@ def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: in
     )
 
 
-# each team-game row with its opponent's objectives, turrets and plates
 def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
     by_game: dict[str, list[Row]] = {}
     for r in everyone:
@@ -115,7 +112,6 @@ def _first(entries: list[str] | None) -> int | None:
     return None
 
 
-# one (team took it, clock) per game where someone took the first turret
 def took_first(games: list[Row]) -> list[tuple[bool, int]]:
     out = []
     for g in games:
@@ -240,7 +236,6 @@ def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
     )
 
 
-# their games in the window against the same leagues in the window; None when they have none
 def build(conn: Connection, team: str, window: str) -> ObjectivesOut | None:
     s = Scope(conn, team, window)
     if s.last is None:

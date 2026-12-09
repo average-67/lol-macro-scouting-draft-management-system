@@ -16,7 +16,6 @@ class AppDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    # {table: {column: type}} of every table, columns in their order
     def types(self) -> dict[str, dict[str, str]]:
         query = text(
             "SELECT table_name, column_name, data_type FROM information_schema.columns "

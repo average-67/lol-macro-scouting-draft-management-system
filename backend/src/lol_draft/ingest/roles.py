@@ -15,10 +15,7 @@ DUO_UNTIL_S = 600
 TEAM_SIZE = 5
 
 
-# Maymin's per-game rule (JQAS 17(1), appendix 2). Jungler: most early neutral monsters. Support:
-# fewest early kills of the rest. Mid: most early kills weighted by time near the map centre. ADC:
-# of the last two, the one more often within a tenth of the map of the support in the first 10
-# minutes. Top: the last one.
+# Maymin's per-game role rule (JQAS 17(1), appendix 2).
 def game_roles(team: list[PlayerFeed], positions: dict[str, list[Sample]]) -> dict[str, str]:
     if len({p.player for p in team}) != TEAM_SIZE:
         return {}
@@ -54,7 +51,6 @@ def _near_share(support: list[Sample]) -> Callable[[list[Sample]], float]:
     return share
 
 
-# (player, event) -> the role of most of his games in the event, a tie to the latest game
 def vote(players: list[dict[str, Any]]) -> dict[tuple[str, str], str]:
     games: Counter[tuple[str, str, str]] = Counter()
     last: dict[tuple[str, str, str], Any] = {}

@@ -1,6 +1,3 @@
-# What the app database's answers hold besides the team features, from the build database at
-# export time: the filters per team (their windows too) and the manifest facts.
-
 from collections import Counter
 from typing import TYPE_CHECKING
 
@@ -15,7 +12,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
 
 
-# the health facts from the build: data cut (the latest game's event) and game count
 def health_facts(conn: Connection) -> dict[str, object]:
     count = conn.execute(select(func.count()).select_from(games)).scalar_one()
     latest = select(games.c.event).order_by(games.c.started_at.desc(), games.c.game).limit(1)
@@ -53,6 +49,5 @@ def filters(conn: Connection, team: str) -> Filters:
     return Filters(seasons=seasons, events=events, patches=entries("patch"), windows=windows)
 
 
-# (season, event) -> the team's games
 def event_games(conn: Connection, team: str) -> Counter[tuple[str, str]]:
     return Counter((str(r.season), r.event) for r in _games(conn, team))

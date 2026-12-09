@@ -70,7 +70,7 @@ class SeasonRecords:
         return word_for(abs(gap)), favourite, None
 
 
-# every season's records, all games; kept per connection like services/rows.py, cleared with it
+# Cached per connection like services/rows.py, and cleared with it.
 @cache
 def records(conn: Connection) -> SeasonRecords:
     out = SeasonRecords()
@@ -120,7 +120,6 @@ def _rank(games: list[TeamGame]) -> list[tuple[str, int]]:
     return ranked(Counter(c for r in games for c in _bans(r)))
 
 
-# rank k of each side's bans over their meetings, each with its own ban rate
 def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]:
     by_game = {(r.game, r.team): r for r in rows}
     ours = [r for r in rows if r.team == team and r.opponent == opponent]
@@ -146,7 +145,6 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
     return out
 
 
-# each comfort champion of the thin pools with the player's games on it in the window
 def empty_pools(
     conn: Connection, window: str, opponent: str, comfort: dict[str, list[str]]
 ) -> list[EmptyPool]:

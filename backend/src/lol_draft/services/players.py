@@ -80,7 +80,6 @@ def careers(rows: list[Row]) -> dict[str, tuple[int, bool]]:
     return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
 
 
-# players with a game in `event` and none before it, when the team had earlier games
 def newcomers(team_rows: list[Row], event: str) -> set[str]:
     start = min((r["started_at"] for r in team_rows if r["event"] == event), default=None)
     before = {r["player"] for r in team_rows if start and r["started_at"] < start}
@@ -108,7 +107,6 @@ def kept(rows: list[Row]) -> int | None:
     return len(now & before)
 
 
-# the league played on without them, in a later event
 def stale(window: list[Row], last: Row) -> bool:
     return any(
         r["league"] == last["league"]

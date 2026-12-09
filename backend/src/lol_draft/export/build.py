@@ -1,6 +1,5 @@
-# `lol-draft export`: the app database from the build database, aggregates only
-# (docs/decisions.md). Every answer comes from its service over the build database, then
-# loses what the privacy floor (core/floor.py) forbids: dates, one-game rates, fine map cells.
+# Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
+# (docs/decisions.md, core/floor.py).
 
 from collections import Counter
 from collections.abc import Callable
@@ -67,8 +66,7 @@ def _dump(model: BaseModel | None) -> object:
     return None if model is None else _no_single_games(model.model_dump(mode="json"))
 
 
-# one stored answer kind: its builder takes (team, window, opponent, part), "" when the kind has no
-# such axis, and gives the payload or None when there is nothing to store
+# Builder axes are team, window, opponent and part; absent string axes use "".
 type Builder = Callable[[str, str, str, Part], object]
 type TeamService = Callable[[Connection, str, str], BaseModel | None]
 
@@ -84,7 +82,7 @@ class Kind:
 @dataclass(frozen=True, slots=True)
 class Manifest:
     answers: int
-    rows: dict[str, int]  # per app table
+    rows: dict[str, int]  # count per app table
     issues: tuple[Finding, ...]
 
     @property
@@ -189,7 +187,6 @@ class Exporter:
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))
 
-    # a team feature over the whole window
     def _team(self, build: TeamService) -> Builder:
         def run(team: str, window: str, _opponent: str, _part: Part) -> object:
             return _dump(build(self.conn, self.ids[team], window))
@@ -202,12 +199,10 @@ class Exporter:
 
         return run
 
-    # a part (one game of the series, one side) over one game is that game's whole draft
     def _part_games(self, team: str, window: str, part: Part) -> int:
         return sum(r.team == self.ids[team] for r in part.of(rows.team_games(self.conn, window)))
 
-    # the cuts of one family (the game numbers, the sides) that the floor leaves out: the ones under
-    # 2 games and, when what is left still sums one game short of the window, the smallest kept one
+    # Drop the smallest kept slice if subtraction would reveal a single game's slice.
     def _dropped(self, team: str, window: str, part: Part) -> bool:
         family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
         games = {p: self._part_games(team, window, p) for p in family}
@@ -235,8 +230,6 @@ class Exporter:
             return None
         return [_dump(b) for b in draft_habits.target_bans(games, tid, oid)]
 
-    # per pair of teams that both have the window; the opponent's comfort pools come from the
-    # stored lineups and comfort champions
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
         if not opponent or window not in self.windows[opponent]:
             return None

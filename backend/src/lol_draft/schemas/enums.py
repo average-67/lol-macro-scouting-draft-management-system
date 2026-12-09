@@ -53,7 +53,6 @@ class Unit(StrEnum):
     soul_takes = "soul takes"
 
 
-# one stored answer kind per team endpoint (app.duckdb `answers.feature`)
 class Feature(StrEnum):
     players = "players"
     draft_habits = "draft_habits"
@@ -130,7 +129,7 @@ class MapKind(StrEnum):
     deaths = "deaths"
 
 
-# why a champion is on a draft list: each code names the count in `Why`
+# Each code names a count in `Why`.
 class WhyCode(StrEnum):
     player_plays = "player_plays"
     enemy_answers = "enemy_answers"
@@ -166,7 +165,6 @@ class GateVerdict(StrEnum):
     untested = "untested"
 
 
-# what one walk-forward test of the draft lists counts as right
 class EvalKind(StrEnum):
     ban_in_list = "ban_in_list"
     ban_names_gone = "ban_names_gone"
@@ -175,7 +173,6 @@ class EvalKind(StrEnum):
     role_first = "role_first"
 
 
-# which lists a test row scores: every list, or only the sure or open ones
 class Scope(StrEnum):
     all = "all"
     sure = "sure"
@@ -195,7 +192,7 @@ class FactCode(StrEnum):
     signature_bans = "signature_bans"
 
 
-# the fixed notes the client words, each with its numbers
+# The client words these fixed notes.
 class NoteCode(StrEnum):
     context = "context"
     cs = "cs"

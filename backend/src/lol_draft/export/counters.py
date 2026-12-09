@@ -1,8 +1,4 @@
-# What `lol-draft export` stores beside the answers: the catalog (the teams by slug, the champions
-# with their icon keys) and the draft (dao/app_schema.py COUNTERS), from the games before the data
-# cut: the walk-forward counts as aggregates only (teams by slug, players by handle,
-# groups under 2 games dropped, the player pool by recency bucket), each team's lineup and
-# champion sets, and the lane tables.
+# Only aggregates may ship; groups under two games are dropped.
 
 import math
 import re
@@ -49,8 +45,7 @@ def icon_key(name: str) -> str:
     return ICON_KEYS.get(name, re.sub(r"[^A-Za-z0-9]", "", name))
 
 
-# slug -> the team ID behind it: of the teams with games, the most recently active one per
-# slug
+# Slug collisions resolve to the most recently active team.
 def team_ids(conn: Connection) -> dict[str, str]:
     active = select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last")).group_by(
         bs.teams.c.team
@@ -64,7 +59,6 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return {slug(name): team for team, name in conn.execute(query)}
 
 
-# each team of `ids` with its latest season's events and games, by display name
 def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
     shown = dict(conn.execute(select(bs.names.c.team, bs.names.c.name)).all())
     query = (
@@ -97,7 +91,7 @@ def champions(conn: Connection) -> list[ChampionEntry]:
     return [ChampionEntry(name=n, icon=icon_key(n)) for n in sorted(conn.execute(query).scalars())]
 
 
-# from the games before `as_of` (every game when None); `slugs`: team ID -> slug, the teams to store
+# Walk-forward: only games before `as_of` (all games when None).
 def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None = None) -> Rows:
     t = seen(conn, as_of)
     counts = Counts.of(t)
@@ -177,7 +171,6 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
     ]
 
 
-# the patches of the drafter's meta window: the latest 60 games with a draft
 def patch_rows(t: Seen, games: int) -> list[dict[str, Any]]:
     drafted = {a["game"] for a in t.draft}
     rows = [g for g in t.games if g["game"] in drafted][-META_GAMES:]
@@ -215,15 +208,14 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
     return out
 
 
-# per role the player of the team's latest game in that role (11 R1), by their latest name; a
-# player latest in two roles keeps the role of his latest game; placeholders never
+# 11 R1: a player latest in two roles keeps the role of their latest game; exclude placeholders.
 def _lineup(t: Seen, team: str, names: dict[str, str]) -> dict[str, str]:
     latest: dict[str, str] = {}  # role -> player, the latest game last
     for p in t.players:
         if p["team"] == team and not p["placeholder"] and p["role"] is not None:
             latest.pop(p["role"], None)
             latest[p["role"]] = p["player"]
-    roles = {player: role for role, player in latest.items()}  # the later role wins
+    roles = {player: role for role, player in latest.items()}
     players = {role: player for player, role in roles.items()}
     return {r: names[players[r]] for r in ROLES if r in players}
 
@@ -232,8 +224,7 @@ def _plays(g: dict[str, Any], team: str) -> bool:
     return team in {g["blue"], g["red"]}
 
 
-# 18-A A5: every champion picked or banned in the team's latest league split (two at an
-# international event); one picked there for the first time is "new this split"
+# 18-A A5: picks unseen in either team's latest league split are "new this split".
 def _seen_split(t: Seen, team: str) -> set[str]:
     mine = [g for g in t.games if _plays(g, team)]
     if not mine:
@@ -245,7 +236,6 @@ def _seen_split(t: Seen, team: str) -> set[str]:
     return {a["champion"] for a in t.draft if a["game"] in games and a["champion"] is not None}
 
 
-# champions with 3+ games in the team's latest league-season, per current player
 def _comfort(t: Seen, team: str, names: set[str]) -> dict[str, list[str]]:
     game = {g["game"]: g for g in t.games}
     mine = [game[p["game"]] for p in t.players if p["team"] == team]
@@ -267,7 +257,6 @@ def _comfort(t: Seen, team: str, names: set[str]) -> dict[str, list[str]]:
     return out
 
 
-# every champion the current players have played on stage
 def _played(t: Seen, names: set[str]) -> set[str]:
     return {p["champion"] for p in t.players if p["name"] in names and p["champion"] is not None}
 

@@ -19,7 +19,6 @@ def season_of(event: str) -> int | None:
     return int(found[-1]) if found else None
 
 
-# every cell a string, an empty cell None
 def _read(path: Path) -> list[dict[str, str | None]]:
     with path.open(newline="", encoding="utf-8") as f:
         return [{k: v or None for k, v in row.items()} for row in csv.DictReader(f)]
@@ -51,7 +50,7 @@ def _game(g: dict[str, str | None], series: dict[str, str | None]) -> Row:
 
 @dataclass(frozen=True, slots=True)
 class Meta:
-    games: list[Row]  # valid LoL games, by start
+    games: list[Row]  # ordered by start
     rosters: list[Row]
     series: list[Row]
     teams: list[Row]

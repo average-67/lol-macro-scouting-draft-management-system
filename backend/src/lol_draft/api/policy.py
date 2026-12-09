@@ -15,7 +15,6 @@ class Filters:
     opponent: str | None = None
 
 
-# a request with its other team, always set
 @dataclass(frozen=True)
 class Matchup:
     team: str
@@ -23,7 +22,6 @@ class Matchup:
     opponent: str
 
 
-# the one place a request's team, opponent and window are checked
 class RequestPolicy:
     def __init__(self, catalog: Catalog) -> None:
         self.catalog = catalog

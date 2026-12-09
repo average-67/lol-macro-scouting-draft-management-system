@@ -181,7 +181,6 @@ class DraftHabitsOut(Out):
         description="Only with opponent: their 5 most frequent bans against that opponent in "
         "the window. History, never a forecast. Empty otherwise."
     )
-    # 20-U U1
     ban_phase1: list[ChampionCount] = Field(
         description="League fact per champion with 15+ bans in scope: x = its bans in phase 1 "
         "(the six before the first pick); n = all its bans, every team. By name."

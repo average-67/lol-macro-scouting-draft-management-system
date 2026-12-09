@@ -124,7 +124,6 @@ def _cs(rows: list[Row]) -> float | None:
     return round(fmean(values), 2) if len(values) >= MIN_GAMES else None
 
 
-# per role the player with most games in it, against the league's players in that role
 def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
     out = []
     for role in ROLES:
@@ -162,7 +161,6 @@ def plates(mine: list[Row], league: list[Row], column: str) -> Plates:
     return Plates(**per)
 
 
-# their games in the window against the same leagues in the window; None when they have none
 def build(conn: Connection, team: str, window: str) -> EconomyOut | None:
     s = Scope(conn, team, window)
     if s.last is None:

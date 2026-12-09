@@ -1,5 +1,3 @@
-# The draft sheet: put together at request time from the stored players, draft habits, Fearless
-# and matchup answers of one team and window; nothing is counted here
 from typing import TYPE_CHECKING
 
 from lol_draft.schemas.draft_habits import ChampionCount
@@ -16,7 +14,6 @@ if TYPE_CHECKING:
 PRIORITY = 5
 
 
-# each picked champion under the role it was played in most, most picked first
 def priority_by_role(habits: DraftHabitsOut) -> dict[Role, list[ChampionCount]]:
     out: dict[Role, list[ChampionCount]] = {role: [] for role in Role}
     picked = sorted(

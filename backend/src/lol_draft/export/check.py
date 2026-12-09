@@ -1,6 +1,4 @@
-# The app database's leak scan (docs/decisions.md, section 2): the last step of
-# `lol-draft export` and a unit test. Any finding fails the export. A finding names the table and
-# the place, never the value: the CLI logs findings.
+# Findings never contain leaked values because the CLI logs them (docs/decisions.md, section 2).
 
 import re
 from collections import defaultdict
@@ -84,7 +82,6 @@ def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[
     return out
 
 
-# rule 2 beyond rates (a cut, a curve point over one game) and rule 3 (the maps)
 def _groups(v: dict) -> list[str]:
     out = []
     if {"x", "n", "unit"} <= v.keys() and _one_game(v["n"]):
@@ -138,7 +135,6 @@ def window_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
     return out
 
 
-# the games of a stored team answer: the record of the draft habits, the lineup of the players
 def _games(row: dict[str, Any]) -> int | None:
     body = row["payload"]
     if not isinstance(body, dict):

@@ -27,7 +27,6 @@ def _index(view: ColumnElement[float], image: tuple[float, float]) -> ColumnElem
     return func.floor(on_image * GRID)
 
 
-# spots per (cell, side) over the given team-games of the window, cells over the floor only
 def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]) -> MapLayer:
     spots = (
         select(teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s"))
@@ -46,7 +45,6 @@ def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[boo
     return MapLayer(grid=GRID, columns=["cell", "side", "count"], rows=rows, names={"side": SIDES})
 
 
-# the team's spots against every team-game of the same leagues in the window; None without games
 def build(conn: Connection, team: str, window: str, kind: MapKind) -> MapOut | None:
     rows = team_rows(conn, window)
     leagues = {r["league"] for r in rows if r["team"] == team}

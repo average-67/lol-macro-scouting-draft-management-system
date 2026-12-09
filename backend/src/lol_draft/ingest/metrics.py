@@ -47,7 +47,6 @@ def forward_fill(samples: list[Sample], start: int, stop: int) -> list[Point]:
     return out
 
 
-# linear between full states, 0 at the start
 def interpolate(farm: list[Farm], t: int, column: int) -> float:
     points = [(0, 0, 0), *farm]
     times = [p[0] for p in points]
@@ -61,7 +60,6 @@ def interpolate(farm: list[Farm], t: int, column: int) -> float:
     return before[column] + (after[column] - before[column]) * (t - before[0]) / span
 
 
-# full state nearest 15:00, within two minutes, in games that reached 15:00
 def cs_15(farm: list[Farm]) -> float | None:
     near = min(farm, key=lambda f: abs(f[0] - CS_AT_S), default=None)
     if (
@@ -92,7 +90,7 @@ def centre_share(samples: list[Sample], start: int | None, stop: int | None) -> 
     return near / len(points)
 
 
-# the sample nearest 1:35 within 1:15-1:55; true when it stands in the top half (y above x)
+# The top half is above the y = x diagonal.
 def jungle_start(positions: list[Sample]) -> bool | None:
     low, high = JUNGLE_START_S
     near = [s for s in positions if low <= s[0] <= high]
@@ -107,7 +105,7 @@ def worth_at(samples: list[Worth], t: int) -> float:
     return samples[i - 1][1] if i else 0.0
 
 
-# own minus enemy net worth at each full minute, one sample list per player
+# Own minus enemy net worth, per minute.
 def gold_lead(mine: list[list[Worth]], theirs: list[list[Worth]], minutes: int) -> list[float]:
     out = []
     for m in range(1, minutes + 1):
@@ -117,8 +115,8 @@ def gold_lead(mine: list[list[Worth]], theirs: list[list[Worth]], minutes: int) 
     return out
 
 
-# origin at the team's start, depth towards the enemy start, side axis towards the top lane (small
-# x, large y); feeds differ in map bounds, so lengths are in base-to-base distances
+# Feeds differ in map bounds: measure from the team's start in base-to-base lengths,
+# with depth towards the enemy start and the side axis towards top lane (small x, large y).
 def frame(mine: Point, theirs: Point) -> Frame | None:
     dx, dy = theirs[0] - mine[0], theirs[1] - mine[1]
     length = math.hypot(dx, dy)
@@ -155,7 +153,7 @@ def cell(x: float, y: float, grid: int) -> int:
     return row * grid + col
 
 
-# a map-view point; None for mid and jungle
+# None includes mid and jungle.
 def lane_of(x: float, y: float) -> Lane:
     if (x < EDGE and y > LANE_FROM) or (y > 1 - EDGE and x < 1 - LANE_FROM):
         return "top"
@@ -164,7 +162,6 @@ def lane_of(x: float, y: float) -> Lane:
     return None
 
 
-# the lane a player stands in most often during the first waves
 def laner_lane(f: Frame, samples: list[Sample]) -> Lane:
     votes: dict[Lane, int] = {"top": 0, "bot": 0, None: 0}
     for x, y in forward_fill(samples, *SETUP_S):
@@ -206,7 +203,7 @@ def tempo(kills: list[tuple[int, str]], monsters: list[Monster], team: str) -> d
     }
 
 
-# own epic takes in order as "kind:clock"; grubs killed together count once
+# Takes use "kind:clock"; grubs killed together count once.
 def objectives(monsters: list[Monster], team: str) -> list[str]:
     out: list[tuple[str, int]] = []
     for clock, kind, taker in sorted(monsters):
@@ -219,8 +216,7 @@ def objectives(monsters: list[Monster], team: str) -> list[str]:
     return [f"{kind}:{clock}" for kind, clock in out]
 
 
-# enemy turrets taken in order as "top1:clock", tier 1 (outer) to 3 (inhibitor); a turret
-# reported twice counts once
+# Takes use "top1:clock", tier 1 (outer) to 3 (inhibitor); duplicate turret events count once.
 def towers(taken: list[tuple[int, str, str]], team: str) -> list[str]:
     out, seen = [], set()
     for clock, taker, turret in sorted(taken):

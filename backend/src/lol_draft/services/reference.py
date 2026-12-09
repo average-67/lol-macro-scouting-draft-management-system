@@ -1,5 +1,3 @@
-# League-wide answers the export stores once: league facts, the win gate, the draft-list test and
-# the fixed notes, each as codes and counts
 from collections import defaultdict
 from dataclasses import dataclass
 from math import exp
@@ -36,12 +34,12 @@ LEAGUE_FACTS = (
     LeagueFact(
         code=FactCode.fearless_drain,
         rate=_rate(3009, 6690, Unit.game_1_picks),
-        extra={"game_5": _rate(249, 300, Unit.game_5_picks)},  # 83%
+        extra={"game_5": _rate(249, 300, Unit.game_5_picks)},
     ),
     LeagueFact(
         code=FactCode.dragon_3,
         rate=_rate(1178, 1678, Unit.dragon_3_takes),
-        extra={"soul": _rate(713, 775, Unit.soul_takes)},  # 92%
+        extra={"soul": _rate(713, 775, Unit.soul_takes)},
     ),
     LeagueFact(
         code=FactCode.deaths_before,
@@ -139,7 +137,6 @@ def fit(rows: list[_Called]) -> tuple[float, float]:
     return a, b
 
 
-# the draft adds an edge only when the two 95% ranges do not overlap
 def verdict(record_only: Rate, record_plus_draft: Rate | None) -> GateVerdict:
     if record_plus_draft is None:
         return GateVerdict.untested

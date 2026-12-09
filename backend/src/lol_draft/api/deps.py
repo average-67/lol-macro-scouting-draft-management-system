@@ -1,4 +1,3 @@
-# dependencies, query and path parameters, and error responses, shared by the route modules
 from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, Path, Query, Request
@@ -98,7 +97,6 @@ def matchup_filters(
     return policy.matchup(team, opponent, window)
 
 
-# one game of the series or one side, never both
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
     if game_number is not None and side is not None:
         raise InvalidInput(ErrorCode.invalid_request, reason="game_number_and_side")
@@ -111,7 +109,6 @@ MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]
 
 
-# the params each code carries, as the docs show them; a code not listed carries none
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2026"},

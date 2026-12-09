@@ -7,10 +7,9 @@ from lol_draft.dao.app_schema import ANSWER_KEY, answers, manifest, suppressed
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-KEY = ANSWER_KEY[1:]  # what a feature's answer is looked up by
+KEY = ANSWER_KEY[1:]
 
 
-# the stored answers of the app database; None when the export wrote none for the key
 class AnswerDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine

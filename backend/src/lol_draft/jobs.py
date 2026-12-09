@@ -1,5 +1,4 @@
-# `lol-draft ingest`, `evaluate` and `export`: the CLI loads this module only when one of them
-# runs, so `serve` and `openapi` import neither the ingest nor the export code.
+# Loaded lazily so `serve` and `openapi` do not import ingest or export code.
 
 import contextlib
 import logging
@@ -30,7 +29,6 @@ def run_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
-# the test the export puts into the reference: kept beside the build database, where export reads it
 def run_evaluate(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True)
     try:
@@ -57,8 +55,7 @@ def evaluation_path(build_db: Path) -> Path:
     return build_db.with_suffix(f".evaluation-v{EVALUATION_VERSION}.json")
 
 
-# the walk-forward evaluation takes ~15 s: kept at `path`, redone when the data (newest at `newest`
-# mtime) changes
+# Cache the walk-forward evaluation because it takes ~15 s.
 def cached_evaluation(path: Path, newest: float, build: Engine) -> Evaluation:
     if path.exists() and path.stat().st_mtime >= newest:
         with contextlib.suppress(ValidationError):  # a cache from an older shape is redone

@@ -1,5 +1,3 @@
-# LoL-only helpers on top of core/evidence.py: shrinkage and the x/n text.
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

@@ -8,8 +8,6 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 
-# what one ingest read and wrote: counts by name, kept in the build database (`ingest_report`) and
-# beside it as json
 class IngestReport:
     def __init__(self) -> None:
         self.counts: Counter[str] = Counter()

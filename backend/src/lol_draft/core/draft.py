@@ -1,6 +1,3 @@
-# The draft lists' count maths, shared by the walk-forward counts (services/draft/counts.py) and the
-# stored counters of the app database (dao/counters.py): a player's pool padded with the role's
-# league picks, plus the league's ban presence.
 # Settings chosen on 2025 H2, scored on 2026 games (doc 24).
 
 from collections import Counter, defaultdict
@@ -41,7 +38,6 @@ def presence_of(
     return out
 
 
-# what the league did over the last games: picks per role, games counted, ban presence per role
 @dataclass(frozen=True, slots=True)
 class League:
     role_meta: dict[str, Counter[str]]
@@ -75,7 +71,6 @@ def bucket_counts(history: Sequence[str]) -> dict[str, list[int]]:
     return dict(out)
 
 
-# a player's own games weighted by bucket: champion -> weight, and the total weight
 def pooled(counts: dict[str, list[int]], games: int) -> tuple[dict[str, float], float]:
     weights = bucket_weights(games)
     own = {c: sum(k * w for k, (_, w) in zip(ks, weights, strict=True)) for c, ks in counts.items()}

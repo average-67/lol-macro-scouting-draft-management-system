@@ -80,7 +80,7 @@ TAGS = [
     },
     {"name": "champions", "description": "One champion's lane answers."},
 ]
-CACHED = 256  # GET answers kept in memory; the data is fixed while the app runs
+CACHED = 256
 WINDOW_S = 60.0
 MAX_CLIENTS = 10_000
 
@@ -105,8 +105,7 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# behind Vercel's proxy every request comes from the proxy; it sets x-forwarded-for with the
-# client as its first hop
+# Vercel's proxy puts the client in the first x-forwarded-for hop.
 def _client(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     return forwarded or (request.client.host if request.client else "")

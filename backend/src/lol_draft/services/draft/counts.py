@@ -22,8 +22,6 @@ if TYPE_CHECKING:
     from lol_draft.services.rows import Seen
 
 
-# what the Drafter reads: `Counts` walking the games (export, evaluation) or the app database's
-# stored counters (`dao.counters.CounterDao`, the API)
 class DraftCounts(Protocol):
     def games(self) -> int: ...
     def role_meta(self) -> dict[str, Counter[str]]: ...
@@ -104,7 +102,6 @@ class Counts:
             store[key] = deque(maxlen=size)
         return store[key]
 
-    # league picks over the last games, all leagues
     def role_meta(self) -> dict[str, Counter[str]]:
         if self._role_meta is None:
             out: dict[str, Counter[str]] = defaultdict(Counter)
@@ -138,7 +135,6 @@ class Counts:
             if a["kind"] == "ban" and a["phase"] == phase and a["champion"]
         )
 
-    # own games by recency bucket, as the app database stores them (dao/counters.py)
     def player_rates(self, player: str | None, role: str, gone: frozenset[str]) -> dict[str, float]:
         history = self.player.get(player, ()) if player else ()
         own, total = pooled(bucket_counts(history), len(history))

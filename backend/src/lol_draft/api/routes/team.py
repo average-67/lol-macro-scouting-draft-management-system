@@ -44,7 +44,6 @@ ERRORS = problem(
 BANS = TypeAdapter(list[TargetBan])
 
 
-# the stored answer, or 404 when the export stored none for the key
 def stored(
     answers: AnswerDao,
     feature: Feature,
@@ -165,7 +164,6 @@ def router() -> APIRouter:
     return r
 
 
-# the routes about one team and its next opponent
 def _pair_routes(r: APIRouter) -> None:
     @r.get(
         "/matchup",

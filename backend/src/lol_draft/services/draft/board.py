@@ -18,8 +18,7 @@ if TYPE_CHECKING:
 type Picked = dict[str, list[tuple[str, str | None]]]
 
 
-# a champion takes the role of the lineup player who plays it most and is still free (a flex pick
-# goes where this team plays it), else its usual role in the league
+# Flex picks follow this team's players before falling back to the league's usual role.
 def fill_roles(
     picked: list[str], counts: CounterDao, lineup: dict[str, str]
 ) -> list[tuple[str, str | None]]:

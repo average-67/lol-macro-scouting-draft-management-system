@@ -1,5 +1,4 @@
-# The build database's rows one window at a time, shared by the team features. Every feature of
-# every team reads the same window again during an export, so each read is kept.
+# Every team feature rereads the same window during export, so each read is kept.
 # shortcut: kept per (connection, window) until `clear()`; fine for one export run, revisit if the
 # services ever answer live requests
 
@@ -66,7 +65,6 @@ class TeamGame:
         return any(champion in cs for cs in self.own.values())
 
 
-# one cut of a window: one game of the series or one side, at most one of them
 @dataclass(frozen=True, slots=True)
 class Part:
     game_number: int | None = None
@@ -93,7 +91,6 @@ GAME_NUMBERS = range(1, 6)  # best of five
 PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *(Part(side=s) for s in Side))
 
 
-# both teams of every game of the window with a winner and a first pick, in time order
 @cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
     where = and_(
@@ -162,8 +159,7 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
     return [r for r in everyone if r.team == team and r.event == events[now[0] - 1]]
 
 
-# every team-game of the window of 10:00 or longer, with its game's league, split, event and
-# season, in time order; without the spot lists (maps read those in SQL)
+# Maps read the omitted spot lists in SQL.
 @cache
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
@@ -176,7 +172,6 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
-# every player-game of the window with its game's league, split, event and season, in time order
 @cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
@@ -190,7 +185,6 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
-# every game with a winner, all leagues, in time order: what season records and the win gate read
 @cache
 def results(conn: Connection) -> list[dict[str, Any]]:
     columns = ("game", "season", "league", "blue", "red", "winner")
@@ -202,7 +196,6 @@ def results(conn: Connection) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
-# game -> team -> its picked champions, every game
 @cache
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
@@ -214,8 +207,6 @@ def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     return out
 
 
-# the build tables' rows of the games before `as_of` (every game when None), each in time order:
-# what the draft counters and the list test walk
 @dataclass(frozen=True, slots=True)
 class Seen:
     games: list[dict[str, Any]]

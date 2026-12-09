@@ -17,8 +17,7 @@ log = logging.getLogger("lol_draft")
 type Command = Callable[[argparse.Namespace], int]
 
 
-# ingest, evaluate and export need the `local` extra: lol_draft/jobs.py loads only when one of
-# them runs
+# Load jobs lazily because they need the `local` extra.
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
         command: Command = getattr(importlib.import_module("lol_draft.jobs"), name)

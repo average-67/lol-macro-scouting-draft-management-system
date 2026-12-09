@@ -17,7 +17,7 @@ VERDICT_GAMES = 30
 FDR = 0.05
 
 
-# Benjamini-Hochberg q-values, in input order
+# Benjamini-Hochberg q-values.
 def bh(pvalues: list[float]) -> list[float]:
     m = len(pvalues)
     order = sorted(range(m), key=lambda i: pvalues[i])
@@ -75,8 +75,7 @@ def _known(conn: Connection, window: str) -> list[Row]:
     return [r for r in team_rows(conn, window) if r["jungle_top_start"] is not None]
 
 
-# the team's latest home league split in the window, read over that league's whole season: a
-# split-only team share is never a habit (25 jungle test); None when it has no games
+# A split-only team share is never a habit (25 jungle test), so read the whole season.
 def build(conn: Connection, team: str, window: str) -> JungleOut | None:
     mine = [r for r in _known(conn, window) if r["team"] == team]
     if not mine:

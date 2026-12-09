@@ -13,13 +13,13 @@ if TYPE_CHECKING:
     from lol_draft.ingest.stream import Event, Json
 
 GOLD_10_S, GOLD_10_STALE_S = 600, 540
-PLATE = "-completed-destroyTurretPlate"  # team-... or player-...: a plate fell in a lane
+PLATE = "-completed-destroyTurretPlate"  # team-... or player-... event
 START_S = 20  # first positions: the players stand at their fountain
 CONTROL_WARD = "Control Ward"
 DRAFT_EVENTS = {"team-picked-character": "pick", "team-banned-character": "ban"}
 DRAGON_SUFFIX = "Drake"
 ELDER = "player-completed-slayElderDragon"
-EARLY_S = (120, 420)  # lane-phase positions for the early heatmap: 2:00 to 7:00
+EARLY_S = (120, 420)  # lane-phase positions for the early heatmap
 INVADE_UNTIL_S = 90
 GOLD_MINUTES = 30
 GRID = 20  # heatmap cells per side
@@ -43,7 +43,7 @@ class Spot:
     x: float
     y: float
     player: str
-    assists: list[str] = field(default_factory=list)  # kills only: the players who assisted
+    assists: list[str] = field(default_factory=list)  # kills only
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +68,7 @@ class PlayerFeed:
     centre_share: float | None
     jungle_top: bool | None  # stood in the top half at about 1:35
     cs_15: float | None = None  # creeps per minute from the full state nearest 15:00
-    gold_10: float | None = None  # net worth at 10:00
+    gold_10: float | None = None  # net worth, not earned gold
 
 
 @dataclass(slots=True)
@@ -84,8 +84,8 @@ class TeamFeed:
     control_wards: int = 0  # placed: a Control Ward leaving the inventory
     control_wards_enemy: int = 0  # of those, placed in the enemy half
     first_blood_s: int | None = None  # clock of the game's first kill, either team
-    kills_10: int = 0  # kills before 10:00
-    first_scuttle: bool = False  # took the game's first scuttle crab
+    kills_10: int = 0
+    first_scuttle: bool = False  # took the game's first scuttle, not just the team's
     scuttle_side: str | None = None  # "top" or "bot": the river side of its own first scuttle
     first_epic: str | None = None  # the game's first epic monster: grubs, herald, dragon, ...
     took_first_epic: bool = False
@@ -94,7 +94,7 @@ class TeamFeed:
     gold_lead: list[float] = field(default_factory=list)  # own minus enemy gold, per minute
     # GRID x GRID counts in the usual map view of the team: row 0 at the bottom (own base side),
     # column 0 on the left (top lane runs up the left edge); enemy base at the top right
-    ward_grid: list[int] = field(default_factory=list)  # control-ward placements
+    ward_grid: list[int] = field(default_factory=list)
     early_grid: list[int] = field(default_factory=list)  # player positions 2:00-7:00
     setup: str | None = None  # "standard", "lane swap" or "other": laners from 1:30 to 2:30
     objectives: list[str] = field(default_factory=list)  # own epic takes in order, "kind:clock"
@@ -115,7 +115,6 @@ class GameRows:
     positions: dict[str, list[Sample]]  # player -> samples up to 10:00, for the role rule
 
 
-# one game's merged state and what its events add up to
 @dataclass
 class GameState:
     game: str
@@ -356,7 +355,6 @@ class GameState:
             jungle_top=metrics.jungle_start(samples),
         )
 
-    # the team's mean start spot, or None before any player stood at the fountain
     def _start(self, team: Json | None) -> Point | None:
         pts = [
             self.start[p["id"]]
@@ -367,8 +365,7 @@ class GameState:
             return None
         return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
-    # the line halfway between the starting spots is measured along x + y, since the feeds' map
-    # bounds differ
+    # Feeds have different map bounds, so measure the halfway line along x + y.
     def _control_wards(self, teams_state: list[Json], team: Json) -> tuple[int, int]:
         tid = team.get("id", "")
         ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
@@ -455,8 +452,7 @@ class GameState:
         return metrics.gold_lead(mine, theirs, min(GOLD_MINUTES, self.clock // 60))
 
 
-# a series feed holds its games one after another: each event's actions belong to the game whose
-# state it carried last
+# A series feed holds games sequentially; actions belong to the game whose state it last carried.
 def parse_feed(path: Path) -> list[GameRows]:
     games: dict[str, GameState] = {}
     current: GameState | None = None

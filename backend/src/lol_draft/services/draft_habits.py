@@ -55,7 +55,6 @@ def held(rate: Rate, before: Rate) -> Held | None:
     return Held.held
 
 
-# the count in the previous window and what it says about the count now
 def _prior(rate: Rate, then: int, before: list[TeamGame] | None) -> tuple[Rate | None, Held | None]:
     if not before:
         return None, None
@@ -161,8 +160,7 @@ def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Bli
     return out
 
 
-# `everyone`: the games with both teams, when `rows` is a cut of one side only (the rival is on the
-# other side)
+# Rival lookups need both teams even when `rows` is a one-side cut.
 def champions(
     rows: list[TeamGame], team: str, everyone: list[TeamGame], before: list[TeamGame] | None = None
 ) -> list[ChampionStat]:
@@ -172,7 +170,7 @@ def champions(
     rival = {r.game: by_game.get((r.game, r.opponent)) for r in mine}
     against = {g: _of(o, "ban") if o else set() for g, o in rival.items()}
     against_pick = {g: _of(o, "pick") if o else set() for g, o in rival.items()}
-    picks = {r.game: _of(r, "pick") for r in mine}  # built once: read per champion below
+    picks = {r.game: _of(r, "pick") for r in mine}
     bans = {r.game: _of(r, "ban") for r in mine}
     league = Counter(c for r in rows for c in _of(r, "pick"))
     seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against_pick[r.game])
@@ -301,8 +299,7 @@ def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
     return out
 
 
-# 20-U U1: the league's bans that came in phase 1 (the six before the first pick); a champion fact,
-# not a team habit. League rate 10,181/16,952 = 60.1%
+# 20-U U1: a champion fact, not a team habit; league rate 10,181/16,952 = 60.1%.
 def ban_phase1(rows: list[TeamGame]) -> list[ChampionCount]:
     total: Counter[str] = Counter()
     early: Counter[str] = Counter()
@@ -319,8 +316,7 @@ def ban_phase1(rows: list[TeamGame]) -> list[ChampionCount]:
     ]
 
 
-# `part`: one game of the series or one side; the rival sits on the other side, so rival lookups
-# read from the whole window
+# Rival lookups need the whole window even when `part` selects one side.
 def build(
     conn: Connection, team: str, window: str, opponent: str | None = None, part: Part = WHOLE
 ) -> DraftHabitsOut:

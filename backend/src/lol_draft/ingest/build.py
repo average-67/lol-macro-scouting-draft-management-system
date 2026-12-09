@@ -120,7 +120,6 @@ def _equal(a: str | None, b: str | None) -> bool | None:
     return None if a is None or b is None else a == b
 
 
-# the build tables (name -> rows) from the meta files and the parsed feeds
 def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
     feed = _feed_rows(feeds)
     when = {g["game"]: g for g in meta.games}

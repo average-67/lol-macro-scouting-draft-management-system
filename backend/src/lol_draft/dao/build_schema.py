@@ -12,8 +12,7 @@ from sqlalchemy import (
     Table,
 )
 
-# the full tables `ingest` writes to the build database, each row with `source`, the data feed it
-# came from ("grid")
+# Each row's source identifies its data feed ("grid").
 metadata = MetaData()
 
 SPOT = Struct(

@@ -26,8 +26,7 @@ class MacroLine(Out):
     )
 
 
-# 17-D3 S1: blue takes the first herald and grubs in ~64% of games, red the first dragon in ~63%, so
-# a team's rate is read against the league's rate for its own side mix
+# Blue takes first herald/grubs in ~64% of games, red first dragon in ~63% (17-D3 S1).
 class SidesBaseline(Out):
     """The league's rate for one first take, weighted by the team's own blue and red games."""
 

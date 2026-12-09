@@ -24,7 +24,6 @@ ORDER = {
 }
 
 
-# the counter tables in memory, as the drafter, board and ledger read them
 @dataclass(slots=True)
 class _Loaded:
     meta_games: int = 0
@@ -109,8 +108,6 @@ class _Loaded:
         self.met[(role, champion)][opponent] = (n, behind, total)
 
 
-# the draft's live counters of the app database: the drafter's `DraftCounts` and what the board,
-# ledger and lane answers read; loaded once, read-only after
 class CounterDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -200,7 +197,6 @@ class CounterDao:
     def main_role(self, champion: str) -> str | None:
         return self._c.main.get(champion)
 
-    # champion -> (games, lane strength) in the role
     def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
         return self._c.strength.get(role, {})
 

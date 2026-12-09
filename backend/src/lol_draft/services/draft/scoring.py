@@ -1,15 +1,5 @@
-# A champion's score is a sum of plain rates, each shown beside it as x/n:
-# - player: the player's games on it, the last games weighing most (half-life 10 games), padded
-#   with the league's picks in that role over its last 60 games (worth 16 games);
-# - answer: teams that picked it into the enemy laner already shown in that role;
-# - pair: teams that picked it beside a teammate already picked (weight 0.5);
-# - presence: league bans per game over the last 60 games, for its main role only
-#   (weight 0.4; +2.8 points of 2026 picks in the 5 shown, doc 24);
-# - team: share of the team's last 15 games where it picked (or banned) it in this phase;
-# - bans only: the opponent's players' picks in roles they still need (x1.3 in phase 2 for roles
-#   our picks already fill, 20-T T1a), league bans per game in this phase, the team's own bans
-#   earlier in the series (phase 1).
-# Settings chosen on 2025 H2, scored on 2026 games; each step sees only earlier games.
+# Settings were chosen on 2025 H2 and scored walk-forward on 2026 games. Presence added
+# 2.8 points of 2026 picks in the 5 shown (doc 24); the phase-2 threat boost is from 20-T T1a.
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -26,7 +16,7 @@ if TYPE_CHECKING:
 
 TEAM_PRIOR = 3
 ANSWER_PRIOR = 5
-PAIR_WEIGHT = 0.5  # teams' picks beside a teammate already picked
+PAIR_WEIGHT = 0.5
 HABIT_WEIGHT = 0.5
 LEAGUE_BAN_WEIGHT = 0.5
 SERIES_BAN_WEIGHT = 0.1
@@ -45,7 +35,6 @@ class Drafter:
     def __init__(self, counts: DraftCounts) -> None:
         self.c = counts
 
-    # pick: each open role's list in the team's usual order; ban: one list
     def options(self, s: Situation, *, shown: int = SHOWN) -> list[Option]:
         if s.kind == "ban":
             return self.bans(s, shown)
@@ -149,8 +138,7 @@ class Drafter:
             if r != role and total and meta.get(r, Counter())[champion] / total >= FLEX_SHARE
         ]
 
-    # of the n picks in this role made beside that teammate, k were this champion; the strongest
-    # teammate link is kept
+    # k/n is this champion's share of picks in the role beside that teammate.
     def _pairs(self, s: Situation, role: str) -> dict[str, tuple[str, int, int]]:
         out: dict[str, tuple[str, int, int]] = {}
         for mate, _ in s.picked.get(s.team, []):
@@ -217,7 +205,6 @@ class Drafter:
                 tally.add(champion, boost * rate, why if played.x else None)
                 tally.claim(champion, role, rate)
 
-    # the role this team filled most often at this pick step comes first
     def role_order(self, s: Situation, open_roles: list[str]) -> list[str]:
         slots = self.c.slots_at(s.team, s.seq)
         return sorted(open_roles, key=lambda r: (-slots[r], ROLES.index(r)))
@@ -254,7 +241,6 @@ class _Tally:
         return sorted(left, key=lambda c: (-self.total[c], c))[:shown]
 
 
-# the top and bottom fifths of 2025 H2 lists (evaluation rows "sure lists" / "open lists")
 def sureness(share: float) -> Sureness | None:
     if share >= SURE_SHARE:
         return Sureness.sure

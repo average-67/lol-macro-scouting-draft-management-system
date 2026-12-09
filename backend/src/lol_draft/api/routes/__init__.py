@@ -1,4 +1,3 @@
-# one module per area, as in the VALORANT app
 from fastapi import APIRouter
 
 from lol_draft.api.routes import catalog, champions, draft, team

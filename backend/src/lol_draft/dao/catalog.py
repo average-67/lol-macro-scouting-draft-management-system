@@ -22,9 +22,7 @@ class WindowRow:
     games: int
 
 
-# what a request is checked against and the data routes answer: the health facts, the teams, the
-# windows each has games in and the champions, as the export stored them; read once, the app
-# database never changes while the app runs
+# The app database never changes while the app runs, so catalog entries can be cached.
 class Catalog:
     def __init__(self, engine: Engine) -> None:
         self.answers = AnswerDao(engine)
@@ -45,7 +43,6 @@ class Catalog:
             export_version=str(version),
         )
 
-    # a database exported by older code stops here instead of answering wrong
     @cached_property
     def _teams(self) -> list[TeamEntry]:
         if (got := self.answers.manifest("version")) != EXPORT_VERSION:

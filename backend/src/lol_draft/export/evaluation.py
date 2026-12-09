@@ -1,9 +1,5 @@
-# Walk-forward: every game is scored with counts from earlier games only, then added to them.
-# The real starting five are the lineup (a coach knows them before the draft). The baseline is the
-# league's plain list of the same length: most picked (in that role) or banned (in that phase)
-# champions of the last 60 games, still open.
-# The list settings (services/draft/scoring.py) were chosen on 2025 H2; 2026 never was, so its
-# rows are the honest test.
+# A coach knows the starting five before the draft. Settings were chosen on 2025 H2;
+# 2026 was held out (services/draft/scoring.py).
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -123,7 +119,6 @@ def _in_order(draft: list[dict]) -> bool:
     )
 
 
-# one game to score, with what the series had already used up
 @dataclass(frozen=True)
 class Played:
     draft: list[dict]

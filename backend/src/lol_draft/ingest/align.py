@@ -3,8 +3,7 @@ from lol_draft.core.draft import ORDER
 type Action = tuple[str, str | None, str | None]  # kind, team, champion
 
 
-# GRID leaves missed bans out: each gets a champion-less ban on the 20-step order; actions that do
-# not fit come back as they came
+# GRID omits missed bans; insert champion-less bans only when the actions fit the draft order.
 def align(actions: list[Action]) -> list[Action]:
     first_pick = next((team for kind, team, _ in actions if kind == "pick"), None)
     others = {team for _, team, _ in actions if team not in {first_pick, None}}

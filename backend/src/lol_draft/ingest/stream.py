@@ -16,8 +16,7 @@ def read_events(path: Path) -> Iterator[Event]:
             yield from json.loads(line).get("events", [])
 
 
-# game states in feed order; yields each game's live merged state (the same dict, updated in
-# place) after every update
+# Each game's yielded dict is live and updated in place.
 def merge(states: Iterable[Json]) -> Iterator[Json]:
     games: dict[Any, Json] = {}
     for state in states:
@@ -26,8 +25,7 @@ def merge(states: Iterable[Json]) -> Iterator[Json]:
         yield base
 
 
-# a partial state merges into the last full one; lists of dicts merge by `id`; a missing field is
-# not a deletion
+# Missing fields in partial states are not deletions; lists of dicts merge by ID.
 def merge_into(base: Json, delta: Json) -> None:
     for key, value in delta.items():
         old = base.get(key)

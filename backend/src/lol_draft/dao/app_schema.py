@@ -1,8 +1,7 @@
 from sqlalchemy import ARRAY, JSON, BigInteger, Column, Double, Integer, MetaData, String, Table
 
-# the app database `export` writes and the API reads: aggregates only, under the privacy
-# floor (core/floor.py). An absent team, window, opponent or slice is "", never null (primary key);
-# a slice is one cut of a window: "game:<n>" (game of the series) or "side:blue" / "side:red"
+# Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
+# A slice is "game:<n>" (game of the series) or "side:blue" / "side:red".
 metadata = MetaData()
 
 
@@ -18,8 +17,7 @@ answers = Table(
 # keys the export left out because of the privacy floor (a slice of one game): no counts
 suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
 
-# the draft's live counters (services/draft/stored.py writes them, dao/counters.py reads them);
-# draft_meta kinds: pick (key role), banned, ban (key phase), patch (key patch, champion "")
+# Kinds: pick (key role), banned, ban (key phase), patch (key patch, champion "").
 draft_meta = Table(
     "draft_meta",
     metadata,

@@ -12,7 +12,6 @@ class Seat:
     name: str
 
 
-# one draft step as the drafter sees it
 @dataclass(frozen=True, slots=True)
 class Situation:
     team: str
