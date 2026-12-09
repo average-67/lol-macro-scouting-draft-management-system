@@ -186,7 +186,9 @@ def champions(
     for c, _ in ranked(seen):
         picked = [r for r in mine if c in picks[r.game]]
         rate = Rate(x=len(picked), n=len(mine), unit=Unit.games)
-        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games)
+        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games).with_game_samples(
+            len({r.game for r in rows})
+        )
         prior, verdict = _prior(rate, then[c], before)
         out.append(
             ChampionStat(
@@ -293,13 +295,16 @@ def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
     for role in ROLES:
         mine = [k for r in rows if r.team == team and (k := _slot(r, role))]
         league = [k for r in rows if (k := _slot(r, role))]
+        league_games = len({r.game for r in rows if _slot(r, role)})
         if mine:
             out.append(
                 RoleOrder(
                     role=Role(role),
                     team=[Rate(x=mine.count(k), n=len(mine), unit=Unit.games) for k in range(1, 6)],
                     league=[
-                        Rate(x=league.count(k), n=len(league), unit=Unit.team_games)
+                        Rate(
+                            x=league.count(k), n=len(league), unit=Unit.team_games
+                        ).with_game_samples(league_games)
                         for k in range(1, 6)
                     ],
                 )
@@ -318,7 +323,10 @@ def ban_phase1(rows: list[TeamGame]) -> list[ChampionCount]:
                 if phase == 1:
                     early.update(cs)
     return [
-        ChampionCount(champion=c, rate=Rate(x=early[c], n=n, unit=Unit.bans))
+        ChampionCount(
+            champion=c,
+            rate=Rate(x=early[c], n=n, unit=Unit.bans).with_game_samples(n),
+        )
         for c, n in sorted(total.items())
         if n >= BAN_PHASE_MIN
     ]

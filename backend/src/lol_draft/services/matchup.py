@@ -127,7 +127,7 @@ def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]
     mine, other = _rank(ours), _rank([by_game[r.game, opponent] for r in ours])
 
     def rate(x: int) -> Rate:
-        return Rate(x=x, n=len(ours), unit=Unit.meetings)
+        return Rate(x=x, n=len(ours), unit=Unit.meetings).with_game_samples(len(ours))
 
     return [
         BanPair(ours=a, ours_rate=rate(xa), theirs=b, theirs_rate=rate(xb))

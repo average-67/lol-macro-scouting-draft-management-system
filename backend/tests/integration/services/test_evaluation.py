@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
+from lol_draft.export.build import _dump
 from lol_draft.export.evaluation import Played, _Score, _score_game, evaluate
 from lol_draft.schemas.enums import EvalKind, Scope
 from lol_draft.services.draft.counts import Counts
@@ -56,6 +57,21 @@ def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.Monk
     )
     hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
     assert [sum(v[0] for v in hits), sum(v[1] for v in hits)] == [2, 10]
+
+
+def test_evaluation_hides_multiple_names_from_one_game() -> None:
+    score = _Score()
+    key = (2026, EvalKind.ban_names_gone, 1, Scope.all, 5)
+    score.add(key, hit=True, game="g1")
+    score.add(key, hit=False, game="g1")
+
+    row = score.rows()[0]
+
+    assert row.hit.n == 2
+    assert row.hit.game_samples == 1
+    dumped = _dump(row)
+    assert isinstance(dumped, dict)
+    assert dumped["hit"]["hidden"]
 
 
 def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -43,7 +43,9 @@ def _rate(
     value: object = True,
     unit: Unit = Unit.team_games,
 ) -> Rate:
-    return Rate(x=sum(r[column] == value for r in rows), n=len(rows), unit=unit)
+    return Rate(x=sum(r[column] == value for r in rows), n=len(rows), unit=unit).with_game_samples(
+        len({r["game"] for r in rows})
+    )
 
 
 # each team of the league-season against the expected count from its games' split x side rates

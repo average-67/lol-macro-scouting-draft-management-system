@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from pydantic import BaseModel
+
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
@@ -36,7 +38,6 @@ from lol_draft.services import (
 from lol_draft.services.rows import ALL, PARTS, WHOLE, Part
 
 if TYPE_CHECKING:
-    from pydantic import BaseModel
     from sqlalchemy import Connection, Engine
 
     from lol_draft.schemas.catalog import TeamEntry
@@ -50,8 +51,11 @@ def _hidden(unit: str) -> dict[str, Any]:
 # for its hidden blue or red games gives that game away by subtraction: its parts go too.
 def _no_single_games(value: object) -> object:
     if isinstance(value, dict):
-        if {"x", "n", "unit"} <= value.keys() and one_game(value["n"]):
-            value = _hidden(value["unit"])
+        if {"x", "n", "unit"} <= value.keys():
+            samples = value.get("_game_samples")
+            if one_game(value["n"]) or (samples is not None and one_game(samples)):
+                return _hidden(value["unit"])
+            return {k: _no_single_games(v) for k, v in value.items() if k != "_game_samples"}
         sides = ("blue", "red")
         if {"games", *sides} <= value.keys():
             shown = sum(0 if one_game(value[k]["n"]) else value[k]["n"] for k in sides)
@@ -64,7 +68,37 @@ def _no_single_games(value: object) -> object:
 
 
 def _dump(model: BaseModel | None) -> object:
-    return None if model is None else _no_single_games(model.model_dump(mode="json"))
+    if model is None:
+        return None
+    return _no_single_games(_game_samples(model, model.model_dump(mode="json")))
+
+
+def _game_samples(source: object, dumped: object) -> object:
+    if isinstance(source, Rate) and isinstance(dumped, dict):
+        if source.game_samples is not None:
+            return {**dumped, "_game_samples": source.game_samples}
+    elif isinstance(source, BaseModel) and isinstance(dumped, dict):
+        fields = type(source).model_fields
+        return {
+            **dumped,
+            **{
+                key: _game_samples(getattr(source, key), dumped[key])
+                for key in fields
+                if key in dumped
+            },
+        }
+    elif isinstance(source, list) and isinstance(dumped, list):
+        return [_game_samples(item, value) for item, value in zip(source, dumped, strict=True)]
+    elif isinstance(source, dict) and isinstance(dumped, dict):
+        return {
+            **dumped,
+            **{
+                key: _game_samples(value, dumped[key])
+                for key, value in source.items()
+                if key in dumped
+            },
+        }
+    return dumped
 
 
 def _event_answer_to_drop(

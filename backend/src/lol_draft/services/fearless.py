@@ -17,7 +17,7 @@ def _open(group: list[TeamGame], champion: str, number: int) -> Rate:
     chances = [r for r in group if r.number == number and champion not in r.locked]
     return Rate(
         x=sum(r.present(champion) for r in chances), n=len(chances), unit=Unit.games_when_open
-    )
+    ).with_game_samples(len(chances))
 
 
 def build(conn: Connection, team: str, window: str) -> FearlessOut:

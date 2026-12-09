@@ -32,24 +32,35 @@ class _Score:
     def __init__(self) -> None:
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.base: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
+        self.ours_games: dict[Key, set[str]] = defaultdict(set)
+        self.base_games: dict[Key, set[str]] = defaultdict(set)
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
+        self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
 
-    def add(self, key: Key, *, hit: bool, base: bool | None = None) -> None:
+    def add(self, key: Key, *, hit: bool, game: str, base: bool | None = None) -> None:
         self.ours[key][0] += hit
         self.ours[key][1] += 1
+        self.ours_games[key].add(game)
         if base is not None:
             self.base[key][0] += base
             self.base[key][1] += 1
+            self.base_games[key].add(game)
 
-    def step(self, season: int, seq: int, *, hit: bool) -> None:
+    def step(self, season: int, seq: int, *, game: str, hit: bool) -> None:
         self.steps[season, seq][0] += hit
         self.steps[season, seq][1] += 1
+        self.step_games[season, seq].add(game)
 
     # the latest season only: the earlier ones include the games the settings were chosen on
     def by_step(self) -> list[StepHit]:
         latest = max((season for season, _ in self.steps), default=0)
         return [
-            StepHit(step=seq, hit=Rate(x=x, n=n, unit=Unit.steps))
+            StepHit(
+                step=seq,
+                hit=Rate(x=x, n=n, unit=Unit.steps).with_game_samples(
+                    len(self.step_games[season, seq])
+                ),
+            )
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
         ]
@@ -67,8 +78,12 @@ class _Score:
                     phase=phase,
                     scope=scope,
                     shown=shown,
-                    hit=Rate(x=x, n=n, unit=unit),
-                    league=Rate(x=b[0], n=b[1], unit=unit) if b else None,
+                    hit=Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key])),
+                    league=(
+                        Rate(x=b[0], n=b[1], unit=unit).with_game_samples(len(self.base_games[key]))
+                        if b
+                        else None
+                    ),
                 )
             )
         return out
@@ -131,6 +146,7 @@ class Played:
 
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
+    game = draft[0]["game"]
     series, season = played.series, played.season
     teams = list(dict.fromkeys(a["team"] for a in draft))
     seats = {
@@ -161,13 +177,15 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                 score.add(
                     (season, EvalKind.ban_in_list, step.phase, Scope.all, SHOWN),
                     hit=actual in shown,
+                    game=game,
                     base=actual in base,
                 )
-                score.step(season, step.seq, hit=actual in shown)
+                score.step(season, step.seq, game=game, hit=actual in shown)
             for c, b in zip(shown, base, strict=False):
                 score.add(
                     (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN),
                     hit=c in later,
+                    game=game,
                     base=b in later,
                 )
         else:
@@ -179,17 +197,20 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                 score.add(
                     (season, EvalKind.pick_in_list, step.phase, Scope.all, SHOWN),
                     hit=actual in mine,
+                    game=game,
                     base=actual in base,
                 )
-                score.step(season, step.seq, hit=actual in mine)
+                score.step(season, step.seq, game=game, hit=actual in mine)
                 if band := sureness(shares[role]):
                     score.add(
                         (season, EvalKind.pick_in_list, step.phase, Scope(band), SHOWN),
                         hit=actual in mine,
+                        game=game,
                     )
                 score.add(
                     (season, EvalKind.pick_first, step.phase, Scope.all, 1),
                     hit=actual in mine[:1],
+                    game=game,
                     base=actual in base[:1],
                 )
             order = drafter.role_order(s, list(lists))
@@ -204,7 +225,9 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                 ):
                     roles.add(draft[i + 1]["role"])
                 score.add(
-                    (season, EvalKind.role_first, step.phase, Scope.all, 1), hit=order[0] in roles
+                    (season, EvalKind.role_first, step.phase, Scope.all, 1),
+                    hit=order[0] in roles,
+                    game=game,
                 )
             picked[team].append((actual, role))
         if actual:

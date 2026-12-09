@@ -18,5 +18,12 @@ def test_unit_keeps_its_json_value() -> None:
     assert Rate(x=1, n=2, unit=Unit.team_games).model_dump(mode="json")["unit"] == "team-games"
 
 
+def test_game_sample_metadata_is_not_serialized() -> None:
+    rate = Rate(x=2, n=2, unit=Unit.team_games).with_game_samples(1)
+
+    assert rate.game_samples == 1
+    assert "game_samples" not in rate.model_dump()
+
+
 def test_rate_is_not_hidden_by_default() -> None:
     assert not Rate(x=0, n=0, unit=Unit.games).hidden

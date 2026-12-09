@@ -143,7 +143,9 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
                 turret=name,
                 took=Rate(x=len(took), n=len(mine), unit=Unit.games),
                 clock=_median(took),
-                league=Rate(x=len(everyone), n=len(league), unit=Unit.team_games),
+                league=Rate(x=len(everyone), n=len(league), unit=Unit.team_games).with_game_samples(
+                    len({r["game"] for r in league})
+                ),
                 league_clock=_median(everyone),
                 lost=Rate(x=len(lost), n=len(mine), unit=Unit.games),
                 lost_clock=_median(lost),
@@ -159,7 +161,9 @@ def for_sides(
     for side in Side:
         theirs[side] = len(outcomes([r for r in mine if r["side"] == side]))
         found = outcomes([r for r in league if r["side"] == side])
-        rates[side] = Rate(x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.team_games)
+        rates[side] = Rate(
+            x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.team_games
+        ).with_game_samples(len(found))
     counted = sum(theirs[s] for s in Side if rates[s].n)
     if not counted:
         return None
