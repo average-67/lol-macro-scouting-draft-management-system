@@ -41,7 +41,7 @@ def filters(conn: Connection, team: str) -> Filters:
 
     def entries(column: str) -> list[FilterEntry]:
         counts = Counter(str(getattr(r, column)) for r in mine)
-        return [FilterEntry(value=v, games=n) for v, n in counts.items()]
+        return [FilterEntry(value=v, games=n) for v, n in counts.items() if n != 1]
 
     seasons, events = entries("season"), entries("event")
     windows = [FilterEntry(value=ALL, games=len(mine)), *seasons]
