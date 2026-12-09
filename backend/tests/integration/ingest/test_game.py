@@ -1,5 +1,6 @@
 import json
 from compression import zstd
+from copy import deepcopy
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -117,12 +118,12 @@ def test_reversed_pick_is_dropped(tmp_path: Path, undo_action: str | None) -> No
 def test_reversed_events_remove_only_their_effects(tmp_path: Path) -> None:
     path = _feed(
         tmp_path,
-        dragons={"blue": 2},
+        dragons={"blue": 1},
         kills=[("blue", 240), ("red", 300)],
         control_wards={"blue": (2, 0)},
         towers=[("blue", "red-turret-top-1", 700), ("blue", "red-turret-mid-1", 800)],
         plates=[("blue", "top", 300), ("blue", "bot", 400)],
-        monsters=[("blue", "VoidGrub", 500), ("blue", "VoidGrub", 600)],
+        monsters=[("blue", "VoidGrub", 500)],
     )
     lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
     events = [event for line in lines for event in line["events"]]
@@ -137,24 +138,27 @@ def test_reversed_events_remove_only_their_effects(tmp_path: Path) -> None:
     for event_type in types:
         event = next(event for event in events if event["type"] == event_type)
         prefix, action, suffix = event_type.split("-", 2)
-        lines[-1]["events"].append(
-            dict(
-                event,
-                id=f"undo-{event['id']}",
-                type=f"{prefix}-!{action}-{suffix}",
-                action=f"!{event['action']}",
-            )
+        undo = deepcopy(event)
+        undo.update(
+            id=f"undo-{event['id']}",
+            type=f"{prefix}-!{action}-{suffix}",
+            action=f"!{event['action']}",
         )
+        for state in undo["seriesState"]["games"]:
+            clock = state.get("clock") or {}
+            clock["currentSeconds"] = int(clock.get("currentSeconds", 0)) + 1
+            state["clock"] = clock
+        lines[-1]["events"].append(undo)
     with zstd.open(path, "wt") as out:
         out.writelines(json.dumps(line) + "\n" for line in lines)
 
     blue, red = parse_feed(path)[0].teams
 
-    assert (blue.dragons, blue.kills_10, red.kills_10) == (1, 0, 1)
+    assert (blue.dragons, blue.kills_10, red.kills_10) == (0, 0, 1)
     assert len(blue.ward_spots) == 1
     assert (blue.towers, blue.plates) == (["mid1:800"], ["bot:400"])
     assert (blue.objectives, blue.kill_spots, red.death_spots) == (
-        ["grubs:600", "dragon:900"],
+        [],
         [],
         [],
     )

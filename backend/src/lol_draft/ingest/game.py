@@ -36,6 +36,15 @@ FIRSTS = {
 }
 
 
+def _undo(rows: list[tuple], event: tuple, clock: int = 0) -> None:
+    key = event[:clock] + event[clock + 1 :]
+    for i in range(len(rows) - 1, -1, -1):
+        candidate = rows[i]
+        if candidate[:clock] + candidate[clock + 1 :] == key:
+            del rows[i]
+            return
+
+
 # own base at (0, 0), enemy base at (1, 1), in base-to-base lengths
 @dataclass(frozen=True, slots=True)
 class Spot:
@@ -175,8 +184,7 @@ class GameState:
             lane = etype.split(PLATE, 1)[1].lower()
             plate = (self.clock, str(actor.get("id", "")), lane)
             if reversed_:
-                if plate in self.plates:
-                    self.plates.remove(plate)
+                _undo(self.plates, plate)
             else:
                 self.plates.append(plate)
 
@@ -198,21 +206,21 @@ class GameState:
             kill = (self.clock, team)
             if not reversed_:
                 self.kills.append(kill)
-            elif kill in self.kills:
-                self.kills.remove(kill)
+            else:
+                _undo(self.kills, kill)
             return
         if etype == ELDER or etype.endswith(DRAGON_SUFFIX):
             key = (etype, self.clock, actor.get("id"), team or None)
             if not reversed_:
                 self.dragons.append(key)
-            elif key in self.dragons:
-                self.dragons.remove(key)
+            else:
+                _undo(self.dragons, key, clock=1)
         kind = etype.removeprefix(SLAY)
         monster = (self.clock, kind, team)
         if not reversed_:
             self.monsters.append(monster)
-        elif monster in self.monsters:
-            self.monsters.remove(monster)
+        else:
+            _undo(self.monsters, monster)
 
     def _spot(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         actor, target = raw.get("actor") or {}, raw.get("target") or {}
@@ -221,8 +229,7 @@ class GameState:
             team = team or (actor.get("state") or {}).get("teamId", "")
             tower = (self.clock, str(team), str(target.get("id", "")))
             if reversed_:
-                if tower in self.towers:
-                    self.towers.remove(tower)
+                _undo(self.towers, tower)
             else:
                 self.towers.append(tower)
             return
@@ -243,8 +250,7 @@ class GameState:
                 helpers,
             )
             if reversed_:
-                if spot in self.kill_spots:
-                    self.kill_spots.remove(spot)
+                _undo(self.kill_spots, spot)
             else:
                 self.kill_spots.append(spot)
 
@@ -264,8 +270,7 @@ class GameState:
             pid = str((raw.get("actor") or {}).get("id", ""))
             item = (target["id"], str(actor.get("teamId", "")), spot, self.clock, pid)
             if reversed_:
-                if item in self.lost:
-                    self.lost.remove(item)
+                _undo(self.lost, item, clock=3)
             else:
                 self.lost.append(item)
 
