@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
+from lol_draft.core.errors import CLIP
 from support.grid import exported_app, two_team_league
 
 if TYPE_CHECKING:
@@ -53,6 +54,17 @@ def test_an_unknown_field_in_a_draft_body_is_invalid(client: TestClient) -> None
     r = client.post("/api/draft/ledger", json=body)
     assert r.status_code == 422
     assert r.json()["code"] == "invalid_request"
+
+
+def test_validation_errors_truncate_long_field_paths(client: TestClient) -> None:
+    field = "x" * 5000
+    response = client.post("/api/draft/board", json={"teams": ["alpha-esports", "beta"], field: 1})
+
+    path = response.json()["params"]["field"]
+    assert response.status_code == 422
+    assert len(path) == CLIP
+    assert path == f"body.{field}"[:CLIP]
+    assert field not in response.text
 
 
 def test_plain_options_returns_a_structured_method_error(client: TestClient) -> None:

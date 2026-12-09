@@ -42,7 +42,7 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0]
-        field = ".".join(str(p) for p in first["loc"])
+        field = ".".join(str(p) for p in first["loc"])[:CLIP]
         return error_response(
             ErrorCode.invalid_request, 422, {"field": field, "reason": first["type"]}
         )
