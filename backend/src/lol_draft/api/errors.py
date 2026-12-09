@@ -27,7 +27,7 @@ def install_handlers(app: FastAPI) -> None:
     # a known path with another method is a 405
     @app.api_route(
         "/api/{path:path}",
-        methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         include_in_schema=False,
     )
     def unknown(request: Request) -> JSONResponse:

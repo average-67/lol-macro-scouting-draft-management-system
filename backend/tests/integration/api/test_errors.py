@@ -55,6 +55,16 @@ def test_an_unknown_field_in_a_draft_body_is_invalid(client: TestClient) -> None
     assert r.json()["code"] == "invalid_request"
 
 
+def test_plain_options_returns_a_structured_method_error(client: TestClient) -> None:
+    response = client.options("/api/health")
+
+    assert response.status_code == 405
+    assert response.json() == {
+        "code": "method_not_allowed",
+        "params": {"method": "OPTIONS", "path": "/api/health"},
+    }
+
+
 def test_game1_holder_must_be_one_of_the_request_teams(client: TestClient) -> None:
     body = {"teams": ["alpha-esports", "beta"], "game1_holder": "nobody", "games": []}
 
