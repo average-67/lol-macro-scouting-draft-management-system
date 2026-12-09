@@ -100,6 +100,8 @@ def test_unknown_team_is_404(world: tuple[TestClient, Settings]) -> None:
     assert client.get("/api/teams/nobody/matchup?opponent=beta").status_code == 404
     body = series_body()
     body["teams"] = ["nobody", "beta"]
+    body["game1_holder"] = "nobody"
+    body["games"] = []
     assert client.post("/api/draft/board", json=body).status_code == 404
 
 
