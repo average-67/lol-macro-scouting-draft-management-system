@@ -1,3 +1,4 @@
+from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -6,7 +7,7 @@ from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
-from lol_draft.export.counters import counter_rows
+from lol_draft.export.counters import _pool, counter_rows
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
@@ -47,6 +48,35 @@ def test_the_stored_counters_drop_groups_under_two_games() -> None:
     assert rows["team_draft"] == []  # one game of the team
     assert rows["role_slots"] == []
     assert rows["role_answers"] == []  # every answer was made once
+
+
+def test_player_pool_merges_one_game_recency_buckets() -> None:
+    c = Counts()
+    history = ["Vi"] * 41
+    for age in (10, 20, 40):
+        history[-1 - age] = "Aatrox"
+    history[-1] = "Jinx"
+    c.player["player"] = deque(history)
+
+    pool = _pool(c, {"player": "handle"})
+    champions = {row["champion"]: row for row in pool}
+
+    assert [champions["Aatrox"][f"b{i}"] for i in range(4)] == [0, 3, 0, 0]
+    assert "Jinx" not in champions
+
+
+def test_role_slots_drop_single_game_sequences() -> None:
+    c = Counts()
+    c.add(draft("g0", OURS, THEIRS, ["Zed"]), lineup())
+    second = [
+        action
+        for action in draft("g1", OURS, THEIRS, ["Zed"])
+        if not (action["team"] == US and action["seq"] == 7)
+    ]
+    c.add(second, lineup())
+    rows = counter_rows(c, {US: US, THEM: THEM}, HANDLES)
+
+    assert not any(row["team"] == US and row["seq"] == 7 for row in rows["role_slots"])
 
 
 def test_a_game_only_counts_what_came_before_it() -> None:

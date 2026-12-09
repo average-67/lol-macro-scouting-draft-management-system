@@ -26,6 +26,7 @@ TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time (TIMES
 # the counter group that must reach 2 games: its key columns and the column that counts; a
 # `games` column is checked on every row of every table
 SPANS = {
+    "role_slots": (["team", "seq"], "k"),
     "role_answers": (["role", "enemy"], "k"),
     "pairs": (["mate", "role"], "k"),
     "lane_pairs": (["role", "champion", "opponent"], "n"),

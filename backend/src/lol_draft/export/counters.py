@@ -136,8 +136,13 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
             for (ph, ch), k in bans.items()
         ]
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)
+        games_at = Counter()
+        for (at, _), k in slots.items():
+            games_at[at] += k
         out["role_slots"] += [
-            {"team": key, "seq": at, "role": r, "k": k} for (at, r), k in slots.items()
+            {"team": key, "seq": at, "role": r, "k": k}
+            for (at, r), k in slots.items()
+            if games_at[at] >= MIN_GAMES
         ]
     out["role_answers"] = [
         {"role": r, "enemy": e, "champion": ch, "k": k}
@@ -163,7 +168,22 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
         # shortcut: two players with one handle keep the longer history; rare, per-handle
         if handle is None or len(history) < MIN_GAMES or len(history) <= pool.get(handle, (0,))[0]:
             continue
-        pool[handle] = (len(history), bucket_counts(history))
+        counts = {}
+        for champion, ks in bucket_counts(history).items():
+            single = [i for i, k in enumerate(ks) if k == 1]
+            if not single:
+                counts[champion] = ks
+                continue
+            safe = [i for i, k in enumerate(ks) if k >= MIN_GAMES]
+            if not safe and len(single) == 1:
+                continue
+            target = min(safe or single, key=lambda i: (min(abs(i - j) for j in single), i))
+            merged = ks.copy()
+            for i in single:
+                merged[i] = 0
+            merged[target] += len(single)
+            counts[champion] = merged
+        pool[handle] = (len(history), counts)
     return [
         {"handle": h, "champion": ch, **{f"b{i}": k for i, k in enumerate(ks)}, "games": n}
         for h, (n, cs) in pool.items()
