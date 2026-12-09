@@ -1,0 +1,78 @@
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+from lol_draft.core.draft import ORDER
+from lol_draft.export.evaluation import Played, _Score, _score_game, evaluate
+from lol_draft.schemas.enums import EvalKind, Scope
+from lol_draft.services.draft.counts import Counts
+from lol_draft.services.draft.scoring import Drafter
+from support.grid import FakeGrid, FakeTeam, build_of, game
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
+
+A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+START = datetime(2026, 3, 1, tzinfo=UTC)
+
+
+def test_evaluation_scores_every_step_against_the_league_list(
+    tmp_path: Path,
+) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(6):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    result = evaluate(build_of(grid), start=START + timedelta(days=3))
+    rows = result.rows
+    tests = {(r.kind, r.phase, r.scope, r.shown) for r in rows}
+    assert (EvalKind.ban_in_list, 1, Scope.all, 5) in tests
+    assert (EvalKind.pick_in_list, 1, Scope.all, 5) in tests
+    picks = next(r for r in rows if r.kind == EvalKind.pick_in_list and r.scope == Scope.all)
+    assert picks.hit.n > 0
+    assert picks.hit.x == picks.hit.n  # the same five every game
+    assert picks.league is not None
+    assert [h.step for h in result.by_step] == list(range(1, 21))
+    assert all(h.hit.n > 0 for h in result.by_step)
+
+
+def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Drafter, "bans", lambda *_: [])
+    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "role_order", lambda *_: ["top"])
+    drafter = Drafter(Counts())
+    draft = []
+    for step in ORDER:
+        team = "a" if step.slot == "A" else "b"
+        role = {8: "bot", 9: "top"}.get(step.seq, "support") if step.kind == "pick" else None
+        draft.append(
+            {"game": "g", "team": team, "kind": step.kind, "champion": f"c{step.seq}", "role": role}
+        )
+    score = _Score()
+    _score_game(
+        drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 1), score
+    )
+    hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
+    assert [sum(v[0] for v in hits), sum(v[1] for v in hits)] == [2, 10]
+
+
+def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Drafter, "bans", lambda *_: [])
+    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "role_order", lambda *_: ["top"])
+    drafter = Drafter(Counts())
+    draft = []
+    for step in ORDER:
+        team = "a" if step.slot == "A" else "b"
+        role = "top" if step.seq == 13 else "support" if step.kind == "pick" else None
+        draft.append(
+            {"game": "g", "team": team, "kind": step.kind, "champion": f"c{step.seq}", "role": role}
+        )
+    score = _Score()
+    _score_game(
+        drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 1), score
+    )
+    hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
+    assert sum(v[0] for v in hits) == 0

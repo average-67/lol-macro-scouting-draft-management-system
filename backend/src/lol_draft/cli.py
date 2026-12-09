@@ -1,0 +1,107 @@
+import argparse
+import dataclasses
+import importlib
+import json
+import logging
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+from lol_draft.api.app import contract, create_app
+from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
+from lol_draft.dao.catalog import Catalog
+from lol_draft.dao.engine import connect
+
+log = logging.getLogger("lol_draft")
+
+type Command = Callable[[argparse.Namespace], int]
+
+
+# ingest, evaluate and export need the `local` extra: lol_draft/jobs.py loads only when one of
+# them runs
+def _job(name: str) -> Command:
+    def run(args: argparse.Namespace) -> int:
+        command: Command = getattr(importlib.import_module("lol_draft.jobs"), name)
+        return command(args)
+
+    return run
+
+
+def run_openapi(args: argparse.Namespace) -> int:
+    text = json.dumps(contract(), indent=2, sort_keys=True) + "\n"
+    if not args.check:
+        args.out.write_text(text)
+        return 0
+    if not args.out.exists() or args.out.read_text() != text:
+        log.error("%s is out of date: run `uv run lol-draft openapi`", args.out)
+        return 1
+    return 0
+
+
+def run_serve(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    if args.data:
+        settings = dataclasses.replace(settings, app_db=args.data)
+    if not settings.app_db.is_file():
+        sys.stderr.write(f"{settings.app_db} not found: run `lol-draft export` first\n")
+        return 1
+    engine = connect(settings.app_db, read_only=True)
+    try:
+        Catalog(engine).teams()  # an export of older code raises here, naming `export`
+    except RuntimeError as e:
+        sys.stderr.write(f"{e}\n")
+        return 1
+    finally:
+        engine.dispose()
+    import uvicorn  # the optional `local` extra: not installed on Vercel
+
+    uvicorn.run(create_app(settings), host=args.host, port=args.port)
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    settings = Settings.from_env()
+    root = argparse.ArgumentParser(prog="lol-draft")
+    sub = root.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("ingest", help="read the GRID data into the build database")
+    p.add_argument("--data", type=Path, default=settings.data_dir)
+    p.add_argument("--out", type=Path, default=settings.build_db)
+    p.add_argument("--workers", type=int, default=None)
+    p.set_defaults(run=_job("run_ingest"))
+    f = sub.add_parser(
+        "evaluate", help="score the draft lists for the export's reference and docs/evaluation.md"
+    )
+    f.add_argument("--build", type=Path, default=settings.build_db)
+    f.add_argument("--markdown", type=Path, default=EVALUATION_MD)
+    f.set_defaults(run=_job("run_evaluate"))
+    o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
+    o.add_argument("--out", type=Path, default=CONTRACT)
+    o.add_argument("--check", action="store_true", help="fail when the contract is out of date")
+    o.set_defaults(run=run_openapi)
+    x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
+    x.add_argument("--build", type=Path, default=settings.build_db)
+    x.add_argument("--out", type=Path, default=settings.app_db)
+    x.set_defaults(run=_job("run_export"))
+    v = sub.add_parser("serve", help="serve the API over the app database")
+    v.add_argument(
+        "--data",
+        type=Path,
+        default=None,
+        help="the app database (default: LOL_DRAFT_APP_DB, else backend/data/app.duckdb)",
+    )
+    v.add_argument("--host", default="127.0.0.1")
+    v.add_argument("--port", type=int, default=8100)
+    v.set_defaults(run=run_serve)
+    return root
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    args = parser().parse_args(argv)
+    command: Command = args.run
+    return command(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
