@@ -55,6 +55,14 @@ def test_side_slices_against_the_window() -> None:
     assert [f.rule for f in answer_remainders(rows)] == ["one_game_remainder"]
 
 
+def test_season_game_slice_against_its_events() -> None:
+    rows = [
+        row("2025", "game:3", record(3, 2, 1)),
+        row("x-split-2025", "game:3", record(2, 1, 1)),
+    ]
+    assert [f.rule for f in answer_remainders(rows)] == ["one_game_remainder"]
+
+
 def test_blue_and_red_against_their_total() -> None:
     hidden = {"x": 0, "n": 0, "unit": "games", "hidden": True}
     payload = {"record": {"games": rate(5), "blue": rate(4), "red": hidden}}

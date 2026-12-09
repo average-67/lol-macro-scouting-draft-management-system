@@ -18,7 +18,7 @@ from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
-from lol_draft.export.check import Finding, Known, scan
+from lol_draft.export.check import SEASON, Finding, Known, _games, scan
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
@@ -65,6 +65,20 @@ def _no_single_games(value: object) -> object:
 
 def _dump(model: BaseModel | None) -> object:
     return None if model is None else _no_single_games(model.model_dump(mode="json"))
+
+
+def _event_answer_to_drop(
+    season: str, answers: dict[str, tuple[int, dict[str, Any]]]
+) -> str | None:
+    total = answers[season][0]
+    events = [
+        (w, n)
+        for w, (n, _) in answers.items()
+        if w != season and w.rsplit("-", 1)[-1] == season and n >= MIN_GAMES
+    ]
+    if one_game(total - sum(n for _, n in events)) and events:
+        return min(events, key=lambda event: (event[1], event[0]))[0]
+    return None
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -139,6 +153,7 @@ class Exporter:
                                 self._answer(feature, payload, key)
                             elif part != WHOLE and self._part_games(team, window, part) > 0:
                                 self._suppressed(feature, key)
+        self._drop_event_remainders()
         self._manifest(windows)
         return self.rows
 
@@ -190,6 +205,36 @@ class Exporter:
         for name, total, children in parents:
             if 0 < total - sum(children) < MIN_GAMES:
                 self.findings.append(Finding("answers", f"{key}/{name}", "one_game_remainder"))
+
+    def _drop_event_remainders(self) -> None:
+        grouped: dict[tuple[str, str, str, str], dict[str, tuple[int, dict[str, Any]]]] = {}
+        for answer in self.rows["answers"]:
+            if (n := _games(answer)) is None:
+                continue
+            key = (
+                answer["feature"],
+                answer["team"],
+                answer["opponent"],
+                answer["slice"],
+            )
+            grouped.setdefault(key, {})[answer["window"]] = (n, answer)
+
+        dropped: set[tuple[str, str, str, str, str]] = set()
+        for (feature, team, opponent, slice_), answers in grouped.items():
+            for season in (w for w in answers if SEASON.match(w)):
+                if window := _event_answer_to_drop(season, answers):
+                    dropped.add((feature, team, window, opponent, slice_))
+
+        if dropped:
+            kept = []
+            for answer in self.rows["answers"]:
+                key = tuple(answer[k] for k in ("feature", "team", "window", "opponent", "slice"))
+                if key in dropped:
+                    key = tuple(answer[k] for k in ("team", "window", "opponent", "slice"))
+                    self._suppressed(answer["feature"], key)
+                else:
+                    kept.append(answer)
+            self.rows["answers"] = kept
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))

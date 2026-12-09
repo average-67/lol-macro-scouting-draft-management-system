@@ -145,15 +145,42 @@ def _games(row: dict[str, Any]) -> int | None:
     return found.get("n") if isinstance(found, dict) else None
 
 
+def _event_answer_remainders(
+    windows: dict[tuple[object, ...], dict[str, int]],
+) -> list[Finding]:
+    out = []
+    for (feature, team, opponent, slice_), counts in windows.items():
+        seasons = {w: n for w, n in counts.items() if SEASON.match(w)}
+        for season, n in seasons.items():
+            parts = [
+                games
+                for w, games in counts.items()
+                if w != season and _season(w) == season and games >= MIN_GAMES
+            ]
+            if _remainder(n, parts):
+                out.append(
+                    Finding(
+                        "answers",
+                        f"{feature}/{team}/{opponent}/{season}/{slice_}/events",
+                        "one_game_remainder",
+                    )
+                )
+    return out
+
+
 # a window's games over its game-of-series slices and over its side slices, and a record's games
-# over its blue and red games
+# over its blue and red games; season answers over their event answers
 def answer_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
     groups: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
+    windows: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
     out = []
     for r in rows:
-        if r["opponent"] or (n := _games(r)) is None:
+        if (n := _games(r)) is None:
             continue
-        groups[r["feature"], r["team"], r["window"]][str(r["slice"])] = n
+        key = (r["feature"], r["team"], r["opponent"], str(r["slice"]))
+        windows[key][str(r["window"])] = n
+        if not r["opponent"]:
+            groups[r["feature"], r["team"], r["window"]][str(r["slice"])] = n
         record = (r["payload"] or {}).get("record")
         if record and _remainder(n, [record[k]["n"] for k in ("blue", "red")]):
             out.append(
@@ -163,6 +190,7 @@ def answer_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
                     "one_game_remainder",
                 )
             )
+    out += _event_answer_remainders(windows)
     for (feature, team, window), cuts in groups.items():
         for prefix in ("game:", "side:"):
             parts = [n for k, n in cuts.items() if k.startswith(prefix)]

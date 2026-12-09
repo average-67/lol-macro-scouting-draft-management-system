@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 import pytest
@@ -6,14 +8,18 @@ from sqlalchemy import func, select
 from lol_draft.dao import app_schema
 from lol_draft.dao.engine import connect
 from lol_draft.export import build as export_build
-from lol_draft.export.build import Exporter, _no_single_games, run
+from lol_draft.export.build import Exporter, Kind, _no_single_games, run
 from lol_draft.export.check import Finding, scan
+from lol_draft.schemas.enums import Feature
+from support.build_db import BuildDb, Side
 from support.grid import build_of, two_team_league
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from sqlalchemy import Engine
+
+    from lol_draft.services.rows import Part
 
 
 @pytest.fixture(scope="module")
@@ -31,6 +37,75 @@ def test_export_round_trip(synthetic_build_db: Engine, tmp_path: Path) -> None:
         stored = db.execute(select(func.count()).select_from(app_schema.answers)).scalar_one()
     assert stored == manifest.answers
     assert not (tmp_path / "app.tmp").exists()
+
+
+def test_exporter_drops_smallest_event_answer_slice(tmp_path: Path) -> None:
+    db = BuildDb()
+    events = (
+        ("A Event 2026", (1, 3, 3)),
+        ("B Event 2026", (1, 3)),
+        ("C Event 2026", (1, 3, 3, 3, 3)),
+    )
+    for event, numbers in events:
+        for i, number in enumerate(numbers):
+            db.game(
+                Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+                Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+                number=number,
+                series=f"{event}-{i}",
+                event=event,
+            )
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            exporter = Exporter(conn)
+
+            def synthetic(team: str, window: str, _opponent: str, part: Part) -> object | None:
+                if team != "a" or part.key != "game:3":
+                    return None
+                count = {
+                    "2026": 7,
+                    "a-event-2026": 2,
+                    "b-event-2026": 1,
+                    "c-event-2026": 4,
+                    "all": 7,
+                }.get(window, 0)
+                if count < 2:
+                    return None
+                return {
+                    "record": {
+                        "games": {"x": count - 1, "n": count, "unit": "games"},
+                        "blue": {"x": count - 1, "n": count - 1, "unit": "games"},
+                        "red": {"x": 1, "n": 1, "unit": "games"},
+                    }
+                }
+
+            exporter.features = {Feature.objectives: Kind(synthetic, windows=True, parts=True)}
+            rows = exporter.rows_of()
+    finally:
+        engine.dispose()
+
+    assert not any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "a-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["answers"]
+    )
+    assert any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "a-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["suppressed"]
+    )
+    assert any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "c-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["answers"]
+    )
 
 
 def test_a_leaking_export_never_reaches_out(
