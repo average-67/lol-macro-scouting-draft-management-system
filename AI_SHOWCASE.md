@@ -55,7 +55,7 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 ### 5. Seeing it run in the IDE
 
 - **HTTP client:** `backend/http/catalog.http` against the served database, 30 of 30 response tests pass.
-- **Debugger:** stopped inside `Drafter.options()` during a live draft-board request, with the draft state and the call stack.
+- **Debugger:** stopped at the draft-board route during a live request and stepped into `build_board`, showing the request and the call stack. The second Air review flagged roster names in our first debugger screenshots, so we retook them at the request boundary.
 - **Qodana:** 88 results, no new bug. The false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) are excluded in `qodana.yaml`, so pull requests show only real issues.
 
 ![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
