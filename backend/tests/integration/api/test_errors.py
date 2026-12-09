@@ -1,0 +1,132 @@
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+
+from lol_draft.api.app import create_app
+from support.grid import exported_app, two_team_league
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+    from lol_draft.core.settings import Settings
+
+
+GATE = "pw"
+
+
+@pytest.fixture(scope="module")
+def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
+    return exported_app(two_team_league(tmp_path_factory.mktemp("errors")))
+
+
+@pytest.fixture(scope="module")
+def app(settings: Settings, tmp_path_factory: pytest.TempPathFactory) -> FastAPI:
+    demo = tmp_path_factory.mktemp("demo")
+    (demo / "index.html").write_text("<html></html>")
+    return create_app(replace(settings, demo_dir=demo))
+
+
+@pytest.fixture(scope="module")
+def client(app: FastAPI) -> TestClient:
+    return TestClient(app)
+
+
+def test_unknown_team_is_code(client: TestClient) -> None:
+    r = client.get("/api/teams/nope/filters")
+    assert r.status_code == 404
+    assert r.json() == {"code": "team_not_found", "params": {"team": "nope"}}
+
+
+def test_validation_error_is_code(client: TestClient) -> None:
+    r = client.get("/api/champions/Aatrox/lanes", params={"role": "bogus"})
+    assert r.status_code == 422
+    assert r.json() == {
+        "code": "invalid_request",
+        "params": {"field": "query.role", "reason": "enum"},
+    }
+
+
+def test_an_unknown_field_in_a_draft_body_is_invalid(client: TestClient) -> None:
+    body = {"teams": ["alpha-esports", "beta"], "games": [], "extra": 1}
+    r = client.post("/api/draft/ledger", json=body)
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_request"
+
+
+def test_game_number_and_side_together(client: TestClient) -> None:
+    r = client.get("/api/teams/alpha-esports/players", params={"game_number": 1, "side": "red"})
+    assert r.status_code == 422
+    assert r.json() == {"code": "invalid_request", "params": {"reason": "game_number_and_side"}}
+
+
+def test_draft_rule_is_code_with_slug_params(client: TestClient) -> None:
+    action = {"kind": "ban", "team": "alpha-esports", "champion": "Zed"}
+    game = {"blue": "alpha-esports", "red": "beta", "first_pick": "beta", "actions": [action]}
+    body = {
+        "teams": ["alpha-esports", "beta"],
+        "best_of": 3,
+        "game1_holder": "beta",
+        "games": [game],
+    }
+    r = client.post("/api/draft/board", json=body)
+    assert r.status_code == 422
+    assert r.json() == {
+        "code": "wrong_turn",
+        "params": {"step": 1, "kind": "ban", "team": "beta"},
+    }
+
+
+def test_unknown_api_path_is_json_even_with_the_demo(client: TestClient) -> None:
+    r = client.get("/api/nowhere/at/all")
+    assert r.status_code == 404
+    assert r.json() == {"code": "not_found", "params": {"path": "/api/nowhere/at/all"}}
+    assert client.get("/").status_code == 200
+
+
+def test_password_gate_is_code(settings: Settings) -> None:
+    gated = create_app(replace(settings, password=GATE))
+    r = TestClient(gated).get("/api/teams")
+    assert r.status_code == 401
+    assert r.json() == {"code": "unauthorized", "params": {}}
+    assert "WWW-Authenticate" in r.headers
+
+
+def test_spec_has_no_default_validation_schema(app: FastAPI) -> None:
+    schemas = app.openapi()["components"]["schemas"]
+    assert "HTTPValidationError" not in schemas
+    assert "ErrorOut" in schemas
+    for path in app.openapi()["paths"].values():
+        for op in path.values():
+            assert {"404", "422"} <= set(op["responses"])
+
+
+def test_wrong_method_on_a_known_path_is_405(client: TestClient) -> None:
+    r = client.post("/api/health")
+    assert r.status_code == 405
+    assert r.json() == {
+        "code": "method_not_allowed",
+        "params": {"method": "POST", "path": "/api/health"},
+    }
+
+
+def test_get_on_a_post_only_path_is_405(client: TestClient) -> None:
+    r = client.get("/api/draft/board")
+    assert r.status_code == 405
+    assert r.json() == {
+        "code": "method_not_allowed",
+        "params": {"method": "GET", "path": "/api/draft/board"},
+    }
+
+
+def test_routes_apply_the_request_policy(client: TestClient) -> None:
+    same = client.get("/api/teams/alpha-esports/preview", params={"opponent": "alpha-esports"})
+    assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
+    window = client.get("/api/teams/alpha-esports/jungle", params={"window": "nope"})
+    assert (window.status_code, window.json()["code"]) == (404, "window_not_found")
+
+
+def test_jungle_takes_no_opponent(app: FastAPI) -> None:
+    jungle = app.openapi()["paths"]["/api/teams/{team}/jungle"]["get"]
+    assert "opponent" not in [p["name"] for p in jungle["parameters"]]

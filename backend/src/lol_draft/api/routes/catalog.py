@@ -1,0 +1,88 @@
+from fastapi import APIRouter
+
+from lol_draft.api.deps import Answers, CatalogDep, TeamPath, problem
+from lol_draft.core.errors import NotFound
+from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
+from lol_draft.schemas.enums import ErrorCode, Feature
+from lol_draft.schemas.reference import ReferenceOut
+
+NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
+
+
+def router() -> APIRouter:
+    r = APIRouter(prefix="/api", tags=["data"])
+
+    @r.get(
+        "/health",
+        summary="Check that the data is loaded",
+        description="Decision: which data the answers rest on, and up to which event.\n\n"
+        "Whether the app database holds games, how many games and teams, the data cut (the "
+        "event of the latest game) and the export's layout version. Every other answer counts "
+        "the games up to the data cut.",
+        response_description="Data status, size, data cut and export version.",
+    )
+    def health(catalog: CatalogDep) -> HealthOut:
+        return catalog.health()
+
+    @r.get(
+        "/teams",
+        summary="List the teams that can be scouted",
+        description="Decision: which team to scout or prepare against.\n\n"
+        "Every team with a game before the data cut, by display name. `slug` is "
+        "the team key in every other route; `season`, `events` and `games` describe the "
+        "team's latest season.",
+        response_description="Teams, sorted by name.",
+    )
+    def teams(catalog: CatalogDep) -> list[TeamEntry]:
+        return catalog.teams()
+
+    @r.get(
+        "/champions",
+        summary="List every champion seen in a draft",
+        description="Decision: which champion to name when filling a draft.\n\n"
+        "Champion names as the data spells them (picks and bans, all leagues), "
+        "with the key of the Data Dragon square icon. Show Riot's legal notice with the icons.",
+        response_description="Champions, sorted by name.",
+    )
+    def champions(catalog: CatalogDep) -> list[ChampionEntry]:
+        return catalog.champions()
+
+    @r.get(
+        "/reference",
+        summary="Show the league-wide reference: facts, win gate, list test, notes",
+        description="Decision: how far to trust the draft lists and how much weight to give "
+        "the draft against the teams' form.\n\n"
+        "League facts measured once on 2025-26, each a code with its counts; the win gate per "
+        "season (does record plus draft call winners better than the record alone; `edge` "
+        "only when the two 95% ranges do not overlap); the walk-forward test of the draft lists "
+        "the API serves, every step scored with only the games before it, against the league's "
+        "plain list; and the fixed notes as codes with their numbers. The client words them.",
+        response_description="The reference.",
+        responses=NO_DATA,
+    )
+    def reference(answers: Answers) -> ReferenceOut:
+        found = answers.get(Feature.reference)
+        if found is None:  # an export always writes it: this app database is broken
+            raise NotFound(ErrorCode.not_found, path="/api/reference")
+        return ReferenceOut.model_validate(found)
+
+    return r
+
+
+def scoped() -> APIRouter:
+    r = APIRouter(prefix="/api/teams/{team}", tags=["data"])
+
+    @r.get(
+        "/filters",
+        summary="List the windows one team can be scouted in",
+        description="Decision: which season or event window to scout this team in.\n\n"
+        "The seasons, events and patches the team has games in before the data cut, with game "
+        "counts, and the `window` values the team routes take. Windows are seasons and events, "
+        "never day counts.",
+        response_description="Filter values, newest first.",
+        responses=problem(404, "unknown team", ErrorCode.team_not_found),
+    )
+    def filters(team: TeamPath, catalog: CatalogDep) -> Filters:
+        return catalog.filter_values(team)
+
+    return r

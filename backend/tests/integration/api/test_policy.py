@@ -1,0 +1,118 @@
+from pathlib import Path
+
+import pytest
+
+import lol_draft
+from lol_draft.api.policy import RequestPolicy
+from lol_draft.core.errors import InvalidInput, NotFound
+from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.settings import Settings
+from lol_draft.dao import app_schema
+from lol_draft.dao.build_store import write
+from lol_draft.dao.catalog import Catalog
+from lol_draft.dao.engine import connect
+from lol_draft.schemas.enums import ErrorCode
+
+GAMES = {
+    "c9": {"all": 9, "2025": 4, "2026": 5, "lec-2026-spring": 5, "empty": 0},
+    "fnc": {"all": 5, "2026": 5},
+    "g2": {"all": 3, "2024": 3},
+}
+
+
+@pytest.fixture(scope="module")
+def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
+    out = tmp_path_factory.mktemp("policy") / "app.duckdb"
+    teams = [
+        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "games": ws["all"]}
+        for t, ws in GAMES.items()
+    ]
+    windows = [
+        {"team": t, "window": k, "games": n} for t, ws in GAMES.items() for k, n in ws.items()
+    ]
+    manifest = [{"key": "version", "value": EXPORT_VERSION}]
+    write(
+        {"catalog_teams": teams, "catalog_windows": windows, "manifest": manifest},
+        out,
+        app_schema.metadata,
+    )
+    return RequestPolicy(Catalog(connect(out, read_only=True)))
+
+
+def test_default_window_is_the_latest_season(policy: RequestPolicy) -> None:
+    assert policy.filters("c9", None, None).window == "2026"
+    assert policy.filters("g2", None, None).window == "2024"
+
+
+def test_window_given_is_kept(policy: RequestPolicy) -> None:
+    f = policy.filters("c9", "2026", "fnc")
+    assert (f.team, f.window, f.opponent) == ("c9", "2026", "fnc")
+
+
+def test_unknown_team(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("zzz", None, None)
+    assert e.value.code == ErrorCode.team_not_found
+
+
+def test_unknown_opponent(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("c9", None, "zzz")
+    assert (e.value.code, e.value.params) == (ErrorCode.team_not_found, {"team": "zzz"})
+
+
+def test_unknown_window(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("c9", "nope", None)
+    assert e.value.code == ErrorCode.window_not_found
+
+
+def test_no_games_in_window(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("c9", "empty", None)
+    assert e.value.code == ErrorCode.no_games_in_window
+
+
+def test_opponent_is_team(policy: RequestPolicy) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("c9", None, "c9")
+    assert e.value.code == ErrorCode.invalid_opponent
+
+
+def test_opponent_outside_the_window(policy: RequestPolicy) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("c9", "2025", "fnc")
+    assert e.value.code == ErrorCode.invalid_opponent
+
+
+def test_opponent_outside_the_default_window(policy: RequestPolicy) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("c9", None, "g2")
+    assert e.value.code == ErrorCode.invalid_opponent
+
+
+def test_matchup_has_a_string_opponent(policy: RequestPolicy) -> None:
+    assert policy.matchup("c9", "fnc").opponent == "fnc"
+
+
+def test_settings_only_place_reading_env() -> None:
+    src = Path(lol_draft.__file__).parent
+    reads = ("os.environ", "os.getenv")
+    hits = [
+        p
+        for p in src.rglob("*.py")
+        if p.name != "settings.py" and any(r in p.read_text() for r in reads)
+    ]
+    assert hits == []
+
+
+def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOL_DRAFT_PASSWORD", "pw")
+    monkeypatch.setenv("LOL_DRAFT_CORS_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("LOL_DRAFT_RATE_LIMIT", "7")
+    s = Settings.from_env()
+    assert (s.password, s.cors_origins, s.rate_limit) == (
+        "pw",
+        ("https://a.example", "https://b.example"),
+        7,
+    )
