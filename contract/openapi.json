@@ -304,10 +304,11 @@
             "title": "Game1 Holder"
           },
           "games": {
-            "description": "Games in order; empty before game 1 starts.",
+            "description": "At most five games in order; empty before game 1 starts.",
             "items": {
               "$ref": "#/components/schemas/GameIn"
             },
+            "maxItems": 5,
             "title": "Games",
             "type": "array"
           },
@@ -1349,6 +1350,7 @@
             "items": {
               "$ref": "#/components/schemas/ActionIn"
             },
+            "maxItems": 20,
             "title": "Actions",
             "type": "array"
           },
@@ -1890,10 +1892,11 @@
             "title": "Game1 Holder"
           },
           "games": {
-            "description": "Games in order; empty before game 1 starts.",
+            "description": "At most five games in order; empty before game 1 starts.",
             "items": {
               "$ref": "#/components/schemas/GameIn"
             },
+            "maxItems": 5,
             "title": "Games",
             "type": "array"
           },

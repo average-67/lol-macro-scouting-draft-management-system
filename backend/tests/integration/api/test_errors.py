@@ -69,6 +69,24 @@ def test_game1_holder_must_be_one_of_the_request_teams(client: TestClient) -> No
     )
 
 
+def test_draft_input_lists_are_bounded_by_game_and_action_counts(client: TestClient) -> None:
+    game = {"blue": "alpha-esports", "red": "beta", "first_pick": "alpha-esports"}
+    action = {"kind": "ban", "team": "alpha-esports", "champion": "Zed"}
+    bodies = [
+        {"teams": ["alpha-esports", "beta"], "games": [game] * 6},
+        {
+            "teams": ["alpha-esports", "beta"],
+            "games": [game | {"actions": [action] * 21}],
+        },
+    ]
+
+    for body in bodies:
+        response = client.post("/api/draft/board", json=body)
+        assert response.status_code == 422
+        assert response.json()["code"] == "invalid_request"
+        assert response.json()["params"]["reason"] == "too_long"
+
+
 def test_game_number_and_side_together(client: TestClient) -> None:
     r = client.get("/api/teams/alpha-esports/players", params={"game_number": 1, "side": "red"})
     assert r.status_code == 422

@@ -33,6 +33,7 @@ class GameIn(In):
         "separate choices."
     )
     actions: list[ActionIn] = Field(
+        max_length=20,
         default_factory=list,
         description="Steps in draft order, at most 20 (the tournament order). Every game "
         "but the last needs all 20.",
@@ -58,7 +59,9 @@ class SeriesIn(In):
         "in the data); from game 2 the previous game's loser holds it.",
     )
     games: list[GameIn] = Field(
-        default_factory=list, description="Games in order; empty before game 1 starts."
+        max_length=5,
+        default_factory=list,
+        description="At most five games in order; empty before game 1 starts.",
     )
 
     @field_validator("game1_holder")
