@@ -1,6 +1,8 @@
 # Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
 # (docs/decisions.md, core/floor.py).
 
+import os
+import tempfile
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -271,22 +273,28 @@ def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manif
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
         raise ValueError(msg)
-    known = Known(*known_ids(build))
-    with build.connect() as conn:
-        try:
-            found = Exporter(conn, evaluation)
-            answers = found.rows_of()
-        finally:
-            rows.clear()
-            matchup.records.cache_clear()
-    tmp = out.with_suffix(".tmp")
-    tmp.unlink(missing_ok=True)
-    counts = write(answers, tmp, app_schema.metadata, zstd=True)
-    app = connect(tmp, read_only=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
+    tmp = Path(name)
+    os.close(fd)
     try:
-        issues = found.findings + scan(app, known)
+        tmp.unlink()  # DuckDB creates its own database file.
+        known = Known(*known_ids(build))
+        with build.connect() as conn:
+            try:
+                found = Exporter(conn, evaluation)
+                answers = found.rows_of()
+            finally:
+                rows.clear()
+                matchup.records.cache_clear()
+        counts = write(answers, tmp, app_schema.metadata, zstd=True)
+        app = connect(tmp, read_only=True)
+        try:
+            issues = found.findings + scan(app, known)
+        finally:
+            app.dispose()
+        if not issues:
+            tmp.replace(out)
+        return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
     finally:
-        app.dispose()
-    if not issues:
-        tmp.replace(out)
-    return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
+        tmp.unlink(missing_ok=True)

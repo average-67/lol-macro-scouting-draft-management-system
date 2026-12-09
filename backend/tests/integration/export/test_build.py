@@ -5,8 +5,9 @@ from sqlalchemy import func, select
 
 from lol_draft.dao import app_schema
 from lol_draft.dao.engine import connect
+from lol_draft.export import build as export_build
 from lol_draft.export.build import Exporter, _no_single_games, run
-from lol_draft.export.check import scan
+from lol_draft.export.check import Finding, scan
 from support.grid import build_of, two_team_league
 
 if TYPE_CHECKING:
@@ -40,6 +41,32 @@ def test_a_leaking_export_never_reaches_out(
     manifest = run(synthetic_build_db, out)
     assert {f.rule for f in manifest.issues} == {"grid_id"}
     assert not out.exists()
+
+
+@pytest.mark.parametrize("failure", ["finding", "exception"])
+def test_failed_export_cleans_its_temp_and_preserves_existing_files(
+    synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    out = tmp_path / "app.duckdb"
+    other = tmp_path / "app.tmp"
+    out.write_text("existing app")
+    other.write_text("other work")
+
+    def fail_scan(*_args: object) -> list[Finding]:
+        if failure == "exception":
+            msg = "scan failed"
+            raise RuntimeError(msg)
+        return [Finding("answers", "synthetic", "leak")]
+
+    monkeypatch.setattr(export_build, "scan", fail_scan)
+    if failure == "exception":
+        with pytest.raises(RuntimeError, match="scan failed"):
+            run(synthetic_build_db, out)
+    else:
+        assert run(synthetic_build_db, out).findings == 1
+    assert out.read_text() == "existing app"
+    assert other.read_text() == "other work"
+    assert set(tmp_path.iterdir()) == {out, other}
 
 
 def test_a_rate_over_one_game_is_stored_hidden_with_no_counts() -> None:
