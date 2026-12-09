@@ -9,8 +9,8 @@ This file shows how the work was split between agents and JetBrains tools, what 
 | Agent or tool | Role | Evidence |
 | -- | -- | -- |
 | Claude Code (not a JetBrains tool) | Tested ideas on the data; designed and built the backend test-first | `Assisted-by: Claude Code` trailers |
-| Junie (PyCharm panel, Air, CLI) | Fixed its own tooling, fixed every confirmed finding test-first, rebuilt the branch, trimmed the comments | `Co-authored-by: Junie` trailers, `/stats` screenshots |
-| Air | Reviewed the whole backend branch with subagents and throwaway synthetic tests | Log, gold-curve fix |
+| Junie (PyCharm panel, Air, CLI) | Fixed its own tooling, fixed every confirmed finding test-first (Junie Lite for the second review), rebuilt the branch, trimmed the comments | `Co-authored-by: Junie` trailers, `/stats` screenshots |
+| Air | Reviewed the whole backend branch twice with subagents and throwaway synthetic tests | [review](docs/img/2026-12-09-air-review.png), findings table in [docs/jetbrains.md](docs/jetbrains.md) |
 | PyCharm | Inspections, run configurations, HTTP client, debugger | `.run/`, `backend/http/`, screenshots |
 | DataGrip | Checked the API's numbers against the app database | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
 | Qodana | PyCharm's inspections over the whole repo, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
@@ -64,11 +64,20 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 Junie cut the backend's comments to the ones that explain why, from 396 lines to 234, changing no code (`e7ad358`). We checked this by comparing the syntax tree of every changed file before and after.
 
-### 7. Where agents went wrong
+### 7. The second review, fixed by Junie Lite
+
+- **Tried:** a second Air review confirmed 41 leads with throwaway synthetic tests, then its subagents stalled. We triaged the leads from the code: 22 real bugs, 2 in the demo, 8 wrong tests or design choices. A Junie Lite rerun reproduced 14 more.
+- **Helped:** Junie Lite fixed them in a separate worktree in six batches, one test-first commit per finding (`edda66f`..`e96b3d0`, 42 commits): one-game remainders across windows, one-game champion facts and teams, feed reversals, a failed ingest that emptied the build, unbounded API input, a forgeable rate-limit address, and the demo password sent to another API origin. 359 tests pass; the export's leak scan is clean. [docs/jetbrains.md](docs/jetbrains.md) maps every finding to its commit.
+- **Checked:** a Claude Code subagent reviewed 15 of the fixes and found three regressions in Junie's fixes: a reversal matched only at the same clock, rare champions lost their role, and a literal 1 instead of the floor constant. Batch 6 fixed all three test-first.
+- **Learned:** the free model fixes well from a brief that names the file, the line and the failing case. Its fixes still need a second reader: three of the 15 fixes it reviewed were wrong in ways the tests it wrote could not see.
+- **Same code in both apps:** the fixes that apply to the VALORANT app were ported both ways, so the shared plumbing (`api/errors.py`, `api/cache.py`, `core/evidence.py`, `core/settings.py`, the rate limit) is the same text in both repositories.
+
+### 8. Where agents went wrong
 
 - Planning with Junie (PR #3): "synthetic data" spread from the tests into the demo and video plan. Review caught six scope errors.
 - One Junie test checked config instead of behaviour (item 2).
 - An Air review stalled after an hour. We took its leads and verified them by hand.
+- Three Junie Lite fixes were wrong in ways their own tests missed (item 7); a second review caught them.
 
 ## Data rule
 

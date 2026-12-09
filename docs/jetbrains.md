@@ -1,19 +1,16 @@
 # JetBrains tools
 
-How we used JetBrains tools, with evidence. The Tools table becomes the Tooling Explanation on Devpost; the Log becomes `AI_SHOWCASE.md` for the Best AI-Powered Workflow Story bonus prize.
+How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE.md](../AI_SHOWCASE.md); this file keeps the tool list, the review findings and the session Log behind it.
 
 ## Tools
 
 | Tool | Used for | Highlights |
 | -- | -- | -- |
-| PyCharm | backend |  |
-| DataGrip (or PyCharm's database tools) | exploring the DuckDB cache |  |
-| WebStorm | frontend |  |
-| JetBrains Air | agent tasks and agentic code review |  |
-| Junie | coding agent | Turned the research-based plan into 52 testable tasks and opened [PR #3](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/3) |
-| AI Assistant | chat, inline help and commit messages |  |
-
-Highlights link to the best Log rows, pull requests or screenshots.
+| Junie (PyCharm panel, Air, CLI) | coding agent: its own tooling, branch rebuild, test-first fixes, comment cut | `1c5bdd0`, `41e21d2`, `edda66f`..`e96b3d0`, `e7ad358`; [PR #3](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/3) plan |
+| JetBrains Air | agentic code review of `feat/backend`, twice | [review](img/2026-12-09-air-review.png); findings and fixes below |
+| DataGrip | read-only queries over the app database `backend/data/app.duckdb` | [before](img/2026-12-09-datagrip-teams-before.png), [after](img/2026-12-09-datagrip-teams-after.png), `backend/sql/` |
+| PyCharm | inspections, run configurations, HTTP client, debugger | [HTTP client](img/2026-12-09-pycharm-http-client.png), [debugger](img/2026-12-09-pycharm-debugger.png), `backend/http/` |
+| Qodana | PyCharm's inspections over the repo and on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
 
 ## Evidence in this repository
 
@@ -33,6 +30,29 @@ Highlights link to the best Log rows, pull requests or screenshots.
 | `CHANGELOG.md` | the assisting tool next to each change |
 | `docs/img/` | screenshots, named `YYYY-MM-DD-tool-topic.png` |
 
+## Air review findings and their fixes
+
+The second Air review confirmed 41 leads with throwaway synthetic tests; Claude Code triaged them from the code, and a Junie Lite rerun added 14 more. Every fix is one test-first Junie commit.
+
+| Finding | Fix |
+| -- | -- |
+| One-game remainders: across season and event windows, by game number, in recency buckets and role slots | `ad437bb`, `877c7d6`, `d805daa` |
+| A rate or lift resting on one game: hidden blind rate, any unit, two players sharing a role | `edda66f`, `0b5af1c`, `351d501` |
+| Champion facts, filter values and teams resting on one game | `a94cd9e`, `e2dbf38`, `27a1844`, `fc69867`, `5826498` |
+| Means without their own counts (gold splits, league mean) | `53d261d` |
+| Cache key order, the 15-point cutoff as a float | `bd45c3e`, `f14c034` |
+| Draft habits: first pick, slots and bans out of sequence; flex champions' rank | `7d62d93`, `61e8c7a` |
+| Role votes using future games; equal start times | `a2ec63f`, `9977885` |
+| Evaluation: unknown season, short ban list, tied start times | `75f349f` |
+| Unknown champion with a role, blank champion as a pick | `8e2130b`, `7564416`, `9336852` |
+| Feed reversals: `!` in the type, the exact event, a later clock | `d3281ec`, `1229dff`, `a9fc070` |
+| Partial position deltas | `291a399` |
+| A failed ingest empties the build; `evaluate` can overwrite it; stale exports served | `8e499df`, `60e3970`, `708e97d` |
+| API input: `game1_holder`, list sizes, body size, forwarded address, OPTIONS, echoed field paths | `32c2ddb`, `6e61b7f`, `3599c5d`, `43d0038`, `fa7231f`, `44d12a1`, `e9657c6` |
+| Demo: best-of-1 series, window change, password sent to another API origin | `98c9b39`, `a3b816d` |
+| Evaluation scored without the served floor | Open: the evaluation is a check of the lists, not a number shown to coaches |
+| 8 leads: wrong test, needs real feeds, or a stricter rule than ours | Not a bug, from the code |
+
 ## Log
 
 One row per notable session, newest at the bottom. Keep cells short; details belong in the pull request.
@@ -40,7 +60,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | Date | Who | Tool | Task | What it did | Kept or changed | Evidence |
 | -- | -- | -- | -- | -- | -- | -- |
 | 2026-11-29 | Junie | Junie | Draft implementation plan and task phases | Read project guidance and requirements; filled the approach and three requirement-mapped phases, created checkable phase tasks with checkpoints | Kept existing stack and hosted-demo choices; added MVP, next-level, and release phases | `docs/plan.md`, `docs/tasks.md` |
-| 2026-11-29 | Junie | Junie | Clarify Riot IP and asset rules | Checked Riot's General Policies and aligned asset guidance with this coach-facing analytics tool | Pending developer review | [AGENTS.md](../AGENTS.md), PR #3 |
+| 2026-11-29 | Junie | Junie | Clarify Riot IP and asset rules | Checked Riot's General Policies and aligned asset guidance with this coach-facing analytics tool | Kept | [AGENTS.md](../AGENTS.md), PR #3 |
 | 2026-11-29 | Junie | Junie | Review project setup and prepare planning PR | Reviewed documentation and tooling changes and fetched latest `main` | Kept the phased scope; left frontend-specific guidance to the other developer; pending developer review | `docs/plan.md`, `docs/tasks.md` |
 | 2026-12-01 | bury7 | Junie | Regenerate the task list from the research-based plan | Rewrote `docs/tasks.md` into five phases and 50 tasks from the new `docs/plan.md`, then committed the research, plan and requirements docs, which were written with Claude Code | Kept the structure; review found six scope errors (next row) | [PR #3](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/3) |
 | 2026-12-01 | bury7 | Junie | Fix task scope and open the planning PR | Applied six review fixes: limited "synthetic data" to tests (it had spread to the demo and video), moved tool-evidence tasks to phase 1, added champion icons, dropped an unenforceable AI-processing check and a pointless trailer test; pushed and opened PR #3 | Kept; the scope mistakes are a useful agent-error example for `AI_SHOWCASE.md` | PR #3 |
@@ -60,31 +80,9 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-09 | bury7 | Qodana (community Python linter, Docker) | Run PyCharm's inspections over the whole repo | 88 results: no new bug; the warnings were false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) and are now excluded in `qodana.yaml`; the two real issues the IDE found earlier were already fixed by Junie | Kept | `qodana.yaml` |
 | 2026-12-09 | bury7 | Junie CLI (headless) | Cut code comments to the why | Removed comments that restated the code across 54 files, 396 to 234 comment lines, kept `shortcut:` notes, pragmas and the export history; tests and prek pass. 239 model calls, about $0.73 | Kept; Claude Code compared every changed file's syntax tree before and after: no code changed | `e7ad358` |
 | 2026-12-09 | bury7 | Junie CLI (headless, separate worktree) | Bring `docs/backend-guide.md` in line with the code | Compared every statement with the code and fixed 13, each with the file:line that proves it (values-only API, `Rate` fields, Wilson bounds, CI, Docker); listed 3 stale lines elsewhere, which Claude Code fixed | Kept after spot checks | `b4ac879`, `bd4e5e8` |
-| 2026-12-09 | Junie | Junie | Port export safety fixes | Added path guards and unique temporary export files test-first on synthetic data | Pending developer review | `backend/tests/integration/test_cli.py`, `backend/tests/integration/export/test_build.py` |
 | 2026-12-09 | bury7 | Junie CLI (headless, separate worktree) | Port two export safety fixes from the VALORANT app | Given the VALORANT commits as patches: `ingest` refuses an output inside `backend/data/`, `export` refuses to overwrite its build, and the export temp file is unique and removed on failure; test-first, 309 tests and prek pass. 94 model calls, about $0.19 | Kept; the code matches the VALORANT version apart from the package | `5fb75b1`, `753e70e` |
 | 2026-12-09 | bury7 | Air (Junie agent, then Junie Lite) | Second review of `feat/backend` against `origin/main` | A first run confirmed 41 leads with throwaway synthetic tests before its subagents stalled; Claude Code triaged them from the code (22 real bugs, 2 in the demo, the rest wrong tests or design choices). A Junie Lite rerun reproduced 14 more cases and posted review comments: one-game champion facts, the `evaluate` overwrite, the failed ingest, reversed feed events, unbounded API input, means without their own counts | Kept as the fix list | [review](img/2026-12-09-air-review.png) |
-| 2026-12-09 | bury7 | Junie | Fix privacy, matchup-cutoff and query-cache regressions | Added synthetic regression tests; confirmed the original behavior fails and the fixes pass, regenerated the API contract and bumped `EXPORT_VERSION` once | Pending developer review | `d813ed1`, `81b1b0a`, `098e38d` |
-| 2026-12-09 | Junie | Junie | Fix five privacy leaks from review | Reproduced each issue on synthetic data; fixed cross-window and matchup remainders, recency and role-slot floors, draft attribution, and non-game rate samples; bumped `EXPORT_VERSION` once | Pending developer review | `5bec650`, `69ad37c`, `c8314be`, `cec89da`, `8d01c63` |
-| 2026-12-09 | Junie | Junie | Fix six backend review findings | Added synthetic regressions for draft sequencing, flex scoring, lane lookup, blank picks, evaluation timing and walk-forward role votes; regenerated the OpenAPI contract and bumped `EXPORT_VERSION` once | Pending developer review | `b89dead`, `fc78ca3`, `e9bd29a`, `95166bc`, `7fb4363`, `f41aa36`, `65b4a1d`; 332 backend tests and prek |
-| 2026-12-10 | bury7 | Junie | Honor reversal markers in event types | Added a compressed synthetic-feed regression and read `!` from `type` when `action` is absent | Explicit `action` behavior kept; pending developer review | `backend/tests/integration/ingest/test_game.py` |
-| 2026-12-10 | bury7 | Junie | Retract only the reversed event's effects | Added a synthetic-feed regression covering dragon, kill, ward, tower, plate, and kill-spot/grub effects; remove only matching stored rows | Pending developer review | `backend/tests/integration/ingest/test_game.py` |
-| 2026-12-10 | bury7 | Junie | Sample positions from merged state deltas | Added a synthetic x-only position delta and sampled from its merged player state | Pending developer review | `backend/tests/integration/ingest/test_game.py` |
-| 2026-12-10 | bury7 | Junie | Preserve the previous build database on failed writes | Added a synthetic failed-insert regression; write to a unique sibling database and replace only after success | Pending developer review | `backend/tests/integration/dao/test_build_store.py` |
-| 2026-12-10 | bury7 | Junie | Reject stale exports on every API entry point | Added a synthetic stale-manifest app startup regression and checked the version in `create_app` | Pending developer review | `backend/tests/integration/api/test_health.py` |
-| 2026-12-10 | bury7 | Junie | Drop one-game filter values from exports | Added synthetic filter coverage, omitted one-game season/event/patch entries and bumped `EXPORT_VERSION` to 13 | Pending developer review | `backend/tests/integration/export/test_answers.py`, `backend/src/lol_draft/core/rules.py` |
-| 2026-12-10 | bury7 | Junie | Preserve demo series state and stop after a clinch | Initialize the series at connect, preserve it across data-window refreshes, and skip the next game after the win threshold; manually traced best-of-one and longer-series paths | Pending developer review; no demo test files exist | `demo/index.html` |
-| 2026-12-10 | bury7 | Junie | Add support and privacy floor to champion role facts | Added distinct-game support, dropped one-game facts, and covered the writer and leak scan with synthetic regressions; bumped `EXPORT_VERSION` to 14 | Pending developer review | `backend/tests/integration/services/test_leakage.py`, `backend/tests/integration/export/test_check.py` |
-| 2026-12-10 | bury7 | Junie | Add counts to gold splits and macro league means | Added per-minute win/loss and comparison-set counts, regenerated OpenAPI, and covered both with synthetic tests | Pending developer review | `backend/tests/unit/services/test_economy.py`, `backend/tests/integration/services/test_macro_features.py`, `contract/openapi.json` |
-| 2026-12-10 | bury7 | Junie | Guard evaluate output from replacing the build | Added same-path, symlink, and hardlink CLI regressions; reject aliases before opening the build | Pending developer review | `backend/tests/integration/test_cli.py` |
-| 2026-12-10 | bury7 | Junie | Drop one-game teams and disambiguate event windows | Filtered unsupported teams before generating answers and counters; assigned deterministic event keys and covered full synthetic exports | Pending developer review | `backend/tests/integration/export/test_build.py` |
-| 2026-12-10 | bury7 | Junie | Validate the game-one holder against the draft teams | Added a field-level membership check and a synthetic structured-422 regression | Pending developer review | `backend/tests/integration/api/test_errors.py`, `backend/src/lol_draft/schemas/rules.py` |
-| 2026-12-10 | bury7 | Junie | Bound draft game and action list sizes | Enforced five-game and 20-action limits, verified structured validation errors, and regenerated the OpenAPI contract | Pending developer review | `backend/tests/integration/api/test_errors.py`, `contract/openapi.json` |
-| 2026-12-10 | bury7 | Junie | Cap API request bodies | Enforced a 65,536-byte cap for declared and streamed bodies with a structured 413 and documented it in OpenAPI | Pending developer review | `backend/tests/integration/api/test_errors.py`, `contract/openapi.json` |
-| 2026-12-10 | bury7 | Junie | Trust forwarded client IPs only on Vercel | Added a Vercel-derived settings flag, ignored forged local headers, and tested both trust modes against rate limiting | Pending developer review | `backend/tests/integration/api/test_app_db.py`, `backend/tests/integration/api/test_policy.py` |
-| 2026-12-10 | bury7 | Junie | Keep the unknown-team draft regression valid | Updated the fixture to satisfy game-one holder validation while still asserting the unknown-team 404 | Pending developer review | `backend/tests/integration/api/test_routes.py` |
-| 2026-12-10 | bury7 | Junie | Return structured errors for plain OPTIONS requests | Routed OPTIONS through the API method fallback while preserving CORS preflight handling | Pending developer review | `backend/tests/integration/api/test_errors.py`, `backend/src/lol_draft/api/errors.py` |
-| 2026-12-10 | bury7 | Junie | Truncate validation error field paths | Capped echoed Pydantic locations at the existing `CLIP` limit and covered a 5,000-character field name | Pending developer review | `backend/tests/integration/api/test_errors.py`, `backend/src/lol_draft/api/errors.py` |
-| 2026-12-10 | bury7 | Junie | Pin strict as-of handling for equal start times | Added two synthetic games at one timestamp; verified neither enters the cutoff snapshot until afterward | Pending developer review | `backend/tests/integration/ingest/test_build.py` |
-| 2026-12-10 | bury7 | Junie | Keep draft replay champions above the privacy floor | Repeated each synthetic role observation in a second game so the replay tests only supported champion-role facts | Pending developer review | `backend/tests/integration/api/test_draft_routes.py` |
-| 2026-12-10 | bury7 | Junie | Align the body-limit gate test and generated contract | Asserted the documented 413 response and regenerated OpenAPI with the shared gate response | Pending developer review | `backend/tests/unit/api/test_deps.py`, `contract/openapi.json` |
-| 2026-12-10 | bury7 | Junie | Fix ingest reversals, rare champion roles, filter floors, demo credentials and shared backend plumbing | Added synthetic regressions; made later-clock reversals retract matching rows, retained rare league role labels, applied the floor to filter exports and leak checks, scoped saved passwords to their API origin, and aligned Vercel settings/rate limiting and evidence with VALORANT | Pending developer review | `backend/tests/integration/ingest/test_game.py`, `backend/tests/integration/services/test_leakage.py`, `backend/tests/integration/export/test_answers.py`, `backend/tests/integration/export/test_check.py`, `backend/tests/integration/api/test_app_db.py`, `demo/test.js` |
+| 2026-12-09 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the review's privacy findings, batches 1 and 2 | One test-first commit each: no lift beside a hidden rate, the exact 15-point cutoff, the cache key order, one-game remainders across seasons and events and by game number, recency buckets and role slots, two players sharing a role, a rate whose whole sample is one game | Kept, diff checked by Claude Code | `edda66f`..`0b5af1c` |
+| 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the review's correctness findings, batches 3 and 4 | Draft order by sequence, flex champions, lanes 404, blank picks, evaluation timing, role votes without future games, `!` reversals, merged-state positions, a failed ingest keeps the build, stale exports refused, one-game filter values, demo best-of-1 | Kept after a second review by a Claude Code subagent, which found two regressions here and one in batch 5, fixed in batch 6 | `7d62d93`..`98c9b39` |
+| 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the Junie Lite rerun's 14 findings, batch 5 | Champion facts and means carry their counts, `evaluate` refuses to overwrite the build, one-game teams dropped, event slugs never collide, API input bounded (`game1_holder`, list sizes, a 64 KiB body cap, Vercel-only forwarded address, structured OPTIONS 405, clipped field paths), equal start times pinned; 355 tests pass | Kept, diff checked by Claude Code | `a94cd9e`..`3ad267c` |
+| 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the second review's three regressions and align with the VALORANT backend, batch 6 | A reversal with a later clock undoes its event; rare champions keep their league-wide role; filter values follow the floor in the writer and leak scan; the demo password stays with its API origin; settings, rate limit and `evidence.py` match the VALORANT backend; 359 tests pass | Kept, diff checked by Claude Code | `a9fc070`..`e96b3d0` |
