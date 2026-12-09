@@ -1,0 +1,75 @@
+# AI-powered workflow: a draft-prep tool for coaches
+
+A coach preparing a best-of-five Fearless series needs the opponent's picks, bans, champion pools and map habits, each with the number of games behind it. We built that over the licensed GRID pro games. The licence forbids publishing any single game, so every number has to survive a privacy floor.
+
+This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Every claim links to a commit, a file or a screenshot in this repository. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
+
+## Who did what
+
+| Agent or tool | Role | Evidence |
+| -- | -- | -- |
+| Claude Code (not a JetBrains tool) | Tested ideas on the data; designed and built the backend test-first | `Assisted-by: Claude Code` trailers |
+| Junie (PyCharm panel, Air, CLI) | Fixed its own tooling, fixed every confirmed finding test-first, rebuilt the branch, trimmed the comments | `Co-authored-by: Junie` trailers, `/stats` screenshots |
+| Air | Reviewed the whole backend branch with subagents and throwaway synthetic tests | Log, gold-curve fix |
+| PyCharm | Inspections, run configurations, HTTP client, debugger | `.run/`, `backend/http/`, screenshots |
+| DataGrip | Checked the API's numbers against the app database | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
+| Qodana | PyCharm's inspections over the whole repo, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
+| Junie GitHub Action | Reviews every pull request | `.github/workflows/junie-review.yml` |
+
+Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
+
+## What we tried, what helped, what we learned
+
+### 1. The formatter that broke the agent
+
+- **Tried:** gave Junie project skills and commands in `.junie/`.
+- **What happened:** our Markdown formatter turned their YAML frontmatter into plain headings, so Junie could not read its own skills.
+- **Helped:** Junie found the cause, excluded the agent folders from the formatter, restored both files, and proved it with two identical formatter runs (1 min 18 s, 25 tool calls; folded into `fc9a3fa` when the branch was rebuilt).
+- **Learned:** agent config is code. Lint it, and check that the agent can still read it.
+
+![Junie fixes its frontmatter](docs/img/2026-12-09-junie-frontmatter-fix.png)
+
+### 2. IDE checks that found real bugs
+
+- **PyCharm inspection:** `starlette` was imported directly but never declared. Junie declared it (`84f7927`). Miss: its test only checks `pyproject.toml`, not behaviour.
+- **DataGrip:** a read-only connection to the app database and three cross-check queries in `backend/sql/`. `health_vs_teams.sql` showed `/api/health` reporting 45 teams while `/api/teams` listed 44. Junie reproduced it on synthetic data and fixed it (`41e21d2`).
+- **Learned:** querying the shipped database by hand finds bugs that unit tests on fixtures cannot, because fixtures agree with the code by construction.
+
+![DataGrip before](docs/img/2026-12-09-datagrip-teams-before.png) ![DataGrip after](docs/img/2026-12-09-datagrip-teams-after.png)
+
+### 3. Review loop: Air finds, Junie fixes
+
+- **Tried:** Air reviewed `feat/backend` against `main` with our review skills, three subagents, and temporary synthetic tests to confirm each lead before reporting it.
+- **Best finding:** the gold curve published the all-games mean next to the win and loss means. With one loss at a minute, subtraction gives back that game's exact gold lead: a privacy leak.
+- **Helped:** Junie in Air reproduced the leak in a failing test, hid both split means unless both sides have 2+ games, added a leak-scan rule, and bumped the export version (`1c5bdd0`; 3 min 21 s, 44 tool calls). After re-export, 7,395 of 8,327 minute splits are still shown.
+- **Learned:** a review agent that writes its own throwaway tests gives fewer false leads. We still checked each lead by hand before any fix.
+
+![Junie fixes the gold leak](docs/img/2026-12-09-junie-gold-leak-fix.png)
+
+### 4. Landing the branch
+
+- **Tried:** the backend was built on a long local branch with working notes.
+- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`fc9a3fa`..`de6093e`), kept every tool's trailer, and proved an empty diff against the source branch (58 model calls, about $0.09).
+- **Learned:** headless Junie with a narrow brief and a hard proof step ("the diff must be empty") is cheap and safe for mechanical git work.
+
+### 5. Seeing it run in the IDE
+
+- **HTTP client:** `backend/http/catalog.http` against the served database, 30 of 30 response tests pass.
+- **Debugger:** stopped inside `Drafter.options()` during a live draft-board request, with the draft state and the call stack.
+- **Qodana:** 88 results, no new bug. The false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) are excluded in `qodana.yaml`, so pull requests show only real issues.
+
+![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
+
+### 6. Less noise in the code
+
+Junie cut the backend's comments to the ones that explain why, from 396 lines to 234, changing no code (`e7ad358`). We checked this by comparing the syntax tree of every changed file before and after.
+
+### 7. Where agents went wrong
+
+- Planning with Junie (PR #3): "synthetic data" spread from the tests into the demo and video plan. Review caught six scope errors.
+- One Junie test checked config instead of behaviour (item 2).
+- An Air review stalled after an hour. We took its leads and verified them by hand.
+
+## Data rule
+
+GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show aggregates only.
