@@ -1499,6 +1499,14 @@
             "title": "Lead",
             "type": "array"
           },
+          "loss_games": {
+            "description": "Losses that reached each minute, same index as lead.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Loss Games",
+            "type": "array"
+          },
           "losses": {
             "description": "Mean in losses; null unless at least 2 wins and 2 losses reached the minute.",
             "items": {
@@ -1512,6 +1520,14 @@
               ]
             },
             "title": "Losses",
+            "type": "array"
+          },
+          "win_games": {
+            "description": "Wins that reached each minute, same index as lead.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Win Games",
             "type": "array"
           },
           "wins": {
@@ -1533,6 +1549,8 @@
         "required": [
           "lead",
           "games",
+          "win_games",
+          "loss_games",
           "wins",
           "losses",
           "ahead"
@@ -1913,6 +1931,11 @@
             "title": "League",
             "type": "number"
           },
+          "league_games": {
+            "description": "Comparison-set team-games with a value.",
+            "title": "League Games",
+            "type": "integer"
+          },
           "shrunk": {
             "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
             "title": "Shrunk",
@@ -1938,6 +1961,7 @@
         "required": [
           "team",
           "league",
+          "league_games",
           "shrunk",
           "games"
         ],

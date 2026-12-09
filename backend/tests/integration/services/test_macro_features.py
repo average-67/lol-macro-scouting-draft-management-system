@@ -48,6 +48,18 @@ def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
     assert nine.gd15.trend == Trend.even
 
 
+def test_macro_line_reports_its_league_sample_count() -> None:
+    out = objectives.line(
+        [{"metric": 1.0}],
+        [{"metric": 1.0}, {"metric": 2.0}, {"metric": 3.0}],
+        "metric",
+        17,
+        total=1,
+    )
+
+    assert out.league_games == 3
+
+
 def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
     db = BuildDb()
     for i in range(4):

@@ -12,6 +12,7 @@ class MacroLine(Out):
         description="The team's mean over its games in scope; the league mean with under 2 games."
     )
     league: float = Field(description="Mean over the comparison set; 0 for gold at 15 (zero-sum).")
+    league_games: int = Field(description="Comparison-set team-games with a value.")
     shrunk: float = Field(
         description="team pulled toward league with a fixed number of pseudo-games: the value "
         "to read when games are few."

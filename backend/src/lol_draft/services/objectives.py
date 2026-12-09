@@ -83,6 +83,7 @@ def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: in
     return MacroLine(
         team=round(mean, 4),
         league=round(prior, 4),
+        league_games=len(base),
         shrunk=round(shrink_mean(mean, len(values), prior, k), 4),
         games=Rate(x=len(values), n=total, unit=Unit.games),
     )

@@ -52,11 +52,13 @@ def gold(mine: list[Row]) -> GoldCurve:
         return [g[m] for g, w in games if len(g) > m and (keep is None or w == keep)]
 
     width = next((m for m in range(width) if len(at(m)) < MIN_GAMES), width)
-    wins, losses = [], []
+    wins, losses, win_games, loss_games = [], [], [], []
     for m in range(width):
         won, lost = at(m, keep=True), at(m, keep=False)
         # The overall mean and either split would reveal the other by subtraction.
         show = min(len(won), len(lost)) >= MIN_GAMES
+        win_games.append(len(won))
+        loss_games.append(len(lost))
         wins.append(round(fmean(won), 1) if show else None)
         losses.append(round(fmean(lost), 1) if show else None)
 
@@ -68,6 +70,8 @@ def gold(mine: list[Row]) -> GoldCurve:
     return GoldCurve(
         lead=[round(fmean(at(m)), 1) for m in range(width)],
         games=[len(at(m)) for m in range(width)],
+        win_games=win_games,
+        loss_games=loss_games,
         wins=wins,
         losses=losses,
         ahead=Ahead(at_15=ahead(15), at_20=ahead(20)),

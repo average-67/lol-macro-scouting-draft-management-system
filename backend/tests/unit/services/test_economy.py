@@ -31,3 +31,16 @@ def test_gold_shows_the_split_only_for_minutes_both_groups_reached_the_floor() -
     )
     assert curve.wins == [150, None]
     assert curve.losses == [-200, None]
+
+
+def test_gold_reports_win_and_loss_game_counts_at_each_minute() -> None:
+    curve = gold(
+        [
+            {"win": True, "gold_lead": [100, 200]},
+            {"win": True, "gold_lead": [200, 300]},
+            {"win": False, "gold_lead": [-100]},
+        ]
+    )
+
+    assert curve.win_games == [2, 2]
+    assert curve.loss_games == [1, 0]
