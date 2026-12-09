@@ -134,7 +134,7 @@ def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | s
 
 
 # The password gate and the rate limit cover every route; the cache and gzip change no body.
-GATES = (
+GATES: dict[int | str, dict[str, Any]] = (
     problem(
         401,
         "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",

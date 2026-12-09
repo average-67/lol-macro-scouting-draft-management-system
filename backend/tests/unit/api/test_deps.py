@@ -20,5 +20,9 @@ def test_error_examples_show_the_params_a_code_carries() -> None:
     assert examples["not_found"]["value"]["params"] == {}
 
 
-def test_the_gates_are_401_and_429() -> None:
-    assert set(GATES) == {401, 429}
+def test_the_gates_are_401_413_and_429() -> None:
+    assert set(GATES) == {401, 413, 429}
+    assert GATES[413]["content"]["application/json"]["examples"]["invalid_request"]["value"] == {
+        "code": "invalid_request",
+        "params": {"max_bytes": 65_536},
+    }
