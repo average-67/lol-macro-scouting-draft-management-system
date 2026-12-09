@@ -96,7 +96,7 @@ class _Loaded:
         self.champions.setdefault((team, kind), {}).setdefault(player, []).append(champion)
 
     def _champion_roles(self, row: tuple) -> None:
-        champion, usual, main, _ = row
+        champion, usual, main = row
         self.usual[champion], self.main[champion] = usual, main
 
     def _lane_strength(self, row: tuple) -> None:

@@ -70,11 +70,11 @@ def test_scan_catches_a_one_game_counter_group(tmp_app_db: Engine) -> None:
     assert {f.rule for f in scan(tmp_app_db)} == {"one_game_group"}
 
 
-def test_scan_catches_a_one_game_champion_fact(tmp_app_db: Engine) -> None:
-    row = {"champion": "Zed", "usual": "top", "main": "top", "games": 1}
+def test_scan_accepts_a_champion_role_label_without_support_count(tmp_app_db: Engine) -> None:
+    row = {"champion": "Zed", "usual": "top", "main": "top"}
     with tmp_app_db.begin() as db:
         db.execute(insert(app_schema.champion_roles), [row])
-    assert {(f.table, f.rule) for f in scan(tmp_app_db)} == {("champion_roles", "one_game_group")}
+    assert scan(tmp_app_db) == []
 
 
 def test_scan_reads_a_table_outside_the_schema(tmp_app_db: Engine) -> None:

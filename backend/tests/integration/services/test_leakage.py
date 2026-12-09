@@ -51,9 +51,7 @@ def test_later_games_change_nothing(tmp_path: Path) -> None:
     assert same == other
 
 
-def test_champion_roles_are_dropped_under_the_floor_and_carry_game_support(
-    tmp_path: Path,
-) -> None:
+def test_champion_roles_keep_rare_champions_as_league_labels(tmp_path: Path) -> None:
     db = BuildDb()
     db.game(
         Side("a", ["Zed", "Vi", "Ahri", "Jinx", "Nami"]),
@@ -72,10 +70,9 @@ def test_champion_roles_are_dropped_under_the_floor_and_carry_game_support(
         build.dispose()
 
     by_champion = {row["champion"]: row for row in roles}
-    assert "Zed" not in by_champion
+    assert by_champion["Zed"] == {"champion": "Zed", "usual": "top", "main": "top"}
     assert by_champion["Aatrox"] == {
         "champion": "Aatrox",
         "usual": "top",
         "main": "top",
-        "games": 2,
     }

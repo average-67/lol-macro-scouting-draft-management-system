@@ -108,15 +108,14 @@ team_champions = Table(
     Column("player", String),
     Column("champion", String),
 )
-# a champion's role: `usual` its most common, `main` its most played with ties by role name; games
-# is the number of supporting games
+# a champion's league-wide roles: `usual` its most common, `main` its most played with ties by role
+# name
 champion_roles = Table(
     "champion_roles",
     metadata,
     Column("champion", String),
     Column("usual", String),
     Column("main", String),
-    Column("games", BigInteger),
 )
 COUNTERS = (
     draft_meta,
