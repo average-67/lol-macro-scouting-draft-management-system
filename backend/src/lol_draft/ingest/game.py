@@ -142,9 +142,15 @@ class GameState:
         if clock is not None:
             self.clock = int(clock)
         merge_into(self.state, state)
+        players = {
+            player["id"]: player
+            for team in self.state.get("teams") or []
+            for player in team.get("players") or []
+            if player.get("id") is not None
+        }
         for team in state.get("teams") or []:
             for player in team.get("players") or []:
-                self._sample(player, full=full)
+                self._sample(players.get(player.get("id"), player), full=full)
 
     def apply(self, event: Event) -> None:
         etype: str = event.get("type", "")

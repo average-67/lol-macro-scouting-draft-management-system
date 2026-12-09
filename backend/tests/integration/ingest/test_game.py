@@ -293,3 +293,27 @@ def test_merge_folds_partial_states_into_the_last_full_one() -> None:
         "clock": 10,
         "teams": [{"id": "t1", "kills": 2, "side": "blue"}, {"id": "t2", "kills": 1}],
     }
+
+
+def test_partial_position_delta_samples_merged_y(tmp_path: Path) -> None:
+    path = _feed(tmp_path)
+    lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
+    event = next(
+        event
+        for line in lines
+        for event in line["events"]
+        if not event.get("includesFullState") and (event.get("seriesState") or {}).get("games")
+    )
+    state = event["seriesState"]["games"][0]
+    player = state["teams"][0]["players"][0]
+    player_id = player["id"]
+    t = state["clock"]["currentSeconds"]
+    x = player["position"]["x"] + 1
+    y = player["position"]["y"]
+    player["position"] = {"x": x}
+    with zstd.open(path, "wt") as out:
+        out.writelines(json.dumps(line) + "\n" for line in lines)
+
+    samples = parse_feed(path)[0].positions[player_id]
+
+    assert next(sample for sample in samples if sample[0] == t) == (t, x, y)
