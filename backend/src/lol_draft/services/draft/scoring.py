@@ -57,7 +57,8 @@ class Drafter:
         picks = sorted(
             (x for rows in scored.values() for x in rows), key=lambda x: (-x[0], x[1].champion)
         )
-        return list({o.champion: o for _, o in reversed(picks)}.values())[::-1][:shown]
+        best = {o.champion: o for _, o in reversed(picks)}
+        return [best[c] for c in dict.fromkeys(o.champion for _, o in picks)][:shown]
 
     # returned, not kept: one Drafter serves concurrent requests
     def _picks(self, s: Situation, shown: int) -> tuple[dict[str, Scored], dict[str, float]]:

@@ -166,6 +166,22 @@ class FakeCounts:
         return Counter()
 
 
+class FlexCounts(FakeCounts):
+    def player_rates(self, player: str | None, role: str, gone: frozenset[str]) -> dict[str, float]:
+        del player, gone
+        return {
+            "top": {"Gnar": 0.9, "Aatrox": 0.8},
+            "mid": {"Gnar": 0.1, "Ahri": 0.05},
+        }.get(role, {})
+
+
+def test_first_picks_keep_a_flex_champion_at_its_best_rank() -> None:
+    first = Drafter(FlexCounts()).first_picks(situation("pick"))
+
+    assert first[0].champion == "Gnar"
+    assert first[0].role == "top"
+
+
 def test_scoring_with_fake_counts() -> None:
     lineups = {US: {"mid": Seat("p-mid", "Mid")}, THEM: {"mid": Seat("p-mid", "Mid")}}
     s = Situation(US, THEM, "pick", 1, 7, frozenset(), {US: [], THEM: []}, lineups)
