@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ORDER
 from lol_draft.export.build import _dump
 from lol_draft.export.evaluation import Played, _Score, _score_game, evaluate
+from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import EvalKind, Scope
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
@@ -13,6 +14,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
+    from lol_draft.services.draft.situation import Situation
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -37,6 +40,68 @@ def test_evaluation_scores_every_step_against_the_league_list(
     assert picks.league is not None
     assert [h.step for h in result.by_step] == list(range(1, 21))
     assert all(h.hit.n > 0 for h in result.by_step)
+
+
+def test_evaluation_skips_games_with_unknown_seasons(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    grid.add("LEC - Spring", START, game(a, b, A5, B5))
+
+    result = evaluate(build_of(grid), start=START)
+
+    assert result.rows == []
+    assert result.by_step == []
+
+
+def test_ban_names_gone_scores_the_shown_list_when_league_list_is_short(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        Drafter,
+        "bans",
+        lambda *_: [Option(champion="Shown", role=None, why=[])],
+    )
+    drafter = Drafter(Counts())
+    draft = [
+        {
+            "game": "g",
+            "team": "a" if step.slot == "A" else "b",
+            "kind": step.kind,
+            "champion": f"c{step.seq}",
+            "role": "top" if step.kind == "pick" else None,
+        }
+        for step in ORDER
+    ]
+    score = _Score()
+
+    _score_game(
+        drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 2026), score
+    )
+
+    key = (2026, EvalKind.ban_names_gone, 1, Scope.all, 5)
+    assert score.ours[key] == [0, 6]
+
+
+def test_games_with_tied_start_times_are_scored_before_either_is_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, b, c, d = (FakeTeam.of(name) for name in ("Alpha", "Beta", "Gamma", "Delta"))
+    grid = FakeGrid(tmp_path)
+    grid.add("LEC - Spring 2026", START, game(a, b, A5, B5))
+    grid.add("LEC - Spring 2026", START, game(c, d, A5, B5))
+    seen_games = []
+    bans = Drafter.bans
+
+    def observe_counts(drafter: Drafter, s: Situation, shown: int = 5) -> list[Option]:
+        if s.seq == 1:
+            seen_games.append(drafter.c.games())
+        return bans(drafter, s, shown)
+
+    monkeypatch.setattr(Drafter, "bans", observe_counts)
+
+    evaluate(build_of(grid), start=START)
+
+    assert seen_games == [0, 0]
 
 
 def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.MonkeyPatch) -> None:

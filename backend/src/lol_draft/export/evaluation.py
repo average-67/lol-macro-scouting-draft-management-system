@@ -4,6 +4,7 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
@@ -42,9 +43,20 @@ class _Score:
         self.ours[key][1] += 1
         self.ours_games[key].add(game)
         if base is not None:
-            self.base[key][0] += base
-            self.base[key][1] += 1
-            self.base_games[key].add(game)
+            self.add_base(key, hit=base, game=game)
+
+    def add_base(self, key: Key, *, hit: bool, game: str) -> None:
+        self.base[key][0] += hit
+        self.base[key][1] += 1
+        self.base_games[key].add(game)
+
+    def add_ban_names(
+        self, key: Key, shown: list[str], base: list[str], later: set[str], game: str
+    ) -> None:
+        for champion in shown:
+            self.add(key, hit=champion in later, game=game)
+        for champion in base:
+            self.add_base(key, hit=champion in later, game=game)
 
     def step(self, season: int, seq: int, *, game: str, hit: bool) -> None:
         self.steps[season, seq][0] += hit
@@ -112,18 +124,22 @@ def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
     score = _Score()
-    for draft, lineup in games_in_order(t):
-        game = game_of[draft[0]["game"]]
-        series = game["series"]
-        if game["started_at"] >= start and _in_order(draft):
-            played = Played(draft, lineup, locks[series], bans, series, game["season"])
-            _score_game(drafter, played, score)
-        counts.add(draft, lineup)
-        for a in draft:
-            if a["champion"] and a["kind"] == "pick":
-                locks[series].add(a["champion"])
-            elif a["champion"]:
-                bans[(series, a["team"])].add(a["champion"])
+    ordered = games_in_order(t)
+    for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
+        batch = list(tied)
+        for draft, lineup in batch:
+            game = game_of[draft[0]["game"]]
+            series = game["series"]
+            if game["season"] is not None and game["started_at"] >= start and _in_order(draft):
+                played = Played(draft, lineup, locks[series], bans, series, game["season"])
+                _score_game(drafter, played, score)
+            for a in draft:
+                if a["champion"] and a["kind"] == "pick":
+                    locks[series].add(a["champion"])
+                elif a["champion"]:
+                    bans[(series, a["team"])].add(a["champion"])
+        for draft, lineup in batch:
+            counts.add(draft, lineup)
     return Evaluation(rows=score.rows(), by_step=score.by_step())
 
 
@@ -181,13 +197,13 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     base=actual in base,
                 )
                 score.step(season, step.seq, game=game, hit=actual in shown)
-            for c, b in zip(shown, base, strict=False):
-                score.add(
-                    (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN),
-                    hit=c in later,
-                    game=game,
-                    base=b in later,
-                )
+            score.add_ban_names(
+                (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN),
+                shown,
+                base,
+                later,
+                game,
+            )
         else:
             role = a["role"]
             lists, shares = drafter.pick_lists(s)
