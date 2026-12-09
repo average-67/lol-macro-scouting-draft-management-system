@@ -9,6 +9,7 @@
             "anyOf": [
               {
                 "maxLength": 40,
+                "minLength": 1,
                 "type": "string"
               },
               {
