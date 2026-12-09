@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.export.counters import draft_rows
+from support.build_db import BuildDb, Side
 from support.grid import FakeGrid, FakeTeam, build_of, game
 
 if TYPE_CHECKING:
@@ -48,3 +49,33 @@ def test_later_games_change_nothing(tmp_path: Path) -> None:
     same = views(world(tmp_path / "same", a, b, rewrite=False), a, b)
     other = views(world(tmp_path / "other", a, b, rewrite=True), a, b)
     assert same == other
+
+
+def test_champion_roles_are_dropped_under_the_floor_and_carry_game_support(
+    tmp_path: Path,
+) -> None:
+    db = BuildDb()
+    db.game(
+        Side("a", ["Zed", "Vi", "Ahri", "Jinx", "Nami"]),
+        Side("b", ["Zed", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+    )
+    for _ in range(2):
+        db.game(
+            Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+            Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+        )
+    build = db.write(tmp_path / "build.duckdb")
+    try:
+        with build.connect() as conn:
+            roles = draft_rows(conn, {})["champion_roles"]
+    finally:
+        build.dispose()
+
+    by_champion = {row["champion"]: row for row in roles}
+    assert "Zed" not in by_champion
+    assert by_champion["Aatrox"] == {
+        "champion": "Aatrox",
+        "usual": "top",
+        "main": "top",
+        "games": 2,
+    }

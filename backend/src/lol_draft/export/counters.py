@@ -222,8 +222,8 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
             for ch in champions
         ]
     out["champion_roles"] = [
-        {"champion": ch, "usual": usual, "main": main}
-        for ch, (usual, main) in _champion_roles(t).items()
+        {"champion": ch, "usual": usual, "main": main, "games": games}
+        for ch, (usual, main, games) in _champion_roles(t).items()
     ]
     return out
 
@@ -282,13 +282,17 @@ def _played(t: Seen, names: set[str]) -> set[str]:
 
 
 # each champion's most common role (first seen on ties) and most played role (ties by role name)
-def _champion_roles(t: Seen) -> dict[str, tuple[str, str]]:
+def _champion_roles(t: Seen) -> dict[str, tuple[str, str, int]]:
     counts: dict[str, Counter[str]] = {}
+    games: dict[str, set[str]] = defaultdict(set)
     for p in t.players:
         if p["champion"] is not None and p["role"] is not None:
             counts.setdefault(p["champion"], Counter())[p["role"]] += 1
+            games[p["champion"]].add(p["game"])
     return {
-        c: (n.most_common(1)[0][0], min(n, key=lambda r: (-n[r], r))) for c, n in counts.items()
+        c: (n.most_common(1)[0][0], min(n, key=lambda r: (-n[r], r)), len(games[c]))
+        for c, n in counts.items()
+        if len(games[c]) >= MIN_GAMES
     }
 
 
