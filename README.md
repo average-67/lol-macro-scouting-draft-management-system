@@ -30,7 +30,7 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m unit` and the contract check; integration and e2e run locally. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks; e2e runs locally. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 

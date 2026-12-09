@@ -35,7 +35,7 @@ The same layout as the VALORANT app. Code lives in `src/lol_draft/`:
 - Every number in a response is a `Rate` or carries one (`x/n` with a unit).
 - Walk-forward only: no engine function reads a game that started at or after its `as_of`.
 - Windows are patches, splits, events and seasons, never day counts.
-- Verdict text comes from the engine, so wording is unit-tested; the client never builds it.
+- The API returns values and codes, never verdict text; the client writes the words.
 - No GRID IDs in any response: teams and players by name slug, series by `date-team-team` keys.
 - A rate over one game (`one_game(n)`, n = 1, whatever the unit) is stored as a `Rate` with `hidden=true` and `x` = `n` = 0; a slice of one game gets a marker row in the `suppressed` table (no counts) and answers 404 `below_privacy_floor`, while a key with nothing stored answers 404 `no_games_in_window` (params team, window). The leak scan fails a hidden rate with counts (`hidden_with_counts`), a one-game rate and a date column, and a one-game remainder (`one_game_remainder`: a total minus the parts published under it is 0 or 2+, else subtraction gives one game; the writer hides the record's side parts or drops the smallest game or side slice).
 

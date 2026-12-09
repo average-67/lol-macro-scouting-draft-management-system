@@ -52,7 +52,7 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 
 ### 4.3 Docker ([Dockerfile](../Dockerfile))
 
-`python:3.14-slim` + `uv`; `uv sync --locked --no-dev --extra local --package lol-draft`; `CMD uv run --no-sync lol-draft serve --data /data/app.duckdb --host 0.0.0.0 --port 8100`. Mount only the exported app database, never the build database. Vercel: see the README and the ADR.
+`python:3.14-slim` + `uv`; `uv sync --locked --no-dev --extra local --package lol-draft`; `CMD uv run --no-sync lol-draft serve --data /data/app.duckdb --host 0.0.0.0 --port 8100`. Mount only the exported app database, never the build database. Vercel: see the README and [decisions.md](decisions.md).
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 
