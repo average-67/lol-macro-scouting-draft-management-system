@@ -49,6 +49,19 @@ Accepted 2026-12-09. Written the same way in the VALORANT app.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource), as in the VALORANT app; 422 stays for contradictory input (`game_number` with `side`) and values over their length limit.
 - The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
 
-## 4. One-game rule
+## 4. One-game rule and remainders
 
 Accepted 2026-12-09, the stricter of the two earlier rules. Any published `Rate` with n = 1 is hidden (`hidden` true, x = n = 0), whatever its unit: a count over one event can still be one game. The helper is `one_game(n)` in `core/floor.py`; the export walks every answer and the leak scan fails a one-game rate that got through.
+
+A total minus the parts published under it must be 0 or at least 2, else the subtraction gives one game back (a hidden part counts 0). The relations: a team's `all` window over its seasons and a season over its events (`catalog_windows`); a season's answer over the same answer for each of its events; a whole answer over its blue and red side parts; the matchup totals over their parts. The writer drops the event answer that would leave the remainder and stores a "too few games" marker in its place, and the leak scan (`export/check.py`) reads the same relations from the stored answers.
+
+## 5. What repeats, and what is only history
+
+The macro numbers marked "repeats" come from tests on the whole GRID data (1,697 valid games, 3,394 team-games, three rounds in December 2026): a number must repeat within a tournament (split-half reliability), predict the team's value in its next tournament in the same league (rank correlation above 0.3 over up to 91 team pairs), beat the league mean as a forecast, and still predict after removing the team's win rate. A number that only follows win rate describes strength, not style, and the API tags it so. The notes are served by `GET /api/reference`.
+
+- Repeats beyond strength (style): control-ward share in the enemy half (0.52, 0.54 beyond strength), player CS per minute at 15 by role (0.43), plates lost per game (0.42), plates lost in mid (0.41, 0.46 beyond strength), top lane gold difference at 10:00 and 15:00 (0.36 to 0.38).
+- Follows strength (0.1 or less after removing win rate): gold lead at 15:00, dragon and baron share. The gold lead at 20:00 repeats but is weak beyond strength (0.19).
+- Repeats, weak beyond strength (0.15 to 0.32): plates before 14:00, game length in wins, first tower time, vision score and wards cleared per minute; teams sit close to the league on the last two.
+- Does not repeat: early jungle numbers (first scuttle, invades, first blood, kills by 10:00, first epic monster; split-half reliability 0.17 or lower), first dragon or grubs time, objective answers within 90 s, deaths before 15:00, lane gold for roles other than top.
+- Draft: a team's macro numbers do not predict its picks (every correlation with the tempo or early gold of its champions is 0.26 or weaker, 144 team-tournaments). Macro describes the opponent; the draft lists come from picks and bans only.
+- Caveats: there is no role field, so roles are inferred from in-game behaviour; plates are counted by lane over the whole game because 2025 and 2026 label turrets differently; control-ward counts differ by tournament, so only the enemy-half share is used.

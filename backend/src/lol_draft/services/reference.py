@@ -61,7 +61,7 @@ NOTES = (
     Note(code=NoteCode.cs, values={"r": 0.43, "pairs": 387}),  # player pairs, event to event
     Note(code=NoteCode.vision),
     Note(code=NoteCode.control_wards, values={"r": 0.54, "pairs": 91}),  # team pairs
-    Note(code=NoteCode.strength, values={"r_below": 0.1}),  # docs/macro-test.md
+    Note(code=NoteCode.strength, values={"r_below": 0.1}),  # docs/decisions.md section 5
     Note(code=NoteCode.wards_cleared),
     Note(
         code=NoteCode.forecast,

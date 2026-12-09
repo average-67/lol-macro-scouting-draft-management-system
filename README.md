@@ -5,9 +5,8 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
 - [docs/evaluation.md](docs/evaluation.md): how often the draft lists held (generated).
-- [docs/macro-test.md](docs/macro-test.md): which macro numbers are worth showing.
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
 ## Prerequisites
