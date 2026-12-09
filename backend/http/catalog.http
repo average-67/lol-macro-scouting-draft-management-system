@@ -1,0 +1,47 @@
+### Health: data end and table sizes
+GET {{host}}/api/health
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.status === "ok"));
+%}
+
+### Teams with games, newest season first
+GET {{host}}/api/teams
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.length > 0));
+%}
+
+### Window filters for a team
+GET {{host}}/api/teams/{{team}}/filters
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.windows.length > 0));
+%}
+
+### Champions with Data Dragon icon keys
+GET {{host}}/api/champions
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.length > 0));
+%}
+
+### League facts, notes, win gate and list test
+GET {{host}}/api/reference
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.league_facts.length > 0));
+%}
+
+### Champions expected to win a lane by 250+ gold at 15:00
+GET {{host}}/api/champions/Rumble/lanes?role=top
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.champion === "Rumble"));
+%}

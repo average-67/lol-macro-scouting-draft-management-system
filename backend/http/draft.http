@@ -1,0 +1,33 @@
+### Draft board after one ban: lists for the step to come
+POST {{host}}/api/draft/board
+Content-Type: application/json
+
+{
+  "teams": ["{{opponent}}", "{{team}}"],
+  "best_of": 3,
+  "game1_holder": "{{opponent}}",
+  "games": [{ "blue": "{{opponent}}", "red": "{{team}}", "first_pick": "{{opponent}}",
+              "actions": [{ "team": "{{opponent}}", "kind": "ban", "champion": "Nocturne" }] }]
+}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.state.next.seq === 2));
+%}
+
+### Fearless ledger: comfort picks left per player
+POST {{host}}/api/draft/ledger
+Content-Type: application/json
+
+{
+  "teams": ["{{opponent}}", "{{team}}"],
+  "best_of": 3,
+  "game1_holder": "{{opponent}}",
+  "games": [{ "blue": "{{opponent}}", "red": "{{team}}", "first_pick": "{{opponent}}",
+              "actions": [{ "team": "{{opponent}}", "kind": "ban", "champion": "Nocturne" }] }]
+}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.banned.length === 1));
+%}

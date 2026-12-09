@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft prep: League of Legends</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --line: #e2e2e2; --track: #eeeeee;
+  --text: #191919; --muted: #666666; --accent: #257de0; --on-accent: #ffffff;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --line: #333333; --track: #2a2a2a;
+    --text: #efefef; --muted: #9c9c9c; --accent: #338ced; --on-accent: #ffffff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 16px 0 6px; color: var(--muted); font-weight: 600; }
+p { margin: 6px 0; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 16px; }
+.ask { color: var(--muted); margin: 0 0 12px; }
+.lead { font-size: 16px; margin: 4px 0; }
+.lead b, .num { font-variant-numeric: tabular-nums; }
+.ev { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thin { color: var(--muted); font-size: 12px; border-bottom: 1px dotted var(--muted); cursor: help; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; margin: 16px 0 0; }
+.controls label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+select, input, button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.grid { display: grid; gap: 16px 28px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.ic { width: 28px; height: 28px; border-radius: 4px; vertical-align: middle; background: var(--track); }
+.ic.sm { width: 22px; height: 22px; }
+.ic.gone { filter: grayscale(1); opacity: .45; }
+.champ { display: inline-flex; align-items: center; gap: 6px; }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 120px minmax(60px, 1fr) auto; gap: 10px; align-items: center; }
+.track { position: relative; height: 8px; background: var(--track); border-radius: 4px; }
+.fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+.tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: .55; }
+.key { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.key i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; background: var(--accent); margin-right: 4px; vertical-align: middle; }
+.key i.t { width: 2px; height: 12px; border-radius: 0; background: var(--text); opacity: .55; margin-left: 10px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td.heat { text-align: center; min-width: 64px; }
+td.heat small { display: block; font-size: 11px; opacity: .8; }
+ul.lines { margin: 6px 0; padding-left: 18px; }
+ul.lines li { margin: 4px 0; }
+.draft { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.slots { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+.slot { width: 36px; height: 36px; border-radius: 4px; border: 1px dashed var(--line); display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+.slot img { width: 36px; height: 36px; border-radius: 4px; }
+.slot.ban img { filter: grayscale(1); opacity: .6; }
+.next { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.opts { display: grid; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.opt { display: grid; grid-template-columns: 28px 1fr; gap: 2px 8px; text-align: left; width: 100%; padding: 6px; margin: 3px 0; }
+.opt .why { grid-column: 2; font-size: 12px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.maps { display: flex; flex-wrap: wrap; gap: 16px; }
+.maps figure { margin: 0; }
+.maps canvas { width: 300px; height: 300px; border-radius: 6px; background: var(--track); }
+.maps figcaption { font-size: 13px; color: var(--muted); }
+.hint { color: var(--muted); font-style: italic; }
+.err { color: #dc3c3d; }
+footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+svg text { fill: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Draft prep</h1>
+<p class="muted">Scouting, Fearless draft board and macro context for one opponent. Every number carries its sample: <span class="ev">x/n games</span>; <span class="thin">thin</span> marks fewer than 8.</p>
+<p id="health" class="muted small">Connecting…</p>
+
+<div class="controls">
+  <label>We are <select id="us"></select></label>
+  <label>Opponent <select id="them"></select></label>
+  <label>Games counted <select id="window"></select></label>
+  <details><summary>Connection</summary>
+    <div class="row">
+      <label>API <input id="api" size="26"></label>
+      <label>Password <input id="password" type="password" size="10"></label>
+      <button type="button" id="connect">Connect</button>
+    </div>
+  </details>
+</div>
+
+<section id="matchup">
+  <h2>Matchup</h2>
+  <p class="ask">Who is stronger this season, and who will be on stage.</p>
+  <div id="matchup-body" class="body"></div>
+</section>
+
+<section id="repeat">
+  <h2>What they repeat</h2>
+  <p class="ask">What pick and ban tendencies repeat most often for this opponent?</p>
+  <div id="repeat-body" class="body"></div>
+</section>
+
+<section id="fearless">
+  <h2>Fearless: how their draft shifts by game</h2>
+  <p class="ask">How does the opponent's draft change in games 3, 4 and 5, as the champion pool shrinks?</p>
+  <div id="fearless-body" class="body"></div>
+</section>
+
+<section id="board">
+  <h2>Draft board</h2>
+  <p class="ask">Simulate and track a Fearless series step by step. On our turn the lists are options; on theirs, a forecast. Every reason carries its count.</p>
+  <div id="board-body" class="body"></div>
+</section>
+
+<section id="win">
+  <h2>How to win the draft</h2>
+  <p class="ask">What to ban first, what they will take from us, and what the draft can and cannot tell about the result.</p>
+  <div id="win-body" class="body"></div>
+</section>
+
+<section id="macro">
+  <h2>Macro context</h2>
+  <p class="ask">Jungle start, early objectives, gold and vision: the game plan behind the draft.</p>
+  <div id="macro-body" class="body"></div>
+</section>
+
+<section id="trust">
+  <h2>Can the lists be trusted?</h2>
+  <p class="ask">Each draft list was scored step by step on later real games, against the league's plain most-picked list.</p>
+  <div id="trust-body" class="body"></div>
+</section>
+
+<footer>
+  <p>Champion icons and the map image come from Riot's Data Dragon. This tool isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+$("api").value = params.get("api") || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8100");
+$("password").value = sessionStorage.getItem("password") || "";
+
+let teams = new Map();   // slug -> team
+let icons = new Map();   // champion -> Data Dragon key
+let ddragon = "";
+let ref = null;          // /api/reference: league facts, notes, win gate, list test
+
+// ---------- small helpers ----------
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// a Rate carries x, n and unit only: the share and the "x/n unit" text are built here
+const share = (r) => (r && r.n ? r.x / r.n : null);
+const xn = (r) => `${r.x}/${r.n} ${r.unit}`;
+const pct = (r) => (share(r) != null ? `${Math.round(share(r) * 100)}%` : "n/a");
+const thin = (r) => (r && r.thin ? ` <span class="thin" title="fewer than 8: show the count, no verdict">thin</span>` : "");
+const ev = (r) => (r ? `<span class="ev">${esc(xn(r))}</span>${thin(r)}` : "");
+const rate = (r) => `<b>${pct(r)}</b> ${ev(r)}`;
+const name = (slug) => teams.get(slug)?.name || slug;
+const clock = (s) => (s == null ? "n/a" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`);
+const signed = (v, d = 0) => (v == null ? "n/a" : (v > 0 ? "+" : "") + v.toFixed(d));
+const slugOf = (s) => s.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// ---------- words: one table per code enum; every sentence on the page is built from these ----------
+const LEAGUE = "League, 2025-26: ";
+const WORDS = {
+  error: {
+    team_not_found: "Team not found", window_not_found: "Window not found", no_games_in_window: "No games in this window",
+    champion_not_found: "Champion not found", map_not_found: "Map kind not found", invalid_opponent: "Opponent not valid",
+    invalid_request: "Request not valid",
+    invalid_draft_action: "That step is not valid", picked_earlier: "Picked in an earlier game: Fearless locks it",
+    banned_this_game: "Already banned in this game", wrong_turn: "Not that team's turn", wrong_teams: "Wrong teams for this series",
+    same_team: "Choose two different teams", too_many_actions: "The draft has no more steps", invalid_winner: "That winner is not valid",
+    series_over: "The series is over", game_incomplete: "The game is not fully drafted", not_found: "Not found",
+    method_not_allowed: "Method not allowed", rate_limited: "Too many requests: wait a moment", unauthorized: "Password needed or wrong",
+    unreachable: "No answer from the API",
+  },
+  strength: (s) => {
+    if (s.word === "none") return s.reason === "too_few_games" ? "Too few games this season to compare the records (one team has under 10)." : "The two teams share no league this season, so their records cannot be compared.";
+    return s.word === "clear_edge" ? `${esc(name(s.favourite))} has the clearer season record (win shares 15 points or more apart).` : "Season records are close (win shares under 15 points apart).";
+  },
+  jungle: { like_league: "Their jungler starts like the league's split.", more_top: "Their jungler starts on the top half more than the league's split.", more_bottom: "Their jungler starts on the bottom half more than the league's split." },
+  side: { within_chance: "No more than chance allows.", blue: "Blue side wins more often than chance allows.", red: "Red side wins more often than chance allows." },
+  gate: { edge: "the draft adds to the season record", nothing: "the draft adds nothing to the season record", untested: "not enough earlier games to test" },
+  trend: { ahead: "ahead at 15", behind: "behind at 15", even: "even at 15" },
+  held: { held: "held", new: "new", faded: "faded" },
+  tag: { new_to_pro: "new to pro", new_this_split: "new this split" },
+  first: { tower: "first tower", herald: "first herald", dragon: "first dragon", blood: "first blood", grubs: "first grubs" },
+  role: { top: "top", jungle: "jungle", mid: "mid", bot: "bot", support: "support" },
+  evalKind: {
+    ban_in_list: "The real ban was in the lists shown", ban_names_gone: "Names shown were gone by the end of the draft",
+    pick_in_list: "The real pick was in the list for its role", pick_first: "The real pick was the first shown", role_first: "The role picked was the one shown first",
+  },
+  scope: { all: "", sure: "sure lists only", open: "open lists only" },
+  why: {
+    player_plays: (w) => `${esc(w.subject)} plays it: ${ev(w.rate)}`,
+    enemy_answers: (w) => `teams pick it into ${esc(w.subject)}: ${ev(w.rate)}`,
+    pair_with: (w) => `picked beside ${esc(w.subject)}: ${ev(w.rate)}`,
+    team_picks_phase: (w) => `the team picks it in phase ${w.phase}: ${rate(w.rate)}`,
+    team_bans_phase: (w) => `the team bans it in phase ${w.phase}: ${rate(w.rate)}`,
+    league_picks_role: (w) => `the league picks it in this role: ${rate(w.rate)}`,
+    league_bans_phase: (w) => `the league bans it${w.phase ? ` in phase ${w.phase}` : ""}: ${rate(w.rate)}`,
+    team_banned_series: () => "the team banned it earlier in this series",
+    lane_edge: (w) => `${signed(w.edge_gold)} lane gold at 15:00 against ${esc(w.subject)} <span class="ev">${w.n} meetings</span>`,
+  },
+  fact: {
+    lane_gold: (f) => `players in the top third of lane gold at 15:00 for their role won ${rate(f.rate)}, against ${rate(f.extra.expected)} expected from team strength`,
+    closing: (f) => `teams 2,000+ gold ahead at 15:00 won ${rate(f.rate)}; about the same in every league, not a habit of particular teams`,
+    fearless_drain: (f) => `Fearless: picks from outside the top 20 of the meta rose from ${rate(f.rate)} in game 1 to ${rate(f.extra.game_5)} in game 5; the pool runs down, teams do not switch to niche picks`,
+    dragon_3: (f) => `the team that took dragon 3 won ${rate(f.rate)}; soul takers won ${rate(f.extra.soul)}`,
+    deaths_before: (f) => `when only one team lost players in the 30 seconds before a dragon, grubs, herald or baron was taken, that team lost the objective ${rate(f.rate)} (a stronger team still lost it ${rate(f.extra.stronger_team)})`,
+    herald: (f) => `the first herald was followed by the team's mid turret within 90 seconds ${rate(f.rate)}`,
+    ward_objective: (f) => `when only one team had a control ward on the dragon's side of the river in the 90 seconds before it fell, that team took it ${rate(f.rate)} (baron: ${rate(f.extra.baron)})`,
+    baron: (f) => `after a baron the team took a turret within 90 seconds ${rate(f.rate)}; it did not end games sooner`,
+    signature_bans: (f) => `opponents banned a player's signature champion while it was open ${rate(f.rate)}, and the ban did not cost the player lane gold at 15:00 or the team its result`,
+  },
+  note: {
+    context: (n) => `League facts were measured once on ${n.values.first_season}-${n.values.last_season}.`,
+    cs: (n) => `CS per minute at 15:00 repeats from one tournament to the next (r ${n.values.r}, ${n.values.pairs} player pairs).`,
+    vision: () => "Vision score per minute: teams sit close to the league, so it is context, not a habit.",
+    control_wards: (n) => `Control wards past the halfway line repeat from one tournament to the next beyond team strength (r ${n.values.r}, ${n.values.pairs} team pairs).`,
+    strength: (n) => `Gold lead at 15 and dragon share follow team strength (beyond-strength r under ${n.values.r_below}): read them beside the season record, not as a habit.`,
+    wards_cleared: () => "Wards cleared per minute: teams sit close to the league, so it is context, not a habit.",
+    forecast: (n) => `Counting one comfort pick used per game missed by ${n.values.mean_miss} picks on average (${n.values.player_games.toLocaleString()} player-games, ${n.values.season}).`,
+    streak_baseline: (n) => `Dropped two-game ban streaks: the champion was picked or banned in ${rate(n.rates.picked_or_banned)}, against ${rate(n.rates.expected)} expected for champions this contested.`,
+    lists_chosen: (n) => `The draft lists' settings were chosen on games from month ${n.values.from_month} to ${n.values.to_month} of ${n.values.season}; later games never chose them.`,
+  },
+};
+const say = (table, code, ...a) => {
+  const w = WORDS[table][code];
+  return typeof w === "function" ? w(...a) : esc(w ?? String(code).replace(/_/g, " "));
+};
+const fact = (code) => { const f = ref.league_facts.find((x) => x.code === code); return f ? `${LEAGUE}${say("fact", code, f)}` : ""; };
+const noteOf = (code) => { const n = ref.notes.find((x) => x.code === code); return n ? say("note", code, n) : ""; };
+// an error answer is {code, params}: the code picks the sentence, the params follow in brackets
+const errText = (d) => {
+  const v = Object.values(d?.params || {}).join(", ");
+  return `${say("error", d?.code ?? "unreachable")}${v ? ` (${esc(v)})` : ""}`;
+};
+
+function icon(champion, cls = "") {
+  const key = icons.get(champion);
+  if (!key || !ddragon) return `<span class="ic ${cls}" title="${esc(champion)}"></span>`;
+  return `<img class="ic ${cls}" alt="${esc(champion)}" title="${esc(champion)}" loading="lazy" src="https://ddragon.leagueoflegends.com/cdn/${ddragon}/img/champion/${encodeURIComponent(key)}.png">`;
+}
+const champ = (c, cls) => `<span class="champ">${icon(c, cls)}${esc(c)}</span>`;
+const why = (w) => say("why", w.code, w);
+
+function bar(label, r, base) {
+  const fill = share(r) == null ? 0 : share(r) * 100;
+  const tick = share(base) != null ? `<span class="tick" style="left:${share(base) * 100}%" title="baseline ${pct(base)} (${esc(xn(base))})"></span>` : "";
+  return `<div class="bar"><div>${label}</div><div class="track" title="${pct(r)}: ${esc(xn(r))}"><span class="fill" style="width:${fill}%"></span>${tick}</div><div>${rate(r)}</div></div>`;
+}
+const bars = (rows) => `<div class="bars">${rows.join("")}</div>`;
+// heat cell: one accent hue, mixed into the surface by share
+function heat(r, sub) {
+  if (!r || !r.n) return `<td class="heat muted">-</td>`;
+  const k = Math.round((share(r) || 0) * 60);
+  return `<td class="heat" style="background:color-mix(in oklab, var(--accent) ${k}%, var(--surface))" title="${esc(xn(r))}">${pct(r)}<small>${r.x}/${r.n}${sub ? " · " + sub : ""}</small></td>`;
+}
+
+async function call(path, body) {
+  const h = {};
+  if (body) h["Content-Type"] = "application/json";
+  if ($("password").value) h.Authorization = "Basic " + btoa("demo:" + $("password").value);
+  try {
+    const r = await fetch($("api").value.replace(/\/$/, "") + path, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
+    return { ok: r.ok, status: r.status, data: await r.json().catch(() => null) };
+  } catch {
+    return { ok: false, status: 0, data: { code: "unreachable", params: {} } };
+  }
+}
+
+// a section answers, or shows the error sentence of its code
+async function fill(id, paths, render) {
+  const body = $(`${id}-body`);
+  const results = await Promise.all(paths.map((p) => call(p)));
+  const bad = results.find((r) => !r.ok);
+  if (bad) {
+    body.innerHTML = `<p class="${bad.status === 422 ? "hint" : "err"}">${errText(bad.data)}.</p>`;
+    return;
+  }
+  body.innerHTML = "";
+  render(body, ...results.map((r) => r.data));
+}
+
+// ---------- connect and choose ----------
+async function connect() {
+  sessionStorage.setItem("password", $("password").value);
+  const [h, t, c, r] = await Promise.all([call("/api/health"), call("/api/teams"), call("/api/champions"), call("/api/reference")]);
+  const down = [t, h, c, r].find((x) => !x.ok);
+  if (down) {
+    $("health").innerHTML = `<span class="err">Not connected: ${errText(down.data)}. Start the API with <code>uv run lol-draft serve</code> or set the address under Connection.</span>`;
+    return;
+  }
+  ref = r.data;
+  $("health").textContent = h.data.status === "ok"
+    ? `${h.data.games.toLocaleString()} games, ${h.data.teams} teams, up to ${h.data.data_cut}.`
+    : "The API has no data: run lol-draft export.";
+  teams = new Map(t.data.map((x) => [x.slug, x]));
+  icons = new Map(c.data.map((x) => [x.name, x.icon]));
+  ddragon = await fetch("https://ddragon.leagueoflegends.com/api/versions.json").then((v) => v.json()).then((v) => v[0]).catch(() => "");
+  const sorted = [...t.data].sort((a, b) => b.season - a.season || a.name.localeCompare(b.name));
+  for (const [sel, pick] of [[$("us"), "cloud9-kia"], [$("them"), "team-liquid-alienware"]]) {
+    sel.replaceChildren(...sorted.map((x) => new Option(`${x.name} (${x.season}, ${x.games} games)`, x.slug)));
+    if (teams.has(pick)) sel.value = pick;
+  }
+  if ($("us").value === $("them").value) $("them").selectedIndex = 1;
+  datalist(c.data.map((x) => x.name));
+  await windows();
+  renderTrust($("trust-body"), ref);
+  loadAll();
+}
+
+async function windows() {
+  const f = await call(`/api/teams/${$("them").value}/filters`);
+  const names = new Map((f.data?.events || []).map((e) => [slugOf(e.value), e.value]));
+  $("window").replaceChildren(new Option("Latest season", ""),
+    ...(f.data?.windows || []).map((w) => new Option(`${w.value === "all" ? "All games" : names.get(w.value) || w.value} (${w.games} games)`, w.value)));
+}
+
+function loadAll() {
+  const us = $("us").value, them = $("them").value, w = $("window").value;
+  const win = w ? `&window=${encodeURIComponent(w)}` : "";
+  const q = w ? `?window=${encodeURIComponent(w)}` : "";
+  const habits = `/api/teams/${them}/draft-habits?opponent=${us}${win}`;
+  fill("matchup", [`/api/teams/${us}/matchup?opponent=${them}${win}`, `/api/teams/${them}/players${q}`, `/api/teams/${us}/players${q}`, habits], renderMatchup);
+  fill("repeat", [habits], renderRepeat);
+  fill("fearless", [`/api/teams/${them}/fearless${q}`, `/api/teams/${them}/sheet?opponent=${us}${win}`], renderFearless);
+  fill("win", [`/api/teams/${us}/preview?opponent=${them}`, `/api/teams/${them}/preview?opponent=${us}`, habits, `/api/teams/${us}/matchup?opponent=${them}${win}`], renderWin);
+  fill("macro", [`/api/teams/${them}/objectives${q}`, `/api/teams/${them}/economy${q}`, `/api/teams/${them}/jungle${q}`], renderMacro);
+  newSeries();
+}
+
+// ---------- matchup ----------
+function lineup(p) {
+  const rows = p.players.map((x) => `<tr><td>${esc(x.role ? say("role", x.role) : "?")}</td><td>${esc(x.name)} ${ev(x.games)}${x.tags.map((t) => ` <span class="muted small">${say("tag", t)}</span>`).join("")}</td><td>${x.champions.slice(0, 3).map((c) => `${icon(c.champion, "sm")} <span class="ev">${c.games.x}/${c.games.n}</span>`).join(" ")}</td></tr>`).join("");
+  return `<table><tr><th>Role</th><th>Player</th><th>Most played</th></tr>${rows}</table>
+    ${p.stale ? `<p class="muted small">The league played a later event without this team: confirm the lineup.</p>` : ""}
+    ${p.kept != null ? `<p class="muted small">${p.kept} of the previous event's core five are still in the latest core five.</p>` : ""}
+    ${p.also_played.length ? `<p class="muted small">Also played in the last five games: ${esc(p.also_played.map((x) => x.name).join(", "))}.</p>` : ""}`;
+}
+function renderMatchup(el, m, theirs, ours, h) {
+  const rec = h.record, s = m.strength;
+  el.innerHTML = `
+    <p class="lead">${say("strength", s.word, s)}</p>
+    ${Object.keys(s.records).length ? `<p class="small">Season ${s.season} records: ${Object.entries(s.records).map(([t, r]) => `${esc(name(t))} won ${rate(r)}`).join("; ")}.</p>` : ""}
+    <p>${esc(name($("them").value))} won ${rate(rec.games)}: ${rate(rec.blue)} on blue, ${rate(rec.red)} on red (league blue side: ${rate(rec.league_blue)}).</p>
+    <div class="grid"><div><h3>${esc(name($("them").value))}</h3>${lineup(theirs)}</div><div><h3>${esc(name($("us").value))}</h3>${lineup(ours)}</div></div>
+    <h3>Bans every opponent aimed at ${esc(name($("us").value))}</h3>
+    ${bars(m.bans_aimed.map((c) => bar(champ(c.champion, "sm"), c.rate)))}
+    ${m.empty_pools.length ? `<p class="small">One ban or two can empty the pool of: ${m.empty_pools.map((p) => `${esc(p.player)} (${p.left} comfort champions left)`).join(", ")}.</p>` : ""}`;
+}
+
+// ---------- what they repeat ----------
+const topOf = (list) => [...list].filter((c) => !c.rate.thin).sort((a, b) => share(b.rate) - share(a.rate))[0];
+function sideLine(label, s) {
+  if (!s) return "";
+  return `<li>${label}: they took red side in ${rate(s.red)} (league ${pct(s.league_red)}) and first pick in ${rate(s.first_pick)} (league ${pct(s.league_first_pick)}).</li>`;
+}
+function renderRepeat(el, h) {
+  const them = name($("them").value), us = name($("us").value);
+  const fb = topOf(h.first_bans), fp = topOf(h.first_picks);
+  const tb = [...h.target_bans].sort((a, b) => (share(b.rate) - (share(b.others) ?? 0)) - (share(a.rate) - (share(a.others) ?? 0)))[0];
+  const presence = [...h.champions].map((c) => ({ c, n: c.picked.x + c.banned.x })).sort((a, b) => b.n - a.n).slice(0, 8);
+  el.innerHTML = `
+    <ul class="lines lead">
+      ${fb ? `<li>Their most repeated ban: <b>${esc(fb.champion)}</b> in the first ban phase, ${rate(fb.rate)}.</li>` : ""}
+      ${fp ? `<li>Their most repeated first pick: <b>${esc(fp.champion)}</b>, ${rate(fp.rate)}.</li>` : ""}
+      ${tb ? `<li>Against ${esc(us)} they ban <b>${esc(tb.champion)}</b> in ${rate(tb.rate)}, against everyone else ${rate(tb.others)}.</li>` : ""}
+    </ul>
+    <div class="grid">
+      <div><h3>First-phase bans</h3>${bars(h.first_bans.map((c) => bar(champ(c.champion, "sm"), c.rate)))}</div>
+      <div><h3>First picks</h3>${bars(h.first_picks.map((c) => bar(champ(c.champion, "sm"), c.rate)))}</div>
+      <div><h3>Bans against ${esc(us)}</h3>${h.target_bans.length ? bars(h.target_bans.map((l) => bar(champ(l.champion, "sm"), l.rate, l.others)))
+        + `<p class="key"><i></i>against ${esc(us)} <i class="t"></i> against everyone else</p>` : `<p class="muted small">Fewer than 2 meetings in this window.</p>`}</div>
+    </div>
+    <h3>Most contested: picked or banned</h3><table><tr><th>Champion</th><th>Picked</th><th>Banned</th><th>Played by</th></tr>${presence.map(({ c }) =>
+        `<tr><td>${champ(c.champion, "sm")}</td><td>${rate(c.picked)}${c.held ? ` <span class="muted small">${say("held", c.held)}, ${ev(c.previous)} before</span>` : ""}</td><td>${rate(c.banned)}</td><td class="small">${Object.entries(c.played_by).map(([p, n]) => `${esc(p)} ${n}`).join(", ") || "-"}</td></tr>`).join("")}</table>
+    <h3>Pick order: which role they pick when</h3>
+    <table><tr><th>Role</th>${[1, 2, 3, 4, 5].map((k) => `<th>Pick ${k}</th>`).join("")}</tr>${h.pick_order.map((o) =>
+      `<tr><td>${esc(say("role", o.role))}</td>${o.team.map((t, i) => heat(t, `lg ${pct(o.league[i])}`)).join("")}</tr>`).join("")}</table>
+    <h3>Habits</h3>
+    <ul class="lines">
+      ${h.blind.map((b) => `<li>They pick ${esc(say("role", b.role))} before the opposing laner: ${rate(b.rate)}, league ${pct(b.league)}.</li>`).join("")}
+      ${sideLine("After a loss", h.after_loss)}
+      ${sideLine("After a win", h.after_win)}
+    </ul>`;
+}
+
+// ---------- Fearless by game ----------
+function renderFearless(el, f, sheet) {
+  // the biggest move between game 1 and a later game, on counts that are not thin
+  let move = null;
+  for (const b of f.champions) {
+    const g1 = b.team[0];
+    b.team.forEach((t, i) => {
+      if (i && !t.thin && !g1.thin && share(t) != null && share(g1) != null) {
+        const d = Math.abs(share(t) - share(g1));
+        if (!move || d > move.d) move = { b, i, d, g1, t };
+      }
+    });
+  }
+  const per = sheet.fearless_tracker.filter((g) => g.champions.length).map((g) =>
+    `<tr><td>Game ${g.game_number}</td><td class="small">${g.champions.slice(0, 4).map((c) => `${champ(c.champion, "sm")} ${ev(c.rate)}`).join("; ")}</td></tr>`).join("");
+  el.innerHTML = `
+    ${move ? `<p class="lead">Biggest shift: <b>${esc(move.b.champion)}</b>, picked or banned in <b>${pct(move.g1)}</b> of game 1s ${ev(move.g1)} and <b>${pct(move.t)}</b> of game ${move.i + 1}s ${ev(move.t)}.</p>` : ""}
+    <p class="muted small">${fact("fearless_drain")}.</p>
+    <h3>Their 8 most drafted champions, by game of the series (share of games where it was still open; league below)</h3>
+    <table><tr><th>Champion</th>${[1, 2, 3, 4, 5].map((g) => `<th>Game ${g}</th>`).join("")}</tr>${f.champions.map((b) =>
+      `<tr><td>${champ(b.champion, "sm")}</td>${b.team.map((t, i) => heat(t, `lg ${pct(b.league[i])}`)).join("")}</tr>`).join("")}</table>
+    <h3>Most present champions in each game of the series</h3>
+    <table><tr><th>Game</th><th>Picked or banned most</th></tr>${per}</table>`;
+}
+
+// ---------- draft board ----------
+let series = null, last = null, busy = false;
+function newSeries(bo) {
+  const us = $("us").value, them = $("them").value;
+  series = { teams: [us, them], best_of: bo || 5, game1_holder: us, games: [] };
+  nextGame(us);
+}
+function nextGame(holder) {
+  const other = series.teams.find((t) => t !== holder);
+  series.games.push({ blue: holder, red: other, first_pick: holder, actions: [] });
+  drawBoard();
+}
+const game = () => series.games.at(-1);
+
+async function act(champion) {
+  const st = last?.state;
+  if (!st?.next || busy) return;
+  game().actions.push({ kind: st.next.kind, team: st.next_team, champion });
+  await drawBoard();
+}
+function topChoice(o) {
+  if (!o) return null;
+  if (o.kind === "ban") return o.options[0]?.champion;
+  for (const role of o.role_order) { const x = o.options.find((y) => y.role === role); if (x) return x.champion; }
+  return null;
+}
+async function auto(games = 0) {
+  busy = true;
+  for (let guard = 0; guard < 200; guard++) {
+    const st = last?.state;
+    if (!st || st.over) break;
+    if (st.next) {
+      const c = topChoice(last.options);
+      if (!c) break;
+      game().actions.push({ kind: st.next.kind, team: st.next_team, champion: c });
+    } else if (games > 0) {
+      // finished game: alternate winners so the series runs long
+      game().winner = series.teams[series.games.length % 2];
+      nextGameHolder();
+      games--;
+    } else break;
+    await post();
+  }
+  busy = false;
+  await drawBoard();
+}
+function nextGameHolder() {
+  const g = game();
+  const loser = series.teams.find((t) => t !== g.winner);
+  const other = series.teams.find((t) => t !== loser);
+  series.games.push({ blue: loser, red: other, first_pick: loser, actions: [] });
+}
+async function post() {
+  const [b, l] = await Promise.all([call("/api/draft/board", series), call("/api/draft/ledger", series)]);
+  last = b.ok ? b.data : { error: b };
+  last.ledger = l.ok ? l.data : null;
+}
+async function drawBoard() {
+  if (!busy) await post();
+  if (busy) return;
+  const el = $("board-body");
+  if (last.error) {
+    el.innerHTML = `<p class="err">${errText(last.error.data)}.</p><p><button type="button" data-undo>Undo last step</button></p>`;
+    return;
+  }
+  const st = last.state, g = game(), [us, them] = series.teams;
+  const side = (team) => {
+    const a = g.actions.filter((x) => x.team === team);
+    const slots = (kind) => Array.from({ length: 5 }, (_, i) => {
+      const x = a.filter((y) => y.kind === kind)[i];
+      return `<span class="slot ${kind}">${x ? (x.champion ? icon(x.champion) : "none") : kind}</span>`;
+    }).join("");
+    return `<div><h3>${team === g.blue ? "Blue" : "Red"}: ${esc(name(team))}${team === g.first_pick ? " · first pick" : ""}</h3>
+      <div class="slots">${slots("ban")}</div><div class="slots">${slots("pick")}</div></div>`;
+  };
+  const choose = g.actions.length === 0 ? `<div class="row small">
+      <label>Blue side <select data-set="blue">${series.teams.map((t) => `<option value="${esc(t)}" ${t === g.blue ? "selected" : ""}>${esc(name(t))}</option>`).join("")}</select></label>
+      <label>First pick <select data-set="first_pick">${series.teams.map((t) => `<option value="${esc(t)}" ${t === g.first_pick ? "selected" : ""}>${esc(name(t))}</option>`).join("")}</select></label>
+      ${series.games.length === 1 ? `<label>Series <select data-bo>${[1, 3, 5].map((n) => `<option ${n === series.best_of ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
+      <span class="muted">First Selection: ${esc(name(st.holder))}</span></div>` : "";
+  el.innerHTML = `
+    <p class="lead">Game ${st.game_number} of best of ${series.best_of} · ${esc(name(us))} ${st.wins[us]}–${st.wins[them]} ${esc(name(them))}${st.over ? " · series over" : ""}</p>
+    ${choose}
+    <p class="small">${st.locked.length ? `Burned by Fearless (${st.locked.length}): ${st.locked.map((c) => icon(c, "sm gone")).join(" ")}` : `<span class="muted">Nothing burned yet: Fearless locks every champion picked in a finished game, for both teams.</span>`}</p>
+    <div class="draft">${side(g.blue)}${side(g.red)}</div>
+    ${last.lanes.length ? `<h3>Lanes in this game: expected lane gold at 15:00</h3><ul class="lines">${last.lanes.map((l) => {
+      const [a, b] = Object.values(l.champions);
+      return `<li>${esc(say("role", l.role))}: ${champ(a, "sm")} vs ${champ(b, "sm")}: ${signed(l.edge_gold)} gold for ${esc(name(Object.keys(l.champions)[0]))}, ahead in ${ev(l.met)}.</li>`;
+    }).join("")}</ul>` : ""}
+    <div class="next">${nextStep(st)}</div>
+    ${ledger(last.ledger)}`;
+}
+function nextStep(st) {
+  const g = game();
+  if (st.over) return `<p class="lead">${esc(name(Object.entries(st.wins).sort((a, b) => b[1] - a[1])[0][0]))} wins the series.</p><button type="button" data-new class="primary">New series</button>`;
+  if (!st.next) return `<p>Game ${st.game_number} drafted. Who won it?</p><div class="row">${series.teams.map((t) => `<button type="button" data-won="${esc(t)}">${esc(name(t))}</button>`).join("")}<button type="button" data-undo>Undo last step</button></div>`;
+  const o = last.options, ours = st.next_team === series.teams[0];
+  const option = (x) => `<button type="button" class="opt" data-champ="${esc(x.champion)}">${icon(x.champion)}<span><b>${esc(x.champion)}</b>${x.flex.length ? ` <span class="muted small">also ${esc(x.flex.map((r) => say("role", r)).join(", "))}</span>` : ""}</span>${x.why.slice(0, 2).map((w) => `<span class="why">${why(w)}</span>`).join("")}</button>`;
+  const roleList = (role) => o.options.filter((x) => x.role === role).slice(0, 3);
+  const lists = o.kind === "ban"
+    ? `<div class="opts">${o.options.map(option).join("")}</div>`
+    : `<div class="opts">${o.role_order.map((role) => { const l = roleList(role); return `<div><h3>${esc(say("role", role))}${l[0]?.sure === "sure" ? " · likely" : l[0]?.sure === "open" ? " · wide open" : ""}</h3>${l.map(option).join("")}</div>`; }).join("")}</div>`;
+  const w = last.window;
+  return `<p class="lead">Step ${st.next.seq} of 20, phase ${st.next.phase}: ${esc(name(st.next_team))} ${st.next.kind}s. <span class="muted">${ours ? "Our options" : "Forecast of their " + st.next.kind}</span></p>
+    ${lists}
+    <div class="row">
+      <input list="champions" id="free" placeholder="Any champion" size="16"><button type="button" data-free>Lock in</button>
+      <button type="button" data-auto>Take the top suggestion</button><button type="button" data-finish>Draft the rest of this game</button>
+      ${series.games.length === 1 && g.actions.length === 0 ? `<button type="button" data-g3>Jump to game 3</button>` : ""}
+      <button type="button" data-undo ${g.actions.length || series.games.length > 1 ? "" : "disabled"}>Undo</button>
+    </div>
+    ${w ? `<p class="muted small">Lists count the latest ${w.league_games} league games (patch ${Object.entries(w.patches).map(([p, n]) => `${esc(p)}: ${n}`).join(", ")}), each player's last ${w.player_games} games and each team's last ${w.team_games}. A plain sum of counted rates, not a fitted model.</p>` : ""}`;
+}
+function ledger(l) {
+  if (!l) return "";
+  const team = (t) => `<div><h3>${esc(name(t))}</h3>
+    <p class="small">Comfort coverage: ${l.coverage[t].filled}/${l.coverage[t].total} player-game slots can still be filled with an open comfort pick${l.coverage[t].short.length ? `; short: ${esc(l.coverage[t].short.join(", "))}` : ""}.</p>
+    <table><tr><th>Player</th><th>Comfort picks left</th><th>League: new on stage in games 3-5</th></tr>${l.comfort_left[t].map((p) =>
+      `<tr><td>${esc(p.player)}</td><td><span class="num">${p.left}</span> ${p.champions.map((c) => icon(c, "sm")).join("")}</td><td>${p.band ? rate(p.band) : "-"}</td></tr>`).join("")}</table></div>`;
+  return `<div class="next"><h3>Series ledger</h3>
+    <div class="grid">${series.teams.map(team).join("")}</div>
+    <p class="muted small">${noteOf("forecast")}</p>
+    ${l.new_on_stage.length || l.streak_ended.length || l.answers_left.length ? `<ul class="lines small">
+      ${l.new_on_stage.map((s) => `<li>${esc(name(s.team))}, game ${s.game_number}: ${s.expected} of ${s.picks} picks were champions a current player had played before${s.new.length ? `; new on stage: ${esc(s.new.join(", "))}` : ""}. League, picks new on stage: ${rate(s.league)}.</li>`).join("")}
+      ${l.streak_ended.map((s) => `<li>${esc(name(s.team))} banned ${champ(s.champion, "sm")} in each of the last two games and left it open now. <span class="muted">Dropped streaks: picked or banned in ${rate(s.baseline[0])}, expected from presence ${rate(s.baseline[1])}.</span></li>`).join("")}
+      ${l.answers_left.filter((a) => a.open.length || a.gone.length).map((a) => `<li>${esc(name(a.team))}'s ${champ(a.champion, "sm")} (${esc(a.role ? say("role", a.role) : "?")}): lane answers gone ${a.gone.length}, still open: ${a.open.slice(0, 6).map((c) => `${icon(c.champion, "sm")} <span class="ev">+${c.edge_gold}, behind in ${c.met.x}/${c.met.n} ${c.met.unit}</span>`).join(" ") || "none"}</li>`).join("")}</ul>` : ""}</div>`;
+}
+function datalist(names) {
+  const d = document.createElement("datalist");
+  d.id = "champions";
+  d.append(...names.map((n) => new Option(n)));
+  document.body.append(d);
+}
+$("board-body").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b || busy) return;
+  if (b.dataset.champ) await act(b.dataset.champ);
+  else if ("free" in b.dataset) await act($("free").value.trim());
+  else if ("auto" in b.dataset) await act(topChoice(last.options));
+  else if ("finish" in b.dataset) await auto(0);
+  else if ("g3" in b.dataset) await auto(2);
+  else if (b.dataset.won) { game().winner = b.dataset.won; nextGameHolder(); await drawBoard(); }
+  else if ("new" in b.dataset) newSeries(series.best_of);
+  else if ("undo" in b.dataset) {
+    if (game().actions.length) game().actions.pop();
+    else if (series.games.length > 1) { series.games.pop(); game().winner = null; }
+    await drawBoard();
+  }
+});
+$("board-body").addEventListener("change", async (e) => {
+  const s = e.target;
+  if (s.dataset.set) game()[s.dataset.set] = s.value;
+  if (s.dataset.set === "blue") game().red = series.teams.find((t) => t !== s.value);
+  if ("bo" in s.dataset) series.best_of = +s.value;
+  await drawBoard();
+});
+
+// ---------- how to win ----------
+function renderWin(el, ours, theirs, h, m) {
+  const us = name($("us").value), them = name($("them").value);
+  const list = (opts) => opts.map((o) => `<li>${champ(o.champion, "sm")} <span class="muted small">${esc(o.role ? say("role", o.role) : "")}</span><br><span class="small">${o.why.slice(0, 2).map(why).join("; ")}</span></li>`).join("");
+  const latest = ref.win_gate.at(-1);
+  const plus = latest?.record_plus_draft;
+  el.innerHTML = `
+    <div class="grid">
+      <div><h3>Our first bans against ${esc(them)}</h3><ol class="lines">${list(ours.bans)}</ol></div>
+      <div><h3>What ${esc(them)} will likely ban from us</h3><ol class="lines">${list(theirs.bans)}</ol></div>
+      <div><h3>What ${esc(them)} will likely pick first</h3><ol class="lines">${list(theirs.first_picks)}</ol></div>
+    </div>
+    <h3>Draft and the result</h3>
+    <ul class="lines">
+      <li>${say("strength", m.strength.word, m.strength)}</li>
+      ${latest ? `<li>Live win-rate impact, tested on ${latest.season}: the season record alone called the winner in ${rate(latest.record_only)}${plus && plus.n ? `; record plus the draft, fitted on the season before, in ${rate(plus)}` : ""}. Verdict: <b>${say("gate", latest.verdict)}</b>. So the board shows lane gold edges and counts, never a win chance per pick.</li>` : ""}
+      <li>${fact("signature_bans")}.</li>
+      <li>${fact("lane_gold")}.</li>
+    </ul>
+    <h3>Each champion's ban timing, league-wide</h3>
+    <p class="muted small">Share of a champion's bans made in phase 1 (all teams, champions with 15+ bans), for the most banned:</p>
+    ${bars([...h.ban_phase1].sort((a, b) => b.rate.n - a.rate.n).slice(0, 8).map((c) => bar(champ(c.champion, "sm"), c.rate)))}`;
+}
+
+// ---------- macro ----------
+function renderMacro(el, o, e, j) {
+  const line = (label, x, fmt = (v) => v.toFixed(2)) => `<tr><td>${label}</td><td class="num">${fmt(x.team)}</td><td class="num">${fmt(x.league)}</td><td>${ev(x.games)}${x.trend ? ` · <b>${say("trend", x.trend)}</b>` : ""}</td></tr>`;
+  const ft = o.first_turret, bw = o.blue_wins;
+  const plate = (label, p) => `<tr><td>${label}</td>${["top", "mid", "bot"].map((k) => `<td class="num">${p[k].team.toFixed(1)} <span class="ev">league ${p[k].league.toFixed(1)}, ${p[k].games} games</span></td>`).join("")}</tr>`;
+  el.innerHTML = `
+    <ul class="lines lead">
+      <li>${say("jungle", j.verdict)} Top-half starts: ${rate(j.team)}; league split ${esc(j.split)}: ${rate(j.league.blue)} on blue, ${rate(j.league.red)} on red.</li>
+      <li>First turret: took it in ${rate(ft.took)} at a median ${clock(ft.clock)} (league ${clock(ft.league_clock)}${ft.league_for_sides ? `; league on blue ${rate(ft.league_for_sides.blue)}, on red ${rate(ft.league_for_sides.red)}` : ""}).</li>
+      <li>Ahead in gold at 15:00 in ${rate(e.gold.ahead.at_15)}; at 20:00 in ${rate(e.gold.ahead.at_20)}.</li>
+      <li>Blue side in ${esc(o.league)} ${o.season}: won ${rate(bw.rate)} (${bw.series_count} series). ${say("side", bw.verdict)}</li>
+    </ul>
+    <div class="grid">
+      <div><h3>Team averages beside the league</h3><table><tr><th></th><th>Team</th><th>League</th><th>Games</th></tr>
+        ${line("Gold lead at 15:00", e.gd15, (v) => signed(v))}
+        ${line("Dragon share", o.dragon_share)}
+        ${line("Control wards past halfway", o.control_wards)}
+        ${line("Vision score per minute", o.vision)}
+        ${line("Wards cleared per minute", o.wards_cleared)}</table></div>
+      <div><h3>Turret plates per game</h3><table><tr><th></th><th>Top</th><th>Mid</th><th>Bot</th></tr>${plate("Taken", e.plates)}${plate("Lost", e.plates_lost)}</table></div>
+    </div>
+    <h3>Gold lead by minute</h3>
+    ${goldChart(e.gold)}
+    <h3>Where they ward, fight and die</h3>
+    <div class="row small">
+      <label>Spots <select id="map-kind">${["wards", "kills", "deaths"].map((k) => `<option>${k}</option>`).join("")}</select></label>
+      <label>Side <select id="map-side"><option value="">both</option><option value="blue">blue</option><option value="red">red</option></select></label>
+    </div>
+    <div class="maps"><figure><canvas id="map-team" width="300" height="300"></canvas><figcaption id="cap-team"></figcaption></figure>
+      <figure><canvas id="map-league" width="300" height="300"></canvas><figcaption id="cap-league"></figcaption></figure></div>
+    <p class="muted small">Darker blue = more spots per game in that cell; both maps share one scale. Cells with fewer than 8 spots are left out.</p>
+    <div class="grid">
+      <div><h3>Turrets</h3><table><tr><th>Turret</th><th>Took</th><th>When</th><th>League</th><th>Lost</th></tr>${o.turrets.map((t) =>
+        `<tr><td>${esc(t.turret)}</td><td>${rate(t.took)}</td><td class="num">${clock(t.clock)}</td><td>${pct(t.league)} <span class="ev">${clock(t.league_clock)}</span></td><td>${rate(t.lost)}</td></tr>`).join("")}</table></div>
+      <div><h3>Lanes</h3><table><tr><th>Role</th><th>Gold at 15:00</th><th>Player</th><th>CS/min at 15:00</th></tr>${e.roles.map((l) => {
+        const p = e.players.find((x) => x.role === l.role);
+        return `<tr><td>${esc(say("role", l.role))}</td><td class="num">${signed(l.gd15)} <span class="ev">${l.games} games</span></td><td>${p ? esc(p.name) : "-"}</td><td class="num">${p?.cs_min ?? "n/a"} <span class="ev">league ${p?.league.cs_min ?? "n/a"}, ${p?.games ?? 0} games</span></td></tr>`;
+      }).join("")}</table></div>
+    </div>
+    <h3>League facts for the game plan</h3>
+    <ul class="lines small">${["closing", "fearless_drain", "dragon_3", "herald", "deaths_before", "ward_objective", "baron"].map((k) => `<li>${fact(k)}.</li>`).join("")}
+      ${o.firsts.map((f) => `<li>In ${esc(o.league)} ${o.season}, the winner had the ${say("first", f.first)} first: ${rate(f.rate)}.</li>`).join("")}</ul>
+    <p class="muted small">${["cs", "vision", "control_wards", "strength", "wards_cleared"].map(noteOf).join(" ")}</p>`;
+  for (const id of ["map-kind", "map-side"]) $(id).onchange = drawMaps;
+  drawMaps();
+}
+
+function goldChart(g) {
+  const n = g.games.findIndex((k) => k < 8);
+  const len = n === -1 ? g.lead.length : n;
+  const W = 640, H = 180, L = 44, B = 22;
+  const vals = [g.lead, g.wins, g.losses].flatMap((s) => s.slice(0, len)).filter((v) => v != null);
+  const M = Math.max(500, ...vals.map(Math.abs));
+  const x = (i) => L + (i / Math.max(1, len - 1)) * (W - L - 70);
+  const y = (v) => (H - B) / 2 - (v / M) * ((H - B) / 2 - 6);
+  const path = (s) => s.slice(0, len).map((v, i) => (v == null ? "" : `${i && s[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join("");
+  const end = (s, label) => { const v = s[len - 1]; return v == null ? "" : `<text x="${x(len - 1) + 6}" y="${y(v) + 4}">${label}</text>`; };
+  const hits = Array.from({ length: len }, (_, i) => `<rect x="${x(i) - 6}" y="0" width="12" height="${H - B}" fill="transparent"><title>${i + 1}:00, ${g.games[i]} games: ${signed(g.lead[i])} gold (wins ${signed(g.wins[i])}, losses ${signed(g.losses[i])})</title></rect>`).join("");
+  const ticks = [5, 10, 15, 20, 25, 30].filter((t) => t <= len).map((t) => `<text x="${x(t - 1)}" y="${H - 6}" text-anchor="middle">${t}:00</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Mean gold lead by minute">
+    <line x1="${L}" x2="${x(len - 1)}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+    <text x="${L - 6}" y="${y(M) + 4}" text-anchor="end">+${Math.round(M)}</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">0</text><text x="${L - 6}" y="${y(-M) + 4}" text-anchor="end">-${Math.round(M)}</text>
+    <path d="${path(g.wins)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="${path(g.losses)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="${path(g.lead)}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    ${end(g.lead, "all games")}${end(g.wins, "in wins")}${end(g.losses, "in losses")}${ticks}${hits}</svg>
+    <p class="muted small">Mean own-minus-enemy gold over ${g.games[0]} games, until fewer than 8 games last that long.</p>`;
+}
+
+let mapImage = null;
+const mapCache = new Map();
+async function drawMaps() {
+  const kind = $("map-kind").value, s = $("map-side").value, w = $("window").value;
+  const path = `/api/teams/${$("them").value}/maps/${kind}${w ? `?window=${encodeURIComponent(w)}` : ""}`;
+  if (!mapCache.has(path)) mapCache.set(path, await call(path));
+  const res = mapCache.get(path);
+  if (!res.ok) { $("cap-team").innerHTML = `<span class="err">${errText(res.data)}</span>`; return; }
+  const m = res.data;
+  // spots per game per unit of map area, so layers of different grids share one scale
+  const density = (layer, games) => {
+    const [ci, si, ni] = ["cell", "side", "count"].map((c) => layer.columns.indexOf(c));
+    const cells = new Map();
+    for (const r of layer.rows) {
+      if (s === "" || si < 0 || layer.names.side[r[si]] === s) cells.set(r[ci], (cells.get(r[ci]) || 0) + r[ni]);
+    }
+    for (const [k, v] of cells) cells.set(k, (v / Math.max(1, games)) * layer.grid * layer.grid);
+    return { cells, grid: layer.grid };
+  };
+  const team = density(m.team, m.games), league = density(m.league, m.league_games);
+  const max = Math.max(1e-9, ...team.cells.values(), ...league.cells.values());
+  if (mapImage === null && ddragon) {
+    mapImage = new Image();
+    mapImage.crossOrigin = "anonymous";
+    mapImage.src = `https://ddragon.leagueoflegends.com/cdn/${ddragon}/img/map/map11.png`;
+    await mapImage.decode().catch(() => (mapImage = false));
+  }
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  for (const [id, d] of [["map-team", team], ["map-league", league]]) {
+    const ctx = $(id).getContext("2d"), size = 300, step = size / d.grid;
+    ctx.clearRect(0, 0, size, size);
+    if (mapImage) { ctx.globalAlpha = 0.5; ctx.drawImage(mapImage, 0, 0, size, size); ctx.globalAlpha = 1; }
+    ctx.fillStyle = accent;
+    for (const [cell, v] of d.cells) {
+      // row grows toward the red base, which is at the top of the image
+      const col = cell % d.grid, row = Math.floor(cell / d.grid);
+      ctx.globalAlpha = 0.15 + 0.85 * Math.min(1, v / max);
+      ctx.fillRect(col * step, (d.grid - 1 - row) * step, Math.max(step, 2), Math.max(step, 2));
+    }
+    ctx.globalAlpha = 1;
+  }
+  $("cap-team").textContent = `${name($("them").value)}: ${m.games} games${m.team.rows.length ? "" : ", no cell to show"}${m.estimated ? "; ward spots are inferred from control wards leaving the inventory" : ""}`;
+  $("cap-league").textContent = `League, same split: ${m.league_games} team-games`;
+}
+
+// ---------- trust ----------
+function renderTrust(el, r) {
+  const season = Math.max(...r.evaluation.map((x) => x.season));
+  const rows = r.evaluation.filter((x) => x.season === season);
+  el.innerHTML = `<p class="muted small">${noteOf("lists_chosen")}</p>
+    <table><tr><th>Test</th><th>Our lists</th><th>League's plain list</th></tr>${rows.map((x) =>
+      `<tr><td class="small">${say("evalKind", x.kind)}${x.phase ? `, phase ${x.phase}` : ""}${say("scope", x.scope) ? `, ${say("scope", x.scope)}` : ""}, ${x.shown} shown</td><td>${rate(x.hit)}</td><td>${x.league ? rate(x.league) : "-"}</td></tr>`).join("")}</table>
+    <p class="muted small">Season ${season}. Every season: <code>GET /api/reference</code>.</p>`;
+}
+
+$("connect").onclick = connect;
+$("them").onchange = async () => { await windows(); loadAll(); };
+$("us").onchange = $("window").onchange = loadAll;
+connect();
+</script>
+</body>
+</html>
