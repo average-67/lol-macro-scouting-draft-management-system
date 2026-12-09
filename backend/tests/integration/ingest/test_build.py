@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
@@ -7,6 +7,7 @@ from lol_draft.dao import build_schema
 from lol_draft.dao.engine import connect
 from lol_draft.ingest.build import ingest
 from lol_draft.services.rows import Seen, seen
+from support.build_db import BuildDb, Side
 from support.grid import FakeGrid, FakeTeam, game
 
 if TYPE_CHECKING:
@@ -78,6 +79,32 @@ def test_team_rows(tmp_path: Path) -> None:
 def test_seen_keeps_only_earlier_games(tmp_path: Path) -> None:
     t = make(tmp_path, as_of=datetime(2026, 3, 1, 0, 30, tzinfo=UTC))
     assert (len(t.games), len(t.draft), len(t.players)) == (1, 20, 10)
+
+
+def test_seen_excludes_all_games_equal_to_the_as_of_cutoff(tmp_path: Path) -> None:
+    db = BuildDb()
+    blue = Side("alpha", PICKS)
+    red = Side("beta", OTHER)
+    db.game(blue, red)
+    db.game(red, blue)
+    cutoff = datetime(2026, 3, 1, tzinfo=UTC)
+    for rows in (db.games, db.draft, db.players, db.teams):
+        for row in rows:
+            row["started_at"] = cutoff
+    build = db.write(tmp_path / "build.duckdb")
+    try:
+        with build.connect() as conn:
+            at_cutoff = seen(conn, cutoff)
+            after_cutoff = seen(conn, cutoff + timedelta(microseconds=1))
+    finally:
+        build.dispose()
+
+    assert (
+        len(at_cutoff.games),
+        len(at_cutoff.draft),
+        len(at_cutoff.players),
+    ) == (0, 0, 0)
+    assert len(after_cutoff.games) == 2
 
 
 def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
