@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from lol_draft.core.draft import ORDER
 from lol_draft.core.errors import ApiError
@@ -29,6 +30,11 @@ def full_game(
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+
+
+def test_blank_champion_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        ActionIn(kind="pick", team="A", champion="")
 
 
 def test_picked_champion_locked_for_both_teams_in_next_game() -> None:

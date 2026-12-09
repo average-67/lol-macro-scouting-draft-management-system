@@ -17,6 +17,7 @@ class ActionIn(In):
     )
     champion: str | None = Field(
         default=None,
+        min_length=1,
         max_length=40,
         description="Champion name; null for a missed ban (never for a pick).",
     )
