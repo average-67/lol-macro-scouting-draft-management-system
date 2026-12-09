@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -5,6 +6,9 @@ from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.settings import Settings
+from lol_draft.dao import app_schema
+from lol_draft.dao.build_store import write
 from lol_draft.export import build as export
 from support.build_db import BuildDb, Side
 from support.client import client_of
@@ -32,6 +36,25 @@ def test_health_carries_counts_and_the_export_version_never_a_date(client: TestC
         "games": 24,
         "export_version": str(EXPORT_VERSION),
     }
+
+
+def test_app_refuses_a_stale_export(tmp_path: Path) -> None:
+    app_db = tmp_path / "app.duckdb"
+    write(
+        {
+            "manifest": [
+                {"key": "version", "value": EXPORT_VERSION - 1},
+                {"key": "data_cut", "value": "LEC - Spring 2026"},
+                {"key": "teams", "value": 2},
+                {"key": "games", "value": 24},
+            ]
+        },
+        app_db,
+        app_schema.metadata,
+    )
+
+    with pytest.raises(RuntimeError, match="lol-draft export"):
+        create_app(replace(Settings.from_env(), app_db=app_db))
 
 
 def test_an_export_without_games_says_no_data(tmp_path: Path) -> None:

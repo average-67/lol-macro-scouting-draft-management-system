@@ -28,6 +28,16 @@ class Catalog:
         self.answers = AnswerDao(engine)
         self.engine = engine
 
+    def check_export_version(self, *, allow_missing: bool = False) -> None:
+        got = self.answers.manifest("version")
+        if got == EXPORT_VERSION or (got is None and allow_missing):
+            return
+        msg = (
+            f"the app database was exported as version {got}, this code reads version "
+            f"{EXPORT_VERSION}: re-run `uv run lol-draft export`"
+        )
+        raise RuntimeError(msg)
+
     def health(self) -> HealthOut:
         version = self.answers.manifest("version")
         if version is None:
@@ -45,12 +55,7 @@ class Catalog:
 
     @cached_property
     def _teams(self) -> list[TeamEntry]:
-        if (got := self.answers.manifest("version")) != EXPORT_VERSION:
-            msg = (
-                f"the app database was exported as version {got}, this code reads version "
-                f"{EXPORT_VERSION}: re-run `uv run lol-draft export`"
-            )
-            raise RuntimeError(msg)
+        self.check_export_version()
         query = select(catalog_teams).order_by(
             func.lower(catalog_teams.c.name), catalog_teams.c.slug
         )

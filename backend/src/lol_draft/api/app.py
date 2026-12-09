@@ -169,7 +169,9 @@ def create_app(settings: Settings) -> FastAPI:
     engine = connect(settings.app_db, read_only=True)
     app = _base()
     app.state.settings = settings
-    app.state.catalog = Catalog(engine)
+    catalog = Catalog(engine)
+    catalog.check_export_version(allow_missing=True)
+    app.state.catalog = catalog
     app.state.answers = AnswerDao(engine)
     app.state.counters = CounterDao(engine)
     app.middleware("http")(AnswerCache(CACHED))
