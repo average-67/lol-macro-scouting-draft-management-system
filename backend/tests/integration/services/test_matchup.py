@@ -36,6 +36,12 @@ def test_clear_edge(connect: Connect) -> None:
     assert (out.records["beta"].x, out.records["beta"].n) == (6, 12)
 
 
+def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
+    out = matchup.strength(connect(season(12, 9, games=20)), "all", SLUGS)
+
+    assert (out.word, out.favourite) == (StrengthWord.clear_edge, "alpha")
+
+
 def test_close(connect: Connect) -> None:
     assert matchup.strength(connect(season(7, 6)), "all", SLUGS).word == StrengthWord.close
 

@@ -1,5 +1,5 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
-# 10: no blind lift beside one-game rates
+# 10: one-game blind lift withheld; exact matchup cutoff
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates

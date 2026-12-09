@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from fractions import Fraction
 from functools import cache
 from typing import TYPE_CHECKING
 
@@ -36,7 +37,7 @@ def _own_league(league: str) -> bool:
     return "Cross-Conference" not in league
 
 
-def word_for(gap_points: float) -> StrengthWord:
+def word_for(gap_points: Fraction | float) -> StrengthWord:
     return StrengthWord.clear_edge if gap_points >= CUTOFF_POINTS else StrengthWord.close
 
 
@@ -65,9 +66,9 @@ class SeasonRecords:
             return StrengthWord.none, None, StrengthReason.too_few_games
         if not self.leagues[season, a] & self.leagues[season, b]:
             return StrengthWord.none, None, StrengthReason.no_shared_league
-        gap = (ra.x / ra.n - rb.x / rb.n) * 100
+        gap = Fraction(ra.x, ra.n) - Fraction(rb.x, rb.n)
         favourite = a if gap > 0 else b if gap < 0 else None
-        return word_for(abs(gap)), favourite, None
+        return word_for(abs(gap) * 100), favourite, None
 
 
 # Cached per connection like services/rows.py, and cleared with it.
