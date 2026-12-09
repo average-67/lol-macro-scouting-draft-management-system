@@ -118,17 +118,59 @@ def test_answers_are_rate_limited(settings: Settings) -> None:
     assert answers[3].json() == {"code": "rate_limited", "params": {}}
 
 
-def test_forged_forwarded_for_cannot_bypass_the_rate_limit(settings: Settings) -> None:
-    limited = TestClient(create_app(replace(settings, rate_limit=1, trust_forwarded_for=False)))
-    first = limited.get("/api/health", headers={"x-forwarded-for": "192.0.2.1"})
-    second = limited.get("/api/health", headers={"x-forwarded-for": "198.51.100.2"})
+def test_forwarded_headers_are_ignored_off_vercel(settings: Settings) -> None:
+    limited = TestClient(create_app(replace(settings, rate_limit=1, vercel=False)))
+    first = limited.get(
+        "/api/health",
+        headers={"x-forwarded-for": "192.0.2.1", "x-vercel-forwarded-for": "198.51.100.1"},
+    )
+    second = limited.get(
+        "/api/health",
+        headers={"x-forwarded-for": "198.51.100.2", "x-vercel-forwarded-for": "203.0.113.1"},
+    )
 
     assert [first.status_code, second.status_code] == [200, 429]
 
 
-def test_vercel_forwarded_for_values_define_distinct_clients(settings: Settings) -> None:
-    limited = TestClient(create_app(replace(settings, rate_limit=1, trust_forwarded_for=True)))
-    first = limited.get("/api/health", headers={"x-forwarded-for": "192.0.2.1"})
-    second = limited.get("/api/health", headers={"x-forwarded-for": "198.51.100.2"})
+def test_vercel_forwarded_for_uses_the_last_hop(settings: Settings) -> None:
+    limited = TestClient(create_app(replace(settings, rate_limit=1, vercel=True)))
+    first = limited.get("/api/health", headers={"x-vercel-forwarded-for": "192.0.2.1, 203.0.113.8"})
+    second = limited.get(
+        "/api/health", headers={"x-vercel-forwarded-for": "198.51.100.2, 203.0.113.8"}
+    )
+
+    assert [first.status_code, second.status_code] == [200, 429]
+
+
+def test_vercel_forwarded_for_distinct_last_hops_define_distinct_clients(
+    settings: Settings,
+) -> None:
+    limited = TestClient(create_app(replace(settings, rate_limit=1, vercel=True)))
+    first = limited.get("/api/health", headers={"x-vercel-forwarded-for": "192.0.2.1, 203.0.113.8"})
+    second = limited.get(
+        "/api/health", headers={"x-vercel-forwarded-for": "198.51.100.2, 203.0.113.9"}
+    )
 
     assert [first.status_code, second.status_code] == [200, 200]
+
+
+def test_rate_limit_evicts_the_oldest_client(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("lol_draft.api.app.MAX_CLIENTS", 2)
+    limited = TestClient(create_app(replace(settings, rate_limit=1, vercel=True)))
+
+    def request(client: str) -> int:
+        return limited.get("/api/health", headers={"x-vercel-forwarded-for": client}).status_code
+
+    a = "192.0.2.1, 203.0.113.1"
+    b = "192.0.2.2, 203.0.113.2"
+    c = "192.0.2.3, 203.0.113.3"
+    assert [request(a), request(b), request(a), request(c), request(a), request(b)] == [
+        200,
+        200,
+        429,
+        200,
+        429,
+        200,
+    ]

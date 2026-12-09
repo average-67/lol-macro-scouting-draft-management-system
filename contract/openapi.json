@@ -2688,7 +2688,7 @@
           },
           "unit": {
             "$ref": "#/components/schemas/Unit",
-            "description": "What x and n count, plural, e.g. games or team-games."
+            "description": "What x and n count, plural, e.g. rounds or maps."
           },
           "x": {
             "description": "Events counted: the numerator, 0 <= x <= n.",

@@ -1,4 +1,4 @@
-# Change this alongside the VALORANT app's evidence rules.
+# Change this alongside the League of Legends app's evidence rules.
 
 import math
 from typing import Self
@@ -32,7 +32,7 @@ class Rate(Out):
 
     x: int = Field(description="Events counted: the numerator, 0 <= x <= n.")
     n: int = Field(description="Chances: the denominator and sample size; 0 when there was none.")
-    unit: Unit = Field(description="What x and n count, plural, e.g. games or team-games.")
+    unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
     _game_samples: int | None = PrivateAttr(default=None)
     hidden: bool = Field(
         default=False,

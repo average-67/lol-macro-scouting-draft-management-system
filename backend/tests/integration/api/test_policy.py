@@ -117,6 +117,9 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         ("https://a.example", "https://b.example"),
         7,
     )
-    assert s.trust_forwarded_for
+    assert s.vercel
+    assert s.demo_dir is None
     monkeypatch.delenv("VERCEL", raising=False)
-    assert not Settings.from_env().trust_forwarded_for
+    local = Settings.from_env()
+    assert not local.vercel
+    assert local.demo_dir is not None

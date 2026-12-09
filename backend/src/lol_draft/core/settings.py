@@ -23,20 +23,21 @@ class Settings:
     password: str | None  # the demo's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
     rate_limit: int
-    trust_forwarded_for: bool = False
+    vercel: bool
 
     @classmethod
     def from_env(cls) -> Settings:
         env = os.environ
         demo = REPO / "demo"
         origins = env.get("LOL_DRAFT_CORS_ORIGINS") or ""
+        vercel = bool(env.get("VERCEL"))
         return cls(
             data_dir=Path(env.get("STL_DATA_DIR") or "../stl-hackathon-2026-grid-starter"),
             build_db=BUILD_DB,
             app_db=Path(env.get("LOL_DRAFT_APP_DB") or APP_DB),
-            demo_dir=demo if demo.is_dir() and not env.get("VERCEL") else None,
+            demo_dir=demo if demo.is_dir() and not vercel else None,
             password=env.get("LOL_DRAFT_PASSWORD") or None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("LOL_DRAFT_RATE_LIMIT") or RATE),
-            trust_forwarded_for=bool(env.get("VERCEL")),
+            vercel=vercel,
         )
