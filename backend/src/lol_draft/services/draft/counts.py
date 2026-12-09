@@ -60,7 +60,7 @@ class Counts:
             out.add(draft, lineup)
         return out
 
-    # `draft`: the game's 20 actions in order; `lineup`: (team, role) -> player
+    # `draft`: the game's 20 actions in order; `lineup`: (team, champion) -> player
     def add(self, draft: list[dict], lineup: dict[tuple[str, str], str]) -> None:
         self.meta.append(draft)
         self._role_meta = None
@@ -89,7 +89,7 @@ class Counts:
         for a in draft:
             if a["kind"] != "pick":
                 continue
-            if player := lineup.get((a["team"], a["role"])):
+            if player := lineup.get((a["team"], a["champion"])):
                 self._deque(self.player, player, PLAYER_GAMES).append(a["champion"])
             for (role, team), enemy in shown.items():
                 if role == a["role"] and team != a["team"] and role:
@@ -166,8 +166,8 @@ class Counts:
 def games_in_order(seen: Seen) -> Iterable[tuple[list[dict], dict[tuple[str, str], str]]]:
     lineups: dict[str, dict[tuple[str, str], str]] = defaultdict(dict)
     for p in seen.players:
-        if p["role"] is not None:
-            lineups[p["game"]][(p["team"], p["role"])] = p["player"]
+        if p["champion"] is not None:
+            lineups[p["game"]][(p["team"], p["champion"])] = p["player"]
     drafts: dict[str, list[dict]] = defaultdict(list)
     for row in seen.draft:
         drafts[row["game"]].append(row)

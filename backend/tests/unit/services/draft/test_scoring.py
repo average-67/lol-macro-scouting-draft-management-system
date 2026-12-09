@@ -41,7 +41,7 @@ def test_filled_roles_get_no_list_and_answers_follow_the_enemy_laner() -> None:
     c = counts()
     # league history: a team picked Jayce into Gnar once (Gnar's side picked first)
     extra = draft("g9", THEIRS, {**OURS, "top": "Jayce"}, ["Zed"])
-    c.add(extra, lineup())
+    c.add(extra, lineup(THEIRS, {**OURS, "top": "Jayce"}))
     s = situation("pick", picked={US: [("Vi", "jungle")], THEM: [("Gnar", "top")]})
     lists = picks(Drafter(c), s)
     assert "jungle" not in lists
@@ -85,7 +85,8 @@ def test_a_teammate_already_picked_brings_its_usual_partner() -> None:
 def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
     c = counts()
     for i in range(3):  # the league plays Gnar mid in 3 of 9 games
-        c.add(draft(f"f{i}", {**OURS, "mid": "Gnar"}, THEIRS, ["Zed"]), lineup())
+        modified = {**OURS, "mid": "Gnar"}
+        c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     d = Drafter(c)
     assert d.flex("Gnar", "top") == ["mid"]
     assert d.flex("Aatrox", "top") == []
@@ -93,7 +94,8 @@ def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
 
 def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> None:
     c = counts()
-    c.add(draft("r0", OURS, {**THEIRS, "top": "Riven"}, ["Zed"]), lineup())
+    modified = {**THEIRS, "top": "Riven"}
+    c.add(draft("r0", OURS, modified, ["Zed"]), lineup(OURS, modified))
     for i in range(4):  # banned in 4 of 11 games, picked only at top
         c.add(draft(f"r{i + 1}", OURS, THEIRS, ["Riven", "Zed"]), lineup())
     top = {o.champion: o for o in picks(Drafter(c), situation("pick"))["top"]}

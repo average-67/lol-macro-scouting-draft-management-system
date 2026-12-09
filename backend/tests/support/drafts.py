@@ -25,8 +25,14 @@ def draft(game: str, ours: dict[str, str], theirs: dict[str, str], bans: list[st
     return out
 
 
-def lineup() -> dict[tuple[str, str], str]:
-    return {(t, r): f"{t}-{r}" for t in (US, THEM) for r in ROLES}
+def lineup(
+    ours: dict[str, str] = OURS, theirs: dict[str, str] = THEIRS
+) -> dict[tuple[str, str], str]:
+    return {
+        (team, champion): f"{team}-{role}"
+        for team, picks in ((US, ours), (THEM, theirs))
+        for role, champion in picks.items()
+    }
 
 
 def seats() -> dict[str, dict[str, Seat]]:

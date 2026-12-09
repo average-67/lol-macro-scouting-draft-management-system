@@ -11,6 +11,7 @@ from lol_draft.export.counters import _pool, counter_rows
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
+from lol_draft.services.rows import Seen
 from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
 
 if TYPE_CHECKING:
@@ -77,6 +78,44 @@ def test_role_slots_drop_single_game_sequences() -> None:
     rows = counter_rows(c, {US: US, THEM: THEM}, HANDLES)
 
     assert not any(row["team"] == US and row["seq"] == 7 for row in rows["role_slots"])
+
+
+def test_counts_assign_same_role_picks_to_their_players() -> None:
+    game = "game"
+    seen = Seen(
+        games=[{"game": game}],
+        draft=[
+            {
+                "game": game,
+                "team": US,
+                "kind": "pick",
+                "role": "top",
+                "champion": "Aatrox",
+                "phase": 1,
+                "seq": 7,
+            },
+            {
+                "game": game,
+                "team": US,
+                "kind": "pick",
+                "role": "top",
+                "champion": "Jax",
+                "phase": 1,
+                "seq": 8,
+            },
+        ],
+        players=[
+            {"game": game, "team": US, "player": "p1", "role": "top", "champion": "Aatrox"},
+            {"game": game, "team": US, "player": "p2", "role": "top", "champion": "Jax"},
+        ],
+    )
+
+    counts_ = Counts.of(seen)
+
+    assert {player: list(history) for player, history in counts_.player.items()} == {
+        "p1": ["Aatrox"],
+        "p2": ["Jax"],
+    }
 
 
 def test_a_game_only_counts_what_came_before_it() -> None:
