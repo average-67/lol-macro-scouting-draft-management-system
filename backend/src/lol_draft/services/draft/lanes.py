@@ -59,9 +59,10 @@ def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneAnswe
 
 
 def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneAnswers:
-    role = role or counts.main_role(champion)
-    if role is None:
+    main_role = counts.main_role(champion)
+    if main_role is None:
         raise NotFound(ErrorCode.champion_not_found, champion=champion)
+    role = role or main_role
     return LaneAnswers(
         champion=champion, role=Role(role), leaders=lane_answers(counts, role, champion)
     )

@@ -176,6 +176,11 @@ def test_lanes_by_role_and_unknown_champion(client: TestClient) -> None:
         404,
         {"code": "champion_not_found", "params": {"champion": "Nobody"}},
     )
+    missing_with_role = client.get("/api/champions/Nobody/lanes", params={"role": "mid"})
+    assert (missing_with_role.status_code, missing_with_role.json()) == (
+        404,
+        {"code": "champion_not_found", "params": {"champion": "Nobody"}},
+    )
 
 
 def test_the_board_names_an_unknown_team(client: TestClient) -> None:
