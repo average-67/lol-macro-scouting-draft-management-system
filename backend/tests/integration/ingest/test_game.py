@@ -3,6 +3,8 @@ from compression import zstd
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+import pytest
+
 from lol_draft.ingest.align import Action, align
 from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.stream import merge
@@ -87,7 +89,8 @@ def test_early_farm_and_jungle_start(tmp_path: Path) -> None:
     assert enemy.jungle_top is False
 
 
-def test_reversed_pick_is_dropped(tmp_path: Path) -> None:
+@pytest.mark.parametrize("undo_action", ["!picked", None])
+def test_reversed_pick_is_dropped(tmp_path: Path, undo_action: str | None) -> None:
     path = _feed(tmp_path)
     lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
     # drop draftActions so the parser falls back on events, then reverse the first pick
@@ -98,7 +101,11 @@ def test_reversed_pick_is_dropped(tmp_path: Path) -> None:
     first_pick = next(
         e for env in lines for e in env["events"] if e["type"] == "team-picked-character"
     )
-    undo = dict(first_pick, id="undo", type="team-!picked-character", action="!picked")
+    undo = dict(first_pick, id="undo", type="team-!picked-character")
+    if undo_action is None:
+        undo.pop("action")
+    else:
+        undo["action"] = undo_action
     lines[-1]["events"].insert(0, undo)
     with zstd.open(path, "wt") as out:
         out.writelines(json.dumps(env) + "\n" for env in lines)

@@ -148,7 +148,8 @@ class GameState:
 
     def apply(self, event: Event) -> None:
         etype: str = event.get("type", "")
-        reversed_ = (event.get("action") or "").startswith("!")
+        action = event.get("action")
+        reversed_ = (action or "").startswith("!") if action is not None else "-!" in etype
         etype = etype.replace("-!", "-", 1)
         actor = event.get("actor") or {}
         if etype in DRAFT_EVENTS:
