@@ -25,7 +25,7 @@ Move the app data to remote storage when it passes 300 MB, or when coaches need 
 
 ## 2. Privacy floor and leak scan
 
-The GRID licence counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game.
+The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game.
 
 Rules (values in `core/floor.py`):
 
