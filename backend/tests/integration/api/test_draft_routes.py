@@ -42,10 +42,16 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     rng = Draws(7)
     teams = [FakeTeam.of(name) for name in TEAMS]
     grid = FakeGrid(tmp_path_factory.mktemp("replay"))
-    # first every champion once in its role, so each has a role in the league
-    for k in range(12):
-        g = game(teams[4], teams[5], [POOL[r][k] for r in ROLES], [POOL[r][k + 12] for r in ROLES])
-        grid.add("LEC - Spring 2026", START - timedelta(days=12 - k), g)
+    # each champion has two role observations, enough to clear the facts' privacy floor
+    for k in range(24):
+        champion = k % 12
+        g = game(
+            teams[4],
+            teams[5],
+            [POOL[r][champion] for r in ROLES],
+            [POOL[r][champion + 12] for r in ROLES],
+        )
+        grid.add("LEC - Spring 2026", START - timedelta(days=24 - k), g)
     for i in range(60):
         blue, red = rng.sample(teams, 2)
         # each team leans on its own few champions per role
@@ -122,7 +128,8 @@ def check_step(board: dict[str, Any], done: list[dict], current: dict, i: int) -
             problems.append(f"step {step.seq}: a ban aimed at a filled enemy role")
     else:
         lists = Counter(o["role"] for o in options["options"])
-        if set(lists) != {r for r in ROLES if r not in filled}:
+        expected = {r for r in ROLES if r not in filled}
+        if set(lists) != expected:
             problems.append(f"step {step.seq}: lists not one per open role")
         if any(k != SHOWN for k in lists.values()):
             problems.append(f"step {step.seq}: a list without 5 names")
