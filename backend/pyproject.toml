@@ -12,6 +12,7 @@ maintainers = [
 ]
 dependencies = [
   "fastapi>=0.165.0",
+  "starlette>=1.10.0",
   "tzdata; sys_platform == 'win32'",  # zoneinfo needs it on Windows (UTC datetimes)
   "pydantic>=2.12",
   "duckdb>=2.0",
