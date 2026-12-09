@@ -6,6 +6,7 @@ from sqlalchemy import insert, text
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
 from lol_draft.dao.engine import connect
+from lol_draft.export import check
 from lol_draft.export.check import scan
 
 if TYPE_CHECKING:
@@ -38,6 +39,14 @@ def test_an_empty_database_passes(tmp_app_db: Engine) -> None:
 
 def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, payload={"rate": {"x": 1, "n": 1, "unit": "games"}})
+    assert [f.rule for f in scan(tmp_app_db)] == ["one_game_group"]
+
+
+def test_scan_catches_a_filter_value_below_the_floor(
+    tmp_app_db: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(check, "MIN_GAMES", 3)
+    insert_answer(tmp_app_db, {"seasons": [{"value": "2025", "games": 2}]})
     assert [f.rule for f in scan(tmp_app_db)] == ["one_game_group"]
 
 

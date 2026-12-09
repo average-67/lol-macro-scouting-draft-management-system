@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, or_, select
 
+from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.windows import slug
 from lol_draft.dao.build_schema import games
 from lol_draft.schemas.catalog import FilterEntry, Filters
@@ -41,7 +42,7 @@ def filters(conn: Connection, team: str) -> Filters:
 
     def entries(column: str) -> list[FilterEntry]:
         counts = Counter(str(getattr(r, column)) for r in mine)
-        return [FilterEntry(value=v, games=n) for v, n in counts.items() if n != 1]
+        return [FilterEntry(value=v, games=n) for v, n in counts.items() if n >= MIN_GAMES]
 
     seasons, events = entries("season"), entries("event")
     keys = event_slugs(events, {ALL, *(entry.value for entry in seasons)})

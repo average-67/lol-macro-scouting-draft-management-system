@@ -89,7 +89,10 @@ def _groups(v: dict) -> list[str]:
         out.append("one_game_group")
     if v.get("hidden") is True and (v.get("x") or v.get("n")):
         out.append("hidden_with_counts")
-    if _one_game(v.get("games")):
+    games = v.get("games")
+    if _one_game(games) or (
+        isinstance(v.get("value"), str) and isinstance(games, int) and games < MIN_GAMES
+    ):
         out.append("one_game_group")
     if "lead" in v and any(_one_game(g) for g in v.get("games") or []):
         out.append("one_game_group")
