@@ -1,0 +1,266 @@
+from statistics import fmean, median
+from typing import TYPE_CHECKING, Any
+
+from lol_draft.core.evidence import Rate, wilson
+from lol_draft.core.floor import MIN_GAMES
+from lol_draft.core.stats import share_of, shrink_mean
+from lol_draft.schemas.enums import FirstThing, Side, SideVerdict, Unit
+from lol_draft.schemas.objectives import (
+    BlueWins,
+    FirstFact,
+    FirstSide,
+    FirstTake,
+    MacroLine,
+    ObjectivesOut,
+    SidesBaseline,
+    Turret,
+)
+from lol_draft.services.rows import latest_home, team_rows
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from sqlalchemy import Connection
+
+type Row = dict[str, Any]
+
+# 11 M2-M4, 14-wards: pseudo-games of the league x split mean
+K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19}
+# 2026-12-04 macro test, all 745 feeds, team x tournament cells of 10+ games
+K_CONTROL = 11
+EVEN = 0.5
+LANES = ("top", "mid", "bot")
+TURRETS = tuple(f"{lane}{tier}" for lane in LANES for tier in (1, 2, 3))
+FIRSTS = {
+    FirstThing.tower: "first_tower",
+    FirstThing.herald: "first_herald",
+    FirstThing.dragon: "first_dragon",
+    FirstThing.blood: "first_blood",
+    FirstThing.grubs: "first_grubs",
+}
+
+
+def _ratio(top: float | None, bottom: float | None) -> float | None:
+    return None if top is None or not bottom else top / bottom
+
+
+# the per-game measures the lines read, beside each team-game row
+def measured(rows: list[Row]) -> list[Row]:
+    gold: dict[str, list[float | None]] = {}
+    for r in rows:
+        gold.setdefault(r["game"], []).append(r["gold_15"])
+    out = []
+    for r in rows:
+        both = [g for g in gold[r["game"]] if g is not None]
+        known = r["gold_15"] is not None and len(both) == len(gold[r["game"]])
+        out.append(
+            r
+            | {
+                "gd15": 2 * r["gold_15"] - sum(both) if known else None,
+                "dragon_share": _ratio(r["dragons"], r["dragons_total"]),
+                "vision_pm": _ratio(r["vision_score"], r["minutes"]),
+                "wards_pm": _ratio(r["wards_cleared"], r["minutes"]),
+                "control_enemy": _ratio(r["control_wards_enemy"], r["control_wards"]),
+            }
+        )
+    return out
+
+
+# the team's rows, its comparison set (the same leagues in the window) and the latest event's rows
+class Scope:
+    def __init__(self, conn: Connection, team: str, window: str) -> None:
+        self.rows = measured(team_rows(conn, window))
+        self.mine = [r for r in self.rows if r["team"] == team]
+        leagues = {r["league"] for r in self.mine}
+        self.league = [r for r in self.rows if r["league"] in leagues]
+        self.last = latest_home(self.mine) if self.mine else None
+        self.team = team
+
+
+def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: int) -> MacroLine:
+    values = [r[column] for r in mine if r[column] is not None]
+    base = [r[column] for r in league if r[column] is not None]
+    prior = fmean(base) if base else 0.0
+    mean = fmean(values) if len(values) >= MIN_GAMES else prior
+    return MacroLine(
+        team=round(mean, 4),
+        league=round(prior, 4),
+        shrunk=round(shrink_mean(mean, len(values), prior, k), 4),
+        games=Rate(x=len(values), n=total, unit=Unit.games),
+    )
+
+
+# each team-game row with its opponent's objectives, turrets and plates
+def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
+    by_game: dict[str, list[Row]] = {}
+    for r in everyone:
+        by_game.setdefault(r["game"], []).append(r)
+    return [
+        r
+        | {
+            "their_objectives": o["objectives"],
+            "their_towers": o["towers"],
+            "their_plates": o["plates"],
+        }
+        for r in rows
+        for o in by_game[r["game"]]
+        if o["team"] != r["team"]
+    ]
+
+
+# entries "name:clock"
+def _first(entries: list[str] | None) -> int | None:
+    for e in entries or []:
+        return int(e.split(":")[1])
+    return None
+
+
+# one (team took it, clock) per game where someone took the first turret
+def took_first(games: list[Row]) -> list[tuple[bool, int]]:
+    out = []
+    for g in games:
+        own, theirs = _first(g["towers"]), _first(g["their_towers"])
+        if own is None and theirs is None:
+            continue
+        if theirs is None or (own is not None and own < theirs):
+            out.append((True, own or 0))
+        else:
+            out.append((False, theirs))
+    return out
+
+
+def _median(values: list[int]) -> float | None:
+    return median(values) if len(values) >= MIN_GAMES else None
+
+
+def _clocks(games: list[Row], column: str, name: str) -> list[int]:
+    return [int(c) for g in games for e in g[column] or [] for n, c in [e.split(":")] if n == name]
+
+
+def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
+    out = []
+    for name in TURRETS:
+        took, lost = _clocks(mine, "towers", name), _clocks(mine, "their_towers", name)
+        everyone = _clocks(league, "towers", name)
+        out.append(
+            Turret(
+                turret=name,
+                took=Rate(x=len(took), n=len(mine), unit=Unit.games),
+                clock=_median(took),
+                league=Rate(x=len(everyone), n=len(league), unit=Unit.team_games),
+                league_clock=_median(everyone),
+                lost=Rate(x=len(lost), n=len(mine), unit=Unit.games),
+                lost_clock=_median(lost),
+            )
+        )
+    return out
+
+
+def for_sides(
+    mine: list[Row], league: list[Row], outcomes: Callable[[list[Row]], list[tuple[bool, int]]]
+) -> SidesBaseline | None:
+    rates, theirs = {}, {}
+    for side in Side:
+        theirs[side] = len(outcomes([r for r in mine if r["side"] == side]))
+        found = outcomes([r for r in league if r["side"] == side])
+        rates[side] = Rate(x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.team_games)
+    counted = sum(theirs[s] for s in Side if rates[s].n)
+    if not counted:
+        return None
+    share = sum(theirs[s] * rates[s].x / rates[s].n for s in Side if rates[s].n) / counted
+    return SidesBaseline(
+        share=round(share, 4),
+        blue=rates[Side.blue],
+        red=rates[Side.red],
+        their_blue=theirs[Side.blue],
+        their_red=theirs[Side.red],
+    )
+
+
+# 21-audit D4: only the first turret keeps a clock; epic first-take clocks do not repeat
+# (macro-test rounds 2 and 3, 11 M5), and the lane shares of the first turret cut with D5
+def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
+    took = took_first(mine)
+    own = [clock for won, clock in took if won]
+    return FirstTake(
+        took=Rate(x=len(own), n=len(took), unit=Unit.games),
+        clock=_median(own),
+        league_clock=_median([clock for won, clock in took_first(league) if won]),
+        league_for_sides=for_sides(mine, league, took_first),
+    )
+
+
+# 17-D3 S1: blue takes the first herald and grubs, red the first dragon: read against the league's
+# rate for the team's own side mix
+def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
+    out = []
+    for first in (FirstThing.herald, FirstThing.dragon, FirstThing.grubs):
+        column = FIRSTS[first]
+
+        def outcomes(rows: list[Row], column: str = column) -> list[tuple[bool, int]]:
+            return [(bool(r[column]), 0) for r in rows]
+
+        out.append(
+            FirstSide(
+                first=first,
+                took=Rate(
+                    x=len(outcomes([r for r in mine if r[column]])), n=len(mine), unit=Unit.games
+                ),
+                league_for_sides=for_sides(mine, league, outcomes),
+            )
+        )
+    return out
+
+
+def firsts(cell: list[Row]) -> list[FirstFact]:
+    out = []
+    for first, column in FIRSTS.items():
+        had = [r for r in cell if r[column]]
+        rate = Rate(x=sum(bool(r["win"]) for r in had), n=len(had), unit=Unit.games)
+        out.append(FirstFact(first=first, rate=rate))
+    return out
+
+
+# judged on series count: games in a series are not independent (11 M6); one pooled fact, never a
+# per-split edge
+def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
+    blue = [r for r in cell if r["side"] == Side.blue]
+    rate = Rate(x=sum(bool(r["win"]) for r in blue), n=len(blue), unit=Unit.games)
+    series = len({r["series"] for r in blue})
+    share = share_of(rate) or 0
+    low, high = wilson(round(share * series), series)
+    within = low is None or high is None or low <= EVEN <= high
+    leader = SideVerdict.blue if share >= EVEN else SideVerdict.red
+    everyone = [r for r in rows if r["side"] == Side.blue]
+    return BlueWins(
+        rate=rate,
+        series_count=series,
+        verdict=SideVerdict.within_chance if within else leader,
+        pooled=Rate(x=sum(bool(r["win"]) for r in everyone), n=len(everyone), unit=Unit.games),
+    )
+
+
+# their games in the window against the same leagues in the window; None when they have none
+def build(conn: Connection, team: str, window: str) -> ObjectivesOut | None:
+    s = Scope(conn, team, window)
+    if s.last is None:
+        return None
+    total = len(s.mine)
+    event = [r for r in s.rows if r["event"] == s.last["event"]]
+    cell = [
+        r for r in s.rows if r["league"] == s.last["league"] and r["season"] == s.last["season"]
+    ]
+    mine, league = with_opponent(s.mine, s.rows), with_opponent(s.league, s.rows)
+    return ObjectivesOut(
+        turrets=turrets(mine, league),
+        first_turret=first_turret(mine, league),
+        first_takes=first_takes(mine, league),
+        dragon_share=line(s.mine, s.league, "dragon_share", K["dragon"], total=total),
+        control_wards=line(s.mine, s.league, "control_enemy", K_CONTROL, total=total),
+        vision=line(s.mine, s.league, "vision_pm", K["vision"], total=total),
+        wards_cleared=line(s.mine, event, "wards_pm", K["wards"], total=total),
+        league=s.last["league"],
+        season=s.last["season"],
+        firsts=firsts(cell),
+        blue_wins=blue_wins(s.rows, cell),
+    )
