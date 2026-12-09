@@ -319,6 +319,7 @@ async function connect() {
   datalist(c.data.map((x) => x.name));
   await windows();
   renderTrust($("trust-body"), ref);
+  newSeries();
   loadAll();
 }
 
@@ -339,7 +340,6 @@ function loadAll() {
   fill("fearless", [`/api/teams/${them}/fearless${q}`, `/api/teams/${them}/sheet?opponent=${us}${win}`], renderFearless);
   fill("win", [`/api/teams/${us}/preview?opponent=${them}`, `/api/teams/${them}/preview?opponent=${us}`, habits, `/api/teams/${us}/matchup?opponent=${them}${win}`], renderWin);
   fill("macro", [`/api/teams/${them}/objectives${q}`, `/api/teams/${them}/economy${q}`, `/api/teams/${them}/jungle${q}`], renderMacro);
-  newSeries();
 }
 
 // ---------- matchup ----------
@@ -471,6 +471,7 @@ async function auto(games = 0) {
 }
 function nextGameHolder() {
   const g = game();
+  if (series.games.filter(({ winner }) => winner === g.winner).length >= Math.ceil(series.best_of / 2)) return;
   const loser = series.teams.find((t) => t !== g.winner);
   const other = series.teams.find((t) => t !== loser);
   series.games.push({ blue: loser, red: other, first_pick: loser, actions: [] });
