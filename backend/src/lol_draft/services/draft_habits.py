@@ -254,14 +254,16 @@ def counted(
 
 
 def first_pick(r: TeamGame) -> set[str]:
-    if not r.role_seq:
-        return set()
-    return {r.picks[min(r.role_seq, key=r.role_seq.__getitem__)]}
+    order = r.order.get("pick", [])
+    return {order[0]} if order and order[0] is not None else set()
 
 
 def _nth(r: TeamGame, kind: str, i: int) -> set[str]:
     order = r.order.get(kind, [])
-    return {order[i]} if len(order) > i else set()
+    if len(order) <= i:
+        return set()
+    champion = order[i]
+    return {champion} if champion is not None else set()
 
 
 def slots(mine: list[TeamGame]) -> list[Slot]:
@@ -285,9 +287,10 @@ def phases(mine: list[TeamGame]) -> list[Slot]:
 
 
 def _slot(r: TeamGame, role: str) -> int | None:
-    if role not in r.role_seq:
+    champion = r.picks.get(role)
+    if champion is None:
         return None
-    return sorted(r.role_seq.values()).index(r.role_seq[role]) + 1
+    return r.order["pick"].index(champion) + 1
 
 
 def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:

@@ -58,7 +58,7 @@ class TeamGame:
     own: dict[tuple[str, int], set[str]] = field(default_factory=dict)  # (kind, phase) -> champions
     role_seq: dict[str, int] = field(default_factory=dict)  # role -> this team's pick seq
     picks: dict[str, str] = field(default_factory=dict)  # role -> champion
-    order: dict[str, list[str]] = field(default_factory=dict)  # kind -> own champions in order
+    order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
 
     def present(self, champion: str) -> bool:
@@ -103,7 +103,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
     ids = select(games.c.game).where(where)
     winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
     by_game: dict[str, list[Any]] = defaultdict(list)
-    picks = select(draft).where(draft.c.champion.is_not(None), draft.c.game.in_(ids))
+    picks = select(draft).where(draft.c.game.in_(ids))
     for r in conn.execute(picks.order_by(draft.c.game, draft.c.seq)).mappings():
         by_game[r["game"]].append(r)
     names: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
@@ -134,11 +134,13 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 player_of=names.get((g["game"], team), {}),
             )
             for r in actions:
-                tg.taken.setdefault(r["champion"], r["seq"])
+                if r["champion"] is not None:
+                    tg.taken.setdefault(r["champion"], r["seq"])
                 if r["team"] == team:
                     tg.order.setdefault(r["kind"], []).append(r["champion"])
-                    tg.own.setdefault((r["kind"], r["phase"]), set()).add(r["champion"])
-                    if r["kind"] == "pick" and r["role"]:
+                    if r["champion"] is not None:
+                        tg.own.setdefault((r["kind"], r["phase"]), set()).add(r["champion"])
+                    if r["kind"] == "pick" and r["role"] and r["champion"] is not None:
                         tg.role_seq[r["role"]] = r["seq"]
                         tg.picks[r["role"]] = r["champion"]
             out.append(tg)

@@ -56,6 +56,38 @@ def test_target_bans_only_with_an_opponent(build_db: Connection) -> None:
     assert (zed.rate.x, zed.rate.n, zed.others.x, zed.others.n) == (4, 8, 4, 8)
 
 
+def _sequence_out(connect: Connect) -> draft_habits.DraftHabitsOut:
+    db = BuildDb()
+    db.game(
+        Lineup("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"], bans=["Zed", "Yone"]),
+        Lineup("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+    )
+    for action in db.draft:
+        if action["team"] == "a" and action["seq"] == 7:
+            action["role"] = None
+        if action["team"] == "a" and action["seq"] == 1:
+            action["champion"] = None
+    return draft_habits.build(connect(db), "a", "all")
+
+
+def test_first_pick_uses_the_pick_sequence_when_the_role_is_unknown(connect: Connect) -> None:
+    out = _sequence_out(connect)
+    assert [c.champion for c in out.first_picks] == ["Aatrox"]
+
+
+def test_pick_order_counts_picks_with_an_unknown_role(connect: Connect) -> None:
+    out = _sequence_out(connect)
+    jungle = next(r for r in out.pick_order if r.role == Role.jungle)
+    assert (jungle.team[1].x, jungle.team[1].n) == (1, 1)
+
+
+def test_missed_ban_keeps_its_numbered_slot(connect: Connect) -> None:
+    out = _sequence_out(connect)
+    bans = [slot for slot in out.slots if slot.kind.value == "ban"]
+    assert bans[0].champions == []
+    assert [c.champion for c in bans[1].champions] == ["Yone"]
+
+
 def test_after_a_loss_they_take_red(build_db: Connection) -> None:
     out = draft_habits.build(build_db, "c9", "2026")
     assert out.after_loss is None  # c9 won every game 1
