@@ -14,7 +14,6 @@ This file shows how the work was split between agents and JetBrains tools, what 
 | PyCharm | Inspections, run configurations, HTTP client, debugger | `.run/`, `backend/http/`, screenshots |
 | DataGrip | Checked the API's numbers against the app database | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
 | Qodana | PyCharm's inspections over the backend, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
-| Junie GitHub Action | Reviews every pull request once `JUNIE_API_KEY` is set | `.github/workflows/junie-review.yml` |
 
 Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
 
@@ -56,9 +55,11 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 - **HTTP client:** `backend/http/catalog.http` against the served database, with a response test on every request.
 - **Debugger:** stopped at the draft-board route during a live request and stepped into `build_board`, showing the request and the call stack. The second Air review flagged roster names in our first debugger screenshots, so we retook them at the request boundary.
-- **Qodana:** 88 results, no new bug. The false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) are excluded in `qodana.yaml`, so pull requests show only real issues.
+- **Qodana:** on the pull request, 40 new problems: 3 "unbound local" warnings (all false alarms from `:=` inside comprehensions and a loop variable) and 37 notices. Junie Lite fixed them without changing behaviour (`e062040`); tests may use private helpers and fake classes (`qodana.yaml`). The false positives from the first run (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) stay excluded.
 
 ![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
+
+![Qodana on the pull request](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud](docs/img/2026-12-10-qodana-cloud.png)
 
 ### 6. Less noise in the code
 
