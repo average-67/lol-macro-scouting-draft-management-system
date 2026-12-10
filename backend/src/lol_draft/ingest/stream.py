@@ -3,7 +3,7 @@ from compression import zstd
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterator
     from pathlib import Path
 
 type Json = dict[str, Any]
@@ -14,15 +14,6 @@ def read_events(path: Path) -> Iterator[Event]:
     with zstd.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
             yield from json.loads(line).get("events", [])
-
-
-# Each game's yielded dict is live and updated in place.
-def merge(states: Iterable[Json]) -> Iterator[Json]:
-    games: dict[Any, Json] = {}
-    for state in states:
-        base = games.setdefault(state.get("id"), {})
-        merge_into(base, state)
-        yield base
 
 
 # Missing fields in partial states are not deletions; lists of dicts merge by ID.

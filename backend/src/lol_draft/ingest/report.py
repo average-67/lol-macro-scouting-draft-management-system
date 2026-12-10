@@ -8,6 +8,21 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 
+# Hard Fearless: a champion picked in an earlier game of a series is locked for both teams.
+def fearless_repeats(games: list[Row], draft: list[Row]) -> int:
+    where = {g["game"]: (g["series"], g["game_number"]) for g in games}
+    first: dict[tuple[str, str], int] = {}
+    picks = [
+        (*where[a["game"]], a["champion"])
+        for a in draft
+        if a["kind"] == "pick" and a["champion"] is not None and a["game"] in where
+    ]
+    for series, number, champion in picks:
+        key = (series, champion)
+        first[key] = min(first.get(key, number), number)
+    return sum(number > first[series, champion] for series, number, champion in picks)
+
+
 class IngestReport:
     def __init__(self) -> None:
         self.counts: Counter[str] = Counter()
@@ -22,6 +37,11 @@ class IngestReport:
     def add_tables(self, tables: dict[str, list[Row]]) -> None:
         for name, rows in tables.items():
             self.counts[f"rows:{name}"] = len(rows)
+
+    def add_checks(self, draft_checks: list[str], tables: dict[str, list[Row]]) -> None:
+        for status in draft_checks:
+            self.counts[f"check:draft_{status}"] += 1
+        self.counts["check:fearless_repeats"] = fearless_repeats(tables["games"], tables["draft"])
 
     def rows(self) -> list[Row]:
         return [{"metric": k, "value": self.counts[k]} for k in sorted(self.counts)]

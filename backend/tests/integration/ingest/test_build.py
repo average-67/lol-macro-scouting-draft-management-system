@@ -131,6 +131,8 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
         "rows:names": 2,
     }
     assert report.counts["games:without_feed"] == 0
+    assert report.counts["check:draft_agree"] == 1
+    assert report.counts["check:fearless_repeats"] == 0
     assert (tmp_path / "ingest_report.json").is_file()
     engine = connect(tmp_path / "build.duckdb", read_only=True)
     try:
