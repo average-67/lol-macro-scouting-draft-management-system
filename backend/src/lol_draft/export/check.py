@@ -248,7 +248,8 @@ def _combo_view(bodies: list[tuple[str, dict[str, Any]]], won: str) -> tuple[Cel
     totals: Totals = {}
     for slice_, body in bodies:
         base = slice_ if slice_.startswith("game:") else ""
-        for name in LISTS:
+        # a side slice repeats the window's cells of its side and holds empty ones of the other
+        for name in LISTS if not slice_.startswith("side:") else ():
             for c in combos(body, name):
                 if (n := _shown(c.get(won))) is not None:
                     cells[base, name, c["side"], c["first_pick"]] = n
@@ -290,7 +291,25 @@ def _relations(cells: Cells, totals: Totals) -> Iterator[tuple[int | None, list[
 # window for "league_won" (the league cells are the same in each team's answers)
 def combo_leak(bodies: list[tuple[str, dict[str, Any]]], won: str) -> bool:
     cells, totals = _combo_view(bodies, won)
-    return any(_remainder(total, parts) for total, parts in _relations(cells, totals))
+    if any(_remainder(total, parts) for total, parts in _relations(cells, totals)):
+        return True
+    return won == "league_won" and any(_remainder(t, p) for t, p in _team_sums(bodies))
+
+
+# the league's start over every team's own start in the same slice: one answer per team and slice
+def _team_sums(bodies: list[tuple[str, dict[str, Any]]]) -> Iterator[tuple[int, list[int]]]:
+    league: dict[tuple[str, str, str, bool], int] = {}
+    teams: dict[tuple[str, str, str, bool], list[int]] = defaultdict(list)
+    for slice_, body in bodies:
+        for name in LISTS if not slice_.startswith("side:") else ():
+            for c in combos(body, name):
+                key = (slice_, name, c["side"], c["first_pick"])
+                if (n := _shown(c.get("league_won"))) is not None:
+                    league.setdefault(key, n)
+                if (n := _shown(c.get("won"))) is not None:
+                    teams[key].append(n)
+    for key, total in league.items():
+        yield total, teams[key]
 
 
 def _combo_remainders(rows: list[dict[str, Any]]) -> list[Finding]:

@@ -190,3 +190,22 @@ def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
 
 def _combo_findings(rows: list[dict]) -> list[str]:
     return [f.where for f in answer_remainders(rows) if f.where.endswith("won")]
+
+
+def test_a_side_slice_does_not_mask_the_window_starts() -> None:
+    # found by Junie's review: the red slice's empty blue cells overwrote the window's
+    whole = habits(6, {("blue", True): 5, ("red", False): None})
+    red = habits(1, {("red", False): None})
+    assert combo_leak([("", whole), ("side:red", red)], "won") is True
+
+
+def test_the_league_start_against_every_team_start() -> None:
+    # found by Junie's review: league minus the shown teams gives back a hidden team's game
+    def team(won: int | None) -> dict:
+        body = habits(4, {("blue", True): won})
+        body["starts"][0]["league_won"] = rate(3)
+        return body
+
+    rows = [row("all", "", team(None)), {**row("all", "", team(2)), "team": "u"}]
+    found = [f.where for f in answer_remainders(rows) if f.where.endswith("league_won")]
+    assert found == ["draft_habits//all/league_won"]
