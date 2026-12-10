@@ -30,9 +30,11 @@ WindowKey = Annotated[
     str | None,
     Query(
         max_length=60,
-        description='One window: "all", a season year or an event slug, from `windows` in '
-        "/api/teams/{team}/filters; none: the team's latest season. Unknown: 404. The same "
-        "parameter as the VALORANT app.",
+        description='One window: "all", a season year, a patch range or an event slug, from '
+        "`windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft "
+        "habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) "
+        "has it, else the team's latest season. Unknown: 404. The same parameter as the "
+        "VALORANT app.",
         examples=["2026"],
     ),
 ]
@@ -85,16 +87,20 @@ def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Fi
     return policy.filters(team, window, None)
 
 
+def draft_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+    return policy.filters(team, window, None, meta=True)
+
+
 def opponent_filters(
     team: TeamPath, policy: Policy, window: WindowKey = None, opponent: NextOpponent = None
 ) -> Filters:
-    return policy.filters(team, window, opponent)
+    return policy.filters(team, window, opponent, meta=True)
 
 
 def matchup_filters(
     team: TeamPath, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
-    return policy.matchup(team, opponent, window)
+    return policy.matchup(team, opponent, window, meta=True)
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
@@ -104,6 +110,7 @@ def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
 
 
 TeamFilters = Annotated[Filters, Depends(team_filters)]
+DraftFilters = Annotated[Filters, Depends(draft_filters)]
 OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]

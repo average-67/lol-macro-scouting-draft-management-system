@@ -108,3 +108,26 @@ def test_scan_catches_a_date_typed_column_of_any_table(tmp_app_db: Engine) -> No
     with tmp_app_db.begin() as db:
         db.execute(text("CREATE TABLE extra (seen TIMESTAMP, day DATE)"))
     assert {(f.where, f.rule) for f in scan(tmp_app_db)} == {("seen", "date"), ("day", "date")}
+
+
+def test_scan_flags_a_meta_answer_one_game_off_another_window() -> None:
+    def row(window: str, n: int) -> dict[str, object]:
+        record = {"games": {"x": 1, "n": n, "unit": "games"}}
+        record |= {
+            side: {"x": 0, "n": n // 2 if side == "blue" else n - n // 2, "unit": "games"}
+            for side in ("blue", "red")
+        }
+        return {
+            "feature": "objectives",
+            "team": "a",
+            "window": window,
+            "opponent": "",
+            "slice": "",
+            "payload": {"record": record},
+        }
+
+    found = check.answer_remainders([row("2026", 12), row("patches-16.1-16.2", 11)])
+
+    assert [(f.where, f.rule) for f in found] == [
+        ("objectives/a//patches-16.1-16.2/", "one_game_remainder")
+    ]

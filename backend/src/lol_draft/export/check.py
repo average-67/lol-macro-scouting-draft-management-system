@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
+from lol_draft.core.windows import PATCHES
 from lol_draft.dao.app import AppDao
 from lol_draft.dao.app_schema import answers, manifest
 from lol_draft.dao.counters import CounterDao
@@ -139,6 +140,14 @@ def window_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
     return out
 
 
+# the meta window may sit in another window or hold it: one game between their answers is that game
+def meta_one_off(counts: dict[str, int]) -> str | None:
+    meta = next((w for w in counts if w.startswith(PATCHES)), None)
+    if meta and any(_one_game(abs(n - counts[meta])) for n in counts.values()):
+        return meta
+    return None
+
+
 def _games(row: dict[str, Any]) -> int | None:
     body = row["payload"]
     if not isinstance(body, dict):
@@ -227,6 +236,11 @@ def answer_remainders(
                 )
             )
     out += _event_answer_remainders(windows)
+    out += [
+        Finding("answers", f"{feature}/{team}/{opponent}/{meta}/{slice_}", "one_game_remainder")
+        for (feature, team, opponent, slice_), counts in windows.items()
+        if (meta := meta_one_off(counts))
+    ]
     for (feature, team, window), cuts in groups.items():
         for prefix in ("game:", "side:"):
             parts = [n for k, n in cuts.items() if k.startswith(prefix)]

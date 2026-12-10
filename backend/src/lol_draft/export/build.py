@@ -19,7 +19,7 @@ from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
-from lol_draft.export.check import SEASON, Finding, Known, _games, scan
+from lol_draft.export.check import SEASON, Finding, Known, _games, meta_one_off, scan
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
@@ -34,7 +34,7 @@ from lol_draft.services import (
     reference,
     rows,
 )
-from lol_draft.services.rows import ALL, PARTS, WHOLE, Part
+from lol_draft.services.rows import PARTS, WHOLE, Part
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
@@ -211,8 +211,8 @@ class Exporter:
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
         self._answer(Feature.reference, _dump(reference.build(self.conn, self.evaluation)))
 
-    # the windows a team's answers are stored for: the default, all, and each season or event of
-    # 2+ games; a parent minus its published children must not leave one game
+    # the windows a team's answers are stored for: the meta window, all, and each season or event
+    # of 2+ games; a parent minus its published children must not leave one game
     def _windows(self, team: str) -> list[str]:
         filters = catalog.filters(self.conn, self.ids[team])
         self._remainders(team)
@@ -221,14 +221,7 @@ class Exporter:
             for w in filters.windows
             if keep_group(w.games)
         ]
-        out = [ALL]
-        out += [e.value for e in filters.seasons if keep_group(e.games)]
-        events = [e.value for e in filters.events if keep_group(e.games)]
-        keys = catalog.event_slugs(
-            [e for e in filters.events if keep_group(e.games)],
-            {ALL, *(e.value for e in filters.seasons)},
-        )
-        return out + [keys[event] for event in events]
+        return [w.value for w in filters.windows if keep_group(w.games)]
 
     def _remainders(self, key: str) -> None:
         events = catalog.event_games(self.conn, self.ids[key])
@@ -262,6 +255,8 @@ class Exporter:
             for season in (w for w in answers if SEASON.match(w)):
                 if window := _event_answer_to_drop(season, answers):
                     dropped.add((feature, team, window, opponent, slice_))
+            if window := meta_one_off({w: n for w, (n, _) in answers.items()}):
+                dropped.add((feature, team, window, opponent, slice_))
 
         if dropped:
             kept = []

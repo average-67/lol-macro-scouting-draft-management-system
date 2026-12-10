@@ -72,6 +72,13 @@ class Filters(Out):
     )
     windows: list[FilterEntry] = Field(
         default=[],
-        description="The values of the `window` parameter, the same in the VALORANT app: "
-        '"all", then each season year and each event slug, newest first, with games.',
+        description="The values of the `window` parameter, the same in the VALORANT app: the "
+        'meta window when there is one, "all", then each season year and each event slug, newest '
+        "first, with games.",
+    )
+    meta: FilterEntry | None = Field(
+        default=None,
+        description='The meta window, e.g. "patches-16.8-16.10": the team\'s latest patches until '
+        "10 games, every team's games on those patches. The default window of the draft routes; "
+        "none under 10 games.",
     )
