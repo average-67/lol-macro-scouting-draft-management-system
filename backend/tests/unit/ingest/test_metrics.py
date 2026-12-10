@@ -16,9 +16,9 @@ GRID = 20
 
 
 def test_cell_clamps_to_the_grid() -> None:
-    assert cell(0.0, 0.0, 100) == 0
-    assert cell(0.999, 0.999, 100) == 9999
-    assert cell(-0.5, 1.5, 10) == 90  # outside the map: the nearest edge cell
+    assert cell(0.0, 0.0, 100) == 9900
+    assert cell(0.999, 0.999, 100) == 99
+    assert cell(-0.5, 1.5, 10) == 0  # outside the map: the nearest edge cell
 
 
 def test_cells_follow_the_usual_map_view() -> None:
@@ -26,10 +26,10 @@ def test_cells_follow_the_usual_map_view() -> None:
     assert f is not None
     assert f[3] == math.sqrt(2.0)
     last = GRID * GRID - 1
-    assert cell(*view(f, 0.01, 0.01), GRID) == 0  # own base: bottom-left
-    assert cell(*view(f, 0.99, 0.99), GRID) == last  # enemy base: top-right
-    assert cell(*view(f, 0.01, 0.99), GRID) == (GRID - 1) * GRID  # top-lane corner: top-left
-    assert cell(*view(f, 0.99, 0.01), GRID) == GRID - 1  # bot-lane corner: bottom-right
+    assert cell(*view(f, 0.01, 0.01), GRID) == (GRID - 1) * GRID  # own base: bottom-left
+    assert cell(*view(f, 0.99, 0.99), GRID) == GRID - 1  # enemy base: top-right
+    assert cell(*view(f, 0.01, 0.99), GRID) == 0  # top-lane corner: top-left
+    assert cell(*view(f, 0.99, 0.01), GRID) == last  # bot-lane corner: bottom-right
 
 
 def test_frame_needs_two_distinct_bases() -> None:

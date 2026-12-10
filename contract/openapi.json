@@ -1362,6 +1362,35 @@
         "title": "FollowUp",
         "type": "object"
       },
+      "Frame": {
+        "description": "Where cell numbers sit: counted on the Data Dragon map image.",
+        "properties": {
+          "grid": {
+            "description": "Cells per side of the image.",
+            "title": "Grid",
+            "type": "integer"
+          },
+          "image": {
+            "const": "ddragon:map11",
+            "default": "ddragon:map11",
+            "description": "The map image the cells are counted on.",
+            "title": "Image",
+            "type": "string"
+          },
+          "origin": {
+            "const": "top-left",
+            "default": "top-left",
+            "description": "Row 0 is the top of the image, column 0 the left.",
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grid"
+        ],
+        "title": "Frame",
+        "type": "object"
+      },
       "GameIn": {
         "additionalProperties": false,
         "description": "One game of the series: sides, who picks first, the steps so far and the winner.",
@@ -2087,8 +2116,12 @@
             "title": "Columns",
             "type": "array"
           },
+          "frame": {
+            "$ref": "#/components/schemas/Frame",
+            "description": "How to place cells on the map image."
+          },
           "grid": {
-            "description": "Cells per side; cell = row * grid + col on the 0..1 frame of the map image.",
+            "description": "Cells per side; cell = row * grid + col, row from the top, column from the left of the map image.",
             "title": "Grid",
             "type": "integer"
           },
@@ -2113,10 +2146,27 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "u": {
+            "description": "Per row: cell centre across the image, 0 at the left edge, 1 at the right.",
+            "items": {
+              "type": "number"
+            },
+            "title": "U",
+            "type": "array"
+          },
+          "v": {
+            "description": "Per row: cell centre down the map image, 0 at the top edge, 1 at the bottom.",
+            "items": {
+              "type": "number"
+            },
+            "title": "V",
+            "type": "array"
           }
         },
         "required": [
           "grid",
+          "frame",
           "columns",
           "rows",
           "names"

@@ -1,16 +1,30 @@
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
 from lol_draft.schemas.base import Out
 
 
+class Frame(Out):
+    """Where cell numbers sit: counted on the Data Dragon map image."""
+
+    image: Literal["ddragon:map11"] = Field(
+        default="ddragon:map11", description="The map image the cells are counted on."
+    )
+    grid: int = Field(description="Cells per side of the image.")
+    origin: Literal["top-left"] = Field(
+        default="top-left", description="Row 0 is the top of the image, column 0 the left."
+    )
+
+
 class MapLayer(Out):
     """Spots on the map image as rows of integer columns; string columns index a name table."""
 
     grid: int = Field(
-        description="Cells per side; cell = row * grid + col on the 0..1 frame of the map image."
+        description="Cells per side; cell = row * grid + col, row from the top, column from the "
+        "left of the map image."
     )
+    frame: Frame = Field(description="How to place cells on the map image.")
     columns: list[str] = Field(
         description='Column names; the first is "cell", the last is "count".'
     )
@@ -18,10 +32,21 @@ class MapLayer(Out):
     names: dict[str, list[str]] = Field(
         description="For each index column, the string table its integers point into."
     )
+    u: list[float] = Field(
+        default_factory=list,
+        description="Per row: cell centre across the image, 0 at the left edge, 1 at the right.",
+    )
+    v: list[float] = Field(
+        default_factory=list,
+        description="Per row: cell centre down the map image, 0 at the top edge, 1 at the bottom.",
+    )
 
     @model_validator(mode="after")
     def _check_rows(self) -> Self:
         cell = self.columns.index("cell") if "cell" in self.columns else None
+        if self.u and (len(self.u) != len(self.rows) or len(self.v) != len(self.rows)):
+            msg = "u and v need one value per row"
+            raise ValueError(msg)
         for row in self.rows:
             if len(row) != len(self.columns):
                 msg = f"row has {len(row)} values, expected {len(self.columns)}"
