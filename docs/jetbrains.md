@@ -50,7 +50,7 @@ The second Air review wrote 41 failing synthetic tests, 32 distinct findings; Cl
 | A failed ingest empties the build; `evaluate` can overwrite it; stale exports served | `8e499df`, `60e3970`, `708e97d` |
 | API input: `game1_holder`, list sizes, body size, forwarded address, OPTIONS, echoed field paths | `32c2ddb`, `6e61b7f`, `3599c5d`, `43d0038`, `fa7231f`, `44d12a1`, `e9657c6` |
 | Demo: best-of-1 series, window change, password sent to another API origin | `98c9b39`, `a3b816d` |
-| Evaluation scored without the served floor | Open: the evaluation is a check of the lists, not a number shown to coaches |
+| Evaluation scored without the served floor | `c6fdb53` |
 | 8 leads: wrong test, needs real feeds, or a stricter rule than ours | Not a bug, from the code |
 
 ## Log
@@ -87,3 +87,4 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the Junie Lite rerun's 14 findings, batch 5 | Champion facts and means carry their counts, `evaluate` refuses to overwrite the build, one-game teams dropped, event slugs never collide, API input bounded (`game1_holder`, list sizes, a 64 KiB body cap, Vercel-only forwarded address, structured OPTIONS 405, clipped field paths), equal start times pinned; 355 tests pass | Kept, diff checked by Claude Code | `a94cd9e` to `3ad267c` |
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, separate worktree) | Fix the second review's three regressions and align with the VALORANT backend, batch 6 | A reversal with a later clock undoes its event; rare champions keep their league-wide role; filter values follow the floor in the writer and leak scan; the demo password stays with its API origin; settings, rate limit and `evidence.py` match the VALORANT backend; 359 tests pass | Kept, diff checked by Claude Code | `a9fc070` to `e96b3d0` |
 | 2026-12-10 | bury7 | Junie CLI (Junie Lite, read-only) | Fact-check `AI_SHOWCASE.md` and this file against the repository | Checked 108 claims with git, the file tree and the test suite; flagged wrong commit ranges, an overstated Qodana scope, the Junie Action secret gate, HTTP test counts and the screenshot wording | Kept the corrections that held up; one claim it flagged (the formatter fix folded into the rebuilt branch) was right on a closer look | `543c496` |
+| 2026-12-10 | bury7 | Junie | Score evaluation with the served privacy floor | Reproduced the false hit on synthetic data; evaluated snapshots through `counter_rows` and `CounterDao` before the shared `Drafter`; bumped the evaluation cache version | Kept in the fix commit; pending developer review | `c6fdb53`, `backend/tests/integration/services/test_evaluation.py` |
