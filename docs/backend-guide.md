@@ -40,7 +40,7 @@ All from the repo root with `uv run lol-draft ...` ([cli.py](../backend/src/lol_
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/` unless `VERCEL` is set. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
-The ingest report includes `check:draft_<status>` counters and `check:fearless_repeats`; see [decisions section 6](decisions.md#6-data-checks-on-every-ingest) for the checks and their real-data results.
+The ingest report includes `check:draft_<status>` counters and `check:fearless_repeats`; see [decisions section 7](decisions.md#7-data-checks-on-every-ingest) for the checks and their real-data results.
 
 Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs prek, `uv run pytest -m "not e2e"` and the contract check, plus frontend checks.
 
