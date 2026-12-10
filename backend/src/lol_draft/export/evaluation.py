@@ -1,5 +1,5 @@
-# A coach knows the starting five before the draft. Settings were chosen on 2025 H2;
-# 2026 was held out (services/draft/scoring.py).
+# A coach knows the starting five before the draft. Settings were chosen on 2025 H2, except the
+# list length and the presence weight, chosen on 2026 games (services/draft/scoring.py).
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -275,7 +275,11 @@ def to_markdown(rows: list[EvalRow]) -> str:
     lines = [
         "# Draft lists: how often they held what teams did",
         "",
-        f"Settings chosen on {CHOSEN_ON}; later games never used to choose them.",
+        (
+            f"Settings chosen on {CHOSEN_ON}, except two chosen on 2026 games: the list length (5 "
+            "names) and the weight of how often a champion is picked or banned. The 2026 rows are "
+            "therefore not fully held out for those two settings."
+        ),
         "",
         "| Season | Test | Phase | Lists | Shown | Ours | League list |",
         "| -- | -- | -- | -- | -- | -- | -- |",

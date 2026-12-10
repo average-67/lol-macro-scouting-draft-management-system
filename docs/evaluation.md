@@ -1,6 +1,6 @@
 # Draft lists: how often they held what teams did
 
-Settings chosen on 2025, July to December; later games never used to choose them.
+Settings chosen on 2025, July to December, except two chosen on 2026 games: the list length (5 names) and the weight of how often a champion is picked or banned. The 2026 rows are therefore not fully held out for those two settings.
 
 | Season | Test | Phase | Lists | Shown | Ours | League list |
 | -- | -- | -- | -- | -- | -- | -- |
