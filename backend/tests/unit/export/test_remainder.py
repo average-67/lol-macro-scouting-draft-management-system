@@ -1,9 +1,12 @@
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from lol_draft.export.build import _no_single_games
-from lol_draft.export.check import answer_remainders, payload, window_remainders
+from lol_draft.export.build import Exporter, _no_single_games
+from lol_draft.export.check import answer_remainders, combo_leak, payload, window_remainders
+
+if TYPE_CHECKING:
+    from sqlalchemy import Connection
 
 
 def rate(n: int) -> dict:
@@ -96,3 +99,113 @@ def test_gold_split_must_be_shown_or_hidden_together_at_each_minute(
 ) -> None:
     curve = {"lead": [0, 50], "games": [6, 4], "wins": [20, win], "losses": [-20, loss]}
     assert [f.rule for f in payload("answers", "economy", {"gold": curve})] == rules
+
+
+HIDDEN = {"x": 0, "n": 0, "unit": "games", "hidden": True}
+
+
+# a draft habits body whose team record shows only its total; `won` maps (side, first pick) to the
+# shown games of that start, None for a hidden one
+def habits(games: int, won: dict[tuple[str, bool], int | None], league: int | None = None) -> dict:
+    def shown(n: int | None) -> dict:
+        return HIDDEN if n is None else rate(n)
+
+    return {
+        "record": {
+            "games": rate(games),
+            "blue": HIDDEN,
+            "red": HIDDEN,
+            "league_blue": shown(league),
+        },
+        "starts": [
+            {"side": s, "first_pick": f, "won": shown(won.get((s, f), 0)), "league_won": HIDDEN}
+            for s in ("blue", "red")
+            for f in (True, False)
+        ],
+    }
+
+
+@pytest.mark.parametrize(("hidden", "flagged"), [(1, True), (2, False)])
+def test_a_hidden_start_against_the_record(hidden: int, *, flagged: bool) -> None:
+    body = habits(4 + hidden, {("blue", True): 4, ("red", True): None})
+    assert bool(combo_leak([("", body)], "won")) is flagged
+
+
+@pytest.mark.parametrize(("left", "flagged"), [(1, True), (2, False)])
+def test_a_start_against_its_game_slices(left: int, *, flagged: bool) -> None:
+    bodies = [
+        ("", habits(6, {("blue", True): 6})),
+        ("game:1", habits(6 - left, {("blue", True): 6 - left})),
+    ]
+    assert bool(combo_leak(bodies, "won")) is flagged
+
+
+def test_an_after_loss_start_against_the_window_start() -> None:
+    body = habits(5, {("red", True): 5})
+    body["after_loss"] = {"combos": [{"side": "red", "first_pick": True, "won": rate(4)}]}
+    assert combo_leak([("", body)], "won") is True  # 5 - 4: one game 1
+    body["after_loss"]["combos"][0]["won"] = rate(3)
+    assert combo_leak([("", body)], "won") is False
+    game1 = habits(2, {("red", True): 2})
+    assert combo_leak([("", body), ("game:1", game1)], "won") is False  # 5 - 3 - 2
+    body["after_loss"]["combos"][0]["won"] = rate(2)
+    assert combo_leak([("", body), ("game:1", game1)], "won") is True  # 5 - 2 - 2
+
+
+def test_the_league_starts_are_checked_across_teams() -> None:
+    whole = habits(4, {}, league=4)
+    whole["starts"][0]["league_won"] = rate(4)
+    game1 = habits(3, {}, league=3)
+    game1["starts"][0]["league_won"] = rate(3)
+    rows = [row("all", "", whole), {**row("all", "game:1", game1), "team": "u"}]
+    found = [f.where for f in answer_remainders(rows) if f.where.endswith("won")]
+    assert found == ["draft_habits//all/league_won"]
+
+
+def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
+    exporter = Exporter(cast("Connection", None))
+    clean = habits(6, {("blue", True): 6})
+    leak = habits(5, {("blue", True): 4, ("red", True): None})
+    exporter.rows["answers"] = [
+        row("all", "", clean),
+        row("all", "game:1", habits(5, {("blue", True): 5})),
+        row("2026", "", leak),
+        row("2026", "game:1", habits(4, {("blue", True): 4})),
+        row("2026", "game:2", habits(1, {("red", True): None})),
+    ]
+    exporter.settle_combo_wins()
+    shown = [
+        (a["window"], a["slice"], not a["payload"]["starts"][0]["won"]["hidden"])
+        for a in exporter.rows["answers"]
+    ]
+    assert shown == [
+        ("all", "", True),
+        ("all", "game:1", False),
+        ("2026", "", False),
+        ("2026", "game:1", False),
+        ("2026", "game:2", False),
+    ]
+    assert not _combo_findings(exporter.rows["answers"])
+
+
+def _combo_findings(rows: list[dict]) -> list[str]:
+    return [f.where for f in answer_remainders(rows) if f.where.endswith("won")]
+
+
+def test_a_side_slice_does_not_mask_the_window_starts() -> None:
+    # found by Junie's review: the red slice's empty blue cells overwrote the window's
+    whole = habits(6, {("blue", True): 5, ("red", False): None})
+    red = habits(1, {("red", False): None})
+    assert combo_leak([("", whole), ("side:red", red)], "won") is True
+
+
+def test_the_league_start_against_every_team_start() -> None:
+    # found by Junie's review: league minus the shown teams gives back a hidden team's game
+    def team(won: int | None) -> dict:
+        body = habits(4, {("blue", True): won})
+        body["starts"][0]["league_won"] = rate(3)
+        return body
+
+    rows = [row("all", "", team(None)), {**row("all", "", team(2)), "team": "u"}]
+    found = [f.where for f in answer_remainders(rows) if f.where.endswith("league_won")]
+    assert found == ["draft_habits//all/league_won"]

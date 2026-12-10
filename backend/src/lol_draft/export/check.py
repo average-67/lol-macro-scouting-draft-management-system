@@ -211,6 +211,121 @@ def _matchup_remainders(
     return out
 
 
+# Combo won rates (draft_habits): each relation is a total and the disjoint parts under it, a
+# shown total minus its shown parts must be 0 or 2+ games. Side slices repeat the window's cells.
+LISTS = ("starts", "after_loss", "after_win")
+STARTS = (("blue", True), ("blue", False), ("red", True), ("red", False))
+SIDE_SETS = (("blue", "red"), ("blue",), ("red",))
+type Cells = dict[tuple[str, str, str, bool], int]
+type Totals = dict[tuple[str, tuple[str, ...]], int]
+
+
+def combos(body: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    found = body.get(name) if name == "starts" else (body.get(name) or {}).get("combos")
+    return found or []
+
+
+def _shown(rate: object) -> int | None:
+    return rate["n"] if isinstance(rate, dict) and not rate.get("hidden") else None
+
+
+def _totals(slice_: str, body: dict[str, Any], won: str) -> dict[tuple[str, ...], int | None]:
+    record = body.get("record") or {}
+    if won == "league_won":
+        games = _shown(record.get("league_blue"))
+        if slice_.startswith("side:") or games is None:
+            return {}
+        return {("blue", "red"): 2 * games, ("blue",): games, ("red",): games}
+    if slice_.startswith("side:"):
+        return {(slice_.removeprefix("side:"),): _shown(record.get("games"))}
+    return {
+        sides: _shown(record.get("games" if len(sides) > 1 else sides[0])) for sides in SIDE_SETS
+    }
+
+
+def _combo_view(bodies: list[tuple[str, dict[str, Any]]], won: str) -> tuple[Cells, Totals]:
+    cells: Cells = {}
+    totals: Totals = {}
+    for slice_, body in bodies:
+        base = slice_ if slice_.startswith("game:") else ""
+        # a side slice repeats the window's cells of its side and holds empty ones of the other
+        for name in LISTS if not slice_.startswith("side:") else ():
+            for c in combos(body, name):
+                if (n := _shown(c.get(won))) is not None:
+                    cells[base, name, c["side"], c["first_pick"]] = n
+        for sides, n in _totals(slice_, body, won).items():
+            if n is not None:
+                totals.setdefault((base, sides), n)
+    return cells, totals
+
+
+def _relations(cells: Cells, totals: Totals) -> Iterator[tuple[int | None, list[int]]]:
+    for base in {k[0] for k in cells} | {k[0] for k in totals}:
+        game1 = base == ""
+        for sides in SIDE_SETS:
+            starts = [cells.get((base, "starts", s, f), 0) for s, f in STARTS if s in sides]
+            if any(starts):
+                yield totals.get((base, sides)), starts
+            after = [
+                cells.get((base, n, s, f), 0) for n in LISTS[1:] for s, f in STARTS if s in sides
+            ]
+            # games 2+ follow a win or a loss; game 1 is its own slice
+            if any(after):
+                first = [totals.get(("game:1", sides), 0)] if game1 else []
+                yield totals.get((base, sides)), after + first
+        for s, f in STARTS:
+            first = [cells.get(("game:1", "starts", s, f), 0)] if game1 else []
+            yield (
+                cells.get((base, "starts", s, f)),
+                [cells.get((base, n, s, f), 0) for n in LISTS[1:]] + first,
+            )
+    for name in LISTS:
+        for s, f in STARTS:
+            parts = [
+                n for (b, li, cs, cf), n in cells.items() if b and (li, cs, cf) == (name, s, f)
+            ]
+            yield cells.get(("", name, s, f)), parts
+
+
+# bodies: (slice, draft_habits payload) of one team and window for "won", of every team in one
+# window for "league_won" (the league cells are the same in each team's answers)
+def combo_leak(bodies: list[tuple[str, dict[str, Any]]], won: str) -> bool:
+    cells, totals = _combo_view(bodies, won)
+    if any(_remainder(total, parts) for total, parts in _relations(cells, totals)):
+        return True
+    return won == "league_won" and any(_remainder(t, p) for t, p in _team_sums(bodies))
+
+
+# the league's start over every team's own start in the same slice: one answer per team and slice
+def _team_sums(bodies: list[tuple[str, dict[str, Any]]]) -> Iterator[tuple[int, list[int]]]:
+    league: dict[tuple[str, str, str, bool], int] = {}
+    teams: dict[tuple[str, str, str, bool], list[int]] = defaultdict(list)
+    for slice_, body in bodies:
+        for name in LISTS if not slice_.startswith("side:") else ():
+            for c in combos(body, name):
+                key = (slice_, name, c["side"], c["first_pick"])
+                if (n := _shown(c.get("league_won"))) is not None:
+                    league.setdefault(key, n)
+                if (n := _shown(c.get("won"))) is not None:
+                    teams[key].append(n)
+    for key, total in league.items():
+        yield total, teams[key]
+
+
+def _combo_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
+    groups: dict[tuple[str, str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+    for r in rows:
+        if r["feature"] == "draft_habits" and not r["opponent"] and isinstance(r["payload"], dict):
+            body = (str(r["slice"]), r["payload"])
+            groups["won", r["team"], r["window"]].append(body)
+            groups["league_won", "", r["window"]].append(body)
+    return [
+        Finding("answers", f"draft_habits/{team}/{window}/{won}", "one_game_remainder")
+        for (won, team, window), bodies in groups.items()
+        if combo_leak(bodies, won)
+    ]
+
+
 # a window's games over its game-of-series slices and over its side slices, and a record's games
 # over its blue and red games; season answers over their event answers
 def answer_remainders(
@@ -249,6 +364,7 @@ def answer_remainders(
                     Finding("answers", f"{feature}/{team}/{window}/{prefix}", "one_game_remainder")
                 )
     out += _matchup_remainders(rows, catalog_windows or [])
+    out += _combo_remainders(rows)
     return out
 
 

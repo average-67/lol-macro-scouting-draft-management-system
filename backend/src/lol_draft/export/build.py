@@ -19,7 +19,17 @@ from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
-from lol_draft.export.check import SEASON, Finding, Known, _games, meta_one_off, scan
+from lol_draft.export.check import (
+    LISTS,
+    SEASON,
+    Finding,
+    Known,
+    _games,
+    combo_leak,
+    combos,
+    meta_one_off,
+    scan,
+)
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
@@ -64,6 +74,12 @@ def _no_single_games(value: object) -> object:
     if isinstance(value, list):
         return [_no_single_games(v) for v in value]
     return value
+
+
+def _hide_wins(body: dict[str, Any], won: str) -> None:
+    for name in LISTS:
+        for c in combos(body, name):
+            c[won] = _hidden(c[won]["unit"])
 
 
 def _dump(model: BaseModel | None) -> object:
@@ -188,6 +204,7 @@ class Exporter:
                             elif part != WHOLE and self._part_games(team, window, part) > 0:
                                 self._suppressed(feature, key)
         self._drop_event_remainders()
+        self.settle_combo_wins()
         self._manifest(windows)
         return self.rows
 
@@ -268,6 +285,23 @@ class Exporter:
                 else:
                     kept.append(answer)
             self.rows["answers"] = kept
+
+    # A combo's won record that subtraction could give for one game hides first in the game
+    # slices, then in the whole window: the team's per team and window, the league's per window.
+    def settle_combo_wins(self) -> None:
+        groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+        for a in self.rows["answers"]:
+            habits = a["feature"] == Feature.draft_habits and not a["opponent"]
+            if habits and isinstance(a["payload"], dict):
+                groups.setdefault(("won", a["team"], a["window"]), []).append(a)
+                groups.setdefault(("league_won", "", a["window"]), []).append(a)
+        for (won, _, _), group in groups.items():
+            for prefix in ("game:", ""):
+                if not combo_leak([(a["slice"], a["payload"]) for a in group], won):
+                    break
+                for a in group:
+                    if a["slice"].startswith(prefix):
+                        _hide_wins(a["payload"], won)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))

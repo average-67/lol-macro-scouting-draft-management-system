@@ -81,12 +81,17 @@ def starts(mine: list[TeamGame], league: list[TeamGame]) -> list[Combo]:
     def combo(xs: list[TeamGame], *, red: bool, first: bool) -> Rate:
         return _games(xs, lambda r: r.red == red and r.first_pick == first)
 
+    def won(xs: list[TeamGame], *, red: bool, first: bool) -> Rate:
+        return _games([r for r in xs if r.red == red and r.first_pick == first], lambda r: r.won)
+
     return [
         Combo(
             side=Side.red if red else Side.blue,
             first_pick=first,
             rate=combo(mine, red=red, first=first),
             league=combo(league, red=red, first=first),
+            won=won(mine, red=red, first=first),
+            league_won=won(league, red=red, first=first),
         )
         for red in (False, True)
         for first in (True, False)
