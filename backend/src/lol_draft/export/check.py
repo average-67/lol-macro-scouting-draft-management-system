@@ -12,7 +12,7 @@ from lol_draft.dao.app_schema import answers, manifest
 from lol_draft.dao.counters import CounterDao
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from sqlalchemy import Engine
 
@@ -369,19 +369,42 @@ def answer_remainders(
     return out
 
 
-# Every shown rate of an answer by a path that names list items by their text and flag fields
-# (champion, side, role), so the same cell is found in another window or slice.
+# Every shown rate of an answer by a path that names list items by their identity: text fields,
+# the pick-order flag and the game number (not flags like `thin` or counts that differ by window).
+# A `<name>_rate` is named by its own `<name>` champion. `previous` counts another window, so it is
+# no part of this one.
 type Cell = tuple[Any, Any]  # the container and the key that holds the rate
+IDENTITY_FLAGS = {"first_pick"}
+IDENTITY_NUMBERS = {"game_number", "number"}
+
+
+def _identity(item: dict[str, Any]) -> tuple[object, ...]:
+    owned = {k.removesuffix("_rate") for k in item if k.endswith("_rate")}
+    return tuple(
+        (k, v)
+        for k, v in item.items()
+        if k not in owned
+        and (
+            isinstance(v, str)
+            or (k in IDENTITY_FLAGS | IDENTITY_NUMBERS and not isinstance(v, dict))
+        )
+    )
 
 
 def _cells(
     node: dict | list, path: tuple[object, ...] = ()
 ) -> Iterator[tuple[tuple[object, ...], Cell]]:
+    if isinstance(node, list) and not (node and isinstance(node[0], dict)):
+        return  # lists of numbers (map rows, curves) hold no rate: skip them whole
     for key, v in node.items() if isinstance(node, dict) else enumerate(node):
+        if key == "previous":
+            continue
         is_rate = isinstance(v, dict) and {"x", "n", "unit"} <= v.keys()
-        name = key
+        name: object = key
         if isinstance(node, list) and isinstance(v, dict) and not is_rate:
-            name = tuple(x for k, x in v.items() if isinstance(x, str | bool) or k == "game_number")
+            name = _identity(v)
+        elif isinstance(node, dict) and isinstance(key, str) and key.endswith("_rate"):
+            name = (key, node.get(key.removesuffix("_rate")))
         if is_rate:
             yield (*path, name), (node, key)
         elif isinstance(v, dict | list):
@@ -389,50 +412,81 @@ def _cells(
 
 
 # a parent answer and the answers published under it: a season over its events (same slice), a
-# window over its game slices and over its side slices
-def _parts(rows: list[dict[str, Any]]) -> Iterator[tuple[int, list[int]]]:
-    def key(r: dict[str, Any]) -> tuple[str, ...]:
-        return tuple(str(r[k]) for k in ("feature", "team", "opponent", "window", "slice"))
-
-    keys = [key(r) for r in rows]
-    for i, (feature, team, opponent, window, slice_) in enumerate(keys):
-        same = [j for j, k in enumerate(keys) if k[:3] == (feature, team, opponent)]
+# window over its game slices and over its side slices; indexed once, linear in the rows
+def _parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
+    seasons: dict[tuple[str, ...], list[int]] = defaultdict(
+        list
+    )  # (feature, team, opp, slice, year)
+    slices: dict[tuple[str, ...], list[int]] = defaultdict(
+        list
+    )  # (feature, team, opp, window, kind)
+    for j, r in enumerate(rows):
+        feature, team, opp, window, slice_ = (
+            str(r[k]) for k in ("feature", "team", "opponent", "window", "slice")
+        )
+        if not SEASON.match(window) and (year := _season(window)):
+            seasons[feature, team, opp, slice_, year].append(j)
+        if kind := slice_.split(":")[0] if ":" in slice_ else "":
+            slices[feature, team, opp, window, kind].append(j)
+    out = []
+    for i, r in enumerate(rows):
+        feature, team, opp, window, slice_ = (
+            str(r[k]) for k in ("feature", "team", "opponent", "window", "slice")
+        )
         if SEASON.match(window):
-            yield (
-                i,
-                [
-                    j
-                    for j in same
-                    if keys[j][4] == slice_ and _season(keys[j][3]) == window != keys[j][3]
-                ],
-            )
-        elif not slice_ and not opponent:
-            for prefix in ("game:", "side:"):
-                yield i, [j for j in same if keys[j][3] == window and keys[j][4].startswith(prefix)]
+            out.append((i, seasons[feature, team, opp, slice_, window]))
+        if not slice_ and not opp:
+            out += [(i, slices[feature, team, opp, window, kind]) for kind in ("game", "side")]
+    return [(i, children) for i, children in out if children]
 
 
-# A cell's x or n against the same cell in the parts published under it: a part where it is hidden
-# or missing counts 0, so a remainder of one game is that game. Returns the parent's leaking cells
-# as (row index, cell).
-def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
-    def shown(r: dict[str, Any]) -> dict[tuple[object, ...], Cell]:
+type Shown = list[dict[tuple[object, ...], Cell]]
+
+
+def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
+    def one(r: dict[str, Any]) -> dict[tuple[object, ...], Cell]:
         found = _cells(r["payload"]) if isinstance(r["payload"], dict) else ()
         return {k: c for k, c in found if not c[0][c[1]].get("hidden")}
 
-    cells = [shown(r) for r in rows]
+    return [one(r) for r in rows]
+
+
+# the parent's shown cells whose x or n minus the same cell in the children is exactly one game; a
+# child where it is hidden or missing counts 0
+def _leaking(cells: Shown, parent: int, children: list[int]) -> list[tuple[object, ...]]:
     return [
-        (i, cell)
-        for i, children in _parts(rows)
-        if children
-        for path, cell in cells[i].items()
+        path
+        for path, (box, key) in cells[parent].items()
         if any(
-            _remainder(
-                cell[0][cell[1]][f],
-                [c[0][c[1]][f] for j in children if (c := cells[j].get(path))],
-            )
+            _remainder(box[key][f], [c[0][c[1]][f] for j in children if (c := cells[j].get(path))])
             for f in ("x", "n")
         )
     ]
+
+
+# The leaking cells of the stored answers as (row index, cell).
+def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
+    cells = _shown_cells(rows)
+    return [
+        (i, cells[i][path]) for i, children in _parts(rows) for path in _leaking(cells, i, children)
+    ]
+
+
+# The writer: hides each leaking parent cell with `hide`. A hidden cell counts 0 in the relations
+# where its answer is a part, so only those are checked again.
+def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> None:
+    cells = _shown_cells(rows)
+    relations = _parts(rows)
+    as_child: dict[int, list[int]] = defaultdict(list)
+    for r, (_, children) in enumerate(relations):
+        for j in children:
+            as_child[j].append(r)
+    todo = list(range(len(relations)))
+    while todo:
+        parent, children = relations[todo.pop()]
+        for path in _leaking(cells, parent, children):
+            hide(cells[parent].pop(path))
+            todo += as_child[parent]
 
 
 def _cell_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
