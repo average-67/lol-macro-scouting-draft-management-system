@@ -59,6 +59,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **champions:** Rare champions keep their role. (with Junie)
 - **export:** Filter values follow the floor in writer and leak scan. (with Junie)
 - **demo:** The saved password stays with its API origin. (with Junie)
+- **evaluation:** Score the lists coaches see, with the served floor (with Junie)
 
 ### Docs
 
@@ -84,6 +85,10 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **jetbrains:** Tools table, review findings and fixes, batch log rows; showcase on the second review (with Claude Code)
 - **showcase:** Corrections from Junie Lite's fact-check (with Claude Code)
 - **jetbrains:** Log the showcase fact-check (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
+- **junie:** Record served evaluation floor fix (with Junie)
+- **evaluation:** Regenerated with the served floor (with Claude Code)
+- **backend:** The full list of files shared with the sibling app (with Claude Code)
 
 ### Code quality
 
