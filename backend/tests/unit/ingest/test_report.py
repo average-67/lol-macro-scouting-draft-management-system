@@ -18,6 +18,9 @@ def test_fearless_repeat_counts_a_champion_picked_again_in_the_same_series() -> 
 
 
 def test_fearless_repeat_ignores_other_series_and_bans() -> None:
-    draft = [_pick("g1", "A", "Ahri"), _pick("g3", "A", "Ahri")]
-    draft.append({"game": "g2", "kind": "ban", "team": "B", "champion": "Ahri"})
+    draft = [
+        _pick("g1", "A", "Ahri"),
+        _pick("g3", "A", "Ahri"),
+        {"game": "g2", "kind": "ban", "team": "B", "champion": "Ahri"},
+    ]
     assert fearless_repeats(GAMES, draft) == 0
