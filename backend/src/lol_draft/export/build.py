@@ -25,11 +25,11 @@ from lol_draft.export.check import (
     Finding,
     Known,
     _games,
-    cell_leaks,
     combo_leak,
     combos,
     meta_one_off,
     scan,
+    settle_cells,
 )
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
@@ -305,12 +305,13 @@ class Exporter:
                     if a["slice"].startswith(prefix):
                         _hide_wins(a["payload"], won)
 
-    # a cell whose subtraction from its parts leaves one game is hidden in the parent; hiding can
-    # expose the next parent up, so it repeats until nothing leaks
+    # a cell whose subtraction from its parts leaves one game is hidden in the parent
     def hide_cell_leaks(self) -> None:
-        while leaks := cell_leaks(self.rows["answers"]):
-            for _, (container, key) in leaks:
-                container[key] = _hidden(container[key]["unit"])
+        def hide(cell: tuple[Any, Any]) -> None:
+            container, key = cell
+            container[key] = _hidden(container[key]["unit"])
+
+        settle_cells(self.rows["answers"], hide)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))
