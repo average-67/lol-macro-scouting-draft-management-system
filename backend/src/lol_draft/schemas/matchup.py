@@ -101,8 +101,9 @@ class HeadToHead(Out):
         "with one series."
     )
     word: HeadToHeadWord = Field(
-        description="team_ahead or opponent_ahead: the 95% Wilson range of `team`'s game win "
-        "share lies on one side of 50%; no_clear_pattern: it spans 50% (always so under 8 games)."
+        description="team_ahead or opponent_ahead: 8+ games and the 95% Wilson range of `team`'s "
+        "game win share lies on one side of 50%; no_clear_pattern: under 8 games (thin), or the "
+        "range spans 50%."
     )
     blue: Rate = Field(
         description="x = games `team` won on blue; n = their games against `opponent` on blue; "
