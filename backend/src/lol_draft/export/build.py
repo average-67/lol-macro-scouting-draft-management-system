@@ -1,0 +1,383 @@
+# Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
+# (docs/decisions.md, core/floor.py).
+
+import os
+import tempfile
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from pydantic import BaseModel
+
+from lol_draft.core.evidence import Rate
+from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
+from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.dao import app_schema
+from lol_draft.dao.build_store import known_ids, write
+from lol_draft.dao.engine import connect
+from lol_draft.export import answers as catalog
+from lol_draft.export import counters
+from lol_draft.export.check import SEASON, Finding, Known, _games, scan
+from lol_draft.schemas.enums import Feature, MapKind
+from lol_draft.schemas.reference import Evaluation
+from lol_draft.services import (
+    draft_habits,
+    economy,
+    fearless,
+    jungle,
+    maps,
+    matchup,
+    objectives,
+    players,
+    reference,
+    rows,
+)
+from lol_draft.services.rows import ALL, PARTS, WHOLE, Part
+
+if TYPE_CHECKING:
+    from sqlalchemy import Connection, Engine
+
+    from lol_draft.schemas.catalog import TeamEntry
+
+
+def _hidden(unit: str) -> dict[str, Any]:
+    return Rate(x=0, n=0, unit=unit, hidden=True).model_dump(mode="json")
+
+
+# a rate over one game is that game; it becomes a hidden 0 of 0. A record whose games leave one
+# for its hidden blue or red games gives that game away by subtraction: its parts go too.
+def _no_single_games(value: object) -> object:
+    if isinstance(value, dict):
+        if {"x", "n", "unit"} <= value.keys():
+            samples = value.get("_game_samples")
+            if one_game(value["n"]) or (samples is not None and one_game(samples)):
+                return _hidden(value["unit"])
+            return {k: _no_single_games(v) for k, v in value.items() if k != "_game_samples"}
+        sides = ("blue", "red")
+        if {"games", *sides} <= value.keys():
+            shown = sum(0 if one_game(value[k]["n"]) else value[k]["n"] for k in sides)
+            if one_game(value["games"]["n"] - shown):
+                value = {**value, **{k: _hidden(value[k]["unit"]) for k in sides}}
+        return {k: _no_single_games(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_no_single_games(v) for v in value]
+    return value
+
+
+def _dump(model: BaseModel | None) -> object:
+    if model is None:
+        return None
+    return _no_single_games(_game_samples(model, model.model_dump(mode="json")))
+
+
+def _game_samples(source: object, dumped: object) -> object:
+    if isinstance(source, Rate) and isinstance(dumped, dict):
+        if source.game_samples is not None:
+            return {**dumped, "_game_samples": source.game_samples}
+    elif isinstance(source, BaseModel) and isinstance(dumped, dict):
+        fields = type(source).model_fields
+        return {
+            **dumped,
+            **{
+                key: _game_samples(getattr(source, key), dumped[key])
+                for key in fields
+                if key in dumped
+            },
+        }
+    elif isinstance(source, list) and isinstance(dumped, list):
+        return [_game_samples(item, value) for item, value in zip(source, dumped, strict=True)]
+    elif isinstance(source, dict) and isinstance(dumped, dict):
+        return {
+            **dumped,
+            **{
+                key: _game_samples(value, dumped[key])
+                for key, value in source.items()
+                if key in dumped
+            },
+        }
+    return dumped
+
+
+def _event_answer_to_drop(
+    season: str, answers: dict[str, tuple[int, dict[str, Any]]]
+) -> str | None:
+    total = answers[season][0]
+    events = [
+        (w, n)
+        for w, (n, _) in answers.items()
+        if w != season and w.rsplit("-", 1)[-1] == season and n >= MIN_GAMES
+    ]
+    if one_game(total - sum(n for _, n in events)) and events:
+        return min(events, key=lambda event: (event[1], event[0]))[0]
+    return None
+
+
+# Builder axes are team, window, opponent and part; absent string axes use "".
+type Builder = Callable[[str, str, str, Part], object]
+type TeamService = Callable[[Connection, str, str], BaseModel | None]
+
+
+@dataclass(frozen=True, slots=True)
+class Kind:
+    build: Builder
+    windows: bool = False  # one answer per window of the team
+    opponents: bool = False  # one answer per other team, beside the one without
+    parts: bool = False  # one answer per game of the series and per side, beside the whole window
+
+
+@dataclass(frozen=True, slots=True)
+class Manifest:
+    answers: int
+    rows: dict[str, int]  # count per app table
+    issues: tuple[Finding, ...]
+
+    @property
+    def findings(self) -> int:
+        return len(self.issues)
+
+
+def same_output(build: Path, out: Path) -> bool:
+    return build.resolve() == out.resolve() or (
+        build.exists() and out.exists() and build.samefile(out)
+    )
+
+
+class Exporter:
+    def __init__(self, conn: Connection, evaluation: Evaluation | None = None) -> None:
+        self.conn = conn
+        self.evaluation = evaluation or Evaluation(rows=[], by_step=[])
+        self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
+        self.findings: list[Finding] = []
+        self.ids: dict[str, str] = {}
+        self.windows: dict[str, list[str]] = {}
+        self.features: dict[str, Kind] = {
+            Feature.filters: Kind(self._filters),
+            Feature.players: Kind(self._players, windows=True, parts=True),
+            Feature.draft_habits: Kind(
+                self._draft_habits, windows=True, opponents=True, parts=True
+            ),
+            Feature.fearless: Kind(self._team(fearless.build), windows=True),
+            Feature.objectives: Kind(self._team(objectives.build), windows=True),
+            Feature.economy: Kind(self._team(economy.build), windows=True),
+            Feature.jungle: Kind(self._team(jungle.build), windows=True),
+            **{Feature(f"maps_{kind}"): Kind(self._map(kind), windows=True) for kind in MapKind},
+            Feature.matchup: Kind(self._matchup, windows=True, opponents=True),
+        }
+
+    def rows_of(self) -> dict[str, list[dict[str, Any]]]:
+        ids = counters.team_ids(self.conn)
+        entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
+        self.ids = {e.slug: ids[e.slug] for e in entries}
+        teams = [e.slug for e in entries]
+        self.windows = windows = {team: self._windows(team) for team in teams}
+        self._league(entries)
+        self._draft(self.ids)
+        for feature, f in self.features.items():
+            for team in teams:
+                for window in windows[team] if f.windows else [""]:
+                    others = [o for o in teams if o != team] if f.opponents else []
+                    for opponent in ["", *others]:
+                        parts = (WHOLE, *PARTS) if f.parts and not opponent else (WHOLE,)
+                        for part in parts:
+                            key = (team, window, opponent, part.key)
+                            payload = f.build(team, window, opponent, part)
+                            if payload is not None:
+                                self._answer(feature, payload, key)
+                            elif part != WHOLE and self._part_games(team, window, part) > 0:
+                                self._suppressed(feature, key)
+        self._drop_event_remainders()
+        self._manifest(windows)
+        return self.rows
+
+    # a slice with one game is kept out by the floor: a marker row (no counts) tells the API
+    # "too few games" from "no games"
+    def _suppressed(self, feature: str, key: tuple[str, ...]) -> None:
+        names = ("team", "window", "opponent", "slice")
+        self.rows["suppressed"].append({"feature": feature, **dict(zip(names, key, strict=True))})
+
+    # key: team, window, opponent and slice, "" where the answer has none
+    def _answer(self, feature: str, payload: object, key: tuple[str, ...] = ("",) * 4) -> None:
+        names = ("team", "window", "opponent", "slice")
+        self.rows["answers"].append(
+            {"feature": feature, **dict(zip(names, key, strict=True)), "payload": payload}
+        )
+
+    def _league(self, entries: list[TeamEntry]) -> None:
+        # names, slugs, icons and game counts: no rate to floor
+        self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
+        champions = counters.champions(self.conn)
+        self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
+        self._answer(Feature.reference, _dump(reference.build(self.conn, self.evaluation)))
+
+    # the windows a team's answers are stored for: the default, all, and each season or event of
+    # 2+ games; a parent minus its published children must not leave one game
+    def _windows(self, team: str) -> list[str]:
+        filters = catalog.filters(self.conn, self.ids[team])
+        self._remainders(team)
+        self.rows["catalog_windows"] += [
+            {"team": team, "window": w.value, "games": w.games}
+            for w in filters.windows
+            if keep_group(w.games)
+        ]
+        out = [ALL]
+        out += [e.value for e in filters.seasons if keep_group(e.games)]
+        events = [e.value for e in filters.events if keep_group(e.games)]
+        keys = catalog.event_slugs(
+            [e for e in filters.events if keep_group(e.games)],
+            {ALL, *(e.value for e in filters.seasons)},
+        )
+        return out + [keys[event] for event in events]
+
+    def _remainders(self, key: str) -> None:
+        events = catalog.event_games(self.conn, self.ids[key])
+        seasons: Counter[str] = Counter()
+        for (season, _), games in events.items():
+            seasons[season] += games
+        parents = [("all", sum(seasons.values()), [g for g in seasons.values() if keep_group(g)])]
+        parents += [
+            (s, total, [g for (es, _), g in events.items() if es == s and keep_group(g)])
+            for s, total in seasons.items()
+        ]
+        for name, total, children in parents:
+            if 0 < total - sum(children) < MIN_GAMES:
+                self.findings.append(Finding("answers", f"{key}/{name}", "one_game_remainder"))
+
+    def _drop_event_remainders(self) -> None:
+        grouped: dict[tuple[str, str, str, str], dict[str, tuple[int, dict[str, Any]]]] = {}
+        for answer in self.rows["answers"]:
+            if (n := _games(answer)) is None:
+                continue
+            key = (
+                answer["feature"],
+                answer["team"],
+                answer["opponent"],
+                answer["slice"],
+            )
+            grouped.setdefault(key, {})[answer["window"]] = (n, answer)
+
+        dropped: set[tuple[str, str, str, str, str]] = set()
+        for (feature, team, opponent, slice_), answers in grouped.items():
+            for season in (w for w in answers if SEASON.match(w)):
+                if window := _event_answer_to_drop(season, answers):
+                    dropped.add((feature, team, window, opponent, slice_))
+
+        if dropped:
+            kept = []
+            for answer in self.rows["answers"]:
+                key = tuple(answer[k] for k in ("feature", "team", "window", "opponent", "slice"))
+                if key in dropped:
+                    key = tuple(answer[k] for k in ("team", "window", "opponent", "slice"))
+                    self._suppressed(answer["feature"], key)
+                else:
+                    kept.append(answer)
+            self.rows["answers"] = kept
+
+    def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
+        return _dump(catalog.filters(self.conn, self.ids[team]))
+
+    def _team(self, build: TeamService) -> Builder:
+        def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
+            return _dump(build(self.conn, self.ids[team], window))
+
+        return build_team
+
+    def _map(self, kind: MapKind) -> Builder:
+        def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
+            return _dump(maps.build(self.conn, self.ids[team], window, kind))
+
+        return build_map
+
+    def _part_games(self, team: str, window: str, part: Part) -> int:
+        return sum(r.team == self.ids[team] for r in part.of(rows.team_games(self.conn, window)))
+
+    # Drop the smallest kept slice if subtraction would reveal a single game's slice.
+    def _dropped(self, team: str, window: str, part: Part) -> bool:
+        family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
+        games = {p: self._part_games(team, window, p) for p in family}
+        kept = {p: n for p, n in games.items() if keep_group(n)}
+        if one_game(self._part_games(team, window, WHOLE) - sum(kept.values())) and kept:
+            del kept[min(kept, key=lambda p: (kept[p], p.key))]
+        return part not in kept
+
+    def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
+        if part != WHOLE and self._dropped(team, window, part):
+            return None
+        return _dump(players.build(self.conn, self.ids[team], window, part))
+
+    # with an opponent only the target bans are stored: the route puts them into the answer
+    # without one
+    def _draft_habits(self, team: str, window: str, opponent: str, part: Part) -> object:
+        if part != WHOLE and self._dropped(team, window, part):
+            return None
+        tid = self.ids[team]
+        if not opponent:
+            return _dump(draft_habits.build(self.conn, tid, window, part=part))
+        games = rows.team_games(self.conn, window)
+        oid = self.ids[opponent]
+        if not keep_group(sum(r.team == tid and r.opponent == oid for r in games)):
+            return None
+        return [_dump(b) for b in draft_habits.target_bans(games, tid, oid)]
+
+    def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
+        if not opponent or window not in self.windows[opponent]:
+            return None
+        lineup = [r["player"] for r in self.rows["lineups"] if r["team"] == opponent]
+        comfort: dict[str, list[str]] = {p: [] for p in lineup}
+        for r in self.rows["team_champions"]:
+            if r["team"] == opponent and r["kind"] == "comfort" and r["player"] in comfort:
+                comfort[r["player"]].append(r["champion"])
+        slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
+        return _dump(matchup.build(self.conn, window, slugs, comfort))
+
+    def _draft(self, teams: dict[str, str]) -> None:
+        self.rows |= counters.draft_rows(self.conn, {team: key for key, team in teams.items()})
+
+    def _manifest(self, windows: dict[str, list[str]]) -> None:
+        reports = [a for a in self.rows["answers"] if a["feature"] == Feature.draft_habits]
+        stored = {(a["team"], a["window"]) for a in reports}
+        values = {
+            "version": EXPORT_VERSION,
+            **catalog.health_facts(self.conn),
+            "teams": len(self.rows["catalog_teams"]),
+            "seasons": catalog.seasons(self.conn),
+            "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
+            "rules": {"min_games": MIN_GAMES, "grid": GRID, "min_cell": MIN_CELL},
+            "rows": {t: len(table_rows) for t, table_rows in self.rows.items() if t != "manifest"},
+            "answers": len(self.rows["answers"]),
+        }
+        self.rows["manifest"] = [{"key": k, "value": v} for k, v in values.items()]
+
+
+# written beside `out` and moved into place only when the leak scan finds nothing, so a leaking
+# database never sits where a deploy would pick it up
+def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manifest:
+    if build.url.database and same_output(Path(build.url.database), out):
+        msg = "export output must not replace the build database"
+        raise ValueError(msg)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
+    tmp = Path(name)
+    os.close(fd)
+    try:
+        tmp.unlink()  # DuckDB creates its own database file.
+        known = Known(*known_ids(build))
+        with build.connect() as conn:
+            try:
+                found = Exporter(conn, evaluation)
+                answers = found.rows_of()
+            finally:
+                rows.clear()
+                matchup.records.cache_clear()
+        counts = write(answers, tmp, app_schema.metadata, zstd=True)
+        app = connect(tmp, read_only=True)
+        try:
+            issues = found.findings + scan(app, known)
+        finally:
+            app.dispose()
+        if not issues:
+            tmp.replace(out)
+        return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
+    finally:
+        tmp.unlink(missing_ok=True)

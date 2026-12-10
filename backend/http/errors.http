@@ -1,0 +1,56 @@
+### Unknown team: 404 team_not_found
+GET {{host}}/api/teams/no-such-team/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "team_not_found"));
+%}
+
+### Unknown window: 404 window_not_found
+GET {{host}}/api/teams/{{team}}/players?window=no-such-window
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "window_not_found"));
+%}
+
+### A team against itself: 422 invalid_opponent
+GET {{host}}/api/teams/{{team}}/matchup?opponent={{team}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 422));
+  client.test("code", () => client.assert(response.body.code === "invalid_opponent"));
+%}
+
+### Unknown champion: 404 champion_not_found
+GET {{host}}/api/champions/NoSuchChampion/lanes
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "champion_not_found"));
+%}
+
+### Draft board without a body: 422 invalid_request
+POST {{host}}/api/draft/board
+Content-Type: application/json
+
+> {%
+  client.test("status", () => client.assert(response.status === 422));
+  client.test("code", () => client.assert(response.body.code === "invalid_request"));
+%}
+
+### Unknown route: 404 not_found
+GET {{host}}/api/no-such-route
+
+> {%
+  client.test("status", () => client.assert(response.status === 404));
+  client.test("code", () => client.assert(response.body.code === "not_found"));
+%}
+
+### Wrong method: 405 method_not_allowed
+DELETE {{host}}/api/health
+
+> {%
+  client.test("status", () => client.assert(response.status === 405));
+  client.test("code", () => client.assert(response.body.code === "method_not_allowed"));
+%}

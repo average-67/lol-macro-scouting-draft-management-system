@@ -1,0 +1,221 @@
+import logging
+import math
+import re
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
+from typing import TYPE_CHECKING, Any
+
+from lol_draft.core.draft import ORDER
+from lol_draft.dao import build_store
+from lol_draft.ingest.game import GameRows, parse_feed
+from lol_draft.ingest.meta import Meta
+from lol_draft.ingest.report import IngestReport
+from lol_draft.ingest.roles import game_roles, vote
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+type Row = dict[str, Any]
+
+SPOT_COLUMNS = ("ward_spots", "kill_spots", "death_spots")
+STATS = (
+    "game_role",
+    "net_worth",
+    "gold_15",
+    "gold_10",
+    "vision_score",
+    "wards_cleared",
+    "cs_15",
+    "jungle_top",
+)
+
+log = logging.getLogger(__name__)
+
+PLACEHOLDER = re.compile("test", re.IGNORECASE)
+_FEED_CHUNK = 4
+
+
+def read_feeds(meta: Meta, data_dir: Path, workers: int | None) -> list[GameRows]:
+    played = {g["series"] for g in meta.games}
+    files = [s["file"] for s in meta.series if s["series"] in played]
+    paths = [data_dir / f for f in files if (data_dir / f).exists()]
+    valid = {g["game"] for g in meta.games}
+    out: list[GameRows] = []
+    if workers == 1:
+        results = map(parse_feed, paths)
+        for games in results:
+            out += [g for g in games if g.game in valid]
+        return out
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for games in pool.map(parse_feed, paths, chunksize=_FEED_CHUNK):
+            out += [g for g in games if g.game in valid]
+    return out
+
+
+def _feed_rows(feeds: list[GameRows]) -> dict[str, list[Row]]:
+    draft, players, teams = [], [], []
+    for g in feeds:
+        draft += [
+            {"game": g.game, "seq": s.seq, "kind": s.kind, "team": s.team, "champion": s.champion}
+            for s in g.draft
+        ]
+        by_team = defaultdict(list)
+        for p in g.players:
+            by_team[p.team].append(p)
+        for team in by_team.values():
+            roles = game_roles(team, g.positions)
+            players += [
+                {
+                    "game": g.game,
+                    "player": p.player,
+                    "game_role": roles.get(p.player),
+                    "net_worth": p.net_worth,
+                    "gold_15": p.gold_15,
+                    "gold_10": p.gold_10,
+                    "vision_score": p.vision_score,
+                    "wards_cleared": p.wards_cleared,
+                    "cs_15": p.cs_15,
+                    "jungle_top": p.jungle_top,
+                }
+                for p in team
+            ]
+        teams += [
+            {
+                "game": g.game,
+                "team": t.team,
+                "side": t.side,
+                "dragons": t.dragons,
+                "first_tower": t.first_tower,
+                "first_herald": t.first_herald,
+                "first_dragon": t.first_dragon,
+                "first_blood": t.first_blood,
+                "first_grubs": t.first_grubs,
+                "control_wards": t.control_wards,
+                "control_wards_enemy": t.control_wards_enemy,
+                "first_blood_s": t.first_blood_s,
+                "kills_10": t.kills_10,
+                "first_scuttle": t.first_scuttle,
+                "scuttle_side": t.scuttle_side,
+                "first_epic": t.first_epic,
+                "took_first_epic": t.took_first_epic,
+                "barons": t.barons,
+                "invade": t.invade,
+                "gold_lead": t.gold_lead,
+                "ward_grid": t.ward_grid,
+                "early_grid": t.early_grid,
+                "setup": t.setup,
+                "objectives": t.objectives,
+                "towers": t.towers,
+                "plates": t.plates,
+                **{k: [asdict(x) for x in getattr(t, k)] for k in SPOT_COLUMNS},
+                "minutes": None if g.duration_s is None else g.duration_s / 60,
+            }
+            for t in g.teams
+        ]
+    return {"draft": draft, "players": players, "teams": teams}
+
+
+def _equal(a: str | None, b: str | None) -> bool | None:
+    return None if a is None or b is None else a == b
+
+
+def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
+    feed = _feed_rows(feeds)
+    when = {g["game"]: g for g in meta.games}
+    stats = {(p["game"], p["player"]): p for p in feed["players"]}
+    players: list[Row] = []
+    for position, r in enumerate(meta.rosters):
+        g = when[r["game"]]
+        p = stats.get((r["game"], r["player"]), {})
+        players.append(
+            {
+                **r,
+                "position": position,
+                **{k: p.get(k) for k in STATS},
+                "started_at": g["started_at"],
+                "event": g["event"],
+                "win": _equal(r["team"], g["winner"]),
+                "placeholder": None if r["name"] is None else bool(PLACEHOLDER.search(r["name"])),
+            }
+        )
+    roles = vote(players)
+    for p in players:
+        p["role"] = roles.get((p["player"], p["event"], p["game"]))
+        p.pop("event")
+    phase = {s.seq: s.phase for s in ORDER}
+    picker = {(p["game"], p["team"], p["champion"]): p["role"] for p in players}
+    draft: list[Row] = [
+        {
+            **a,
+            "phase": phase.get(a["seq"]),
+            "role": picker.get((a["game"], a["team"], a["champion"]))
+            if a["kind"] == "pick" and a["champion"] is not None
+            else None,
+            "started_at": when[a["game"]]["started_at"],
+        }
+        for a in feed["draft"]
+        if a["game"] in when
+    ]
+    first_pick: dict[str, str] = {}
+    for a in sorted((a for a in draft if a["kind"] == "pick"), key=lambda a: a["seq"]):
+        first_pick.setdefault(a["game"], a["team"])
+    minutes: dict[str, list[float | None]] = defaultdict(list)
+    dragons: dict[str, list[int | None]] = defaultdict(list)
+    for t in feed["teams"]:
+        minutes[t["game"]].append(t["minutes"])
+        dragons[t["game"]].append(t["dragons"])
+    games = [
+        {
+            **g,
+            "first_pick_team": first_pick.get(g["game"]),
+            "minutes": max((m for m in minutes[g["game"]] if m is not None), default=None),
+        }
+        for g in meta.games
+    ]
+    by_team: dict[tuple[str, str], list[Row]] = defaultdict(list)
+    for p in players:
+        by_team[p["game"], p["team"]].append(p)
+    teams = []
+    for t in feed["teams"]:
+        if t["game"] not in when:
+            continue
+        mine = by_team.get((t["game"], t["team"]), [])
+        gold = [p["gold_15"] for p in mine]
+        jungle = [p["jungle_top"] for p in mine if p["game_role"] == "jungle"]
+        teams.append(
+            {
+                **t,
+                "dragons_total": sum(d or 0 for d in dragons[t["game"]]),
+                "gold_15": math.fsum(gold) if mine and None not in gold else None,
+                "wards_cleared": sum(p["wards_cleared"] or 0 for p in mine) if mine else None,
+                "vision_score": math.fsum(p["vision_score"] or 0.0 for p in mine) if mine else None,
+                "jungle_top_start": jungle[0] if jungle else None,
+                "started_at": when[t["game"]]["started_at"],
+                "win": _equal(t["team"], when[t["game"]]["winner"]),
+            }
+        )
+    for p in players:
+        del p["jungle_top"]
+    return {
+        "games": games,
+        "draft": draft,
+        "players": players,
+        "teams": teams,
+        "names": meta.teams,
+    }
+
+
+def ingest(data_dir: Path, out: Path, workers: int | None = None) -> IngestReport:
+    meta = Meta.load(data_dir)
+    feeds = read_feeds(meta, data_dir, workers)
+    log.info("parsed %d games from feeds", len(feeds))
+    tables = assemble(meta, feeds)
+    report = IngestReport()
+    report.add_catalog(len(meta.series), meta.games, len(feeds))
+    report.add_tables(tables)
+    tables["ingest_report"] = report.rows()
+    rows = {name: [{**r, "source": "grid"} for r in found] for name, found in tables.items()}
+    build_store.write(rows, out)
+    report.write(out.with_name("ingest_report.json"))
+    return report

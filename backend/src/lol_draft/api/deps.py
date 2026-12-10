@@ -1,0 +1,166 @@
+from typing import TYPE_CHECKING, Annotated, Any
+
+from fastapi import Depends, Path, Query, Request
+
+from lol_draft.api.policy import Filters, Matchup, RequestPolicy
+from lol_draft.core.errors import InvalidInput
+from lol_draft.dao.answers import AnswerDao
+from lol_draft.dao.catalog import Catalog
+from lol_draft.dao.counters import CounterDao
+from lol_draft.schemas.enums import ErrorCode, Side
+from lol_draft.schemas.errors import ErrorOut
+from lol_draft.services.rows import Part
+
+if TYPE_CHECKING:
+    from lol_draft.core.settings import Settings
+
+TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
+# Free text is bounded: a bad value gives 422, never a long echo or a database error.
+TeamPath = Annotated[str, Path(max_length=40, description=TEAM, examples=["example-esports"])]
+Opponent = Annotated[
+    str,
+    Query(
+        max_length=40,
+        description="The other team's name slug from /api/teams. Unknown: 404; the team itself "
+        "or a team without the window: 422.",
+        examples=["sample-gaming"],
+    ),
+]
+WindowKey = Annotated[
+    str | None,
+    Query(
+        max_length=60,
+        description='One window: "all", a season year or an event slug, from `windows` in '
+        "/api/teams/{team}/filters; none: the team's latest season. Unknown: 404. The same "
+        "parameter as the VALORANT app.",
+        examples=["2026"],
+    ),
+]
+NextOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Name slug of the next opponent: adds target_bans.",
+        examples=["sample-gaming"],
+    ),
+]
+GameNumber = Annotated[
+    int | None,
+    Query(
+        ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
+    ),
+]
+SideFilter = Annotated[
+    Side | None, Query(description="Only the team's games on this side; not with game_number.")
+]
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def get_catalog(request: Request) -> Catalog:
+    return request.app.state.catalog
+
+
+def get_policy(request: Request) -> RequestPolicy:
+    return RequestPolicy(get_catalog(request))
+
+
+def get_answers(request: Request) -> AnswerDao:
+    return request.app.state.answers
+
+
+def get_counters(request: Request) -> CounterDao:
+    return request.app.state.counters
+
+
+Policy = Annotated[RequestPolicy, Depends(get_policy)]
+Counters = Annotated[CounterDao, Depends(get_counters)]
+Answers = Annotated[AnswerDao, Depends(get_answers)]
+CatalogDep = Annotated[Catalog, Depends(get_catalog)]
+
+
+def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+    return policy.filters(team, window, None)
+
+
+def opponent_filters(
+    team: TeamPath, policy: Policy, window: WindowKey = None, opponent: NextOpponent = None
+) -> Filters:
+    return policy.filters(team, window, opponent)
+
+
+def matchup_filters(
+    team: TeamPath, opponent: Opponent, policy: Policy, window: WindowKey = None
+) -> Matchup:
+    return policy.matchup(team, opponent, window)
+
+
+def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
+    if game_number is not None and side is not None:
+        raise InvalidInput(ErrorCode.invalid_request, reason="game_number_and_side")
+    return Part(game_number, side)
+
+
+TeamFilters = Annotated[Filters, Depends(team_filters)]
+OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
+MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+PartFilter = Annotated[Part, Depends(part)]
+
+
+EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
+    ErrorCode.team_not_found: {"team": "team-slug"},
+    ErrorCode.window_not_found: {"window": "2026"},
+    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026"},
+    ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2026", "feature": "players"},
+    ErrorCode.champion_not_found: {"champion": "Ahri"},
+    ErrorCode.invalid_opponent: {"team": "team-slug"},
+    ErrorCode.invalid_request: {"field": "team", "reason": "string_too_long"},
+}
+
+
+def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | str, dict[str, Any]]:
+    shown = {
+        c.value: {"value": {"code": c.value, "params": EXAMPLE_PARAMS.get(c, {})}} for c in examples
+    }
+    return {
+        status: {
+            "model": ErrorOut,
+            "description": description,
+            "content": {"application/json": {"examples": shown}},
+        }
+    }
+
+
+# The password gate and the rate limit cover every route; the cache and gzip change no body.
+GATES: dict[int | str, dict[str, Any]] = (
+    problem(
+        401,
+        "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
+        ErrorCode.unauthorized,
+    )
+    | problem(
+        429,
+        "more than the rate limit (300 requests a minute by default) from one client",
+        ErrorCode.rate_limited,
+    )
+    | {
+        413: {
+            "model": ErrorOut,
+            "description": "request body exceeds 65536 bytes",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        ErrorCode.invalid_request.value: {
+                            "value": {
+                                "code": ErrorCode.invalid_request.value,
+                                "params": {"max_bytes": 65_536},
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
+)

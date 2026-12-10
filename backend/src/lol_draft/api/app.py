@@ -1,0 +1,204 @@
+import base64
+import secrets
+import time
+from collections import OrderedDict, deque
+from typing import TYPE_CHECKING, Any
+
+from fastapi import FastAPI, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from lol_draft.api.body import BodyLimit
+from lol_draft.api.cache import AnswerCache, Next
+from lol_draft.api.deps import GATES
+from lol_draft.api.errors import error_response, install_handlers
+from lol_draft.api.routes import routers
+from lol_draft.dao.answers import AnswerDao
+from lol_draft.dao.catalog import Catalog
+from lol_draft.dao.counters import CounterDao
+from lol_draft.dao.engine import connect
+from lol_draft.schemas.enums import ErrorCode
+from lol_draft.schemas.errors import ErrorOut
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from lol_draft.core.settings import Settings
+
+TITLE = "lol-draft"
+VERSION = "0.1.0"
+DESCRIPTION = """
+League of Legends draft preparation for coaches: scouting reports, map play, a live Fearless
+draft board and series ledger, built on the GRID esports data.
+
+**One data path.** Every answer is read from the aggregate-only app database written by
+`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`
+refuses to start without it. Every answer counts the games up to the data cut (`data_cut` in
+`/api/health`).
+
+**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by
+`YYYY-MM-DD-slugA-slugB`.
+
+**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`
+are the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.
+Bare numbers (averages, gold) always sit beside their game count.
+
+**Windows** are seasons and events (tournaments), never day counts;
+`/api/teams/{team}/filters` lists the values a team has games in.
+
+**Access.** With a password set, every route sits behind a password gate: HTTP Basic, any user
+name, the shared password; without it the answer is 401. Browser origins are allowed by CORS; each
+client is limited to a number of requests a minute (429).
+
+**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;
+`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,
+127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;
+`LOL_DRAFT_APP_DB` points the API at another app database.
+
+**Team features** (`/api/teams/{team}/...`): a window is "all", one season or one event, and
+nothing stored for the request (a window or slice under 2 games) answers 404
+`no_games_in_window`. The draft board, ledger, preview and lane answers read the app
+database's counters, counted at the data cut. Aggregates only: no dates, no single game.
+
+**Draft lists** count each player's games by recency bucket, and carry codes and counts only
+(`Why.code`): the client words them.
+
+Errors: every 404, 413, 422, 401 and 429 is `{"code", "params"}`: a stable code and the values
+for its
+message; the client words it.
+"""
+TAGS = [
+    {
+        "name": "data",
+        "description": "What the data holds: health, teams, champions, filters, and the "
+        "league-wide reference (league facts, the win gate, the draft-list test, fixed notes).",
+    },
+    {"name": "team", "description": "One team's features, each beside the league."},
+    {
+        "name": "draft",
+        "description": "The draft itself: preview before it, the live board and the Fearless "
+        "ledger of a series in progress.",
+    },
+    {"name": "champions", "description": "One champion's lane answers."},
+]
+CACHED = 256
+WINDOW_S = 60.0
+MAX_CLIENTS = 10_000
+
+
+def _password_gate(app: FastAPI, password: str) -> None:
+    expected = password.encode()
+
+    @app.middleware("http")
+    async def gate(request: Request, call_next: Next) -> Response:
+        scheme, _, value = request.headers.get("authorization", "").partition(" ")
+        given = b""
+        if scheme.lower() == "basic":
+            try:
+                given = base64.b64decode(value).partition(b":")[2]
+            except ValueError:
+                given = b""
+        if secrets.compare_digest(given, expected):
+            return await call_next(request)
+        challenge = {"WWW-Authenticate": 'Basic realm="lol-draft demo"'}
+        return error_response(
+            ErrorCode.unauthorized, status.HTTP_401_UNAUTHORIZED, headers=challenge
+        )
+
+
+# Vercel overwrites this platform header; generic forwarding headers are user-controlled.
+def _client(request: Request, *, vercel: bool) -> str:
+    forwarded = request.headers.get("x-vercel-forwarded-for", "") if vercel else ""
+    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
+
+
+# in-process, per instance: on Vercel the WAF rate rule is the real limit
+def _rate_limit(app: FastAPI, rate: int, *, vercel: bool) -> None:
+    hits: OrderedDict[str, deque[float]] = OrderedDict()
+
+    @app.middleware("http")
+    async def limit(request: Request, call_next: Next) -> Response:
+        now = time.monotonic()
+        client = _client(request, vercel=vercel)
+        recent = hits.get(client)
+        if recent is None:
+            if len(hits) >= MAX_CLIENTS:
+                hits.popitem(last=False)
+            recent = hits[client] = deque()
+        else:
+            hits.move_to_end(client)
+        while recent and now - recent[0] > WINDOW_S:
+            recent.popleft()
+        if len(recent) >= rate:
+            return error_response(ErrorCode.rate_limited, status.HTTP_429_TOO_MANY_REQUESTS)
+        recent.append(now)
+        return await call_next(request)
+
+
+# file:// pages send the origin "null": allowed with the local pages, only while no origin is listed
+def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:
+    local = r"^(null|https?://(localhost|127\.0\.0\.1)(:\d+)?)$"
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(origins),
+        allow_origin_regex=None if origins else local,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}, 422: {"model": ErrorOut}}
+
+
+def _base() -> FastAPI:
+    app = FastAPI(
+        title=TITLE,
+        version=VERSION,
+        description=DESCRIPTION,
+        openapi_tags=TAGS,
+        responses=ERRORS | GATES,
+        separate_input_output_schemas=False,
+        generate_unique_id_function=lambda route: route.name,
+    )
+    for router in routers():
+        app.include_router(router)
+    return app
+
+
+# the routes read the app database only through dependencies, so the schema needs none
+def contract() -> dict[str, Any]:
+    return _base().openapi()
+
+
+# the app database is opened on the first request
+def create_app(settings: Settings) -> FastAPI:
+    engine = connect(settings.app_db, read_only=True)
+    app = _base()
+    app.state.settings = settings
+    catalog = Catalog(engine)
+    catalog.check_export_version(allow_missing=True)
+    app.state.catalog = catalog
+    app.state.answers = AnswerDao(engine)
+    app.state.counters = CounterDao(engine)
+    app.middleware("http")(AnswerCache(CACHED))
+    if settings.password:
+        _password_gate(app, settings.password)
+    # added after the gate, so it runs before it: a client without the password is limited too
+    _rate_limit(app, settings.rate_limit, vercel=settings.vercel)
+
+    # after the cache, so the cache keeps plain bodies and each client gets its own encoding
+    app.add_middleware(GZipMiddleware, minimum_size=2048)
+    app.add_middleware(BodyLimit)
+    # outermost: a browser's preflight is answered before the password gate asks for credentials
+    _cors(app, settings.cors_origins)
+
+    install_handlers(app)
+    _demo(app, settings.demo_dir)
+    return app
+
+
+# mounted last, so every /api route keeps priority
+def _demo(app: FastAPI, demo: Path | None) -> None:
+    if demo:
+        app.mount("/", StaticFiles(directory=demo, html=True), name="demo")

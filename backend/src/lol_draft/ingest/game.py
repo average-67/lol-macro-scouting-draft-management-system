@@ -1,0 +1,505 @@
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from lol_draft.ingest import metrics
+from lol_draft.ingest.align import align
+from lol_draft.ingest.stream import merge_into, read_events
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from lol_draft.ingest.metrics import Farm, Frame, Lane, Monster, Point, Sample, Worth
+    from lol_draft.ingest.stream import Event, Json
+
+GOLD_10_S, GOLD_10_STALE_S = 600, 540
+PLATE = "-completed-destroyTurretPlate"  # team-... or player-... event
+START_S = 20  # first positions: the players stand at their fountain
+CONTROL_WARD = "Control Ward"
+DRAFT_EVENTS = {"team-picked-character": "pick", "team-banned-character": "ban"}
+DRAGON_SUFFIX = "Drake"
+ELDER = "player-completed-slayElderDragon"
+EARLY_S = (120, 420)  # lane-phase positions for the early heatmap
+INVADE_UNTIL_S = 90
+GOLD_MINUTES = 30
+GRID = 20  # heatmap cells per side
+HALF = 0.5  # the halfway line between the bases, in base-to-base lengths
+TWO_TEAMS = 2
+SLAY = "player-completed-slay"
+KILL = "player-killed-player"
+# a turret falls as a team event, a player event or both (minions alone: the team event only)
+TOWER_EVENTS = {"team-destroyed-tower", "player-destroyed-tower"}
+FIRSTS = {
+    "destroyTower": "first_tower",
+    "slayRiftHerald": "first_herald",
+    "slayVoidGrub": "first_grubs",
+}
+
+
+def _undo(rows: list[tuple], event: tuple, clock: int = 0) -> None:
+    key = event[:clock] + event[clock + 1 :]
+    for i in range(len(rows) - 1, -1, -1):
+        candidate = rows[i]
+        if candidate[:clock] + candidate[clock + 1 :] == key:
+            del rows[i]
+            return
+
+
+# own base at (0, 0), enemy base at (1, 1), in base-to-base lengths
+@dataclass(frozen=True, slots=True)
+class Spot:
+    t: int
+    x: float
+    y: float
+    player: str
+    assists: list[str] = field(default_factory=list)  # kills only
+
+
+@dataclass(frozen=True, slots=True)
+class DraftStep:
+    seq: int
+    kind: str
+    team: str | None
+    champion: str | None
+
+
+@dataclass(slots=True)
+class PlayerFeed:
+    player: str
+    team: str
+    champion: str | None
+    net_worth: float | None
+    gold_15: float | None
+    vision_score: float | None
+    wards_cleared: int
+    minions_early: float
+    neutral_early: float
+    centre_share: float | None
+    jungle_top: bool | None  # stood in the top half at about 1:35
+    cs_15: float | None = None  # creeps per minute from the full state nearest 15:00
+    gold_10: float | None = None  # net worth, not earned gold
+
+
+@dataclass(slots=True)
+class TeamFeed:
+    team: str
+    side: str
+    dragons: int
+    first_tower: bool
+    first_herald: bool
+    first_dragon: bool
+    first_blood: bool
+    first_grubs: bool
+    control_wards: int = 0  # placed: a Control Ward leaving the inventory
+    control_wards_enemy: int = 0  # of those, placed in the enemy half
+    first_blood_s: int | None = None  # clock of the game's first kill, either team
+    kills_10: int = 0
+    first_scuttle: bool = False  # took the game's first scuttle, not just the team's
+    scuttle_side: str | None = None  # "top" or "bot": the river side of its own first scuttle
+    first_epic: str | None = None  # the game's first epic monster: grubs, herald, dragon, ...
+    took_first_epic: bool = False
+    barons: int = 0
+    invade: bool = False  # a player deep in the enemy half before 1:30
+    gold_lead: list[float] = field(default_factory=list)  # own minus enemy gold, per minute
+    # GRID x GRID counts in the usual map view of the team: row 0 at the bottom (own base side),
+    # column 0 on the left (top lane runs up the left edge); enemy base at the top right
+    ward_grid: list[int] = field(default_factory=list)
+    early_grid: list[int] = field(default_factory=list)  # player positions 2:00-7:00
+    setup: str | None = None  # "standard", "lane swap" or "other": laners from 1:30 to 2:30
+    objectives: list[str] = field(default_factory=list)  # own epic takes in order, "kind:clock"
+    towers: list[str] = field(default_factory=list)  # enemy turrets taken in order, "top1:clock"
+    plates: list[str] = field(default_factory=list)  # turret plates taken in order, "top:clock"
+    ward_spots: list[Spot] = field(default_factory=list)  # control wards placed (player: placer)
+    kill_spots: list[Spot] = field(default_factory=list)  # where their kills died (the killer)
+    death_spots: list[Spot] = field(default_factory=list)  # where they died (the victim)
+
+
+@dataclass(slots=True)
+class GameRows:
+    game: str
+    duration_s: int | None
+    draft: list[DraftStep]
+    players: list[PlayerFeed]
+    teams: list[TeamFeed]
+    positions: dict[str, list[Sample]]  # player -> samples up to 10:00, for the role rule
+
+
+@dataclass
+class GameState:
+    game: str
+    state: Json = field(default_factory=dict)
+    clock: int = 0
+    draft_events: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+    positions: dict[str, dict[int, Point]] = field(default_factory=lambda: defaultdict(dict))
+    worth: dict[str, list[Worth]] = field(default_factory=lambda: defaultdict(list))
+    farm: dict[str, list[Farm]] = field(default_factory=lambda: defaultdict(list))
+    levels: dict[str, dict[int, int]] = field(default_factory=lambda: defaultdict(dict))
+    dragons: list[tuple[str, int, str | None, str | None]] = field(default_factory=list)
+    items: dict[str, str] = field(default_factory=dict)  # item id -> name, from named events
+    # item, team, spot, clock, player
+    lost: list[tuple[str, str, Point | None, int, str]] = field(default_factory=list)
+    # clock, killer team, killer, victim team, victim, victim's spot, assisting players
+    kill_spots: list[tuple[int, str, str, str, str, Point, list[str]]] = field(default_factory=list)
+    plates: list[tuple[int, str, str]] = field(default_factory=list)  # clock, team, lane
+    towers: list[tuple[int, str, str]] = field(default_factory=list)  # clock, taker team, turret
+    start: dict[str, Point] = field(default_factory=dict)  # player -> x, y at start
+    kills: list[tuple[int, str]] = field(default_factory=list)  # clock, killer's team
+    monsters: list[Monster] = field(default_factory=list)  # clock, kind, team
+
+    def absorb(self, state: Json, *, full: bool) -> None:
+        clock = (state.get("clock") or {}).get("currentSeconds")
+        if clock is not None:
+            self.clock = int(clock)
+        merge_into(self.state, state)
+        players = {
+            player["id"]: player
+            for team in self.state.get("teams") or []
+            for player in team.get("players") or []
+            if player.get("id") is not None
+        }
+        for team in state.get("teams") or []:
+            for player in team.get("players") or []:
+                self._sample(players.get(player.get("id"), player), full=full)
+
+    def apply(self, event: Event) -> None:
+        etype: str = event.get("type", "")
+        action = event.get("action")
+        reversed_ = (action or "").startswith("!") if action is not None else "-!" in etype
+        etype = etype.replace("-!", "-", 1)
+        actor = event.get("actor") or {}
+        if etype in DRAFT_EVENTS:
+            self._draft_event(etype, event, reversed_=reversed_)
+        elif etype.endswith("-item"):
+            self._item(etype, event, reversed_=reversed_)
+        elif etype == "player-completed-increaseLevel" and not reversed_:
+            level = (
+                int(((event.get("target") or {}).get("state") or {}).get("completionCount", 0)) + 1
+            )
+            self.levels[actor.get("id", "")].setdefault(level, self.clock)
+        if etype == KILL or etype.startswith(SLAY):
+            self._action(etype, actor, reversed_=reversed_)
+        if etype == KILL or etype in TOWER_EVENTS:
+            self._spot(etype, event, reversed_=reversed_)
+        if etype.startswith("team") and PLATE in etype:
+            lane = etype.split(PLATE, 1)[1].lower()
+            plate = (self.clock, str(actor.get("id", "")), lane)
+            if reversed_:
+                _undo(self.plates, plate)
+            else:
+                self.plates.append(plate)
+
+    def _draft_event(self, etype: str, raw: Json, *, reversed_: bool) -> None:
+        action = (
+            DRAFT_EVENTS[etype],
+            (raw.get("actor") or {}).get("id"),
+            ((raw.get("target") or {}).get("state") or {}).get("name"),
+        )
+        if not reversed_:
+            self.draft_events.append(action)
+        elif action in self.draft_events:
+            index = len(self.draft_events) - 1 - self.draft_events[::-1].index(action)
+            del self.draft_events[index]
+
+    def _action(self, etype: str, actor: Json, *, reversed_: bool) -> None:
+        team = str((actor.get("state") or {}).get("teamId", ""))
+        if etype == KILL:
+            kill = (self.clock, team)
+            if not reversed_:
+                self.kills.append(kill)
+            else:
+                _undo(self.kills, kill)
+            return
+        if etype == ELDER or etype.endswith(DRAGON_SUFFIX):
+            key = (etype, self.clock, actor.get("id"), team or None)
+            if not reversed_:
+                self.dragons.append(key)
+            else:
+                _undo(self.dragons, key, clock=1)
+        kind = etype.removeprefix(SLAY)
+        monster = (self.clock, kind, team)
+        if not reversed_:
+            self.monsters.append(monster)
+        else:
+            _undo(self.monsters, monster)
+
+    def _spot(self, etype: str, raw: Json, *, reversed_: bool) -> None:
+        actor, target = raw.get("actor") or {}, raw.get("target") or {}
+        if etype in TOWER_EVENTS:
+            team = actor.get("id") if actor.get("type") == "team" else None
+            team = team or (actor.get("state") or {}).get("teamId", "")
+            tower = (self.clock, str(team), str(target.get("id", "")))
+            if reversed_:
+                _undo(self.towers, tower)
+            else:
+                self.towers.append(tower)
+            return
+        victim = target.get("state") or {}
+        pos = (victim.get("game") or {}).get("position")
+        delta = (actor.get("stateDelta") or {}).get("game") or {}
+        helpers = [
+            str(a.get("playerId", "")) for a in delta.get("killAssistsReceivedFromPlayer") or []
+        ]
+        if pos:
+            spot = (
+                self.clock,
+                str((actor.get("state") or {}).get("teamId", "")),
+                str(actor.get("id", "")),
+                str(victim.get("teamId", "")),
+                str(target.get("id", "")),
+                (float(pos["x"]), float(pos["y"])),
+                helpers,
+            )
+            if reversed_:
+                _undo(self.kill_spots, spot)
+            else:
+                self.kill_spots.append(spot)
+
+    def _item(self, etype: str, raw: Json, *, reversed_: bool) -> None:
+        target = raw.get("target") or {}
+        name = (target.get("state") or {}).get("name")
+        if target.get("id") and name:
+            if reversed_:
+                if self.items.get(target["id"]) == name:
+                    self.items.pop(target["id"])
+            else:
+                self.items[target["id"]] = name
+        if etype == "player-lost-item" and target.get("id"):
+            actor = (raw.get("actor") or {}).get("state") or {}
+            pos = (actor.get("game") or {}).get("position")
+            spot = None if not pos else (float(pos["x"]), float(pos["y"]))
+            pid = str((raw.get("actor") or {}).get("id", ""))
+            item = (target["id"], str(actor.get("teamId", "")), spot, self.clock, pid)
+            if reversed_:
+                _undo(self.lost, item, clock=3)
+            else:
+                self.lost.append(item)
+
+    def _sample(self, player: Json, *, full: bool) -> None:
+        pid, t = player.get("id"), self.clock
+        if pid is None:
+            return
+        position = player.get("position")
+        if position and t <= START_S and pid not in self.start:
+            self.start[pid] = (float(position["x"]), float(position["y"]))
+        if position and t <= metrics.POSITIONS_UNTIL_S:
+            self.positions[pid][t] = (float(position["x"]), float(position["y"]))
+        worth = player.get("netWorth")
+        if worth is not None:
+            self.worth[pid].append((t, float(worth)))
+        if full and "unitKills" in player:
+            units = {u.get("unitName"): int(u.get("count", 0)) for u in player["unitKills"]}
+            self.farm[pid].append((t, units.get("minion", 0), units.get("neutralMinion", 0)))
+
+    def result(self) -> GameRows:
+        teams_state = self.state.get("teams") or []
+        positions = {
+            pid: sorted((t, x, y) for t, (x, y) in samples.items())
+            for pid, samples in self.positions.items()
+        }
+        players = [
+            self._player(team.get("id", ""), p, positions.get(p.get("id", ""), []))
+            for team in teams_state
+            for p in team.get("players") or []
+            if p.get("id")
+        ]
+        return GameRows(
+            game=self.game,
+            duration_s=(self.state.get("clock") or {}).get("currentSeconds"),
+            draft=self._draft(),
+            players=players,
+            teams=self._teams(teams_state, positions),
+            positions=positions,
+        )
+
+    def _draft(self) -> list[DraftStep]:
+        actions = sorted(
+            (
+                int(a.get("sequenceNumber", i + 1)),
+                a.get("type"),
+                (a.get("drafter") or {}).get("id"),
+                (a.get("draftable") or {}).get("name"),
+            )
+            for i, a in enumerate(self.state.get("draftActions") or [])
+        )
+        steps = (
+            [(kind, team, champion) for _, kind, team, champion in actions]
+            if actions
+            else list(self.draft_events)
+        )
+        return [DraftStep(i, k, t, c) for i, (k, t, c) in enumerate(align(steps), 1)]
+
+    def _teams(self, teams_state: list[Json], positions: dict[str, list[Sample]]) -> list[TeamFeed]:
+        dragons = sorted(self.dragons, key=lambda d: d[1])
+        first_dragon = dragons[0][3] if dragons else None
+        out = []
+        for team in teams_state:
+            tid = team.get("id", "")
+            firsts = {
+                FIRSTS[o["type"]]: bool(o.get("completedFirst"))
+                for o in team.get("objectives") or []
+                if o.get("type") in FIRSTS
+            }
+            placed, enemy = self._control_wards(teams_state, team)
+            out.append(
+                TeamFeed(
+                    team=tid,
+                    side=team.get("side", ""),
+                    dragons=sum(1 for d in dragons if d[3] == tid),
+                    first_tower=firsts.get("first_tower", False),
+                    first_herald=firsts.get("first_herald", False),
+                    first_dragon=first_dragon == tid,
+                    first_blood=bool(team.get("firstKill")),
+                    first_grubs=firsts.get("first_grubs", False),
+                    control_wards=placed,
+                    control_wards_enemy=enemy,
+                    **metrics.tempo(self.kills, self.monsters, tid),
+                    **self._maps(teams_state, team, positions),
+                    gold_lead=self._gold_lead(teams_state, tid),
+                    objectives=metrics.objectives(self.monsters, tid),
+                    towers=metrics.towers(self.towers, tid),
+                    plates=[f"{lane}:{t}" for t, team, lane in sorted(self.plates) if team == tid],
+                )
+            )
+        return out
+
+    def _player(self, tid: str, p: Json, samples: list[Sample]) -> PlayerFeed:
+        pid = p["id"]
+        units = {u.get("unitName"): int(u.get("count", 0)) for u in p.get("unitKills") or []}
+        levels = self.levels.get(pid, {})
+        start, end = levels.get(2), levels.get(7)
+        farm = self.farm.get(pid, [])
+        if start is not None and farm:
+            stop = end if end is not None else farm[-1][0]
+            minions = metrics.interpolate(farm, stop, 1) - metrics.interpolate(farm, start, 1)
+            neutral = metrics.interpolate(farm, stop, 2) - metrics.interpolate(farm, start, 2)
+        else:
+            stop, minions, neutral = start, 0.0, 0.0
+        worth = self.worth.get(pid, [])
+        return PlayerFeed(
+            player=pid,
+            team=tid,
+            champion=(p.get("character") or {}).get("name"),
+            net_worth=p.get("netWorth"),
+            gold_15=metrics.gold_at(worth),
+            gold_10=metrics.gold_at(worth, GOLD_10_S, GOLD_10_STALE_S),
+            vision_score=p.get("visionScore"),
+            wards_cleared=units.get("ward", 0),
+            cs_15=metrics.cs_15(farm),
+            minions_early=minions,
+            neutral_early=neutral,
+            centre_share=metrics.centre_share(samples, start, stop),
+            jungle_top=metrics.jungle_start(samples),
+        )
+
+    def _start(self, team: Json | None) -> Point | None:
+        pts = [
+            self.start[p["id"]]
+            for p in (team or {}).get("players") or []
+            if p.get("id") in self.start
+        ]
+        if not pts:
+            return None
+        return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+
+    # Feeds have different map bounds, so measure the halfway line along x + y.
+    def _control_wards(self, teams_state: list[Json], team: Json) -> tuple[int, int]:
+        tid = team.get("id", "")
+        ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
+        spots = [
+            None if s is None else s[0] + s[1]
+            for item, who, s, _, _ in self.lost
+            if item in ward_ids and who == tid
+        ]
+
+        def start(t: Json) -> float | None:
+            values = [
+                sum(self.start[p["id"]])
+                for p in t.get("players") or []
+                if p.get("id") in self.start
+            ]
+            return sum(values) / len(values) if values else None
+
+        other = next((t for t in teams_state if t.get("id") != tid), None)
+        mine, theirs = start(team), start(other) if other else None
+        if mine is None or theirs is None:
+            return len(spots), 0
+        mid = (mine + theirs) / 2
+        enemy = sum(1 for s in spots if s is not None and (s > mid) == (theirs > mine))
+        return len(spots), enemy
+
+    def _frame(self, teams_state: list[Json], team: Json) -> Frame | None:
+        other = next((t for t in teams_state if t.get("id") != team.get("id")), None)
+        mine, theirs = self._start(team), self._start(other)
+        if mine is None or theirs is None:
+            return None
+        return metrics.frame(mine, theirs)
+
+    def _maps(
+        self, teams_state: list[Json], team: Json, positions: dict[str, list[Sample]]
+    ) -> dict[str, Any]:
+        frame = self._frame(teams_state, team)
+        if frame is None:
+            return {}
+        tid = team.get("id", "")
+        ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
+        wards = [0] * GRID * GRID
+        ward_spots, kill_spots, death_spots = [], [], []
+        for item, who, spot, clock, pid in self.lost:
+            if item in ward_ids and who == tid and spot is not None:
+                seen = metrics.view(frame, *spot)
+                wards[metrics.cell(*seen, GRID)] += 1
+                ward_spots.append(Spot(clock, *seen, pid))
+        for clock, killer_team, killer, victim_team, victim, spot, helpers in self.kill_spots:
+            if killer_team == tid:
+                kill_spots.append(Spot(clock, *metrics.view(frame, *spot), killer, helpers))
+            if victim_team == tid:
+                death_spots.append(Spot(clock, *metrics.view(frame, *spot), victim))
+        early = [0] * GRID * GRID
+        invade = False
+        lanes: list[Lane] = []
+        for p in team.get("players") or []:
+            samples = positions.get(p.get("id", ""), [])
+            lanes.append(metrics.laner_lane(frame, samples))
+            for x, y in metrics.forward_fill(samples, *EARLY_S):
+                early[metrics.cell(*metrics.view(frame, x, y), GRID)] += 1
+            invade = invade or any(
+                START_S < t <= INVADE_UNTIL_S and metrics.depth(frame, x, y) > HALF
+                for t, x, y in samples
+            )
+        return {
+            "ward_grid": wards,
+            "early_grid": early,
+            "invade": invade,
+            "setup": metrics.setup(lanes),
+            "ward_spots": ward_spots,
+            "kill_spots": kill_spots,
+            "death_spots": death_spots,
+        }
+
+    def _gold_lead(self, teams_state: list[Json], tid: str) -> list[float]:
+        sides: dict[str, list[str]] = {
+            t.get("id", ""): [p["id"] for p in t.get("players") or [] if p.get("id")]
+            for t in teams_state
+        }
+        if tid not in sides or len(sides) != TWO_TEAMS:
+            return []
+        mine = [self.worth.get(p, []) for p in sides[tid]]
+        theirs = [self.worth.get(p, []) for t, ps in sides.items() if t != tid for p in ps]
+        return metrics.gold_lead(mine, theirs, min(GOLD_MINUTES, self.clock // 60))
+
+
+# A series feed holds games sequentially; actions belong to the game whose state it last carried.
+def parse_feed(path: Path) -> list[GameRows]:
+    games: dict[str, GameState] = {}
+    current: GameState | None = None
+    for event in read_events(path):
+        full = bool(event.get("includesFullState"))
+        for state in (event.get("seriesState") or {}).get("games") or []:
+            gid = state.get("id")
+            if gid is None:
+                continue
+            current = games.setdefault(gid, GameState(gid))
+            current.absorb(state, full=full)
+        if current is not None:
+            current.apply(event)
+    return [g.result() for g in games.values()]

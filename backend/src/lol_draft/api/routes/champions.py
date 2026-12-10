@@ -1,0 +1,46 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Path, Query
+
+from lol_draft.api.deps import Counters, problem
+from lol_draft.schemas.counters import LaneAnswers
+from lol_draft.schemas.enums import ErrorCode, Role
+from lol_draft.services.draft.lanes import champion_lanes
+
+
+def router() -> APIRouter:
+    r = APIRouter(prefix="/api/champions", tags=["champions"])
+
+    @r.get(
+        "/{champion}/lanes",
+        summary="List the champions that win one champion's lane",
+        description="Decision: which counter-pick wins the lane against a champion already "
+        "shown.\n\n"
+        "Champions expected to lead `champion`'s lane by 250+ gold at 15:00. The "
+        "edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 "
+        "pseudo-games) plus a small matchup part from their meetings, over every league "
+        "before the data cut. A lane fact, not a win chance: the +250 flag led its lane in "
+        "about two games of three.",
+        response_description="The asked champion, its role and the lane leaders.",
+        responses=problem(404, "the champion has no games", ErrorCode.champion_not_found),
+    )
+    def lanes(
+        champion: Annotated[
+            str,
+            Path(
+                max_length=40, description="Champion name from /api/champions.", examples=["Ahri"]
+            ),
+        ],
+        counters: Counters,
+        role: Annotated[
+            Role | None,
+            Query(
+                description="top, jungle, mid, bot or support; none: the role the champion is "
+                "played in most.",
+                examples=["mid"],
+            ),
+        ] = None,
+    ) -> LaneAnswers:
+        return champion_lanes(counters, champion, role)
+
+    return r

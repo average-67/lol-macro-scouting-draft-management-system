@@ -1,0 +1,233 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from sqlalchemy import func, select
+
+from lol_draft.dao import app_schema
+from lol_draft.dao.engine import connect
+from lol_draft.export import build as export_build
+from lol_draft.export.build import Exporter, Kind, _no_single_games, run
+from lol_draft.export.check import Finding, scan
+from lol_draft.schemas.enums import Feature
+from support.build_db import BuildDb, Side
+from support.grid import build_of, two_team_league
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from sqlalchemy import Engine
+
+    from lol_draft.services.rows import Part
+
+
+@pytest.fixture(scope="module")
+def synthetic_build_db(tmp_path_factory: pytest.TempPathFactory) -> Engine:
+    return build_of(two_team_league(tmp_path_factory.mktemp("build")))
+
+
+def test_export_round_trip(synthetic_build_db: Engine, tmp_path: Path) -> None:
+    manifest = run(synthetic_build_db, tmp_path / "app.duckdb")
+    assert manifest.findings == 0
+    assert manifest.answers > 0
+    app = connect(tmp_path / "app.duckdb", read_only=True)
+    assert scan(app) == []
+    with app.connect() as db:
+        stored = db.execute(select(func.count()).select_from(app_schema.answers)).scalar_one()
+    assert stored == manifest.answers
+    assert not (tmp_path / "app.tmp").exists()
+
+
+def test_exporter_drops_smallest_event_answer_slice(tmp_path: Path) -> None:
+    db = BuildDb()
+    events = (
+        ("A Event 2026", (1, 3, 3)),
+        ("B Event 2026", (1, 3)),
+        ("C Event 2026", (1, 3, 3, 3, 3)),
+    )
+    for event, numbers in events:
+        for i, number in enumerate(numbers):
+            db.game(
+                Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+                Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+                number=number,
+                series=f"{event}-{i}",
+                event=event,
+            )
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            exporter = Exporter(conn)
+
+            def synthetic(team: str, window: str, _opponent: str, part: Part) -> object | None:
+                if team != "a" or part.key != "game:3":
+                    return None
+                count = {
+                    "2026": 7,
+                    "a-event-2026": 2,
+                    "b-event-2026": 1,
+                    "c-event-2026": 4,
+                    "all": 7,
+                }.get(window, 0)
+                if count < 2:
+                    return None
+                return {
+                    "record": {
+                        "games": {"x": count - 1, "n": count, "unit": "games"},
+                        "blue": {"x": count - 1, "n": count - 1, "unit": "games"},
+                        "red": {"x": 1, "n": 1, "unit": "games"},
+                    }
+                }
+
+            exporter.features = {Feature.objectives: Kind(synthetic, windows=True, parts=True)}
+            rows = exporter.rows_of()
+    finally:
+        engine.dispose()
+
+    assert not any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "a-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["answers"]
+    )
+    assert any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "a-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["suppressed"]
+    )
+    assert any(
+        row["feature"] == Feature.objectives
+        and row["team"] == "a"
+        and row["window"] == "c-event-2026"
+        and row["slice"] == "game:3"
+        for row in rows["answers"]
+    )
+
+
+def test_export_drops_a_team_with_one_game_in_its_latest_season(tmp_path: Path) -> None:
+    db = BuildDb()
+    alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    solo = Side("solo", ["Ornn", "Xin Zhao", "Orianna", "Caitlyn", "Lulu"])
+    db.game(alpha, solo)
+    db.game(alpha, beta)
+    db.game(alpha, beta)
+    db.names.update({"a": "Alpha", "b": "Beta", "solo": "One-off"})
+    build = db.write(tmp_path / "build.duckdb")
+    out = tmp_path / "app.duckdb"
+    try:
+        manifest = run(build, out)
+    finally:
+        build.dispose()
+
+    assert manifest.findings == 0
+    assert manifest.rows["catalog_teams"] == 2
+
+
+def test_export_assigns_unique_keys_to_event_names_with_colliding_slugs(tmp_path: Path) -> None:
+    db = BuildDb()
+    alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    for event in ("A Event", "A-Event"):
+        for _ in range(2):
+            db.game(alpha, beta, event=event)
+    db.names.update({"a": "Alpha", "b": "Beta"})
+    build = db.write(tmp_path / "build.duckdb")
+    out = tmp_path / "app.duckdb"
+    try:
+        manifest = run(build, out)
+    finally:
+        build.dispose()
+    app = connect(out, read_only=True)
+    try:
+        with app.connect() as conn:
+            windows = set(
+                conn.execute(
+                    select(app_schema.catalog_windows.c.window).where(
+                        app_schema.catalog_windows.c.team == "alpha"
+                    )
+                ).scalars()
+            )
+    finally:
+        app.dispose()
+
+    assert manifest.findings == 0
+    assert windows == {"all", "2026", "a-event", "a-event-2"}
+
+
+def test_a_leaking_export_never_reaches_out(
+    synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Exporter, "_filters", lambda *_: {"note": "2843071"})
+    out = tmp_path / "app.duckdb"
+    manifest = run(synthetic_build_db, out)
+    assert {f.rule for f in manifest.issues} == {"grid_id"}
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("failure", ["finding", "exception"])
+def test_failed_export_cleans_its_temp_and_preserves_existing_files(
+    synthetic_build_db: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    out = tmp_path / "app.duckdb"
+    other = tmp_path / "app.tmp"
+    out.write_text("existing app")
+    other.write_text("other work")
+
+    def fail_scan(*_args: object) -> list[Finding]:
+        if failure == "exception":
+            msg = "scan failed"
+            raise RuntimeError(msg)
+        return [Finding("answers", "synthetic", "leak")]
+
+    monkeypatch.setattr(export_build, "scan", fail_scan)
+    if failure == "exception":
+        with pytest.raises(RuntimeError, match="scan failed"):
+            run(synthetic_build_db, out)
+    else:
+        assert run(synthetic_build_db, out).findings == 1
+    assert out.read_text() == "existing app"
+    assert other.read_text() == "other work"
+    assert set(tmp_path.iterdir()) == {out, other}
+
+
+def test_a_rate_over_one_game_is_stored_hidden_with_no_counts() -> None:
+    one = {"x": 1, "n": 1, "unit": "games"}
+    many = {"x": 3, "n": 9, "unit": "games"}
+    kept = _no_single_games({"one": one, "many": many})
+    assert kept == {
+        "one": {
+            "x": 0,
+            "n": 0,
+            "unit": "games",
+            "hidden": True,
+            "low": None,
+            "high": None,
+            "thin": True,
+        },
+        "many": many,
+    }
+
+
+def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
+    one = {"x": 1, "n": 2, "unit": "team-games", "_game_samples": 1}
+    many = {"x": 3, "n": 4, "unit": "team-games", "_game_samples": 2}
+
+    kept = _no_single_games({"one": one, "many": many})
+
+    assert kept == {
+        "one": {
+            "x": 0,
+            "n": 0,
+            "unit": "team-games",
+            "hidden": True,
+            "low": None,
+            "high": None,
+            "thin": True,
+        },
+        "many": {"x": 3, "n": 4, "unit": "team-games"},
+    }

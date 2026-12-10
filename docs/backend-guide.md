@@ -1,0 +1,59 @@
+# Backend guide
+
+How to run the backend: the export, the storage path, the evidence types and the commands. Code paths below are relative to `backend/src/lol_draft/`. The layout, rules and conventions are in [backend/AGENTS.md](../backend/AGENTS.md); the endpoints are in `contract/openapi.json` (generated, never edited).
+
+- No real team-level number from the GRID data appears here (data licence).
+- "Game" means one valid LoL game (`session_valid = True`); "team-game" is one team in one game.
+
+______________________________________________________________________
+
+## 1. Export and the app database
+
+By default, `lol-draft export` builds `backend/data/app.duckdb` from `.cache/build.duckdb`: precomputed answers, counters and catalogs, with no raw game tables. The writer applies the privacy floor (`core/floor.py`); the leak scan (`export/check.py`) checks the result, and any finding fails the run without replacing the app database. The API reads only the app database. Decision and measurements: [decisions.md](decisions.md).
+
+## 2. DuckDB, one data path
+
+By default, ingest writes the build database `.cache/build.duckdb` and export writes the app database `backend/data/app.duckdb`; the API opens the app database read-only through `dao/catalog.py`, `dao/answers.py` and `dao/counters.py`. Queries use SQLAlchemy Core, with ordering where needed. No Parquet, Polars, pandas or pyarrow.
+
+## 3. Evidence types ([evidence.py](../backend/src/lol_draft/core/evidence.py))
+
+- **`Rate(x=..., n=..., unit=...)`**: frozen; `hidden` marks a count removed by the privacy floor. Computed `low` and `high` are the 95% Wilson bounds, or `null` when `n = 0`; `thin` is true when `n < 8`.
+- **`wilson(x, n)`**: 95% Wilson score interval (`Z95 = 1.959964`), `(None, None)` when `n <= 0`. Used for blue-side results, the win gate and draft comparisons.
+- **`shrink_mean(mean, n, prior, k)`** (in `core/stats.py`, with `x_of_n` and `share_of`) = `(mean * n + prior * k) / (n + k)`: `k` games' worth of prior. Used by the macro lines.
+- Services return values and codes, not verdict prose. For example, macro lines carry team and league values and a game count; strength, gold and side results carry codes. The client writes the words.
+
+`Rate` carries its own `x/n` and unit; other values use separate counts where available. Not every value has its own sample size: for example, `GoldCurve.games` counts all games at each minute, not separate win and loss samples, and `MacroLine.league` has no league count in the model. Showing numbers with their samples is client and review discipline, not a guarantee of every response field.
+
+______________________________________________________________________
+
+## 4. How to use it
+
+### 4.1 Commands
+
+All from the repo root with `uv run lol-draft ...` ([cli.py](../backend/src/lol_draft/cli.py); `ingest`, `evaluate` and `export` run in [jobs.py](../backend/src/lol_draft/jobs.py)):
+
+| Command | What it does |
+| -- | -- |
+| `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). |
+| `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation, writes `docs/evaluation.md`. |
+| `export [--build FILE] [--out FILE]` | Write the app database (`LOL_DRAFT_APP_DB` or `backend/data/app.duckdb`) and leak-scan it; exit 1 on findings. |
+| `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/` unless `VERCEL` is set. |
+| `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
+
+Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs prek, `uv run pytest -m "not e2e"` and the contract check, plus frontend checks.
+
+### 4.2 Environment
+
+- `STL_DATA_DIR`: the GRID data repo (ingest only).
+- `LOL_DRAFT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
+- `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests; CORS preflights are handled separately.
+- `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
+- `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 300, kept in the process, so per instance).
+
+### 4.3 Docker ([Dockerfile](../Dockerfile))
+
+`python:3.14-slim` + `uv`; `uv sync --locked --no-dev --extra local --package lol-draft`; `CMD uv run --no-sync lol-draft serve --data /data/app.duckdb --host 0.0.0.0 --port 8100`. Mount only the exported app database, never the build database. Vercel: see the README and [decisions.md](decisions.md).
+
+### 4.4 The `.http` files ([backend/http/](../backend/http/))
+
+`catalog.http`, `team.http` and `draft.http`. Variables `host`, `team`, `opponent` and `map` come from the folder's JetBrains HTTP Client environment file.

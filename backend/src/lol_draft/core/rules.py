@@ -1,0 +1,14 @@
+# Bump when an exported table or answer changes to reject incompatible databases.
+# 15: league-wide champion roles include rare champions and have no unused support count
+# 14: sample counts, privacy floor and collision-safe export keys
+# 13: one-game season, event and patch filter values dropped
+# 12: draft slots and role votes follow their game sequence
+# 11: one-game remainders across season and event answer windows suppressed
+# 10: one-game blind lift withheld; exact matchup cutoff
+# 9: gold curve splits suppressed together at each minute
+# 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
+# manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
+EXPORT_VERSION = 15
+
+Z999 = 3.29  # 99.9%: the z of a pick's lift test
+LIFT_GATE = 0.15  # a share this far above the league's (15 points) is a lift

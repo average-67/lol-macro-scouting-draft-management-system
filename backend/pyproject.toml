@@ -1,7 +1,7 @@
 [project]
 name = "lol-draft"
 version = "0.1.0"
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 license = "MIT"
 authors = [
   { name = "bury7" },
@@ -11,16 +11,29 @@ maintainers = [
   { name = "bury7" },
 ]
 dependencies = [
-  "duckdb>=2.0.1",
   "fastapi>=0.165.0",
-  "numpy>=2.5.5",
-  "polars[pyarrow]>=2.2.0",
-  "scikit-learn>=1.9.1",
-  "uvicorn[standard]>=0.54.0",
+  "starlette>=1.10.0",
+  "tzdata; sys_platform == 'win32'",  # zoneinfo needs it on Windows (UTC datetimes)
+  "pydantic>=2.12",
+  "duckdb>=2.0",
+  "sqlalchemy>=2.0",
+  "duckdb-engine>=0.17",
 ]
+
+[project.optional-dependencies]
+local = ["uvicorn>=0.54.0"]  # `lol-draft serve`; not needed on Vercel
 
 [project.urls]
 Repository = "https://github.com/average-67/lol-macro-scouting-draft-management-system"
+
+[project.scripts]
+lol-draft = "lol_draft.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
+
+# Vercel (ready, not deployed): project root `backend`, the app database exported into
+# backend/data/app.duckdb; docs/decisions.md
+[tool.vercel]
+entrypoint = "lol_draft.api.vercel:app"

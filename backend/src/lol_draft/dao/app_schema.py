@@ -1,0 +1,162 @@
+from sqlalchemy import ARRAY, JSON, BigInteger, Column, Double, Integer, MetaData, String, Table
+
+# Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
+# A slice is "game:<n>" (game of the series) or "side:blue" / "side:red".
+metadata = MetaData()
+
+
+def _key(name: str) -> Column:
+    return Column(name, String, primary_key=True, default="")
+
+
+ANSWER_KEY = ("feature", "team", "window", "opponent", "slice")
+answers = Table(
+    "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", JSON, nullable=False)
+)
+
+# keys the export left out because of the privacy floor (a slice of one game): no counts
+suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
+
+# Kinds: pick (key role), banned, ban (key phase), patch (key patch, champion "").
+draft_meta = Table(
+    "draft_meta",
+    metadata,
+    Column("kind", String),
+    Column("key", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
+player_pool = Table(
+    "player_pool",
+    metadata,
+    Column("handle", String),
+    Column("champion", String),
+    *(
+        Column(f"b{i}", BigInteger) for i in range(4)
+    ),  # one per recency bucket (core/draft.py RECENCY)
+    Column("games", BigInteger),
+)
+team_draft = Table(
+    "team_draft",
+    metadata,
+    Column("team", String),
+    Column("kind", String),
+    Column("phase", BigInteger),
+    Column("role", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
+role_slots = Table(
+    "role_slots",
+    metadata,
+    Column("team", String),
+    Column("seq", BigInteger),
+    Column("role", String),
+    Column("k", BigInteger),
+)
+role_answers = Table(
+    "role_answers",
+    metadata,
+    Column("role", String),
+    Column("enemy", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+)
+pairs = Table(
+    "pairs",
+    metadata,
+    Column("mate", String),
+    Column("role", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+)
+lane_strength = Table(
+    "lane_strength",
+    metadata,
+    Column("role", String),
+    Column("champion", String),
+    Column("games", BigInteger),
+    Column("strength", Double),
+)
+lane_pairs = Table(
+    "lane_pairs",
+    metadata,
+    Column("role", String),
+    Column("champion", String),
+    Column("opponent", String),
+    Column("n", BigInteger),
+    Column("behind", BigInteger),
+    Column("total", Double),
+)
+# per team: the player of its latest game in each role
+lineups = Table(
+    "lineups",
+    metadata,
+    Column("team", String),
+    Column("role", String),
+    Column("player", String),
+)
+# per team, kind seen_split (picked or banned in its latest league split), played (by its current
+# players, ever) or comfort (3+ games by `player` in its latest league season; player "" otherwise)
+team_champions = Table(
+    "team_champions",
+    metadata,
+    Column("team", String),
+    Column("kind", String),
+    Column("player", String),
+    Column("champion", String),
+)
+# a champion's league-wide roles: `usual` its most common, `main` its most played with ties by role
+# name
+champion_roles = Table(
+    "champion_roles",
+    metadata,
+    Column("champion", String),
+    Column("usual", String),
+    Column("main", String),
+)
+COUNTERS = (
+    draft_meta,
+    player_pool,
+    team_draft,
+    role_slots,
+    role_answers,
+    pairs,
+    lane_strength,
+    lane_pairs,
+    lineups,
+    team_champions,
+    champion_roles,
+)
+
+catalog_teams = Table(
+    "catalog_teams",
+    metadata,
+    Column("slug", String, primary_key=True),
+    Column("name", String),
+    Column("season", Integer),
+    Column("events", ARRAY(String)),
+    Column("games", BigInteger),
+)
+catalog_windows = Table(
+    "catalog_windows",
+    metadata,
+    Column("team", String, primary_key=True),
+    Column("window", String, primary_key=True),
+    Column("games", BigInteger),
+)
+catalog_champions = Table(
+    "catalog_champions",
+    metadata,
+    Column("name", String, primary_key=True),
+    Column("icon", String),
+)
+# the export's facts: version, data_cut, teams, games, seasons, windows, rules, rows, answers
+manifest = Table(
+    "manifest",
+    metadata,
+    Column("key", String, primary_key=True),
+    Column("value", JSON, nullable=False),
+)

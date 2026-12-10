@@ -1,0 +1,79 @@
+### Lineup with champion pools
+GET {{host}}/api/teams/{{team}}/players
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.players.length === 5));
+%}
+
+### Draft habits, with bans aimed at the opponent
+GET {{host}}/api/teams/{{team}}/draft-habits?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.games > 0));
+%}
+
+### Fearless: most present champions by game of the series
+GET {{host}}/api/teams/{{team}}/fearless
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.champions.length > 0));
+%}
+
+### Turrets, first turret, dragons and vision
+GET {{host}}/api/teams/{{team}}/objectives
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.turrets.length === 9));
+%}
+
+### Gold, lane gold, creep score and plates
+GET {{host}}/api/teams/{{team}}/economy
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.roles.length === 5));
+%}
+
+### Map layer of one spot kind (wards, kills, deaths)
+GET {{host}}/api/teams/{{team}}/maps/{{map}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.team.grid > 0));
+%}
+
+### Jungle start side against the league
+GET {{host}}/api/teams/{{team}}/jungle
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.team.n > 0));
+%}
+
+### Matchup: strength word, bans aimed at each other
+GET {{host}}/api/teams/{{team}}/matchup?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.strength.season > 0));
+%}
+
+### One-page draft sheet
+GET {{host}}/api/teams/{{team}}/sheet?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.fearless_tracker.length === 5));
+%}
+
+### Game 1 preview: likeliest first bans and picks
+GET {{host}}/api/teams/{{team}}/preview?opponent={{opponent}}
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.bans.length > 0));
+%}

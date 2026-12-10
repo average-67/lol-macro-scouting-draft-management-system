@@ -1,0 +1,294 @@
+# Findings never contain leaked values because the CLI logs them (docs/decisions.md, section 2).
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
+from lol_draft.dao.app import AppDao
+from lol_draft.dao.app_schema import answers, manifest
+from lol_draft.dao.counters import CounterDao
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from sqlalchemy import Engine
+
+# payload keys that name one game, series or moment, beyond the forbidden columns
+FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+NUMBER = re.compile(r"^\d{3,}$")
+SEASON = re.compile(r"^20\d\d$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+JSON_TABLES = {answers.name: "payload", manifest.name: "value"}
+TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time (TIMESTAMP too)
+# the counter group that must reach 2 games: its key columns and the column that counts; a
+# `games` column is checked on every row of every table
+SPANS = {
+    "role_slots": (["team", "seq"], "k"),
+    "role_answers": (["role", "enemy"], "k"),
+    "pairs": (["mate", "role"], "k"),
+    "lane_pairs": (["role", "champion", "opponent"], "n"),
+}
+
+
+@dataclass(frozen=True)
+class Finding:
+    table: str
+    where: str
+    rule: str
+
+
+@dataclass(frozen=True)
+class Known:
+    ids: set[str]  # every GRID ID in the build tables
+    handles: set[str]  # public player handles; some are all digits ("113")
+
+
+NOTHING = Known(ids=set(), handles=set())
+
+
+def _text(value: str, known: Known) -> str | None:
+    if value in known.ids or UUID.search(value):
+        return "grid_id"
+    if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
+        return "grid_id"
+    if DATE.match(value):
+        return "date"
+    return None
+
+
+def _one_game(n: object) -> bool:
+    return isinstance(n, int) and one_game(n)
+
+
+# a key that is itself an ID or a date is reported at its parent, so a finding never carries it
+def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
+    out = []
+    if isinstance(value, dict):
+        out += [Finding(table, at, rule) for rule in _groups(value)]
+        for key, v in value.items():
+            name = str(key).split(":")[0]
+            if name in FORBIDDEN_KEYS:
+                out.append(Finding(table, at, "forbidden_column"))
+            if rule := _text(name, known):
+                out.append(Finding(table, at, rule))
+            out += payload(table, at if rule else f"{at}.{key}", v, known)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            out += payload(table, f"{at}[{i}]", v, known)
+    elif isinstance(value, str) and (rule := _text(value, known)):
+        out.append(Finding(table, at, rule))
+    return out
+
+
+def _groups(v: dict) -> list[str]:
+    out = []
+    if {"x", "n", "unit"} <= v.keys() and _one_game(v["n"]):
+        out.append("one_game_group")
+    if v.get("hidden") is True and (v.get("x") or v.get("n")):
+        out.append("hidden_with_counts")
+    games = v.get("games")
+    if _one_game(games) or (
+        isinstance(v.get("value"), str) and isinstance(games, int) and games < MIN_GAMES
+    ):
+        out.append("one_game_group")
+    if "lead" in v and any(_one_game(g) for g in v.get("games") or []):
+        out.append("one_game_group")
+    if {"lead", "wins", "losses"} <= v.keys() and [w is None for w in v["wins"]] != [
+        loss is None for loss in v["losses"]
+    ]:
+        out.append("unpaired_gold_split")
+    if {"rows", "grid"} <= v.keys():
+        if v["grid"] > GRID:
+            out.append("fine_grid")
+        if any(not keep_cell(r[-1]) for r in [*v["rows"], *v.get("league", [])]):
+            out.append("thin_cell")
+    return out
+
+
+# rule 6: a total minus the parts published under it is 0 or 2+ games, else subtraction gives one
+# game. A part the floor dropped counts as 0.
+def _remainder(total: object, parts: list[int]) -> bool:
+    return isinstance(total, int) and _one_game(total - sum(parts))
+
+
+def _season(window: str) -> str | None:
+    return year if SEASON.match(year := window.rsplit("-", 1)[-1]) else None
+
+
+# catalog_windows: "all" over its seasons, a season over its events (the event slug ends in the
+# season)
+def window_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
+    by_team: dict[str, dict[str, int]] = defaultdict(dict)
+    for r in rows:
+        by_team[str(r["team"])][str(r["window"])] = int(r["games"])
+    out = []
+    for team, games in by_team.items():
+        seasons = {w: g for w, g in games.items() if SEASON.match(w)}
+        events = {w: g for w, g in games.items() if w != "all" and w not in seasons}
+        children = {"all": list(seasons.values())}
+        for s in seasons:
+            children[s] = [g for w, g in events.items() if _season(w) == s]
+        out += [
+            Finding("catalog_windows", f"{team}/{w}", "one_game_remainder")
+            for w, parts in children.items()
+            if _remainder(games.get(w), parts)
+        ]
+    return out
+
+
+def _games(row: dict[str, Any]) -> int | None:
+    body = row["payload"]
+    if not isinstance(body, dict):
+        return None
+    found = (body.get("record") or {}).get("games")
+    if found is None and body.get("players"):
+        found = body["players"][0].get("games")
+    return found.get("n") if isinstance(found, dict) else None
+
+
+def _event_answer_remainders(
+    windows: dict[tuple[object, ...], dict[str, int]],
+) -> list[Finding]:
+    out = []
+    for (feature, team, opponent, slice_), counts in windows.items():
+        seasons = {w: n for w, n in counts.items() if SEASON.match(w)}
+        for season, n in seasons.items():
+            parts = [
+                games
+                for w, games in counts.items()
+                if w != season and _season(w) == season and games >= MIN_GAMES
+            ]
+            if _remainder(n, parts):
+                out.append(
+                    Finding(
+                        "answers",
+                        f"{feature}/{team}/{opponent}/{season}/{slice_}/events",
+                        "one_game_remainder",
+                    )
+                )
+    return out
+
+
+def _matchup_remainders(
+    rows: list[dict[str, Any]], catalog_windows: list[dict[str, Any]]
+) -> list[Finding]:
+    totals = {(r["team"], r["window"]): r["games"] for r in catalog_windows}
+    out = []
+    for r in rows:
+        body = r["payload"]
+        if r["feature"] != "matchup" or not r["opponent"] or not isinstance(body, dict):
+            continue
+        strength = body.get("strength") or {}
+        total = totals.get((r["opponent"], r["window"]))
+        if total is None and str(strength.get("season")) == r["window"]:
+            record = (strength.get("records") or {}).get(r["opponent"])
+            total = record.get("n") if isinstance(record, dict) else None
+        parts = [
+            game["side"]["n"]
+            for game in body.get("side_by_game", [])
+            if game.get("side", {}).get("n", 0) >= MIN_GAMES
+        ]
+        if _remainder(total, parts):
+            out.append(
+                Finding(
+                    "answers",
+                    f"matchup/{r['team']}/{r['opponent']}/{r['window']}/side_by_game",
+                    "one_game_remainder",
+                )
+            )
+    return out
+
+
+# a window's games over its game-of-series slices and over its side slices, and a record's games
+# over its blue and red games; season answers over their event answers
+def answer_remainders(
+    rows: list[dict[str, Any]], catalog_windows: list[dict[str, Any]] | None = None
+) -> list[Finding]:
+    groups: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
+    windows: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
+    out = []
+    for r in rows:
+        if (n := _games(r)) is None:
+            continue
+        key = (r["feature"], r["team"], r["opponent"], str(r["slice"]))
+        windows[key][str(r["window"])] = n
+        if not r["opponent"]:
+            groups[r["feature"], r["team"], r["window"]][str(r["slice"])] = n
+        record = (r["payload"] or {}).get("record")
+        if record and _remainder(n, [record[k]["n"] for k in ("blue", "red")]):
+            out.append(
+                Finding(
+                    "answers",
+                    f"{r['feature']}/{r['team']}/{r['window']}/{r['slice']}",
+                    "one_game_remainder",
+                )
+            )
+    out += _event_answer_remainders(windows)
+    for (feature, team, window), cuts in groups.items():
+        for prefix in ("game:", "side:"):
+            parts = [n for k, n in cuts.items() if k.startswith(prefix)]
+            if _remainder(cuts.get(""), parts):
+                out.append(
+                    Finding("answers", f"{feature}/{team}/{window}/{prefix}", "one_game_remainder")
+                )
+    out += _matchup_remainders(rows, catalog_windows or [])
+    return out
+
+
+def _counters(app: Engine) -> list[Finding]:
+    counters = CounterDao(app)
+    out = []
+    for name, (keys, column) in SPANS.items():
+        if small := counters.small_groups(name, keys, column, MIN_GAMES):
+            out.append(Finding(name, f"{small} groups", "one_game_group"))
+    return out
+
+
+def _columns(
+    table: str, row: dict[str, object], columns: list[str], known: Known
+) -> Iterator[Finding]:
+    for c in columns:
+        value = row[c]
+        for v in value if isinstance(value, list) else [value]:
+            if isinstance(v, str) and (rule := _text(v, known)):
+                yield Finding(table, c, rule)
+        if c == "games" and _one_game(value):
+            yield Finding(table, c, "one_game_group")
+
+
+def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
+    dao = AppDao(app)
+    types = dao.types()
+    out = [
+        Finding(table, c, "forbidden_column")
+        for table, columns in types.items()
+        for c in columns
+        if c in FORBIDDEN_COLUMNS
+    ]
+    out += [
+        Finding(table, c, "date")
+        for table, columns in types.items()
+        for c, kind in columns.items()
+        if kind.startswith(TEMPORAL)
+    ]
+    stored: dict[str, list[dict[str, Any]]] = {}
+    for table, rows in dao.tables():
+        stored[table] = rows
+        body = JSON_TABLES.get(table)
+        for row in rows:
+            keys = [c for c in row if c != body]
+            found = [*_columns(table, row, keys, known)]
+            if body:
+                # the row's key names the place unless the key itself leaks
+                at = "/".join(str(row[c]) for c in keys) if not found else table
+                found += payload(table, at, row[body], known)
+            out += found
+    return [
+        *out,
+        *_counters(app),
+        *window_remainders(stored.get("catalog_windows", [])),
+        *answer_remainders(stored.get("answers", []), stored.get("catalog_windows", [])),
+    ]

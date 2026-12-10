@@ -1,0 +1,52 @@
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from lol_draft.core.errors import InvalidInput, NotFound
+from lol_draft.schemas.enums import ErrorCode
+
+if TYPE_CHECKING:
+    from lol_draft.dao.catalog import Catalog
+
+
+@dataclass(frozen=True)
+class Filters:
+    team: str
+    window: str
+    opponent: str | None = None
+
+
+@dataclass(frozen=True)
+class Matchup:
+    team: str
+    window: str
+    opponent: str
+
+
+class RequestPolicy:
+    def __init__(self, catalog: Catalog) -> None:
+        self.catalog = catalog
+
+    def team(self, team: str) -> str:
+        if team not in self.catalog.slugs:
+            raise NotFound(ErrorCode.team_not_found, team=team)
+        return team
+
+    def filters(self, team: str, window: str | None, opponent: str | None) -> Filters:
+        self.team(team)
+        if opponent is not None:
+            if opponent == team:
+                raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+            self.team(opponent)
+        keys = [w.key for w in self.catalog.windows(team)]
+        chosen = window or max((k for k in keys if k.isdigit()), key=int, default="all")
+        if chosen not in keys:
+            raise NotFound(ErrorCode.window_not_found, window=chosen)
+        if self.catalog.games(team, chosen) == 0:
+            raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
+        if opponent and not self.catalog.shares_window(team, opponent, chosen):
+            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+        return Filters(team, chosen, opponent)
+
+    def matchup(self, team: str, opponent: str, window: str | None = None) -> Matchup:
+        f = self.filters(team, window, opponent)
+        return Matchup(f.team, f.window, opponent)

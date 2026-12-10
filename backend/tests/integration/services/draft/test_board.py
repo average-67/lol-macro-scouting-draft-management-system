@@ -1,0 +1,151 @@
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+import pytest
+
+from lol_draft.schemas.enums import Role, WhyCode
+from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
+from lol_draft.services.draft.board import build_board, fill_roles, preview
+from support.grid import FakeGrid, FakeTeam, counters_of, game
+
+if TYPE_CHECKING:
+    from lol_draft.dao.counters import CounterDao
+
+A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+START = datetime(2026, 3, 1, tzinfo=UTC)
+A, B = "alpha", "beta"
+BANS: list[str | None] = ["Zed", "Yone", "Kayn", "Lux", "Zoe", "Teemo"]
+
+
+@pytest.fixture(scope="module")
+def counts(tmp_path_factory: pytest.TempPathFactory) -> CounterDao:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    c, d = FakeTeam.of("Kappa"), FakeTeam.of("Delta")
+    grid = FakeGrid(tmp_path_factory.mktemp("board"))
+    for i in range(6):
+        when = START + timedelta(days=i)
+        grid.add(
+            "LEC - Spring 2026",
+            when,
+            game(a, b, A5, B5, blue_bans=BANS[:5], gold_15={"Alptop": 5000.0, "Bettop": 5500.0}),
+        )
+        # the league picks Rumble top a lot
+        grid.add(
+            "LEC - Spring 2026",
+            when + timedelta(hours=4),
+            game(c, d, ["Rumble", *A5[1:]], ["Rumble2", *B5[1:]]),
+        )
+    return counters_of(grid)
+
+
+def series(actions: list[ActionIn]) -> BoardIn:
+    g = GameIn(blue=A, red=B, first_pick=A, actions=actions)
+    return BoardIn(teams=(A, B), best_of=3, game1_holder=A, games=[g])
+
+
+def bans(n: int) -> list[ActionIn]:
+    return [
+        ActionIn(kind="ban", team=A if i % 2 == 0 else B, champion=c)
+        for i, c in enumerate(BANS[:n])
+    ]
+
+
+def test_board_carries_state_and_both_lineups(counts: CounterDao) -> None:
+    board = build_board(counts, series([]))
+    assert board.state.next_team == A
+    assert set(board.lineups) == {A, B}
+    assert list(board.lineups[A]) == ["top", "jungle", "mid", "bot", "support"]
+    assert board.lineups[A][Role.mid] == "Alpmid"
+
+
+def test_board_gives_the_acting_teams_options(counts: CounterDao) -> None:
+    board = build_board(counts, series([]))
+    assert board.options is not None
+    assert board.options.team == A
+    assert board.options.kind == "ban"
+    assert board.options.role_order == []
+    shown = [o.champion for o in board.options.options]
+    assert "Sejuani" in shown  # Beta's jungler played it in all 6 games
+    assert all(o.why for o in board.options.options)
+    assert board.window is not None
+    assert board.window.league_games == 12  # every fake game, all before the data cut
+    assert board.window.patches == {"16.1": 12}
+
+
+def test_no_ban_for_a_role_they_already_picked(counts: CounterDao) -> None:
+    picks = [(A, "Aatrox"), (B, "Gnar"), (B, "Sejuani"), (A, "Vi"), (A, "Ahri"), (B, "Syndra")]
+    actions = bans(6) + [ActionIn(kind="pick", team=x, champion=c) for x, c in picks]
+    board = build_board(counts, series(actions))
+    assert board.options is not None
+    assert board.options.kind == "ban"
+    assert board.options.team == B  # step 13: B bans first in phase 2
+    # Beta's opponent Alpha still needs bot and support only: no top, jungle or mid targets
+    roles = {o.role for o in board.options.options if o.role}
+    assert roles <= {"bot", "support"}
+
+
+def test_our_pick_turn_lists_options_per_open_role(counts: CounterDao) -> None:
+    board = build_board(counts, series(bans(6)))
+    assert board.options is not None
+    assert board.options.kind == "pick"
+    assert set(board.options.role_order) == {"top", "jungle", "mid", "bot", "support"}
+    by_role: dict[str, list[str]] = {}
+    for o in board.options.options:
+        by_role.setdefault(str(o.role), []).append(o.champion)
+    assert list(by_role) == board.options.role_order
+    assert by_role["top"][0] == "Aatrox"  # their top laner's 6/6 games
+    assert all(len(v) <= 5 for v in by_role.values())
+
+
+def test_fill_roles_puts_a_flex_pick_where_this_lineup_plays_it(counts: CounterDao) -> None:
+    lineup = counts.lineup(A)
+    assert fill_roles(["Ahri", "Jinx"], counts, lineup) == [("Ahri", "mid"), ("Jinx", "bot")]
+    # Rumble: no Alpha player has it, so its usual role in the league
+    assert fill_roles(["Rumble"], counts, lineup) == [("Rumble", "top")]
+
+
+def test_seen_this_split_lists_the_league_splits_picks_and_bans(counts: CounterDao) -> None:
+    seen = build_board(counts, series([])).seen_this_split
+    assert {"Aatrox", "Rumble", "Zed", "Xayah"} <= set(seen)  # picks, other teams' picks, bans
+    assert "Teemo" not in seen  # never picked or banned: new this split
+
+
+def test_board_gives_the_lane_gold_of_lanes_with_both_laners_picked(counts: CounterDao) -> None:
+    acts = [*bans(5), ActionIn(team=B, kind="ban", champion="Ezreal")]
+    acts += [
+        ActionIn(team=A, kind="pick", champion="Aatrox"),
+        ActionIn(team=B, kind="pick", champion="Gnar"),
+        ActionIn(team=B, kind="pick", champion="Sejuani"),
+    ]
+    board = build_board(counts, series(acts))
+    assert [(m.role, m.champions) for m in board.lanes] == [("top", {A: "Aatrox", B: "Gnar"})]
+    assert board.lanes[0].met.n == 6  # they met in all six games
+    assert board.lanes[0].met.x == 0  # Aatrox was behind each time
+    assert board.lanes[0].edge_gold < 0
+
+
+def test_our_pick_names_the_lane_edge_against_their_laner(counts: CounterDao) -> None:
+    acts = [
+        *bans(6),
+        ActionIn(team=A, kind="pick", champion="Vi"),
+        ActionIn(team=B, kind="pick", champion="Gnar"),
+        ActionIn(team=B, kind="pick", champion="Sejuani"),
+    ]
+    board = build_board(counts, series(acts))
+    assert board.options is not None
+    assert board.options.team == A
+    aatrox = next(o for o in board.options.options if o.champion == "Aatrox")
+    edge = next(w for w in aatrox.why if w.code == WhyCode.lane_edge)
+    assert (edge.subject, edge.n) == ("Gnar", 6)
+    assert edge.edge_gold is not None
+    assert edge.edge_gold < 0
+
+
+def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao) -> None:
+    before = preview(counts, B, A)
+    assert len(before.bans) == 5
+    assert before.first_picks
+    top = before.first_picks[0].champion
+    after = preview(counts, B, A, gone=frozenset({top}))
+    assert top not in {o.champion for o in [*after.first_picks, *after.bans]}

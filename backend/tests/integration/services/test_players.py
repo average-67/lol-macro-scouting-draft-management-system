@@ -1,0 +1,53 @@
+from typing import TYPE_CHECKING
+
+from lol_draft.schemas.enums import PlayerTag, Role, Unit
+from lol_draft.services import players
+from lol_draft.services.rows import Part
+from support.build_db import BuildDb, Side
+
+if TYPE_CHECKING:
+    from sqlalchemy import Connection
+
+    from support.build_db import Connect
+
+
+def test_players_rows_have_rates(build_db: Connection) -> None:
+    out = players.build(build_db, "c9", "2026")
+    assert [p.role for p in out.players] == list(Role)
+    assert all(c.games.unit == Unit.games for p in out.players for c in p.champions)
+    top = out.players[0]
+    assert (top.games.x, top.games.n) == (16, 16)
+    assert [(c.champion, c.games.x, c.won.x) for c in top.champions] == [
+        ("Aatrox", 8, 8),
+        ("Ornn", 8, 8),
+    ]
+    assert out.event == "LCS 2026 Spring"
+    assert not out.stale
+    assert out.also_played == []
+
+
+def test_a_part_counts_only_its_games(build_db: Connection) -> None:
+    top = players.build(build_db, "c9", "2026", Part(game_number=2)).players[0]
+    assert (top.games.x, top.games.n) == (8, 8)
+    assert [c.champion for c in top.champions] == ["Ornn"]
+
+
+def test_a_player_new_this_split_is_tagged(connect: Connect) -> None:
+    db = BuildDb()
+    for event in ("LCS 2026 Spring", "LCS 2026 Summer"):
+        for _ in range(3):
+            db.game(
+                Side("c9", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+                Side("tl", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+                event=event,
+            )
+    for p in db.players:  # in summer c9's mid is a newcomer
+        if p["game"] in {"g3", "g4", "g5"} and p["player"] == "c9-mid":
+            p["player"], p["name"] = "c9-new", "c9new"
+    out = players.build(connect(db), "c9", "lcs-2026-summer")
+    tags = {p.name: p.tags for p in out.players}
+    assert tags["c9new"] == [PlayerTag.new_to_pro, PlayerTag.new_this_split]  # 3 pro games
+    assert tags["c9top"] == []
+    # one event only: nobody is new
+    spring = players.build(connect(db), "c9", "lcs-2026-spring")
+    assert all(PlayerTag.new_this_split not in p.tags for p in spring.players)
