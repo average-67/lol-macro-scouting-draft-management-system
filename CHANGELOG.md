@@ -90,6 +90,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **evaluation:** Regenerated with the served floor (with Claude Code)
 - **backend:** The full list of files shared with the sibling app (with Claude Code)
 - **changelog:** Regenerated from the commits (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
 
 ### Code quality
 
@@ -117,3 +118,4 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **junie:** Drop stale workflow comments (with Claude Code)
 - **junie:** Back to the default model; Junie Lite cannot run with an API key (with Claude Code)
 - **qodana:** Private helpers and fake protocols are fine in tests (with Claude Code)
+- Drop the Junie review workflow; log the Qodana pull request run (with Claude Code)
