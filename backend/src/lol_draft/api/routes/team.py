@@ -218,7 +218,10 @@ def _pair_routes(r: APIRouter) -> None:
     )
     def sheet_file(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
         out = sheet(f, answers)
-        body = sheet_pdf.render(out, f.team, f.opponent, f.window, catalog.health().data_cut)
+        names = {t.slug: t.name for t in catalog.teams()}
+        body = sheet_pdf.render(
+            out, names[f.team], names[f.opponent], f.window, catalog.health().data_cut
+        )
         name = f"sheet-{f.team}-vs-{f.opponent}.pdf"
         return Response(
             body,

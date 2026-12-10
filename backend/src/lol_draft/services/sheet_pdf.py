@@ -22,7 +22,11 @@ TOP = 5
 
 def rate_text(rate: Rate) -> str:
     # a hidden rate stays hidden: never a number, never recomputed
-    return "hidden" if rate.hidden else x_of_n(rate)
+    if rate.hidden:
+        return "hidden"
+    if not rate.n:
+        return "no data"
+    return f"{x_of_n(rate)} (few games)" if rate.thin else x_of_n(rate)
 
 
 def champions_text(champions: list[ChampionCount], top: int = TOP) -> str:
@@ -35,11 +39,11 @@ def takeaways(sheet: SheetOut) -> list[str]:
     out: list[str] = []
     for role, picks in sheet.priority_by_role.items():
         if picks and not picks[0].rate.hidden:
-            out.append(f"Most picked {role}: {picks[0].champion}, {x_of_n(picks[0].rate)}.")
+            out.append(f"Most picked {role}: {picks[0].champion}, {rate_text(picks[0].rate)}.")
             break
     for label, rows in (("first ban", sheet.first_bans), ("first pick", sheet.first_picks)):
         if rows and not rows[0].rate.hidden:
-            out.append(f"Most common {label}: {rows[0].champion}, {x_of_n(rows[0].rate)}.")
+            out.append(f"Most common {label}: {rows[0].champion}, {rate_text(rows[0].rate)}.")
     if sheet.bans_on_us:
         b = sheet.bans_on_us[0]
         out.append(f"Their most frequent ban against us: {b.champion}, {rate_text(b.rate)}.")
@@ -134,7 +138,11 @@ def render(sheet: SheetOut, team: str, opponent: str, window: str, data_cut: str
     pdf.heading("Fearless series, main champions by game")
     pdf.grid(
         ("Game", "Champions"),
-        [(f"Game {g.game_number}", champions_text(g.champions, 4)) for g in sheet.fearless_tracker],
+        [
+            (f"Game {g.game_number}", champions_text(g.champions, 4))
+            for g in sheet.fearless_tracker
+            if any(c.rate.n for c in g.champions[:4])
+        ],
         (16, 166),
     )
     return bytes(pdf.output())

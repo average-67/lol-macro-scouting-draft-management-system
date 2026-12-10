@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
 from lol_draft.api.app import create_app
+from lol_draft.core.evidence import Rate
+from lol_draft.schemas.enums import Unit
+from lol_draft.services.sheet_pdf import rate_text
 from support.grid import exported_app, two_team_league
 
 A, B = "alpha-esports", "beta"
@@ -32,8 +35,7 @@ def test_pdf_has_names_and_samples(client: TestClient) -> None:
     assert ".pdf" in r.headers["content-disposition"]
     assert r.content.startswith(b"%PDF")
     text = text_of(r.content)
-    assert A in text
-    assert B in text
+    assert "Alpha Esports vs Beta" in text
     assert re.search(r"\d+/\d+ games", text)
     assert "isn't endorsed by Riot Games" in text
     assert "GRID" in text
@@ -63,3 +65,23 @@ def test_same_errors_as_sheet(client: TestClient) -> None:
         unknown.status_code
         == client.get("/api/teams/nobody/sheet", params={"opponent": B}).status_code
     )
+
+
+def test_empty_thin_and_names(client: TestClient) -> None:
+    text = text_of(client.get(URL, params={"opponent": B, "window": "all"}).content)
+    assert "0/0" not in text
+    assert "no data" in text
+    assert "Game 2" not in text
+    names = {t["slug"]: t["name"] for t in client.get("/api/teams").json()}
+    assert names[A] in text.splitlines()[0]
+    assert names[B] in text.splitlines()[0]
+
+
+def test_rate_words() -> None:
+    def rate(x: int, n: int, *, hidden: bool = False) -> Rate:
+        return Rate(x=x, n=n, unit=Unit.games, hidden=hidden)
+
+    assert rate_text(rate(3, 4)) == "3/4 games (few games)"
+    assert rate_text(rate(8, 10)) == "8/10 games"
+    assert rate_text(rate(0, 0)) == "no data"
+    assert rate_text(rate(0, 0, hidden=True)) == "hidden"
