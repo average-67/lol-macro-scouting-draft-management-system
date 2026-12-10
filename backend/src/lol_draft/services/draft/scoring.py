@@ -1,5 +1,6 @@
-# Settings were chosen on 2025 H2 and scored walk-forward on 2026 games. Presence added
-# 2.8 points of 2026 picks in the 5 shown (doc 24); the phase-2 threat boost is from 20-T T1a.
+# Settings were chosen on 2025 H2 and scored walk-forward on 2026 games, except SHOWN and the
+# presence weight, chosen on 2026 games (presence added 2.8 points of 2026 picks in the 5 shown,
+# doc 24): docs/evaluation.md says so. The phase-2 threat boost is from 20-T T1a.
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
