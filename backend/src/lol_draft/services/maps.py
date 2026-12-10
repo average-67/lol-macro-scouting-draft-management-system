@@ -48,7 +48,10 @@ def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[boo
         query = query.where(x + y > BASE)
     query = query.group_by(cell, side).order_by(cell, side)
     rows = [list(r) for r in conn.execute(query) if keep_cell(r[-1])]
+    cols, rows_ = [r[0] % GRID for r in rows], [r[0] // GRID for r in rows]
     return MapLayer(
+        u=[(c + 0.5) / GRID for c in cols],
+        v=[(r + 0.5) / GRID for r in rows_],
         grid=GRID,
         frame=Frame(grid=GRID),
         columns=["cell", "side", "count"],

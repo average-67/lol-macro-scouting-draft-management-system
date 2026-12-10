@@ -30,7 +30,7 @@ ______________________________________________________________________
 
 ### 3.0 Map layers
 
-Every map layer carries `frame: {image: "ddragon:map11", grid, origin: "top-left"}`: `cell = row * grid + col`, row 0 is the top of the Data Dragon map image, column 0 the left (blue fountain bottom-left); cells of 8+ spots only.
+Every map layer carries `frame: {image: "ddragon:map11", grid, origin: "top-left"}`: `cell = row * grid + col`, row 0 is the top of the Data Dragon map image, column 0 the left (blue fountain bottom-left); cells of 8+ spots only. `u` and `v` hold each row's cell centre as 0..1 from the top-left of the image (`u` across, `v` down). `ward_grid` and `early_grid` in the build database flip to the same row order on the next ingest.
 
 ### 3.1 Head-to-head (`head_to_head` in `GET /api/teams/{team}/matchup?opponent=`)
 

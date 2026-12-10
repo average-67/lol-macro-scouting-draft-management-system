@@ -70,6 +70,7 @@ def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
     assert out.team.grid == GRID
     assert out.team.columns == ["cell", "side", "count"]
     assert [r[1:] for r in out.team.rows] == [[0, 9]]  # the lone spot falls under 8
+    assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
     assert not out.estimated
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
     assert wards is not None

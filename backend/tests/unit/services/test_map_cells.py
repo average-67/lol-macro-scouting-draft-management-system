@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import create_engine, literal, select
 
 from lol_draft.core.floor import GRID
+from lol_draft.schemas.maps import Frame, MapLayer
 from lol_draft.services.maps import IMAGE_X, IMAGE_Y, cell_index
 
 
@@ -31,3 +32,21 @@ def test_world_points_land_on_the_image_cells(
     assert (col < GRID / 2) is left
     if point[0] == 0.0:
         assert (row, col) == (GRID - 1, 0)
+
+
+def test_layer_centres_for_the_fountains() -> None:
+    blue = _cell(0.0, 0.0)
+    red = _cell(14400.0, 14500.0)
+    layer = MapLayer(
+        grid=GRID,
+        frame=Frame(grid=GRID),
+        columns=["cell", "count"],
+        rows=[[blue[0] * GRID + blue[1], 9], [red[0] * GRID + red[1], 9]],
+        names={},
+        u=[(blue[1] + 0.5) / GRID, (red[1] + 0.5) / GRID],
+        v=[(blue[0] + 0.5) / GRID, (red[0] + 0.5) / GRID],
+    )
+    assert layer.u[0] < 0.1
+    assert layer.v[0] > 0.9
+    assert layer.u[1] > 0.9
+    assert layer.v[1] < 0.1

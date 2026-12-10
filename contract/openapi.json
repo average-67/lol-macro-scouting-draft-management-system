@@ -2146,6 +2146,22 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "u": {
+            "description": "Per row: cell centre across the image, 0 at the left edge, 1 at the right.",
+            "items": {
+              "type": "number"
+            },
+            "title": "U",
+            "type": "array"
+          },
+          "v": {
+            "description": "Per row: cell centre down the map image, 0 at the top edge, 1 at the bottom.",
+            "items": {
+              "type": "number"
+            },
+            "title": "V",
+            "type": "array"
           }
         },
         "required": [
