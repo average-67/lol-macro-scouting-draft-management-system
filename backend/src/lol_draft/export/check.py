@@ -455,17 +455,21 @@ def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
 # children is exactly one game; a child where it is hidden or missing counts 0
 def _leaking(
     cells: Shown, parent: int, children: list[int], paths: list[tuple[object, ...]] | None = None
-) -> list[tuple[object, ...]]:
+) -> list[tuple[tuple[object, ...], str]]:
     sums: dict[tuple[object, ...], list[int]] = defaultdict(lambda: [0, 0])
     for j in children:
         for path, (box, key) in _items(cells[j], paths):
             sums[path][0] += box[key]["x"]
             sums[path][1] += box[key]["n"]
     return [
-        path
+        (path, "x" if box[key]["x"] - sums[path][0] == 1 else "n")
         for path, (box, key) in _items(cells[parent], paths)
         if box[key]["x"] - sums[path][0] == 1 or box[key]["n"] - sums[path][1] == 1
     ]
+
+
+def _value(cell: Cell, field: str) -> int:
+    return cell[0][cell[1]][field]
 
 
 def _items(
@@ -478,12 +482,15 @@ def _items(
 def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
     cells = _shown_cells(rows)
     return [
-        (i, cells[i][path]) for i, children in _parts(rows) for path in _leaking(cells, i, children)
+        (i, cells[i][path])
+        for i, children in _parts(rows)
+        for path, _ in _leaking(cells, i, children)
     ]
 
 
-# The writer: hides each leaking parent cell with `hide`. A hidden cell counts 0 in the relations
-# where its answer is a part, so only those are checked again.
+# The writer: hides the smallest shown part of each leaking cell with `hide` (the parent when no
+# part holds any of it). A hidden cell counts 0 in the relations where its answer is a part, so only
+# those are checked again.
 def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> None:
     cells = _shown_cells(rows)
     relations = _parts(rows)
@@ -497,9 +504,16 @@ def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> No
     while todo:
         r, paths = todo.pop()
         parent, children = relations[r]
-        for path in _leaking(cells, parent, children, paths):
-            hide(cells[parent].pop(path))
-            todo += [(up, [path]) for up in as_child[parent]]
+        for path, field in _leaking(cells, parent, children, paths):
+            # the smallest shown part that holds some of the count goes, so the parent stays
+            parts = [j for j in children if path in cells[j] and _value(cells[j][path], field)]
+            if parts:
+                j = min(parts, key=lambda j: _value(cells[j][path], field))
+                hide(cells[j].pop(path))
+                todo += [(r, [path]), *((up, [path]) for up in as_child[j])]
+            else:
+                hide(cells[parent].pop(path))
+                todo += [(up, [path]) for up in as_child[parent]]
 
 
 def _cell_remainders(rows: list[dict[str, Any]]) -> list[Finding]:

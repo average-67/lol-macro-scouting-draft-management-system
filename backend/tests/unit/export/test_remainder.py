@@ -270,7 +270,7 @@ def test_a_matchup_cell_against_its_events() -> None:
     assert _cell_findings(rows) == ["matchup/t/2025/o/cells"]
 
 
-def test_the_writer_hides_the_cell_a_subtraction_would_expose() -> None:
+def test_the_writer_hides_the_smallest_shown_part_a_subtraction_would_expose() -> None:
     exporter = Exporter(cast("Connection", None))
     exporter.rows["answers"] = [
         row("2025", "", _pool({"Zed": 5, "Ahri": 6})),
@@ -278,9 +278,11 @@ def test_the_writer_hides_the_cell_a_subtraction_would_expose() -> None:
         row("y-split-2025", "", _pool({"Zed": None})),
     ]
     exporter.hide_cell_leaks()
-    zed, ahri = exporter.rows["answers"][0]["payload"]["players"][0]["champions"]
-    assert zed["games"]["hidden"]
-    assert not ahri["games"]["hidden"]
+    season, event, _ = (a["payload"]["players"][0]["champions"] for a in exporter.rows["answers"])
+    assert not season[0]["games"]["hidden"]  # the parent stays
+    assert event[0]["games"]["hidden"]  # the shown part goes
+    assert not season[1]["games"]["hidden"]
+    assert not event[1]["games"]["hidden"]
     assert not _cell_findings(exporter.rows["answers"])
 
 
@@ -373,3 +375,17 @@ def test_cell_checks_scale_over_a_realistic_export() -> None:
     assert not cell_leaks(rows)
     settle_cells(rows, lambda _: None)
     assert time.perf_counter() - start < 20
+
+
+def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
+    exporter = Exporter(cast("Connection", None))
+    exporter.rows["answers"] = [
+        row("2025", "", _pool({"Zed": 5})),
+        row("x-split-2025", "", _pool({"Zed": 3})),
+        row("y-split-2025", "", _pool({"Zed": 1})),
+        row("z-split-2025", "", _pool({"Zed": None})),
+    ]
+    exporter.hide_cell_leaks()
+    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in exporter.rows["answers"]]
+    assert [c["hidden"] for c in zed] == [False, False, True, True]
+    assert not _cell_findings(exporter.rows["answers"])
