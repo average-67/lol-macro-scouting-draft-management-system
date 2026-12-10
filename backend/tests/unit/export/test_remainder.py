@@ -274,3 +274,17 @@ def test_the_writer_hides_the_cell_a_subtraction_would_expose() -> None:
     assert zed["games"]["hidden"]
     assert not ahri["games"]["hidden"]
     assert not _cell_findings(exporter.rows["answers"])
+
+
+def test_a_head_to_head_game_number_cell_against_its_events() -> None:
+    def matchup(n: int | None) -> dict:
+        game = {"game_number": 2, "side": HIDDEN if n is None else rate(n)}
+        return {"head_to_head": {"by_game_number": [{"game_number": 1, "side": rate(9)}, game]}}
+
+    rows = [
+        {**row(w, "", matchup(n)), "feature": "matchup", "opponent": "o"}
+        for w, n in (("2025", 5), ("x-split-2025", 4), ("y-split-2025", None))
+    ]
+    assert _cell_findings(rows) == ["matchup/t/2025/o/cells"]
+    rows[0]["payload"] = matchup(6)
+    assert not _cell_findings(rows)

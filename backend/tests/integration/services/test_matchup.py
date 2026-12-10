@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
 from lol_draft.services import matchup
 from support.build_db import BuildDb, Side
 
@@ -110,3 +110,64 @@ def test_side_by_game_drops_the_smallest_group_after_a_one_game_remainder(
     out = matchup.build(connect(db), "all", SLUGS, {})
 
     assert out.side_by_game == []
+
+
+def meetings(*games: tuple[str, str]) -> BuildDb:
+    # (blue team, winner side) per game, each its own series
+    db = BuildDb()
+    for blue, winner in games:
+        red = "b" if blue == "a" else "a"
+        db.game(Side(blue, P1, bans=["Zed"]), Side(red, P2, bans=["Zeri"]), winner=winner)
+    return db
+
+
+def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> None:
+    h2h = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, {}).head_to_head
+    assert h2h is not None
+    assert [(r.x, r.n) for r in (h2h.games, h2h.series_won, h2h.blue, h2h.red)] == [
+        (8, 8),
+        (4, 4),
+        (4, 4),
+        (4, 4),
+    ]
+    assert (h2h.first_pick.x, h2h.first_pick.n) == (8, 8)
+    assert [(g.game_number, g.side.n) for g in h2h.by_game_number] == [(1, 4), (2, 4)]
+    assert h2h.word == HeadToHeadWord.team_ahead
+    assert {c.champion for c in h2h.our_picks} >= {"Jinx"}
+    assert all(c.rate.n == 8 for c in h2h.our_picks + h2h.their_picks)
+
+
+def test_head_to_head_needs_two_meetings(connect: Connect) -> None:
+    assert matchup.build(connect(meetings(("a", "blue"))), "all", SLUGS, {}).head_to_head is None
+
+
+def test_two_meetings_have_no_clear_pattern(connect: Connect) -> None:
+    db = meetings(("a", "blue"), ("a", "blue"))
+    h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
+    assert h2h is not None
+    assert (h2h.games.x, h2h.games.n) == (2, 2)
+    assert h2h.word == HeadToHeadWord.no_clear_pattern
+
+
+def test_one_series_is_hidden(connect: Connect) -> None:
+    db = BuildDb()
+    for number in (1, 2):
+        db.game(Side("a", P1), Side("b", P2), series="s", number=number)
+    h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
+    assert h2h is not None
+    assert (h2h.games.n, h2h.series_won.hidden, h2h.series_won.n) == (2, True, 0)
+
+
+def test_a_side_left_as_one_game_hides_both_sides(connect: Connect) -> None:
+    # blue 2 games, red 1: showing blue would give the red game back by subtraction
+    db = meetings(("a", "blue"), ("a", "red"), ("b", "blue"))
+    h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
+    assert h2h is not None
+    assert (h2h.games.n, h2h.blue.hidden, h2h.red.hidden) == (3, True, True)
+
+
+def test_two_and_two_sides_are_shown(connect: Connect) -> None:
+    db = meetings(("a", "blue"), ("a", "red"), ("b", "blue"), ("b", "red"))
+    h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
+    assert h2h is not None
+    assert [(r.x, r.n) for r in (h2h.blue, h2h.red)] == [(1, 2), (1, 2)]

@@ -381,7 +381,7 @@ def _cells(
         is_rate = isinstance(v, dict) and {"x", "n", "unit"} <= v.keys()
         name = key
         if isinstance(node, list) and isinstance(v, dict) and not is_rate:
-            name = tuple(x for x in v.values() if isinstance(x, str | bool))
+            name = tuple(x for k, x in v.items() if isinstance(x, str | bool) or k == "game_number")
         if is_rate:
             yield (*path, name), (node, key)
         elif isinstance(v, dict | list):

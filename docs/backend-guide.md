@@ -28,6 +28,10 @@ Draft habits list the four side and pick order starts (`starts`, and under `afte
 
 ______________________________________________________________________
 
+### 3.1 Head-to-head (`head_to_head` in `GET /api/teams/{team}/matchup?opponent=`)
+
+What happened when the team met the opponent in the window (`services/matchup.py`, `head_to_head`): `games` and `series_won` as `Rate`s, `word` (`team_ahead`, `opponent_ahead` or `no_clear_pattern`; always the last under 8 games, the client writes "only 2 games, no clear pattern"), `blue` and `red` won records, `first_pick`, `by_game_number` (side and first pick per game number of the series, the existing `GameSide`) and `our_picks` / `their_picks` (top 6, x/n meetings). Bans stay in `preview` and `mirror_bans`. Null under 2 games. Privacy: a series count of 1 and a side of one game are hidden, and the smaller side too when the rest would be one game; the leak scan (`cell_leaks`) compares every cell, `by_game_number` included, between a season and its events.
+
 ## 4. How to use it
 
 ### 4.1 Commands

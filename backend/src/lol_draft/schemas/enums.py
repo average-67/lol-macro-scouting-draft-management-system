@@ -36,6 +36,7 @@ class Unit(StrEnum):
     player_games = "player-games"
     bans = "bans"
     meetings = "meetings"
+    series = "series"
     times = "times"
     steps = "steps"
     names = "names"
@@ -51,6 +52,12 @@ class Unit(StrEnum):
     games_won_by_better_record = "games won by the better record"
     game_5_picks = "game-5 picks"
     soul_takes = "soul takes"
+
+
+class HeadToHeadWord(StrEnum):
+    no_clear_pattern = "no_clear_pattern"
+    team_ahead = "team_ahead"
+    opponent_ahead = "opponent_ahead"
 
 
 class Feature(StrEnum):
