@@ -81,14 +81,14 @@ The same layout as the VALORANT app; these files are the same text in both apart
 
 ### Vercel
 
-- Project root `backend/`; `[tool.vercel] entrypoint = "lol_draft.api.vercel:app"` (module-level `app`, loaded once per instance). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine; uvicorn is the optional `local` extra and dev tools stay in the root `dev` group.
-- `backend/vercel.json` excludes `tests/**`, `http/**` and `.cache/**` from the function and sets `maxDuration` 10. `backend/.vercelignore` is the licence gate: only `data/app.duckdb` ships from `data/`.
+- Project root `backend/`; `[tool.vercel] entrypoint = "src.lol_draft.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `lol_draft...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine; uvicorn is the optional `local` extra and dev tools stay in the root `dev` group.
+- `backend/vercel.json` sets `maxDuration` 10. `backend/.vercelignore` keeps tests, HTTP files, SQL and `.cache` out of the upload and is the licence gate: only `data/app.duckdb` ships from `data/`.
 - Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: about 117 MB (97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb`; zstd took 0.5 MB off 18.6 MB). The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
 - `APP_DB` resolves to `/var/task/data/app.duckdb` there (`parents[3]` of `src/lol_draft/core/settings.py`); `tests/unit/core/test_settings.py` loads the settings file from a copy laid out that way, and a `git check-ignore` run over `.vercelignore` showed `data/app.duckdb` as the only `data/` file shipped.
-- Not deployed yet: confirm the `vercel.json` function key and the `[tool.vercel]` install behaviour on the first deploy.
+- `vercel build` (2026-12-10, local, no upload) passed: runtime python3.14, `maxDuration` 10 from the function key, `lol_draft` installed into `_vendor/`, no uvicorn.
 
 ## Commands
 
-Serving locally needs uvicorn: the root `dev` group installs the `local` extra, so `uv sync` is enough (the Docker image installs it too). Paths are anchored to the repo, so commands also work from `backend/`. Settings from the environment: `STL_DATA_DIR`, `LOL_DRAFT_APP_DB`, `LOL_DRAFT_PASSWORD`, `LOL_DRAFT_CORS_ORIGINS`, `LOL_DRAFT_RATE_LIMIT` (all read in `core/settings.py`).
+Serving locally needs uvicorn: the root `dev` group installs the `local` extra, so `uv sync` is enough. Paths are anchored to the repo, so commands also work from `backend/`. Settings from the environment: `STL_DATA_DIR`, `LOL_DRAFT_APP_DB`, `LOL_DRAFT_PASSWORD`, `LOL_DRAFT_CORS_ORIGINS`, `LOL_DRAFT_RATE_LIMIT` (all read in `core/settings.py`).
 
 Run from the repo root: `uv run pytest` · `uv run ruff format` · `uv run ruff check --fix` · `uv run ty check` · `uv run lol-draft ingest`

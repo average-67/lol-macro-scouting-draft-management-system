@@ -296,6 +296,3 @@ docs/superpowers/
 
 # the app database written by `lol-draft export`: built from GRID data, never committed
 backend/data/
-# the old hosted folder, until every checkout has dropped it
-backend/hosted/
-backend/hosted.tmp/
