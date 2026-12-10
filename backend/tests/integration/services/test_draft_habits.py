@@ -172,3 +172,22 @@ def test_held_reads_the_season_before_for_a_season_window(connect: Connect) -> N
     out = draft_habits.build(connect(db), "c9", "2026")
     assert next(c for c in out.champions if c.champion == "Vi").held == Held.faded
     assert all(c.held is None for c in draft_habits.build(connect(db), "c9", "2025").champions)
+
+
+def test_each_start_carries_its_won_record_and_the_league_one(build_db: Connection) -> None:
+    out = draft_habits.build(build_db, "c9", "2026")
+
+    def won(combos: list[draft_habits.Combo]) -> dict[tuple[Side, bool], tuple[int, ...]]:
+        return {
+            (c.side, c.first_pick): (c.won.x, c.won.n, c.league_won.x, c.league_won.n)
+            for c in combos
+        }
+
+    assert won(out.starts) == {
+        (Side.blue, True): (8, 8, 12, 12),
+        (Side.blue, False): (0, 0, 0, 8),
+        (Side.red, True): (8, 8, 8, 8),
+        (Side.red, False): (0, 0, 0, 12),
+    }
+    assert out.after_win is not None
+    assert won(out.after_win.combos)[Side.red, True] == (8, 8, 8, 8)

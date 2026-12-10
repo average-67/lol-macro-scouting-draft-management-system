@@ -22,6 +22,8 @@ By default, ingest writes the build database `.cache/build.duckdb` and export wr
 - **`shrink_mean(mean, n, prior, k)`** (in `core/stats.py`, with `x_of_n` and `share_of`) = `(mean * n + prior * k) / (n + k)`: `k` games' worth of prior. Used by the macro lines.
 - Services return values and codes, not verdict prose. For example, macro lines carry team and league values and a game count; strength, gold and side results carry codes. The client writes the words.
 
+Draft habits list the four side and pick order starts (`starts`, and under `after_loss` and `after_win` the games after losing or winning the previous game; since 2026 the loser holds First Selection). Each start carries how often it happened (`rate`, `league`) and how it turned out: `won` (x = wins, n = their games that started this way) and `league_won` (the same over every team-game in the set). They are records, never advice: no verdict code, because no test showed a team's result on a start repeats. A one-game record is hidden, and one that subtraction would give back is hidden too (decisions.md, section 4).
+
 `Rate` carries its own `x/n` and unit; other values use separate counts where available. Not every value has its own sample size: for example, `GoldCurve.games` counts all games at each minute, not separate win and loss samples, and `MacroLine.league` has no league count in the model. Showing numbers with their samples is client and review discipline, not a guarantee of every response field.
 
 ______________________________________________________________________

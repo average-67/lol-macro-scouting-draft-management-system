@@ -125,6 +125,13 @@ class Combo(Out):
     first_pick: bool = Field(description="True when the team picked first.")
     rate: Rate = Field(description="x = their games that started this way; n = their games.")
     league: Rate = Field(description="The same over every team-game in the same set.")
+    won: Rate = Field(
+        description="x = their games that started this way and that they won; n = their games "
+        "that started this way. A record, never a verdict: no test shows it repeats."
+    )
+    league_won: Rate = Field(
+        description="The same as won over every team-game in the same set that started this way."
+    )
 
 
 class SideChoice(Out):
