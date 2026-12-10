@@ -7,7 +7,7 @@ Check every change against the `AGENTS.md` files. Flag:
 - API responses that state a tendency without its sample size (`x/n games`).
 - Tests that read the real data repo instead of synthetic data.
 - Changed API models or routes without a regenerated `contract/openapi.json`.
-- Riot art, logos, sounds or other protected assets beyond Data Dragon champion icons and the map image; Riot-style product UI or branding that implies official affiliation.
+- Riot assets outside Data Dragon and the VALORANT Public Content Catalog; Riot, game, league or team logos; Riot fonts; client chrome or sounds; more than one splash image per screen; branding that implies official affiliation.
 - Text that is not in English.
 
 List real problems first, each with the file, the line and a suggested fix. Keep the review short.
