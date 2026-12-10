@@ -426,6 +426,7 @@ def _relations_of(
     out: list[tuple[int, list[int], list[tuple[object, ...]] | None]] = [
         (i, children, None) for i, children in _slice_parts(rows)
     ]
+    # n only: x counts wins of games the opponents differ in, a win left over is not a game
     met: dict[tuple[str, str], list[int]] = defaultdict(list)
     for j, r in enumerate(rows):
         if r["feature"] == "matchup" and r["opponent"] and not r["slice"]:
@@ -481,7 +482,11 @@ def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
 # the parent's shown cells (only `paths`, when given) whose x or n minus the same cell in the
 # children is exactly one game; a child where it is hidden or missing counts 0
 def _leaking(
-    cells: Shown, parent: int, children: list[int], paths: list[tuple[object, ...]] | None = None
+    cells: Shown,
+    parent: int,
+    children: list[int],
+    paths: list[tuple[object, ...]] | None = None,
+    fields: tuple[str, ...] = ("x", "n"),
 ) -> list[tuple[tuple[object, ...], str]]:
     sums: dict[tuple[object, ...], list[int]] = defaultdict(lambda: [0, 0])
     for j in children:
@@ -489,9 +494,10 @@ def _leaking(
             sums[path][0] += box[key]["x"]
             sums[path][1] += box[key]["n"]
     return [
-        (path, "x" if box[key]["x"] - sums[path][0] == 1 else "n")
+        (path, "x" if "x" in fields and box[key]["x"] - sums[path][0] == 1 else "n")
         for path, (box, key) in _items(cells[parent], paths)
-        if box[key]["x"] - sums[path][0] == 1 or box[key]["n"] - sums[path][1] == 1
+        if ("x" in fields and box[key]["x"] - sums[path][0] == 1)
+        or box[key]["n"] - sums[path][1] == 1
     ]
 
 
@@ -505,13 +511,17 @@ def _items(
     return cells.items() if paths is None else [(p, cells[p]) for p in paths if p in cells]
 
 
+def _fields(only: list[tuple[object, ...]] | None) -> tuple[str, ...]:
+    return ("n",) if only == [RECORD] else ("x", "n")
+
+
 # The leaking cells of the stored answers as (row index, cell).
 def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
     cells = _shown_cells(rows)
     return [
         (i, cells[i][path])
         for i, children, only in _relations_of(rows)
-        for path, _ in _leaking(cells, i, children, only)
+        for path, _ in _leaking(cells, i, children, only, _fields(only))
     ]
 
 
@@ -528,18 +538,33 @@ def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> No
     todo: list[tuple[int, list[tuple[object, ...]] | None]] = [
         (r, only) for r, (_, _, only) in enumerate(relations)
     ]
+    # the other team's matchup answer holds the same games: hiding one hides both
+    where = {
+        (r["team"], r["opponent"], r["window"]): j
+        for j, r in enumerate(rows)
+        if r["feature"] == "matchup" and r["opponent"] and not r["slice"]
+    }
+
+    def hide_part(j: int, path: tuple[object, ...]) -> None:
+        hide(cells[j].pop(path))
+        todo.extend((up, [path]) for up in as_child[j])
+        r = rows[j]
+        mirror = where.get((r["opponent"], r["team"], r["window"])) if path == RECORD else None
+        if mirror is not None and path in cells[mirror]:
+            hide_part(mirror, path)
+
     while todo:
         r, paths = todo.pop()
         parent, children, only = relations[r]
         if only and paths and not set(paths) <= set(only):
             continue
-        for path, field in _leaking(cells, parent, children, paths):
+        for path, field in _leaking(cells, parent, children, paths, _fields(only)):
             # the smallest shown part that holds some of the count goes, so the parent stays
             parts = [j for j in children if path in cells[j] and _value(cells[j][path], field)]
             if parts:
                 j = min(parts, key=lambda j: _value(cells[j][path], field))
-                hide(cells[j].pop(path))
-                todo += [(r, [path]), *((up, [path]) for up in as_child[j])]
+                hide_part(j, path)
+                todo.append((r, [path]))
             else:
                 hide(cells[parent].pop(path))
                 todo += [(up, [path]) for up in as_child[parent]]

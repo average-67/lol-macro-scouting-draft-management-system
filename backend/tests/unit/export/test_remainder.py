@@ -405,6 +405,14 @@ def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
     assert not _cell_findings(exporter.rows["answers"])
 
 
+def test_a_team_record_leaves_wins_but_games_are_many() -> None:
+    # 4 games with 2 shown: the 2 others could be wins or losses, 1 win left is not a game
+    rows = _record_rows(2, total=4)
+    rows[0]["payload"]["record"]["games"]["x"] = 3
+    rows[1]["payload"]["head_to_head"]["games"]["x"] = 2
+    assert not _cell_findings(rows)
+
+
 def _season_row(feature: str, team: str, opponent: str, payload: dict) -> dict:
     return {**row("2025", "", payload), "feature": feature, "team": team, "opponent": opponent}
 
@@ -432,3 +440,13 @@ def test_the_writer_hides_the_smallest_head_to_head_part_of_a_team_record() -> N
     exporter.hide_cell_leaks()
     assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
     assert not _cell_findings(exporter.rows["answers"])
+
+
+def test_the_writer_hides_the_mirror_matchup_answer_too() -> None:
+    exporter = Exporter(cast("Connection", None))
+    rows = _record_rows(2, total=3)
+    rows.append(_season_row("matchup", "o0", "a", {"head_to_head": {"games": rate(2)}}))
+    exporter.rows["answers"] = rows
+    exporter.hide_cell_leaks()
+    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert exporter.rows["answers"][2]["payload"]["head_to_head"]["games"]["hidden"]
