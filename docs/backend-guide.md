@@ -28,6 +28,10 @@ Draft habits list the four side and pick order starts (`starts`, and under `afte
 
 ______________________________________________________________________
 
+### 3.0 Map layers
+
+Every map layer carries `frame: {image: "ddragon:map11", grid, origin: "top-left"}`: `cell = row * grid + col`, row 0 is the top of the Data Dragon map image, column 0 the left (blue fountain bottom-left); cells of 8+ spots only.
+
 ### 3.1 Head-to-head (`head_to_head` in `GET /api/teams/{team}/matchup?opponent=`)
 
 What happened when the team met the opponent in the window (`services/matchup.py`, `head_to_head`): `games` and `series_won` as `Rate`s, `word` (`team_ahead`, `opponent_ahead` or `no_clear_pattern`; `no_clear_pattern` under 8 games or when the 95% Wilson range spans 50%, the client writes "only 2 games, no clear pattern"), `blue` and `red` won records, `first_pick`, `by_game_number` (side and first pick per game number of the series, the existing `GameSide`) and `our_picks` / `their_picks` (top 6, x/n meetings). Bans stay in `preview` and `mirror_bans`. Null under 2 games. Privacy: a series count of 1 and a side of one game are hidden, and the smaller side too when the rest would be one game; the leak scan (`cell_leaks`) also compares the team's record (`draft_habits` `record.games`) with the sum of its head-to-head `games` over all opponents in the same window (a one-game opponent has no block, so the remainder could be that game; the writer hides the smallest block), and compares every cell, `by_game_number` included, between a season and its events.

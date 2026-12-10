@@ -5,7 +5,7 @@ from sqlalchemy import Integer, case, cast, func, select
 from lol_draft.core.floor import GRID, keep_cell
 from lol_draft.dao.build_schema import games, teams
 from lol_draft.schemas.enums import MapKind, Side
-from lol_draft.schemas.maps import MapLayer, MapOut
+from lol_draft.schemas.maps import Frame, MapLayer, MapOut
 from lol_draft.services.rows import MIN_MINUTES, in_window, team_rows
 
 if TYPE_CHECKING:
@@ -27,6 +27,12 @@ def _index(view: ColumnElement[float], image: tuple[float, float]) -> ColumnElem
     return func.floor(on_image * GRID)
 
 
+# row 0 is the top of the image (y runs up in the game), column 0 the left: cell = row * GRID + col
+def cell_index(x: ColumnElement[float], y: ColumnElement[float]) -> ColumnElement[int]:
+    row = GRID - 1 - _index(y, IMAGE_Y)
+    return cast(row * GRID + _index(x, IMAGE_X), Integer)
+
+
 def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]) -> MapLayer:
     spots = (
         select(teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s"))
@@ -35,14 +41,20 @@ def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[boo
         .subquery()
     )
     x, y = func.struct_extract(spots.c.s, "x"), func.struct_extract(spots.c.s, "y")
-    cell = cast(_index(y, IMAGE_Y) * GRID + _index(x, IMAGE_X), Integer).label("cell")
+    cell = cell_index(x, y).label("cell")
     side = case((spots.c.side == Side.red, 1), else_=0).label("side")
     query = select(cell, side, func.count().label("count")).where(spots.c.s.is_not(None))
     if kind == MapKind.wards:  # a control ward that leaves the inventory in base was sold
         query = query.where(x + y > BASE)
     query = query.group_by(cell, side).order_by(cell, side)
     rows = [list(r) for r in conn.execute(query) if keep_cell(r[-1])]
-    return MapLayer(grid=GRID, columns=["cell", "side", "count"], rows=rows, names={"side": SIDES})
+    return MapLayer(
+        grid=GRID,
+        frame=Frame(grid=GRID),
+        columns=["cell", "side", "count"],
+        rows=rows,
+        names={"side": SIDES},
+    )
 
 
 def build(conn: Connection, team: str, window: str, kind: MapKind) -> MapOut | None:

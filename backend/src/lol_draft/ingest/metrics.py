@@ -146,9 +146,9 @@ def _side(f: Frame, x: float, y: float) -> float:
     return ((x - ox) * b[0] + (y - oy) * b[1]) / length
 
 
-# a map-view point to its cell: row 0 at the bottom, column 0 on the left
+# a map-view point to its cell, counted like the map image: row 0 at the top, column 0 on the left
 def cell(x: float, y: float, grid: int) -> int:
-    row = min(grid - 1, max(0, int(y * grid)))
+    row = grid - 1 - min(grid - 1, max(0, int(y * grid)))
     col = min(grid - 1, max(0, int(x * grid)))
     return row * grid + col
 
