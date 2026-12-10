@@ -8,7 +8,8 @@ from pypdf import PdfReader
 from lol_draft.api.app import create_app
 from lol_draft.core.evidence import Rate
 from lol_draft.schemas.enums import Unit
-from lol_draft.services.sheet_pdf import rate_text
+from lol_draft.schemas.sheet import SheetOut
+from lol_draft.services.sheet_pdf import rate_text, render
 from support.grid import exported_app, two_team_league
 
 A, B = "alpha-esports", "beta"
@@ -85,3 +86,20 @@ def test_rate_words() -> None:
     assert rate_text(rate(8, 10)) == "8/10 games"
     assert rate_text(rate(0, 0)) == "no data"
     assert rate_text(rate(0, 0, hidden=True)) == "hidden"
+
+
+def test_long_names_wrap() -> None:
+    sheet = SheetOut(
+        players=[],
+        priority_by_role={},
+        first_bans=[],
+        first_picks=[],
+        bans_on_us=[],
+        fearless_tracker=[],
+    )
+    long = "Very Long Display Name Of A Team " * 2
+    body = render(sheet, long.strip(), long.strip(), "all", "cut")
+    first = PdfReader(io.BytesIO(body)).pages[0].extract_text().splitlines()
+    assert len(first) > 1
+    assert f"{long.strip()} vs {long.strip()}" not in first
+    assert max(len(line) for line in first[:4]) < 70

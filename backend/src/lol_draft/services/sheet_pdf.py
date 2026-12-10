@@ -70,7 +70,7 @@ class SheetPdf(FPDF):
     def heading(self, text: str) -> None:
         self.ln(2)
         self.set_font("DejaVu", "B", 10)
-        self.cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
 
     def grid(
         self, header: tuple[str, ...], rows: list[tuple[str, ...]], widths: tuple[int, ...]
@@ -86,9 +86,11 @@ class SheetPdf(FPDF):
 def render(sheet: SheetOut, team: str, opponent: str, window: str, data_cut: str) -> bytes:
     pdf = SheetPdf()
     pdf.set_font("DejaVu", "B", 15)
-    pdf.cell(0, 8, f"{team} vs {opponent}", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 8, f"{team} vs {opponent}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("DejaVu", "", 9)
-    pdf.cell(0, 5, f"Window: {window}. Data up to: {data_cut}.", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(
+        0, 5, f"Window: {window}. Data up to: {data_cut}.", new_x="LMARGIN", new_y="NEXT"
+    )
 
     pdf.heading("Takeaways")
     pdf.set_font("DejaVu", "", 9)
