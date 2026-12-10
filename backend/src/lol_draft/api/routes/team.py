@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Path, Response
 from pydantic import TypeAdapter
 
 from lol_draft.api.deps import (
     Answers,
+    CatalogDep,
     DraftFilters,
     MatchupFilters,
     OpponentFilters,
@@ -26,6 +27,7 @@ from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import sheet as sheet_service
+from lol_draft.services import sheet_pdf
 from lol_draft.services.rows import WHOLE, Part
 
 ERRORS = problem(
@@ -197,4 +199,29 @@ def _pair_routes(r: APIRouter) -> None:
             DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f)),
             FearlessOut.model_validate(stored(answers, Feature.fearless, f)),
             MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)),
+        )
+
+    @r.get(
+        "/sheet.pdf",
+        summary="Download the draft sheet as an A4 PDF",
+        description="Decision: what to print and bring to the draft.\n\n"
+        "The same values as `/sheet` (same parameters) as tables of 1 to 2 A4 pages with the "
+        "sample size of every number, Riot's legal notice and the data source in the footer. "
+        "The one route that returns a file, not values: coaches print or share it.",
+        response_description="The draft sheet as a PDF file.",
+        response_class=Response,
+        responses={
+            200: {
+                "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}
+            }
+        },
+    )
+    def sheet_file(f: MatchupFilters, answers: Answers, catalog: CatalogDep) -> Response:
+        out = sheet(f, answers)
+        body = sheet_pdf.render(out, f.team, f.opponent, f.window, catalog.health().data_cut)
+        name = f"sheet-{f.team}-vs-{f.opponent}.pdf"
+        return Response(
+            body,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
