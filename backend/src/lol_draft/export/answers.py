@@ -88,17 +88,17 @@ def _meta(mine: list[Row], team: str, published: list[set[str]]) -> FilterEntry 
     newest = sorted({r.patch for r in played}, key=patch_version, reverse=True)
     for first in newest:
         low, high = patch_version(first), patch_version(newest[0])
-        games = {r.game for r in played if low <= patch_version(r.patch) <= high}
+        window_games = {r.game for r in played if low <= patch_version(r.patch) <= high}
         # a cut equal to one already published adds nothing to subtract
         cuts = [
             c
             for part in _parts(mine, team)
-            if len(c := games & part) >= MIN_GAMES and c not in published
+            if len(c := window_games & part) >= MIN_GAMES and c not in published
         ]
-        if len(games) >= META_GAMES and not any(
+        if len(window_games) >= META_GAMES and not any(
             _one_left(c, w) or _one_left(w, c) for c in cuts for w in published
         ):
-            return FilterEntry(value=patch_key(first, newest[0]), games=len(games))
+            return FilterEntry(value=patch_key(first, newest[0]), games=len(window_games))
     return None
 
 
