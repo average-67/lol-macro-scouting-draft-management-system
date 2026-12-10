@@ -18,7 +18,7 @@ How we used JetBrains tools, with evidence. The story for judges is [AI_SHOWCASE
 | -- | -- |
 | `.idea/` | shared run configurations, inspection profiles and data sources |
 | `.air/review/review-prompt.md` | the checklist for Air code review |
-| `.agents/skills/` | nine review, TDD, debugging and verification skills Junie loads (MIT, sources pinned) |
+| `.agents/skills/` | fourteen review, TDD, debugging, verification and code-style (Python, JavaScript, React) skills Junie loads (MIT, sources pinned) |
 | `.idea/dataSources.xml`, `.idea/sqldialects.xml`, `backend/sql/` | the read-only DataGrip connection to the aggregate app database and the queries that cross-check the API |
 | `qodana.yaml` | PyCharm's inspections as a Qodana run (community Python linter in Docker, no token) |
 | `.junie/rules/project.md` | Junie rules: commit and pull request attribution, tasks, this Log |
