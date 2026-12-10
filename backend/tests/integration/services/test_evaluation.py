@@ -187,3 +187,41 @@ def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyP
     )
     hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
     assert sum(v[0] for v in hits) == 0
+
+
+def test_scored_games_seat_each_player_by_the_role_they_drafted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen_lineups = []
+
+    def observe(_: Drafter, s: Situation, _shown: int = 5) -> list[Option]:
+        seen_lineups.append(s.lineups)
+        return []
+
+    monkeypatch.setattr(Drafter, "bans", observe)
+    monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
+    monkeypatch.setattr(Drafter, "role_order", lambda *_: [])
+    draft = []
+    for step in ORDER:
+        team = "a" if step.slot == "A" else "b"
+        pick = step.kind == "pick"
+        draft.append(
+            {
+                "game": "g",
+                "team": team,
+                "kind": step.kind,
+                "champion": f"c{step.seq}",
+                "role": "top" if pick and step.seq in (7, 8) else ("mid" if pick else None),
+            }
+        )
+    lineup = {("a", "c7"): "a-top", ("b", "c8"): "b-top"}
+
+    _score_game(
+        Drafter(Counts()),
+        Played(draft, lineup, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 2026),
+        _Score(),
+    )
+
+    seats = seen_lineups[0]
+    assert {r: s.player for r, s in seats["a"].items()} == {"top": "a-top"}
+    assert {r: s.player for r, s in seats["b"].items()} == {"top": "b-top"}

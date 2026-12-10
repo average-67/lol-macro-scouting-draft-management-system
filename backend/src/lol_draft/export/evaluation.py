@@ -171,14 +171,24 @@ class Played:
     season: int
 
 
+# lineup is (team, champion) -> player; the drafter wants team -> role -> player
+def _seats(
+    draft: list[dict], lineup: dict[tuple[str, str], str], teams: list[str]
+) -> dict[str, dict[str, Seat]]:
+    seats: dict[str, dict[str, Seat]] = {team: {} for team in teams}
+    for a in draft:
+        p = lineup.get((a["team"], a["champion"]))
+        if a["kind"] == "pick" and a["role"] and p:
+            seats[a["team"]][a["role"]] = Seat(p, p)
+    return seats
+
+
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
     series, season = played.series, played.season
     teams = list(dict.fromkeys(a["team"] for a in draft))
-    seats = {
-        team: {role: Seat(p, p) for (tm, role), p in lineup.items() if tm == team} for team in teams
-    }
+    seats = _seats(draft, lineup, teams)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
     for i, (a, step) in enumerate(zip(draft, ORDER, strict=True)):
