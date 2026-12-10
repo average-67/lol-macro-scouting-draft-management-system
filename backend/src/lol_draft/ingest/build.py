@@ -214,6 +214,7 @@ def ingest(data_dir: Path, out: Path, workers: int | None = None) -> IngestRepor
     report = IngestReport()
     report.add_catalog(len(meta.series), meta.games, len(feeds))
     report.add_tables(tables)
+    report.add_checks([g.draft_check for g in feeds], tables)
     tables["ingest_report"] = report.rows()
     rows = {name: [{**r, "source": "grid"} for r in found] for name, found in tables.items()}
     build_store.write(rows, out)

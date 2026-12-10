@@ -122,6 +122,7 @@ class GameRows:
     players: list[PlayerFeed]
     teams: list[TeamFeed]
     positions: dict[str, list[Sample]]  # player -> samples up to 10:00, for the role rule
+    draft_check: str = "none"  # agree, differ, actions_only, events_only, none
 
 
 @dataclass
@@ -306,10 +307,29 @@ class GameState:
             game=self.game,
             duration_s=(self.state.get("clock") or {}).get("currentSeconds"),
             draft=self._draft(),
+            draft_check=self._draft_check(),
             players=players,
             teams=self._teams(teams_state, positions),
             positions=positions,
         )
+
+    # draftActions win; event order is only a fallback, so the two are compared here.
+    def _draft_check(self) -> str:
+        actions = [
+            (
+                a.get("type"),
+                (a.get("drafter") or {}).get("id"),
+                (a.get("draftable") or {}).get("name"),
+            )
+            for a in sorted(
+                self.state.get("draftActions") or [], key=lambda a: int(a.get("sequenceNumber", 0))
+            )
+        ]
+        actions = [a for a in actions if a[2] is not None]
+        events = [e for e in self.draft_events if e[2] is not None]
+        if actions and events:
+            return "agree" if actions == events else "differ"
+        return "actions_only" if actions else "events_only" if events else "none"
 
     def _draft(self) -> list[DraftStep]:
         actions = sorted(

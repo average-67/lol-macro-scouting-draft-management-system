@@ -12,7 +12,10 @@ from lol_draft.ingest.stream import merge_into
 from support.grid import FakeGrid, FakeTeam, game
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
+
+    from lol_draft.ingest.stream import Json
 
 PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -67,6 +70,34 @@ def test_missed_ban_is_a_null_step(tmp_path: Path) -> None:
     assert g.draft[2].kind == "ban"
 
 
+def test_draft_check_agrees_when_events_match_draft_actions(tmp_path: Path) -> None:
+    g = parse_feed(_feed(tmp_path))[0]
+    assert g.draft_check == "agree"
+
+
+def _rewrite(path: Path, change: Callable[[list[Json]], None]) -> None:
+    lines = [json.loads(x) for x in zstd.open(path, "rt").read().splitlines()]
+    change(lines)
+    with zstd.open(path, "wt") as out:
+        out.writelines(json.dumps(env) + "\n" for env in lines)
+
+
+def test_draft_check_flags_events_that_disagree_with_draft_actions(tmp_path: Path) -> None:
+    path = _feed(tmp_path)
+
+    def drop_first_pick_event(lines: list[Json]) -> None:
+        for envelope in lines:
+            picks = [e for e in envelope["events"] if e["type"] == "team-picked-character"]
+            if picks:
+                envelope["events"].remove(picks[0])
+                return
+
+    _rewrite(path, drop_first_pick_event)
+    g = parse_feed(path)[0]
+    assert g.draft_check == "differ"
+    assert next(s.champion for s in g.draft if s.kind == "pick") == "Aatrox"
+
+
 def test_gold_at_15_and_wards(tmp_path: Path) -> None:
     g = parse_feed(_feed(tmp_path, gold_15={"Alptop": 6100.0}, wards={"blue": 40}))[0]
     top = next(p for p in g.players if p.champion == "Aatrox")
@@ -113,6 +144,7 @@ def test_reversed_pick_is_dropped(tmp_path: Path, undo_action: str | None) -> No
     g = parse_feed(path)[0]
     picks = [s.champion for s in g.draft if s.kind == "pick"]
     assert "Aatrox" not in picks
+    assert g.draft_check == "events_only"
 
 
 def test_reversed_events_remove_only_their_effects(tmp_path: Path) -> None:
