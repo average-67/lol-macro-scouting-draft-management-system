@@ -512,7 +512,10 @@ class GameState:
 def parse_feed(path: Path) -> list[GameRows]:
     games: dict[str, GameState] = {}
     current: GameState | None = None
+    rolled_back: set[str] = set()
     for event in read_events(path):
+        if event.get("type") == "series-!started-game":
+            rolled_back.add(str((event.get("target") or {}).get("id")))
         full = bool(event.get("includesFullState"))
         for state in (event.get("seriesState") or {}).get("games") or []:
             gid = state.get("id")
@@ -522,4 +525,4 @@ def parse_feed(path: Path) -> list[GameRows]:
             current.absorb(state, full=full)
         if current is not None:
             current.apply(event)
-    return [g.result() for g in games.values()]
+    return [g.result() for gid, g in games.items() if gid not in rolled_back]

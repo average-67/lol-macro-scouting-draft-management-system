@@ -98,6 +98,24 @@ def test_draft_check_flags_events_that_disagree_with_draft_actions(tmp_path: Pat
     assert next(s.champion for s in g.draft if s.kind == "pick") == "Aatrox"
 
 
+def test_rolled_back_game_is_dropped(tmp_path: Path) -> None:
+    path = _feed(tmp_path)
+
+    def roll_back(lines: list[Json]) -> None:
+        gid = next(
+            g["id"]
+            for env in lines
+            for e in env["events"]
+            for g in (e.get("seriesState") or {}).get("games", [])
+        )
+        lines[-1]["events"].append(
+            {"id": "rb", "type": "series-!started-game", "target": {"id": gid}}
+        )
+
+    _rewrite(path, roll_back)
+    assert parse_feed(path) == []
+
+
 def test_gold_at_15_and_wards(tmp_path: Path) -> None:
     g = parse_feed(_feed(tmp_path, gold_15={"Alptop": 6100.0}, wards={"blue": 40}))[0]
     top = next(p for p in g.players if p.champion == "Aatrox")
