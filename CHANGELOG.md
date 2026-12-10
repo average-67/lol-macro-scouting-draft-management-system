@@ -89,6 +89,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **junie:** Record served evaluation floor fix (with Junie)
 - **evaluation:** Regenerated with the served floor (with Claude Code)
 - **backend:** The full list of files shared with the sibling app (with Claude Code)
+- **changelog:** Regenerated from the commits (with Claude Code)
 
 ### Code quality
 
@@ -100,6 +101,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **api:** Give replay champions enough support (with Junie)
 - **api:** Keep body-limit 413 in the contract (with Junie)
 - **api:** Settings and rate limit match the VALORANT backend. (with Junie)
+- **backend:** Qodana findings from the pull request run (with Junie)
+- **draft-habits:** One-line comprehensions without the walrus (with Claude Code)
 
 ### Tooling
 
@@ -110,3 +113,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **pycharm:** CLI run configurations as Python module runs (with Claude Code)
 - **qodana:** PyCharm inspections as a Qodana run, false positives excluded (with Claude Code)
 - **qodana:** Run the Qodana scan on pull requests and main, results in Qodana Cloud (with Claude Code)
+- **junie:** Review with the free Junie Lite model (with Claude Code)
+- **junie:** Drop stale workflow comments (with Claude Code)
+- **junie:** Back to the default model; Junie Lite cannot run with an API key (with Claude Code)
+- **qodana:** Private helpers and fake protocols are fine in tests (with Claude Code)
