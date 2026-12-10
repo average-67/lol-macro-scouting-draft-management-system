@@ -44,11 +44,11 @@ def filters(conn: Connection, team: str) -> Filters:
         counts = Counter(str(getattr(r, column)) for r in mine)
         return [FilterEntry(value=v, games=n) for v, n in counts.items() if n >= MIN_GAMES]
 
-    seasons, events = entries("season"), entries("event")
-    keys = event_slugs(events, {ALL, *(entry.value for entry in seasons)})
-    windows = [FilterEntry(value=ALL, games=len(mine)), *seasons]
+    season_entries, events = entries("season"), entries("event")
+    keys = event_slugs(events, {ALL, *(entry.value for entry in season_entries)})
+    windows = [FilterEntry(value=ALL, games=len(mine)), *season_entries]
     windows += [e.model_copy(update={"value": keys[e.value]}) for e in events]
-    return Filters(seasons=seasons, events=events, patches=entries("patch"), windows=windows)
+    return Filters(seasons=season_entries, events=events, patches=entries("patch"), windows=windows)
 
 
 def event_slugs(events: list[FilterEntry], reserved: set[str] | None = None) -> dict[str, str]:

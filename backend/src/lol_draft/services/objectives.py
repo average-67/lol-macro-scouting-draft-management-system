@@ -198,8 +198,8 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
     for first in (FirstThing.herald, FirstThing.dragon, FirstThing.grubs):
         column = FIRSTS[first]
 
-        def outcomes(rows: list[Row], column: str = column) -> list[tuple[bool, int]]:
-            return [(bool(r[column]), 0) for r in rows]
+        def outcomes(rows: list[Row], field: str = column) -> list[tuple[bool, int]]:
+            return [(bool(r[field]), 0) for r in rows]
 
         out.append(
             FirstSide(

@@ -14,7 +14,7 @@ def app_of(size: int) -> tuple[TestClient, list[str]]:
         return {"a": a}
 
     @app.get("/api/side")
-    def side(side: str) -> dict[str, str]:
+    def get_side(side: str) -> dict[str, str]:
         calls.append(side)
         return {"side": side}
 

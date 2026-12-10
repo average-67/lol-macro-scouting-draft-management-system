@@ -20,13 +20,13 @@ FDR = 0.05
 # Benjamini-Hochberg q-values.
 def bh(pvalues: list[float]) -> list[float]:
     m = len(pvalues)
-    order = sorted(range(m), key=lambda i: pvalues[i])
+    order = sorted(range(m), key=lambda index: pvalues[index])
     q = [0.0] * m
     running = 1.0
     for rank in range(m, 0, -1):
-        i = order[rank - 1]
-        running = min(running, pvalues[i] * m / rank)
-        q[i] = running
+        ordered_index = order[rank - 1]
+        running = min(running, pvalues[ordered_index] * m / rank)
+        q[ordered_index] = running
     return q
 
 

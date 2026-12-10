@@ -161,6 +161,7 @@ def test_a_replay_of_13_games_breaks_no_rule(client: TestClient) -> None:
 def test_the_ledger_answers_each_game_of_a_series(client: TestClient) -> None:
     games = series(Draws(3), "alpha", "beta", 3)
     base = {"teams": ["alpha", "beta"], "best_of": 3, "game1_holder": "alpha"}
+    ledger: dict[str, Any] = {}
     for number in range(1, len(games) + 1):
         r = client.post("/api/draft/ledger", json=base | {"games": games[:number]})
         assert r.status_code == 200, r.text

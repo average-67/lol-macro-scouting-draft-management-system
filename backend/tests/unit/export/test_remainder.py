@@ -14,14 +14,14 @@ def record(total: int, blue: int, red: int) -> dict:
     return {"record": {"games": rate(total), "blue": rate(blue), "red": rate(red)}}
 
 
-def row(window: str, slice_: str, payload: dict) -> dict:
+def row(window: str, slice_: str, answer: dict) -> dict:
     return {
         "feature": "draft_habits",
         "team": "t",
         "window": window,
         "opponent": "",
         "slice": slice_,
-        "payload": payload,
+        "payload": answer,
     }
 
 
@@ -64,11 +64,11 @@ def test_season_game_slice_against_its_events() -> None:
 
 
 def test_matchup_game_numbers_against_the_rival_record() -> None:
-    payload = {
+    answer = {
         "strength": {"season": 2025, "records": {"opponent": rate(3)}},
         "side_by_game": [{"game_number": 1, "side": rate(2), "first_pick": rate(2)}],
     }
-    matchup_row = row("2025", "", payload)
+    matchup_row = row("2025", "", answer)
     matchup_row.update(feature="matchup", opponent="opponent")
 
     assert [f.rule for f in answer_remainders([matchup_row])] == ["one_game_remainder"]
@@ -76,8 +76,8 @@ def test_matchup_game_numbers_against_the_rival_record() -> None:
 
 def test_blue_and_red_against_their_total() -> None:
     hidden = {"x": 0, "n": 0, "unit": "games", "hidden": True}
-    payload = {"record": {"games": rate(5), "blue": rate(4), "red": hidden}}
-    assert [f.rule for f in answer_remainders([row("all", "", payload)])] == ["one_game_remainder"]
+    answer = {"record": {"games": rate(5), "blue": rate(4), "red": hidden}}
+    assert [f.rule for f in answer_remainders([row("all", "", answer)])] == ["one_game_remainder"]
 
 
 def test_the_writer_hides_the_side_parts_of_a_record_that_leaves_one_game() -> None:

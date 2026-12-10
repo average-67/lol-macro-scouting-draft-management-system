@@ -60,8 +60,10 @@ def vote(players: list[dict[str, Any]]) -> dict[tuple[str, str, str], str]:
     for (player, event), games in events.items():
         votes: Counter[str] = Counter()
         last: dict[str, Any] = {}
-        games.sort(key=lambda p: p["started_at"])
-        for started_at, same_time in groupby(games, key=lambda p: p["started_at"]):
+        games.sort(key=lambda player_game: player_game["started_at"])
+        for started_at, same_time in groupby(
+            games, key=lambda player_game: player_game["started_at"]
+        ):
             batch = list(same_time)
             for p in batch:
                 current = votes.copy()

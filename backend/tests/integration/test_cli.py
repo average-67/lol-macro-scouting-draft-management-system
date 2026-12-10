@@ -33,8 +33,8 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
 ) -> None:
     runs: list[Engine] = []
 
-    def evaluate(build: Engine) -> Evaluation:
-        runs.append(build)
+    def evaluate(engine: Engine) -> Evaluation:
+        runs.append(engine)
         return Evaluation(rows=[ROW], by_step=[])
 
     monkeypatch.setattr(jobs, "evaluate", evaluate)

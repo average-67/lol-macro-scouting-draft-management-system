@@ -93,17 +93,17 @@ def closes_when_ahead(mine: list[Row]) -> Rate:
     return Rate(x=sum(bool(r["win"]) for r in ahead), n=len(ahead), unit=Unit.games)
 
 
-def _in(players: list[Row], rows: list[Row]) -> list[Row]:
+def _in(seats: list[Row], rows: list[Row]) -> list[Row]:
     keys = {(r["game"], r["team"]) for r in rows}
-    return [p for p in players if p["role"] and (p["game"], p["team"]) in keys]
+    return [p for p in seats if p["role"] and (p["game"], p["team"]) in keys]
 
 
 # a substitute can leave two players on one role in a game: such pairs say nothing
-def lanes(players: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
-    seats = Counter((p["game"], p["team"], p["role"]) for p in players)
+def lanes(seats: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
+    counts = Counter((p["game"], p["team"], p["role"]) for p in seats)
     lane: dict[tuple[str, str], list[Row]] = {}  # (game, role) -> its single-seat players
-    for p in players:
-        if seats[p["game"], p["team"], p["role"]] == 1:
+    for p in seats:
+        if counts[p["game"], p["team"], p["role"]] == 1:
             lane.setdefault((p["game"], p["role"]), []).append(p)
     games = {r["game"] for r in mine}
     out = []

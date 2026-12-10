@@ -278,16 +278,16 @@ class Exporter:
         return _dump(catalog.filters(self.conn, self.ids[team]))
 
     def _team(self, build: TeamService) -> Builder:
-        def run(team: str, window: str, _opponent: str, _part: Part) -> object:
+        def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
             return _dump(build(self.conn, self.ids[team], window))
 
-        return run
+        return build_team
 
     def _map(self, kind: MapKind) -> Builder:
-        def run(team: str, window: str, _opponent: str, _part: Part) -> object:
+        def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
             return _dump(maps.build(self.conn, self.ids[team], window, kind))
 
-        return run
+        return build_map
 
     def _part_games(self, team: str, window: str, part: Part) -> int:
         return sum(r.team == self.ids[team] for r in part.of(rows.team_games(self.conn, window)))
@@ -344,7 +344,7 @@ class Exporter:
             "seasons": catalog.seasons(self.conn),
             "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
             "rules": {"min_games": MIN_GAMES, "grid": GRID, "min_cell": MIN_CELL},
-            "rows": {t: len(rows) for t, rows in self.rows.items() if t != "manifest"},
+            "rows": {t: len(table_rows) for t, table_rows in self.rows.items() if t != "manifest"},
             "answers": len(self.rows["answers"]),
         }
         self.rows["manifest"] = [{"key": k, "value": v} for k, v in values.items()]

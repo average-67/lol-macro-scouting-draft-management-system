@@ -152,8 +152,18 @@ def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Bli
     first = _blind_first(everyone)
     out = []
     for role in ROLES:
-        mine = [f for r in rows if r.team == team and (f := first(r, role)) is not None]
-        league = [f for r in rows if r.team != team and (f := first(r, role)) is not None]
+        mine = []
+        for r in rows:
+            if r.team == team:
+                value = first(r, role)
+                if value is not None:
+                    mine.append(value)
+        league = []
+        for r in rows:
+            if r.team != team:
+                value = first(r, role)
+                if value is not None:
+                    league.append(value)
         if mine:
             rate = Rate(x=sum(mine), n=len(mine), unit=Unit.games)
             base = Rate(x=sum(league), n=len(league), unit=Unit.games)
@@ -296,8 +306,17 @@ def _slot(r: TeamGame, role: str) -> int | None:
 def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
     out = []
     for role in ROLES:
-        mine = [k for r in rows if r.team == team and (k := _slot(r, role))]
-        league = [k for r in rows if (k := _slot(r, role))]
+        mine = []
+        for r in rows:
+            if r.team == team:
+                slot = _slot(r, role)
+                if slot:
+                    mine.append(slot)
+        league = []
+        for r in rows:
+            slot = _slot(r, role)
+            if slot:
+                league.append(slot)
         league_games = len({r.game for r in rows if _slot(r, role)})
         if mine:
             out.append(

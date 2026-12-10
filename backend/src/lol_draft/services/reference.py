@@ -144,7 +144,7 @@ def verdict(record_only: Rate, record_plus_draft: Rate | None) -> GateVerdict:
     return (
         GateVerdict.edge
         if low is not None and high is not None and low > high
-        else (GateVerdict.nothing)
+        else GateVerdict.nothing
     )
 
 

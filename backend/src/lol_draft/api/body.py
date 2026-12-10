@@ -73,6 +73,7 @@ class BodyLimit:
             if not message.get("more_body", False):
                 return messages
 
-    async def _too_large(self, scope: Scope, receive: Receive, send: Send) -> None:
+    @staticmethod
+    async def _too_large(scope: Scope, receive: Receive, send: Send) -> None:
         response = error_response(ErrorCode.invalid_request, 413, {"max_bytes": MAX_BODY_BYTES})
         await response(scope, receive, send)

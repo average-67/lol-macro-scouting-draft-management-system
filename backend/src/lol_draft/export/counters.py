@@ -218,8 +218,8 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
         out["team_champions"] += [
             {"team": key, "kind": kind, "player": p, "champion": ch}
             for kind, by in sets.items()
-            for p, champions in by.items()
-            for ch in champions
+            for p, champion_names in by.items()
+            for ch in champion_names
         ]
     out["champion_roles"] = [
         {"champion": ch, "usual": usual, "main": main}

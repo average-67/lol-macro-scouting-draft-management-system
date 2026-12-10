@@ -103,8 +103,8 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
     ids = select(games.c.game).where(where)
     winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
     by_game: dict[str, list[Any]] = defaultdict(list)
-    picks = select(draft).where(draft.c.game.in_(ids))
-    for r in conn.execute(picks.order_by(draft.c.game, draft.c.seq)).mappings():
+    pick_query = select(draft).where(draft.c.game.in_(ids))
+    for r in conn.execute(pick_query.order_by(draft.c.game, draft.c.seq)).mappings():
         by_game[r["game"]].append(r)
     names: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
     played = select(players.c.game, players.c.team, players.c.champion, players.c.name).where(

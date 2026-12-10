@@ -41,7 +41,8 @@ class Drafter:
         lists, _ = self.pick_lists(s, shown)
         return [o for role in self.role_order(s, list(lists)) for o in lists[role]]
 
-    def open_roles(self, s: Situation, team: str) -> list[str]:
+    @staticmethod
+    def open_roles(s: Situation, team: str) -> list[str]:
         filled = {r for _, r in s.picked.get(team, [])}
         return [r for r in ROLES if r not in filled]
 
