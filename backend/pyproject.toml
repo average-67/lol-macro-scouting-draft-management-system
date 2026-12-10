@@ -33,7 +33,8 @@ lol-draft = "lol_draft.cli:main"
 requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
 
-# Vercel (ready, not deployed): project root `backend`, the app database exported into
-# backend/data/app.duckdb; docs/decisions.md
+# Vercel: project root `backend`, the app database exported into backend/data/app.duckdb;
+# docs/decisions.md. The `src.` prefix is a file path: Vercel finds no module file for a bare
+# `lol_draft...` (vercel build, 2026-12-10); `lol_draft` itself is imported from the installed package.
 [tool.vercel]
-entrypoint = "lol_draft.api.vercel:app"
+entrypoint = "src.lol_draft.api.vercel:app"

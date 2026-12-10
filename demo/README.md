@@ -14,6 +14,8 @@
 
 The API answers codes and values only. The page words every sentence from one `WORDS` table per code enum (errors, verdicts, facts, notes, reasons), and builds `x/n unit` from each `Rate`.
 
+Tests: `node --test demo/test.js` (no install; CI runs it).
+
 ## Run it
 
 1. Start the API: `uv run lol-draft serve` (over the app database from `uv run lol-draft export`).

@@ -21,7 +21,7 @@ uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
 uv run lol-draft export        # the aggregate-only app database backend/data/app.duckdb, leak-scanned
-uv run lol-draft serve         # http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
+uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
 uv run lol-draft openapi       # regenerate contract/openapi.json after API changes (--check to verify)
 uv run pytest                  # unit and integration
 uv run pytest -m e2e           # the real server over HTTP
@@ -29,7 +29,7 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks; e2e runs locally. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
 
 ## Environment
 
@@ -47,13 +47,13 @@ One data path: the API reads only `backend/data/app.duckdb`, written by `lol-dra
 
 Errors have one shape: `{"code": "...", "params": {...}}` (`ErrorOut`) for every 404, 422, 401 and 429; the client words the message. The input is never echoed in full (params are clipped).
 
-### Deploy (written down, not run yet)
+### Deploy
 
 CI has no GRID data, so the deploy runs from a machine that has it:
 
 1. `uv run lol-draft ingest` and `uv run lol-draft export`; the export fails if its leak scan finds anything.
 1. Check it locally: `uv run lol-draft serve` (it reads `backend/data/app.duckdb`).
-1. The Vercel project root is `backend/`: run `vercel deploy` there. `backend/vercel.json` keeps tests, HTTP files and `.cache` out of the function; `backend/.vercelignore` lets only `data/app.duckdb` through from `data/`. `[tool.vercel]` in `backend/pyproject.toml` points at `lol_draft.api.vercel:app`.
+1. The Vercel project root is `backend/`: run `vercel deploy` there. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/` and keeps tests, HTTP files and `.cache` out. `[tool.vercel]` in `backend/pyproject.toml` points at `src.lol_draft.api.vercel:app`.
 1. In the Vercel project settings set `LOL_DRAFT_PASSWORD` and `LOL_DRAFT_CORS_ORIGINS` (the frontend's origin). The in-process rate limit counts per instance; add a WAF rule for a hard limit. Check `/api/health` after the first deploy.
 
 `backend/data/app.duckdb` never goes into git.
