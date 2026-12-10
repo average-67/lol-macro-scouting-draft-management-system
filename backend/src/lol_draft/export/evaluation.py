@@ -1,5 +1,5 @@
-# A coach knows the starting five before the draft. Settings were chosen on 2025 H2;
-# 2026 was held out (services/draft/scoring.py).
+# A coach knows the starting five before the draft. Settings were chosen on 2025 H2, except the
+# list length and the presence weight, chosen on 2026 games (services/draft/scoring.py).
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -171,14 +171,24 @@ class Played:
     season: int
 
 
+# lineup is (team, champion) -> player; the drafter wants team -> role -> player
+def _seats(
+    draft: list[dict], lineup: dict[tuple[str, str], str], teams: list[str]
+) -> dict[str, dict[str, Seat]]:
+    seats: dict[str, dict[str, Seat]] = {team: {} for team in teams}
+    for a in draft:
+        p = lineup.get((a["team"], a["champion"]))
+        if a["kind"] == "pick" and a["role"] and p:
+            seats[a["team"]][a["role"]] = Seat(p, p)
+    return seats
+
+
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
     series, season = played.series, played.season
     teams = list(dict.fromkeys(a["team"] for a in draft))
-    seats = {
-        team: {role: Seat(p, p) for (tm, role), p in lineup.items() if tm == team} for team in teams
-    }
+    seats = _seats(draft, lineup, teams)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
     for i, (a, step) in enumerate(zip(draft, ORDER, strict=True)):
@@ -265,7 +275,11 @@ def to_markdown(rows: list[EvalRow]) -> str:
     lines = [
         "# Draft lists: how often they held what teams did",
         "",
-        f"Settings chosen on {CHOSEN_ON}; later games never used to choose them.",
+        (
+            f"Settings chosen on {CHOSEN_ON}, except two chosen on 2026 games: the list length (5 "
+            "names) and the weight of how often a champion is picked or banned. The 2026 rows are "
+            "therefore not fully held out for those two settings."
+        ),
         "",
         "| Season | Test | Phase | Lists | Shown | Ours | League list |",
         "| -- | -- | -- | -- | -- | -- | -- |",
