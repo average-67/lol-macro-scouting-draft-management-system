@@ -2,7 +2,15 @@
 members = ["backend"]
 
 [dependency-groups]
-dev = ["lol-draft[local]", "httpx2>=2.18", "prek", "pytest", "ruff", "ty"]
+dev = [
+    "lol-draft[local]",
+    "httpx2>=2.18",
+    "prek",
+    "pytest",
+    "ruff",
+    "ty",
+    "pypdf>=7.3.1",
+]
 
 [tool.uv.sources]
 lol-draft = { workspace = true }
