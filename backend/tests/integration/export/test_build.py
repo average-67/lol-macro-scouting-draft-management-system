@@ -231,3 +231,35 @@ def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
         },
         "many": {"x": 3, "n": 4, "unit": "team-games"},
     }
+
+
+def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(11):
+        db.game(
+            Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+            Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+            series=f"s{i}",
+        )
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            exporter = Exporter(conn)
+
+            def synthetic(team: str, window: str, _opponent: str, part: Part) -> object | None:
+                count = {"all": 6, "patches-16.1-16.1": 5}.get(window, 0)
+                if team != "a" or part.key or not count:
+                    return None
+                return {"record": {"games": {"x": 1, "n": count, "unit": "games"}}}
+
+            exporter.features = {Feature.objectives: Kind(synthetic, windows=True)}
+            rows = exporter.rows_of()
+    finally:
+        engine.dispose()
+
+    def stored(table: str, window: str) -> bool:
+        return any(r["team"] == "a" and r["window"] == window for r in rows[table])
+
+    assert stored("answers", "all")
+    assert not stored("answers", "patches-16.1-16.1")
+    assert stored("suppressed", "patches-16.1-16.1")

@@ -5,6 +5,7 @@ from pydantic import TypeAdapter
 
 from lol_draft.api.deps import (
     Answers,
+    DraftFilters,
     MatchupFilters,
     OpponentFilters,
     PartFilter,
@@ -75,7 +76,7 @@ def router() -> APIRouter:
         "or side the pools count only those games.",
         response_description="The lineup and pools.",
     )
-    def players(f: TeamFilters, part: PartFilter, answers: Answers) -> PlayersOut:
+    def players(f: DraftFilters, part: PartFilter, answers: Answers) -> PlayersOut:
         return PlayersOut.model_validate(stored(answers, Feature.players, f, part))
 
     @r.get(
@@ -105,7 +106,7 @@ def router() -> APIRouter:
         "where the champion was still open, beside every team in the window.",
         response_description="The champions by game of the series.",
     )
-    def fearless(f: TeamFilters, answers: Answers) -> FearlessOut:
+    def fearless(f: DraftFilters, answers: Answers) -> FearlessOut:
         return FearlessOut.model_validate(stored(answers, Feature.fearless, f))
 
     @r.get(

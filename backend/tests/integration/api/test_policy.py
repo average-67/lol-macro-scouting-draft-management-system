@@ -14,7 +14,14 @@ from lol_draft.dao.engine import connect
 from lol_draft.schemas.enums import ErrorCode
 
 GAMES = {
-    "c9": {"all": 9, "2025": 4, "2026": 5, "lec-2026-spring": 5, "empty": 0},
+    "c9": {
+        "all": 9,
+        "2025": 4,
+        "2026": 5,
+        "lec-2026-spring": 5,
+        "empty": 0,
+        "patches-16.1-16.2": 5,
+    },
     "fnc": {"all": 5, "2026": 5},
     "g2": {"all": 3, "2024": 3},
 }
@@ -42,6 +49,17 @@ def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
 def test_default_window_is_the_latest_season(policy: RequestPolicy) -> None:
     assert policy.filters("c9", None, None).window == "2026"
     assert policy.filters("g2", None, None).window == "2024"
+
+
+def test_draft_default_window_is_the_meta_window(policy: RequestPolicy) -> None:
+    assert policy.filters("c9", None, None, meta=True).window == "patches-16.1-16.2"
+    assert policy.filters("g2", None, None, meta=True).window == "2024"
+
+
+def test_draft_default_falls_back_to_the_season_when_the_opponent_lacks_the_meta_window(
+    policy: RequestPolicy,
+) -> None:
+    assert policy.filters("c9", None, "fnc", meta=True).window == "2026"
 
 
 def test_window_given_is_kept(policy: RequestPolicy) -> None:

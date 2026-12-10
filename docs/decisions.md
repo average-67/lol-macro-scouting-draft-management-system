@@ -66,6 +66,17 @@ The macro numbers marked "repeats" come from tests on the whole GRID data (1,697
 - Draft: a team's macro numbers do not predict its picks (every correlation with the tempo or early gold of its champions is 0.26 or weaker, 144 team-tournaments). Macro describes the opponent; the draft lists come from picks and bans only.
 - Caveats: there is no role field, so roles are inferred from in-game behaviour; plates are counted by lane over the whole game because 2025 and 2026 label turrets differently; control-ward counts differ by tournament, so only the enemy-half share is used.
 
+## 6. Default window: the meta window for the draft
+
+Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read its latest patches, not its whole season.
+
+- Test (scratch script, aggregates only): for each 2026 team-game, the team's earlier games under each candidate window predicted its picks and bans (a top-5 list, Fearless-locked champions left out), 874 team-games, 95% series-bootstrap intervals against the season.
+- The team's latest patches until 10 games won: picks in the top 5 791/4370 against 710/4370 for the season (+1.9 points [+0.7, +2.9]), bans 1377/4369 against 1236/4369 (+3.2 [+2.1, +4.3]); it also beat the event (picks +1.8 [+0.7, +2.9], bans +1.5 [+0.4, +2.6]). One patch (picks −5.4) and all history (bans −7.4) lost.
+- First dragon, blood, tower and herald: no window beat the league average (Brier 0.2501), so the macro answers keep the season default.
+- The filters list the meta window first as `patches-<first>-<last>` with its games; `in_window` reads it as every team's games on those patches. No meta window under 10 games.
+- Players, draft habits, fearless, matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no answer in the team's meta window. Objectives, economy, jungle and maps keep the latest season.
+- The meta window can nest in a season, an event or `all`, or hold one, so the one-game rule (section 4) applies both ways: the filters widen the range by a patch while any cut of it (whole, a side, a game of the series, the games against one opponent) and any published cut of another window, one inside the other, differ by one game (a cut equal to a published one adds nothing), and the export drops a meta answer whose games differ from another window's by one; the leak scan checks the same.
+
 ## 7. Data checks on every ingest
 
 - Fearless: `check:fearless_repeats` counts a champion picked again later in the same series. In the 2025–26 feeds, this is 0 in 556 multi-game series, so hard Fearless locks hold on every series and the draft tools apply them everywhere.

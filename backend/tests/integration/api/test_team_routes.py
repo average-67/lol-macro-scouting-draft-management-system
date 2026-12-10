@@ -30,7 +30,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     "path", [*FEATURES, *(f"maps/{k}" for k in MapKind)], ids=lambda p: p.replace("/", "-")
 )
 def test_every_feature_answers_in_every_window(client: TestClient, path: str) -> None:
-    for window in (None, "all", "2026", "lec-spring-2026"):
+    for window in (None, "patches-16.1-16.1", "all", "2026", "lec-spring-2026"):
         r = client.get(f"/api/teams/{A}/{path}", params={"window": window} if window else {})
         assert r.status_code == 200, (window, r.text)
 
@@ -44,7 +44,7 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     assert {p["games"]["n"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
-    assert missing.json()["params"] == {"team": A, "window": "2026"}
+    assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1"}
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
@@ -129,7 +129,11 @@ def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> Non
     url = f"/api/teams/{A}/draft-habits"
     floor = one.get(url, params={"game_number": 3})
     assert (floor.status_code, floor.json()["code"]) == (404, "below_privacy_floor")
-    assert floor.json()["params"] == {"team": A, "window": "2026", "feature": "draft_habits"}
+    assert floor.json()["params"] == {
+        "team": A,
+        "window": "patches-16.1-16.1",
+        "feature": "draft_habits",
+    }
     assert one.get(url, params={"game_number": 4}).json()["code"] == "no_games_in_window"
     assert one.get(f"/api/teams/{A}/players", params={"game_number": 3}).status_code == 404
     r2 = one.get(url, params={"game_number": 2})
