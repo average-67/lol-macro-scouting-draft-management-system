@@ -1,6 +1,7 @@
 # Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
 # (docs/decisions.md, core/floor.py).
 
+import logging
 import os
 import tempfile
 from collections import Counter
@@ -29,6 +30,7 @@ from lol_draft.export.check import (
     combos,
     meta_one_off,
     scan,
+    settle_cells,
 )
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
@@ -205,6 +207,7 @@ class Exporter:
                                 self._suppressed(feature, key)
         self._drop_event_remainders()
         self.settle_combo_wins()
+        self.hide_cell_leaks()
         self._manifest(windows)
         return self.rows
 
@@ -302,6 +305,19 @@ class Exporter:
                 for a in group:
                     if a["slice"].startswith(prefix):
                         _hide_wins(a["payload"], won)
+
+    # a cell whose subtraction from its parts leaves one game is hidden in the parent
+    def hide_cell_leaks(self) -> None:
+        hidden = 0
+
+        def hide(cell: tuple[Any, Any]) -> None:
+            nonlocal hidden
+            container, key = cell
+            container[key] = _hidden(container[key]["unit"])
+            hidden += 1
+
+        settle_cells(self.rows["answers"], hide)
+        logging.getLogger(__name__).info("cells hidden by the cell check: %d", hidden)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))

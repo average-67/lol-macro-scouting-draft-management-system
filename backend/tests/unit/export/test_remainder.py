@@ -1,9 +1,17 @@
+import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from lol_draft.export.build import Exporter, _no_single_games
-from lol_draft.export.check import answer_remainders, combo_leak, payload, window_remainders
+from lol_draft.export.check import (
+    answer_remainders,
+    cell_leaks,
+    combo_leak,
+    payload,
+    settle_cells,
+    window_remainders,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -55,7 +63,7 @@ def test_game_slices_against_the_window(left: int, *, flagged: bool) -> None:
 
 def test_side_slices_against_the_window() -> None:
     rows = [row("all", "", record(5, 3, 2)), row("all", "side:blue", record(4, 4, 0))]
-    assert [f.rule for f in answer_remainders(rows)] == ["one_game_remainder"]
+    assert {f.rule for f in answer_remainders(rows)} == {"one_game_remainder"}
 
 
 def test_season_game_slice_against_its_events() -> None:
@@ -63,7 +71,7 @@ def test_season_game_slice_against_its_events() -> None:
         row("2025", "game:3", record(3, 2, 1)),
         row("x-split-2025", "game:3", record(2, 1, 1)),
     ]
-    assert [f.rule for f in answer_remainders(rows)] == ["one_game_remainder"]
+    assert {f.rule for f in answer_remainders(rows)} == {"one_game_remainder"}
 
 
 def test_matchup_game_numbers_against_the_rival_record() -> None:
@@ -209,3 +217,175 @@ def test_the_league_start_against_every_team_start() -> None:
     rows = [row("all", "", team(None)), {**row("all", "", team(2)), "team": "u"}]
     found = [f.where for f in answer_remainders(rows) if f.where.endswith("league_won")]
     assert found == ["draft_habits//all/league_won"]
+
+
+def _pool(champion_games: dict[str, int | None]) -> dict:
+    return {
+        "players": [
+            {
+                "name": "p",
+                "games": rate(9),
+                "champions": [
+                    {"champion": c, "games": HIDDEN if n is None else rate(n)}
+                    for c, n in champion_games.items()
+                ],
+            }
+        ]
+    }
+
+
+def _cell_findings(rows: list[dict]) -> list[str]:
+    return [f.where for f in answer_remainders(rows) if f.where.endswith("cells")]
+
+
+def test_a_season_champion_cell_against_its_events() -> None:
+    # the event with one game of Zed is hidden: 5 - 4 gives that game back
+    rows = [
+        row("2025", "", _pool({"Zed": 5})),
+        row("x-split-2025", "", _pool({"Zed": 4})),
+        row("y-split-2025", "", _pool({"Zed": None})),
+    ]
+    assert _cell_findings(rows) == ["draft_habits/t/2025//cells"]
+    rows[0]["payload"]["players"][0]["champions"][0]["games"] = rate(6)
+    assert not _cell_findings(rows)
+
+
+def test_a_window_cell_against_its_side_slices() -> None:
+    rows = [
+        row("all", "", _pool({"Zed": 5})),
+        row("all", "side:blue", _pool({"Zed": 4})),
+        row("all", "side:red", _pool({"Zed": None})),
+    ]
+    assert _cell_findings(rows) == ["draft_habits/t/all//cells"]
+
+
+def test_a_matchup_cell_against_its_events() -> None:
+    def matchup(n: int | None) -> dict:
+        return {"side_by_game": [{"game_number": 1, "side": HIDDEN if n is None else rate(n)}]}
+
+    rows = [
+        {**row(w, "", matchup(n)), "feature": "matchup", "opponent": "o"}
+        for w, n in (("2025", 5), ("x-split-2025", 4), ("y-split-2025", None))
+    ]
+    assert _cell_findings(rows) == ["matchup/t/2025/o/cells"]
+
+
+def test_the_writer_hides_the_smallest_shown_part_a_subtraction_would_expose() -> None:
+    exporter = Exporter(cast("Connection", None))
+    exporter.rows["answers"] = [
+        row("2025", "", _pool({"Zed": 5, "Ahri": 6})),
+        row("x-split-2025", "", _pool({"Zed": 4, "Ahri": 6})),
+        row("y-split-2025", "", _pool({"Zed": None})),
+    ]
+    exporter.hide_cell_leaks()
+    season, event, _ = (a["payload"]["players"][0]["champions"] for a in exporter.rows["answers"])
+    assert not season[0]["games"]["hidden"]  # the parent stays
+    assert event[0]["games"]["hidden"]  # the shown part goes
+    assert not season[1]["games"]["hidden"]
+    assert not event[1]["games"]["hidden"]
+    assert not _cell_findings(exporter.rows["answers"])
+
+
+def _item(rate_: dict, **fields: object) -> dict:
+    return {"champion": "Zed", "games": rate_, **fields}
+
+
+def _players(item: dict) -> dict:
+    return {"players": [{"name": "p", "games": rate(9), "champions": [item]}]}
+
+
+def test_a_season_is_checked_against_its_own_side_slices_too() -> None:
+    rows = [
+        row("2025", "", _pool({"Zed": 5})),
+        row("2025", "side:blue", _pool({"Zed": 4})),
+        row("2025", "side:red", _pool({"Zed": None})),
+    ]
+    assert _cell_findings(rows) == ["draft_habits/t/2025//cells"]
+
+
+def test_a_flag_that_differs_by_slice_does_not_break_the_match() -> None:
+    rows = [
+        row("all", "", _players(_item(rate(5), thin=False))),
+        row("all", "side:blue", _players(_item(rate(4), thin=True))),
+        row("all", "side:red", _players(_item(HIDDEN, thin=True))),
+    ]
+    assert _cell_findings(rows) == ["draft_habits/t/all//cells"]
+
+
+def test_ban_pair_rates_are_matched_by_their_own_champion() -> None:
+    def pair(ours: str, theirs: str, n: int | None) -> dict:
+        shown = HIDDEN if n is None else rate(n)
+        return {
+            "bans": [{"ours": ours, "ours_rate": shown, "theirs": theirs, "theirs_rate": rate(2)}]
+        }
+
+    rows = [
+        {**row(w, "", pair(o, t, n)), "feature": "matchup", "opponent": "o"}
+        for w, o, t, n in (
+            ("2025", "Zed", "Ahri", 5),
+            ("x-split-2025", "Zed", "Lux", 4),
+            ("y-split-2025", "Zed", "Ahri", None),
+        )
+    ]
+    assert _cell_findings(rows) == ["matchup/t/2025/o/cells"]
+
+
+def test_side_by_game_entries_are_matched_by_game_number() -> None:
+    def games(one: int | None, two: int) -> dict:
+        shown = HIDDEN if one is None else rate(one)
+        return {
+            "side_by_game": [
+                {"game_number": 1, "side": shown},
+                {"game_number": 2, "side": rate(two)},
+            ]
+        }
+
+    def matchups(*parts: tuple[str, dict]) -> list[dict]:
+        return [{**row(w, "", b), "feature": "matchup", "opponent": "o"} for w, b in parts]
+
+    leak = matchups(
+        ("2025", games(5, 4)), ("x-split-2025", games(4, 4)), ("y-split-2025", games(None, 0))
+    )
+    assert _cell_findings(leak) == ["matchup/t/2025/o/cells"]
+    # game 2 adds up (4 = 4) and game 1 too (5 = 4 + 1 shown): no leak
+    clean = matchups(
+        ("2025", games(5, 4)), ("x-split-2025", games(4, 4)), ("y-split-2025", games(1, 0))
+    )
+    assert not _cell_findings(clean)
+
+
+def test_a_previous_window_count_is_not_a_part_of_the_window() -> None:
+    def champions(n: int) -> dict:
+        return {"picks": [{"champion": "Zed", "picked": rate(9), "previous": rate(n)}]}
+
+    rows = [row("2025", "", champions(5)), row("x-split-2025", "", champions(4))]
+    assert not _cell_findings(rows)
+
+
+def test_cell_checks_scale_over_a_realistic_export() -> None:
+    # about 40 teams x 12 windows x 7 slices of a 300-cell answer: well under a few seconds
+    cells = {"champions": [{"champion": f"c{i}", "games": rate(9)} for i in range(300)]}
+    rows = [
+        {**row(w, s, {"players": [{"name": "p", "games": rate(9), **cells}]}), "team": f"t{t}"}
+        for t in range(40)
+        for w in ("all", "2025", *(f"e{k}-split-2025" for k in range(10)))
+        for s in ("", "side:blue", "side:red", "game:1", "game:2")
+    ]
+    start = time.perf_counter()
+    assert not cell_leaks(rows)
+    settle_cells(rows, lambda _: None)
+    assert time.perf_counter() - start < 20
+
+
+def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
+    exporter = Exporter(cast("Connection", None))
+    exporter.rows["answers"] = [
+        row("2025", "", _pool({"Zed": 5})),
+        row("x-split-2025", "", _pool({"Zed": 3})),
+        row("y-split-2025", "", _pool({"Zed": 1})),
+        row("z-split-2025", "", _pool({"Zed": None})),
+    ]
+    exporter.hide_cell_leaks()
+    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in exporter.rows["answers"]]
+    assert [c["hidden"] for c in zed] == [False, False, True, True]
+    assert not _cell_findings(exporter.rows["answers"])
