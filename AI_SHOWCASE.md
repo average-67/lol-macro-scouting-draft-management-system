@@ -59,7 +59,13 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 
 ![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
 
-![Qodana on the pull request](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud](docs/img/2026-12-10-qodana-cloud.png)
+Before:
+
+![Qodana on the pull request, before](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud, before](docs/img/2026-12-10-qodana-cloud.png)
+
+After:
+
+![Qodana on the pull request, after](docs/img/2026-12-10-qodana-pr-comment-after.png) ![Qodana Cloud, after](docs/img/2026-12-10-qodana-cloud-after.png)
 
 ### 6. Less noise in the code
 
