@@ -2,7 +2,7 @@
 
 A coach preparing a best-of-five Fearless series needs the opponent's picks, bans, champion pools and map habits, each with the number of games behind it. We built that over the licensed GRID pro games. The licence forbids publishing any single game, so every number has to survive a privacy floor.
 
-This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Every claim links to a commit, a file or a screenshot in this repository. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
+This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Claims link to a commit, a file or a screenshot in this repository; session figures (time, model calls, cost) are the tools' own reports. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
 
 ## Who did what
 
@@ -13,8 +13,8 @@ This file shows how the work was split between agents and JetBrains tools, what 
 | Air | Reviewed the whole backend branch twice with subagents and throwaway synthetic tests | [review](docs/img/2026-12-09-air-review.png), findings table in [docs/jetbrains.md](docs/jetbrains.md) |
 | PyCharm | Inspections, run configurations, HTTP client, debugger | `.run/`, `backend/http/`, screenshots |
 | DataGrip | Checked the API's numbers against the app database | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
-| Qodana | PyCharm's inspections over the whole repo, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
-| Junie GitHub Action | Reviews every pull request | `.github/workflows/junie-review.yml` |
+| Qodana | PyCharm's inspections over the backend, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
+| Junie GitHub Action | Reviews every pull request once `JUNIE_API_KEY` is set | `.github/workflows/junie-review.yml` |
 
 Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
 
@@ -49,12 +49,12 @@ Rule we kept: one agent builds, a different tool finds the problem, Junie fixes 
 ### 4. Landing the branch
 
 - **Tried:** the backend was built on a long local branch with working notes.
-- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`fc9a3fa`..`de6093e`), kept every tool's trailer, and proved an empty diff against the source branch (58 model calls, about $0.09).
+- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`fc9a3fa` to `de6093e`), kept every tool's trailer, and proved an empty diff against the source branch (58 model calls, about $0.09).
 - **Learned:** headless Junie with a narrow brief and a hard proof step ("the diff must be empty") is cheap and safe for mechanical git work.
 
 ### 5. Seeing it run in the IDE
 
-- **HTTP client:** `backend/http/catalog.http` against the served database, 30 of 30 response tests pass.
+- **HTTP client:** `backend/http/catalog.http` against the served database, with a response test on every request.
 - **Debugger:** stopped at the draft-board route during a live request and stepped into `build_board`, showing the request and the call stack. The second Air review flagged roster names in our first debugger screenshots, so we retook them at the request boundary.
 - **Qodana:** 88 results, no new bug. The false positives (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) are excluded in `qodana.yaml`, so pull requests show only real issues.
 
@@ -66,8 +66,8 @@ Junie cut the backend's comments to the ones that explain why, from 396 lines to
 
 ### 7. The second review, fixed by Junie Lite
 
-- **Tried:** a second Air review confirmed 41 leads with throwaway synthetic tests, then its subagents stalled. We triaged the leads from the code: 22 real bugs, 2 in the demo, 8 wrong tests or design choices. A Junie Lite rerun reproduced 14 more.
-- **Helped:** Junie Lite fixed them in a separate worktree in six batches, one test-first commit per finding (`edda66f`..`e96b3d0`, 42 commits): one-game remainders across windows, one-game champion facts and teams, feed reversals, a failed ingest that emptied the build, unbounded API input, a forgeable rate-limit address, and the demo password sent to another API origin. 359 tests pass; the export's leak scan is clean. [docs/jetbrains.md](docs/jetbrains.md) maps every finding to its commit.
+- **Tried:** a second Air review wrote 41 failing synthetic tests, then its subagents stalled. We grouped them into 32 distinct findings and triaged each from the code: 22 real bugs, 2 in the demo, 8 wrong tests or design choices. A Junie Lite rerun reproduced 14 more.
+- **Helped:** Junie Lite fixed them in a separate worktree in six batches, one test-first commit per finding (`edda66f` to `e96b3d0`, 44 commits): one-game remainders across windows, one-game champion facts and teams, feed reversals, a failed ingest that emptied the build, unbounded API input, a forgeable rate-limit address, and the demo password sent to another API origin. 359 tests pass; the export's leak scan is clean. [docs/jetbrains.md](docs/jetbrains.md) maps every finding to its commit.
 - **Checked:** a Claude Code subagent reviewed 15 of the fixes and found three regressions in Junie's fixes: a reversal matched only at the same clock, rare champions lost their role, and a literal 1 instead of the floor constant. Batch 6 fixed all three test-first.
 - **Learned:** the free model fixes well from a brief that names the file, the line and the failing case. Its fixes still need a second reader: three of the 15 fixes it reviewed were wrong in ways the tests it wrote could not see.
 - **Same code in both apps:** the fixes that apply to the VALORANT app were ported both ways, so the shared plumbing (`api/errors.py`, `api/cache.py`, `core/evidence.py`, `core/settings.py`, the rate limit) is the same text in both repositories.
@@ -81,4 +81,4 @@ Junie cut the backend's comments to the ones that explain why, from 396 lines to
 
 ## Data rule
 
-GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show aggregates only.
+GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show team and champion or agent names and aggregates, never a single game's rows.
