@@ -8,7 +8,7 @@ import pytest
 
 from lol_draft.ingest.align import Action, align
 from lol_draft.ingest.game import parse_feed
-from lol_draft.ingest.stream import merge
+from lol_draft.ingest.stream import merge_into
 from support.grid import FakeGrid, FakeTeam, game
 
 if TYPE_CHECKING:
@@ -285,14 +285,11 @@ def test_gold_at_10_from_net_worth(tmp_path: Path) -> None:
     assert g.players[0].gold_10 == 500 + 300 * 10
 
 
-def test_merge_folds_partial_states_into_the_last_full_one() -> None:
+def test_merge_into_keeps_missing_fields_and_adds_new_list_items() -> None:
     full = {"id": "g1", "clock": 10, "teams": [{"id": "t1", "kills": 0, "side": "blue"}]}
     partial = {"id": "g1", "teams": [{"id": "t1", "kills": 2}, {"id": "t2", "kills": 1}]}
-    other = {"id": "g2", "clock": 5}
-    merged = [dict(s) for s in merge([full, other, partial])]
-    assert merged[1] == {"id": "g2", "clock": 5}
-    # a missing field is not a deletion; a new list item by id is added
-    assert merged[2] == {
+    merge_into(full, partial)
+    assert full == {
         "id": "g1",
         "clock": 10,
         "teams": [{"id": "t1", "kills": 2, "side": "blue"}, {"id": "t2", "kills": 1}],
