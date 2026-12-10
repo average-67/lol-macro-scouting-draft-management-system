@@ -42,6 +42,36 @@ def test_evaluation_scores_every_step_against_the_league_list(
     assert all(h.hit.n > 0 for h in result.by_step)
 
 
+def test_evaluation_does_not_score_a_pick_only_shown_below_the_floor(tmp_path: Path) -> None:
+    a, b, c, d = (FakeTeam.of(name) for name in ("Alpha", "Beta", "Gamma", "Delta"))
+    grid = FakeGrid(tmp_path)
+    grid.add(
+        "LEC - Spring 2026",
+        START,
+        game(a, b, ["OneOff", *A5[1:]], ["Gnar", *B5[1:]]),
+    )
+    for i, picks in enumerate(
+        (("MetaA", "MetaB"), ("MetaA", "MetaB"), ("MetaC", "MetaD"), ("MetaC", "MetaD")),
+        start=1,
+    ):
+        grid.add(
+            "LEC - Spring 2026",
+            START + timedelta(days=i),
+            game(c, d, [picks[0], *A5[1:]], [picks[1], *B5[1:]]),
+        )
+    scored_at = START + timedelta(days=5)
+    grid.add(
+        "LEC - Spring 2026",
+        scored_at,
+        game(a, b, ["OneOff", *A5[1:]], B5),
+    )
+
+    result = evaluate(build_of(grid), start=scored_at)
+
+    first_pick = next(hit for hit in result.by_step if hit.step == 7)
+    assert first_pick.hit.x == 0
+
+
 def test_evaluation_skips_games_with_unknown_seasons(tmp_path: Path) -> None:
     a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
     grid = FakeGrid(tmp_path)

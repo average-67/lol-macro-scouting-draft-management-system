@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from sqlalchemy import case, func, select
 
@@ -111,6 +111,16 @@ class _Loaded:
 class CounterDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+
+    @classmethod
+    def from_rows(cls, rows: dict[str, list[dict]]) -> Self:
+        out = cls.__new__(cls)
+        loaded = _Loaded()
+        for table in COUNTERS:
+            for row in rows.get(table.name, []):
+                loaded.add(table.name, tuple(row[column.name] for column in table.columns))
+        out.__dict__["_c"] = loaded
+        return out
 
     # the groups of `keys` whose count is under `least`: summed over the group when the count is
     # `k` (one row per champion), else its largest (one row per pair); what the leak scan reads

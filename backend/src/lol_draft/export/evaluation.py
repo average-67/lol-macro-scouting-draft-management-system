@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Rate
 from lol_draft.core.stats import x_of_n
+from lol_draft.dao.counters import CounterDao
+from lol_draft.export.counters import counter_rows
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
@@ -20,7 +22,7 @@ from lol_draft.services.rows import seen
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 2  # part of the cache file name in cli.py
+EVALUATION_VERSION = 3  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 
@@ -119,7 +121,8 @@ def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
     with build.connect() as conn:
         t = seen(conn)
     counts = Counts()
-    drafter = Drafter(counts)
+    teams = {a["team"]: a["team"] for a in t.draft}
+    handles = {p["player"]: p["name"] for p in t.players}
     game_of = {g["game"]: g for g in t.games}
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -127,11 +130,19 @@ def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
     ordered = games_in_order(t)
     for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
         batch = list(tied)
+        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, teams, handles)))
         for draft, lineup in batch:
             game = game_of[draft[0]["game"]]
             series = game["series"]
             if game["season"] is not None and game["started_at"] >= start and _in_order(draft):
-                played = Played(draft, lineup, locks[series], bans, series, game["season"])
+                played = Played(
+                    draft,
+                    {key: handles.get(player, player) for key, player in lineup.items()},
+                    locks[series],
+                    bans,
+                    series,
+                    game["season"],
+                )
                 _score_game(drafter, played, score)
             for a in draft:
                 if a["champion"] and a["kind"] == "pick":
