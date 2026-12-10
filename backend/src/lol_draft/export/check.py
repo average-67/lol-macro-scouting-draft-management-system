@@ -365,7 +365,86 @@ def answer_remainders(
                 )
     out += _matchup_remainders(rows, catalog_windows or [])
     out += _combo_remainders(rows)
+    out += _cell_remainders(rows)
     return out
+
+
+# Every shown rate of an answer by a path that names list items by their text and flag fields
+# (champion, side, role), so the same cell is found in another window or slice.
+type Cell = tuple[Any, Any]  # the container and the key that holds the rate
+
+
+def _cells(
+    node: dict | list, path: tuple[object, ...] = ()
+) -> Iterator[tuple[tuple[object, ...], Cell]]:
+    for key, v in node.items() if isinstance(node, dict) else enumerate(node):
+        is_rate = isinstance(v, dict) and {"x", "n", "unit"} <= v.keys()
+        name = key
+        if isinstance(node, list) and isinstance(v, dict) and not is_rate:
+            name = tuple(x for x in v.values() if isinstance(x, str | bool))
+        if is_rate:
+            yield (*path, name), (node, key)
+        elif isinstance(v, dict | list):
+            yield from _cells(v, (*path, name))
+
+
+# a parent answer and the answers published under it: a season over its events (same slice), a
+# window over its game slices and over its side slices
+def _parts(rows: list[dict[str, Any]]) -> Iterator[tuple[int, list[int]]]:
+    def key(r: dict[str, Any]) -> tuple[str, ...]:
+        return tuple(str(r[k]) for k in ("feature", "team", "opponent", "window", "slice"))
+
+    keys = [key(r) for r in rows]
+    for i, (feature, team, opponent, window, slice_) in enumerate(keys):
+        same = [j for j, k in enumerate(keys) if k[:3] == (feature, team, opponent)]
+        if SEASON.match(window):
+            yield (
+                i,
+                [
+                    j
+                    for j in same
+                    if keys[j][4] == slice_ and _season(keys[j][3]) == window != keys[j][3]
+                ],
+            )
+        elif not slice_ and not opponent:
+            for prefix in ("game:", "side:"):
+                yield i, [j for j in same if keys[j][3] == window and keys[j][4].startswith(prefix)]
+
+
+# A cell's x or n against the same cell in the parts published under it: a part where it is hidden
+# or missing counts 0, so a remainder of one game is that game. Returns the parent's leaking cells
+# as (row index, cell).
+def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
+    def shown(r: dict[str, Any]) -> dict[tuple[object, ...], Cell]:
+        found = _cells(r["payload"]) if isinstance(r["payload"], dict) else ()
+        return {k: c for k, c in found if not c[0][c[1]].get("hidden")}
+
+    cells = [shown(r) for r in rows]
+    return [
+        (i, cell)
+        for i, children in _parts(rows)
+        if children
+        for path, cell in cells[i].items()
+        if any(
+            _remainder(
+                cell[0][cell[1]][f],
+                [c[0][c[1]][f] for j in children if (c := cells[j].get(path))],
+            )
+            for f in ("x", "n")
+        )
+    ]
+
+
+def _cell_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
+    found = {
+        (r["feature"], r["team"], r["window"], r["opponent"])
+        for i, _ in cell_leaks(rows)
+        for r in [rows[i]]
+    }
+    return [
+        Finding("answers", f"{f}/{t}/{w}/{o}/cells", "one_game_remainder")
+        for f, t, w, o in sorted(found)
+    ]
 
 
 def _counters(app: Engine) -> list[Finding]:

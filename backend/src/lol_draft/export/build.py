@@ -25,6 +25,7 @@ from lol_draft.export.check import (
     Finding,
     Known,
     _games,
+    cell_leaks,
     combo_leak,
     combos,
     meta_one_off,
@@ -205,6 +206,7 @@ class Exporter:
                                 self._suppressed(feature, key)
         self._drop_event_remainders()
         self.settle_combo_wins()
+        self.hide_cell_leaks()
         self._manifest(windows)
         return self.rows
 
@@ -302,6 +304,13 @@ class Exporter:
                 for a in group:
                     if a["slice"].startswith(prefix):
                         _hide_wins(a["payload"], won)
+
+    # a cell whose subtraction from its parts leaves one game is hidden in the parent; hiding can
+    # expose the next parent up, so it repeats until nothing leaks
+    def hide_cell_leaks(self) -> None:
+        while leaks := cell_leaks(self.rows["answers"]):
+            for _, (container, key) in leaks:
+                container[key] = _hidden(container[key]["unit"])
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(catalog.filters(self.conn, self.ids[team]))
