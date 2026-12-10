@@ -403,3 +403,32 @@ def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
     zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in exporter.rows["answers"]]
     assert [c["hidden"] for c in zed] == [False, False, True, True]
     assert not _cell_findings(exporter.rows["answers"])
+
+
+def _season_row(feature: str, team: str, opponent: str, payload: dict) -> dict:
+    return {**row("2025", "", payload), "feature": feature, "team": team, "opponent": opponent}
+
+
+def _record_rows(*meetings: int, total: int) -> list[dict]:
+    rows = [_season_row("draft_habits", "a", "", record(total, total, 0))]
+    rows += [
+        _season_row("matchup", "a", f"o{i}", {"head_to_head": {"games": rate(n)}})
+        for i, n in enumerate(meetings)
+    ]
+    return rows
+
+
+def test_a_team_record_against_its_head_to_head_games() -> None:
+    # 3 games, 2 shown against one opponent: the third is a one-game opponent with no block
+    rows = _record_rows(2, total=3)
+    assert _cell_findings(rows) == ["draft_habits/a/2025//cells"]
+    assert not _cell_findings(_record_rows(2, 2, total=4))
+    assert not _cell_findings(_record_rows(2, total=4))
+
+
+def test_the_writer_hides_the_smallest_head_to_head_part_of_a_team_record() -> None:
+    exporter = Exporter(cast("Connection", None))
+    exporter.rows["answers"] = _record_rows(2, total=3)
+    exporter.hide_cell_leaks()
+    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert not _cell_findings(exporter.rows["answers"])
