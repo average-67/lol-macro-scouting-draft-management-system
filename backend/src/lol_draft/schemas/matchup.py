@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.draft_habits import ChampionCount, TargetBan
-from lol_draft.schemas.enums import StrengthReason, StrengthWord
+from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
 
 
@@ -92,11 +92,45 @@ class GameSide(Out):
     )
 
 
+class HeadToHead(Out):
+    """What happened when `team` met `opponent` in the window: records, starts, champions."""
+
+    games: Rate = Field(description="x = games `team` won; n = games against `opponent`.")
+    series_won: Rate = Field(
+        description="x = series `team` won (more games won than lost); n = series met; hidden "
+        "with one series."
+    )
+    word: HeadToHeadWord = Field(
+        description="team_ahead or opponent_ahead: 8+ games and the 95% Wilson range of `team`'s "
+        "game win share lies on one side of 50%; no_clear_pattern: under 8 games (thin), or the "
+        "range spans 50%."
+    )
+    blue: Rate = Field(
+        description="x = games `team` won on blue; n = their games against `opponent` on blue; "
+        "hidden when its count or the remainder under `games` would be one game."
+    )
+    red: Rate = Field(description="The same on red.")
+    first_pick: Rate = Field(description="x = games `team` picked first; n = games against them.")
+    by_game_number: list[GameSide] = Field(
+        description="`team`'s side and pick order per game number of the series, in the meetings "
+        "only (n = their meetings with this number); those with 2+ games."
+    )
+    our_picks: list[ChampionCount] = Field(
+        description="`team`'s 6 most frequent picks against `opponent`: x = games; n = meetings."
+    )
+    their_picks: list[ChampionCount] = Field(description="The same for `opponent`'s picks.")
+
+
 class MatchupOut(Out):
     """Two teams before a series: records, the bans they aim at each other, thin pools."""
 
     strength: Strength = Field(description="Both season records and the word.")
     preview: MatchupPreview = Field(description="Head-to-head bans and the first picks to expect.")
+    head_to_head: HeadToHead | None = Field(
+        default=None,
+        description="Past meetings of `team` and `opponent` in the window; null under 2 games. "
+        "Their bans are in `preview` and `mirror_bans`.",
+    )
     mirror_bans: list[BanPair] = Field(
         description="Ranks 1-3 of each side's most banned champions in their meetings, as pairs, "
         "each with its own ban rate; most banned first, ties by name; empty under the floor."

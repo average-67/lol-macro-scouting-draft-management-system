@@ -1581,6 +1581,81 @@
         "title": "GoldCurve",
         "type": "object"
       },
+      "HeadToHead": {
+        "description": "What happened when `team` met `opponent` in the window: records, starts, champions.",
+        "properties": {
+          "blue": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games `team` won on blue; n = their games against `opponent` on blue; hidden when its count or the remainder under `games` would be one game."
+          },
+          "by_game_number": {
+            "description": "`team`'s side and pick order per game number of the series, in the meetings only (n = their meetings with this number); those with 2+ games.",
+            "items": {
+              "$ref": "#/components/schemas/GameSide"
+            },
+            "title": "By Game Number",
+            "type": "array"
+          },
+          "first_pick": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games `team` picked first; n = games against them."
+          },
+          "games": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games `team` won; n = games against `opponent`."
+          },
+          "our_picks": {
+            "description": "`team`'s 6 most frequent picks against `opponent`: x = games; n = meetings.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "Our Picks",
+            "type": "array"
+          },
+          "red": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same on red."
+          },
+          "series_won": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = series `team` won (more games won than lost); n = series met; hidden with one series."
+          },
+          "their_picks": {
+            "description": "The same for `opponent`'s picks.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "Their Picks",
+            "type": "array"
+          },
+          "word": {
+            "$ref": "#/components/schemas/HeadToHeadWord",
+            "description": "team_ahead or opponent_ahead: 8+ games and the 95% Wilson range of `team`'s game win share lies on one side of 50%; no_clear_pattern: under 8 games (thin), or the range spans 50%."
+          }
+        },
+        "required": [
+          "games",
+          "series_won",
+          "word",
+          "blue",
+          "red",
+          "first_pick",
+          "by_game_number",
+          "our_picks",
+          "their_picks"
+        ],
+        "title": "HeadToHead",
+        "type": "object"
+      },
+      "HeadToHeadWord": {
+        "enum": [
+          "no_clear_pattern",
+          "team_ahead",
+          "opponent_ahead"
+        ],
+        "title": "HeadToHeadWord",
+        "type": "string"
+      },
       "HealthOut": {
         "description": "Whether the API has data, up to which event, over how much, from which export.",
         "properties": {
@@ -2104,6 +2179,17 @@
             },
             "title": "Empty Pools",
             "type": "array"
+          },
+          "head_to_head": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadToHead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Past meetings of `team` and `opponent` in the window; null under 2 games. Their bans are in `preview` and `mirror_bans`."
           },
           "mirror_bans": {
             "description": "Ranks 1-3 of each side's most banned champions in their meetings, as pairs, each with its own ban rate; most banned first, ties by name; empty under the floor.",
@@ -3631,6 +3717,7 @@
           "player-games",
           "bans",
           "meetings",
+          "series",
           "times",
           "steps",
           "names",

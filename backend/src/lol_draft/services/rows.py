@@ -59,6 +59,7 @@ class TeamGame:
     after_loss: bool  # lost the previous game of the series
     after_win: bool  # won the previous game of the series
     locked: set[str]  # picked in an earlier game of the series
+    series: str
     taken: dict[str, int] = field(default_factory=dict)  # champion -> seq, either team
     own: dict[tuple[str, int], set[str]] = field(default_factory=dict)  # (kind, phase) -> champions
     role_seq: dict[str, int] = field(default_factory=dict)  # role -> this team's pick seq
@@ -136,6 +137,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 after_loss=before is not None and before != team,
                 after_win=before == team,
                 locked=set(picked[g["series"]]),
+                series=g["series"],
                 player_of=names.get((g["game"], team), {}),
             )
             for r in actions:

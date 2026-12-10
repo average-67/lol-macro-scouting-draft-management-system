@@ -413,7 +413,32 @@ def _cells(
 
 # a parent answer and the answers published under it: a season over its events (same slice), a
 # window over its game slices and over its side slices; indexed once, linear in the rows
-def _parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
+# the cell a team's record is compared with: a team's games over its head-to-head games against
+# each opponent (same window), x and n: a one-game opponent has no block, so what the shown blocks
+# leave of the record could be that game
+RECORD = ("record", "games")
+MEETINGS = ("head_to_head", "games")
+
+
+def _relations_of(
+    rows: list[dict[str, Any]],
+) -> list[tuple[int, list[int], list[tuple[object, ...]] | None]]:
+    out: list[tuple[int, list[int], list[tuple[object, ...]] | None]] = [
+        (i, children, None) for i, children in _slice_parts(rows)
+    ]
+    # n only: x counts wins of games the opponents differ in, a win left over is not a game
+    met: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for j, r in enumerate(rows):
+        if r["feature"] == "matchup" and r["opponent"] and not r["slice"]:
+            met[r["team"], r["window"]].append(j)
+    for i, r in enumerate(rows):
+        children = met.get((r["team"], r["window"]))
+        if children and r["feature"] == "draft_habits" and not r["opponent"] and not r["slice"]:
+            out.append((i, children, [RECORD]))
+    return out
+
+
+def _slice_parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
     seasons: dict[tuple[str, ...], list[int]] = defaultdict(
         list
     )  # (feature, team, opp, slice, year)
@@ -446,7 +471,10 @@ type Shown = list[dict[tuple[object, ...], Cell]]
 def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
     def one(r: dict[str, Any]) -> dict[tuple[object, ...], Cell]:
         found = _cells(r["payload"]) if isinstance(r["payload"], dict) else ()
-        return {k: c for k, c in found if not c[0][c[1]].get("hidden")}
+        shown = {k: c for k, c in found if not c[0][c[1]].get("hidden")}
+        if r["feature"] == "matchup" and (meetings := shown.get(MEETINGS)):
+            shown[RECORD] = meetings  # the relation to the team's record reads it under its path
+        return shown
 
     return [one(r) for r in rows]
 
@@ -454,7 +482,11 @@ def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
 # the parent's shown cells (only `paths`, when given) whose x or n minus the same cell in the
 # children is exactly one game; a child where it is hidden or missing counts 0
 def _leaking(
-    cells: Shown, parent: int, children: list[int], paths: list[tuple[object, ...]] | None = None
+    cells: Shown,
+    parent: int,
+    children: list[int],
+    paths: list[tuple[object, ...]] | None = None,
+    fields: tuple[str, ...] = ("x", "n"),
 ) -> list[tuple[tuple[object, ...], str]]:
     sums: dict[tuple[object, ...], list[int]] = defaultdict(lambda: [0, 0])
     for j in children:
@@ -462,9 +494,10 @@ def _leaking(
             sums[path][0] += box[key]["x"]
             sums[path][1] += box[key]["n"]
     return [
-        (path, "x" if box[key]["x"] - sums[path][0] == 1 else "n")
+        (path, "x" if "x" in fields and box[key]["x"] - sums[path][0] == 1 else "n")
         for path, (box, key) in _items(cells[parent], paths)
-        if box[key]["x"] - sums[path][0] == 1 or box[key]["n"] - sums[path][1] == 1
+        if ("x" in fields and box[key]["x"] - sums[path][0] == 1)
+        or box[key]["n"] - sums[path][1] == 1
     ]
 
 
@@ -478,13 +511,17 @@ def _items(
     return cells.items() if paths is None else [(p, cells[p]) for p in paths if p in cells]
 
 
+def _fields(only: list[tuple[object, ...]] | None) -> tuple[str, ...]:
+    return ("n",) if only == [RECORD] else ("x", "n")
+
+
 # The leaking cells of the stored answers as (row index, cell).
 def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
     cells = _shown_cells(rows)
     return [
         (i, cells[i][path])
-        for i, children in _parts(rows)
-        for path, _ in _leaking(cells, i, children)
+        for i, children, only in _relations_of(rows)
+        for path, _ in _leaking(cells, i, children, only, _fields(only))
     ]
 
 
@@ -493,24 +530,41 @@ def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
 # those are checked again.
 def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> None:
     cells = _shown_cells(rows)
-    relations = _parts(rows)
+    relations = _relations_of(rows)
     as_child: dict[int, list[int]] = defaultdict(list)
-    for r, (_, children) in enumerate(relations):
+    for r, (_, children, _only) in enumerate(relations):
         for j in children:
             as_child[j].append(r)
     todo: list[tuple[int, list[tuple[object, ...]] | None]] = [
-        (r, None) for r in range(len(relations))
+        (r, only) for r, (_, _, only) in enumerate(relations)
     ]
+    # the other team's matchup answer holds the same games: hiding one hides both
+    where = {
+        (r["team"], r["opponent"], r["window"]): j
+        for j, r in enumerate(rows)
+        if r["feature"] == "matchup" and r["opponent"] and not r["slice"]
+    }
+
+    def hide_part(j: int, path: tuple[object, ...]) -> None:
+        hide(cells[j].pop(path))
+        todo.extend((up, [path]) for up in as_child[j])
+        r = rows[j]
+        mirror = where.get((r["opponent"], r["team"], r["window"])) if path == RECORD else None
+        if mirror is not None and path in cells[mirror]:
+            hide_part(mirror, path)
+
     while todo:
         r, paths = todo.pop()
-        parent, children = relations[r]
-        for path, field in _leaking(cells, parent, children, paths):
+        parent, children, only = relations[r]
+        if only and paths and not set(paths) <= set(only):
+            continue
+        for path, field in _leaking(cells, parent, children, paths, _fields(only)):
             # the smallest shown part that holds some of the count goes, so the parent stays
             parts = [j for j in children if path in cells[j] and _value(cells[j][path], field)]
             if parts:
                 j = min(parts, key=lambda j: _value(cells[j][path], field))
-                hide(cells[j].pop(path))
-                todo += [(r, [path]), *((up, [path]) for up in as_child[j])]
+                hide_part(j, path)
+                todo.append((r, [path]))
             else:
                 hide(cells[parent].pop(path))
                 todo += [(up, [path]) for up in as_child[parent]]

@@ -6,11 +6,12 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
-from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
     BanPair,
     EmptyPool,
     GameSide,
+    HeadToHead,
     MatchupOut,
     MatchupPreview,
     Strength,
@@ -154,6 +155,56 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
     ]
 
 
+def _hidden(unit: Unit) -> Rate:
+    return Rate(x=0, n=0, unit=unit, hidden=True)
+
+
+def _series_won(met: list[TeamGame]) -> Rate:
+    wins: dict[str, int] = defaultdict(int)
+    for r in met:
+        wins[r.series] += 1 if r.won else -1
+    rate = Rate(x=sum(v > 0 for v in wins.values()), n=len(wins), unit=Unit.series)
+    return _hidden(Unit.series) if one_game(rate.n) else rate
+
+
+def _sides_won(met: list[TeamGame]) -> list[Rate]:
+    rates = [
+        Rate(x=sum(r.won for r in part), n=len(part), unit=Unit.games)
+        for part in ([r for r in met if not r.red], [r for r in met if r.red])
+    ]
+    shown = {i: r for i, r in enumerate(rates) if keep_group(r.n) or not r.n}
+    # a side of one game is hidden; so is the smaller side when the rest would be one game
+    if one_game(len(met) - sum(r.n for r in shown.values())) and shown:
+        del shown[min(shown, key=lambda i: (shown[i].n, i))]
+    return [shown.get(i, _hidden(Unit.games)) for i in range(2)]
+
+
+def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead | None:
+    met = [r for r in rows if r.team == team and r.opponent == opponent]
+    if not keep_group(len(met)):
+        return None
+    theirs = [r for r in rows if r.team == opponent and r.opponent == team]
+    games = Rate(x=sum(r.won for r in met), n=len(met), unit=Unit.games)
+    word = HeadToHeadWord.no_clear_pattern
+    if not games.thin and games.low is not None and games.high is not None:
+        if games.low > 0.5:  # noqa: PLR2004
+            word = HeadToHeadWord.team_ahead
+        elif games.high < 0.5:  # noqa: PLR2004
+            word = HeadToHeadWord.opponent_ahead
+    blue, red = _sides_won(met)
+    return HeadToHead(
+        games=games,
+        series_won=_series_won(met),
+        word=word,
+        blue=blue,
+        red=red,
+        first_pick=Rate(x=sum(r.first_pick for r in met), n=len(met), unit=Unit.games),
+        by_game_number=side_by_game(met, team),
+        our_picks=counted(met, lambda r: set(r.picks.values()), TARGET_BANS + 1),
+        their_picks=counted(theirs, lambda r: set(r.picks.values()), TARGET_BANS + 1),
+    )
+
+
 def empty_pools(
     conn: Connection, window: str, opponent: str, comfort: dict[str, list[str]]
 ) -> list[EmptyPool]:
@@ -185,15 +236,16 @@ def build(
     team, opponent = slugs
     rows = team_games(conn, window)
     met = sum(r.team == team and r.opponent == opponent for r in rows)
-    head_to_head = keep_group(met)
+    met_twice = keep_group(met)
     return MatchupOut(
         strength=strength(conn, window, slugs),
         preview=MatchupPreview(
-            our_bans=target_bans(rows, team, opponent) if head_to_head else [],
-            their_bans_on_us=target_bans(rows, opponent, team) if head_to_head else [],
+            our_bans=target_bans(rows, team, opponent) if met_twice else [],
+            their_bans_on_us=target_bans(rows, opponent, team) if met_twice else [],
             their_first_picks=counted([r for r in rows if r.team == opponent], first_pick),
         ),
-        mirror_bans=mirror_bans(rows, team, opponent) if head_to_head else [],
+        head_to_head=head_to_head(rows, team, opponent),
+        mirror_bans=mirror_bans(rows, team, opponent) if met_twice else [],
         side_by_game=side_by_game(rows, opponent),
         bans_aimed=bans_aimed(rows, team),
         empty_pools=empty_pools(conn, window, opponent, comfort),
