@@ -52,7 +52,7 @@ The same layout as the VALORANT app; these files are the same text in both apart
   - `tests/integration`: DAOs, services, ingest and export over fixture build and app databases, and the app in process.
   - `tests/e2e`: `lol-draft serve` in its own process on a free port, over HTTP. It checks that the served contract equals `contract/openapi.json`, that every answer is the same under three `PYTHONHASHSEED` values, that the served JSON passes the leak checks (`payload()`), and the password gate.
   - Support in `tests/support/`: `grid.py` (fake GRID files), `build_db.py`, `drafts.py`, `urls.py` (the routes called), `client.py` (the app in process), `server.py` (the real server), `modules.py`. A session fixture points `LOL_DRAFT_APP_DB` at nothing, so no test reads the real app database.
-- `uv run pytest` runs unit and integration locally; `uv run pytest -m e2e` runs end-to-end, locally only. CI stays light: one Ubuntu job with prek, `uv run pytest -m "not e2e"` and the contract check. Backend only for now; frontend tests come with the frontend.
+- `uv run pytest` runs unit and integration locally; `uv run pytest -m e2e` runs end-to-end, locally only. CI stays light: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
 - After changing API models or routes, regenerate `contract/openapi.json` (`uv run lol-draft openapi`).
 
 ### REST and API contract
