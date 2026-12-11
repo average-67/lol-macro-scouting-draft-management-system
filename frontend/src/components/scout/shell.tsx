@@ -10,7 +10,7 @@ import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Draftbook', logo: 'lol', credit: "League of Legends is a trademark of Riot Games, Inc. Champion, item and map images: Riot Games' Data Dragon." }
+const APP = { name: 'Draftbook', logo: 'lol', credit: 'League of Legends and its images (Data Dragon) belong to Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [{ to: '/draft', label: 'Draft board', sub: 'Fearless draft organizer', icon: Swords }] as const
@@ -191,9 +191,9 @@ export function AppShell() {
             {APP.credit} {LICENCE}
           </p>
           <p className="mt-1.5 text-faint">
-            Built by average-67 for the Cloud9 × JetBrains hackathon; not affiliated with or endorsed by Cloud9, JetBrains or GRID. Team names identify teams only.
-            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.games} games, ${cut.teams} teams.`}
-            {cut && cut.status !== 'ok' && ' No data loaded.'}
+            By average-67 · not affiliated with Cloud9, JetBrains or GRID
+            {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams`}
+            {cut && cut.status !== 'ok' && ' · no data loaded'}
           </p>
         </footer>
       </div>

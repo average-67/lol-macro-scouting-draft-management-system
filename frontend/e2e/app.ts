@@ -20,7 +20,7 @@ export const APP = {
   report: { path: '/brief' },
   // Filters that change the API call: one per kind, on a page that has them.
   filters: [
-    { name: 'window', path: '/summary', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All \d+$/ }).click() },
+    { name: 'window', path: '/summary', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All games/ }).click() },
     { name: 'side', path: '/summary', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },
     { name: 'side (objectives)', path: '/objectives', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },
     { name: 'side (economy)', path: '/economy', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },

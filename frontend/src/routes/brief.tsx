@@ -14,7 +14,7 @@ import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/brief')({ component: Brief })
 
-const CREDIT = "League of Legends is a trademark of Riot Games, Inc. Champion, item and map images: Riot Games' Data Dragon."
+const CREDIT = 'League of Legends and its images (Data Dragon) belong to Riot Games.'
 // A tendency must be solid (published, n >= 8) and a real habit: at least 1 game in 5.
 const habit = (r: Rate) => solid(r) && percent(r) >= 20
 const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
