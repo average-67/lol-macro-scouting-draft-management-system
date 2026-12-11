@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 from fastapi import Depends, Path, Query, Request
 
@@ -10,9 +10,6 @@ from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import ErrorCode, Side
 from lol_draft.schemas.errors import ErrorOut
 from lol_draft.services.rows import Part
-
-if TYPE_CHECKING:
-    from lol_draft.core.settings import Settings
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
@@ -55,10 +52,6 @@ GameNumber = Annotated[
 SideFilter = Annotated[
     Side | None, Query(description="Only the team's games on this side; not with game_number.")
 ]
-
-
-def get_settings(request: Request) -> Settings:
-    return request.app.state.settings
 
 
 def get_catalog(request: Request) -> Catalog:
