@@ -65,7 +65,7 @@ function DraftHelper() {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <h1 className="flex items-center gap-3 text-page font-semibold tracking-[-0.02em]">
-            Draft helper
+            Draft board
             <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-label font-medium text-brand-2">Fearless ready</span>
           </h1>
           <p className="mt-1 text-muted-foreground">

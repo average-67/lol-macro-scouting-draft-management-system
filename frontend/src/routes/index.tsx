@@ -22,7 +22,7 @@ function DraftHabits() {
     <>
       <PageHead games={h?.games}>
         <Link to="/draft" search={{ team, window, opponent: undefined }} className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">
-          Open the Draft helper <span className="rounded-[4px] border border-current px-1 text-caption">Fearless ready</span>
+          Open the Draft board <span className="rounded-[4px] border border-current px-1 text-caption">Fearless ready</span>
         </Link>
       </PageHead>
       <LolFilters kinds={['window', 'opponent', 'side', 'game']} />
@@ -137,7 +137,7 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
         <Card attn="fearless-shift" title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
           {fearless && fearless.champions.length > 0 ? <FearlessStrip rows={fearless.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
           <Link to="/draft" search={search} className="mt-3 inline-flex items-center gap-2 text-label text-brand-2 hover:underline">
-            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft helper
+            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft board
           </Link>
         </Card>
       </Grid2>
