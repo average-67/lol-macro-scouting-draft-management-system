@@ -12,6 +12,7 @@ const TABS = [
   { to: '/economy', label: 'Economy' },
   { to: '/maps', label: 'Maps' },
   { to: '/matchup', label: 'Matchup' },
+  { to: '/draft', label: 'Draft helper' },
 ] as const
 
 export function AppShell() {
