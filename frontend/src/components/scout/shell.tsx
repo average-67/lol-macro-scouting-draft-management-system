@@ -5,11 +5,12 @@ import { useFilters, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
+import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Draftbook', logo: 'lol', credit: "Champion images: Riot Games' Data Dragon." }
+const APP = { name: 'Draftbook', logo: 'lol', credit: "League of Legends is a trademark of Riot Games, Inc. Champion, item and map images: Riot Games' Data Dragon." }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [{ to: '/draft', label: 'Draft board', sub: 'Fearless draft organizer', icon: Swords }] as const
@@ -185,13 +186,13 @@ export function AppShell() {
           <Outlet />
         </main>
         <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
-          <p>
-            {APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
-            managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+          <p>{riotNotice(APP.name)}</p>
+          <p className="mt-1.5">
+            {APP.credit} {LICENCE}
           </p>
           <p className="mt-1.5 text-faint">
-            Match data: GRID. {APP.credit}
-            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut} · ${cut.games} games, ${cut.teams} teams.`}
+            Built by average-67 for the Cloud9 × JetBrains hackathon; not affiliated with or endorsed by Cloud9, JetBrains or GRID. Team names identify teams only.
+            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.games} games, ${cut.teams} teams.`}
             {cut && cut.status !== 'ok' && ' No data loaded.'}
           </p>
         </footer>

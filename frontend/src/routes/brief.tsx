@@ -14,7 +14,7 @@ import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/brief')({ component: Brief })
 
-const CREDIT = "Champion images and splash art: Riot Games' Data Dragon."
+const CREDIT = "League of Legends is a trademark of Riot Games, Inc. Champion, item and map images: Riot Games' Data Dragon."
 // A tendency must be solid (published, n >= 8) and a real habit: at least 1 game in 5.
 const habit = (r: Rate) => solid(r) && percent(r) >= 20
 const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
@@ -268,7 +268,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
 
   return (
     <ReportEditor game="lol" team={team} opponent={opponent} window={window} sections={sections} pool={names.map((name) => ({ name, icon: <Champ name={name} /> }))} poolLabel="champions">
-      <Paper meta={meta} credit={CREDIT}>
+      <Paper meta={meta} credit={CREDIT} app="Draftbook">
         <Cover
           kicker="Match report · League of Legends"
           team={meta.team}
