@@ -61,3 +61,16 @@ All-lists rows, steps hit out of steps scored, patch by patch (oldest first), an
 | 16.16 | 6/12 | 3/8 | 2/12 | 1/8 | 9/12 | 4/8 | 7/12 | 7/8 |
 | 16.17 | 170/270 | 84/180 | 96/270 | 40/180 | 226/270 | 126/180 | 121/270 | 161/180 |
 | All | 3300/5304 | 1777/3530 | 2161/5302 | 999/3536 | 4627/5302 | 2648/3536 | 2478/5302 | 3117/3536 |
+
+## Role accuracy: how well the inferred roles hold
+
+GRID has no player roles. Each game's role comes from a rule over the first ten minutes (the rule), and the app uses the role a player's event games vote for (the vote). Neither is checked against a true label, because there is none. The two checks below are agreement with things the data does have, so a miss may be a real role swap or an off-meta pick, not only a wrong guess. The champion check is partly circular for the rule, since the usual role is itself made of rule roles, and the vote keeps a player's role by design, so its series agreement is high by construction.
+
+Player-games with a rule role: 16895/16985 player-games. The rest are teams without five distinct players.
+
+| Check | Rule | Vote |
+| -- | -- | -- |
+| Same player, same role as in the previous game of the series | 9551/9615 pairs of games | 9676/9694 pairs of games |
+| The champion's most common role in all other games (at least 10 other games) | 15734/16686 player-games | 15836/16756 player-games |
+
+The vote equals the rule of the same game in 16844/16895 player-games.
