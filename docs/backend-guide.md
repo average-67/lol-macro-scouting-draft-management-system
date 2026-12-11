@@ -19,7 +19,8 @@ By default, ingest writes the build database `.cache/build.duckdb` and export wr
 
 - **`Rate(x=..., n=..., unit=...)`**: frozen; `hidden` marks a count removed by the privacy floor. Computed `low` and `high` are the 95% Wilson bounds, or `null` when `n = 0`; `thin` is true when `n < 8`.
 - **`wilson(x, n)`**: 95% Wilson score interval (`Z95 = 1.959964`), `(None, None)` when `n <= 0`. Used for blue-side results, the win gate and draft comparisons.
-- **`shrink_mean(mean, n, prior, k)`** (in `core/stats.py`, with `x_of_n` and `share_of`) = `(mean * n + prior * k) / (n + k)`: `k` games' worth of prior. Used by the macro lines.
+- **`shrink_mean(mean, n, prior, k)`** (in `core/stats.py`, with `x_of_n` and `share_of`) = `(mean * n + prior * k) / (n + k)`: `k` games' worth of prior. Used by the macro lines and (as `k / (n + prior)`) by the draft lists, so a thin count ranks below a deep one; the raw `x/n` stays shown.
+- **Verdicts across several claims**: the jungle start verdict is the only place several claims are tested at once (every team of a league-season) and it applies Benjamini-Hochberg (`bh` in `services/jungle.py`, 5%). The matchup strength word is one fixed-cutoff call per pair, the blue-side verdict one pooled test, so neither needs a correction.
 - Services return values and codes, not verdict prose. For example, macro lines carry team and league values and a game count; strength, gold and side results carry codes. The client writes the words.
 
 Draft habits list the four side and pick order starts (`starts`, and under `after_loss` and `after_win` the games after losing or winning the previous game; since 2026 the loser holds First Selection). Each start carries how often it happened (`rate`, `league`) and how it turned out: `won` (x = wins, n = their games that started this way) and `league_won` (the same over every team-game in the set). They are records, never advice: no verdict code, because no test showed a team's result on a start repeats. A one-game record is hidden, and one that subtraction would give back is hidden too (decisions.md, section 4).
@@ -45,7 +46,7 @@ All from the repo root with `uv run lol-draft ...` ([cli.py](../backend/src/lol_
 | Command | What it does |
 | -- | -- |
 | `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). |
-| `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation, writes `docs/evaluation.md`. |
+| `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation, writes `docs/evaluation.md`: each hit rate with a 95% span from resampling whole series (2000 draws, seed 0, `core/stats.py` `cluster_bootstrap`) and a table of hits per patch with the pooled result. The settings are fixed, not re-chosen per patch; every patch is scored from earlier games only. The span and the patch table are in the markdown only, not in the export. |
 | `export [--build FILE] [--out FILE]` | Write the app database (`LOL_DRAFT_APP_DB` or `backend/data/app.duckdb`) and leak-scan it; exit 1 on findings. |
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/` unless `VERCEL` is set. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |

@@ -2,14 +2,15 @@
 # list length and the presence weight, chosen on 2026 games (services/draft/scoring.py).
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Rate
-from lol_draft.core.stats import x_of_n
+from lol_draft.core.stats import cluster_bootstrap, x_of_n
+from lol_draft.core.windows import patch_version
 from lol_draft.dao.counters import CounterDao
 from lol_draft.export.counters import counter_rows
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
@@ -31,8 +32,18 @@ CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 type Key = tuple[int, EvalKind, int, Scope, int]
 
 
+# what the markdown adds to the rows: the series-cluster span of each rate and, per patch, the hits
+# of the all-lists rows as (patch, kind, phase, hits, scored)
+@dataclass
+class Report:
+    spans: dict[Key, tuple[float, float]] = field(default_factory=dict)
+    patches: list[tuple[str, EvalKind, int, int, int]] = field(default_factory=list)
+
+
 class _Score:
     def __init__(self) -> None:
+        self.events: list[tuple[Key, str, bool]] = []
+        self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.base: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.ours_games: dict[Key, set[str]] = defaultdict(set)
@@ -41,6 +52,7 @@ class _Score:
         self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
 
     def add(self, key: Key, *, hit: bool, game: str, base: bool | None = None) -> None:
+        self.events.append((key, game, hit))
         self.ours[key][0] += hit
         self.ours[key][1] += 1
         self.ours_games[key].add(game)
@@ -78,6 +90,32 @@ class _Score:
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
         ]
+
+    def report(self) -> Report:
+        by_series: dict[Key, dict[str, list[int]]] = defaultdict(
+            lambda: defaultdict(lambda: [0, 0])
+        )
+        by_patch: dict[tuple[str, EvalKind, int], list[int]] = defaultdict(lambda: [0, 0])
+        for key, game, hit in self.events:
+            series, patch = self.meta.get(game, (game, None))
+            cell = by_series[key][series]
+            cell[0] += hit
+            cell[1] += 1
+            _, kind, phase, scope, _ = key
+            if patch and scope == Scope.all and kind != EvalKind.ban_names_gone:
+                by_patch[patch, kind, phase][0] += hit
+                by_patch[patch, kind, phase][1] += 1
+        spans = {}
+        for key, cells in by_series.items():
+            if span := cluster_bootstrap([(x, n) for x, n in cells.values()]):
+                spans[key] = span
+        patches = [
+            (patch, kind, phase, x, n)
+            for (patch, kind, phase), (x, n) in sorted(
+                by_patch.items(), key=lambda i: (patch_version(i[0][0]), i[0][1], i[0][2])
+            )
+        ]
+        return Report(spans, patches)
 
     def rows(self) -> list[EvalRow]:
         out = []
@@ -117,7 +155,9 @@ def _league_list(
     return [x for x, _ in c.most_common() if x not in gone][:SHOWN]
 
 
-def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
+def evaluate(
+    build: Engine, start: datetime = CHOSEN_FROM, report: Report | None = None
+) -> Evaluation:
     with build.connect() as conn:
         t = seen(conn)
     counts = Counts()
@@ -134,6 +174,7 @@ def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
         for draft, lineup in batch:
             game = game_of[draft[0]["game"]]
             series = game["series"]
+            score.meta[game["game"]] = (series, game["patch"])
             if game["season"] is not None and game["started_at"] >= start and _in_order(draft):
                 played = Played(
                     draft,
@@ -151,6 +192,9 @@ def evaluate(build: Engine, start: datetime = CHOSEN_FROM) -> Evaluation:
                     bans[(series, a["team"])].add(a["champion"])
         for draft, lineup in batch:
             counts.add(draft, lineup)
+    if report is not None:
+        done = score.report()
+        report.spans, report.patches = done.spans, done.patches
     return Evaluation(rows=score.rows(), by_step=score.by_step())
 
 
@@ -271,7 +315,13 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
             gone.add(actual)
 
 
-def to_markdown(rows: list[EvalRow]) -> str:
+def _span(r: EvalRow, report: Report) -> str:
+    span = report.spans.get((r.season, r.kind, r.phase, r.scope, r.shown))
+    return f" ({span[0]:.0%}-{span[1]:.0%})" if span else ""
+
+
+def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
+    report = report or Report()
     lines = [
         "# Draft lists: how often they held what teams did",
         "",
@@ -281,13 +331,51 @@ def to_markdown(rows: list[EvalRow]) -> str:
             "therefore not fully held out for those two settings."
         ),
         "",
+        (
+            "The span after each count is a 95% range from resampling whole series 2000 times "
+            "(seed 0), because games of one series are not independent."
+        ),
+        "",
         "| Season | Test | Phase | Lists | Shown | Ours | League list |",
         "| -- | -- | -- | -- | -- | -- | -- |",
     ]
     for r in rows:
         base = x_of_n(r.league) if r.league else "-"
         lines.append(
-            f"| {r.season} | {r.kind} | {r.phase} | {r.scope} | {r.shown} | {x_of_n(r.hit)} "
-            f"| {base} |"
+            f"| {r.season} | {r.kind} | {r.phase} | {r.scope} | {r.shown} | "
+            f"{x_of_n(r.hit)}{_span(r, report)} | {base} |"
         )
+    if report.patches:
+        lines += _patch_table(report)
     return "\n".join(lines) + "\n"
+
+
+# Counts are walk-forward (each game sees only earlier games) and the settings are fixed, so every
+# patch is scored out of sample; the settings are not re-chosen patch by patch.
+def _patch_table(report: Report) -> list[str]:
+    tests = sorted({(kind, phase) for _, kind, phase, _, _ in report.patches})
+    cells = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
+    patches = list(dict.fromkeys(p for p, *_ in report.patches))
+    lines = [
+        "",
+        "## Hits per patch",
+        "",
+        (
+            "All-lists rows, steps hit out of steps scored, patch by patch (oldest first), and the "
+            "pooled result of all patches."
+        ),
+        "",
+        "| Patch | " + " | ".join(f"{kind} {phase}" for kind, phase in tests) + " |",
+        "| -- |" + " -- |" * len(tests),
+    ]
+    pooled = {t: [0, 0] for t in tests}
+    for patch in patches:
+        row = []
+        for t in tests:
+            x, n = cells.get((patch, *t), (0, 0))
+            pooled[t][0] += x
+            pooled[t][1] += n
+            row.append(f"{x}/{n}" if n else "-")
+        lines.append(f"| {patch} | " + " | ".join(row) + " |")
+    lines.append("| All | " + " | ".join(f"{x}/{n}" for x, n in pooled.values()) + " |")
+    return lines

@@ -50,6 +50,8 @@ runtime-evaluated-base-classes = [
 "backend/src/lol_draft/api/routes/**" = ["TC001", "TC002", "TC003", "FAST003"]
 # the error classes are named for the answer they give (NotFound), not as errors
 "backend/src/lol_draft/core/errors.py" = ["N818", "TC001"]
+# the bootstrap needs a seeded, repeatable generator; nothing here is secret
+"backend/src/lol_draft/core/stats.py" = ["S311"]
 "backend/src/lol_draft/api/errors.py" = ["TC001", "TC002"]
 # pytest asserts on literal expectations; test folders are namespace packages
 "backend/tests/**" = ["S101", "PLR2004", "INP001", "PLR0913", "ANN401"]

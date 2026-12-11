@@ -1,0 +1,25 @@
+from lol_draft.core.stats import cluster_bootstrap
+
+
+def test_bootstrap_span_is_fixed_by_the_seed_and_holds_the_pooled_rate() -> None:
+    clusters = [(3, 4), (1, 4), (4, 4), (0, 4), (2, 4)]
+    span = cluster_bootstrap(clusters)
+    assert span is not None
+    assert span == cluster_bootstrap(clusters)
+    assert span[0] <= 10 / 20 <= span[1]
+
+
+def test_bootstrap_of_one_cluster_has_no_spread() -> None:
+    assert cluster_bootstrap([(3, 4)]) == (0.75, 0.75)
+
+
+def test_bootstrap_of_nothing_is_none() -> None:
+    assert cluster_bootstrap([]) is None
+
+
+def test_a_wider_spread_of_series_gives_a_wider_span() -> None:
+    even = cluster_bootstrap([(2, 4)] * 10)
+    uneven = cluster_bootstrap([(4, 4)] * 5 + [(0, 4)] * 5)
+    assert even is not None
+    assert uneven is not None
+    assert uneven[1] - uneven[0] > even[1] - even[0]
