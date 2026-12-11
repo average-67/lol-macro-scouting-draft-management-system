@@ -1,144 +1,188 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ChampionCount, SheetOut } from '@/api/generated'
-import { useSheet } from '@/api/generated'
+import { useChampions, useFilters, useSheet } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { Bans } from '@/components/scout/champion-lists'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { OpponentSelect } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
-import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { LolFilters } from '@/components/scout/lol-filters'
+import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
 import { PageHead, Status } from '@/components/scout/shell'
+import { BarRows } from '@/components/scout/viz'
 import { solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/brief')({ component: Brief })
+
+const CREDIT = "Champion images and splash art: Riot Games' Data Dragon."
+const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 
 function Brief() {
   const { team, window, opponent } = Route.useSearch()
   const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const s = q.data?.status === 200 ? q.data.data : undefined
+  const filters = useFilters(team)
+  const meta = useReportMeta(team, opponent, window, filters.data?.status === 200 ? filters.data.data : undefined, s && Math.max(0, ...s.players.map((p) => p.games.n)))
   const pdf = `/api/teams/${team}/sheet.pdf?${new URLSearchParams({ opponent: opponent ?? '', ...(window ? { window } : {}) })}`
   return (
     <>
       <PageHead>
         <OpponentSelect />
-        {opponent && (
-          <>
-            <a href={pdf} className="rounded-md bg-primary px-3 py-1 text-label text-primary-foreground" target="_blank" rel="noreferrer">
-              Open the PDF
-            </a>
-            <button type="button" className="rounded-md border border-input px-3 py-1 text-label row-live" onClick={() => globalThis.print()}>
-              Print
-            </button>
-          </>
-        )}
+        {opponent && <ReportActions pdf={pdf} />}
       </PageHead>
       <LolFilters kinds={['window']} />
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the brief for the desk.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
-      {s && <Body s={s} />}
+      {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the brief uses {meta.window}.</p>}
+      {s && <Sheet s={s} meta={meta} />}
     </>
   )
 }
 
-function Body({ s }: { s: SheetOut }) {
-  const roles = Object.entries(s.priority_by_role)
-  const ban = s.first_bans[0]
-  const pick = s.first_picks[0]
-  const aimed = s.bans_on_us[0]
-  const items: { lead: string; rest?: React.ReactNode }[] = []
-  if (ban && solid(ban.rate)) items.push({ lead: `Plan around ${ban.champion}.`, rest: <>Their most common first-phase ban: <RateText rate={ban.rate} />.</> })
-  if (pick && solid(pick.rate)) items.push({ lead: `Expect ${pick.champion} first.`, rest: <>Their first pick of the game: <RateText rate={pick.rate} />.</> })
-  if (aimed && solid(aimed.rate)) items.push({ lead: `${aimed.champion} gets banned against them.`, rest: <>In past meetings with this opponent: <RateText rate={aimed.rate} />.</> })
-  const bars = (rows: ChampionCount[], banned?: boolean) =>
-    rows.map((c) => ({ key: c.champion, label: (<><ChampionIcon name={c.champion} size={22} banned={banned} />{c.champion}</>), rate: c.rate }))
-  return (
-    <>
-      <VerdictBand kicker="Brief for the desk" items={items.slice(0, 3)} empty="No habit stands out: their first picks and bans are spread out." />
-      <KpiStrip>
-        {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
-        {pick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
-        {aimed && <Kpi label={`Banned against them: ${aimed.champion}`} rate={aimed.rate} />}
-        {s.first_bans[1] && <Kpi label={`First ban: ${s.first_bans[1].champion}`} rate={s.first_bans[1].rate} />}
-      </KpiStrip>
-      <p className="mt-2 text-label text-faint">One page to keep on the desk during the draft. The PDF holds the same numbers.</p>
+/** The one hero of the cover: the splash of the champion they open the draft with. */
+function Splash({ name }: { name?: string }) {
+  const { data } = useChampions({ query: { staleTime: Infinity } })
+  const id = name && data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+  return id ? <img src={`https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`} alt="" /> : null
+}
 
-      <Grid2>
-        <Card title="What do they ban first?" sub="Their first ban phase: games out of their games">
-          <BarRows items={bars(s.first_bans, true)} tone="chart-3" />
-        </Card>
-        <Card title="What do they pick first?" sub="Their first pick of the game: games out of their games">
-          <BarRows items={bars(s.first_picks)} />
-        </Card>
-        <Card title="What gets banned against them?" sub="History in this window with this opponent, the rate against every other opponent beside it">
-          {s.bans_on_us.length === 0 ? <p className="text-muted-foreground">Under 2 meetings in this window.</p> : <Bans title="Banned against them" bans={s.bans_on_us} />}
-        </Card>
-        <Card title="Who plays what by role?" sub="Most picked by role: games picked out of their games in this window">
-          <ul className="space-y-3">
-            {roles.map(([role, rows]) => (
-              <li key={role} className="grid grid-cols-[5rem_1fr] gap-2">
-                <span className="text-muted-foreground capitalize">{role}</span>
-                <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                  {(rows ?? []).map((c) => (
-                    <li key={c.champion} className="flex items-center gap-1.5">
-                      <ChampionIcon name={c.champion} size={20} />
-                      {c.champion} <RateText rate={c.rate} compact />
+const Champ = ({ name, banned }: { name: string; banned?: boolean }) => <ChampionIcon name={name} size={24} banned={banned} />
+
+function Sheet({ s, meta }: { s: SheetOut; meta: Meta }) {
+  const games = Math.max(0, ...s.players.map((p) => p.games.n))
+  const meetings = s.bans_on_us[0]?.rate.n ?? 0
+  const ban = s.first_bans.find((c) => solid(c.rate))
+  const pick = s.first_picks.find((c) => solid(c.rate))
+  const aimed = s.bans_on_us.find((c) => solid(c.rate))
+  // staples: the most picked champions of every role, best share first
+  const staples = Object.entries(s.priority_by_role)
+    .flatMap(([role, rows]) => (rows ?? []).map((c) => ({ role, ...c })))
+    .filter((c) => solid(c.rate))
+    .sort((a, b) => b.rate.x / b.rate.n - a.rate.x / a.rate.n)
+  const pool = s.players
+    .flatMap((p) => p.champions.map((c) => ({ player: p.name, role: p.role, ...c })))
+    .filter((c) => solid(c.games))
+    .sort((a, b) => b.games.x / b.games.n - a.games.x / a.games.n)[0]
+  const slots = s.fearless_tracker.filter((g) => g.champions.length > 0)
+  const first = slots.find((g) => solid(g.champions[0].rate))
+  const late = slots.filter((g) => g.game_number >= 3 && solid(g.champions[0].rate)).at(-1)
+
+  const items: Tendency[] = []
+  if (ban) items.push({ icon: <Champ name={ban.champion} banned />, lead: `${ban.champion} is their first ban.`, rest: <>Banned in the first phase in <RateText rate={ban.rate} />.</> })
+  if (pick) items.push({ icon: <Champ name={pick.champion} />, lead: `They open the draft with ${pick.champion}.`, rest: <>First pick of the game in <RateText rate={pick.rate} />.</> })
+  if (pool) items.push({ icon: <Champ name={pool.champion} />, lead: `${pool.player} leans on ${pool.champion}.`, rest: <>Played in <RateText rate={pool.games} />.</> })
+  if (aimed) items.push({ icon: <Champ name={aimed.champion} banned />, lead: `${aimed.champion} gets banned against them.`, rest: <>In past meetings with {meta.opponent}: <RateText rate={aimed.rate} />.</> })
+  if (first && late) {
+    const a = first.champions[0]
+    const b = late.champions[0]
+    items.push({
+      icon: <Champ name={b.champion} />,
+      lead: a.champion === b.champion ? `${a.champion} stays their top champion through Fearless game ${late.game_number}.` : `Fearless shift: ${a.champion} in game 1, ${b.champion} by game ${late.game_number}.`,
+      rest: (
+        <>
+          Most picked or banned. Game 1 <RateText rate={a.rate} compact />, game {late.game_number} <RateText rate={b.rate} compact />.
+        </>
+      ),
+    })
+  }
+
+  const cell = (c: ChampionCount, label: string, banned?: boolean) => (
+    <li key={`${label}${c.champion}`}>
+      <Champ name={c.champion} banned={banned} />
+      <span>
+        {c.champion} <span className="text-faint">{label}</span>
+      </span>
+      <RateText rate={c.rate} compact />
+    </li>
+  )
+  const bars = (rows: ChampionCount[], banned?: boolean) => rows.map((c) => ({ key: c.champion, label: (<><ChampionIcon name={c.champion} size={22} banned={banned} />{c.champion}</>), rate: c.rate }))
+
+  return (
+    <Paper meta={meta} credit={CREDIT}>
+      <Cover
+        kicker="Pre-match scouting brief · League of Legends"
+        team={meta.team}
+        forTeam={meta.opponent}
+        hero={<Splash name={ban?.champion ?? pick?.champion} />}
+        facts={[
+          { label: 'Window', value: meta.window },
+          { label: 'Games analysed', value: games },
+          { label: 'Meetings with you', value: meetings },
+          { label: 'Generated', value: meta.date },
+        ]}
+      >
+        <Tendencies items={items} />
+        <Plan
+          cols={[
+            { title: 'Bans to make', sub: 'Their staples: most picked in a role', children: <ul>{staples.slice(0, 4).map((c) => cell(c, title(c.role)))}</ul> },
+            { title: 'What to expect', sub: 'How they open the draft', children: <ul>{[...s.first_bans.slice(0, 2).map((c) => cell(c, 'ban', true)), ...s.first_picks.slice(0, 2).map((c) => cell(c, 'pick'))]}</ul> },
+            {
+              title: 'Fearless shift',
+              sub: 'Most picked or banned, by game',
+              children: (
+                <ul>
+                  {slots.filter((g) => solid(g.champions[0].rate)).slice(0, 5).map((g) => (
+                    <li key={g.game_number}>
+                      <Champ name={g.champions[0].champion} />
+                      <span>
+                        {g.champions[0].champion} <span className="text-faint">game {g.game_number}</span>
+                      </span>
+                      <RateText rate={g.champions[0].rate} compact />
                     </li>
                   ))}
                 </ul>
-              </li>
-            ))}
+              ),
+            },
+          ]}
+        />
+        <div className="rp-block">
+          <h2 className="rp-h2">The lineup</h2>
+          <ul className="rp-lineup">
+            {s.players.map((p) => {
+              const main = p.champions.find((c) => !c.games.hidden && c.games.x > 0)
+              return (
+                <li key={p.name}>
+                  <span className="text-caption text-faint uppercase">{p.role ?? 'role n/a'}</span>
+                  <strong>{p.name}</strong>
+                  {main && (
+                    <span className="flex items-center gap-1.5">
+                      <ChampionIcon name={main.champion} size={22} />
+                      <span className="min-w-0 truncate">{main.champion}</span>
+                    </span>
+                  )}
+                  {main && <RateText rate={main.games} compact />}
+                </li>
+              )
+            })}
           </ul>
-        </Card>
-      </Grid2>
+        </div>
+      </Cover>
 
-      <div className="print-break" />
-      <Section title="Lineup and pools" sub="Games on each champion out of the player's games in this window">
-        <TableWrap>
-          <table className="w-full min-w-[520px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Role</th>
-                <th className="py-1.5 font-medium">Player</th>
-                <th className="py-1.5 font-medium">Most played</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.players.map((p) => (
-                <tr key={p.name} className="border-b border-border align-top">
-                  <td className="py-2 text-muted-foreground capitalize">{p.role ?? '—'}</td>
-                  <td className="py-2 font-medium">
-                    {p.name}
-                    <span className="block text-label font-normal text-faint">{p.thin ? 'few games: most picks outside this pool' : ''}</span>
-                  </td>
-                  <td className="py-2">
-                    <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                      {p.champions
-                        .filter((c) => !c.games.hidden && c.games.x > 0)
-                        .slice(0, 5)
-                        .map((c) => (
-                          <li key={c.champion} className="flex items-center gap-1.5">
-                            <ChampionIcon name={c.champion} size={20} />
-                            {c.champion} <RateText rate={c.games} compact />
-                          </li>
-                        ))}
-                    </ul>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Section>
+      <Topic page title="Draft tendencies" sub="Games out of their games in this window">
+        <div className="rp-cols">
+          <div>
+            <h3>First ban phase</h3>
+            <BarRows items={bars(s.first_bans, true)} tone="chart-3" />
+          </div>
+          <div>
+            <h3>First pick of the game</h3>
+            <BarRows items={bars(s.first_picks)} />
+          </div>
+        </div>
+      </Topic>
 
-      <Section title="Fearless: main champions by game" sub="Picked or banned in that game of a series, out of their games where it was still open">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <Topic title={`Bans against ${meta.team} by ${meta.opponent}`} sub="History in this window between the two teams, the rate against every other team beside it">
+        {s.bans_on_us.length === 0 ? <p className="text-muted-foreground">Under 2 meetings in this window: no history to show.</p> : <Bans title="Banned in meetings" bans={s.bans_on_us} />}
+      </Topic>
+
+      <Topic page title="Fearless shift by game" sub="Picked or banned in that game of a series, out of their games where the champion was still open">
+        <div className="rp-games">
           {s.fearless_tracker.map((g) => (
             <div key={g.game_number}>
-              <h3 className="mb-1 text-label text-muted-foreground">Game {g.game_number}</h3>
-              <ul className="border-t border-border">
-                {g.champions.map((c) => (
-                  <li key={c.champion} className="flex h-9 items-center justify-between gap-1 border-b border-border">
+              <h3>Game {g.game_number}</h3>
+              {g.champions.every((c) => c.rate.hidden || c.rate.n === 0) && <p className="text-label text-faint">too few games</p>}
+              <ul>
+                {g.champions.filter((c) => !c.rate.hidden && c.rate.n > 0).slice(0, 5).map((c) => (
+                  <li key={c.champion}>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <ChampionIcon name={c.champion} size={20} />
                       <span className="truncate">{c.champion}</span>
@@ -150,7 +194,43 @@ function Body({ s }: { s: SheetOut }) {
             </div>
           ))}
         </div>
-      </Section>
-    </>
+      </Topic>
+
+      <Topic title="Lineup and pools" sub="Games on each champion out of the player's games in this window">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-line-strong text-left text-label text-muted-foreground">
+              <th className="py-1.5 font-medium">Role</th>
+              <th className="py-1.5 font-medium">Player</th>
+              <th className="py-1.5 font-medium">Most played</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.players.map((p) => (
+              <tr key={p.name} className="border-b border-border align-top">
+                <td className="py-2 pr-3 text-muted-foreground">{p.role ? title(p.role) : '—'}</td>
+                <td className="py-2 pr-3 font-medium">
+                  {p.name}
+                  <span className="block text-label font-normal text-faint"><span className="whitespace-nowrap">{p.thin ? 'few games' : `${p.games.x}/${p.games.n} games`}</span></span>
+                </td>
+                <td className="py-2">
+                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
+                    {p.champions
+                      .filter((c) => !c.games.hidden && c.games.x > 0)
+                      .slice(0, 5)
+                      .map((c) => (
+                        <li key={c.champion} className="flex items-center gap-1.5">
+                          <ChampionIcon name={c.champion} size={20} />
+                          {c.champion} <RateText rate={c.games} compact />
+                        </li>
+                      ))}
+                  </ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Topic>
+    </Paper>
   )
 }
