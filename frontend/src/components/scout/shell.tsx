@@ -10,6 +10,7 @@ const TABS = [
   { to: '/objectives', label: 'Objectives' },
   { to: '/jungle', label: 'Jungle' },
   { to: '/economy', label: 'Economy' },
+  { to: '/maps', label: 'Maps' },
 ] as const
 
 export function AppShell() {
