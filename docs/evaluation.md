@@ -62,6 +62,28 @@ All-lists rows, steps hit out of steps scored, patch by patch (oldest first), an
 | 16.17 | 170/270 | 84/180 | 96/270 | 40/180 | 226/270 | 126/180 | 121/270 | 161/180 |
 | All | 3300/5304 | 1777/3530 | 2161/5302 | 999/3536 | 4627/5302 | 2648/3536 | 2478/5302 | 3117/3536 |
 
+## What repeats: the macro claims
+
+Each team's games (a player's, for CS) are put in time order: the first half is earlier, the rest later. The claim is read on the earlier half with the rule the app uses (the same service code: shrunk value against the league, the 500 gold and 0.5 CS gates, the jungle verdict at half its 30 games), then checked on the later half. The effect is the mean of later value minus the league's later mean (same league, split and side, or role; the team's own games left out), signed by the claim's direction, so above 0 means the claim held. The adjusted column uses a league baseline from teams with the same earlier win share (five bands: under 30%, to 45%, to 55%, to 70%, over 70%), which holds out team strength only coarsely, because win share is itself a noisy measure of it: a claim that survives the adjustment may still carry some strength (a game in a band cell with no other team is left out of the adjusted column). The interval is 95%, from 2000 draws that resample whole series (seed 0). A claim repeats when its interval is above 0; under 100 later games of the flagged the table does not judge. Share rows are in points of share; the jungle claims are read per team and season. Rows without a gate in their name flag every team that is above or below its league, so they test the number itself; the gated rows test the verdict the app words.
+
+| Claim | The API states | Flagged | Later games | Series | Effect | 95% interval | Adjusted | 95% interval | Result |
+| -- | -- | -- | -- | -: | -: | -- | -: | -- | -- |
+| jungle_start | jungle.verdict more_top, more_bottom | 1/72 team-seasons | 51 team-games | 18 | -6.51 points of share | -21.58 to +8.56 | -14.78 | -29.05 to -0.19 | too few games to say |
+| jungle_start_share | jungle.team share, no verdict | 54/72 team-seasons | 1631 team-games | 328 | +1.94 points of share | -0.50 to +4.40 | +4.57 | +1.58 to +7.48 | no repeat shown |
+| gd15 | economy.gd15 trend ahead, behind | 10/44 teams | 458 team-games | 165 | +626.59 gold at 15:00 | +439.86 to +834.21 | +415.22 | +127.95 to +711.08 | repeats beyond win share |
+| dragon_share | objectives.dragon_share, team against league | 37/44 teams | 1629 team-games | 362 | +5.33 points of share | +3.81 to +6.78 | +2.72 | +0.83 to +4.69 | repeats beyond win share |
+| control_wards | objectives.control_wards, team against league | 38/44 teams | 1664 team-games | 368 | +2.65 points of share | +1.71 to +3.60 | +1.34 | +0.13 to +2.58 | repeats beyond win share |
+| vision | objectives.vision, team against league | 38/44 teams | 1664 team-games | 368 | +0.13 score per minute | +0.08 to +0.18 | +0.06 | +0.00 to +0.13 | repeats beyond win share |
+| wards_cleared | objectives.wards_cleared, team against league | 38/44 teams | 1664 team-games | 368 | +0.07 wards per minute | +0.05 to +0.08 | +0.06 | +0.04 to +0.08 | repeats beyond win share |
+| first_turret | objectives.first_turret took | 38/44 teams | 1664 team-games | 368 | +6.09 points of share | +3.64 to +8.37 | +2.76 | -0.12 to +5.78 | repeats, follows win share |
+| first_herald | objectives.first_takes herald | 37/44 teams | 1616 team-games | 367 | +4.24 points of share | +1.38 to +7.11 | +3.80 | +0.41 to +7.09 | repeats beyond win share |
+| first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 team-games | 368 | +1.73 points of share | -1.10 to +4.63 | +2.35 | -1.02 to +5.79 | no repeat shown |
+| first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 team-games | 368 | -0.06 points of share | -2.65 to +2.46 | +1.72 | -1.47 to +4.90 | no repeat shown |
+| plates | economy.plates, team against league | 38/44 teams | 1664 team-games | 368 | +0.03 plates per game | -0.15 to +0.20 | +0.08 | -0.14 to +0.30 | no repeat shown |
+| plates_lost | economy.plates_lost, team against league | 38/44 teams | 1664 team-games | 368 | +0.35 plates per game | +0.15 to +0.54 | +0.17 | -0.05 to +0.40 | repeats, follows win share |
+| cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 player-games | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
+| cs_15_line | economy.players line, no gate | 227/328 players | 7108 player-games | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
+
 ## Role accuracy: how well the inferred roles hold
 
 GRID has no player roles. Each game's role comes from a rule over the first ten minutes (the rule), and the app uses the role a player's event games vote for (the vote). Neither is checked against a true label, because there is none. The two checks below are agreement with things the data does have, so a miss may be a real role swap or an off-meta pick, not only a wrong guess. The champion check is partly circular for the rule, since the usual role is itself made of rule roles, and the vote keeps a player's role by design, so its series agreement is high by construction.

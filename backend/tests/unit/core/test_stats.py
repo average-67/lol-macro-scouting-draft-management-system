@@ -20,3 +20,9 @@ def test_a_wider_spread_of_series_gives_a_wider_span() -> None:
     assert even is not None
     assert uneven is not None
     assert uneven[1] - uneven[0] > even[1] - even[0]
+
+
+def test_clusters_may_carry_summed_differences() -> None:
+    span = cluster_bootstrap([(1.5, 3), (2.0, 3), (1.0, 3), (2.5, 3), (1.5, 3), (2.0, 3)])
+    assert span is not None
+    assert 0 < span[0] <= 0.6 <= span[1]
