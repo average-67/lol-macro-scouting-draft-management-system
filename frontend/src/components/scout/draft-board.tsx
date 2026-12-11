@@ -22,7 +22,9 @@ const PHASES = [
 /** Who acts at step `seq` (1-based) of a game. */
 export const teamAt = (g: Game, seq: number) => (ORDER[seq - 1] === 'A' ? g.first_pick : g.first_pick === g.blue ? g.red : g.blue)
 export const sideOf = (g: Game, team: string) => (team === g.blue ? 'blue' : 'red')
-export const TINT = { blue: 'bg-side-1/10', red: 'bg-side-2/10' }
+// Opaque tints: the page background (snow pixels) must not show through a panel.
+export const TINT = { blue: 'bg-[color-mix(in_srgb,var(--side-1)_10%,var(--card))]', red: 'bg-[color-mix(in_srgb,var(--side-2)_10%,var(--card))]' }
+export const TOP = { blue: 'border-t-side-1', red: 'border-t-side-2' }
 export const TEXT = { blue: 'text-side-1', red: 'text-side-2' }
 export const LINE = { blue: 'border-side-1', red: 'border-side-2' }
 
@@ -71,7 +73,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
   const acting = next <= 20 && teamAt(game, next) === slug
   const lineup = board?.lineups[slug]
   return (
-    <div className={cn('min-w-0 rounded-lg border p-3', acting ? LINE[side] : 'border-border', TINT[side])}>
+    <div className={cn('min-w-0 rounded-lg border border-t-2 border-border bg-card p-3', TOP[side])}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className={cn('truncate font-semibold', TEXT[side])}>{name(slug)}</div>
@@ -85,7 +87,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
         {seqs('ban').map((seq, i) => {
           const a = game.actions[seq - 1]
           return (
-            <span key={seq} title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`} className={cn('relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background/50', i === 2 && 'lg:mr-1.5', seq === next && 'ring-2 ring-brand')}>
+            <span key={seq} title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`} className={cn('relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background', i === 2 && 'lg:mr-1.5', seq === next && 'ring-2 ring-brand')}>
               {a?.champion ? (
                 <ChampionIcon name={a.champion} size={36} banned className="rounded-md" />
               ) : (
@@ -104,7 +106,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
           const role = a?.champion ? roles[`${gameNo}|${a.champion}`] : undefined
           const who = role && lineup ? (lineup as Record<string, string>)[role] : undefined
           return (
-            <li key={seq} title={`Step ${seq}`} className={cn('flex items-center gap-2.5 rounded-md bg-background/50 p-1', seq === next && 'ring-2 ring-brand')}>
+            <li key={seq} title={`Step ${seq}`} className={cn('flex items-center gap-2.5 rounded-md border bg-background p-1', a?.champion ? LINE[side] : 'border-transparent', seq === next && 'ring-2 ring-brand')}>
               {a?.champion ? (
                 <ChampionIcon name={a.champion} size={48} className="rounded-md" />
               ) : (
@@ -269,7 +271,7 @@ export function FearlessPool({ games, bestOf, view, onView, name }: { games: Gam
           aria-selected={view === c.n - 1}
           disabled={!c.reached}
           onClick={() => onView(c.n - 1)}
-          className={cn('min-w-0 rounded-lg border p-2.5 text-left', view === c.n - 1 ? 'border-brand bg-accent-tint' : 'border-border bg-card', c.reached ? 'row-live' : 'border-dashed opacity-60')}
+          className={cn('min-w-0 rounded-lg border p-2.5 text-left', view === c.n - 1 ? 'border-brand' : 'border-border', 'bg-card', c.reached ? 'row-live' : 'border-dashed')}
         >
           <span className="flex items-baseline justify-between gap-2">
             <span className="font-semibold">Game {c.n}</span>
@@ -282,7 +284,7 @@ export function FearlessPool({ games, bestOf, view, onView, name }: { games: Gam
           <span className="relative mt-1.5 block h-1.5 rounded-[2px] bg-track">{c.ready && <span className="absolute inset-y-0 left-0 bg-chart-1" style={{ width: total ? `${(100 * c.open) / total}%` : 0 }} />}</span>
           <span className="mt-1.5 flex min-h-[18px] flex-wrap gap-0.5 overflow-hidden" title={c.going.length ? `Locked going in: ${c.going.join(', ')}` : undefined}>
             {c.going.slice(0, 12).map((p) => (
-              <ChampionIcon key={p} name={p} size={18} banned />
+              <ChampionIcon key={p} name={p} size={18} quiet />
             ))}
             {c.going.length > 12 && <span className="xn">+{c.going.length - 12}</span>}
             {c.reached && c.going.length === 0 && <span className="text-caption text-faint">Nothing locked yet</span>}

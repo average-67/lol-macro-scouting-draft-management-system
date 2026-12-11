@@ -6,7 +6,7 @@ import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
 import { Card, Section } from '@/components/scout/section'
-import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TINT, sideOf } from '@/components/scout/draft-board'
+import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TOP, sideOf } from '@/components/scout/draft-board'
 import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
 
@@ -78,6 +78,9 @@ function DraftHelper() {
   }
   const other = (slug: string) => (slug === us ? them : us)
   const wins = b?.state.wins ?? {}
+  // Typed picks carry no role; the lanes the board already matched (both laners picked) tell it.
+  const shownRoles: Roles = { ...roles }
+  b?.lanes?.forEach((ln) => Object.values(ln.champions).forEach((c) => (shownRoles[`${games.length}|${c}`] ??= ln.role)))
 
   const next = b?.state.next
   const team = b?.state.next_team
@@ -126,8 +129,8 @@ function DraftHelper() {
 
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
         <div data-attn="draft-board" className="contents">
-          <SideColumn game={games[vi]} side="blue" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={roles} gameNo={vi + 1} />
-          <SideColumn game={games[vi]} side="red" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={roles} gameNo={vi + 1} />
+          <SideColumn game={games[vi]} side="blue" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />
+          <SideColumn game={games[vi]} side="red" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />
         </div>
         <div className="order-first col-span-2 min-w-0 space-y-3 lg:order-none lg:col-span-1 lg:row-start-1 lg:col-start-2" data-attn="recommendations">
           <PhaseTimeline game={games[vi]} next={live ? current.actions.length + 1 : 21} />
@@ -174,7 +177,7 @@ function DraftHelper() {
             </div>
           ) : b && next && team ? (
             <>
-              <div className={cn('rounded-lg p-3', TINT[turnSide])}>
+              <div className={cn('rounded-lg border border-t-2 border-border bg-card p-3', TOP[turnSide])}>
                 <div className="text-caption text-faint">
                   Step {next.seq} of 20 · phase {next.phase}
                 </div>
