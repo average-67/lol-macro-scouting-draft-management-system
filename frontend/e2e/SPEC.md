@@ -17,8 +17,8 @@ Hackathon brief, Category 2, one row per point. A point is "done" only when a te
 | Locked champions cannot be picked later | Draft board search and options | done | Draft board: Fearless pool shrinks ... |
 | Macro: jungle pathing | Jungle | done | macro context: Jungle ... |
 | Macro: early objective setups | Objectives (first turret, herald, dragon, grubs); Map (wards) | done | macro context: Objectives ...; Map ... |
-| Counter-strategies ("how to win") | Draft board: lane answers, comfort picks | partial (counted answers, not a written plan) | counter-strategy: ... |
-| Live draft win-rate impact | Draft board shows counted rates, not win chances | missing (by design: no win model) | fixme: Live draft win-rate impact |
+| Counter-strategies ("how to win") | Draft board: Counter-plan in words, lane answers, comfort picks | done | counter-strategy: ...; Draft board e2e checks the Counter-plan |
+| Live draft win-rate impact | Draft board says why there is none: the draft did not beat the season record (Accuracy page, 260/404 vs 257/404 games in 2026) | skipped on evidence, stated in the app | fixme: Live draft win-rate impact |
 | Recommendations show reasons with x/n | Draft board top card and list | done | Draft board: ... recommendations with reasons and x/n games |
 | Judge question 1: which tendencies repeat | Summary | done | judge question 1 |
 | Judge question 2: Fearless game 3, 4, 5 shift | Summary: Fearless game 1 to 5 table | done | judge question 2 (two tests) |

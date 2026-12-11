@@ -215,6 +215,7 @@ function DraftHelper() {
 
       {b && live && !finished && <Next b={b} us={us} onAdd={add} />}
 
+      {l && <Plan l={l} us={us} name={name} />}
       {l && <LedgerView l={l} name={name} />}
     </>
   )
@@ -365,6 +366,40 @@ function Series({ b, name }: { b: Board; name: (s: string) => string }) {
         ))}
       </div>
     </Card>
+  )
+}
+
+/** The counter-plan in words: for each of their picks, the best lane answer still open to us, with its evidence. */
+function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
+  const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
+  if (rows.length === 0) return null
+  return (
+    <Section title="Counter-plan" sub="Their picks so far, and the strongest lane answer we can still pick. Lane gold at 15:00, not a win chance.">
+      <ul className="space-y-2">
+        {rows.map((a) => {
+          const o = a.open[0]
+          return (
+            <li key={a.champion} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <ChampionIcon name={a.champion} size={20} />
+              <span>
+                Answer {name(a.team)}'s <strong className="font-semibold">{a.champion}</strong>
+                {a.role && ` (${ROLES[a.role]})`} with
+              </span>
+              <ChampionIcon name={o.champion} size={20} />
+              <strong className="font-semibold">{o.champion}</strong>
+              <span className="text-muted-foreground">
+                : expected to lead the lane by <span className="text-gold">{o.edge_gold}</span> gold at 15:00
+                {a.open.length > 1 && `; next ${a.open.slice(1, 3).map((x) => x.champion).join(', ')}`}.
+              </span>
+              <span className="xn">{o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : `${o.lane_games} games in the role, never met`}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-3 text-label text-faint">
+        No live win chance on purpose: on the Accuracy page, calling winners from the draft did no better than the season record alone, so a draft win percentage would look precise without being useful.
+      </p>
+    </Section>
   )
 }
 

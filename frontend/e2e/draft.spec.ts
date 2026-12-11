@@ -12,6 +12,9 @@ async function playGame(page: Page, from = 1) {
     await page.locator('[data-rec=top]').click()
   }
   await expect(page.getByText(/is drafted\. Who won\?/)).toBeVisible()
+  // a full game always has their picks, so the written counter-plan and its reason for no win chance show
+  await expect(page.getByRole('heading', { name: 'Counter-plan' })).toBeVisible()
+  await expect(page.getByText('No live win chance on purpose')).toBeVisible()
 }
 
 test('Draft board: plays a best of 3 from the top recommendations, locks picks, undoes, ends the series', async ({ page }) => {
