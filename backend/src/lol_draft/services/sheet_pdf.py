@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from fpdf import FPDF
 
 from lol_draft.core.stats import x_of_n
+from lol_draft.core.windows import window_label
 
 if TYPE_CHECKING:
     from lol_draft.core.evidence import Rate
@@ -89,7 +90,11 @@ def render(sheet: SheetOut, team: str, opponent: str, window: str, data_cut: str
     pdf.multi_cell(0, 8, f"{team} vs {opponent}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("DejaVu", "", 9)
     pdf.multi_cell(
-        0, 5, f"Window: {window}. Data up to: {data_cut}.", new_x="LMARGIN", new_y="NEXT"
+        0,
+        5,
+        f"Window: {window_label(window)}. Data up to: {data_cut}.",
+        new_x="LMARGIN",
+        new_y="NEXT",
     )
 
     pdf.heading("Takeaways")
