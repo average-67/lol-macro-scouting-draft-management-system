@@ -60,7 +60,9 @@ export function MapPanel(p: MapProps) {
   const mine = p.cells.find((c) => c.id === id)
   const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
   const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0, bySide: { blue: 0, red: 0 } })
-  const heat = useMemo(() => p.cells.map((c) => ({ u: c.u, v: c.v, w: p.dim?.(c) ? c.perGame * 0.2 : c.perGame })), [p.cells, p.dim])
+  // a string, not the callback: the page passes a new `dim` function every render and the layer must not repaint on hover
+  const dimKey = p.cells.map((c) => (p.dim?.(c) ? '1' : '0')).join('')
+  const heat = useMemo(() => p.cells.map((c, i) => ({ u: c.u, v: c.v, w: dimKey[i] === '1' ? c.perGame * 0.2 : c.perGame })), [p.cells, dimKey])
   const more = useMemo(() => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })), [diff])
   const fewer = useMemo(() => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })), [diff])
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells

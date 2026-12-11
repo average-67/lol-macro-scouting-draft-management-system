@@ -115,8 +115,8 @@ export function HeatLayer({ points, max, radius = 0.08, ramp = HEAT_RAMP, contou
   const ref = useRef<HTMLCanvasElement>(null)
   const draw = useRef<() => void>(() => {})
   const rampKey = ramp.join('|')
-  draw.current = () => ref.current && ref.current.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius, ramp, contours, opacity)
   useEffect(() => {
+    draw.current = () => ref.current && ref.current.parentElement && paint(ref.current, points, Math.max(max, 1e-9), radius, ramp, contours, opacity)
     draw.current()
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
   }, [points, max, radius, rampKey, contours, opacity])
