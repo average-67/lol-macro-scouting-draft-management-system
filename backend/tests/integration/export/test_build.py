@@ -355,9 +355,8 @@ def test_a_range_without_its_players_answer_is_not_served(tmp_path: Path) -> Non
         for r in rows["answers"]
         if r["feature"] == Feature.filters and r["team"] == "a"
     )
-    held = [e for e in body["ranges"] if e["value"] == "2026~patches-16.2-16.2"]
-    assert held
-    assert {(e["available"], e["reason"]) for e in held} == {(False, "answers_withheld")}
+    assert "2026~patches-16.2-16.2" not in {w["value"] for w in body["windows"]}
+    assert "2026~patches-16.2-16.2" in {w["value"] for w in body["unavailable"]}
 
 
 def _macro_slices(tmp_path: Path, blue: int, red: int) -> tuple[set[str], set[str]]:
@@ -391,3 +390,11 @@ def test_a_one_game_side_hides_the_other_side_too(tmp_path: Path) -> None:
     kept, marked = _macro_slices(tmp_path, 3, 1)
     assert kept == set()
     assert marked == {"side:blue", "side:red"}
+
+
+def test_a_player_line_over_one_game_is_left_out() -> None:
+    lines = [
+        {"role": "top", "name": "p1", "games": 1, "cs_min": None},
+        {"role": "mid", "name": "p2", "games": 2, "cs_min": 8.0},
+    ]
+    assert _no_single_games({"players": lines}) == {"players": lines[1:]}

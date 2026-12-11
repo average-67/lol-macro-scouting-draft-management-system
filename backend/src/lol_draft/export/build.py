@@ -33,7 +33,7 @@ from lol_draft.export.check import (
     scan,
     settle_cells,
 )
-from lol_draft.schemas.enums import Feature, MapKind, RangeReason
+from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
     draft_habits,
@@ -75,8 +75,16 @@ def _no_single_games(value: object) -> object:
                 value = {**value, **{k: _hidden(value[k]["unit"]) for k in sides}}
         return {k: _no_single_games(v) for k, v in value.items()}
     if isinstance(value, list):
-        return [_no_single_games(v) for v in value]
+        return [_no_single_games(v) for v in value if not _one_game_line(v)]
     return value
+
+
+# a player's line over one game (an int count, no rate to hide) is left out
+def _one_game_line(item: object) -> bool:
+    if not isinstance(item, dict) or not {"role", "name"} <= item.keys():
+        return False
+    games = item.get("games")
+    return isinstance(games, int) and one_game(games)
 
 
 def _hide_wins(body: dict[str, Any], won: str) -> None:
@@ -350,9 +358,7 @@ class Exporter:
 
     @staticmethod
     def _unlist(body: dict[str, Any], gone: set[str]) -> None:
-        for entry in body["ranges"]:
-            if entry["value"] in gone:
-                entry |= {"available": False, "reason": RangeReason.answers_withheld.value}
+        body["unavailable"] += [w for w in body["windows"] if w["value"] in gone]
         body["windows"] = [w for w in body["windows"] if w["value"] not in gone]
         if body["meta"] and body["meta"]["value"] in gone:
             body["meta"] = None

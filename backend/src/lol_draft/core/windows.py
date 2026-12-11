@@ -15,7 +15,7 @@ PATCHES = "patches-"
 # games and over at most MAX_SPAN of the team's played patches: the export size cap
 # (docs/decisions.md, 9).
 MIN_RANGE_GAMES = 10
-MAX_SPAN = 4
+MAX_SPAN = 3
 
 type Version = tuple[int, ...]
 

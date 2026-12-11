@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 from lol_draft.core.windows import MAX_SPAN
 from lol_draft.export import answers
 from lol_draft.export.answers import filters, windows_of
-from lol_draft.schemas.enums import RangeReason
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -11,7 +10,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from lol_draft.schemas.catalog import FilterEntry, Filters, RangeEntry
+    from lol_draft.schemas.catalog import Filters, WindowEntry
 
 
 def test_filters_drop_patch_event_and_season_with_one_game(tmp_path: Path) -> None:
@@ -33,7 +32,7 @@ def test_filters_drop_patch_event_and_season_with_one_game(tmp_path: Path) -> No
 
     assert [(entry.value, entry.games) for entry in found.seasons] == [("2026", 2)]
     assert [(entry.value, entry.games) for entry in found.events] == [("Common Event", 2)]
-    assert [(entry.value, entry.games) for entry in found.patches] == [("16.2", 2)]
+    assert [(entry.patch, entry.games) for entry in found.patches] == [("16.2", 2)]
     assert [(entry.value, entry.games) for entry in found.windows] == [
         ("all", 3),
         ("2026", 2),
@@ -63,7 +62,7 @@ def test_filters_use_the_privacy_floor_for_every_value(
 
     assert [(entry.value, entry.games) for entry in found.seasons] == [("2026", 3)]
     assert [(entry.value, entry.games) for entry in found.events] == [("At Floor", 3)]
-    assert [(entry.value, entry.games) for entry in found.patches] == [("16.2", 3)]
+    assert [(entry.patch, entry.games) for entry in found.patches] == [("16.2", 3)]
 
 
 def _patched(db: BuildDb, patches: list[tuple[str, str, int]]) -> None:
@@ -111,7 +110,7 @@ B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
 
 
 # (patch, opponent, a on red, games)
-def _meta_of(tmp_path: Path, games: list[tuple[str, str, bool, int]]) -> FilterEntry | None:
+def _meta_of(tmp_path: Path, games: list[tuple[str, str, bool, int]]) -> WindowEntry | None:
     db = BuildDb()
     for patch, other, red, n in games:
         for _ in range(n):
@@ -152,47 +151,44 @@ def test_meta_window_never_leaves_one_game_against_an_opponent(tmp_path: Path) -
     assert (found.value, found.games) == ("patches-16.1-16.2", 15)
 
 
-def _ranges(
-    tmp_path: Path, patches: list[tuple[str, str, int]]
-) -> dict[tuple[str, str], RangeEntry]:
+def _where(tmp_path: Path, patches: list[tuple[str, str, int]]) -> tuple[set[str], dict[str, int]]:
     found = _filters_of(tmp_path, patches)
-    return {(e.first, e.last): e for e in found.ranges if e.scope == "2026"}
+    return {w.value for w in found.windows}, {u.value: u.games for u in found.unavailable}
 
 
-def test_ranges_list_every_span_of_played_patches_with_counts(tmp_path: Path) -> None:
-    got = _ranges(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
+def test_served_ranges_are_windows_with_their_kind_and_games(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
 
-    two = got["16.1", "16.2"]
-    assert (two.games, two.available, two.reason) == (24, True, None)
-    assert (two.first, two.last, two.scope) == ("16.1", "16.2", "2026")
-    # all three patches are every game: the same answer as "all"
-    assert two.value == "2026~patches-16.1-16.2"
-    assert got["16.1", "16.3"].value == "all"
+    kinds = {w.value: (w.kind, w.games) for w in found.windows}
+    assert kinds["2026~patches-16.1-16.2"] == ("season_range", 24)
+    assert kinds["2026~patches-16.2-16.3"] == ("season_range", 24)
+    # all three patches are every game: the same window as "all", not a second key
+    assert "2026~patches-16.1-16.3" not in kinds
+    assert kinds["all"] == ("all", 36)
 
 
-def test_a_range_under_ten_games_is_listed_unavailable_with_its_count(tmp_path: Path) -> None:
-    got = _ranges(tmp_path, [("16.1", "Cup", 5), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
+def test_a_range_under_ten_games_is_unavailable_with_its_count(tmp_path: Path) -> None:
+    windows, unavailable = _where(
+        tmp_path, [("16.1", "Cup", 5), ("16.2", "Cup", 12), ("16.3", "Cup", 12)]
+    )
 
-    few = got["16.1", "16.1"]
-    assert (few.available, few.reason, few.games) == (False, RangeReason.too_few_games, 5)
+    assert unavailable["2026~patches-16.1-16.1"] == 5
+    assert "2026~patches-16.1-16.1" not in windows
 
 
 def test_a_range_one_game_longer_than_a_published_one_is_held_back(tmp_path: Path) -> None:
     # 16.3 has one game: 16.2-16.3 = 11 minus 16.2 = 10 would give that game back
-    got = _ranges(
+    windows, unavailable = _where(
         tmp_path,
         [("16.1", "Cup", 10), ("16.2", "Cup", 10), ("16.3", "Cup", 1), ("16.4", "Cup", 10)],
     )
 
-    assert got["16.2", "16.2"].available
-    held = got["16.2", "16.3"]
-    assert (held.available, held.reason, held.games) == (
-        False,
-        RangeReason.one_game_remainder,
-        None,
-    )
-    assert got["16.1", "16.2"].available
-    assert got["16.1", "16.3"].reason == RangeReason.one_game_remainder
+    assert "2026~patches-16.2-16.2" in windows
+    assert "2026~patches-16.1-16.2" in windows
+    for held in ("2026~patches-16.2-16.3", "2026~patches-16.1-16.3"):
+        # neither served nor listed: its count beside the others would give the game back
+        assert held not in windows
+        assert held not in unavailable
 
 
 def test_served_windows_never_differ_by_one_game(tmp_path: Path) -> None:
@@ -208,14 +204,13 @@ def test_served_windows_never_differ_by_one_game(tmp_path: Path) -> None:
         engine.dispose()
 
     sets = list(served.values())
-    assert any(w.startswith("patches-") for w in served)
+    assert any(w.startswith("2026~patches-") for w in served)
     assert not [(a, b) for a in sets for b in sets if a < b and len(b - a) == 1]
 
 
 def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
     patches = [(f"16.{i}", "Cup", 12) for i in range(1, MAX_SPAN + 3)]
-    got = _ranges(tmp_path, patches)
+    windows, unavailable = _where(tmp_path, patches)
 
-    assert got["16.1", f"16.{MAX_SPAN}"].available
-    long = got["16.1", f"16.{MAX_SPAN + 1}"]
-    assert (long.available, long.reason) == (False, RangeReason.too_long)
+    assert f"2026~patches-16.1-16.{MAX_SPAN}" in windows
+    assert f"2026~patches-16.1-16.{MAX_SPAN + 1}" in unavailable

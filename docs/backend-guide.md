@@ -27,6 +27,17 @@ Draft habits list the four side and pick order starts (`starts`, and under `afte
 
 `Rate` carries its own `x/n` and unit; other values use separate counts where available. Not every value has its own sample size: for example, `GoldCurve.games` counts all games at each minute, not separate win and loss samples, and `MacroLine.league` has no league count in the model. Showing numbers with their samples is client and review discipline, not a guarantee of every response field.
 
+### 3.-1 Windows and patch ranges
+
+A `window` is `all`, a season year, an event slug, or a patch range: `patches-16.12-16.15` (every season) or `<scope>~patches-16.12-16.15` with the scope a season or an event (`2026~patches-16.12-16.15`). The key is the whole contract: a request for a key the export did not store is 404 `window_not_found`, the same as for any unknown window; the length limit is 100. `GET /api/teams/{team}/filters` returns:
+
+- `seasons`, `events`, `patches`: values with the team's game counts (2 or more games);
+- `windows`: the values of `window` for the season and event windows and the meta window, with games;
+- `meta`: the default window of the draft routes, the team's latest patches until 10 games;
+- `ranges`: one entry per patch range between two patches the team played, inside `all`, each season and each event: `scope`, `first`, `last`, `value` (the key to send; the key of an earlier window when both have the same league games), `games` (null when the count itself would give one game back), `available`, and `reason` when not available (`too_few_games`, `too_long`, `one_game_remainder`, `answers_withheld`). Ordered by scope (all, seasons, events), then last patch, then first patch, latest first. A frontend greys out `available: false` entries and sends `value` for the rest.
+
+Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). The default window is unchanged: draft routes read the meta window, the others the latest season.
+
 ______________________________________________________________________
 
 ### 3.0 Map layers

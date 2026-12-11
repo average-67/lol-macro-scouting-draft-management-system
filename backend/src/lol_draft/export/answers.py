@@ -1,5 +1,6 @@
 from collections import Counter
-from typing import TYPE_CHECKING
+from enum import StrEnum
+from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import func, or_, select
 
@@ -16,8 +17,8 @@ from lol_draft.core.windows import (
     window_scope,
 )
 from lol_draft.dao.build_schema import games
-from lol_draft.schemas.catalog import FilterEntry, Filters, RangeEntry
-from lol_draft.schemas.enums import RangeReason
+from lol_draft.schemas.catalog import Filters, PatchEntry, WindowEntry
+from lol_draft.schemas.enums import WindowKind
 from lol_draft.services.rows import ALL
 
 if TYPE_CHECKING:
@@ -72,6 +73,22 @@ class Cuts:
             self.one_less |= {cut - {g} for g in cut}
 
 
+class RangeReason(StrEnum):
+    too_few_games = "too_few_games"
+    too_long = "too_long"
+    one_game_remainder = "one_game_remainder"
+
+
+class RangeEntry(NamedTuple):
+    scope: str
+    first: str
+    last: str
+    value: str  # the key to send: an earlier window's key when both have the same league games
+    games: int | None  # None: listing it would give one game back
+    available: bool
+    reason: RangeReason | None = None
+
+
 type Served = dict[str, frozenset[str]]  # window key -> the team's games in it
 
 
@@ -83,22 +100,25 @@ def filters(conn: Connection, team: str) -> Filters:
 def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     mine = _games(conn, team)
 
-    def entries(column: str) -> list[FilterEntry]:
+    def counted(column: str) -> list[tuple[str, int]]:
         counts = Counter(str(getattr(r, column)) for r in mine)
-        return [FilterEntry(value=v, games=n) for v, n in counts.items() if n >= MIN_GAMES]
+        return [(v, n) for v, n in counts.items() if n >= MIN_GAMES]
 
-    season_entries, events = entries("season"), entries("event")
-    keys = event_slugs(events, {ALL, *(entry.value for entry in season_entries)})
-    windows = [FilterEntry(value=ALL, games=len(mine)), *season_entries]
-    windows += [e.model_copy(update={"value": keys[e.value]}) for e in events]
+    season_entries = [(v, n) for v, n in counted("season")]
+    events = counted("event")
+    keys = event_slugs(
+        [WindowEntry(value=v, games=n, kind=WindowKind.event) for v, n in events],
+        {ALL, *(v for v, _ in season_entries)},
+    )
+    seasons_out = [WindowEntry(value=v, games=n, kind=WindowKind.season) for v, n in season_entries]
+    events_out = [WindowEntry(value=v, games=n, kind=WindowKind.event) for v, n in events]
+    windows = [WindowEntry(value=ALL, games=len(mine), kind=WindowKind.all), *seasons_out]
+    windows += [e.model_copy(update={"value": keys[e.value]}) for e in events_out]
     scopes = [(ALL, frozenset(r.game for r in mine))]
     scopes += [
-        (e.value, frozenset(r.game for r in mine if str(r.season) == e.value))
-        for e in season_entries
+        (v, frozenset(r.game for r in mine if str(r.season) == v)) for v, _ in season_entries
     ]
-    scopes += [
-        (keys[e.value], frozenset(r.game for r in mine if r.event == e.value)) for e in events
-    ]
+    scopes += [(keys[v], frozenset(r.game for r in mine if r.event == v)) for v, _ in events]
     cuts = Cuts()
     for _, whole in scopes:
         for part in _parts(mine, team):
@@ -110,17 +130,40 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         for part in _parts(mine, team):
             cuts.add(served[meta.value] & part)
     ranges = _Ranges(conn, mine, team, scopes).entries(served, cuts)
+    shown = {w.value for w in windows} | {meta.value if meta else ""}
+    for r in ranges:
+        if r.available and r.value not in shown:
+            shown.add(r.value)
+            windows.append(WindowEntry(value=r.value, games=len(served[r.value]), kind=_kind(r)))
+    unlisted: set[str] = set()
+    unavailable = []
+    for r in ranges:
+        if not r.available and r.games is not None and r.value not in unlisted | shown:
+            unlisted.add(r.value)
+            unavailable.append(WindowEntry(value=r.value, games=r.games, kind=_kind(r)))
+    patches = Counter(r.patch for r in mine if r.patch)
     return (
         Filters(
-            seasons=season_entries,
-            events=events,
-            patches=entries("patch"),
+            seasons=seasons_out,
+            events=events_out,
+            patches=[
+                PatchEntry(patch=p, games=n)
+                for p, n in sorted(patches.items(), key=lambda x: patch_version(x[0]))
+                if n >= MIN_GAMES
+            ],
             windows=[meta, *windows] if meta else windows,
             meta=meta,
-            ranges=ranges,
+            unavailable=unavailable,
         ),
         served,
     )
+
+
+def _kind(r: RangeEntry) -> WindowKind:
+    scope = window_scope(r.value)
+    if scope == ALL:
+        return WindowKind.range
+    return WindowKind.season_range if scope.isdigit() else WindowKind.event_range
 
 
 def _members(mine: list[Row], key: str) -> frozenset[str]:
@@ -197,20 +240,20 @@ class _Ranges:
         league = _league(self.league, key)
         if (canonical := self.seen.get(league)) is not None:
             if isinstance(canonical, str):
-                return entry.model_copy(update={"value": canonical, "available": True})
-            return canonical.model_copy(update={"scope": scope, "first": first, "last": last})
+                return entry._replace(value=canonical, available=True)
+            return canonical._replace(scope=scope, first=first, last=last)
         reason = self._reason(span, whole, published[1])
         if reason is None:
             published[0][key] = whole
             for part in self.parts:
                 published[1].add(whole & part)
             self.shown.add(whole)
-            entry = entry.model_copy(update={"available": True})
+            entry = entry._replace(available=True)
         else:
             count = None if self.shown.leaks(whole) else len(whole)
             if count:
                 self.shown.add(whole)
-            entry = entry.model_copy(update={"reason": reason, "games": count})
+            entry = entry._replace(reason=reason, games=count)
         self.seen[league] = entry
         return entry
 
@@ -249,7 +292,7 @@ def _parts(mine: list[Row], team: str) -> list[frozenset[str]]:
 
 # the team's latest patches until META_GAMES games, widened by a patch while any cut of it and any
 # published cut of another window, one inside the other, differ by one game (docs/decisions.md, 4)
-def _meta(mine: list[Row], team: str, cuts: Cuts) -> FilterEntry | None:
+def _meta(mine: list[Row], team: str, cuts: Cuts) -> WindowEntry | None:
     played = [r for r in mine if r.patch]
     newest = sorted({r.patch for r in played}, key=patch_version, reverse=True)
     for first in newest:
@@ -257,11 +300,13 @@ def _meta(mine: list[Row], team: str, cuts: Cuts) -> FilterEntry | None:
         window_games = frozenset(r.game for r in played if low <= patch_version(r.patch) <= high)
         own = [c for part in _parts(mine, team) if len(c := window_games & part) >= MIN_GAMES]
         if len(window_games) >= META_GAMES and not any(cuts.leaks(c) for c in own):
-            return FilterEntry(value=patch_key(first, newest[0]), games=len(window_games))
+            return WindowEntry(
+                value=patch_key(first, newest[0]), games=len(window_games), kind=WindowKind.meta
+            )
     return None
 
 
-def event_slugs(events: list[FilterEntry], reserved: set[str] | None = None) -> dict[str, str]:
+def event_slugs(events: list[WindowEntry], reserved: set[str] | None = None) -> dict[str, str]:
     used = set(reserved or ())
     out = {}
     for event in sorted(events, key=lambda e: e.value):

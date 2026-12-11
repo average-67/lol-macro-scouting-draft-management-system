@@ -25,11 +25,14 @@ class ErrorCode(StrEnum):
     unauthorized = "unauthorized"
 
 
-class RangeReason(StrEnum):
-    too_few_games = "too_few_games"
-    too_long = "too_long"
-    one_game_remainder = "one_game_remainder"
-    answers_withheld = "answers_withheld"
+class WindowKind(StrEnum):
+    all = "all"
+    season = "season"
+    event = "event"
+    meta = "meta"
+    range = "range"
+    season_range = "season_range"
+    event_range = "event_range"
 
 
 class HealthStatus(StrEnum):

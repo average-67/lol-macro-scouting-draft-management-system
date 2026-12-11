@@ -167,8 +167,8 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
         for w in ("2026", "patches-16.1-16.2", "patches-16.3-16.3")
     ]
     filters = [{"feature": "filters", "team": "c9", "window": "", "opponent": "", "slice": ""}]
-    body = {"seasons": [], "events": [], "patches": [], "windows": [], "ranges": []}
-    for meta in ({"value": "patches-16.3-16.3", "games": 12}, None):
+    body = {"seasons": [], "events": [], "patches": [], "windows": [], "unavailable": []}
+    for meta in ({"value": "patches-16.3-16.3", "games": 12, "kind": "meta"}, None):
         out = tmp_path / f"{meta is None}.duckdb"
         teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "games": 12}]
         manifest = [{"key": "version", "value": EXPORT_VERSION}]
