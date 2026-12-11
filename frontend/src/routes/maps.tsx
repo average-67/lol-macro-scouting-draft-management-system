@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { MapKind, MapLayer, MapOut, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
-import { Card, Grid2 } from '@/components/scout/section'
-import { BarRows, Kpi, KpiStrip, Segmented, VerdictBand } from '@/components/scout/viz'
+import { Card } from '@/components/scout/section'
+import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { PageHead, Status } from '@/components/scout/shell'
-import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
 
@@ -25,6 +25,11 @@ const SIDES = [
 ] as const
 
 type Side = (typeof SIDES)[number]['value']
+const MODES: { value: MapMode; label: string }[] = [
+  { value: 'density', label: 'Heatmap' },
+  { value: 'dots', label: 'Dots' },
+  { value: 'difference', label: 'Vs league' },
+]
 
 /** Rough areas of the map image: blue base bottom-left, red base top-right. A heuristic on cell centres, not game data. */
 const AREAS = ['top', 'mid', 'bot', 'jungle', 'base'] as const
@@ -58,6 +63,7 @@ function Maps() {
   const { team, window } = Route.useSearch()
   const [kind, setKind] = useState<MapKind>('wards')
   const [side, setSide] = useState<Side>('all')
+  const [mode, setMode] = useState<MapMode>('density')
   const q = useMaps(team, kind, { window })
   const m = q.data?.status === 200 ? q.data.data : undefined
   const info = KINDS.find((k) => k.value === kind)!
@@ -66,14 +72,15 @@ function Maps() {
       <PageHead games={m?.games}>
         <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
         <Segmented label="Side" options={SIDES} value={side} onChange={setSide} />
+        <Segmented label="View" options={MODES} value={mode} onChange={setMode} />
       </PageHead>
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {m && <Body m={m} kind={info} side={side} />}
+      {m && <Body m={m} kind={info} side={side} mode={mode} />}
     </>
   )
 }
 
-function Body({ m, kind, side }: { m: MapOut; kind: (typeof KINDS)[number]; side: Side }) {
+function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]; side: Side; mode: MapMode }) {
   const mine = shares(m.team, side)
   const lg = shares(m.league, side)
   const rows = AREAS.map((a) => ({ area: a, rate: mine.rate(a), league: lg.total ? (100 * lg.rate(a).x) / lg.total : undefined }))
@@ -84,6 +91,18 @@ function Body({ m, kind, side }: { m: MapOut; kind: (typeof KINDS)[number]; side
     items.push({ lead: `Most of their ${kind.noun} are in the ${AREA_LABEL[top.area].toLowerCase()}.`, rest: <><RateText rate={top.rate} /> {top.league !== undefined && <>· league {Math.round(top.league)}%</>}</> })
   if (gap && Math.abs(gap.diff) >= 8)
     items.push({ lead: `${gap.diff > 0 ? 'More' : 'Fewer'} ${kind.noun} in the ${AREA_LABEL[gap.area].toLowerCase()} than the league.`, rest: <><RateText rate={gap.rate} /> · league {Math.round(gap.league!)}%</> })
+  const [area, setArea] = useState<Area | null>(null)
+  const [hover, setHover] = useState<number | null>(null)
+  const [pinned, setPinned] = useState<number | null>(null)
+  const mineCells = useMemo(() => cellsOf(m.team, m.games, side), [m, side])
+  const leagueCells = useMemo(() => cellsOf(m.league, m.league_games, side), [m, side])
+  const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
+  const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
+  const max = Math.max(0.001, ...mineCells.map((c) => c.perGame), ...leagueCells.map((c) => c.perGame))
+  const out = (c: Cell) => area !== null && areaOf(c.u, c.v) !== area
+  const pin = (id: number) => setPinned((p) => (p === id ? null : id))
+  const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => b.count - a.count)
+  const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin }
   return (
     <>
       <VerdictBand kicker={`Where their ${kind.noun} are`} items={items} empty={`Their ${kind.noun} are spread like the league's: no area stands out.`} />
@@ -96,48 +115,78 @@ function Body({ m, kind, side }: { m: MapOut; kind: (typeof KINDS)[number]; side
         {mine.total} {kind.noun} in {m.games} games, cells with 8+ spots only. Areas are rough bands of the map image.
       </p>
 
-      <div className="mt-6">
-        <Card title="Which area do they favour?" sub={`Share of their ${kind.noun} by area of the map, the tick is the league's share. Areas are rough bands of the map image.`}>
-          <BarRows items={rows.map((r) => ({ key: r.area, label: AREA_LABEL[r.area], rate: r.rate, league: r.league }))} />
-        </Card>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <MapLegend mode={mode} max={max} noun={kind.noun} />
+        <span className="text-label text-faint">
+          Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.estimated && ' Ward spots are estimated.'}
+        </span>
       </div>
-      <Grid2>
-        <Card title={`Where do they place ${kind.noun}?`} sub={kind.sub}>
-          <MapView layer={m.team} games={m.games} side={side} />
-        </Card>
-        <Card title="Where does the league?" sub="Every team-game of the same leagues in this window">
-          <MapView layer={m.league} games={m.league_games} side={side} />
-        </Card>
-      </Grid2>
-      <p className="mt-4 text-label text-faint">
-        Dot area is spots per game in a map cell; only cells with 8+ spots are drawn. Blue and red are the side the team played on.
-      </p>
-    </>
-  )
-}
+      <div className="mt-3 grid items-stretch gap-4 xl:grid-cols-2">
+        <MapPanel {...shared} title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun} cells={mineCells} other={leagueById} games={m.games} otherLabel="League" mode={mode} max={max} caption={`${mine.total} ${kind.noun} in ${m.games} games`} />
+        <MapPanel {...shared} title="The league" cells={leagueCells} other={mineById} games={m.league_games} otherLabel="They" mode={mode === 'difference' ? 'density' : mode} max={max} caption={`${lg.total} ${kind.noun} in ${m.league_games} games`} />
+      </div>
 
-function MapView({ layer, games, side }: { layer: MapLayer; games: number; side: Side }) {
-  const dots = dotsOf(layer, side)
-  const total = dots.reduce((a, d) => a + d.count, 0)
-  return (
-    <figure>
-      <figcaption className="mb-2 text-right xn">
-        {total} spots in {games} games
-      </figcaption>
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-card">
-        <img src={MAP_IMAGE} alt="Summoner's Rift map" className="size-full opacity-35" />
-        {dots.map((d, i) => {
-          const size = Math.max(5, Math.sqrt(d.count / games) * 45)
-          return (
-            <span
-              key={i}
-              title={`${d.count} spots in ${games} games, team on ${d.s} side`}
-              className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70', d.s === 'blue' ? 'bg-side-1' : 'bg-side-2')}
-              style={{ left: `${d.u * 100}%`, top: `${d.v * 100}%`, width: size, height: size }}
-            />
-          )
-        })}
+      <div className="mt-6 grid items-stretch gap-4 xl:grid-cols-2">
+        <Card title="Which area do they favour?" sub={`Share of their ${kind.noun} by area; the tick is the league's share. Click an area to filter the map and the list.`}>
+          <ul className="space-y-2.5">
+            {rows.map((r) => (
+              <li key={r.area}>
+                <button
+                  type="button"
+                  aria-pressed={area === r.area}
+                  onClick={() => setArea(area === r.area ? null : r.area)}
+                  className={`grid w-full grid-cols-[minmax(0,8rem)_1fr_11rem] items-center gap-3 rounded-md px-1 py-0.5 text-left hover:bg-accent ${area === r.area ? 'bg-accent' : ''}`}
+                >
+                  <span>{AREA_LABEL[r.area]}</span>
+                  <span className="relative h-2 rounded-[2px] bg-track">
+                    <span className="absolute inset-y-0 left-0 bg-chart-1" style={{ width: `${r.rate.n ? (100 * r.rate.x) / r.rate.n : 0}%` }} />
+                    {r.league !== undefined && <span className="absolute -top-1 h-4 w-0.5 bg-brand" style={{ left: `${r.league}%` }} title={`League ${Math.round(r.league)}%`} />}
+                  </span>
+                  <RateText rate={r.rate} className="text-right" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Where exactly?" sub={`Busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}${pinned !== null ? ', pinned cell only (click it again to clear)' : ''}. Hover a row to light its cell on both maps.`}>
+          <TableWrap>
+            <table className="w-full min-w-[420px] border-collapse">
+              <thead>
+                <tr className="border-b border-border text-left text-label text-muted-foreground">
+                  <th className="py-1.5 font-medium">Area</th>
+                  <th className="py-1.5 text-right font-medium">{kind.noun} / games</th>
+                  <th className="py-1.5 text-right font-medium">Per game</th>
+                  <th className="py-1.5 text-right font-medium">League per game</th>
+                  <th className="py-1.5 text-right font-medium">Blue · red</th>
+                </tr>
+              </thead>
+              <tbody>
+                <Limited items={listed} limit={8} cols={5}>
+                  {(c) => (
+                    <tr
+                      key={c.id}
+                      className={`row-live h-9 cursor-pointer border-b border-border ${c.id === pinned || c.id === hover ? 'bg-accent' : ''}`}
+                      onMouseEnter={() => setHover(c.id)}
+                      onMouseLeave={() => setHover(null)}
+                      onClick={() => pin(c.id)}
+                    >
+                      <td>{AREA_LABEL[areaOf(c.u, c.v)]}</td>
+                      <td className="text-right tabular-nums">
+                        {c.count}/{m.games}
+                      </td>
+                      <td className="text-right tabular-nums">{c.perGame.toFixed(2)}</td>
+                      <td className="text-right tabular-nums">{leagueById.get(c.id) ? leagueById.get(c.id)!.perGame.toFixed(2) : 'under 8 spots'}</td>
+                      <td className="text-right tabular-nums text-muted-foreground">
+                        {c.bySide.blue} · {c.bySide.red}
+                      </td>
+                    </tr>
+                  )}
+                </Limited>
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
       </div>
-    </figure>
+    </>
   )
 }
