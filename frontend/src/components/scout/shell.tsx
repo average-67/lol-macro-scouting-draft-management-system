@@ -2,7 +2,8 @@ import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/rea
 import type { ReactNode } from 'react'
 import { useFilters, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
-import { PixelField } from './pixel-field'
+import { PixelField, SNOW } from './pixel-field'
+import { PixelStar, ThemeToggle } from './theme-toggle'
 
 /** Top bar tabs, one per feature page. Add a page here when its route exists. */
 const TABS = [
@@ -27,13 +28,22 @@ export function AppShell() {
   const teamList = teams.data?.status === 200 ? teams.data.data : []
   return (
     <div className="flex min-h-svh flex-col">
+      {SNOW && (
+        <div className="pointer-events-none fixed inset-0 -z-10 print:hidden">
+          <PixelField density={0.006} fade={false} />
+        </div>
+      )}
       <div className="game-stripe" />
       <header className="relative border-b border-border bg-card">
         <PixelField density={0.02} />
         <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 overflow-x-auto px-6 whitespace-nowrap">
           <span className="flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
-            <img src="/logo-lol.png" alt="" className="logo h-[30px]" />
-            Draft prep
+            <img src="/logo-lol.png" alt="" className="logo logo-dark h-[30px]" />
+            <img src="/logo-lol-light.png" alt="" className="logo logo-light h-[30px]" />
+            <span>
+              Bounty <span className="text-faint">·</span> Draft
+            </span>
+            {SNOW && <PixelStar />}
           </span>
           <nav className="flex h-full gap-1">
             {TABS.map((t) => (
@@ -53,10 +63,11 @@ export function AppShell() {
             <span className="live-dot" />
             LIVE
           </span>
+          <ThemeToggle />
           <label className="flex items-center gap-2 text-muted-foreground">
             Scouting
             <select
-              className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+              className="max-w-44 truncate rounded-md border border-input bg-background px-2 py-1 text-foreground"
               value={search.team}
               onChange={(e) => navigate({ to: '.', search: { ...search, team: e.target.value, window: undefined } })}
             >
@@ -75,7 +86,7 @@ export function AppShell() {
       <footer className="border-t border-border py-5 text-label text-muted-foreground">
         <div className="mx-auto max-w-[1240px] px-6">
           <p>
-            Draft prep isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
+            Bounty · Draft isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
             managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
           </p>
           <p className="mt-1.5 text-faint">

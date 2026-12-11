@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const CELL = 8
 
@@ -7,7 +7,13 @@ const now = new Date()
 export const SNOW = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7)
 
 /** Twinkling pixel squares in the game's colours, drawn behind a band (header, page head). */
-export function PixelField({ density = 0.035 }: { density?: number }) {
+export function PixelField({ density = 0.035, fade = true }: { density?: number; fade?: boolean }) {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme)
+  useEffect(() => {
+    const mo = new MutationObserver(() => setTheme(document.documentElement.dataset.theme))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => mo.disconnect()
+  }, [])
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current
@@ -24,7 +30,7 @@ export function PixelField({ density = 0.035 }: { density?: number }) {
       canvas.height = canvas.clientHeight
       cols = Math.ceil(canvas.width / CELL)
       rows = Math.ceil(canvas.height / CELL)
-      cells = Array.from({ length: cols * rows }, () => ({ a: Math.random() < density ? Math.random() : 0, v: 0, c: SNOW && Math.random() < 0.7 ? css.getPropertyValue('--foreground').trim() : colours[(Math.random() * 3) | 0] }))
+      cells = Array.from({ length: cols * rows }, () => ({ a: Math.random() < density ? Math.random() : 0, v: 0, c: SNOW && Math.random() < 0.7 ? css.getPropertyValue('--snow').trim() : colours[(Math.random() * 3) | 0] }))
     }
     let frame = 0
     let tick = 0
@@ -51,7 +57,7 @@ export function PixelField({ density = 0.035 }: { density?: number }) {
         }
         if (p.a <= 0) continue
         // fade towards the right so text on the left stays clear
-        ctx.globalAlpha = p.a * 0.5 * ((i % cols) / cols)
+        ctx.globalAlpha = p.a * 0.5 * (fade ? (i % cols) / cols : 1)
         ctx.fillStyle = p.c
         ctx.fillRect((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL - 2, CELL - 2)
       }
@@ -62,6 +68,6 @@ export function PixelField({ density = 0.035 }: { density?: number }) {
     const ro = new ResizeObserver(() => resize())
     ro.observe(canvas)
     return () => (cancelAnimationFrame(frame), ro.disconnect())
-  }, [density])
+  }, [density, fade, theme])
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
 }
