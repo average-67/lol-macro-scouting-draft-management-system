@@ -79,7 +79,7 @@ function Body({ m, team, opponent, slugs }: { m: MatchupOut; team: string; oppon
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Card>
         <Card title="Which bans did they aim at each other?" sub="Past meetings in this window: history, not a forecast. The rate against all other opponents beside it">
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6">
             <Bans title={`${team} banned`} bans={m.preview.our_bans} />
             <Bans title={`${opponent} banned`} bans={m.preview.their_bans_on_us} />
           </div>

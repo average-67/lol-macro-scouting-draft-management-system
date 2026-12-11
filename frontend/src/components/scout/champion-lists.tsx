@@ -7,6 +7,13 @@ export function Bans({ title, bans }: { title: string; bans: TargetBan[] }) {
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
       <table className="w-full border-collapse">
+        <thead>
+          <tr className="text-left text-caption text-faint">
+            <th className="py-1 font-normal">Champion</th>
+            <th className="py-1 pl-4 text-right font-normal">In meetings</th>
+            <th className="py-1 pl-4 text-right font-normal">Vs others</th>
+          </tr>
+        </thead>
         <tbody>
           {bans.map((b) => (
             <tr key={b.champion} className="h-9 border-b border-border">
@@ -16,10 +23,10 @@ export function Bans({ title, bans }: { title: string; bans: TargetBan[] }) {
                   {b.champion}
                 </span>
               </td>
-              <td className="text-right">
-                <RateText rate={b.rate} />
+              <td className="pl-4 text-right">
+                <RateText rate={b.rate} compact />
               </td>
-              <td className="text-right text-muted-foreground">
+              <td className="pl-4 text-right text-muted-foreground">
                 <RateText rate={b.others} compact />
               </td>
             </tr>
