@@ -1,10 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
-import type { ActionIn, Board, BoardIn, GameIn, Ledger, Option, Role, Why } from '@/api/generated'
+import type { ActionIn, Board, BoardIn, GameIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useLedger, useTeams } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
+import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
+import { Card, Grid2, Section } from '@/components/scout/section'
+import { KpiStat, KpiStrip, VerdictBand } from '@/components/scout/viz'
+import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/draft')({ component: DraftHelper })
@@ -87,7 +90,18 @@ function DraftHelper() {
         </div>
       </div>
 
-      <Section title={`Game ${games.length}`} sub="Sides and who picks first are two separate choices; set them before the first step">
+      {b && <Verdict b={b} name={name} us={us} game={games.length} />}
+      {b && (
+        <KpiStrip>
+          <KpiStat label="Step of this game" value={`${Math.min(b.state.next?.seq ?? 20, 20)}/20`} n={`game ${games.length}, best of ${bestOf}`} note={b.state.next_team ? `${name(b.state.next_team)} to ${b.state.next?.kind}` : 'Game finished'} />
+          <KpiStat label="Series score" value={Object.keys(b.lineups).map((t) => b.state.wins[t] ?? 0).join(' – ')} n={Object.keys(b.lineups).map((t) => name(t)).join(' – ')} note={b.state.over ? 'Series over' : `First to ${Math.ceil(bestOf / 2)}`} />
+          <KpiStat label="Locked by Fearless" value={b.state.locked.length} n="champions" note="Gone for both teams for the rest of the series" />
+          {l?.coverage[us] && <KpiStat label="Our comfort slots covered" value={`${l.coverage[us].filled}/${l.coverage[us].total}`} n="slots" note="Players with an open champion they know" />}
+        </KpiStrip>
+      )}
+
+      <Grid2>
+        <Card title={`Game ${games.length}: what has been drafted?`} sub="Sides and who picks first are two separate choices; set them before the first step">
         <div className="mb-4 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
           <label className="flex items-center gap-2">
             Blue side
@@ -132,7 +146,9 @@ function DraftHelper() {
           </button>
         </div>
         <Record game={current} name={name} />
-      </Section>
+        </Card>
+        {b && <Series b={b} name={name} />}
+      </Grid2>
 
       {err && <p className="mt-6 text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>}
 
@@ -168,9 +184,36 @@ function DraftHelper() {
         </Section>
       )}
 
-      {b && <Series b={b} name={name} />}
       {l && <LedgerView l={l} name={name} />}
     </>
+  )
+}
+
+/** The answer first: the best next step, with the counts behind it. */
+function Verdict({ b, name, us, game }: { b: Board; name: (s: string) => string; us: string; game: number }) {
+  const { next, next_team: team } = b.state
+  const o = b.options
+  if (!next || !team || !o) return <VerdictBand kicker={`Game ${game}`} items={[]} empty="Game finished: say who won to open the next one." />
+  const ours = team === us
+  const top = o.kind === 'pick' ? (o.options.find((x) => x.role === o.role_order?.[0]) ?? o.options[0]) : o.options[0]
+  const second = o.kind === 'ban' ? o.options[1] : undefined
+  const line = (x: Option) => (ours ? `${o.kind === 'ban' ? 'Ban' : 'Pick'} ${x.champion}${o.kind === 'pick' && x.role ? ` (${x.role})` : ''}.` : `Expect ${name(team)} to ${o.kind} ${x.champion}.`)
+  const why = (x: Option) => (
+    <>
+      {x.why.slice(0, 2).map((w, i) => (
+        <span key={i} className="mr-3 inline-block">
+          <WhyText w={w} />
+        </span>
+      ))}
+    </>
+  )
+  return (
+    <VerdictBand
+      kicker={`${name(team)}, ${next.kind} ${next.seq} of 20, game ${game}`}
+      items={[top, second].flatMap((x) => (x ? [{ lead: line(x), rest: why(x) }] : []))}
+      empty="No list for this step."
+      image={top ? <SplashImage name={top.champion} /> : null}
+    />
   )
 }
 
@@ -232,7 +275,7 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
   const names = champions.data?.status === 200 ? champions.data.data.map((c) => c.name) : []
   return (
     <Section
-      title={`${name(team)}: ${next.kind} ${next.seq} of 20`}
+      title={`${name(team)}: ${next.kind} ${next.seq} of 20, all options`}
       sub={ours ? 'Our options, best first. Plain sums of counted rates, not win chances.' : 'A forecast of what they will do. Counted rates, not win chances.'}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -271,8 +314,8 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
             {o.kind === 'pick' && <h3 className="mb-1 text-label text-muted-foreground">{g.title}</h3>}
             <ul className="border-t border-border">
               {g.items.map((x) => (
-                <li key={`${x.champion}${x.role}`} className="border-b border-border">
-                  <button type="button" className="flex w-full items-start gap-3 py-2 text-left row-live" onClick={() => add(x.champion)}>
+                <li key={`${x.champion}${x.role}`} className="flex items-start gap-2 border-b border-border row-live">
+                  <button type="button" className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left" onClick={() => add(x.champion)}>
                     <ChampionIcon name={x.champion} size={32} />
                     <span className="w-40 shrink-0">
                       <span className="block font-medium">{x.champion}</span>
@@ -289,11 +332,16 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground">
                       {x.why.map((w, i) => (
                         <li key={i}>
-                          <WhyText w={w} name={name} />
+                          <WhyText w={w} />
                         </li>
                       ))}
                     </ul>
                   </button>
+                  {o.kind === 'pick' && (
+                    <span className="py-2">
+                      <LaneLeaders champion={x.champion} role={x.role} />
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -304,33 +352,11 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
   )
 }
 
-/** Each reason code in words, with its count. */
-function WhyText({ w, name }: { w: Why; name: (s: string) => string }) {
-  const phase = w.phase ? `phase ${w.phase}` : 'any phase'
-  const text: Record<string, string> = {
-    player_plays: `${w.subject} plays it:`,
-    enemy_answers: `Teams pick it into ${w.subject}:`,
-    pair_with: `Picked beside ${w.subject}:`,
-    team_picks_phase: `This team picks it in ${phase}:`,
-    team_bans_phase: `This team bans it in ${phase}:`,
-    league_picks_role: 'The league picks it in this role:',
-    league_bans_phase: `The league bans it in ${phase}:`,
-    team_banned_series: 'This team banned it earlier in the series',
-    lane_edge: `Lane gold at 15:00 against ${w.subject}: ${w.edge_gold && w.edge_gold > 0 ? '+' : ''}${w.edge_gold}`,
-  }
-  void name
-  return (
-    <>
-      {text[w.code]} {w.rate && <RateText rate={w.rate} />}
-    </>
-  )
-}
-
 function Series({ b, name }: { b: Board; name: (s: string) => string }) {
   const { state: s } = b
   const slugs = Object.keys(b.lineups)
   return (
-    <Section title="Series so far" sub="Fearless: champions picked in a finished game are gone for both teams for the rest of the series">
+    <Card title="What is locked in the series?" sub="Fearless: champions picked in a finished game are gone for both teams for the rest of the series">
       <p className="mb-3 text-muted-foreground">
         {slugs.map((t) => `${name(t)} ${s.wins[t] ?? 0}`).join(' – ')}
       </p>
@@ -380,7 +406,7 @@ function Series({ b, name }: { b: Board; name: (s: string) => string }) {
           </div>
         ))}
       </div>
-    </Section>
+    </Card>
   )
 }
 
