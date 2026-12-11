@@ -19,8 +19,10 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
     value: w.value,
     label: windowLabel(w.value, f),
     count: w.games,
-    kind: w.value === 'all' ? 'all' : /^\d{4}$/.test(w.value) ? 'season' : w.value.startsWith('patches-') ? 'meta' : 'event',
+    kind: w.kind,
   }))
+  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games }))
+  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
   const fields: Field[] = []
   if (kinds.includes('opponent'))
     fields.push({
@@ -55,6 +57,8 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
   return (
     <FilterPanel
       windows={windows}
+      patches={patches}
+      hidden={hidden}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
