@@ -18,7 +18,7 @@ const teamAt = (g: Game, seq: number) => (ORDER[seq - 1] === 'A' ? g.first_pick 
 export function DraftBoard({ game, name, us }: { game: Game; name: (s: string) => string; us: string }) {
   const next = game.actions.length + 1
   return (
-    <div className="grid grid-cols-2 gap-4" data-attn="draft-board">
+    <div className="grid gap-4 sm:grid-cols-2" data-attn="draft-board">
       {(['blue', 'red'] as const).map((side) => {
         const slug = game[side]
         const seqs = (kind: 'ban' | 'pick') => Array.from({ length: 20 }, (_, i) => i + 1).filter((s) => KIND(s) === kind && teamAt(game, s) === slug)
@@ -49,14 +49,13 @@ export function DraftBoard({ game, name, us }: { game: Game; name: (s: string) =
               </span>
             </div>
             <div className="mt-3 text-caption text-faint">Bans</div>
-            <div className="mt-1 flex gap-2">{seqs('ban').map((s) => slot(s, 40))}</div>
+            <div className="mt-1 flex flex-wrap gap-2">{seqs('ban').map((s) => slot(s, 40))}</div>
             <div className="mt-3 text-caption text-faint">Picks</div>
             <ul className="mt-1 space-y-2">
               {seqs('pick').map((seq) => {
                 const a = game.actions[seq - 1]
                 return (
                   <li key={seq} className="flex items-center gap-3" title={`Step ${seq}`}>
-                    <span className="w-5 font-mono text-caption text-faint">{seq}</span>
                     <span className={cn('grid size-14 shrink-0 place-items-center rounded-md', tint, seq === next && 'ring-2 ring-brand')}>
                       {a?.champion ? <ChampionIcon name={a.champion} size={56} className="rounded-md" /> : <span className="font-mono text-label text-faint">{seq}</span>}
                     </span>

@@ -118,7 +118,7 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
               { head: 'Banned first', list: h.first_bans, banned: true },
               { head: 'Picked first', list: h.first_picks, banned: false },
             ].map((col) => (
-              <div key={col.head}>
+              <div key={col.head} className="min-w-0">
                 <div className="mb-1 text-label text-faint">{col.head}</div>
                 <ul className="space-y-1.5">
                   {col.list.slice(0, 5).map((c) => (
@@ -160,8 +160,9 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
 
       <Section title="What repeats in their draft" sub="Their most common champion in each of their ban and pick slots">
         <Panel>
+          <div className="overflow-x-auto">
           {(['ban', 'pick'] as const).map((kind) => (
-            <div key={kind} className="grid grid-cols-[56px_repeat(5,1fr)] gap-4 py-3 first:pt-0 last:pb-0 [&+&]:border-t [&+&]:border-border">
+            <div key={kind} className="grid min-w-[680px] grid-cols-[56px_repeat(5,1fr)] gap-4 py-3 first:pt-0 last:pb-0 [&+&]:border-t [&+&]:border-border">
               <span className="self-center text-label text-faint">{kind === 'ban' ? 'Bans' : 'Picks'}</span>
               {slots(kind).map((s) => {
                 const [top, ...rest] = s.champions
@@ -189,6 +190,7 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
               })}
             </div>
           ))}
+          </div>
         </Panel>
       </Section>
 
