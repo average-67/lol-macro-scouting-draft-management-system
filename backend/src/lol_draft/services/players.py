@@ -6,7 +6,7 @@ from lol_draft.core.evidence import Rate
 from lol_draft.core.order import ranked
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
-from lol_draft.services.rows import ALL, WHOLE, Part, player_rows
+from lol_draft.services.rows import ALL, WHOLE, Part, careers, player_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -67,19 +67,6 @@ def lineup(rows: list[Row]) -> list[tuple[str, str]]:
     return sorted(((p, r) for p, (_, r) in roles.items()), key=lambda pr: order[pr[1]])
 
 
-# whether a player's first game came after their league's first event in the data (else earlier
-# games are simply missing)
-def careers(rows: list[Row]) -> dict[str, tuple[int, bool]]:
-    opening: dict[str, str] = {}
-    first: dict[str, Row] = {}
-    games: Counter[str] = Counter()
-    for r in rows:
-        opening.setdefault(r["league"], r["event"])
-        first.setdefault(r["player"], r)
-        games[r["player"]] += 1
-    return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
-
-
 def newcomers(team_rows: list[Row], event: str) -> set[str]:
     start = min((r["started_at"] for r in team_rows if r["event"] == event), default=None)
     before = {r["player"] for r in team_rows if start and r["started_at"] < start}
@@ -128,7 +115,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     sliced = [r for r in rows if part.keeps(r["game_number"], red=r["red"])]
     team_games = len({r["game"] for r in sliced})
     everything = player_rows(conn, ALL)
-    known = careers(everything)
+    known = careers(conn)
     handle = {r["player"]: r["name"] for r in rows}  # the latest name in the window
     event = rows[-1]["event"] if rows else ""
     new = newcomers([r for r in everything if r["team"] == team and not r["placeholder"]], event)

@@ -2,7 +2,7 @@
 # shortcut: kept per (connection, window) until `clear()`; fine for one export run, revisit if the
 # services ever answer live requests
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any
@@ -239,6 +239,21 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
     )
 
 
+# whether a player's first game came after their league's first event in the data (else earlier
+# games are simply missing)
+@cache
+def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
+    rows = player_rows(conn, ALL)
+    opening: dict[str, str] = {}
+    first: dict[str, dict[str, Any]] = {}
+    games: Counter[str] = Counter()
+    for r in rows:
+        opening.setdefault(r["league"], r["event"])
+        first.setdefault(r["player"], r)
+        games[r["player"]] += 1
+    return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
+
+
 def clear() -> None:
-    for read in (team_games, team_rows, player_rows, results, picks):
+    for read in (team_games, team_rows, player_rows, results, picks, careers):
         read.cache_clear()
