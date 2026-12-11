@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 export type HeatPoint = { u: number; v: number; w: number }
 
 /** Dark to bright: pale at the edge of a hot area, game colour in the middle, near-foreground at the peak. */
-export const HEAT_RAMP = ['var(--chart-3)', 'var(--chart-1)', 'var(--brand-2)', 'color-mix(in oklab, var(--foreground) 45%, var(--brand-2))']
+export const HEAT_RAMP = ['var(--chart-3)', 'var(--chart-1)', 'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))', 'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))']
 
 /** Nearest point to (u, v) within `within` (same 0..1 units), for hover and click on a smooth layer. */
 export function nearestPoint<T extends { u: number; v: number }>(pts: T[], u: number, v: number, within: number): T | undefined {
