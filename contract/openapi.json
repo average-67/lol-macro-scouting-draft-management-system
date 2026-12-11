@@ -4722,7 +4722,7 @@
     },
     "/api/teams/{team}/draft-habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the league's pick rate, first bans and picks, slots and phases, pick order by role, blind picks, side and pick order choices, beside every team in the same window. With `opponent`, `target_bans` lists past bans against that team: history, never a forecast. With game_number or side, the same over those games only.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the league's pick rate, first bans and picks, slots and phases, pick order by role, blind picks, side and pick order choices, beside every team in the same window. With `opponent`, `target_bans` lists past bans against that team: history, never a forecast, always over the whole window. With game_number or side, the rest is over those games only.",
         "operationId": "draft_habits",
         "parameters": [
           {
