@@ -3,7 +3,7 @@ import type { FirstSide, MacroLine, ObjectivesOut, Rate, Turret } from '@/api/ge
 import { useObjectives } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
-import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { PageHead, Status } from '@/components/scout/shell'
 import { clock } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -174,32 +174,8 @@ function Body({ o }: { o: ObjectivesOut }) {
   )
 }
 
-/** Them against the league on one measure, two bars on a shared scale. */
 function Compare({ name, line, fmt }: { name: string; line: MacroLine; fmt: (v: number) => string }) {
-  const value = line.games.thin ? line.shrunk : line.team
-  const max = Math.max(value, line.league, 1e-9)
-  return (
-    <li title={`${fmt(value)} over ${line.games.x}/${line.games.n} games; league ${fmt(line.league)} over ${line.league_games} team-games`}>
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <span>{name}</span>
-        <span className="xn">
-          {line.games.x}/{line.games.n} games
-        </span>
-      </div>
-      {[
-        ['Them', value, 'var(--chart-1)'],
-        ['League', line.league, 'var(--chart-3)'],
-      ].map(([who, v, colour]) => (
-        <div key={who as string} className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label">
-          <span className="text-muted-foreground">{who as string}</span>
-          <span className="block h-2 rounded-[2px] bg-track">
-            <span className="bar-fill block h-full" style={{ width: `${(100 * (v as number)) / max}%`, background: colour as string }} />
-          </span>
-          <span className="text-right font-medium">{fmt(v as number)}</span>
-        </div>
-      ))}
-    </li>
-  )
+  return <CompareBars name={name} them={line.games.thin ? line.shrunk : line.team} league={line.league} fmt={fmt} n={`${line.games.x}/${line.games.n} games`} />
 }
 
 /** One row per turret on a minutes axis: filled dot when they take it, hollow when the league does, red when they lose theirs. */
