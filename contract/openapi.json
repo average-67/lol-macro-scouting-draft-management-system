@@ -823,7 +823,7 @@
             "type": "array"
           },
           "record": {
-            "$ref": "#/components/schemas/Record",
+            "$ref": "#/components/schemas/TeamRecord",
             "description": "Win record in scope."
           },
           "slots": {
@@ -2864,35 +2864,6 @@
         "title": "Rate",
         "type": "object"
       },
-      "Record": {
-        "description": "The team's win record in scope, by side.",
-        "properties": {
-          "blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins on blue; n = games on blue."
-          },
-          "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins; n = games."
-          },
-          "league_blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = blue-side wins; n = all games in scope, every team and league."
-          },
-          "red": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins on red; n = games on red."
-          }
-        },
-        "required": [
-          "games",
-          "blue",
-          "red",
-          "league_blue"
-        ],
-        "title": "Record",
-        "type": "object"
-      },
       "ReferenceOut": {
         "description": "League-wide answers: facts, the win gate, the draft-list test and the fixed notes.",
         "properties": {
@@ -3680,6 +3651,35 @@
           "games"
         ],
         "title": "TeamEntry",
+        "type": "object"
+      },
+      "TeamRecord": {
+        "description": "The team's win record in scope, by side.",
+        "properties": {
+          "blue": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = wins on blue; n = games on blue."
+          },
+          "games": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = wins; n = games."
+          },
+          "league_blue": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = blue-side wins; n = all games in scope, every team and league."
+          },
+          "red": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = wins on red; n = games on red."
+          }
+        },
+        "required": [
+          "games",
+          "blue",
+          "red",
+          "league_blue"
+        ],
+        "title": "TeamRecord",
         "type": "object"
       },
       "Trend": {

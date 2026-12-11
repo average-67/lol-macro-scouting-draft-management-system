@@ -14,11 +14,11 @@ from lol_draft.schemas.draft_habits import (
     ChampionStat,
     Combo,
     DraftHabitsOut,
-    Record,
     RoleOrder,
     SideChoice,
     Slot,
     TargetBan,
+    TeamRecord,
 )
 from lol_draft.schemas.enums import DraftKind, Held, Role, Side, Unit
 from lol_draft.services.rows import WHOLE, Part, TeamGame, previous_games, team_games
@@ -67,9 +67,9 @@ def _of(r: TeamGame, kind: str) -> set[str]:
     return {c for (k, _), cs in r.own.items() if k == kind for c in cs}
 
 
-def record(rows: list[TeamGame], team: str) -> Record:
+def record(rows: list[TeamGame], team: str) -> TeamRecord:
     mine = [r for r in rows if r.team == team]
-    return Record(
+    return TeamRecord(
         games=_games(mine, lambda r: r.won),
         blue=_games([r for r in mine if not r.red], lambda r: r.won),
         red=_games([r for r in mine if r.red], lambda r: r.won),

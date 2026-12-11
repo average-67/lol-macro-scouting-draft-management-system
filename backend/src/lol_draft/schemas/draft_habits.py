@@ -5,7 +5,7 @@ from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import DraftKind, Held, Role, Side
 
 
-class Record(Out):
+class TeamRecord(Out):
     """The team's win record in scope, by side."""
 
     games: Rate = Field(description="x = wins; n = games.")
@@ -156,7 +156,7 @@ class DraftHabitsOut(Out):
     """How a team drafts: champions, opening, pick order, blind picks and side choice."""
 
     games: int = Field(description="The team's games in scope.")
-    record: Record = Field(description="Win record in scope.")
+    record: TeamRecord = Field(description="Win record in scope.")
     champions: list[ChampionStat] = Field(
         description="Every champion they picked, banned or faced as an opponent pick, most "
         "games first (ties by name)."
