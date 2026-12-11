@@ -2,7 +2,9 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.floor import GRID
 from lol_draft.schemas.enums import FirstThing, MapKind, SideVerdict, Trend
+from lol_draft.schemas.enums import Side as SideCode
 from lol_draft.services import economy, maps, objectives
+from lol_draft.services.rows import Part
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -100,3 +102,35 @@ def test_economy_counts_the_wins_from_a_2000_gold_lead_at_15(connect: Connect) -
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
     assert (out.closes_when_ahead.x, out.closes_when_ahead.n) == (3, 4)
+
+
+def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> None:
+    db = BuildDb()
+    for i in range(7):
+        mine, theirs = Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ"))
+        blue_side = i < 4
+        db.game(*((mine, theirs) if blue_side else (theirs, mine)))
+    conn = connect(db)
+    whole_o, whole_e = objectives.build(conn, "c9", "2026"), economy.build(conn, "c9", "2026")
+    assert whole_o is not None
+    assert whole_e is not None
+    sides = {s: Part(side=s) for s in SideCode}
+    blue_o, red_o = (objectives.build(conn, "c9", "2026", p) for p in sides.values())
+    blue_e, red_e = (economy.build(conn, "c9", "2026", p) for p in sides.values())
+    assert blue_o is not None
+    assert red_o is not None
+    assert blue_e is not None
+    assert red_e is not None
+    assert (blue_o.vision.games.n, red_o.vision.games.n, whole_o.vision.games.n) == (4, 3, 7)
+    assert (blue_e.gd15.games.n, red_e.gd15.games.n, whole_e.gd15.games.n) == (4, 3, 7)
+    # the league and the latest event stay the window's
+    assert (blue_o.league, blue_o.season) == (whole_o.league, whole_o.season)
+    assert blue_o.vision.league_games == whole_o.vision.league_games
+
+
+def test_a_side_without_games_has_no_answer(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
+    assert objectives.build(connect(db), "c9", "2026", Part(side=SideCode.red)) is None
+    assert economy.build(connect(db), "c9", "2026", Part(side=SideCode.red)) is None

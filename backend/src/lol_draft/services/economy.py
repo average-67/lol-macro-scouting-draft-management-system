@@ -18,7 +18,7 @@ from lol_draft.schemas.economy import (
 )
 from lol_draft.schemas.enums import Role, Trend, Unit
 from lol_draft.services.objectives import LANES, K, Scope, line, with_opponent
-from lol_draft.services.rows import player_rows
+from lol_draft.services.rows import WHOLE, Part, player_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -165,9 +165,9 @@ def plates(mine: list[Row], league: list[Row], column: str) -> Plates:
     return Plates(**per)
 
 
-def build(conn: Connection, team: str, window: str) -> EconomyOut | None:
-    s = Scope(conn, team, window)
-    if s.last is None:
+def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
+    s = Scope(conn, team, window, part)
+    if s.last is None or not s.mine:
         return None
     seats = player_rows(conn, window)
     mine, league = with_opponent(s.mine, s.rows), with_opponent(s.league, s.rows)
