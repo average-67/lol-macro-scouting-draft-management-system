@@ -27,6 +27,17 @@ Draft habits list the four side and pick order starts (`starts`, and under `afte
 
 `Rate` carries its own `x/n` and unit; other values use separate counts where available. Not every value has its own sample size: for example, `GoldCurve.games` counts all games at each minute, not separate win and loss samples, and `MacroLine.league` has no league count in the model. Showing numbers with their samples is client and review discipline, not a guarantee of every response field.
 
+### 3.-1 Windows and patch ranges
+
+A `window` is `all`, a season year, an event slug, or a patch range: `patches-16.12-16.15` (every season) or `<scope>~patches-16.12-16.15` with the scope a season or an event (`2026~patches-16.12-16.15`). The key is the whole contract: a request for a key the export did not store is 404 `window_not_found`, the same as for any unknown window; the length limit is 100. `GET /api/teams/{team}/filters` returns:
+
+- `windows`: every valid `window` value as `{value, games, kind}` (`all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range`): the meta window first, `all`, each season and event, then the served patch ranges, latest first. The same shape as in the VALORANT app;
+- `seasons`, `events`: the same entries by kind (an event's `value` is its name, its window key is in `windows`); `patches`: `[{patch, games}]` of the patches the team played with 2 or more games, oldest first;
+- `meta`: the default window of the draft routes, the team's latest patches until 10 games;
+- `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`). A range whose count would give one game back is not listed.
+
+Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). The default window is unchanged: draft routes read the meta window, the others the latest season.
+
 ______________________________________________________________________
 
 ### 3.0 Map layers

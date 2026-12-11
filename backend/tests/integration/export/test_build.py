@@ -265,6 +265,100 @@ def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path
     assert stored("suppressed", "patches-16.1-16.1")
 
 
+A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+
+
+# (event, season, patch, games) of team a against team b
+def _rows_of(
+    tmp_path: Path,
+    games: list[tuple[str, int, str, int]],
+    counts: dict[str, int] | None = None,
+    withheld: tuple[str, ...] = (),
+) -> dict[str, list[dict]]:
+    db = BuildDb()
+    for event, season, patch, n in games:
+        for _ in range(n):
+            db.game(Side("a", A5), Side("b", B5), event=event, season=season)
+            db.games[-1]["patch"] = patch
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            exporter = Exporter(conn)
+
+            def synthetic(team: str, window: str, _opponent: str, part: Part) -> object | None:
+                if team != "a" or part.key or window in withheld:
+                    return None
+                n = (counts or {}).get(window, 100)
+                return {"record": {"games": {"x": 1, "n": n, "unit": "games"}}}
+
+            exporter.features = {
+                Feature.filters: exporter.features[Feature.filters],
+                Feature.players: Kind(synthetic, windows=True),
+                Feature.draft_habits: Kind(synthetic, windows=True),
+            }
+            return exporter.rows_of()
+    finally:
+        engine.dispose()
+
+
+def _stored(rows: dict[str, list[dict]], table: str, window: str, team: str = "a") -> bool:
+    return any(r["team"] == team and r["window"] == window for r in rows[table])
+
+
+SEASON_2026 = [
+    ("Cup X 2026", 2026, "16.1", 6),
+    ("Cup X 2026", 2026, "16.2", 6),
+    ("Cup X 2026", 2026, "16.3", 6),
+    ("Cup Y 2026", 2026, "16.2", 6),
+]
+
+
+# the cloud9 case: the meta window (11 games) next to an unrelated window of 10 games
+def test_a_window_one_game_off_an_unrelated_window_keeps_its_answers(tmp_path: Path) -> None:
+    games = [("Old Cup 2025", 2025, "15.1", 10), ("New Cup 2026", 2026, "16.1", 11)]
+    counts = {"patches-16.1-16.1": 11, "old-cup-2025": 10, "2025": 10, "2026": 11}
+    rows = _rows_of(tmp_path, games, counts)
+
+    assert _stored(rows, "answers", "patches-16.1-16.1")
+    assert not _stored(rows, "suppressed", "patches-16.1-16.1")
+
+
+# a range inside another with answer counts one game apart: the wider answer is dropped
+def test_a_range_answer_one_game_off_a_range_inside_it_is_dropped(tmp_path: Path) -> None:
+    counts = {"2026~patches-16.2-16.2": 11, "2026~patches-16.1-16.2": 12}
+    rows = _rows_of(tmp_path, SEASON_2026, counts)
+
+    assert _stored(rows, "answers", "2026~patches-16.2-16.2")
+    assert not _stored(rows, "answers", "2026~patches-16.1-16.2")
+    assert not _stored(rows, "catalog_windows", "2026~patches-16.1-16.2")
+
+
+def test_every_served_range_is_a_stored_window_with_its_nesting(tmp_path: Path) -> None:
+    rows = _rows_of(tmp_path, SEASON_2026)
+    windows = {r["window"] for r in rows["catalog_windows"] if r["team"] == "a"}
+
+    assert {"2026~patches-16.2-16.2", "2026~patches-16.1-16.2"} <= windows
+    nested = {(r["inner"], r["outer"]) for r in rows["window_nesting"] if r["team"] == "a"}
+    assert ("2026~patches-16.2-16.2", "2026~patches-16.1-16.2") in nested
+    assert ("2026~patches-16.1-16.2", "2026~patches-16.2-16.2") not in nested
+
+
+# a window whose draft answers are hidden is not offered: the default must never land on one
+def test_a_range_without_its_players_answer_is_not_served(tmp_path: Path) -> None:
+    rows = _rows_of(tmp_path, SEASON_2026, withheld=("2026~patches-16.2-16.2",))
+
+    assert not _stored(rows, "catalog_windows", "2026~patches-16.2-16.2")
+    assert _stored(rows, "catalog_windows", "2026")
+    body = next(
+        r["payload"]
+        for r in rows["answers"]
+        if r["feature"] == Feature.filters and r["team"] == "a"
+    )
+    assert "2026~patches-16.2-16.2" not in {w["value"] for w in body["windows"]}
+    assert "2026~patches-16.2-16.2" in {w["value"] for w in body["unavailable"]}
+
+
 def _macro_slices(tmp_path: Path, blue: int, red: int) -> tuple[set[str], set[str]]:
     db = BuildDb()
     for i in range(blue + red):
@@ -296,3 +390,11 @@ def test_a_one_game_side_hides_the_other_side_too(tmp_path: Path) -> None:
     kept, marked = _macro_slices(tmp_path, 3, 1)
     assert kept == set()
     assert marked == {"side:blue", "side:red"}
+
+
+def test_a_player_line_over_one_game_is_left_out() -> None:
+    lines = [
+        {"role": "top", "name": "p1", "games": 1, "cs_min": None},
+        {"role": "mid", "name": "p2", "games": 2, "cs_min": 8.0},
+    ]
+    assert _no_single_games({"players": lines}) == {"players": lines[1:]}

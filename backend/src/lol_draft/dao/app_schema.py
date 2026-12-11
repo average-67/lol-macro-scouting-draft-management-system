@@ -147,6 +147,15 @@ catalog_windows = Table(
     Column("window", String, primary_key=True),
     Column("games", BigInteger),
 )
+# which served window sits inside another one of the same team (a game of the inner is a game of the
+# outer), as far as a patch range is one of the two: the leak scan reads it to compare their answers
+window_nesting = Table(
+    "window_nesting",
+    metadata,
+    Column("team", String, primary_key=True),
+    Column("inner", String, primary_key=True),
+    Column("outer", String, primary_key=True),
+)
 catalog_champions = Table(
     "catalog_champions",
     metadata,

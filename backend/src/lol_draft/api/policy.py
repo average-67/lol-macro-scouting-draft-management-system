@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
-from lol_draft.core.windows import PATCHES
 from lol_draft.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -53,9 +52,11 @@ class RequestPolicy:
         return Filters(team, chosen, opponent)
 
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
-        found = next((k for k in keys if k.startswith(PATCHES)), None) if meta else None
-        if found and (opponent is None or self.catalog.shares_window(team, opponent, found)):
-            return found
+        found = self.catalog.meta(team) if meta else None
+        if found in keys and (
+            opponent is None or self.catalog.shares_window(team, opponent, found)
+        ):
+            return str(found)
         return max((k for k in keys if k.isdigit()), key=int, default="all")
 
     def matchup(

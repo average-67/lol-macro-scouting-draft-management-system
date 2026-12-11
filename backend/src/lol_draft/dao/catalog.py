@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.windows import PATCHES
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.app_schema import catalog_champions, catalog_teams, catalog_windows
 from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
@@ -83,6 +84,14 @@ class Catalog:
 
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)
+
+    # the team's meta window; with no stored filters, its first patch range
+    def meta(self, team: str) -> str | None:
+        found = self.answers.get(Feature.filters, team=team)
+        if found is None:
+            return next((w.key for w in self.windows(team) if w.key.startswith(PATCHES)), None)
+        meta = Filters.model_validate(found).meta
+        return meta.value if meta else None
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0

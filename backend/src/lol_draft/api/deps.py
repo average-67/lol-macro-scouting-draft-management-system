@@ -26,9 +26,11 @@ Opponent = Annotated[
 WindowKey = Annotated[
     str | None,
     Query(
-        max_length=60,
-        description='One window: "all", a season year, a patch range or an event slug, from '
-        "`windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft "
+        max_length=100,
+        description='One window: "all", a season year, an event slug or a patch range, bare '
+        '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
+        "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the "
+        "draft answers (players, draft "
         "habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) "
         "has it, else the team's latest season. Unknown: 404. The same parameter as the "
         "VALORANT app.",

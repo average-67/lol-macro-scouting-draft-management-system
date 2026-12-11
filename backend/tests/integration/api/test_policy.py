@@ -21,6 +21,8 @@ GAMES = {
         "lec-2026-spring": 5,
         "empty": 0,
         "patches-16.1-16.2": 5,
+        "2026~patches-16.1-16.1": 3,
+        "lec-2026-spring~patches-16.1-16.2": 3,
     },
     "fnc": {"all": 5, "2026": 5},
     "g2": {"all": 3, "2024": 3},
@@ -141,3 +143,47 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
     local = Settings.from_env()
     assert not local.vercel
     assert local.demo_dir is not None
+
+
+def test_a_range_inside_a_season_or_event_is_a_window(policy: RequestPolicy) -> None:
+    assert policy.filters("c9", "2026~patches-16.1-16.1", None).window == "2026~patches-16.1-16.1"
+    got = policy.filters("c9", "lec-2026-spring~patches-16.1-16.2", None)
+    assert got.window == "lec-2026-spring~patches-16.1-16.2"
+
+
+def test_a_range_that_is_not_served_is_an_unknown_window(policy: RequestPolicy) -> None:
+    with pytest.raises(NotFound) as e:
+        policy.filters("c9", "2026~patches-16.5-16.9", None)
+    assert (e.value.code, e.value.params) == (
+        ErrorCode.window_not_found,
+        {"window": "2026~patches-16.5-16.9"},
+    )
+
+
+# the draft default is the meta window of the filters, not any bare range
+def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -> None:
+    windows = [
+        {"team": "c9", "window": w, "games": 12}
+        for w in ("2026", "patches-16.1-16.2", "patches-16.3-16.3")
+    ]
+    filters = [{"feature": "filters", "team": "c9", "window": "", "opponent": "", "slice": ""}]
+    body = {"seasons": [], "events": [], "patches": [], "windows": [], "unavailable": []}
+    for meta in ({"value": "patches-16.3-16.3", "games": 12, "kind": "meta"}, None):
+        out = tmp_path / f"{meta is None}.duckdb"
+        teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "games": 12}]
+        manifest = [{"key": "version", "value": EXPORT_VERSION}]
+        answers = [{**filters[0], "payload": {**body, "meta": meta}}]
+        write(
+            {
+                "catalog_teams": teams,
+                "catalog_windows": windows,
+                "manifest": manifest,
+                "answers": answers,
+            },
+            out,
+            app_schema.metadata,
+        )
+        got = RequestPolicy(Catalog(connect(out, read_only=True))).filters(
+            "c9", None, None, meta=True
+        )
+        assert got.window == ("patches-16.3-16.3" if meta else "2026")

@@ -1153,34 +1153,13 @@
         "title": "FearlessOut",
         "type": "object"
       },
-      "FilterEntry": {
-        "description": "One season, event or patch value the team has games in.",
-        "properties": {
-          "games": {
-            "description": "The team's games with this value, before the data cut.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "value": {
-            "description": "The value to send back as a query parameter: a season (\"2026\"), an event name or a patch (\"16.14\").",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "games"
-        ],
-        "title": "FilterEntry",
-        "type": "object"
-      },
       "Filters": {
-        "description": "The windows a team can be scouted in: every list newest first.",
+        "description": "The windows a team can be scouted in.",
         "properties": {
           "events": {
-            "description": "Events with the team's games, newest first (by latest game).",
+            "description": "Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`.",
             "items": {
-              "$ref": "#/components/schemas/FilterEntry"
+              "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Events",
             "type": "array"
@@ -1188,7 +1167,7 @@
           "meta": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/FilterEntry"
+                "$ref": "#/components/schemas/WindowEntry"
               },
               {
                 "type": "null"
@@ -1197,9 +1176,9 @@
             "description": "The meta window, e.g. \"patches-16.8-16.10\": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games."
           },
           "patches": {
-            "description": "Patches with the team's games, newest first (by latest game).",
+            "description": "The patches the team played with 2 or more games, oldest first.",
             "items": {
-              "$ref": "#/components/schemas/FilterEntry"
+              "$ref": "#/components/schemas/PatchEntry"
             },
             "title": "Patches",
             "type": "array"
@@ -1207,16 +1186,25 @@
           "seasons": {
             "description": "Seasons with the team's games, newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/FilterEntry"
+              "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Seasons",
             "type": "array"
           },
+          "unavailable": {
+            "default": [],
+            "description": "Patch ranges between two patches the team played that are not served: under 10 games, over 3 of the team's patches, held back because they would differ from a served window by one game, or with their draft answers under the privacy floor. A request for one is a 404 `window_not_found`. A range whose count would give one game back is not listed.",
+            "items": {
+              "$ref": "#/components/schemas/WindowEntry"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          },
           "windows": {
             "default": [],
-            "description": "The values of the `window` parameter, the same in the VALORANT app: the meta window when there is one, \"all\", then each season year and each event slug, newest first, with games.",
+            "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
             "items": {
-              "$ref": "#/components/schemas/FilterEntry"
+              "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Windows",
             "type": "array"
@@ -2478,6 +2466,27 @@
           "why"
         ],
         "title": "Option",
+        "type": "object"
+      },
+      "PatchEntry": {
+        "description": "One patch the team played, with its games.",
+        "properties": {
+          "games": {
+            "description": "The team's games on this patch: 2 or more.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "patch": {
+            "description": "The patch, e.g. \"16.14\": a start or end of a patch range.",
+            "title": "Patch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patch",
+          "games"
+        ],
+        "title": "PatchEntry",
         "type": "object"
       },
       "PerGame": {
@@ -3860,6 +3869,45 @@
         ],
         "title": "WhyCode",
         "type": "string"
+      },
+      "WindowEntry": {
+        "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",
+        "properties": {
+          "games": {
+            "description": "The team's games in the window, before the data cut: 2 or more.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WindowKind",
+            "description": "What the window is; `meta` is the default patch range."
+          },
+          "value": {
+            "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games",
+          "kind"
+        ],
+        "title": "WindowEntry",
+        "type": "object"
+      },
+      "WindowKind": {
+        "enum": [
+          "all",
+          "season",
+          "event",
+          "meta",
+          "range",
+          "season_range",
+          "event_range"
+        ],
+        "title": "WindowKind",
+        "type": "string"
       }
     }
   },
@@ -4727,21 +4775,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -4983,21 +5031,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5194,21 +5242,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5368,7 +5416,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. Windows are seasons and events, never day counts.",
+        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.",
         "operationId": "filters",
         "parameters": [
           {
@@ -5512,21 +5560,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5715,21 +5763,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5923,21 +5971,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6116,21 +6164,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6327,21 +6375,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6762,21 +6810,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6970,21 +7018,21 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 60,
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],

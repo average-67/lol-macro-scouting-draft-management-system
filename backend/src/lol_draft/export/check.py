@@ -7,7 +7,7 @@ from dataclasses import field as dc_field
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
-from lol_draft.core.windows import PATCHES
+from lol_draft.core.windows import is_range
 from lol_draft.dao.app import AppDao
 from lol_draft.dao.app_schema import answers, manifest
 from lol_draft.dao.counters import CounterDao
@@ -149,12 +149,27 @@ def window_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
     return out
 
 
-# the meta window may sit in another window or hold it: one game between their answers is that game
-def meta_one_off(counts: dict[str, int]) -> str | None:
-    meta = next((w for w in counts if w.startswith(PATCHES)), None)
-    if meta and any(_one_game(abs(n - counts[meta])) for n in counts.values()):
-        return meta
-    return None
+# a patch range may sit in another window or hold it: an answer count one game off the count of a
+# window it is nested with is that game. `nested` is (inner, outer) pairs of one team (the
+# `window_nesting` table); the range of the pair is dropped, the outer one when both are ranges.
+def range_one_off(counts: dict[str, int], nested: set[tuple[str, str]]) -> set[str]:
+    return {
+        outer if is_range(outer) else inner
+        for inner, outer in nested
+        if inner in counts and outer in counts and _one_game(abs(counts[outer] - counts[inner]))
+    }
+
+
+# with no nesting known, any range may sit in or hold any other window
+def _everywhere(counts: dict[str, int]) -> set[tuple[str, str]]:
+    return {(a, b) for a in counts for b in counts if a != b and (is_range(a) or is_range(b))}
+
+
+def _nested(rows: list[dict[str, Any]]) -> dict[str, set[tuple[str, str]]]:
+    out: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    for r in rows:
+        out[str(r["team"])].add((str(r["inner"]), str(r["outer"])))
+    return out
 
 
 def _games(row: dict[str, Any]) -> int | None:
@@ -338,7 +353,9 @@ def _combo_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
 # a window's games over its game-of-series slices and over its side slices, and a record's games
 # over its blue and red games; season answers over their event answers
 def answer_remainders(
-    rows: list[dict[str, Any]], catalog_windows: list[dict[str, Any]] | None = None
+    rows: list[dict[str, Any]],
+    catalog_windows: list[dict[str, Any]] | None = None,
+    nesting: list[dict[str, Any]] | None = None,
 ) -> list[Finding]:
     groups: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
     windows: dict[tuple[object, ...], dict[str, int]] = defaultdict(dict)
@@ -360,10 +377,13 @@ def answer_remainders(
                 )
             )
     out += _event_answer_remainders(windows)
+    nested = None if nesting is None else _nested(nesting)
     out += [
-        Finding("answers", f"{feature}/{team}/{opponent}/{meta}/{slice_}", "one_game_remainder")
+        Finding("answers", f"{feature}/{team}/{opponent}/{window}/{slice_}", "one_game_remainder")
         for (feature, team, opponent, slice_), counts in windows.items()
-        if (meta := meta_one_off(counts))
+        for window in sorted(
+            range_one_off(counts, _everywhere(counts) if nested is None else nested[str(team)])
+        )
     ]
     for (feature, team, window), cuts in groups.items():
         for prefix in ("game:", "side:"):
@@ -643,5 +663,9 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
         *out,
         *_counters(app),
         *window_remainders(stored.get("catalog_windows", [])),
-        *answer_remainders(stored.get("answers", []), stored.get("catalog_windows", [])),
+        *answer_remainders(
+            stored.get("answers", []),
+            stored.get("catalog_windows", []),
+            stored.get("window_nesting", []),
+        ),
     ]
