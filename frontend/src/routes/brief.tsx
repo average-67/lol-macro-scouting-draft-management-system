@@ -7,6 +7,7 @@ import { OpponentSelect } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { solid } from '@/lib/rate'
 
@@ -32,6 +33,7 @@ function Brief() {
           </>
         )}
       </PageHead>
+      <LolFilters kinds={['window']} />
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the brief for the desk.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
       {s && <Body s={s} />}

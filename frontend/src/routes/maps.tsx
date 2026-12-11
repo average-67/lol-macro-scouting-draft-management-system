@@ -6,6 +6,7 @@ import { Card } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
@@ -74,6 +75,7 @@ function Maps() {
         <Segmented label="Side" options={SIDES} value={side} onChange={setSide} />
         <Segmented label="View" options={MODES} value={mode} onChange={setMode} />
       </PageHead>
+      <LolFilters kinds={['window']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {m && <Body m={m} kind={info} side={side} mode={mode} />}
     </>

@@ -5,6 +5,7 @@ import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 
@@ -13,12 +14,13 @@ export const Route = createFileRoute('/players')({ component: Players })
 const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as const
 
 function Players() {
-  const { team, window } = Route.useSearch()
-  const q = usePlayers(team, { window })
+  const { team, window, side, game } = Route.useSearch()
+  const q = usePlayers(team, { window, side, game_number: game })
   const p = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
       <PageHead />
+      <LolFilters kinds={['window', 'side', 'game']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {p && <Body players={p} />}
     </>

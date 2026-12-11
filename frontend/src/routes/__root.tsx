@@ -3,13 +3,17 @@ import { createRootRouteWithContext } from '@tanstack/react-router'
 import { AppShell } from '@/components/scout/shell'
 
 /** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
-export type Search = { team: string; window?: string; opponent?: string }
+export type Search = { team: string; window?: string; opponent?: string; side?: 'blue' | 'red'; game?: number; role?: string; gone?: string }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: (search: Record<string, unknown>): Search => ({
     team: typeof search.team === 'string' ? search.team : 'team-liquid-alienware',
     window: typeof search.window === 'string' ? search.window : undefined,
     opponent: typeof search.opponent === 'string' ? search.opponent : undefined,
+    side: search.side === 'blue' || search.side === 'red' ? search.side : undefined,
+    game: [1, 2, 3, 4, 5].includes(Number(search.game)) ? Number(search.game) : undefined,
+    role: typeof search.role === 'string' ? search.role : undefined,
+    gone: typeof search.gone === 'string' ? search.gone : undefined,
   }),
   component: AppShell,
 })

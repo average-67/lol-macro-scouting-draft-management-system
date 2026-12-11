@@ -4,6 +4,7 @@ import { useObjectives } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { clock } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -20,6 +21,7 @@ function Objectives() {
   return (
     <>
       <PageHead />
+      <LolFilters kinds={['window']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {o && <Body o={o} />}
     </>

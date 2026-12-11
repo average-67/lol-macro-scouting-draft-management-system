@@ -5,6 +5,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { CompareBars, Kpi, KpiStat, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { percent, solid } from '@/lib/rate'
 
@@ -17,6 +18,7 @@ function Economy() {
   return (
     <>
       <PageHead />
+      <LolFilters kinds={['window']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {e && <Body e={e} />}
     </>

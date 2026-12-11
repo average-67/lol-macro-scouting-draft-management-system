@@ -1,10 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
-import type { ChampionStat, DraftHabitsOut, Rate, Role } from '@/api/generated'
+import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
+import type { ChampionStat, DraftHabitsOut, FearlessOut, Rate, Role } from '@/api/generated'
 import { useDraftHabits, useFearless } from '@/api/generated'
 import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateBar, RateText } from '@/components/scout/rate'
 import { Card, Grid2, Panel, Section } from '@/components/scout/section'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows, HeatCell, HeatLegend, Kpi, KpiStrip, Limited, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
@@ -12,15 +13,16 @@ import { percent, solid } from '@/lib/rate'
 export const Route = createFileRoute('/')({ component: DraftHabits })
 
 function DraftHabits() {
-  const { team, window } = Route.useSearch()
-  const habits = useDraftHabits(team, { window })
+  const { team, window, opponent, side, game } = Route.useSearch()
+  const habits = useDraftHabits(team, { window, opponent, side, game_number: game })
   const fearless = useFearless(team, { window })
   const h = habits.data?.status === 200 ? habits.data.data : undefined
   return (
     <>
       <PageHead games={h?.games} />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} />
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
-      {h && <Body habits={h} />}
+      {h && <Body habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
       {fearless.data?.status === 200 && fearless.data.data.champions.length > 0 && (
         <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
           <TableWrap>
@@ -64,8 +66,9 @@ function DraftHabits() {
 // A verdict needs a solid rate and a real habit, not one game in five.
 const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
 
-function Body({ habits: h }: { habits: DraftHabitsOut }) {
+function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: FearlessOut }) {
   const { record } = h
+  const search = useSearch({ from: '__root__' })
   const verdicts: { lead: string; rest: React.ReactNode }[] = []
   const ban = h.first_bans[0]
   if (ban && strong(ban.rate))
@@ -102,6 +105,35 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
         empty="No habit stands out: their draft is spread out in this window."
         image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
       />
+      <Grid2>
+        <Card title="Which bans and picks repeat?" sub="Their first-phase bans and their first pick, out of all their games">
+          <div className="grid gap-6 sm:grid-cols-2">
+            {[
+              { head: 'Banned first', list: h.first_bans, banned: true },
+              { head: 'Picked first', list: h.first_picks, banned: false },
+            ].map((col) => (
+              <div key={col.head}>
+                <div className="mb-1 text-label text-faint">{col.head}</div>
+                <ul className="space-y-1.5">
+                  {col.list.slice(0, 5).map((c) => (
+                    <li key={c.champion} className="flex items-center gap-2">
+                      <ChampionIcon name={c.champion} size={28} banned={col.banned} />
+                      <span className="min-w-0 flex-1 truncate">{c.champion}</span>
+                      <RateText rate={c.rate} compact />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
+          {fearless && fearless.champions.length > 0 ? <FearlessStrip rows={fearless.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
+          <Link to="/draft" search={search} className="mt-3 inline-flex items-center gap-2 text-label text-brand-2 hover:underline">
+            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft helper
+          </Link>
+        </Card>
+      </Grid2>
       <KpiStrip>
         <Kpi label="Won" rate={record.games} />
         <Kpi label="Won on blue side" rate={record.blue} league={record.league_blue} />
@@ -203,5 +235,40 @@ function PoolRow({ c }: { c: ChampionStat }) {
         <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
       </td>
     </tr>
+  )
+}
+
+/** Game 1 to 5 as five small cells per champion: shade is the share, the text is x/n; hover for the sentence. */
+function FearlessStrip({ rows }: { rows: FearlessOut['champions'] }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-[7.5rem_repeat(5,1fr)] gap-1.5 text-center text-caption text-faint">
+        <span />
+        {[1, 2, 3, 4, 5].map((g) => (
+          <span key={g}>Game {g}</span>
+        ))}
+      </div>
+      {rows.map((row) => (
+        <div key={row.champion} className="grid grid-cols-[7.5rem_repeat(5,1fr)] items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
+            <ChampionIcon name={row.champion} size={24} />
+            <span className="truncate">{row.champion}</span>
+          </span>
+          {row.team.map((r, i) => {
+            const empty = r.hidden || r.n === 0
+            return (
+              <span
+                key={i}
+                title={empty ? 'Not open in this window' : `Game ${i + 1}: ${row.champion} in ${r.x} of ${r.n} games${r.thin ? ' (few games)' : ''}`}
+                className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
+              >
+                {!empty && <span className="absolute inset-0 bg-chart-1" style={{ opacity: r.thin ? 0.12 : 0.15 + 0.7 * (r.x / r.n) }} />}
+                <span className="relative">{empty ? '—' : <>{percent(r)}%<br /><span className="text-faint">{r.x}/{r.n}</span></>}</span>
+              </span>
+            )
+          })}
+        </div>
+      ))}
+    </div>
   )
 }
