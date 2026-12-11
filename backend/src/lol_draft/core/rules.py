@@ -1,4 +1,6 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 22: jungle answers drop the start verdict (it never had later games to test it)
+# 21: objectives and economy answers have blue and red slices
 # 20: map cells count rows from the top of the image, layers carry their frame
 # 19: matchup answers carry head_to_head (record, sides, picks of past meetings)
 # 18: a cell that subtraction from its events, game or side slices would leave as one game is hidden
@@ -13,7 +15,7 @@
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 20
+EXPORT_VERSION = 22
 
 Z999 = 3.29  # 99.9%: the z of a pick's lift test
 LIFT_GATE = 0.15  # a share this far above the league's (15 points) is a lift

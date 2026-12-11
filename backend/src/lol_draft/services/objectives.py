@@ -15,7 +15,7 @@ from lol_draft.schemas.objectives import (
     SidesBaseline,
     Turret,
 )
-from lol_draft.services.rows import latest_home, team_rows
+from lol_draft.services.rows import WHOLE, Part, latest_home, team_rows
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -66,12 +66,14 @@ def measured(rows: list[Row]) -> list[Row]:
 
 
 class Scope:
-    def __init__(self, conn: Connection, team: str, window: str) -> None:
+    def __init__(self, conn: Connection, team: str, window: str, part: Part = WHOLE) -> None:
         self.rows = measured(team_rows(conn, window))
-        self.mine = [r for r in self.rows if r["team"] == team]
-        leagues = {r["league"] for r in self.mine}
+        everything = [r for r in self.rows if r["team"] == team]
+        leagues = {r["league"] for r in everything}
         self.league = [r for r in self.rows if r["league"] in leagues]
-        self.last = latest_home(self.mine) if self.mine else None
+        # the league and the latest event stay the window's: a side slice is read against them
+        self.last = latest_home(everything) if everything else None
+        self.mine = [r for r in everything if part.side is None or r["side"] == part.side]
         self.team = team
 
 
@@ -241,9 +243,9 @@ def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
     )
 
 
-def build(conn: Connection, team: str, window: str) -> ObjectivesOut | None:
-    s = Scope(conn, team, window)
-    if s.last is None:
+def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> ObjectivesOut | None:
+    s = Scope(conn, team, window, part)
+    if s.last is None or not s.mine:
         return None
     total = len(s.mine)
     event = [r for r in s.rows if r["event"] == s.last["event"]]

@@ -1759,30 +1759,16 @@
           "team": {
             "$ref": "#/components/schemas/Rate",
             "description": "The team's season in scope: x = top-half starts; n = games with a known start."
-          },
-          "verdict": {
-            "$ref": "#/components/schemas/JungleVerdict",
-            "description": "like_league unless 30+ season games and the gap to the league's split and side rates passes a 5% false discovery rate across the league-season's teams."
           }
         },
         "required": [
           "split",
           "league",
           "team",
-          "verdict",
           "follow_up"
         ],
         "title": "JungleOut",
         "type": "object"
-      },
-      "JungleVerdict": {
-        "enum": [
-          "like_league",
-          "more_top",
-          "more_bottom"
-        ],
-        "title": "JungleVerdict",
-        "type": "string"
       },
       "Kind": {
         "enum": [
@@ -4978,7 +4964,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "economy",
         "parameters": [
           {
@@ -5016,6 +5002,24 @@
                 "2026"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Only the team's games on this side.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games on this side.",
+              "title": "Side"
             }
           }
         ],
@@ -6093,7 +6097,7 @@
     },
     "/api/teams/{team}/objectives": {
       "get": {
-        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.",
+        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "objectives",
         "parameters": [
           {
@@ -6131,6 +6135,24 @@
                 "2026"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Only the team's games on this side.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games on this side.",
+              "title": "Side"
             }
           }
         ],

@@ -263,3 +263,36 @@ def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path
     assert stored("answers", "all")
     assert not stored("answers", "patches-16.1-16.1")
     assert stored("suppressed", "patches-16.1-16.1")
+
+
+def _macro_slices(tmp_path: Path, blue: int, red: int) -> tuple[set[str], set[str]]:
+    db = BuildDb()
+    for i in range(blue + red):
+        mine, theirs = Side("a", list("ABCDE")), Side("b", list("FGHIJ"))
+        db.game(*((mine, theirs) if i < blue else (theirs, mine)))
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            exporter = Exporter(conn)
+            exporter.features = {
+                f: exporter.features[f] for f in (Feature.objectives, Feature.economy)
+            }
+            out = exporter.rows_of()
+    finally:
+        engine.dispose()
+    rows = [r for r in out["answers"] if r["team"] == "a" and r["window"] == "2026" and r["slice"]]
+    marks = [r for r in out["suppressed"] if r["team"] == "a" and r["window"] == "2026"]
+    assert {r["feature"] for r in rows} <= {Feature.objectives, Feature.economy}
+    return {r["slice"] for r in rows}, {r["slice"] for r in marks}
+
+
+def test_objectives_and_economy_keep_both_sides_when_each_has_two_games(tmp_path: Path) -> None:
+    kept, marked = _macro_slices(tmp_path, 4, 2)
+    assert (kept, marked) == ({"side:blue", "side:red"}, set())
+
+
+def test_a_one_game_side_hides_the_other_side_too(tmp_path: Path) -> None:
+    # red has 1 game; the whole 4 minus blue 3 would give it back, so blue goes as well
+    kept, marked = _macro_slices(tmp_path, 3, 1)
+    assert kept == set()
+    assert marked == {"side:blue", "side:red"}

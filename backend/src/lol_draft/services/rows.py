@@ -94,7 +94,8 @@ class Part:
 
 WHOLE = Part()
 GAME_NUMBERS = range(1, 6)  # best of five
-PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *(Part(side=s) for s in Side))
+SIDE_PARTS = tuple(Part(side=s) for s in Side)
+PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
 
 
 @cache
