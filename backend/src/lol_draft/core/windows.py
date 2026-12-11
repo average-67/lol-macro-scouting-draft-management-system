@@ -29,3 +29,13 @@ def patch_range(key: str) -> tuple[Version, Version] | None:
         return None
     first, _, last = key.removeprefix(PATCHES).partition("-")
     return patch_version(first), patch_version(last)
+
+
+# a window key in words for the sheet: "patch 16.2", "patches 16.2 to 16.10", "all games"
+def window_label(key: str) -> str:
+    if key == "all":
+        return "all games"
+    if not key.startswith(PATCHES):
+        return key
+    first, _, last = key.removeprefix(PATCHES).partition("-")
+    return f"patch {first}" if first == last else f"patches {first} to {last}"

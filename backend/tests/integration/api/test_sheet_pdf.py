@@ -44,10 +44,11 @@ def test_pdf_has_names_and_samples(client: TestClient) -> None:
 
 def test_filters_pass_through(client: TestClient) -> None:
     text = text_of(client.get(URL, params={"opponent": B, "window": "all"}).content)
-    assert "Window: all" in text
+    assert "Window: all games" in text
     default = text_of(client.get(URL, params={"opponent": B}).content)
     assert "Window: all" not in default
     assert "Window: " in default
+    assert "patches-" not in default
 
 
 def test_same_errors_as_sheet(client: TestClient) -> None:
