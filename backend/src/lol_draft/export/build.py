@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import is_range
+from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
@@ -150,6 +150,7 @@ type TeamService = Callable[[Connection, str, str], BaseModel | None]
 class Kind:
     build: Builder
     windows: bool = False  # one answer per window of the team
+    last: bool = True  # also answered over a team's last-N windows (not with an opponent)
     opponents: bool = False  # one answer per other team, beside the one without
     parts: bool = False  # one answer per game of the series and per side, beside the whole window
     macro: bool = False  # with parts: per side only, counted over the team's macro rows
@@ -195,7 +196,7 @@ class Exporter:
             Feature.economy: Kind(self._macro(economy.build), windows=True, parts=True, macro=True),
             Feature.jungle: Kind(self._team(jungle.build), windows=True),
             **{Feature(f"maps_{kind}"): Kind(self._map(kind), windows=True) for kind in MapKind},
-            Feature.matchup: Kind(self._matchup, windows=True, opponents=True),
+            Feature.matchup: Kind(self._matchup, windows=True, opponents=True, last=False),
         }
 
     def rows_of(self) -> dict[str, list[dict[str, Any]]]:
@@ -209,7 +210,10 @@ class Exporter:
         for feature, f in self.features.items():
             for team in teams:
                 for window in windows[team] if f.windows else [""]:
-                    others = [o for o in teams if o != team] if f.opponents else []
+                    if is_last(window) and not f.last:
+                        continue
+                    team_only = is_last(window) or not f.opponents
+                    others = [] if team_only else [o for o in teams if o != team]
                     for opponent in ["", *others]:
                         slices = SIDE_PARTS if f.macro else PARTS
                         parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
@@ -263,7 +267,7 @@ class Exporter:
             (inner, outer)
             for inner, a in served.items()
             for outer, b in served.items()
-            if inner != outer and a <= b and (is_range(inner) or is_range(outer))
+            if inner != outer and a <= b and (is_derived(inner) or is_derived(outer))
         }
         self.rows["window_nesting"] += [
             {"team": team, "inner": i, "outer": o} for i, o in sorted(self.nesting[team])
@@ -331,7 +335,7 @@ class Exporter:
             (team, window)
             for team, windows in self.windows.items()
             for window in windows
-            if is_range(window) and any((f, team, window) not in whole for f in core)
+            if is_derived(window) and any((f, team, window) not in whole for f in core)
         }
         if not gone:
             return
@@ -396,9 +400,13 @@ class Exporter:
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(self.filters[team])
 
+    # the services read "last-10" with the team in it: "last-10@<team id>"
+    def _w(self, team: str, window: str) -> str:
+        return f"{window}{TEAM_SEP}{self.ids[team]}" if is_last(window) else window
+
     def _team(self, build: TeamService) -> Builder:
         def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
-            return _dump(build(self.conn, self.ids[team], window))
+            return _dump(build(self.conn, self.ids[team], self._w(team, window)))
 
         return build_team
 
@@ -406,13 +414,13 @@ class Exporter:
         def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
             if part != WHOLE and self._dropped(team, window, part, macro=True):
                 return None
-            return _dump(build(self.conn, self.ids[team], window, part))
+            return _dump(build(self.conn, self.ids[team], self._w(team, window), part))
 
         return build_macro
 
     def _map(self, kind: MapKind) -> Builder:
         def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
-            return _dump(maps.build(self.conn, self.ids[team], window, kind))
+            return _dump(maps.build(self.conn, self.ids[team], self._w(team, window), kind))
 
         return build_map
 
@@ -420,9 +428,12 @@ class Exporter:
         if macro:
             return sum(
                 r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
-                for r in rows.team_rows(self.conn, window)
+                for r in rows.team_rows(self.conn, self._w(team, window))
             )
-        return sum(r.team == self.ids[team] for r in part.of(rows.team_games(self.conn, window)))
+        return sum(
+            r.team == self.ids[team]
+            for r in part.of(rows.team_games(self.conn, self._w(team, window)))
+        )
 
     # Drop the smallest kept slice if subtraction would reveal a single game's slice.
     def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
@@ -439,7 +450,7 @@ class Exporter:
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._dropped(team, window, part):
             return None
-        return _dump(players.build(self.conn, self.ids[team], window, part))
+        return _dump(players.build(self.conn, self.ids[team], self._w(team, window), part))
 
     # with an opponent only the target bans are stored: the route puts them into the answer
     # without one
@@ -448,7 +459,7 @@ class Exporter:
             return None
         tid = self.ids[team]
         if not opponent:
-            return _dump(draft_habits.build(self.conn, tid, window, part=part))
+            return _dump(draft_habits.build(self.conn, tid, self._w(team, window), part=part))
         games = rows.team_games(self.conn, window)
         oid = self.ids[opponent]
         if not keep_group(sum(r.team == tid and r.opponent == oid for r in games)):

@@ -6,6 +6,8 @@ from sqlalchemy import func, or_, select
 
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.windows import (
+    LAST,
+    LAST_SIZES,
     MAX_SPAN,
     META_GAMES,
     MIN_RANGE_GAMES,
@@ -51,7 +53,7 @@ def _games(conn: Connection, team: str) -> list[Row]:
             games.c.game_number,
         )
         .where(or_(games.c.blue == team, games.c.red == team))
-        .order_by(games.c.started_at.desc(), games.c.game)
+        .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
     )
     return list(conn.execute(query))
 
@@ -130,6 +132,7 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         for part in _parts(mine, team):
             cuts.add(served[meta.value] & part)
     ranges = _Ranges(conn, mine, team, scopes).entries(served, cuts)
+    last = _last_windows(mine, team, served, cuts)
     shown = {w.value for w in windows} | {meta.value if meta else ""}
     for r in ranges:
         if r.available and r.value not in shown:
@@ -141,6 +144,8 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         if not r.available and r.games is not None and r.value not in unlisted | shown:
             unlisted.add(r.value)
             unavailable.append(WindowEntry(value=r.value, games=r.games, kind=_kind(r)))
+    windows += last[0]
+    unavailable += last[1]
     patches = Counter(r.patch for r in mine if r.patch)
     return (
         Filters(
@@ -157,6 +162,28 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         ),
         served,
     )
+
+
+# last-5, -10 and -20: the team's latest games, served unless they would differ by one game from a
+# published set or cut; with no more games than N the window would be "all"
+def _last_windows(
+    mine: list[Row], team: str, served: Served, cuts: Cuts
+) -> tuple[list[WindowEntry], list[WindowEntry]]:
+    parts = _parts(mine, team)
+    out: tuple[list[WindowEntry], list[WindowEntry]] = ([], [])
+    for n in LAST_SIZES:
+        if len(mine) <= n:
+            continue
+        whole = frozenset(r.game for r in mine[:n])
+        own = [whole & part for part in parts if len(whole & part) >= MIN_GAMES]
+        held = any(cuts.leaks(c) for c in own)
+        entry = WindowEntry(value=f"{LAST}{n}", games=n, kind=WindowKind.last)
+        out[held].append(entry)
+        if not held:
+            served[entry.value] = whole
+            for c in own:
+                cuts.add(c)
+    return out
 
 
 def _kind(r: RangeEntry) -> WindowKind:

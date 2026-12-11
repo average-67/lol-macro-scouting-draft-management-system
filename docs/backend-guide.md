@@ -36,7 +36,7 @@ A `window` is `all`, a season year, an event slug, or a patch range: `patches-16
 - `meta`: the default window of the draft routes, the team's latest patches until 10 games;
 - `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`). A range whose count would give one game back is not listed.
 
-Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). The default window is unchanged: draft routes read the meta window, the others the latest season.
+`last-5`, `last-10` and `last-20` (kind `last`) are the team's latest games, for the routes that take no opponent; with an opponent they are 422 `invalid_opponent`. Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). The default window is unchanged: draft routes read the meta window, the others the latest season.
 
 ______________________________________________________________________
 

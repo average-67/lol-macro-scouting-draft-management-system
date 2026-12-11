@@ -1,5 +1,7 @@
 from lol_draft.core.windows import (
+    is_last,
     is_range,
+    last_n,
     patch_range,
     range_key,
     slug,
@@ -49,3 +51,17 @@ def test_range_key_joins_scope_and_patches() -> None:
 def test_window_label_names_the_scope_of_a_range() -> None:
     assert window_label("2026~patches-16.2-16.10") == "2026, patches 16.2 to 16.10"
     assert window_label("cup-2026~patches-16.2-16.2") == "cup-2026, patch 16.2"
+
+
+def test_last_n_keys() -> None:
+    assert last_n("last-10") == 10
+    assert last_n("last-5") == 5
+    assert last_n("last-7") is None
+    assert last_n("last-10@x") is None
+    assert last_n("2026") is None
+    assert is_last("last-20")
+    assert not is_last("patches-1.1-1.2")
+
+
+def test_window_label_of_last_n() -> None:
+    assert window_label("last-10") == "last 10 games"

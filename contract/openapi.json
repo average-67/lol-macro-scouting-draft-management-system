@@ -3904,7 +3904,8 @@
           "meta",
           "range",
           "season_range",
-          "event_range"
+          "event_range",
+          "last"
         ],
         "title": "WindowKind",
         "type": "string"

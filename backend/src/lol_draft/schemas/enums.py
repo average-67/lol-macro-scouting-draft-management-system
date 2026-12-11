@@ -33,6 +33,7 @@ class WindowKind(StrEnum):
     range = "range"
     season_range = "season_range"
     event_range = "event_range"
+    last = "last"
 
 
 class HealthStatus(StrEnum):

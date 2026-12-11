@@ -162,7 +162,15 @@ def test_team_routes_honour_the_window(
     assert filters["events"] == [{"value": "LEC - Spring 2026", "games": 24, "kind": "event"}]
     assert "cells" not in filters  # no dates
     keys = [w["value"] for w in filters["windows"]]
-    assert keys == ["patches-16.1-16.1", "all", "2026", "lec-spring-2026"]
+    assert keys == [
+        "patches-16.1-16.1",
+        "all",
+        "2026",
+        "lec-spring-2026",
+        "last-5",
+        "last-10",
+        "last-20",
+    ]
     url = "/api/teams/beta/draft-habits"
     by_event = client.get(url, params={"window": keys[2]}).json()
     assert client.get(url).json() == by_event  # the latest season holds the same games

@@ -34,6 +34,27 @@ def patch_key(first: str, last: str) -> str:
 SCOPE_SEP = "~"
 
 
+# "last-5", "last-10", "last-20": a team's latest games, for the routes that take no opponent. The
+# export reads one as "last-10@<team id>" (the window and the team in one string for the
+# services); the league baseline is the latest season those games fall in.
+LAST = "last-"
+LAST_SIZES = (5, 10, 20)
+TEAM_SEP = "@"
+
+
+def last_n(key: str) -> int | None:
+    n = key.removeprefix(LAST)
+    return int(n) if key.startswith(LAST) and n.isdigit() and int(n) in LAST_SIZES else None
+
+
+def is_last(key: str) -> bool:
+    return last_n(key) is not None
+
+
+def is_derived(key: str) -> bool:
+    return is_range(key) or is_last(key)
+
+
 def range_key(scope: str, first: str, last: str) -> str:
     key = patch_key(first, last)
     return key if scope == "all" else f"{scope}{SCOPE_SEP}{key}"
@@ -59,6 +80,8 @@ def patch_range(key: str) -> tuple[Version, Version] | None:
 def window_label(key: str) -> str:
     if key == "all":
         return "all games"
+    if n := last_n(key):
+        return f"last {n} games"
     if not is_range(key):
         return key
     first, _, last = key.rpartition(SCOPE_SEP)[2].removeprefix(PATCHES).partition("-")
