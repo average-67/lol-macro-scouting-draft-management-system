@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import is_range
+from lol_draft.core.windows import is_derived
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
@@ -263,7 +263,7 @@ class Exporter:
             (inner, outer)
             for inner, a in served.items()
             for outer, b in served.items()
-            if inner != outer and a <= b and (is_range(inner) or is_range(outer))
+            if inner != outer and a <= b and (is_derived(inner) or is_derived(outer))
         }
         self.rows["window_nesting"] += [
             {"team": team, "inner": i, "outer": o} for i, o in sorted(self.nesting[team])
@@ -331,7 +331,7 @@ class Exporter:
             (team, window)
             for team, windows in self.windows.items()
             for window in windows
-            if is_range(window) and any((f, team, window) not in whole for f in core)
+            if is_derived(window) and any((f, team, window) not in whole for f in core)
         }
         if not gone:
             return

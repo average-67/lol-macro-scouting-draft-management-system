@@ -7,7 +7,7 @@ from dataclasses import field as dc_field
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
-from lol_draft.core.windows import is_range
+from lol_draft.core.windows import is_derived
 from lol_draft.dao.app import AppDao
 from lol_draft.dao.app_schema import answers, manifest
 from lol_draft.dao.counters import CounterDao
@@ -154,7 +154,7 @@ def window_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
 # `window_nesting` table); the range of the pair is dropped, the outer one when both are ranges.
 def range_one_off(counts: dict[str, int], nested: set[tuple[str, str]]) -> set[str]:
     return {
-        outer if is_range(outer) else inner
+        outer if is_derived(outer) else inner
         for inner, outer in nested
         if inner in counts and outer in counts and _one_game(abs(counts[outer] - counts[inner]))
     }
@@ -162,7 +162,7 @@ def range_one_off(counts: dict[str, int], nested: set[tuple[str, str]]) -> set[s
 
 # with no nesting known, any range may sit in or hold any other window
 def _everywhere(counts: dict[str, int]) -> set[tuple[str, str]]:
-    return {(a, b) for a in counts for b in counts if a != b and (is_range(a) or is_range(b))}
+    return {(a, b) for a in counts for b in counts if a != b and (is_derived(a) or is_derived(b))}
 
 
 def _nested(rows: list[dict[str, Any]]) -> dict[str, set[tuple[str, str]]]:

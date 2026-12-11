@@ -233,3 +233,26 @@ def test_an_unavailable_count_one_off_a_published_side_cut_is_not_listed(tmp_pat
 
     # 16.2 alone has 9 games, all blue; the season's blue side has 10
     assert "2026~patches-16.2-16.2" not in {u.value for u in found.unavailable}
+
+
+def test_last_n_windows_are_listed_with_kind_last(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12)])
+
+    last = {w.value: (w.games, w.kind) for w in found.windows if w.kind == "last"}
+    assert last == {"last-5": (5, "last"), "last-10": (10, "last"), "last-20": (20, "last")}
+
+
+def test_last_n_needs_more_games_than_n(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 12)])
+
+    values = {w.value for w in found.windows} | {u.value for u in found.unavailable}
+    assert {"last-5", "last-10"} <= values
+    assert "last-20" not in values
+
+
+# six games in one event: the latest five differ from the season and the event by one game
+def test_last_n_one_game_off_a_published_window_is_unavailable(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 6)])
+
+    assert "last-5" not in {w.value for w in found.windows}
+    assert ("last-5", 5) in {(u.value, u.games) for u in found.unavailable}
