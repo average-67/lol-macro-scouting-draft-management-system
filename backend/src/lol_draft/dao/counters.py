@@ -24,6 +24,13 @@ ORDER = {
 }
 
 
+# the team's (games, counter) pair; a new Counter only when the team is new
+def _held[K](held: dict[str, tuple[int, Counter[K]]], team: str, games: int) -> Counter[K]:
+    if team not in held:
+        held[team] = (games, Counter())
+    return held[team][1]
+
+
 @dataclass(slots=True)
 class _Loaded:
     meta_games: int = 0
@@ -37,8 +44,12 @@ class _Loaded:
     slots: dict[str, Counter[tuple[int, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
-    answers: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
-    pairs: dict[str, Counter[tuple[str, str | None]]] = field(default_factory=dict)
+    answers: dict[tuple[str, str], Counter[str]] = field(
+        default_factory=lambda: defaultdict(Counter)
+    )
+    pairs: dict[str, Counter[tuple[str, str | None]]] = field(
+        default_factory=lambda: defaultdict(Counter)
+    )
     lineups: dict[str, dict[str, str]] = field(default_factory=lambda: defaultdict(dict))
     champions: dict[tuple[str, str], dict[str, list[str]]] = field(default_factory=dict)
     usual: dict[str, str] = field(default_factory=dict)
@@ -71,9 +82,9 @@ class _Loaded:
     def _team_draft(self, row: tuple) -> None:
         team, kind, phase, role, champion, k, games = row
         if kind == "pick":
-            self.picks.setdefault(team, (games, Counter()))[1][(phase, champion, role)] = k
+            _held(self.picks, team, games)[(phase, champion, role)] = k
         else:
-            self.bans_by.setdefault(team, (games, Counter()))[1][(phase, champion)] = k
+            _held(self.bans_by, team, games)[(phase, champion)] = k
 
     def _role_slots(self, row: tuple) -> None:
         team, seq, role, k = row
@@ -81,11 +92,11 @@ class _Loaded:
 
     def _role_answers(self, row: tuple) -> None:
         role, enemy, champion, k = row
-        self.answers.setdefault((role, enemy), Counter())[champion] = k
+        self.answers[role, enemy][champion] = k
 
     def _pairs(self, row: tuple) -> None:
         mate, role, champion, k = row
-        self.pairs.setdefault(mate, Counter())[(champion, role)] = k
+        self.pairs[mate][champion, role] = k
 
     def _lineups(self, row: tuple) -> None:
         team, role, player = row
@@ -117,8 +128,10 @@ class CounterDao:
         out = cls.__new__(cls)
         loaded = _Loaded()
         for table in COUNTERS:
+            add = getattr(loaded, f"_{table.name}")
+            names = [column.name for column in table.columns]
             for row in rows.get(table.name, []):
-                loaded.add(table.name, tuple(row[column.name] for column in table.columns))
+                add(tuple(map(row.__getitem__, names)))
         out.__dict__["_c"] = loaded
         return out
 

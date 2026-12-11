@@ -3,6 +3,7 @@
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from dataclasses import field as dc_field
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
@@ -45,12 +46,20 @@ class Finding:
 class Known:
     ids: set[str]  # every GRID ID in the build tables
     handles: set[str]  # public player handles; some are all digits ("113")
+    verdicts: dict[str, str | None] = dc_field(default_factory=dict, repr=False, compare=False)
 
 
 NOTHING = Known(ids=set(), handles=set())
 
 
+# the same keys and labels repeat across a million answer cells: each text is judged once
 def _text(value: str, known: Known) -> str | None:
+    if value not in known.verdicts:
+        known.verdicts[value] = _judged(value, known)
+    return known.verdicts[value]
+
+
+def _judged(value: str, known: Known) -> str | None:
     if value in known.ids or UUID.search(value):
         return "grid_id"
     if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:

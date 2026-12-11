@@ -61,13 +61,19 @@ def rates_of(
     return out
 
 
+# the first recency bucket holding each age; ages past the last bucket are not listed
+_BUCKET_OF_AGE = [
+    next((i for i, (lo, hi) in enumerate(RECENCY) if lo <= age < hi), None)
+    for age in range(max(hi for _, hi in RECENCY))
+]
+
+
 # a player's champions newest last -> champion -> games in each recency bucket
 def bucket_counts(history: Sequence[str]) -> dict[str, list[int]]:
     out: dict[str, list[int]] = defaultdict(lambda: [0] * len(RECENCY))
-    for age, champion in enumerate(reversed(history)):
-        b = next((i for i, (lo, hi) in enumerate(RECENCY) if lo <= age < hi), None)
-        if b is not None:
-            out[champion][b] += 1
+    for bucket, champion in zip(_BUCKET_OF_AGE, reversed(history), strict=False):
+        if bucket is not None:
+            out[champion][bucket] += 1
     return dict(out)
 
 
