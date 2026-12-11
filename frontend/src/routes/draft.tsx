@@ -6,7 +6,7 @@ import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
 import { Card, Section } from '@/components/scout/section'
-import { DraftBoard, FearlessPool, type Game, Recommendations } from '@/components/scout/draft-board'
+import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TINT, sideOf } from '@/components/scout/draft-board'
 import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +30,8 @@ const ROLES: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', 
 function DraftHelper() {
   const search = Route.useSearch()
   const teams = useTeams()
+  const champions = useChampions({ query: { staleTime: Infinity } })
+  const total = champions.data?.status === 200 ? champions.data.data.length : 0
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
 
@@ -37,7 +39,11 @@ function DraftHelper() {
   const [them, setThem] = useState(search.team === (search.opponent ?? 'cloud9-kia') ? 'team-liquid-alienware' : search.team)
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [games, setGames] = useState<Game[]>([{ blue: us, red: them, first_pick: us, actions: [], winner: null }])
+  const [view, setView] = useState<number | null>(null)
+  const [roles, setRoles] = useState<Roles>({})
   const current = games[games.length - 1]
+  const vi = Math.min(view ?? games.length - 1, games.length - 1)
+  const live = vi === games.length - 1
   const started = games.length > 1 || current.actions.length > 0
 
   const body: BoardIn = useMemo(() => ({ teams: [us, them], best_of: bestOf, game1_holder: games[0].first_pick, games }), [us, them, bestOf, games])
@@ -56,138 +62,173 @@ function DraftHelper() {
   const err = board.data && board.data.status !== 200 ? board.data.data.code : undefined
 
   const setCurrent = (patch: Partial<Game>) => setGames((g) => [...g.slice(0, -1), { ...g[g.length - 1], ...patch }])
-  const reset = (nextUs = us, nextThem = them) => setGames([{ blue: nextUs, red: nextThem, first_pick: nextUs, actions: [], winner: null }])
-  const add = (action: ActionIn) => setCurrent({ actions: [...current.actions, action] })
+  const reset = (nextUs = us, nextThem = them) => {
+    setGames([{ blue: nextUs, red: nextThem, first_pick: nextUs, actions: [], winner: null }])
+    setView(null)
+    setRoles({})
+  }
+  const add = (action: ActionIn, role?: Role | null) => {
+    if (role && action.champion) setRoles((r) => ({ ...r, [`${games.length}|${action.champion}`]: role }))
+    setCurrent({ actions: [...current.actions, action] })
+  }
+  const undo = () => {
+    if (current.actions.length > 0) setCurrent({ actions: current.actions.slice(0, -1) })
+    else if (games.length > 1) setGames((g) => [...g.slice(0, -2), { ...g[g.length - 2], winner: null }])
+    setView(null)
+  }
   const other = (slug: string) => (slug === us ? them : us)
+  const wins = b?.state.wins ?? {}
+
+  const next = b?.state.next
+  const team = b?.state.next_team
+  const finished = current.actions.length === 20
+  const gone = new Map<string, string>()
+  if (b) {
+    b.state.locked.forEach((c) => gone.set(c, 'Locked by Fearless'))
+    Object.values(b.state.picked_now).flat().forEach((c) => gone.set(c, 'Picked this game'))
+    b.state.banned_now.forEach((c) => gone.set(c, 'Banned this game'))
+  }
+  const picksNow = current.actions.filter((a) => a.kind === 'pick' && a.champion).length
+  const laterGames = bestOf - games.length
+  const openNow = total - (b?.state.locked.length ?? 0) - picksNow
+  const effect: PoolEffect = laterGames > 0 && total ? { open: openNow, after: openNow - 1, later: laterGames } : null
+  const enter = (champion: string, role?: Role | null) =>
+    next && team && add({ kind: next.kind, team, champion }, role ?? b?.options?.options.find((x) => x.champion === champion)?.role)
+  const turnSide = next && team ? sideOf(current, team) : 'blue'
+  const loser = current.winner ? other(current.winner) : undefined
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <h1 className="flex items-center gap-3 text-page font-semibold tracking-[-0.02em]">
-            Draft board
-            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-label font-medium text-brand-2">Fearless ready</span>
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            {name(us)} against {name(them)} · best of {bestOf} · Fearless
-          </p>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-page font-semibold tracking-[-0.02em]">Draft board</h1>
+        <div className="flex gap-2 text-label">
+          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40" disabled={!started} onClick={undo}>
+            Undo
+          </button>
+          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
+            Start over
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-muted-foreground">
+        <div className="contents">
           <Pick label="Us" value={us} disabled={started} onChange={(v) => { setUs(v); reset(v, them) }} options={list} exclude={them} />
           <Pick label="Them" value={them} disabled={started} onChange={(v) => { setThem(v); reset(us, v) }} options={list} exclude={us} />
-          <label className="flex items-center gap-2">
-            Series
-            <select
-              className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-              value={bestOf}
-              onChange={(e) => setBestOf(Number(e.target.value) as BestOf)}
-            >
-              {[1, 3, 5].map((n) => (
-                <option key={n} value={n}>
-                  Best of {n}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Sel label="Series" value={String(bestOf)} onChange={(v) => setBestOf(Number(v) as BestOf)} options={[1, 3, 5].map((n) => [String(n), `Best of ${n}`])} />
+          <Sel label="Blue side" value={current.blue} disabled={current.actions.length > 0} onChange={(v) => setCurrent({ blue: v, red: other(v) })} options={[us, them].map((s) => [s, name(s)])} />
+          <Sel label="Picks first" value={current.first_pick} disabled={current.actions.length > 0} onChange={(v) => setCurrent({ first_pick: v })} options={[us, them].map((s) => [s, name(s)])} />
         </div>
       </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-label text-muted-foreground" data-attn="draft-controls">
-        <label className="flex items-center gap-2">
-          Blue side
-          <select
-            className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-            disabled={current.actions.length > 0}
-            value={current.blue}
-            onChange={(e) => setCurrent({ blue: e.target.value, red: other(e.target.value) })}
-          >
-            {[us, them].map((s) => (
-              <option key={s} value={s}>
-                {name(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          Picks first
-          <select
-            className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-            disabled={current.actions.length > 0}
-            value={current.first_pick}
-            onChange={(e) => setCurrent({ first_pick: e.target.value })}
-          >
-            {[us, them].map((s) => (
-              <option key={s} value={s}>
-                {name(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="ml-auto rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
-          disabled={current.actions.length === 0}
-          onClick={() => setCurrent({ actions: current.actions.slice(0, -1) })}
-        >
-          Undo last step
-        </button>
-        <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
-          Start over
-        </button>
+      <div className="mt-3">
+        <FearlessPool games={games} bestOf={bestOf} view={vi} onView={(i) => setView(i === games.length - 1 ? null : i)} name={name} />
       </div>
-      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-[1.2fr_1fr]">
-        <Card title={`Game ${games.length}: the draft board`} sub="Bans and picks in the real order; the ringed slot is next. Blue side and first pick are separate choices.">
-          <DraftBoard game={current} name={name} us={us} />
-        </Card>
-        <Card title="What should happen next?" sub="Best options first, each with the counts behind it">
-          {b ? <Recommendations b={b} name={name} us={us} onPick={(champion) => add({ kind: b.state.next?.kind ?? 'pick', team: b.state.next_team ?? us, champion })} /> : <p className="text-muted-foreground">Loading</p>}
-        </Card>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div data-attn="draft-board" className="contents">
+          <SideColumn game={games[vi]} side="blue" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={roles} gameNo={vi + 1} />
+          <SideColumn game={games[vi]} side="red" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={roles} gameNo={vi + 1} />
+        </div>
+        <div className="order-first col-span-2 min-w-0 space-y-3 lg:order-none lg:col-span-1 lg:row-start-1 lg:col-start-2" data-attn="recommendations">
+          <PhaseTimeline game={games[vi]} next={live ? current.actions.length + 1 : 21} />
+          {!live ? (
+            <div className="rounded-lg border border-border p-3">
+              <p className="font-semibold">Game {vi + 1} is finished{games[vi].winner ? `: ${name(games[vi].winner as string)} won` : ''}</p>
+              <p className="mt-0.5 text-label text-muted-foreground">You are looking at a finished draft. Its picks are locked for the games after it.</p>
+              <button type="button" className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground" onClick={() => setView(null)}>
+                Back to game {games.length}
+              </button>
+            </div>
+          ) : finished ? (
+            <div className="rounded-lg border border-border p-3">
+              <p className="text-section font-semibold">Game {games.length} is drafted. Who won?</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[us, them].map((s) => (
+                  <button key={s} type="button" aria-pressed={current.winner === s} className={cn('rounded-md border border-input px-3 py-1.5 row-live', current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary')} onClick={() => setCurrent({ winner: s })}>
+                    {name(s)} won
+                  </button>
+                ))}
+              </div>
+              {current.winner && b?.state.over && (
+                <p className="mt-3 font-semibold">
+                  Series over: {name(current.winner)} {wins[current.winner] ?? 0} to {wins[other(current.winner)] ?? 0}.
+                </p>
+              )}
+              {current.winner && b && !b.state.over && (
+                <div className="mt-3">
+                  <p className="text-label text-muted-foreground">
+                    Sides swap: {name(current.red)} on blue, {name(current.blue)} on red. {name(loser as string)} lost, so it picks first. {b.state.locked.length + picksNow} champions are locked.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
+                    onClick={() => {
+                      setGames((g) => [...g, { blue: current.red, red: current.blue, first_pick: loser as string, actions: [], winner: null }])
+                      setView(null)
+                    }}
+                  >
+                    Start game {games.length + 1}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : b && next && team ? (
+            <>
+              <div className={cn('rounded-lg p-3', TINT[turnSide])}>
+                <div className="text-caption text-faint">
+                  Step {next.seq} of 20 · phase {next.phase}
+                </div>
+                <div className={cn('text-lg leading-6 font-semibold', TEXT[turnSide])}>
+                  {name(team)} {next.kind === 'ban' ? 'bans' : 'picks'} next
+                </div>
+                <div className="text-label text-muted-foreground">
+                  {team === us ? 'Our options, best first. Counted rates, not win chances.' : 'A forecast of what they will do, from their counted habits.'}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <ChampionPicker gone={gone} kind={next.kind} onChoose={(c) => enter(c)} />
+                </div>
+                {next.kind === 'ban' && (
+                  <button type="button" className="shrink-0 rounded-md border border-input px-3 row-live" onClick={() => add({ kind: 'ban', team, champion: null })}>
+                    Missed ban
+                  </button>
+                )}
+              </div>
+              <Recommendations b={b} us={us} onPick={enter} effect={effect} />
+            </>
+          ) : (
+            <p className="text-muted-foreground">Loading</p>
+          )}
+          {err && <p className="text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>}
+        </div>
       </div>
-      <Section title="Fearless pool across the series" sub="Picks of a finished game are gone for both teams; the pool shrinks game by game">
-        <FearlessPool games={games} bestOf={bestOf} />
-      </Section>
+
       {b && (
         <Section title="Series">
           <Series b={b} name={name} />
         </Section>
       )}
 
-      {err && <p className="mt-6 text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>}
-
-      {b && <Next b={b} name={name} us={us} onAdd={add} />}
-
-      {b && current.actions.length === 20 && (
-        <Section title="Game finished" sub="Say who won to open the next game">
-          <div className="flex flex-wrap items-center gap-3">
-            {[us, them].map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={current.winner === s}
-                className={cn('rounded-md border border-input px-3 py-1.5 row-live', current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary')}
-                onClick={() => setCurrent({ winner: s })}
-              >
-                {name(s)} won
-              </button>
-            ))}
-            {current.winner && !b.state.over && (
-              <button
-                type="button"
-                className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
-                onClick={() =>
-                  setGames((g) => [...g, { blue: g[g.length - 1].red, red: g[g.length - 1].blue, first_pick: other(current.winner as string), actions: [], winner: null }])
-                }
-              >
-                Start game {games.length + 1}
-              </button>
-            )}
-            {b.state.over && <span className="text-muted-foreground">Series over.</span>}
-          </div>
-        </Section>
-      )}
+      {b && live && !finished && <Next b={b} us={us} onAdd={add} />}
 
       {l && <LedgerView l={l} name={name} />}
     </>
+  )
+}
+
+function Sel({ label, value, onChange, options, disabled }: { label: string; value: string; onChange: (v: string) => void; options: string[][]; disabled?: boolean }) {
+  return (
+    <label className="flex items-center gap-2">
+      {label}
+      <select className="rounded-md border border-input bg-background px-2 py-1 text-foreground disabled:opacity-60" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 
@@ -209,52 +250,19 @@ function Pick({ label, value, onChange, options, exclude, disabled }: { label: s
 }
 
 /** Who acts next and the lists for that step; click a champion to enter it. */
-function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; us: string; onAdd: (a: ActionIn) => void }) {
+function Next({ b, us, onAdd }: { b: Board; us: string; onAdd: (a: ActionIn, role?: Role | null) => void }) {
   const { next, next_team: team } = b.state
-  const champions = useChampions({ query: { staleTime: Infinity } })
-  const [typed, setTyped] = useState('')
   if (!next || !team || !b.options) return null
   const o = b.options
   const ours = team === us
   const groups: { title: string; items: Option[] }[] =
     o.kind === 'pick' ? (o.role_order ?? []).map((r) => ({ title: ROLES[r], items: o.options.filter((x) => x.role === r) })) : [{ title: 'Bans', items: o.options }]
-  const add = (champion: string | null) => onAdd({ kind: next.kind, team, champion })
-  const names = champions.data?.status === 200 ? champions.data.data.map((c) => c.name) : []
+  const add = (champion: string | null, role?: Role | null) => onAdd({ kind: next.kind, team, champion }, role)
   return (
     <Section
-      title={`${name(team)}: ${next.kind} ${next.seq} of 20, all options`}
+      title={`All options for step ${next.seq}`}
       sub={ours ? 'Our options, best first. Plain sums of counted rates, not win chances.' : 'A forecast of what they will do. Counted rates, not win chances.'}
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input
-          list="champions"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="Another champion"
-          className="rounded-md border border-input bg-background px-2 py-1"
-        />
-        <datalist id="champions">
-          {names.map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
-        <button
-          type="button"
-          className="rounded-md bg-primary px-3 py-1 text-primary-foreground disabled:opacity-40"
-          disabled={!names.includes(typed)}
-          onClick={() => {
-            add(typed)
-            setTyped('')
-          }}
-        >
-          Add {next.kind}
-        </button>
-        {next.kind === 'ban' && (
-          <button type="button" className="rounded-md border border-input px-3 py-1 row-live" onClick={() => add(null)}>
-            Missed ban
-          </button>
-        )}
-      </div>
       <div className={cn('grid gap-x-8', o.kind === 'pick' ? 'grid-cols-1' : 'grid-cols-1')}>
         {groups.map((g) => (
           <div key={g.title} className="mb-4">
@@ -262,7 +270,7 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
             <ul className="border-t border-border">
               {g.items.map((x) => (
                 <li key={`${x.champion}${x.role}`} className="flex items-start gap-2 border-b border-border row-live">
-                  <button type="button" className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left" onClick={() => add(x.champion)}>
+                  <button type="button" className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left" onClick={() => add(x.champion, x.role)}>
                     <ChampionIcon name={x.champion} size={32} />
                     <span className="w-40 shrink-0">
                       <span className="block font-medium">{x.champion}</span>
