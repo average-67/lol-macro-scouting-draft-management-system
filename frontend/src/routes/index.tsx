@@ -19,7 +19,11 @@ function DraftHabits() {
   const h = habits.data?.status === 200 ? habits.data.data : undefined
   return (
     <>
-      <PageHead games={h?.games} />
+      <PageHead games={h?.games}>
+        <Link to="/draft" search={{ team, window, opponent: undefined }} className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">
+          Open the Draft helper <span className="rounded-[4px] border border-current px-1 text-caption">Fearless ready</span>
+        </Link>
+      </PageHead>
       <LolFilters kinds={['window', 'opponent', 'side', 'game']} />
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
       {h && <Body habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
@@ -100,13 +104,14 @@ function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: Fear
   return (
     <>
       <VerdictBand
+        attn="verdict"
         kicker="Plan for"
         items={verdicts}
         empty="No habit stands out: their draft is spread out in this window."
         image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
       />
       <Grid2>
-        <Card title="Which bans and picks repeat?" sub="Their first-phase bans and their first pick, out of all their games">
+        <Card attn="repeat" title="Which bans and picks repeat?" sub="Their first-phase bans and their first pick, out of all their games">
           <div className="grid gap-6 sm:grid-cols-2">
             {[
               { head: 'Banned first', list: h.first_bans, banned: true },
@@ -127,7 +132,7 @@ function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: Fear
             ))}
           </div>
         </Card>
-        <Card title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
+        <Card attn="fearless-shift" title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
           {fearless && fearless.champions.length > 0 ? <FearlessStrip rows={fearless.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
           <Link to="/draft" search={search} className="mt-3 inline-flex items-center gap-2 text-label text-brand-2 hover:underline">
             <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft helper

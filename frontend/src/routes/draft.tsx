@@ -1,19 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
-import type { ActionIn, Board, BoardIn, GameIn, Ledger, Option, Role } from '@/api/generated'
+import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useLedger, useTeams } from '@/api/generated'
-import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
-import { KpiStat, KpiStrip, VerdictBand } from '@/components/scout/viz'
+import { Card, Section } from '@/components/scout/section'
+import { DraftBoard, FearlessPool, type Game, Recommendations } from '@/components/scout/draft-board'
 import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/draft')({ component: DraftHelper })
 
 type BestOf = 1 | 3 | 5
-type Game = GameIn & { actions: ActionIn[] }
 
 const ERRORS: Record<string, string> = {
   invalid_draft_action: 'That step does not fit the draft order.',
@@ -65,7 +64,10 @@ function DraftHelper() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-page font-semibold tracking-[-0.02em]">Draft helper</h1>
+          <h1 className="flex items-center gap-3 text-page font-semibold tracking-[-0.02em]">
+            Draft helper
+            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-label font-medium text-brand-2">Fearless ready</span>
+          </h1>
           <p className="mt-1 text-muted-foreground">
             {name(us)} against {name(them)} · best of {bestOf} · Fearless
           </p>
@@ -90,65 +92,65 @@ function DraftHelper() {
         </div>
       </div>
 
-      {b && <Verdict b={b} name={name} us={us} game={games.length} />}
-      {b && (
-        <KpiStrip>
-          <KpiStat label="Step of this game" value={`${Math.min(b.state.next?.seq ?? 20, 20)}/20`} n={`game ${games.length}, best of ${bestOf}`} note={b.state.next_team ? `${name(b.state.next_team)} to ${b.state.next?.kind}` : 'Game finished'} />
-          <KpiStat label="Series score" value={Object.keys(b.lineups).map((t) => b.state.wins[t] ?? 0).join(' – ')} n={Object.keys(b.lineups).map((t) => name(t)).join(' – ')} note={b.state.over ? 'Series over' : `First to ${Math.ceil(bestOf / 2)}`} />
-          <KpiStat label="Locked by Fearless" value={b.state.locked.length} n="champions" note="Gone for both teams for the rest of the series" />
-          {l?.coverage[us] && <KpiStat label="Our comfort slots covered" value={`${l.coverage[us].filled}/${l.coverage[us].total}`} n="slots" note="Players with an open champion they know" />}
-        </KpiStrip>
-      )}
-
-      <Grid2>
-        <Card title={`Game ${games.length}: what has been drafted?`} sub="Sides and who picks first are two separate choices; set them before the first step">
-        <div className="mb-4 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
-          <label className="flex items-center gap-2">
-            Blue side
-            <select
-              className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-              disabled={current.actions.length > 0}
-              value={current.blue}
-              onChange={(e) => setCurrent({ blue: e.target.value, red: other(e.target.value) })}
-            >
-              {[us, them].map((s) => (
-                <option key={s} value={s}>
-                  {name(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2">
-            Picks first
-            <select
-              className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-              disabled={current.actions.length > 0}
-              value={current.first_pick}
-              onChange={(e) => setCurrent({ first_pick: e.target.value })}
-            >
-              {[us, them].map((s) => (
-                <option key={s} value={s}>
-                  {name(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="ml-auto rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
-            disabled={current.actions.length === 0}
-            onClick={() => setCurrent({ actions: current.actions.slice(0, -1) })}
+        <div className="mt-4 flex flex-wrap items-center gap-4 text-label text-muted-foreground" data-attn="draft-controls">
+        <label className="flex items-center gap-2">
+          Blue side
+          <select
+            className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+            disabled={current.actions.length > 0}
+            value={current.blue}
+            onChange={(e) => setCurrent({ blue: e.target.value, red: other(e.target.value) })}
           >
-            Undo last step
-          </button>
-          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
-            Start over
-          </button>
-        </div>
-        <Record game={current} name={name} />
+            {[us, them].map((s) => (
+              <option key={s} value={s}>
+                {name(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Picks first
+          <select
+            className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+            disabled={current.actions.length > 0}
+            value={current.first_pick}
+            onChange={(e) => setCurrent({ first_pick: e.target.value })}
+          >
+            {[us, them].map((s) => (
+              <option key={s} value={s}>
+                {name(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="ml-auto rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
+          disabled={current.actions.length === 0}
+          onClick={() => setCurrent({ actions: current.actions.slice(0, -1) })}
+        >
+          Undo last step
+        </button>
+        <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
+          Start over
+        </button>
+      </div>
+      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-[1.2fr_1fr]">
+        <Card title={`Game ${games.length}: the draft board`} sub="Bans and picks in the real order; the ringed slot is next. Blue side and first pick are separate choices.">
+          <DraftBoard game={current} name={name} us={us} />
         </Card>
-        {b && <Series b={b} name={name} />}
-      </Grid2>
+        <Card title="What should happen next?" sub="Best options first, each with the counts behind it">
+          {b ? <Recommendations b={b} name={name} us={us} onPick={(champion) => add({ kind: b.state.next?.kind ?? 'pick', team: b.state.next_team ?? us, champion })} /> : <p className="text-muted-foreground">Loading</p>}
+        </Card>
+      </div>
+      <Section title="Fearless pool across the series" sub="Picks of a finished game are gone for both teams; the pool shrinks game by game">
+        <FearlessPool games={games} bestOf={bestOf} />
+      </Section>
+      {b && (
+        <Section title="Series">
+          <Series b={b} name={name} />
+        </Section>
+      )}
 
       {err && <p className="mt-6 text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>}
 
@@ -189,34 +191,6 @@ function DraftHelper() {
   )
 }
 
-/** The answer first: the best next step, with the counts behind it. */
-function Verdict({ b, name, us, game }: { b: Board; name: (s: string) => string; us: string; game: number }) {
-  const { next, next_team: team } = b.state
-  const o = b.options
-  if (!next || !team || !o) return <VerdictBand kicker={`Game ${game}`} items={[]} empty="Game finished: say who won to open the next one." />
-  const ours = team === us
-  const top = o.kind === 'pick' ? (o.options.find((x) => x.role === o.role_order?.[0]) ?? o.options[0]) : o.options[0]
-  const second = o.kind === 'ban' ? o.options[1] : undefined
-  const line = (x: Option) => (ours ? `${o.kind === 'ban' ? 'Ban' : 'Pick'} ${x.champion}${o.kind === 'pick' && x.role ? ` (${x.role})` : ''}.` : `Expect ${name(team)} to ${o.kind} ${x.champion}.`)
-  const why = (x: Option) => (
-    <>
-      {x.why.slice(0, 2).map((w, i) => (
-        <span key={i} className="mr-3 inline-block">
-          <WhyText w={w} />
-        </span>
-      ))}
-    </>
-  )
-  return (
-    <VerdictBand
-      kicker={`${name(team)}, ${next.kind} ${next.seq} of 20, game ${game}`}
-      items={[top, second].flatMap((x) => (x ? [{ lead: line(x), rest: why(x) }] : []))}
-      empty="No list for this step."
-      image={top ? <SplashImage name={top.champion} /> : null}
-    />
-  )
-}
-
 function Pick({ label, value, onChange, options, exclude, disabled }: { label: string; value: string; onChange: (v: string) => void; options: { slug: string; name: string }[]; exclude: string; disabled: boolean }) {
   return (
     <label className="flex items-center gap-2">
@@ -231,33 +205,6 @@ function Pick({ label, value, onChange, options, exclude, disabled }: { label: s
           ))}
       </select>
     </label>
-  )
-}
-
-/** The game so far: each side's bans and picks in the order they were made. */
-function Record({ game, name }: { game: Game; name: (s: string) => string }) {
-  return (
-    <div className="grid grid-cols-2 gap-8">
-      {(['blue', 'red'] as const).map((side) => {
-        const slug = game[side]
-        const mine = game.actions.filter((a) => a.team === slug)
-        return (
-          <div key={side} className={cn('border-t-2 pt-3', side === 'blue' ? 'border-side-1' : 'border-side-2')}>
-            <div className={cn('mb-2 font-semibold', side === 'blue' ? 'text-side-1' : 'text-side-2')}>
-              {name(slug)} <span className="font-normal text-muted-foreground">{side} side</span>
-            </div>
-            {(['ban', 'pick'] as const).map((kind) => (
-              <div key={kind} className="mb-2 flex items-center gap-2">
-                <span className="w-10 text-label text-faint">{kind === 'ban' ? 'Bans' : 'Picks'}</span>
-                {Array.from({ length: 5 }, (_, i) => mine.filter((a) => a.kind === kind)[i]).map((a, i) =>
-                  a?.champion ? <ChampionIcon key={i} name={a.champion} size={32} banned={kind === 'ban'} /> : <span key={i} className="grid size-8 place-items-center rounded-sm bg-track text-label text-faint">{a ? '—' : ''}</span>,
-                )}
-              </div>
-            ))}
-          </div>
-        )
-      })}
-    </div>
   )
 }
 

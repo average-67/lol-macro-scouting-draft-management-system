@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useChampions } from '@/api/generated'
 import { cn } from '@/lib/utils'
 
@@ -33,5 +34,46 @@ export function SplashImage({ name }: { name: string }) {
       />
       <div className="absolute inset-y-0 right-0 hidden w-1/3 bg-[linear-gradient(90deg,var(--card),transparent_70%)] md:block" />
     </>
+  )
+}
+
+const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
+
+function useIconId(name: string) {
+  const { data } = useChampions({ query: { staleTime: Infinity } })
+  return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+}
+
+/** Loading-screen art: the tall portrait, used as the one hero image where a single champion is the subject. */
+export function LoadingArt({ name, className }: { name: string; className?: string }) {
+  const id = useIconId(name)
+  if (!id) return null
+  return <img src={`https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_0.jpg`} alt="" className={className} />
+}
+
+type Spell = { name: string; image: { full: string } }
+
+/** Passive and the four abilities of one champion, from Data Dragon; names on hover. */
+export function Spells({ name, size = 28 }: { name: string; size?: number }) {
+  const id = useIconId(name)
+  const q = useQuery({
+    queryKey: ['ddragon-champion', id],
+    enabled: !!id,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const r = await fetch(`${CDN}/data/en_US/champion/${id}.json`)
+      const d = (await r.json()).data[id!] as { passive: Spell; spells: Spell[] }
+      return [
+        { ...d.passive, src: `${CDN}/img/passive/${d.passive.image.full}` },
+        ...d.spells.map((s) => ({ ...s, src: `${CDN}/img/spell/${s.image.full}` })),
+      ]
+    },
+  })
+  return (
+    <span className="flex gap-1">
+      {q.data?.map((s, i) => (
+        <img key={s.src} src={s.src} alt={s.name} title={`${['Passive', 'Q', 'W', 'E', 'R'][i]}: ${s.name}`} width={size} height={size} className="rounded-sm" />
+      ))}
+    </span>
   )
 }

@@ -68,9 +68,9 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
 }
 
 /** The page's answer: 1-3 plain-word verdicts at 22px, an optional dimmed image on the right third. */
-export function VerdictBand({ kicker, items, empty, image }: { kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
+export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: string; kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
   return (
-    <div className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card">
+    <div data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card">
       {image}
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         <div className="text-label font-medium text-brand">{kicker}</div>
