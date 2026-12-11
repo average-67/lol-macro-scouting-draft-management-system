@@ -217,7 +217,6 @@ const WORDS = {
     if (s.word === "none") return s.reason === "too_few_games" ? "Too few games this season to compare the records (one team has under 10)." : "The two teams share no league this season, so their records cannot be compared.";
     return s.word === "clear_edge" ? `${esc(name(s.favourite))} has the clearer season record (win shares 15 points or more apart).` : "Season records are close (win shares under 15 points apart).";
   },
-  jungle: { like_league: "Their jungler starts like the league's split.", more_top: "Their jungler starts on the top half more than the league's split.", more_bottom: "Their jungler starts on the bottom half more than the league's split." },
   side: { within_chance: "No more than chance allows.", blue: "Blue side wins more often than chance allows.", red: "Red side wins more often than chance allows." },
   gate: { edge: "the draft adds to the season record", nothing: "the draft adds nothing to the season record", untested: "not enough earlier games to test" },
   trend: { ahead: "ahead at 15", behind: "behind at 15", even: "even at 15" },
@@ -643,7 +642,7 @@ function renderMacro(el, o, e, j) {
   const plate = (label, p) => `<tr><td>${label}</td>${["top", "mid", "bot"].map((k) => `<td class="num">${p[k].team.toFixed(1)} <span class="ev">league ${p[k].league.toFixed(1)}, ${p[k].games} games</span></td>`).join("")}</tr>`;
   el.innerHTML = `
     <ul class="lines lead">
-      <li>${say("jungle", j.verdict)} Top-half starts: ${rate(j.team)}; league split ${esc(j.split)}: ${rate(j.league.blue)} on blue, ${rate(j.league.red)} on red.</li>
+      <li>Jungler top-half starts: ${rate(j.team)}; league split ${esc(j.split)}: ${rate(j.league.blue)} on blue, ${rate(j.league.red)} on red.</li>
       <li>First turret: took it in ${rate(ft.took)} at a median ${clock(ft.clock)} (league ${clock(ft.league_clock)}${ft.league_for_sides ? `; league on blue ${rate(ft.league_for_sides.blue)}, on red ${rate(ft.league_for_sides.red)}` : ""}).</li>
       <li>Ahead in gold at 15:00 in ${rate(e.gold.ahead.at_15)}; at 20:00 in ${rate(e.gold.ahead.at_20)}.</li>
       <li>Blue side in ${esc(o.league)} ${o.season}: won ${rate(bw.rate)} (${bw.series_count} series). ${say("side", bw.verdict)}</li>
