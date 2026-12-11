@@ -4,7 +4,10 @@ import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 
 /** Top bar tabs, one per feature page. Add a page here when its route exists. */
-const TABS = [{ to: '/', label: 'Draft habits' }] as const
+const TABS = [
+  { to: '/', label: 'Draft habits' },
+  { to: '/players', label: 'Players' },
+] as const
 
 export function AppShell() {
   const search = useSearch({ from: '__root__' })
