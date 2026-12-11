@@ -29,7 +29,11 @@ function Start() {
   const items: { lead: string; rest: React.ReactNode }[] = []
   if (ban && strong(ban.rate)) items.push({ lead: `Plan around ${ban.champion}.`, rest: <>Their most common first-phase ban: <RateText rate={ban.rate} />.</> })
   else if (pick && strong(pick.rate)) items.push({ lead: `Expect ${pick.champion} early.`, rest: <>Picked in their first phase in <RateText rate={pick.rate} />.</> })
-  if (f && f.champions.length > 0) items.push({ lead: 'How the draft shifts in Fearless games 3 to 5.', rest: fearlessSentence(f.champions) })
+  if (f && f.champions.length > 0) {
+    // fearlessSentence calls fewer than 8 games "too few for a verdict": the headline must not claim a shift then.
+    const late = Math.max(0, ...f.champions.flatMap((c) => [2, 3, 4].map((g) => c.team[g]?.n ?? 0)))
+    items.push({ lead: late < 8 ? 'Too few games past game 2 to call a Fearless shift.' : 'How the draft shifts in Fearless games 3 to 5.', rest: fearlessSentence(f.champions) })
+  }
   return (
     <>
       <PageHead games={h?.games} />
@@ -162,10 +166,9 @@ function EconomyTile() {
           const g = Math.round(e.gd15.shrunk)
           return (
             <>
-              <div className="text-label text-muted-foreground">Gold at 15:00</div>
-              <div className="flex items-baseline gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-kpi leading-none font-semibold">{g > 0 ? '+' : g < 0 ? '−' : ''}{Math.abs(g)}</span>
-                <RateText rate={e.gd15.games} />
+                <span className="xn">gold at 15:00 · {e.gd15.games.x}/{e.gd15.games.n} games</span>
               </div>
             </>
           )
