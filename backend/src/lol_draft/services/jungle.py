@@ -49,7 +49,7 @@ def _rate(
 
 
 # each team of the league-season against the expected count from its games' split x side rates
-def verdicts(cell: list[Row]) -> dict[str, JungleVerdict]:
+def verdicts(cell: list[Row], min_games: int = VERDICT_GAMES) -> dict[str, JungleVerdict]:
     base: dict[tuple[str, str], list[bool]] = {}
     for r in cell:
         base.setdefault((r["split"], r["side"]), []).append(r["jungle_top_start"])
@@ -68,7 +68,7 @@ def verdicts(cell: list[Row]) -> dict[str, JungleVerdict]:
     out = {}
     for team, (x, n, p), qv in zip(names, tests, q, strict=True):
         out[team] = JungleVerdict.like_league
-        if n >= VERDICT_GAMES and qv < FDR:
+        if n >= min_games and qv < FDR:
             out[team] = JungleVerdict.more_top if x / n > p else JungleVerdict.more_bottom
     return out
 
