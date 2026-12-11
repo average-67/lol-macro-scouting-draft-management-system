@@ -12,13 +12,13 @@ import { percent, solid } from '@/lib/rate'
 export const Route = createFileRoute('/economy')({ component: Economy })
 
 function Economy() {
-  const { team, window } = Route.useSearch()
-  const q = useEconomy(team, { window })
+  const { team, window, side } = Route.useSearch()
+  const q = useEconomy(team, { window, side })
   const e = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
       <PageHead />
-      <LolFilters kinds={['window']} />
+      <LolFilters kinds={['window', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {e && <Body e={e} />}
     </>

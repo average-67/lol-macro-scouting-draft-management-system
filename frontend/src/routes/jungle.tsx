@@ -6,7 +6,7 @@ import { Card, Grid2, Section } from '@/components/scout/section'
 import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
-import { solid } from '@/lib/rate'
+import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/jungle')({ component: Jungle })
 
@@ -24,12 +24,6 @@ function Jungle() {
   )
 }
 
-const VERDICT = {
-  more_top: 'Their jungler starts on the top half of the map more often than the league.',
-  more_bottom: 'Their jungler starts on the bottom half of the map more often than the league.',
-  like_league: 'Their jungler starts where the league does: no side to plan around.',
-} as const
-
 function Body({ j }: { j: JungleOut }) {
   const rows = [
     { key: 'team', label: 'Them', rate: j.team },
@@ -43,8 +37,8 @@ function Body({ j }: { j: JungleOut }) {
   return (
     <>
       <VerdictBand
-        kicker="Plan for"
-        items={solid(j.team) ? [{ lead: VERDICT[j.verdict], rest: <>Top-half starts: <RateText rate={j.team} />. A verdict needs 30+ games in the season and a gap the league's other teams do not show.</> }] : []}
+        kicker="History, not a tested habit"
+        items={solid(j.team) ? [{ lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`, rest: <>Top-half starts: <RateText rate={j.team} />. Past games did not reliably predict later ones in our test, so read it as history, not a plan.</> }] : []}
         empty="Too few games to say where their jungler starts."
       />
       <KpiStrip>

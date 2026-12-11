@@ -1215,15 +1215,6 @@ export interface HealthOut {
   teams: number;
 }
 
-export type JungleVerdict = typeof JungleVerdict[keyof typeof JungleVerdict];
-
-
-export const JungleVerdict = {
-  like_league: 'like_league',
-  more_top: 'more_top',
-  more_bottom: 'more_bottom',
-} as const;
-
 /**
  * Where the team's jungler starts, read against the league: league context first.
  */
@@ -1236,8 +1227,6 @@ export interface JungleOut {
   split: string;
   /** The team's season in scope: x = top-half starts; n = games with a known start. */
   team: Rate;
-  /** like_league unless 30+ season games and the gap to the league's split and side rates passes a 5% false discovery rate across the league-season's teams. */
-  verdict: JungleVerdict;
 }
 
 /**
@@ -1694,6 +1683,8 @@ export type DraftHabitsParams = {
 export type EconomyParams = {
   /** One window: "all", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
+  /** Only the team's games on this side. */
+  side?: Side | null;
 };
 
 export type FearlessParams = {
@@ -1724,6 +1715,8 @@ export type MatchupParams = {
 export type ObjectivesParams = {
   /** One window: "all", a season year, a patch range or an event slug, from `windows` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
+  /** Only the team's games on this side. */
+  side?: Side | null;
 };
 
 export type PlayersParams = {
@@ -3161,7 +3154,7 @@ export const getEconomyUrl = (team: string,
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.
+ * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's gold and lanes
  */
 export const economy = async (team: string,
@@ -3221,7 +3214,7 @@ export type EconomyQueryError = ErrorOut
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.
+ * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3238,7 +3231,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.
+ * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3255,7 +3248,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.
+ * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3266,7 +3259,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.
+ * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -4264,7 +4257,7 @@ export const getObjectivesUrl = (team: string,
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export const objectives = async (team: string,
@@ -4324,7 +4317,7 @@ export type ObjectivesQueryError = ErrorOut
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -4341,7 +4334,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -4358,7 +4351,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -4369,7 +4362,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(

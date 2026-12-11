@@ -15,13 +15,13 @@ const FIRST = { tower: 'turret', herald: 'herald', dragon: 'dragon', blood: 'blo
 const TURRET = (t: string) => `${t.slice(0, -1) === 'bot' ? 'Bot' : t.startsWith('top') ? 'Top' : 'Mid'} lane, ${['outer', 'inner', 'inhibitor'][Number(t.slice(-1)) - 1]} turret`
 
 function Objectives() {
-  const { team, window } = Route.useSearch()
-  const q = useObjectives(team, { window })
+  const { team, window, side } = Route.useSearch()
+  const q = useObjectives(team, { window, side })
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
       <PageHead />
-      <LolFilters kinds={['window']} />
+      <LolFilters kinds={['window', 'side']} />
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
       {o && <Body o={o} />}
     </>
