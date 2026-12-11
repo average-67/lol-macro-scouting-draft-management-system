@@ -3,10 +3,21 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, or_, select
 
-from lol_draft.core.floor import MIN_GAMES, one_game
-from lol_draft.core.windows import META_GAMES, patch_key, patch_version, slug
+from lol_draft.core.floor import MIN_GAMES
+from lol_draft.core.windows import (
+    MAX_SPAN,
+    META_GAMES,
+    MIN_RANGE_GAMES,
+    patch_key,
+    patch_range,
+    patch_version,
+    range_key,
+    slug,
+    window_scope,
+)
 from lol_draft.dao.build_schema import games
-from lol_draft.schemas.catalog import FilterEntry, Filters
+from lol_draft.schemas.catalog import FilterEntry, Filters, RangeEntry
+from lol_draft.schemas.enums import RangeReason
 from lol_draft.services.rows import ALL
 
 if TYPE_CHECKING:
@@ -44,8 +55,32 @@ def _games(conn: Connection, team: str) -> list[Row]:
     return list(conn.execute(query))
 
 
-# every list newest first: values in the order of their latest game
+# Published game sets: a new set may not differ from one of them by exactly one game.
+class Cuts:
+    def __init__(self) -> None:
+        self.sets: set[frozenset[str]] = set()
+        self.one_less: set[frozenset[str]] = set()  # every published set minus one game
+
+    def leaks(self, cut: frozenset[str]) -> bool:
+        if cut in self.sets:  # a cut equal to a published one adds nothing to subtract
+            return False
+        return cut in self.one_less or any(cut - {g} in self.sets for g in cut)
+
+    def add(self, cut: frozenset[str]) -> None:
+        if len(cut) >= MIN_GAMES and cut not in self.sets:
+            self.sets.add(cut)
+            self.one_less |= {cut - {g} for g in cut}
+
+
+type Served = dict[str, frozenset[str]]  # window key -> the team's games in it
+
+
 def filters(conn: Connection, team: str) -> Filters:
+    return windows_of(conn, team)[0]
+
+
+# every list newest first: values in the order of their latest game
+def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     mine = _games(conn, team)
 
     def entries(column: str) -> list[FilterEntry]:
@@ -56,54 +91,174 @@ def filters(conn: Connection, team: str) -> Filters:
     keys = event_slugs(events, {ALL, *(entry.value for entry in season_entries)})
     windows = [FilterEntry(value=ALL, games=len(mine)), *season_entries]
     windows += [e.model_copy(update={"value": keys[e.value]}) for e in events]
-    windows_games = [{r.game for r in mine}]
-    windows_games += [{r.game for r in mine if str(r.season) == e.value} for e in season_entries]
-    windows_games += [{r.game for r in mine if r.event == e.value} for e in events]
-    published = [w & part for w in windows_games for part in _parts(mine, team)]
-    meta = _meta(mine, team, [p for p in published if len(p) >= MIN_GAMES])
-    return Filters(
-        seasons=season_entries,
-        events=events,
-        patches=entries("patch"),
-        windows=[meta, *windows] if meta else windows,
-        meta=meta,
+    scopes = [(ALL, frozenset(r.game for r in mine))]
+    scopes += [
+        (e.value, frozenset(r.game for r in mine if str(r.season) == e.value))
+        for e in season_entries
+    ]
+    scopes += [
+        (keys[e.value], frozenset(r.game for r in mine if r.event == e.value)) for e in events
+    ]
+    cuts = Cuts()
+    for _, whole in scopes:
+        for part in _parts(mine, team):
+            cuts.add(whole & part)
+    meta = _meta(mine, team, cuts)
+    served: Served = dict(scopes)
+    if meta:
+        served[meta.value] = _members(mine, meta.value)
+        for part in _parts(mine, team):
+            cuts.add(served[meta.value] & part)
+    ranges = _Ranges(conn, mine, team, scopes).entries(served, cuts)
+    return (
+        Filters(
+            seasons=season_entries,
+            events=events,
+            patches=entries("patch"),
+            windows=[meta, *windows] if meta else windows,
+            meta=meta,
+            ranges=ranges,
+        ),
+        served,
+    )
+
+
+def _members(mine: list[Row], key: str) -> frozenset[str]:
+    span = patch_range(key)
+    scope = window_scope(key)
+    return frozenset(
+        r.game
+        for r in mine
+        if (span is None or (r.patch and span[0] <= patch_version(r.patch) <= span[1]))
+        and (scope == ALL or scope in (str(r.season), slug(r.event)))
+    )
+
+
+# every range of the team's played patches inside the scopes (all, each season, each event): in
+# order of length, then newest scope and latest patches first, a range is served when it has
+# MIN_RANGE_GAMES games, is at most MAX_SPAN played patches long and differs by no game from a
+# published set; it is added to `served` and its cuts to `cuts`. A range with the league games of
+# an earlier window takes that window's key, answer and status (docs/decisions.md, 9).
+class _Ranges:
+    def __init__(
+        self,
+        conn: Connection,
+        mine: list[Row],
+        team: str,
+        scopes: list[tuple[str, frozenset[str]]],
+    ) -> None:
+        self.mine, self.scopes = mine, scopes
+        self.parts = _parts(mine, team)
+        self.league = list(
+            conn.execute(select(games.c.game, games.c.season, games.c.event, games.c.patch))
+        )
+        self.seen: dict[frozenset[str], RangeEntry | str] = {}
+        self.shown = Cuts()  # the sets whose count is listed
+
+    def entries(self, served: Served, cuts: Cuts) -> list[RangeEntry]:
+        for key, whole in served.items():
+            self.seen.setdefault(_league(self.league, key), key)
+            self.shown.add(whole)
+        out = []
+        for cand in sorted(self._candidates()):
+            whole = _members(self.mine, range_key(*cand[5:]))
+            if len(whole) >= MIN_GAMES:  # one game or none: not a window to list
+                out.append((cand[2:5], self._entry(cand, whole, (served, cuts))))
+        return [e for _, e in sorted(out, key=lambda x: x[0])]
+
+    # (span, turn, scope rank, -last, -first, scope, first, last): seasons and events take their
+    # turn before "all", so a range inside a season keeps the season's key
+    def _candidates(self) -> list[tuple[int, int, int, int, int, str, str, str]]:
+        names = [s for s, _ in self.scopes]
+        out = []
+        for turn, (scope, scope_games) in enumerate([*self.scopes[1:], self.scopes[0]]):
+            played = sorted(
+                {r.patch for r in self.mine if r.patch and r.game in scope_games},
+                key=patch_version,
+            )
+            out += [
+                (j - i + 1, turn, names.index(scope), -j, -i, scope, played[i], played[j])
+                for i in range(len(played))
+                for j in range(i, len(played))
+            ]
+        return out
+
+    def _entry(
+        self,
+        cand: tuple[int, int, int, int, int, str, str, str],
+        whole: frozenset[str],
+        published: tuple[Served, Cuts],
+    ) -> RangeEntry:
+        span, scope, first, last = cand[0], *cand[5:]
+        key = range_key(scope, first, last)
+        entry = RangeEntry(
+            scope=scope, first=first, last=last, value=key, games=len(whole), available=False
+        )
+        league = _league(self.league, key)
+        if (canonical := self.seen.get(league)) is not None:
+            if isinstance(canonical, str):
+                return entry.model_copy(update={"value": canonical, "available": True})
+            return canonical.model_copy(update={"scope": scope, "first": first, "last": last})
+        reason = self._reason(span, whole, published[1])
+        if reason is None:
+            published[0][key] = whole
+            for part in self.parts:
+                published[1].add(whole & part)
+            self.shown.add(whole)
+            entry = entry.model_copy(update={"available": True})
+        else:
+            count = None if self.shown.leaks(whole) else len(whole)
+            if count:
+                self.shown.add(whole)
+            entry = entry.model_copy(update={"reason": reason, "games": count})
+        self.seen[league] = entry
+        return entry
+
+    def _reason(self, span: int, whole: frozenset[str], cuts: Cuts) -> RangeReason | None:
+        if span > MAX_SPAN:
+            return RangeReason.too_long
+        if len(whole) < MIN_RANGE_GAMES:
+            return RangeReason.too_few_games
+        own = (whole & part for part in self.parts)
+        if any(cuts.leaks(c) for c in own if len(c) >= MIN_GAMES):
+            return RangeReason.one_game_remainder
+        return None
+
+
+def _league(league: list[Row], key: str) -> frozenset[str]:
+    span = patch_range(key)
+    scope = window_scope(key)
+    return frozenset(
+        r.game
+        for r in league
+        if (span is None or (r.patch and span[0] <= patch_version(r.patch) <= span[1]))
+        and (scope == ALL or scope in (str(r.season), slug(r.event or "")))
     )
 
 
 # a window's games as its answers cut them: whole, by side, by game of the series and by opponent
 # (the matchup's head-to-head games)
-def _parts(mine: list[Row], team: str) -> list[set[str]]:
+def _parts(mine: list[Row], team: str) -> list[frozenset[str]]:
     out: dict[object, set[str]] = {"": set()}
     for r in mine:
         opponent = r.red if r.blue == team else r.blue
         for key in ("", ("red", r.red == team), ("number", r.game_number), ("vs", opponent)):
             out.setdefault(key, set()).add(r.game)
-    return list(out.values())
+    return [frozenset(s) for s in out.values()]
 
 
 # the team's latest patches until META_GAMES games, widened by a patch while any cut of it and any
 # published cut of another window, one inside the other, differ by one game (docs/decisions.md, 4)
-def _meta(mine: list[Row], team: str, published: list[set[str]]) -> FilterEntry | None:
+def _meta(mine: list[Row], team: str, cuts: Cuts) -> FilterEntry | None:
     played = [r for r in mine if r.patch]
     newest = sorted({r.patch for r in played}, key=patch_version, reverse=True)
     for first in newest:
         low, high = patch_version(first), patch_version(newest[0])
-        window_games = {r.game for r in played if low <= patch_version(r.patch) <= high}
-        # a cut equal to one already published adds nothing to subtract
-        cuts = [
-            c
-            for part in _parts(mine, team)
-            if len(c := window_games & part) >= MIN_GAMES and c not in published
-        ]
-        if len(window_games) >= META_GAMES and not any(
-            _one_left(c, w) or _one_left(w, c) for c in cuts for w in published
-        ):
+        window_games = frozenset(r.game for r in played if low <= patch_version(r.patch) <= high)
+        own = [c for part in _parts(mine, team) if len(c := window_games & part) >= MIN_GAMES]
+        if len(window_games) >= META_GAMES and not any(cuts.leaks(c) for c in own):
             return FilterEntry(value=patch_key(first, newest[0]), games=len(window_games))
     return None
-
-
-def _one_left(part: set[str], whole: set[str]) -> bool:
-    return part <= whole and one_game(len(whole - part))
 
 
 def event_slugs(events: list[FilterEntry], reserved: set[str] | None = None) -> dict[str, str]:

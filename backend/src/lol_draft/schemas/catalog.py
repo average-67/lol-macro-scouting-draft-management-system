@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus
+from lol_draft.schemas.enums import HealthStatus, RangeReason
 
 
 # shared with the VALORANT app, `games` there `maps`
@@ -58,6 +58,34 @@ class FilterEntry(Out):
     games: int = Field(description="The team's games with this value, before the data cut.")
 
 
+class RangeEntry(Out):
+    """One patch range inside a scope: the window to send, or why it is not served."""
+
+    scope: str = Field(
+        description='What the range sits in: "all" (every season), a season year or an event '
+        "slug, as in `windows`."
+    )
+    first: str = Field(description='First patch of the range, e.g. "16.12"; one the team played.')
+    last: str = Field(description='Last patch of the range, e.g. "16.15"; one the team played.')
+    value: str = Field(
+        description='The `window` value to send, e.g. "2026~patches-16.12-16.15". A range with '
+        "the same league games as another window (the season, an event) carries that window's "
+        "key. Unavailable: the key it would have, which answers 404 `window_not_found`."
+    )
+    games: int | None = Field(
+        description="The team's games in the range; null when listing the count beside the "
+        "other counts would give one game back (see `reason`)."
+    )
+    available: bool = Field(description="True when the routes answer for `value`.")
+    reason: RangeReason | None = Field(
+        default=None,
+        description="Why it is not served: `too_few_games` (under 10 games), `too_long` (over 4 "
+        "of the team's patches), `one_game_remainder` (it differs from a served window by one "
+        "game), `answers_withheld` (its draft answers fall under the privacy floor). Null when "
+        "available.",
+    )
+
+
 class Filters(Out):
     """The windows a team can be scouted in: every list newest first."""
 
@@ -81,4 +109,12 @@ class Filters(Out):
         description='The meta window, e.g. "patches-16.8-16.10": the team\'s latest patches until '
         "10 games, every team's games on those patches. The default window of the draft routes; "
         "none under 10 games.",
+    )
+
+    ranges: list[RangeEntry] = Field(
+        default=[],
+        description="Every patch range the team could be scouted in, inside every season, every "
+        'event and "all": from and to are patches the team played, newest scope first (all, '
+        "seasons, events), then latest last patch first. Grey out the entries that are not "
+        "`available`; entries over fewer than 2 games are not listed.",
     )

@@ -25,6 +25,13 @@ class ErrorCode(StrEnum):
     unauthorized = "unauthorized"
 
 
+class RangeReason(StrEnum):
+    too_few_games = "too_few_games"
+    too_long = "too_long"
+    one_game_remainder = "one_game_remainder"
+    answers_withheld = "answers_withheld"
+
+
 class HealthStatus(StrEnum):
     ok = "ok"
     no_data = "no_data"

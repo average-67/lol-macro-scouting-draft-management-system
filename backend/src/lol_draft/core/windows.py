@@ -11,6 +11,11 @@ def slug(name: str) -> str:
 # and bans better than its season, its event, one patch or all history (docs/decisions.md, 6).
 META_GAMES = 10
 PATCHES = "patches-"
+# Exact patch ranges are stored only inside a season or event of the team, from MIN_RANGE_GAMES
+# games and over at most MAX_SPAN of the team's played patches: the export size cap
+# (docs/decisions.md, 9).
+MIN_RANGE_GAMES = 10
+MAX_SPAN = 4
 
 type Version = tuple[int, ...]
 

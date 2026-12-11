@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.windows import MAX_SPAN
 from lol_draft.export import answers
-from lol_draft.export.answers import filters
+from lol_draft.export.answers import filters, windows_of
+from lol_draft.schemas.enums import RangeReason
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -9,7 +11,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from lol_draft.schemas.catalog import FilterEntry, Filters
+    from lol_draft.schemas.catalog import FilterEntry, Filters, RangeEntry
 
 
 def test_filters_drop_patch_event_and_season_with_one_game(tmp_path: Path) -> None:
@@ -148,3 +150,72 @@ def test_meta_window_never_leaves_one_game_against_an_opponent(tmp_path: Path) -
 
     assert found is not None
     assert (found.value, found.games) == ("patches-16.1-16.2", 15)
+
+
+def _ranges(
+    tmp_path: Path, patches: list[tuple[str, str, int]]
+) -> dict[tuple[str, str], RangeEntry]:
+    found = _filters_of(tmp_path, patches)
+    return {(e.first, e.last): e for e in found.ranges if e.scope == "2026"}
+
+
+def test_ranges_list_every_span_of_played_patches_with_counts(tmp_path: Path) -> None:
+    got = _ranges(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
+
+    two = got["16.1", "16.2"]
+    assert (two.games, two.available, two.reason) == (24, True, None)
+    assert (two.first, two.last, two.scope) == ("16.1", "16.2", "2026")
+    # all three patches are every game: the same answer as "all"
+    assert two.value == "2026~patches-16.1-16.2"
+    assert got["16.1", "16.3"].value == "all"
+
+
+def test_a_range_under_ten_games_is_listed_unavailable_with_its_count(tmp_path: Path) -> None:
+    got = _ranges(tmp_path, [("16.1", "Cup", 5), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
+
+    few = got["16.1", "16.1"]
+    assert (few.available, few.reason, few.games) == (False, RangeReason.too_few_games, 5)
+
+
+def test_a_range_one_game_longer_than_a_published_one_is_held_back(tmp_path: Path) -> None:
+    # 16.3 has one game: 16.2-16.3 = 11 minus 16.2 = 10 would give that game back
+    got = _ranges(
+        tmp_path,
+        [("16.1", "Cup", 10), ("16.2", "Cup", 10), ("16.3", "Cup", 1), ("16.4", "Cup", 10)],
+    )
+
+    assert got["16.2", "16.2"].available
+    held = got["16.2", "16.3"]
+    assert (held.available, held.reason, held.games) == (
+        False,
+        RangeReason.one_game_remainder,
+        None,
+    )
+    assert got["16.1", "16.2"].available
+    assert got["16.1", "16.3"].reason == RangeReason.one_game_remainder
+
+
+def test_served_windows_never_differ_by_one_game(tmp_path: Path) -> None:
+    db = BuildDb()
+    _patched(
+        db, [("16.1", "Cup", 10), ("16.2", "Cup", 10), ("16.3", "Cup", 1), ("16.4", "Cup", 10)]
+    )
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            _, served = windows_of(conn, "a")
+    finally:
+        engine.dispose()
+
+    sets = list(served.values())
+    assert any(w.startswith("patches-") for w in served)
+    assert not [(a, b) for a in sets for b in sets if a < b and len(b - a) == 1]
+
+
+def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
+    patches = [(f"16.{i}", "Cup", 12) for i in range(1, MAX_SPAN + 3)]
+    got = _ranges(tmp_path, patches)
+
+    assert got["16.1", f"16.{MAX_SPAN}"].available
+    long = got["16.1", f"16.{MAX_SPAN + 1}"]
+    assert (long.available, long.reason) == (False, RangeReason.too_long)
