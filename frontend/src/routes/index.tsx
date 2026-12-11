@@ -135,7 +135,12 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
           </div>
         </Card>
         <Card attn="fearless-shift" title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
-          {fearless && fearless.champions.length > 0 ? <FearlessStrip rows={fearless.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
+          {fearless && fearless.champions.length > 0 ? (
+            <>
+              <p className="mb-3">{fearlessSentence(fearless.champions)}</p>
+              <FearlessStrip rows={fearless.champions.slice(0, 5)} />
+            </>
+          ) : <p className="text-muted-foreground">No series games in this window.</p>}
           <Link to="/draft" search={search} className="mt-3 inline-flex items-center gap-2 text-label text-brand-2 hover:underline">
             <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft board
           </Link>
@@ -250,6 +255,21 @@ function PoolRow({ c }: { c: ChampionStat }) {
       </td>
     </tr>
   )
+}
+
+/**
+ * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
+ * in that column (a lower bound: each row leaves out games where its champion was locked); under 8 there is no verdict.
+ */
+function fearlessSentence(rows: FearlessOut['champions']) {
+  const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.n ?? 0))
+  const top = (g: number) => rows.filter((r) => solid(r.team[g])).sort((a, b) => b.team[g].x / b.team[g].n - a.team[g].x / a.team[g].n)[0]
+  const said = [0, 2, 3, 4].flatMap((g) => {
+    const r = top(g)
+    return r ? [`${r.champion} in game ${g + 1} (${percent(r.team[g])}%, ${r.team[g].x}/${r.team[g].n} games)`] : []
+  })
+  const few = [2, 3, 4].filter((g) => games(g) < 8).map((g) => (games(g) === 0 ? `none went to game ${g + 1}` : `${games(g)} ${games(g) === 1 ? 'game' : 'games'} went to game ${g + 1}`))
+  return [said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : '', few.length ? `Only ${few.join(' and ')}: too few for a verdict.` : ''].filter(Boolean).join(' ')
 }
 
 /** Game 1 to 5 as five small cells per champion: shade is the share, the text is x/n; hover for the sentence. */
