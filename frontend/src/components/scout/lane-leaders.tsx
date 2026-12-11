@@ -23,13 +23,21 @@ export function LaneLeaders({ champion, role, label = 'Lane answers' }: { champi
   )
 }
 
-function Leaders({ champion, role }: { champion: string; role?: Role | null }) {
+function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
+  const [role, setRole] = useState<Role | undefined>(start ?? undefined)
   const q = useLanes(champion, role ? { role } : undefined, { query: { staleTime: Infinity } })
   if (q.isPending) return <p className="text-label text-faint">Loading</p>
   if (q.data?.status !== 200) return <p className="text-label text-faint">No lane answers for {champion}.</p>
   const { leaders, role: r } = q.data.data
   return (
     <>
+      <div role="group" aria-label="Role" className="mb-2 flex flex-wrap gap-1">
+        {(['top', 'jungle', 'mid', 'bot', 'support'] as const).map((r0) => (
+          <button key={r0} type="button" aria-pressed={r === r0} onClick={() => setRole(r0)} className={`rounded-[4px] border border-input px-1.5 py-0.5 text-caption capitalize ${r === r0 ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+            {r0}
+          </button>
+        ))}
+      </div>
       <p className="mb-2 text-label text-muted-foreground">
         Who leads {champion} in {r} by 250+ gold at 15:00
       </p>
