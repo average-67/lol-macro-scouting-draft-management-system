@@ -2,10 +2,19 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
+from lol_draft.core.evidence import Rate
 from lol_draft.export.build import _dump
-from lol_draft.export.evaluation import Played, _Score, _score_game, evaluate
+from lol_draft.export.evaluation import (
+    Played,
+    Report,
+    _Score,
+    _score_game,
+    evaluate,
+    to_markdown,
+)
 from lol_draft.schemas.drafter import Option
-from lol_draft.schemas.enums import EvalKind, Scope
+from lol_draft.schemas.enums import EvalKind, Scope, Unit
+from lol_draft.schemas.reference import EvalRow
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from support.grid import FakeGrid, FakeTeam, build_of, game
@@ -225,3 +234,49 @@ def test_scored_games_seat_each_player_by_the_role_they_drafted(
     seats = seen_lineups[0]
     assert {r: s.player for r, s in seats["a"].items()} == {"top": "a-top"}
     assert {r: s.player for r, s in seats["b"].items()} == {"top": "b-top"}
+
+
+def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(6):
+        patch = "16.1" if i < 3 else "16.2" if i < 5 else "16.3"
+        grid.add(
+            "LEC - Spring 2026",
+            START + timedelta(days=i),
+            game(a, b, A5, B5, patch=patch),
+        )
+    report = Report()
+    result = evaluate(build_of(grid), start=START + timedelta(days=1), report=report)
+    key = next(
+        (r.season, r.kind, r.phase, r.scope, r.shown)
+        for r in result.rows
+        if r.kind == EvalKind.pick_in_list and r.scope == Scope.all and r.phase == 1
+    )
+    low, high = report.spans[key]
+    assert low <= high <= 1
+    assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2"]
+    hits = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
+    assert hits["16.1", EvalKind.pick_in_list, 1][1] == 2 * 6
+    assert hits["16.2", EvalKind.pick_in_list, 1][1] == 2 * 6
+    assert "16.3" not in {p for p, *_ in report.patches}  # one game
+
+
+def test_markdown_shows_the_span_and_the_patch_table() -> None:
+    row = EvalRow(
+        season=2026,
+        kind=EvalKind.pick_in_list,
+        phase=1,
+        scope=Scope.all,
+        shown=5,
+        hit=Rate(x=8, n=10, unit=Unit.steps),
+        league=None,
+    )
+    report = Report(
+        spans={(2026, EvalKind.pick_in_list, 1, Scope.all, 5): (0.5, 0.9)},
+        patches=[("16.1", EvalKind.pick_in_list, 1, 8, 10)],
+    )
+    text = to_markdown([row], report)
+    assert "8/10 steps (50%-90%)" in text
+    assert "| 16.1 |" in text
+    assert "8/10" in text.split("per patch", 1)[1]
