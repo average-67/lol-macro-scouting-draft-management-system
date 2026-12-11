@@ -1,7 +1,9 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import type { ChampionCount, MatchupOut, TargetBan } from '@/api/generated'
+import { createFileRoute } from '@tanstack/react-router'
+import type { MatchupOut } from '@/api/generated'
 import { useMatchup, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
+import { OpponentSelect } from '@/components/scout/opponent-select'
+import { Bans, Counts } from '@/components/scout/champion-lists'
 import { RateText } from '@/components/scout/rate'
 import { Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
@@ -9,9 +11,7 @@ import { PageHead, Status } from '@/components/scout/shell'
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
 function Matchup() {
-  const search = Route.useSearch()
-  const { team, window, opponent } = search
-  const navigate = useNavigate()
+  const { team, window, opponent } = Route.useSearch()
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
@@ -20,23 +20,7 @@ function Matchup() {
   return (
     <>
       <PageHead>
-        <label className="flex items-center gap-2 text-label text-muted-foreground">
-          Against
-          <select
-            className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
-            value={opponent ?? ''}
-            onChange={(e) => navigate({ to: '.', search: { ...search, opponent: e.target.value || undefined } })}
-          >
-            <option value="">Pick a team</option>
-            {list
-              .filter((t) => t.slug !== team)
-              .map((t) => (
-                <option key={t.slug} value={t.slug}>
-                  {t.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <OpponentSelect />
       </PageHead>
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to compare the two.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
@@ -187,57 +171,4 @@ function Body({ m, team, opponent, slugs }: { m: MatchupOut; team: string; oppon
 
 function Rec({ r }: { r?: MatchupOut['strength']['records'][string] }) {
   return r ? <RateText rate={r} className="[&>span:first-child]:text-foreground" /> : null
-}
-
-function Bans({ title, bans }: { title: string; bans: TargetBan[] }) {
-  return (
-    <div>
-      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
-      <table className="w-full border-collapse">
-        <tbody>
-          {bans.map((b) => (
-            <tr key={b.champion} className="h-9 border-b border-border">
-              <td>
-                <span className="flex items-center gap-2.5">
-                  <ChampionIcon name={b.champion} banned />
-                  {b.champion}
-                </span>
-              </td>
-              <td className="text-right">
-                <RateText rate={b.rate} />
-              </td>
-              <td className="text-right text-muted-foreground">
-                <RateText rate={b.others} compact />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function Counts({ title, rows, banned }: { title: string; rows: ChampionCount[]; banned?: boolean }) {
-  return (
-    <div>
-      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
-      <table className="w-full border-collapse">
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.champion} className="h-9 border-b border-border">
-              <td>
-                <span className="flex items-center gap-2.5">
-                  <ChampionIcon name={r.champion} banned={banned} />
-                  {r.champion}
-                </span>
-              </td>
-              <td className="text-right">
-                <RateText rate={r.rate} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
 }

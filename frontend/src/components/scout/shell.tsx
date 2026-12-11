@@ -13,6 +13,7 @@ const TABS = [
   { to: '/maps', label: 'Maps' },
   { to: '/matchup', label: 'Matchup' },
   { to: '/draft', label: 'Draft helper' },
+  { to: '/brief', label: 'Brief' },
 ] as const
 
 export function AppShell() {
@@ -23,7 +24,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-13 max-w-[1120px] items-center gap-6 px-8">
+        <div className="mx-auto flex h-13 max-w-[1120px] items-center gap-4 px-8 whitespace-nowrap">
           <span className="flex items-center gap-2.5 text-[14px] font-semibold">
             <img src="/logo.png" alt="" className="h-[26px]" />
             Draft prep
@@ -34,7 +35,7 @@ export function AppShell() {
                 key={t.to}
                 to={t.to}
                 search={search}
-                className="flex items-center px-2.5 text-muted-foreground hover:text-foreground"
+                className="flex items-center px-2 text-muted-foreground hover:text-foreground"
                 activeProps={{ className: 'text-foreground shadow-[inset_0_-2px_0_var(--brand)]' }}
                 activeOptions={{ exact: true, includeSearch: false }}
               >
