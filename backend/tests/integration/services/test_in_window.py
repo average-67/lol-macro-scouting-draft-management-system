@@ -57,3 +57,14 @@ def test_last_n_is_the_teams_latest_games_in_their_latest_season(connect: Connec
     # the other teams' games stay as the league baseline; a's older games and their opponents go
     assert {r.team for r in got} == {"a", "b", "c", "d"}
     assert {r.game for r in got if r.team == "b"} == set(ids[1:])
+
+
+# Junie review: the latest N games may span two seasons; all N stay, the baseline is the later one
+def test_last_n_across_two_seasons_keeps_all_n_games(connect: Connect) -> None:
+    db = BuildDb()
+    for season in (2025, 2025, 2026, 2026, 2026, 2026):
+        db.game(Side("a", A5), Side("b", B5), event=f"Cup {season}", season=season)
+    ids = [g["game"] for g in db.games]
+    got = rows.team_games(connect(db), "last-5@a")
+
+    assert {r.game for r in got if r.team == "a"} == set(ids[1:])

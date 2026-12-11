@@ -63,7 +63,8 @@ def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
         select(games.c.game, games.c.season).where(mine).order_by(*order).limit(last_n(key) or 0)
     ).all()
     season = max((s for _, s in found if s is not None), default=None)
-    return and_(games.c.season == season, or_(~mine, games.c.game.in_([g for g, _ in found])))
+    chosen = games.c.game.in_([g for g, _ in found])
+    return or_(chosen, and_(games.c.season == season, ~mine))
 
 
 # a cross-conference event puts two conferences in one cell: never a team's home league (11 S5)

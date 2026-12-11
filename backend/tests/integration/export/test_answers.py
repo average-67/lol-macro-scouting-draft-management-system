@@ -102,7 +102,7 @@ def test_no_meta_window_under_ten_games(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 4), ("16.2", "Cup", 5)])
 
     assert found.meta is None
-    assert [w.value for w in found.windows] == ["all", "2026", "cup"]
+    assert [w.value for w in found.windows] == ["all", "2026", "cup", "last-5"]
 
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
