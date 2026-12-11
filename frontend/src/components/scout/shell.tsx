@@ -107,7 +107,7 @@ export function PageHead({ games, children }: { games?: number; children?: React
           {current === f?.meta?.value && ' · meta window'}
         </p>
       </div>
-      <div className="relative flex items-center gap-2">
+      <div className="no-print relative flex flex-wrap items-center gap-2">
         {children}
         <select
           aria-label="Window"

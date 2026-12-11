@@ -202,3 +202,22 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Print: the brief on A4, light, no chrome; page break before the second half. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :root {
+    --background: white; --card: white; --foreground: black; --card-foreground: black;
+    --muted-foreground: dimgray; --faint: gray; --border: lightgray; --line-strong: darkgray; --track: gainsboro;
+    --accent-tint: transparent; --secondary: gainsboro; --brand: black; --brand-2: teal; --gold: black;
+    --chart-1: teal; --chart-2: black; --chart-3: gray; --side-1: teal; --side-2: crimson;
+    color-scheme: light;
+  }
+  body { font-size: 11px; }
+  header, footer, .game-stripe, .no-print, canvas { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  *, *::before, *::after { animation: none !important; box-shadow: none !important; }
+  section, .panel-live, li, tr { break-inside: avoid; }
+  .print-break { break-before: page; }
+  img { print-color-adjust: exact; }
+}
