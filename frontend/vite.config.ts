@@ -9,5 +9,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
+  server: { proxy: { '/api': 'http://localhost:8100' } },  // the local API (uv run lol-draft serve)
   test: { environment: 'jsdom', globals: true },
 })
