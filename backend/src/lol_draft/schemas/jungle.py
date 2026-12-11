@@ -36,6 +36,8 @@ class JungleOut(Out):
     )
     verdict: JungleVerdict = Field(
         description="like_league unless 30+ season games and the gap to the league's split and "
-        "side rates passes a 5% false discovery rate across the league-season's teams."
+        "side rates passes a 5% false discovery rate across the league-season's teams. A history, "
+        "not a tested habit: too few teams pass the gate on half a season to test whether it "
+        "repeats (docs/evaluation.md)."
     )
     follow_up: FollowUp = Field(description="That league and season: start side to first scuttle.")
