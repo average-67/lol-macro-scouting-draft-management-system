@@ -7,6 +7,7 @@ import { windowLabel } from '@/lib/window'
 const TABS = [
   { to: '/', label: 'Draft habits' },
   { to: '/players', label: 'Players' },
+  { to: '/objectives', label: 'Objectives' },
 ] as const
 
 export function AppShell() {
