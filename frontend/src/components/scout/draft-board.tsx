@@ -26,7 +26,8 @@ export const sideOf = (g: Game, team: string) => (team === g.blue ? 'blue' : 're
 // Opaque tints: the page background (snow pixels) must not show through a panel.
 export const TINT = { blue: 'bg-[color-mix(in_srgb,var(--side-1)_10%,var(--card))]', red: 'bg-[color-mix(in_srgb,var(--side-2)_10%,var(--card))]' }
 export const TOP = { blue: 'border-t-side-1', red: 'border-t-side-2' }
-export const TEXT = { blue: 'text-side-1', red: 'text-side-2' }
+// Mixed toward the text colour: the plain side colours are too pale for text on a light card.
+export const TEXT = { blue: 'text-[color-mix(in_srgb,var(--side-1)_65%,var(--foreground))]', red: 'text-[color-mix(in_srgb,var(--side-2)_65%,var(--foreground))]' }
 export const LINE = { blue: 'border-side-1', red: 'border-side-2' }
 
 /** The 20 steps in true order, grouped by phase, each in its side's colour; filled with the champion once entered. */

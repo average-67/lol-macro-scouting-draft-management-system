@@ -98,7 +98,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
           <Card title="Which champions do both sides ban in their meetings?" sub="By rank: games each side banned it, out of their meetings">
             <ul className="space-y-2">
               {m.mirror_bans.map((b, i) => (
-                <li key={i} className="grid grid-cols-[1.5rem_1fr_1fr] items-center gap-3">
+                <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
                   <span className="font-mono text-caption text-faint">{i + 1}</span>
                   <span className="flex items-center gap-2"><ChampionIcon name={b.ours} size={24} banned />{b.ours}<RateText rate={b.ours_rate} compact /></span>
                   <span className="flex items-center gap-2"><ChampionIcon name={b.theirs} size={24} banned />{b.theirs}<RateText rate={b.theirs_rate} compact /></span>
