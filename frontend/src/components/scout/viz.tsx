@@ -13,7 +13,7 @@ export function KpiStrip({ children }: { children: ReactNode }) {
 }
 
 /** Dashboard tile: label, the big value with its x/n, and an optional line against the league. */
-export function Kpi({ label, rate, league, leaguePct, note }: { label: string; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode }) {
+export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: string; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = rate.hidden || rate.n === 0
@@ -34,7 +34,7 @@ export function Kpi({ label, rate, league, leaguePct, note }: { label: string; r
       </div>
       <div className="relative mt-2 h-1 rounded-[2px] bg-track">
         {!empty && <div className="bar-fill absolute inset-y-0 left-0 bg-chart-1" style={{ width: `${(100 * rate.x) / rate.n}%`, ...(rate.thin ? { background: HATCH } : {}) }} />}
-        {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} title={`League ${Math.round(lg)}%`} />}
+        {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-brand" style={{ left: `${lg}%` }} title={`${against} ${Math.round(lg)}%`} />}
       </div>
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
@@ -42,7 +42,7 @@ export function Kpi({ label, rate, league, leaguePct, note }: { label: string; r
             <span className={delta >= 0 ? 'text-brand-2' : 'text-side-2'}>
               {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} pts
             </span>{' '}
-            vs league {Math.round(lg!)}%
+            vs {against} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
           'Few games: no verdict'
