@@ -22,14 +22,21 @@ export function DraftBoard({ game, name, us }: { game: Game; name: (s: string) =
       {(['blue', 'red'] as const).map((side) => {
         const slug = game[side]
         const seqs = (kind: 'ban' | 'pick') => Array.from({ length: 20 }, (_, i) => i + 1).filter((s) => KIND(s) === kind && teamAt(game, s) === slug)
-        const slot = (seq: number, size: number, banned: boolean) => {
+        const tint = side === 'blue' ? 'bg-side-1/10' : 'bg-side-2/10'
+        const slot = (seq: number, size: number) => {
           const a = game.actions[seq - 1]
           return (
-            <span key={seq} className="flex flex-col items-center gap-1" title={`Step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`}>
-              <span className={cn('relative grid place-items-center rounded-md bg-track', seq === next && 'ring-2 ring-brand')} style={{ width: size, height: size }}>
-                {a?.champion ? <ChampionIcon name={a.champion} size={size} banned={banned} className="rounded-md" /> : <span className="text-label text-faint">{a ? '—' : ''}</span>}
+            <span key={seq} className="flex flex-col items-center gap-1" title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`}>
+              <span className={cn('relative grid place-items-center overflow-hidden rounded-md', tint, seq === next && 'ring-2 ring-brand')} style={{ width: size, height: size }}>
+                {a?.champion ? (
+                  <ChampionIcon name={a.champion} size={size} banned className="rounded-md" />
+                ) : (
+                  <>
+                    <span className="font-mono text-caption text-faint">{a ? '—' : seq}</span>
+                    {!a && <span aria-hidden className="absolute h-px w-[140%] rotate-45 bg-border" />}
+                  </>
+                )}
               </span>
-              <span className="font-mono text-caption text-faint">{seq}</span>
             </span>
           )
         }
@@ -42,7 +49,7 @@ export function DraftBoard({ game, name, us }: { game: Game; name: (s: string) =
               </span>
             </div>
             <div className="mt-3 text-caption text-faint">Bans</div>
-            <div className="mt-1 flex gap-2">{seqs('ban').map((s) => slot(s, 44, true))}</div>
+            <div className="mt-1 flex gap-2">{seqs('ban').map((s) => slot(s, 40))}</div>
             <div className="mt-3 text-caption text-faint">Picks</div>
             <ul className="mt-1 space-y-2">
               {seqs('pick').map((seq) => {
@@ -50,10 +57,10 @@ export function DraftBoard({ game, name, us }: { game: Game; name: (s: string) =
                 return (
                   <li key={seq} className="flex items-center gap-3" title={`Step ${seq}`}>
                     <span className="w-5 font-mono text-caption text-faint">{seq}</span>
-                    <span className={cn('grid size-12 shrink-0 place-items-center rounded-md bg-track', seq === next && 'ring-2 ring-brand')}>
-                      {a?.champion && <ChampionIcon name={a.champion} size={48} className="rounded-md" />}
+                    <span className={cn('grid size-14 shrink-0 place-items-center rounded-md', tint, seq === next && 'ring-2 ring-brand')}>
+                      {a?.champion ? <ChampionIcon name={a.champion} size={56} className="rounded-md" /> : <span className="font-mono text-label text-faint">{seq}</span>}
                     </span>
-                    <span className={cn('truncate', !a?.champion && 'text-faint')}>{a?.champion ?? (seq === next ? 'Next pick' : '')}</span>
+                    <span className={cn('truncate', a?.champion ? 'font-medium' : 'text-faint')}>{a?.champion ?? (seq === next ? 'Next pick' : 'Pick')}</span>
                   </li>
                 )
               })}
@@ -133,10 +140,10 @@ export function FearlessPool({ games, bestOf }: { games: Game[]; bestOf: number 
     const g = games[i]
     const picks = g ? g.actions.filter((a) => a.kind === 'pick' && a.champion).map((a) => a.champion as string) : []
     // Fearless locks a game's picks once it is finished (20 steps).
-    const done = g && g.actions.length === 20
+    const done = !!g && g.actions.length === 20
     const open = total - locked
     if (done) locked += picks.length
-    return { n: i + 1, picks: done ? picks : [], open, done, now: i === games.length - 1 }
+    return { n: i + 1, picks, open, done, reached: !!g, now: i === games.length - 1 }
   })
   return (
     <div data-attn="fearless-pool" className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
@@ -144,18 +151,20 @@ export function FearlessPool({ games, bestOf }: { games: Game[]; bestOf: number 
         <div key={c.n} className={cn('rounded-lg border p-3', c.now ? 'border-brand' : 'border-border')}>
           <div className="flex items-baseline justify-between">
             <span className="font-medium">Game {c.n}</span>
-            <span className="text-caption text-faint">{c.done ? 'finished' : c.now ? 'now' : 'later'}</span>
+            <span className="text-caption text-faint">{c.done ? 'finished' : c.now ? 'in progress' : 'not reached'}</span>
           </div>
-          <div className="mt-2 text-kpi leading-none font-semibold tabular-nums">{total ? c.open : '—'}</div>
-          <div className="xn">of {total} champions open{c.n === 1 ? ' before the draft' : ' at the start'}</div>
+          <div className="mt-2 text-kpi leading-none font-semibold tabular-nums">{total && c.reached ? c.open : '—'}</div>
+          <div className="xn">{c.reached ? `of ${total} champions open at the start` : 'opens when the game before it ends'}</div>
           <div className="relative mt-2 h-2 rounded-[2px] bg-track">
-            <div className="absolute inset-y-0 left-0 bg-chart-1" style={{ width: total ? `${(100 * c.open) / total}%` : 0 }} />
+            {c.reached && <div className="absolute inset-y-0 left-0 bg-chart-1" style={{ width: total ? `${(100 * c.open) / total}%` : 0 }} />}
           </div>
-          <div className="mt-3 flex min-h-[26px] flex-wrap gap-1">
+          <div className="mt-3 text-caption text-faint">{c.done ? `Locked by this game: ${c.picks.length}` : c.reached ? `Picked so far: ${c.picks.length}, locks when it ends` : ''}</div>
+          <div className="mt-1 flex min-h-8 flex-wrap gap-1">
             {c.picks.map((p) => (
-              <ChampionIcon key={p} name={p} size={24} banned />
+              <span key={p} className={c.done ? '' : 'opacity-60'}>
+                <ChampionIcon name={p} size={28} banned={c.done} />
+              </span>
             ))}
-            {c.picks.length === 0 && <span className="text-caption text-faint">{c.done ? 'No picks' : 'Locks after this game'}</span>}
           </div>
         </div>
       ))}
