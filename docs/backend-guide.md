@@ -31,10 +31,10 @@ Draft habits list the four side and pick order starts (`starts`, and under `afte
 
 A `window` is `all`, a season year, an event slug, or a patch range: `patches-16.12-16.15` (every season) or `<scope>~patches-16.12-16.15` with the scope a season or an event (`2026~patches-16.12-16.15`). The key is the whole contract: a request for a key the export did not store is 404 `window_not_found`, the same as for any unknown window; the length limit is 100. `GET /api/teams/{team}/filters` returns:
 
-- `seasons`, `events`, `patches`: values with the team's game counts (2 or more games);
-- `windows`: the values of `window` for the season and event windows and the meta window, with games;
+- `windows`: every valid `window` value as `{value, games, kind}` (`all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range`): the meta window first, `all`, each season and event, then the served patch ranges, latest first. The same shape as in the VALORANT app;
+- `seasons`, `events`: the same entries by kind (an event's `value` is its name, its window key is in `windows`); `patches`: `[{patch, games}]` of the patches the team played with 2 or more games, oldest first;
 - `meta`: the default window of the draft routes, the team's latest patches until 10 games;
-- `ranges`: one entry per patch range between two patches the team played, inside `all`, each season and each event: `scope`, `first`, `last`, `value` (the key to send; the key of an earlier window when both have the same league games), `games` (null when the count itself would give one game back), `available`, and `reason` when not available (`too_few_games`, `too_long`, `one_game_remainder`, `answers_withheld`). Ordered by scope (all, seasons, events), then last patch, then first patch, latest first. A frontend greys out `available: false` entries and sends `value` for the rest.
+- `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`). A range whose count would give one game back is not listed.
 
 Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). The default window is unchanged: draft routes read the meta window, the others the latest season.
 
