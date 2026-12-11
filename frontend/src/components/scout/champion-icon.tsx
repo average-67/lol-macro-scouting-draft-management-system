@@ -18,3 +18,22 @@ export function ChampionIcon({ name, size = 24, banned, className }: { name: str
     </span>
   )
 }
+
+/** The one splash per screen: a champion's art behind a dark fade, content on the left. */
+export function ChampionSplash({ name, children }: { name: string; children: React.ReactNode }) {
+  const { data } = useChampions({ query: { staleTime: Infinity } })
+  const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
+  return (
+    <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+      {icon && (
+        <img
+          src={`https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${icon}_0.jpg`}
+          alt=""
+          className="absolute inset-y-0 right-0 h-full w-[70%] object-cover object-[50%_20%]"
+        />
+      )}
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--card)_35%,transparent_85%)]" />
+      <div className="relative p-6">{children}</div>
+    </div>
+  )
+}

@@ -2,6 +2,10 @@ import { useEffect, useRef } from 'react'
 
 const CELL = 8
 
+// Pixel snow from 1 December to 7 January; the rest of the year the squares twinkle.
+const now = new Date()
+export const SNOW = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7)
+
 /** Twinkling pixel squares in the game's colours, drawn behind a band (header, page head). */
 export function PixelField({ density = 0.035 }: { density?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -20,14 +24,26 @@ export function PixelField({ density = 0.035 }: { density?: number }) {
       canvas.height = canvas.clientHeight
       cols = Math.ceil(canvas.width / CELL)
       rows = Math.ceil(canvas.height / CELL)
-      cells = Array.from({ length: cols * rows }, () => ({ a: Math.random() < density ? Math.random() : 0, v: 0, c: colours[(Math.random() * 3) | 0] }))
+      cells = Array.from({ length: cols * rows }, () => ({ a: Math.random() < density ? Math.random() : 0, v: 0, c: SNOW && Math.random() < 0.7 ? css.getPropertyValue('--foreground').trim() : colours[(Math.random() * 3) | 0] }))
     }
     let frame = 0
+    let tick = 0
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      for (let i = 0; i < cells.length; i++) {
+      tick++
+      // bottom-up so a flake moves at most one cell per step
+      for (let i = cells.length - 1; i >= 0; i--) {
         const p = cells[i]
-        if (!still) {
+        if (!still && SNOW) {
+          // a falling flake moves one cell down every few frames
+          if (p.a > 0 && tick % 6 === 0 && i + cols < cells.length && cells[i + cols].a === 0 && Math.random() < 0.6) {
+            cells[i + cols] = { ...p, c: p.c }
+            cells[i] = { a: 0, v: 0, c: p.c }
+            continue
+          }
+          if (i < cols && p.a === 0 && Math.random() < density / 30) p.a = 0.4 + Math.random() * 0.6
+          if (i >= cells.length - cols) p.a = Math.max(0, p.a - 0.02)
+        } else if (!still) {
           if (p.v === 0 && Math.random() < density / 40) p.v = 0.04
           p.a += p.v
           if (p.a >= 1) p.v = -0.02

@@ -28,7 +28,7 @@ export function AppShell() {
       <header className="relative border-b border-border bg-card">
         <PixelField density={0.02} />
         <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 px-6 whitespace-nowrap">
-          <span className="glitch flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
+          <span className="flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
             <img src="/logo-lol.png" alt="" className="logo h-[30px]" />
             Draft prep
           </span>
@@ -100,7 +100,7 @@ export function PageHead({ games, children }: { games?: number; children?: React
         <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">
           Session {String(tab + 1).padStart(2, '0')} · {TABS[tab].label}
         </p>
-        <h1 className="glitch cursor mt-1 text-page font-semibold tracking-[-0.02em]">{teamName}</h1>
+        <h1 className="mt-1 text-page font-semibold tracking-[-0.02em]">{teamName}</h1>
         <p className="mt-1 text-muted-foreground">
           {windowLabel(current, f)}
           {games !== undefined && ` · ${games} games`}

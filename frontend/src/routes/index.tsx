@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ChampionStat, DraftHabitsOut, Rate } from '@/api/generated'
 import { useDraftHabits, useFearless } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
+import { ChampionIcon, ChampionSplash } from '@/components/scout/champion-icon'
 import { RateBar, RateText } from '@/components/scout/rate'
 import { Panel, Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
+import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/')({ component: DraftHabits })
@@ -20,13 +21,13 @@ function DraftHabits() {
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
       {h && <Body habits={h} />}
       {fearless.data?.status === 200 && fearless.data.data.champions.length > 0 && (
-        <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open · — too few or none">
-          <table className="w-full border-collapse">
+        <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
+          <table className="w-full border-separate border-spacing-0">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Champion</th>
                 {[1, 2, 3, 4, 5].map((g) => (
-                  <th key={g} className="py-1.5 text-right font-medium">
+                  <th key={g} className="w-[14%] py-1.5 text-center font-medium">
                     Game {g}
                   </th>
                 ))}
@@ -34,7 +35,7 @@ function DraftHabits() {
             </thead>
             <tbody>
               {fearless.data.data.champions.map((row) => (
-                <tr key={row.champion} className="h-9 border-b border-border row-live">
+                <tr key={row.champion}>
                   <td>
                     <span className="flex items-center gap-2.5">
                       <ChampionIcon name={row.champion} />
@@ -42,14 +43,13 @@ function DraftHabits() {
                     </span>
                   </td>
                   {row.team.map((r, i) => (
-                    <td key={i} className="text-right">
-                      <RateText rate={r} compact />
-                    </td>
+                    <HeatCell key={i} rate={r} />
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
+          <HeatLegend />
         </Section>
       )}
     </>
@@ -81,22 +81,27 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
 
   return (
     <>
-      <p className="mt-5 border-y border-border py-3 text-muted-foreground">
-        Won <Fg rate={record.games} /> · blue side <Fg rate={record.blue} /> · red side <Fg rate={record.red} /> · league blue side{' '}
-        <Fg rate={record.league_blue} />
-      </p>
+      <div className="mt-6 grid grid-cols-4 gap-3">
+        <Kpi label="Won" rate={record.games} />
+        <Kpi label="Won on blue side" rate={record.blue} league={record.league_blue} />
+        <Kpi label="Won on red side" rate={record.red} />
+        <Kpi label="League wins on blue side" rate={record.league_blue} note="All teams in this window" />
+      </div>
 
       {verdicts.length > 0 && (
-        <Section title="Plan for">
-          <ol className="border-t border-border">
-            {verdicts.map((v) => (
-              <li key={v.lead} className="border-b border-border py-2.5 text-muted-foreground">
-                <b className="mr-1.5 font-semibold text-foreground">{v.lead}</b>
-                {v.rest}
-              </li>
-            ))}
-          </ol>
-        </Section>
+        <div className="mt-6">
+          <ChampionSplash name={ban?.champion ?? pick?.champion ?? ''}>
+            <div className="text-label font-medium text-brand">Plan for</div>
+            <ol className="mt-3 max-w-[52%] space-y-3">
+              {verdicts.map((v) => (
+                <li key={v.lead}>
+                  <div className="text-section font-semibold">{v.lead}</div>
+                  <div className="text-muted-foreground">{v.rest}</div>
+                </li>
+              ))}
+            </ol>
+          </ChampionSplash>
+        </div>
       )}
 
       <Section title="What repeats in their draft" sub="Their most common champion in each of their ban and pick slots">
@@ -158,11 +163,11 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
 function PoolRow({ c }: { c: ChampionStat }) {
   const role = Object.entries(c.roles).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
   return (
-    <tr className="h-9 border-b border-border row-live">
+    <tr className="row-live h-11 border-b border-border">
       <td>
         <span className="flex items-center gap-2.5">
-          <ChampionIcon name={c.champion} />
-          {c.champion}
+          <ChampionIcon name={c.champion} size={28} />
+          <span className="font-medium">{c.champion}</span>
         </span>
       </td>
       <td className="text-muted-foreground capitalize">{role ?? '—'}</td>
@@ -178,9 +183,4 @@ function PoolRow({ c }: { c: ChampionStat }) {
       </td>
     </tr>
   )
-}
-
-/** A rate inside a muted sentence: the value in the text colour. */
-function Fg({ rate }: { rate: Rate }) {
-  return <RateText rate={rate} className="[&>span:first-child]:text-foreground" />
 }
