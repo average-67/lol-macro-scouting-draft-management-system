@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
+from lol_draft.core.windows import is_last
 from lol_draft.schemas.enums import ErrorCode
 
 if TYPE_CHECKING:
@@ -47,7 +48,7 @@ class RequestPolicy:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
-        if opponent and not self.catalog.shares_window(team, opponent, chosen):
+        if opponent and (is_last(chosen) or not self.catalog.shares_window(team, opponent, chosen)):
             raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
         return Filters(team, chosen, opponent)
 

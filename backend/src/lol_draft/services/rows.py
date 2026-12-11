@@ -7,9 +7,17 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import and_, select, true
+from sqlalchemy import and_, or_, select, true
 
-from lol_draft.core.windows import SCOPE_SEP, patch_range, patch_version, slug
+from lol_draft.core.windows import (
+    LAST,
+    SCOPE_SEP,
+    TEAM_SEP,
+    last_n,
+    patch_range,
+    patch_version,
+    slug,
+)
 from lol_draft.dao.build_schema import draft, games, players, teams
 from lol_draft.schemas.enums import Side
 
@@ -27,6 +35,8 @@ GAME_COLUMNS = ("series", "league", "split", "event", "season")
 # a window key: "all", a season year, a patch range or an event slug (as in /api/filters), or
 # a season or event with a patch range ("2026~patches-16.1-16.2")
 def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
+    if window.startswith(LAST):
+        return last_games(conn, window)
     scope, sep, patches = window.partition(SCOPE_SEP)
     if sep:
         return and_(in_window(conn, scope), in_window(conn, patches))
@@ -41,6 +51,20 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
         )
     events = conn.execute(select(games.c.event).distinct()).scalars()
     return games.c.event.in_([e for e in events if e is not None and slug(e) == window])
+
+
+# "last-10@<team id>": the team's latest games, and the other games of the latest season they
+# fall in without the team's own games outside them (the league baseline)
+def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
+    key, _, team = window.partition(TEAM_SEP)
+    mine = or_(games.c.blue == team, games.c.red == team)
+    order = (games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
+    found = conn.execute(
+        select(games.c.game, games.c.season).where(mine).order_by(*order).limit(last_n(key) or 0)
+    ).all()
+    season = max((s for _, s in found if s is not None), default=None)
+    chosen = games.c.game.in_([g for g, _ in found])
+    return or_(chosen, and_(games.c.season == season, ~mine))
 
 
 # a cross-conference event puts two conferences in one cell: never a team's home league (11 S5)

@@ -398,3 +398,39 @@ def test_a_player_line_over_one_game_is_left_out() -> None:
         {"role": "mid", "name": "p2", "games": 2, "cs_min": 8.0},
     ]
     assert _no_single_games({"players": lines}) == {"players": lines[1:]}
+
+
+def _league_rows(tmp_path: Path) -> dict[str, list[dict]]:
+    db = BuildDb()
+    for i in range(12):
+        db.game(Side("a", A5), Side("b", B5), series=f"s{i}")
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            return Exporter(conn).rows_of()
+    finally:
+        engine.dispose()
+
+
+def test_a_last_n_window_has_team_answers_and_none_with_an_opponent(tmp_path: Path) -> None:
+    rows = _league_rows(tmp_path)
+
+    assert _stored(rows, "catalog_windows", "last-10")
+    features = {
+        a["feature"] for a in rows["answers"] if a["team"] == "a" and a["window"] == "last-10"
+    }
+    assert {Feature.players, Feature.draft_habits, Feature.objectives, Feature.economy} <= features
+    assert Feature.matchup not in features
+    assert not [a for a in rows["answers"] if a["window"].startswith("last-") and a["opponent"]]
+
+
+def test_a_last_n_answer_counts_only_n_games(tmp_path: Path) -> None:
+    rows = _league_rows(tmp_path)
+    habits = next(
+        a["payload"]
+        for a in rows["answers"]
+        if (a["feature"], a["team"], a["window"], a["opponent"], a["slice"])
+        == (Feature.draft_habits, "a", "last-10", "", "")
+    )
+
+    assert habits["record"]["games"]["n"] == 10
