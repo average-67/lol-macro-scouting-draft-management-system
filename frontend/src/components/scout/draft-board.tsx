@@ -81,11 +81,11 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
         </div>
         {acting && <span className={cn('shrink-0 rounded-[4px] border px-1.5 py-0.5 text-caption font-medium', LINE[side], TEXT[side])}>{KIND(next) === 'ban' ? 'Banning' : 'Picking'}</span>}
       </div>
-      <div className="mt-3 flex gap-1" aria-label="Bans">
+      <div className="mt-3 flex flex-wrap gap-1" aria-label="Bans">
         {seqs('ban').map((seq, i) => {
           const a = game.actions[seq - 1]
           return (
-            <span key={seq} title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`} className={cn('relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background/50', i === 2 && 'mr-1.5', seq === next && 'ring-2 ring-brand')}>
+            <span key={seq} title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`} className={cn('relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background/50', i === 2 && 'lg:mr-1.5', seq === next && 'ring-2 ring-brand')}>
               {a?.champion ? (
                 <ChampionIcon name={a.champion} size={36} banned className="rounded-md" />
               ) : (
