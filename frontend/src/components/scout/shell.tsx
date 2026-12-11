@@ -16,7 +16,8 @@ const NAV = [
   {
     group: 'Report',
     items: [
-      { to: '/', label: 'Summary' },
+      { to: '/', label: 'Start' },
+      { to: '/summary', label: 'Summary' },
       { to: '/players', label: 'Players' },
       { to: '/objectives', label: 'Objectives' },
       { to: '/jungle', label: 'Jungle' },
@@ -32,10 +33,10 @@ const NAV = [
     ],
   },
   {
-    group: 'About',
+    group: 'Help',
     items: [
       { to: '/reference', label: 'Method' },
-      { to: '/about', label: 'Team' },
+      { to: '/about', label: 'About' },
     ],
   },
 ] as const

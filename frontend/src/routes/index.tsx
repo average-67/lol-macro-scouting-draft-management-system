@@ -1,0 +1,269 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import type { Rate } from '@/api/generated'
+import { useChampions, useDraftHabits, useEconomy, useFearless, useJungle, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
+import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
+import { HeatLayer } from '@/components/scout/heat-layer'
+import { cellsOf } from '@/components/scout/map-explorer'
+import { RateText } from '@/components/scout/rate'
+import { PageHead } from '@/components/scout/shell'
+import { VerdictBand } from '@/components/scout/viz'
+import { fearlessSentence, strong } from './summary'
+
+export const Route = createFileRoute('/')({ component: Start })
+
+// shortcut: one pinned Data Dragon version, same as the Map page.
+const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11.png'
+const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
+const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
+
+function Start() {
+  const { team, window } = Route.useSearch()
+  const habits = useDraftHabits(team, { window })
+  const fearless = useFearless(team, { window })
+  const h = ok(habits.data)
+  const f = ok(fearless.data)
+  const ban = h?.first_bans[0]
+  const pick = h?.first_picks[0]
+  const items: { lead: string; rest: React.ReactNode }[] = []
+  if (ban && strong(ban.rate)) items.push({ lead: `Plan around ${ban.champion}.`, rest: <>Their most common first-phase ban: <RateText rate={ban.rate} />.</> })
+  else if (pick && strong(pick.rate)) items.push({ lead: `Expect ${pick.champion} early.`, rest: <>Picked in their first phase in <RateText rate={pick.rate} />.</> })
+  if (f && f.champions.length > 0) items.push({ lead: 'How the draft shifts in Fearless games 3 to 5.', rest: fearlessSentence(f.champions) })
+  return (
+    <>
+      <PageHead games={h?.games} />
+      <VerdictBand
+        kicker="What repeats in their draft"
+        items={items}
+        empty={habits.isPending ? 'Reading their games…' : 'No habit stands out: their draft is spread out in this window.'}
+        image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
+      />
+      <TileGrid>
+        <DraftTile />
+        <SummaryTile />
+        <PlayersTile />
+        <ObjectivesTile />
+        <JungleTile />
+        <EconomyTile />
+        <MapTile />
+        <MatchupTile />
+        <BriefTile />
+        <MethodTile />
+      </TileGrid>
+    </>
+  )
+}
+
+function DraftTile() {
+  const { team, window } = Route.useSearch()
+  const champs = useChampions({ query: { staleTime: Infinity } })
+  const fearless = useFearless(team, { window })
+  const total = ok(champs.data)?.length
+  const rows = ok(fearless.data)?.champions.slice(0, 6)
+  return (
+    <FeatureTile to="/draft" name="Draft board" line="Plan a Fearless series: what is locked, what to ban next." wide>
+      <Peek pending={champs.isPending} data={total}>
+        {(n) => (
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-kpi leading-none font-semibold">{n} open</span>
+            <span className="xn">champions in game 1; each Fearless game locks the ones picked</span>
+          </div>
+        )}
+      </Peek>
+      {rows && rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {rows.map((r) => <ChampionIcon key={r.champion} name={r.champion} size={32} />)}
+          <span className="text-label text-faint">
+            their game 1 favourite {rows[0].champion}: <RateText rate={rows[0].team[0]} />
+          </span>
+        </div>
+      )}
+    </FeatureTile>
+  )
+}
+
+function SummaryTile() {
+  const { team, window } = Route.useSearch()
+  const q = useDraftHabits(team, { window })
+  const h = ok(q.data)
+  return (
+    <FeatureTile to="/summary" name="Summary" line="Which bans and picks repeat, and the Fearless shift.">
+      <Peek pending={q.isPending} data={h}>
+        {(d) => (
+          <>
+            {d.first_bans[0] && <div className="flex items-center gap-2"><ChampionIcon name={d.first_bans[0].champion} size={28} banned /><span>First ban {d.first_bans[0].champion}</span><RateText rate={d.first_bans[0].rate} compact /></div>}
+            {d.first_picks[0] && <div className="flex items-center gap-2"><ChampionIcon name={d.first_picks[0].champion} size={28} /><span>First pick {d.first_picks[0].champion}</span><RateText rate={d.first_picks[0].rate} compact /></div>}
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function PlayersTile() {
+  const { team, window } = Route.useSearch()
+  const q = usePlayers(team, { window })
+  return (
+    <FeatureTile to="/players" name="Players" line="Who is on stage and what each plays.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(p) => (
+          <>
+            <div className="text-kpi leading-none font-semibold">{p.kept !== null ? `${p.kept} of 5 kept` : `${p.players.length} players`}</div>
+            <Note>{p.stale ? 'Confirm the lineup: a later event was played without them.' : `Latest lineup from ${p.event}.`}</Note>
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function ObjectivesTile() {
+  const { team, window } = Route.useSearch()
+  const q = useObjectives(team, { window })
+  return (
+    <FeatureTile to="/objectives" name="Objectives" line="Who takes the first turret, dragon, herald and grubs.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(o) => (
+          <>
+            <div className="text-label text-muted-foreground">First turret taken</div>
+            <RateText rate={o.first_turret.took} className="text-kpi" />
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function JungleTile() {
+  const { team, window } = Route.useSearch()
+  const q = useJungle(team, { window })
+  return (
+    <FeatureTile to="/jungle" name="Jungle" line="Which half of the map their jungler starts on.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(j) => (
+          <>
+            <div className="text-label text-muted-foreground">Top-half starts</div>
+            <RateText rate={j.team} className="text-kpi" />
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function EconomyTile() {
+  const { team, window } = Route.useSearch()
+  const q = useEconomy(team, { window })
+  return (
+    <FeatureTile to="/economy" name="Economy" line="Gold lead at 15:00 and whether they close it out.">
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(e) => {
+          const g = Math.round(e.gd15.shrunk)
+          return (
+            <>
+              <div className="text-label text-muted-foreground">Gold at 15:00</div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-kpi leading-none font-semibold">{g > 0 ? '+' : g < 0 ? '−' : ''}{Math.abs(g)}</span>
+                <RateText rate={e.gd15.games} />
+              </div>
+            </>
+          )
+        }}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function MapTile() {
+  const { team, window } = Route.useSearch()
+  const q = useMaps(team, 'wards', { window })
+  const m = ok(q.data)
+  const cells = useMemo(() => (m ? cellsOf(m.team, m.games, 'all') : []), [m])
+  const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
+  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+  return (
+    <FeatureTile to="/maps" name="Map" line="Where their wards, kills and deaths happen.">
+      <Peek pending={q.isPending} data={m}>
+        {(d) => (
+          <>
+            <div className="relative aspect-square max-h-44 w-44 overflow-hidden rounded-md border border-border bg-card">
+              <img src={MAP_IMAGE} alt="Summoner's Rift map" className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
+              <HeatLayer points={heat} max={max} radius={1.35 / d.team.grid} />
+            </div>
+            <span className="xn">wards in {d.games} games</span>
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}
+
+function MatchupTile() {
+  const { team, window, opponent } = Route.useSearch()
+  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
+  const aimed = ok(q.data)?.bans_aimed[0]
+  return (
+    <FeatureTile to="/matchup" name="Comparison" line="Two teams side by side: bans aimed at them, head to head.">
+      {!opponent ? (
+        <Note>Pick the team you meet to compare the two.</Note>
+      ) : (
+        <Peek pending={q.isPending} data={aimed}>
+          {(a) => (
+            <div className="flex items-center gap-2">
+              <ChampionIcon name={a.champion} size={28} banned />
+              <span>Ban aimed at them: {a.champion}</span>
+              <RateText rate={a.rate} compact />
+            </div>
+          )}
+        </Peek>
+      )}
+    </FeatureTile>
+  )
+}
+
+function BriefTile() {
+  const { team, window } = Route.useSearch()
+  const q = useDraftHabits(team, { window })
+  return (
+    <FeatureTile to="/brief" name="Brief" line="The one-page brief for the desk: edit it and print it." wide>
+      <Peek pending={q.isPending} data={ok(q.data)}>
+        {(h) => (
+          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {[{ head: 'Banned first', list: h.first_bans, banned: true }, { head: 'Picked first', list: h.first_picks, banned: false }].map((col) => (
+              <div key={col.head}>
+                <div className="mb-1 text-label text-faint">{col.head}</div>
+                {col.list.slice(0, 3).map((c) => (
+                  <div key={c.champion} className="flex items-center gap-2 py-0.5">
+                    <ChampionIcon name={c.champion} size={22} banned={col.banned} />
+                    <span className="min-w-0 flex-1 truncate">{c.champion}</span>
+                    <RateText rate={c.rate} compact />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </Peek>
+      <span className="text-label font-medium text-brand-2">Edit and print</span>
+    </FeatureTile>
+  )
+}
+
+function MethodTile() {
+  const q = useReference({ query: { staleTime: Infinity } })
+  const r = ok(q.data)
+  const row = r?.evaluation.filter((e) => e.kind === 'ban_in_list' && e.scope === 'all' && !e.hit.hidden).sort((a, b) => b.season - a.season)[0]
+  return (
+    <FeatureTile to="/reference" name="Method" line="How often the lists held in past games.">
+      <Peek pending={q.isPending} data={row}>
+        {(e) => (
+          <>
+            <div className="text-label text-muted-foreground">The real ban was in the five shown</div>
+            <RateText rate={e.hit as Rate} className="text-kpi" />
+          </>
+        )}
+      </Peek>
+    </FeatureTile>
+  )
+}

@@ -11,7 +11,7 @@ import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows, HeatCell, HeatLegend, Kpi, KpiStrip, Limited, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
 
-export const Route = createFileRoute('/')({ component: DraftHabits })
+export const Route = createFileRoute('/summary')({ component: DraftHabits })
 
 function DraftHabits() {
   const { team, window, opponent, side, game } = Route.useSearch()
@@ -20,11 +20,7 @@ function DraftHabits() {
   const h = habits.data?.status === 200 ? habits.data.data : undefined
   return (
     <>
-      <PageHead games={h?.games}>
-        <Link to="/draft" search={{ team, window, opponent: undefined }} className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">
-          Open the Draft board <span className="rounded-[4px] border border-current px-1 text-caption">Fearless ready</span>
-        </Link>
-      </PageHead>
+      <PageHead games={h?.games} />
       <LolFilters kinds={['window', 'opponent', 'side', 'game']} games={h?.games} />
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
       {h && <Body opponent={opponent} habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
@@ -69,7 +65,7 @@ function DraftHabits() {
 }
 
 // A verdict needs a solid rate and a real habit, not one game in five.
-const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
+export const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
 
 function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearless?: FearlessOut; opponent?: string }) {
   const { record } = h
@@ -141,8 +137,8 @@ function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearl
               <FearlessStrip rows={fearless.champions.slice(0, 5)} />
             </>
           ) : <p className="text-muted-foreground">No series games in this window.</p>}
-          <Link to="/draft" search={search} className="mt-3 inline-flex items-center gap-2 text-label text-brand-2 hover:underline">
-            <span className="rounded-[4px] border border-brand-2 px-1.5 py-0.5 text-caption">Fearless ready</span> Open the Draft board
+          <Link to="/draft" search={search} className="mt-3 inline-block text-label text-brand-2 hover:underline">
+            Plan the series on the Draft board →
           </Link>
         </Card>
       </Grid2>
@@ -261,7 +257,7 @@ function PoolRow({ c }: { c: ChampionStat }) {
  * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
  * in that column (a lower bound: each row leaves out games where its champion was locked); under 8 there is no verdict.
  */
-function fearlessSentence(rows: FearlessOut['champions']) {
+export function fearlessSentence(rows: FearlessOut['champions']) {
   const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.n ?? 0))
   const top = (g: number) => rows.filter((r) => solid(r.team[g])).sort((a, b) => b.team[g].x / b.team[g].n - a.team[g].x / a.team[g].n)[0]
   const said = [0, 2, 3, 4].flatMap((g) => {
