@@ -9,13 +9,13 @@ import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
 import { PixelStar, ThemeToggle } from './theme-toggle'
 
-const APP = { name: 'Draft prep', logo: 'lol', credit: "Champion images: Riot Games' Data Dragon." }
+const APP = { name: 'Draftbook', logo: 'lol', credit: "Champion images: Riot Games' Data Dragon." }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
 const FEATURED = [{ to: '/draft', label: 'Draft board', sub: 'Fearless draft organizer', icon: Swords }] as const
 const NAV = [
   {
-    group: 'Report',
+    group: 'Scout',
     items: [
       { to: '/', label: 'Start' },
       { to: '/summary', label: 'Summary' },
@@ -27,16 +27,16 @@ const NAV = [
     ],
   },
   {
-    group: 'Compare',
+    group: 'Prepare',
     items: [
-      { to: '/matchup', label: 'Comparison' },
-      { to: '/brief', label: 'Brief' },
+      { to: '/matchup', label: 'Head to head' },
+      { to: '/brief', label: 'Match report' },
     ],
   },
   {
     group: 'Help',
     items: [
-      { to: '/reference', label: 'Method' },
+      { to: '/reference', label: 'Accuracy' },
       { to: '/about', label: 'About' },
     ],
   },

@@ -207,7 +207,7 @@ function MatchupTile() {
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const aimed = ok(q.data)?.bans_aimed[0]
   return (
-    <FeatureTile to="/matchup" name="Comparison" line="Two teams side by side: bans aimed at them, head to head.">
+    <FeatureTile to="/matchup" name="Head to head" line="Two teams side by side: bans aimed at them, head to head.">
       {!opponent ? (
         <Note>Pick the team you meet to compare the two.</Note>
       ) : (
@@ -229,7 +229,7 @@ function BriefTile() {
   const { team, window } = Route.useSearch()
   const q = useDraftHabits(team, { window })
   return (
-    <FeatureTile to="/brief" name="Brief" line="The one-page brief for the desk: edit it and print it." wide>
+    <FeatureTile to="/brief" name="Match report" line="The one-page match report for the desk: edit it and print it." wide>
       <Peek pending={q.isPending} data={ok(q.data)}>
         {(h) => (
           <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -258,7 +258,7 @@ function MethodTile() {
   const r = ok(q.data)
   const row = r?.evaluation.filter((e) => e.kind === 'ban_in_list' && e.scope === 'all' && !e.hit.hidden).sort((a, b) => b.season - a.season)[0]
   return (
-    <FeatureTile to="/reference" name="Method" line="How often the lists held in past games.">
+    <FeatureTile to="/reference" name="Accuracy" line="How often the lists held in past games.">
       <Peek pending={q.isPending} data={row}>
         {(e) => (
           <>

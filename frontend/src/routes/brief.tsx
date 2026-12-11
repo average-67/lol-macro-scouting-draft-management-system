@@ -33,7 +33,7 @@ function Brief() {
         {opponent && <ReportActions pdf={pdf} />}
       </PageHead>
       <LolFilters kinds={['window']} />
-      {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the brief for the desk.</p>}
+      {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the match report for the desk.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
       {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the brief uses {meta.window}.</p>}
       {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
@@ -270,7 +270,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
     <ReportEditor game="lol" team={team} opponent={opponent} window={window} sections={sections} pool={names.map((name) => ({ name, icon: <Champ name={name} /> }))} poolLabel="champions">
       <Paper meta={meta} credit={CREDIT}>
         <Cover
-          kicker="Pre-match scouting brief · League of Legends"
+          kicker="Match report · League of Legends"
           team={meta.team}
           forTeam={meta.opponent}
           hero={<Splash name={ban?.champion ?? pick?.champion} />}

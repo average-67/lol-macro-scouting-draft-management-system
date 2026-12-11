@@ -61,7 +61,7 @@ function Reference() {
   return (
     <>
       <div className="relative py-2">
-        <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">Session 10 · Method</p>
+        <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">Session 10 · Accuracy</p>
         <h1 className="mt-1 text-page font-semibold tracking-[-0.02em]">Can you trust the draft lists?</h1>
         <p className="mt-1 text-muted-foreground">Each list is tested against real later games, across every team in the data.</p>
       </div>
@@ -225,7 +225,7 @@ function Body({ r }: { r: ReferenceOut }) {
       </details>
 
       <details className="mt-3 rounded-lg border border-border bg-card p-5">
-        <summary className="cursor-pointer text-section font-semibold">Method notes</summary>
+        <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           {r.notes.flatMap((n) => noteText(n) ?? []).map((t, i) => (
             <li key={i}>{t}</li>
