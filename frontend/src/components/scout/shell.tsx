@@ -63,9 +63,9 @@ function useScouting() {
   return { search, list, f, team, window }
 }
 
-/** Scouted team card: who, how many games, and the window; opens the team picker. */
+/** Scouted team card: who and how many games; opens the team picker. */
 function TeamCard() {
-  const { search, list, f, team, window } = useScouting()
+  const { search, list, team } = useScouting()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const options = list.map((t) => ({ slug: t.slug, name: t.name, sub: `${t.games} games · ${t.events.at(-1) ?? ''}`, group: t.events.at(-1)?.split(' - ')[0] ?? 'Other' }))
@@ -77,18 +77,6 @@ function TeamCard() {
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
       {team && <div className="text-label text-muted-foreground">{team.games} games in the data</div>}
-      <select
-        aria-label="Window"
-        className="mt-3 w-full rounded-md border border-input bg-background px-2 py-1 text-label"
-        value={window}
-        onChange={(e) => navigate({ to: '.', search: { ...search, window: e.target.value } })}
-      >
-        {f?.windows?.map((w) => (
-          <option key={w.value} value={w.value}>
-            {windowLabel(w.value, f)} ({w.games}){w.value === f?.meta?.value ? ' · meta' : ''}
-          </option>
-        ))}
-      </select>
       <TeamPicker
         open={open}
         title="Choose a team to scout"

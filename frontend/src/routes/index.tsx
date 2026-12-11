@@ -25,7 +25,7 @@ function DraftHabits() {
           Open the Draft board <span className="rounded-[4px] border border-current px-1 text-caption">Fearless ready</span>
         </Link>
       </PageHead>
-      <LolFilters kinds={['window', 'opponent', 'side', 'game']} />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} games={h?.games} />
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
       {h && <Body opponent={opponent} habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
       {fearless.data?.status === 200 && fearless.data.data.champions.length > 0 && (

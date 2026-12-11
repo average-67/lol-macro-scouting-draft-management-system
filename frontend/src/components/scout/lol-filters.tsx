@@ -1,47 +1,35 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
-import { FilterBar, type FilterField } from './filter-bar'
+import { FilterPanel, type Field, type WindowChoice } from './filter-panel'
 
 type Kind = 'window' | 'opponent' | 'side' | 'game'
 
-/** The League of Legends filters, each shown only on pages whose endpoint accepts it; all of them live in the URL. */
-export function LolFilters({ kinds = ['window'] }: { kinds?: Kind[] }) {
+/** The League of Legends filter panel; each filter is shown only on pages whose endpoint accepts it, and all of them live in the URL. */
+export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; games?: number }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
   const filters = useFilters(search.team)
   const f = filters.data?.status === 200 ? filters.data.data : undefined
-  const list = teams.data?.status === 200 ? teams.data.data : []
   const set = (patch: Record<string, string | number | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
-  const current = search.window ?? f?.meta?.value ?? 'all'
-  const windows = f?.windows ?? []
-  const isSeason = (v: string) => /^\d{4}$/.test(v)
-  const isPatch = (v: string) => v.startsWith('patches-')
-  const part = (pick: (v: string) => boolean) => windows.filter((w) => pick(w.value)).map((w) => ({ value: w.value, label: windowLabel(w.value, f), count: w.games }))
-  const group = (key: string, label: string, options: ReturnType<typeof part>, any: string): FilterField => ({
-    key,
-    label,
-    options,
-    any,
-    value: options.some((o) => o.value === current) ? current : undefined,
-    onChange: (v) => set({ window: v ?? 'all' }),
-  })
-  const fields: FilterField[] = []
-  if (kinds.includes('window') && f) {
-    fields.push(group('season', 'Season', part(isSeason), 'All seasons'))
-    fields.push(group('event', 'Event', part((v) => !isSeason(v) && !isPatch(v) && v !== 'all'), 'All events'))
-    const patch = part(isPatch)
-    if (patch.length) fields.push(group('patch', 'Patches', patch, 'Any'))
-  }
+  const defaultWindow = f?.meta?.value ?? 'all'
+  const current = search.window ?? defaultWindow
+  const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
+    value: w.value,
+    label: windowLabel(w.value, f),
+    count: w.games,
+    kind: w.value === 'all' ? 'all' : /^\d{4}$/.test(w.value) ? 'season' : w.value.startsWith('patches-') ? 'meta' : 'event',
+  }))
+  const fields: Field[] = []
   if (kinds.includes('opponent'))
     fields.push({
       key: 'opponent',
-      label: 'Against',
+      label: 'Opponent',
       any: 'Any team',
-      value: search.opponent,
-      options: list.filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, count: t.games })),
-      onChange: (v) => set({ opponent: v }),
+      values: search.opponent ? [search.opponent] : [],
+      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
+      onChange: (v) => set({ opponent: v[0] }),
     })
   if (kinds.includes('side'))
     fields.push({
@@ -49,24 +37,31 @@ export function LolFilters({ kinds = ['window'] }: { kinds?: Kind[] }) {
       label: 'Side',
       any: 'Both',
       segmented: true,
-      value: search.side,
-      options: [{ value: 'blue', label: 'Blue' }, { value: 'red', label: 'Red' }],
-      onChange: (v) => set({ side: v }),
+      values: search.side ? [search.side] : [],
+      choices: [{ value: 'blue', label: 'Blue' }, { value: 'red', label: 'Red' }],
+      onChange: (v) => set({ side: v[0] }),
     })
   if (kinds.includes('game'))
     fields.push({
       key: 'game',
-      label: 'Series game',
+      label: 'Game in series',
       any: 'Any',
       segmented: true,
-      value: search.game === undefined ? undefined : String(search.game),
-      options: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) })),
-      onChange: (v) => set({ game: v === undefined ? undefined : Number(v) }),
+      values: search.game === undefined ? [] : [String(search.game)],
+      choices: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) })),
+      onChange: (v) => set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
     })
+  const winCount = windows.find((w) => w.value === current)?.count
   return (
-    <FilterBar
+    <FilterPanel
+      windows={windows}
+      window={current}
+      defaultWindow={defaultWindow}
+      onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
       fields={fields}
-      onReset={() => set({ window: f?.meta?.value, opponent: undefined, side: undefined, game: undefined, role: undefined, gone: undefined })}
+      total={games ?? (fields.every((x) => x.values.length === 0) ? winCount : undefined)}
+      unit="games"
+      onClear={() => set({ window: undefined, opponent: undefined, side: undefined, game: undefined })}
     />
   )
 }
