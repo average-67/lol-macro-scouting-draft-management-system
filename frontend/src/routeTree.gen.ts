@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as JungleRouteImport } from './routes/jungle'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as PlayersRouteImport } from './routes/players'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JungleRoute = JungleRouteImport.update({
+  id: '/jungle',
+  path: '/jungle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ObjectivesRoute = ObjectivesRouteImport.update({
@@ -31,30 +37,34 @@ const PlayersRoute = PlayersRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/objectives' | '/players'
+  fullPaths: '/' | '/jungle' | '/objectives' | '/players'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/objectives' | '/players'
-  id: '__root__' | '/' | '/objectives' | '/players'
+  to: '/' | '/jungle' | '/objectives' | '/players'
+  id: '__root__' | '/' | '/jungle' | '/objectives' | '/players'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  JungleRoute: typeof JungleRoute
   ObjectivesRoute: typeof ObjectivesRoute
   PlayersRoute: typeof PlayersRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jungle': {
+      id: '/jungle'
+      path: '/jungle'
+      fullPath: '/jungle'
+      preLoaderRoute: typeof JungleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/objectives': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  JungleRoute: JungleRoute,
   ObjectivesRoute: ObjectivesRoute,
   PlayersRoute: PlayersRoute,
 }
