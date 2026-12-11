@@ -40,3 +40,20 @@ def test_a_season_range_stays_in_the_season(connect: Connect) -> None:
 def test_an_event_range_stays_in_the_event(connect: Connect) -> None:
     assert _count(connect, "cup-c~patches-16.2-16.3") == 2
     assert _count(connect, "cup-b~patches-16.2-16.3") == 1
+
+
+# last-N: the team's latest N games; the league baseline is the latest season they fall in, with
+# the team's own games outside the N left out
+def test_last_n_is_the_teams_latest_games_in_their_latest_season(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(6):
+        db.game(Side("a", A5), Side("b", B5), event="Cup", season=2026)
+    for _ in range(3):
+        db.game(Side("c", A5), Side("d", B5), event="Cup", season=2026)
+    ids = [g["game"] for g in db.games[:6]]
+    got = rows.team_games(connect(db), "last-5@a")
+
+    assert {r.game for r in got if r.team == "a"} == set(ids[1:])
+    # the other teams' games stay as the league baseline; a's older games and their opponents go
+    assert {r.team for r in got} == {"a", "b", "c", "d"}
+    assert {r.game for r in got if r.team == "b"} == set(ids[1:])
