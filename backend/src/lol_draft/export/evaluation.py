@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 EVALUATION_VERSION = 3  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
+MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
 
 
 # (season, kind, phase, scope, shown) -> [hits, scored]
@@ -96,6 +97,7 @@ class _Score:
             lambda: defaultdict(lambda: [0, 0])
         )
         by_patch: dict[tuple[str, EvalKind, int], list[int]] = defaultdict(lambda: [0, 0])
+        patch_games: dict[str, set[str]] = defaultdict(set)
         for key, game, hit in self.events:
             series, patch = self.meta.get(game, (game, None))
             cell = by_series[key][series]
@@ -103,6 +105,7 @@ class _Score:
             cell[1] += 1
             _, kind, phase, scope, _ = key
             if patch and scope == Scope.all and kind != EvalKind.ban_names_gone:
+                patch_games[patch].add(game)
                 by_patch[patch, kind, phase][0] += hit
                 by_patch[patch, kind, phase][1] += 1
         spans = {}
@@ -114,6 +117,7 @@ class _Score:
             for (patch, kind, phase), (x, n) in sorted(
                 by_patch.items(), key=lambda i: (patch_version(i[0][0]), i[0][1], i[0][2])
             )
+            if len(patch_games[patch]) >= MIN_PATCH_GAMES
         ]
         return Report(spans, patches)
 

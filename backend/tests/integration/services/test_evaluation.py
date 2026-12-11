@@ -240,7 +240,7 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
     a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
     grid = FakeGrid(tmp_path)
     for i in range(6):
-        patch = "16.1" if i < 3 else "16.2"
+        patch = "16.1" if i < 3 else "16.2" if i < 5 else "16.3"
         grid.add(
             "LEC - Spring 2026",
             START + timedelta(days=i),
@@ -258,7 +258,8 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
     assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2"]
     hits = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
     assert hits["16.1", EvalKind.pick_in_list, 1][1] == 2 * 6
-    assert hits["16.2", EvalKind.pick_in_list, 1][1] == 3 * 6
+    assert hits["16.2", EvalKind.pick_in_list, 1][1] == 2 * 6
+    assert "16.3" not in {p for p, *_ in report.patches}  # one game
 
 
 def test_markdown_shows_the_span_and_the_patch_table() -> None:

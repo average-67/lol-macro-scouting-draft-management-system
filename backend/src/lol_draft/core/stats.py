@@ -17,11 +17,14 @@ def share_of(rate: Rate) -> float | None:
     return round(rate.x / rate.n, 3) if rate.n else None
 
 
+MIN_CLUSTERS = 5  # fewer series cannot show how much a rate moves from one series to the next
+
+
 # 95% span of a pooled rate, resampling whole series (games of one series are not independent)
 def cluster_bootstrap(
     clusters: list[tuple[int, int]], draws: int = 2000, seed: int = 0
 ) -> tuple[float, float] | None:
-    if not clusters:
+    if len(clusters) < MIN_CLUSTERS:
         return None
     rng = random.Random(seed)
     rates = []
