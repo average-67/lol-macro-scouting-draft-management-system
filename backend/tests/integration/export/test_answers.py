@@ -214,3 +214,22 @@ def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
 
     assert f"2026~patches-16.1-16.{MAX_SPAN}" in windows
     assert f"2026~patches-16.1-16.{MAX_SPAN + 1}" in unavailable
+
+
+# Junie review: a listed count one game off a published side cut gives that game back
+def test_an_unavailable_count_one_off_a_published_side_cut_is_not_listed(tmp_path: Path) -> None:
+    db = BuildDb()
+    for patch, red, n in [("16.1", False, 1), ("16.1", True, 9), ("16.2", False, 9)]:
+        for _ in range(n):
+            a, o = Side("a", A5), Side("b", B5)
+            db.game(*((o, a) if red else (a, o)), event="Cup", season=2026)
+            db.games[-1]["patch"] = patch
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            found = filters(conn, "a")
+    finally:
+        engine.dispose()
+
+    # 16.2 alone has 9 games, all blue; the season's blue side has 10
+    assert "2026~patches-16.2-16.2" not in {u.value for u in found.unavailable}

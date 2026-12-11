@@ -250,7 +250,7 @@ class _Ranges:
             self.shown.add(whole)
             entry = entry._replace(available=True)
         else:
-            count = None if self.shown.leaks(whole) else len(whole)
+            count = None if self.shown.leaks(whole) or published[1].leaks(whole) else len(whole)
             if count:
                 self.shown.add(whole)
             entry = entry._replace(reason=reason, games=count)
