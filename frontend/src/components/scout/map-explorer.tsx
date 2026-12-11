@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { frameUV, HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
+import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
+import { KEEP_SIZE, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
 export type Layer = { columns: string[]; names: Record<string, string[]>; rows: number[][]; grid: number; u?: number[]; v?: number[] }
@@ -47,6 +48,8 @@ export type MapProps = {
   onHover: (id: number | null) => void
   onPin: (id: number) => void
   caption?: ReactNode
+  /** Where the zoom buttons show: small maps on a start page pass 'hover' or 'none'. */
+  zoomUi?: 'always' | 'hover' | 'none'
 }
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
@@ -66,36 +69,61 @@ export function MapPanel(p: MapProps) {
   const more = useMemo(() => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })), [diff])
   const fewer = useMemo(() => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })), [diff])
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
+  const zoom = useMapZoom()
   const at = (e: React.MouseEvent<HTMLElement>) => {
-    const { u, v } = frameUV(e, e.currentTarget)
+    const { u, v } = zoom.at(e)
     return nearestPoint(spots, u, v, 1.1 / p.grid)
   }
+  const where = hot && zoom.toScreen(hot.u, hot.v)
   return (
     <figure className="flex h-full flex-col">
       <figcaption className="mb-2 flex items-baseline justify-between gap-2">
         <span className="font-medium">{p.title}</span>
         <span className="xn">{p.caption}</span>
       </figcaption>
-      <div
-        className={cn('relative aspect-square overflow-hidden rounded-lg border border-border bg-card', smooth && 'cursor-crosshair')}
+      <ZoomFrame
+        zoom={zoom}
+        label={`${p.alt}: ${typeof p.title === 'string' ? p.title : 'map'}`}
+        ui={p.zoomUi}
+        className={cn('aspect-square rounded-lg border border-border bg-card', smooth && 'cursor-crosshair')}
+        overlay={
+          <>
+            {smooth && hot && where && (
+              <span
+                aria-hidden
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+                style={{ left: `${where.fx * 100}%`, top: `${where.fy * 100}%`, width: `${cell * zoom.view.s}%`, height: `${cell * zoom.view.s}%` }}
+              />
+            )}
+            {hot && where && (
+              <MapTip fx={where.fx} fy={where.fy} className="w-52">
+                <div className="font-medium">
+                  {hot.count} {p.noun} in {p.games} games
+                </div>
+                <div className="xn">{per(hot.perGame)} per game</div>
+                {p.other && (
+                  <div className="xn">
+                    {p.otherLabel}: {p.other.get(hot.id) ? `${per(p.other.get(hot.id)!.perGame)} per game` : 'under 8 spots'}
+                  </div>
+                )}
+                <div className="xn">
+                  blue {hot.bySide.blue} · red {hot.bySide.red}
+                </div>
+              </MapTip>
+            )}
+          </>
+        }
         onMouseLeave={() => p.onHover(null)}
         onPointerMove={smooth ? (e) => p.onHover(at(e)?.id ?? null) : undefined}
         onClick={smooth ? (e) => { const c = at(e); if (c) p.onPin(c.id) } : undefined}
       >
         <img src={p.image} alt={p.alt} className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
-        {p.mode === 'density' && <HeatLayer points={heat} max={p.max} radius={1.35 / p.grid} />}
+        {p.mode === 'density' && <HeatLayer points={heat} max={p.max} radius={1.35 / p.grid} detail={zoom.detail} />}
         {p.mode === 'difference' && (
           <>
-            <HeatLayer points={more} max={diffMax} radius={1.35 / p.grid} ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']} />
-            <HeatLayer points={fewer} max={diffMax} radius={1.35 / p.grid} ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']} contours={false} />
+            <HeatLayer points={more} max={diffMax} radius={1.35 / p.grid} detail={zoom.detail} ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']} />
+            <HeatLayer points={fewer} max={diffMax} radius={1.35 / p.grid} detail={zoom.detail} ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']} contours={false} />
           </>
-        )}
-        {smooth && hot && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
-            style={{ left: `${hot.u * 100}%`, top: `${hot.v * 100}%`, width: `${cell}%`, height: `${cell}%` }}
-          />
         )}
         {p.mode === 'dots' &&
           p.cells.map((c) => (
@@ -115,27 +143,7 @@ export function MapPanel(p: MapProps) {
               onPin={p.onPin}
             />
           ))}
-        {hot && (
-          <div
-            role="status"
-            className="pointer-events-none absolute z-10 w-52 rounded-md border border-border bg-popover p-2 text-label text-popover-foreground shadow-md"
-            style={{ left: `${Math.min(hot.u * 100 + 2, 56)}%`, top: `${Math.min(hot.v * 100 + 4, 70)}%` }}
-          >
-            <div className="font-medium">
-              {hot.count} {p.noun} in {p.games} games
-            </div>
-            <div className="xn">{per(hot.perGame)} per game</div>
-            {p.other && (
-              <div className="xn">
-                {p.otherLabel}: {p.other.get(hot.id) ? `${per(p.other.get(hot.id)!.perGame)} per game` : 'under 8 spots'}
-              </div>
-            )}
-            <div className="xn">
-              blue {hot.bySide.blue} · red {hot.bySide.red}
-            </div>
-          </div>
-        )}
-      </div>
+      </ZoomFrame>
     </figure>
   )
 }
@@ -175,7 +183,7 @@ function CellButton(p: {
       onBlur={() => p.onHover(null)}
       onClick={() => p.onPin(p.id)}
       className="absolute -translate-x-1/2 -translate-y-1/2 outline-offset-1 focus-visible:outline-2 focus-visible:outline-ring"
-      style={{ left: `${p.u * 100}%`, top: `${p.v * 100}%`, width: `${p.size}%`, height: `${p.size}%` }}
+      style={{ left: `${p.u * 100}%`, top: `${p.v * 100}%`, width: `${p.size}%`, height: `${p.size}%`, ...KEEP_SIZE }}
     >
       <span
         className={cn('block size-full', p.round && 'rounded-full', p.className, (p.active || p.lit) && 'ring-2 ring-foreground')}
