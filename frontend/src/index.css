@@ -60,8 +60,8 @@
   --radius-lg: 8px;   /* panels */
   --radius-xl: 10px;  /* popovers, dialogs */
 
-  /* Type scale: 11 caption, 12 label, 13 body, 15 section, 24 KPI, 28 page */
-  --text-caption: 11px;
+  /* Type scale: 12 caption and label, 13 body, 15 section, 20 KPI, 28 page, 32 answer */
+  --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-label: 12px;
   --text-label--line-height: 16px;
@@ -69,10 +69,12 @@
   --text-body--line-height: 20px;
   --text-section: 15px;
   --text-section--line-height: 22px;
-  --text-kpi: 24px;
-  --text-kpi--line-height: 28px;
+  --text-kpi: 20px;
+  --text-kpi--line-height: 24px;
   --text-page: 28px;
   --text-page--line-height: 34px;
+  --text-answer: 32px;
+  --text-answer--line-height: 38px;
 }
 
 :root {

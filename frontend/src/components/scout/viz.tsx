@@ -4,6 +4,7 @@ import { percent, solid } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 
+// Heat fill tops out at 45% of the ink, so foreground text on it stays at 4.5:1 or better in both themes.
 const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
 
 /** The first-screen row of tiles: 2 columns on phones, all in one row from 1024. */
@@ -67,7 +68,7 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
   )
 }
 
-/** The page's answer: 1-3 plain-word verdicts at 22px, an optional dimmed image on the right third. */
+/** The page's answer: 1-3 plain-word verdicts at 32px, an optional dimmed image on the right third. */
 export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: string; kicker: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
   return (
     <div data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card">
@@ -75,12 +76,12 @@ export function VerdictBand({ kicker, items, empty, image, attn }: { attn?: stri
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         <div className="text-label font-medium text-brand">{kicker}</div>
         {items.length === 0 ? (
-          <p className="mt-3 text-[18px] leading-6 sm:text-[22px] sm:leading-7 font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
+          <p className="mt-3 text-[22px] leading-7 sm:text-answer font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
         ) : (
           <ol className="mt-2 space-y-3 sm:mt-3 sm:space-y-4">
             {items.map((v) => (
               <li key={v.lead}>
-                <div className="text-[18px] leading-6 sm:text-[22px] sm:leading-7 font-semibold tracking-[-0.01em]">{v.lead}</div>
+                <div className="text-[22px] leading-7 sm:text-answer font-semibold tracking-[-0.01em]">{v.lead}</div>
                 {v.rest && <div className="mt-1 text-muted-foreground">{v.rest}</div>}
               </li>
             ))}
@@ -101,7 +102,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={cn('rounded-[4px] px-2.5 py-0.5 text-label', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+          className={cn('min-h-6 rounded-[4px] px-2.5 py-0.5 text-label', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
         >
           {o.label}
         </button>
@@ -183,16 +184,16 @@ export function HeatCell({ rate }: { rate: Rate }) {
   return (
     <td className="p-0.5">
       <div
-        className="grid h-10 place-items-center rounded-sm text-label"
+        className="grid h-10 place-items-center rounded-sm text-label text-foreground"
         style={
           rate.thin
             ? { background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }
-            : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, p)}%, var(--card))`, color: p > 55 ? 'var(--primary-foreground)' : undefined }
+            : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))` }
         }
         title={`${p}% · ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ' · few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
-        <span className="font-mono text-caption opacity-80">
+        <span className="font-mono text-caption">
           {rate.x}/{rate.n}
         </span>
       </div>
@@ -204,7 +205,7 @@ export function HeatLegend() {
   return (
     <div className="mt-2 flex items-center gap-3 text-caption text-faint">
       <span>0%</span>
-      <span className="h-2 w-28 rounded-[2px]" style={{ background: 'linear-gradient(90deg, var(--card), var(--chart-1))' }} />
+      <span className="h-2 w-28 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 8%, var(--card)), color-mix(in srgb, var(--chart-1) 45%, var(--card)))' }} />
       <span>100%</span>
       <span className="ml-3 h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }} />
       <span>fewer than 8 games</span>

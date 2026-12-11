@@ -276,8 +276,8 @@ function FearlessStrip({ rows }: { rows: FearlessOut['champions'] }) {
                 title={empty ? 'Not open in this window' : `Game ${i + 1}: ${row.champion} in ${r.x} of ${r.n} games${r.thin ? ' (few games)' : ''}`}
                 className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
               >
-                {!empty && <span className="absolute inset-0 bg-chart-1" style={{ opacity: r.thin ? 0.12 : 0.15 + 0.7 * (r.x / r.n) }} />}
-                <span className="relative">{empty ? '—' : <>{percent(r)}%<br /><span className="text-faint">{r.x}/{r.n}</span></>}</span>
+                {!empty && <span className="absolute inset-0 bg-chart-1" style={{ opacity: r.thin ? 0.12 : 0.1 + 0.35 * (r.x / r.n) }} />}
+                <span className="relative text-foreground">{empty ? '—' : <>{percent(r)}%<br />{r.x}/{r.n}</>}</span>
               </span>
             )
           })}
