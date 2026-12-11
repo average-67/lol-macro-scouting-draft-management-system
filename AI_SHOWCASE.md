@@ -85,6 +85,13 @@ Junie cut the backend's comments to the ones that explain why, from 396 lines to
 - One Junie test checked config instead of behaviour (item 2).
 - An Air review stalled after an hour. We took its leads and verified them by hand.
 - Three Junie Lite fixes were wrong in ways their own tests missed (item 7); a second review caught them.
+- An agent committed a `frontend/node_modules` link from its worktree (PR #11); it broke the pre-push hook in every worktree until PR #20 removed it and widened the ignore rule.
+
+### 9. A read-only review before every real export
+
+- **Tried:** every branch of the last round (series-resampled ranges and hits per patch in the evaluation, the role accuracy report, the filter tests on every route, the final code-quality pass) got the same narrow read-only Junie Lite review before it was pushed, with the vendored Python skills in `.agents/skills/` for the last pass.
+- **Helped:** it found four real defects that the branch's own tests missed: a per-patch row could rest on one game, a range drawn from one series looked precise, the role check paired two games across a game with no role, and a tie for a champion's usual role was settled by insertion order. Each became a failing test before the fix; the Log rows name the tests.
+- **Learned:** the review pays off even where the export does not change: all four were in `docs/evaluation.md`, which tells coaches how far to trust the draft lists.
 
 ## Data rule
 
