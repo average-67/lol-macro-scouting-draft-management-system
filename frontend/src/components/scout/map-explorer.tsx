@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { frameUV, HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
 export type Layer = { columns: string[]; names: Record<string, string[]>; rows: number[][]; grid: number; u?: number[]; v?: number[] }
@@ -53,73 +54,70 @@ const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 export function MapPanel(p: MapProps) {
   const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
-  const hot = p.cells.find((c) => c.id === (p.hover ?? p.pinned))
-  const sorted = useMemo(() => [...p.cells].sort((a, b) => b.perGame - a.perGame), [p.cells])
-  const showCells = p.mode === 'difference' ? mergeDiff(p.cells, p.other) : null
+  const diff = useMemo(() => (p.mode === 'difference' ? mergeDiff(p.cells, p.other) : []), [p.mode, p.cells, p.other])
+  const smooth = p.mode !== 'dots'
+  const id = p.hover ?? p.pinned
+  const mine = p.cells.find((c) => c.id === id)
+  const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
+  const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0, bySide: { blue: 0, red: 0 } })
+  const heat = useMemo(() => p.cells.map((c) => ({ u: c.u, v: c.v, w: p.dim?.(c) ? c.perGame * 0.2 : c.perGame })), [p.cells, p.dim])
+  const more = useMemo(() => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })), [diff])
+  const fewer = useMemo(() => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })), [diff])
+  const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
+  const at = (e: React.MouseEvent<HTMLElement>) => {
+    const { u, v } = frameUV(e, e.currentTarget)
+    return nearestPoint(spots, u, v, 1.1 / p.grid)
+  }
   return (
     <figure className="flex h-full flex-col">
       <figcaption className="mb-2 flex items-baseline justify-between gap-2">
         <span className="font-medium">{p.title}</span>
         <span className="xn">{p.caption}</span>
       </figcaption>
-      <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-card" onMouseLeave={() => p.onHover(null)}>
-        <img src={p.image} alt={p.alt} className="size-full opacity-35" draggable={false} />
-        {p.mode === 'difference'
-          ? showCells!.map((d) => (
-              <CellButton
-                key={d.id}
-                id={d.id}
-                label={`Cell ${d.id}`}
-                u={d.u}
-                v={d.v}
-                size={cell}
-                active={d.id === p.pinned}
-                lit={d.id === p.hover}
-                className={d.diff >= 0 ? 'bg-brand-2' : 'bg-side-2'}
-                opacity={0.15 + 0.7 * Math.min(1, Math.abs(d.diff) / diffMax)}
-                onHover={p.onHover}
-                onPin={p.onPin}
-              />
-            ))
-          : p.cells.map((c) =>
-              p.mode === 'density' ? (
-                <CellButton
-                  key={c.id}
-                  id={c.id}
-                  label={`${c.count} ${p.noun}`}
-                  u={c.u}
-                  v={c.v}
-                  size={cell}
-                  active={c.id === p.pinned}
-                  lit={c.id === p.hover}
-                  className="bg-chart-1"
-                  opacity={(p.dim?.(c) ? 0.08 : 0.12) + (p.dim?.(c) ? 0 : 0.78 * Math.sqrt(c.perGame / p.max))}
-                  onHover={p.onHover}
-                  onPin={p.onPin}
-                />
-              ) : (
-                <CellButton
-                  key={c.id}
-                  id={c.id}
-                  label={`${c.count} ${p.noun}`}
-                  u={c.u}
-                  v={c.v}
-                  size={Math.max(cell * 0.35, cell * 1.6 * Math.sqrt(c.perGame / p.max))}
-                  round
-                  active={c.id === p.pinned}
-                  lit={c.id === p.hover}
-                  className={c.bySide.blue >= c.bySide.red ? 'bg-side-1' : 'bg-side-2'}
-                  opacity={p.dim?.(c) ? 0.12 : 0.75}
-                  onHover={p.onHover}
-                  onPin={p.onPin}
-                />
-              ),
-            )}
+      <div
+        className={cn('relative aspect-square overflow-hidden rounded-lg border border-border bg-card', smooth && 'cursor-crosshair')}
+        onMouseLeave={() => p.onHover(null)}
+        onPointerMove={smooth ? (e) => p.onHover(at(e)?.id ?? null) : undefined}
+        onClick={smooth ? (e) => { const c = at(e); if (c) p.onPin(c.id) } : undefined}
+      >
+        <img src={p.image} alt={p.alt} className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
+        {p.mode === 'density' && <HeatLayer points={heat} max={p.max} radius={1.35 / p.grid} />}
+        {p.mode === 'difference' && (
+          <>
+            <HeatLayer points={more} max={diffMax} radius={1.35 / p.grid} ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']} />
+            <HeatLayer points={fewer} max={diffMax} radius={1.35 / p.grid} ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']} contours={false} />
+          </>
+        )}
+        {smooth && hot && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
+            style={{ left: `${hot.u * 100}%`, top: `${hot.v * 100}%`, width: `${cell}%`, height: `${cell}%` }}
+          />
+        )}
+        {p.mode === 'dots' &&
+          p.cells.map((c) => (
+            <CellButton
+              key={c.id}
+              id={c.id}
+              label={`${c.count} ${p.noun}`}
+              u={c.u}
+              v={c.v}
+              size={Math.max(cell * 0.35, cell * 1.6 * Math.sqrt(c.perGame / p.max))}
+              round
+              active={c.id === p.pinned}
+              lit={c.id === p.hover}
+              className={c.bySide.blue >= c.bySide.red ? 'bg-side-1' : 'bg-side-2'}
+              opacity={p.dim?.(c) ? 0.12 : 0.75}
+              onHover={p.onHover}
+              onPin={p.onPin}
+            />
+          ))}
         {hot && (
           <div
             role="status"
             className="pointer-events-none absolute z-10 w-52 rounded-md border border-border bg-popover p-2 text-label text-popover-foreground shadow-md"
-            style={{ left: `${Math.min(hot.u * 100, 62)}%`, top: `${Math.min(hot.v * 100 + 4, 70)}%` }}
+            style={{ left: `${Math.min(hot.u * 100 + 2, 56)}%`, top: `${Math.min(hot.v * 100 + 4, 70)}%` }}
           >
             <div className="font-medium">
               {hot.count} {p.noun} in {p.games} games
@@ -136,7 +134,6 @@ export function MapPanel(p: MapProps) {
           </div>
         )}
       </div>
-      <span className="sr-only">{sorted.length} cells</span>
     </figure>
   )
 }
@@ -204,21 +201,13 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
     return (
       <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-3 bg-brand-2" /> more than the league
+          <span className="size-3 rounded-full bg-chart-1" /> more than the league
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-3 bg-side-2" /> fewer than the league
+          <span className="size-3 rounded-full bg-side-2" /> fewer than the league
         </span>
-        <span>Darker is a bigger gap, up to {per(max / 2)} {noun} per game</span>
+        <span>Brighter is a bigger gap, up to {per(max / 2)} {noun} per game</span>
       </div>
     )
-  return (
-    <div className="flex items-center gap-3 text-label text-muted-foreground">
-      <span>0</span>
-      <span className="h-2 w-40 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 12%, transparent), var(--chart-1))' }} />
-      <span>
-        {per(max)} {noun} per game
-      </span>
-    </div>
-  )
+  return <HeatLegend max={per(max)} unit={`${noun} per game`} />
 }
