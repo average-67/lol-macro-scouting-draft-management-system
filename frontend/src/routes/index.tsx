@@ -34,7 +34,7 @@ function DraftHabits() {
             </thead>
             <tbody>
               {fearless.data.data.champions.map((row) => (
-                <tr key={row.champion} className="h-9 border-b border-border hover:bg-accent">
+                <tr key={row.champion} className="h-9 border-b border-border row-live">
                   <td>
                     <span className="flex items-center gap-2.5">
                       <ChampionIcon name={row.champion} />
@@ -158,7 +158,7 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
 function PoolRow({ c }: { c: ChampionStat }) {
   const role = Object.entries(c.roles).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td>
         <span className="flex items-center gap-2.5">
           <ChampionIcon name={c.champion} />

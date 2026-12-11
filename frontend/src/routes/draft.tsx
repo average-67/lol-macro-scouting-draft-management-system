@@ -121,13 +121,13 @@ function DraftHelper() {
           </label>
           <button
             type="button"
-            className="ml-auto rounded-md border border-input px-2.5 py-1 hover:bg-accent disabled:opacity-40"
+            className="ml-auto rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
             disabled={current.actions.length === 0}
             onClick={() => setCurrent({ actions: current.actions.slice(0, -1) })}
           >
             Undo last step
           </button>
-          <button type="button" className="rounded-md border border-input px-2.5 py-1 hover:bg-accent" onClick={() => reset()}>
+          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
             Start over
           </button>
         </div>
@@ -146,7 +146,7 @@ function DraftHelper() {
                 key={s}
                 type="button"
                 aria-pressed={current.winner === s}
-                className={cn('rounded-md border border-input px-3 py-1.5 hover:bg-accent', current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary')}
+                className={cn('rounded-md border border-input px-3 py-1.5 row-live', current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary')}
                 onClick={() => setCurrent({ winner: s })}
               >
                 {name(s)} won
@@ -260,7 +260,7 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
           Add {next.kind}
         </button>
         {next.kind === 'ban' && (
-          <button type="button" className="rounded-md border border-input px-3 py-1 hover:bg-accent" onClick={() => add(null)}>
+          <button type="button" className="rounded-md border border-input px-3 py-1 row-live" onClick={() => add(null)}>
             Missed ban
           </button>
         )}
@@ -272,7 +272,7 @@ function Next({ b, name, us, onAdd }: { b: Board; name: (s: string) => string; u
             <ul className="border-t border-border">
               {g.items.map((x) => (
                 <li key={`${x.champion}${x.role}`} className="border-b border-border">
-                  <button type="button" className="flex w-full items-start gap-3 py-2 text-left hover:bg-accent" onClick={() => add(x.champion)}>
+                  <button type="button" className="flex w-full items-start gap-3 py-2 text-left row-live" onClick={() => add(x.champion)}>
                     <ChampionIcon name={x.champion} size={32} />
                     <span className="w-40 shrink-0">
                       <span className="block font-medium">{x.champion}</span>

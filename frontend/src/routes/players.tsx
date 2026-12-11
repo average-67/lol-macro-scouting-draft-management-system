@@ -46,7 +46,7 @@ function Body({ players: p }: { players: PlayersOut }) {
           </thead>
           <tbody>
             {p.players.map((pl) => (
-              <tr key={pl.name} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={pl.name} className="h-9 border-b border-border row-live">
                 <td className="text-muted-foreground capitalize">{pl.role ?? '—'}</td>
                 <td className="font-medium">{pl.name}</td>
                 <td className="text-label text-muted-foreground">{flags(pl) || '—'}</td>
@@ -85,7 +85,7 @@ function Body({ players: p }: { players: PlayersOut }) {
                   .filter((c) => !c.games.hidden && c.games.x > 0)
                   .slice(0, 8)
                   .map((c) => (
-                    <tr key={c.champion} className="h-9 border-b border-border hover:bg-accent">
+                    <tr key={c.champion} className="h-9 border-b border-border row-live">
                       <td>
                         <span className="flex items-center gap-2.5">
                           <ChampionIcon name={c.champion} />

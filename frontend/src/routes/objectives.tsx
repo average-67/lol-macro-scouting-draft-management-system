@@ -70,7 +70,7 @@ function Body({ o }: { o: ObjectivesOut }) {
           </thead>
           <tbody>
             {firsts.map(({ name, side }) => (
-              <tr key={name} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={name} className="h-9 border-b border-border row-live">
                 <td>{name.replace('the first ', 'First ')}</td>
                 <td className="text-right">
                   <RateText rate={side.took} />
@@ -101,7 +101,7 @@ function Body({ o }: { o: ObjectivesOut }) {
           </thead>
           <tbody>
             {o.turrets.map((t) => (
-              <tr key={t.turret} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={t.turret} className="h-9 border-b border-border row-live">
                 <td>{TURRET(t.turret)}</td>
                 <td className="text-right">
                   <RateText rate={t.took} compact />
@@ -176,7 +176,7 @@ function Body({ o }: { o: ObjectivesOut }) {
 function Line({ name, line, fmt }: { name: string; line: MacroLine; fmt: (v: number) => string }) {
   const value = line.games.thin ? line.shrunk : line.team
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td>{name}</td>
       <td className="text-right font-medium">{fmt(value)}</td>
       <td className="text-right text-muted-foreground">{fmt(line.league)}</td>

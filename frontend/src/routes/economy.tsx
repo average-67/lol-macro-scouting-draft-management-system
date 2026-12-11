@@ -65,7 +65,7 @@ function Body({ e }: { e: EconomyOut }) {
           </thead>
           <tbody>
             {e.roles.map((r) => (
-              <tr key={r.role} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={r.role} className="h-9 border-b border-border row-live">
                 <td className="capitalize">{r.role}</td>
                 <td className="text-right font-medium text-gold">{r.gd15 === null ? '—' : gold(r.gd15)}</td>
                 <td className="xn text-right">{r.games} games</td>
@@ -89,7 +89,7 @@ function Body({ e }: { e: EconomyOut }) {
           </thead>
           <tbody>
             {e.players.map((p) => (
-              <tr key={p.role} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={p.role} className="h-9 border-b border-border row-live">
                 <td className="capitalize">{p.role}</td>
                 <td>{p.name}</td>
                 <td className="text-right font-medium">{p.line.shrunk.toFixed(1)}</td>
@@ -126,7 +126,7 @@ function Body({ e }: { e: EconomyOut }) {
 
 function Plate({ lane, took, lost }: { lane: string; took: PerGame; lost: PerGame }) {
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td className="capitalize">{lane}</td>
       <td className="text-right font-medium">{took.team.toFixed(1)}</td>
       <td className="text-right font-medium">{lost.team.toFixed(1)}</td>

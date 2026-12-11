@@ -13,7 +13,7 @@ export function ChampionIcon({ name, size = 24, banned, className }: { name: str
       style={{ width: size, height: size }}
       title={banned ? `${name} banned` : name}
     >
-      {icon && <img src={`${DDRAGON}/${icon}.png`} alt={name} className={cn('size-full', banned && 'opacity-45 grayscale')} />}
+      {icon && <img src={`${DDRAGON}/${icon}.png`} alt={name} className={cn('icon-pop size-full', banned && 'opacity-45 grayscale')} />}
       {banned && <span className="absolute inset-0 grid place-items-center text-foreground">×</span>}
     </span>
   )

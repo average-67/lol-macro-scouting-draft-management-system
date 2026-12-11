@@ -88,7 +88,7 @@ function Body({ m, team, opponent, slugs }: { m: MatchupOut; team: string; oppon
             </thead>
             <tbody>
               {m.empty_pools.map((p) => (
-                <tr key={p.player} className="h-9 border-b border-border hover:bg-accent">
+                <tr key={p.player} className="h-9 border-b border-border row-live">
                   <td className="font-medium">{p.player}</td>
                   <td>
                     {p.champions.length === 0 ? (
@@ -152,7 +152,7 @@ function Body({ m, team, opponent, slugs }: { m: MatchupOut; team: string; oppon
           </thead>
           <tbody>
             {m.side_by_game.map((g) => (
-              <tr key={g.game_number} className="h-9 border-b border-border hover:bg-accent">
+              <tr key={g.game_number} className="h-9 border-b border-border row-live">
                 <td>Game {g.game_number}</td>
                 <td className="text-right">
                   <RateText rate={g.side} />

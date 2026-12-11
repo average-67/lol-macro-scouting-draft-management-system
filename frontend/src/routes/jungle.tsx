@@ -68,7 +68,7 @@ function Body({ j }: { j: JungleOut }) {
 
 function Row({ label, rate }: { label: string; rate: JungleOut['team'] }) {
   return (
-    <tr className="h-9 border-b border-border hover:bg-accent">
+    <tr className="h-9 border-b border-border row-live">
       <td>{label}</td>
       <td className="text-right">
         <RateText rate={rate} />
