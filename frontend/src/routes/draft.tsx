@@ -391,7 +391,9 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
                 : expected to lead the lane by <span className="text-gold">{o.edge_gold}</span> gold at 15:00
                 {a.open.length > 1 && `; next ${a.open.slice(1, 3).map((x) => x.champion).join(', ')}`}.
               </span>
-              <span className="xn">{o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : `${o.lane_games} games in the role, never met`}</span>
+              <span className="xn">
+                {o.lane_games} games in the role{o.met.n > 0 ? ` · ${a.champion} behind in ${o.met.x}/${o.met.n} meetings` : ', never met'}
+              </span>
             </li>
           )
         })}
