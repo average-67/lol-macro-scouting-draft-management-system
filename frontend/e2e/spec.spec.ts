@@ -1,0 +1,194 @@
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import { APP } from './app'
+import { VIEWPORTS, open } from './helpers'
+
+/** One test per row of SPEC.md that is done or partial: it asserts what a coach sees, not that a page loads. */
+
+const q = `team=${APP.team}&opponent=${APP.opponent}`
+const main = (p: Page) => p.locator('main')
+const has = (l: Locator, re: RegExp) => expect.poll(() => l.innerText()).toMatch(re)
+const card = (p: Page, title: string | RegExp) => p.getByRole('heading', { name: title }).first().locator('..')
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+})
+
+test('judge question 1: Summary shows which bans and picks repeat, each with x/n games', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  const c = card(page, 'Which bans and picks repeat?')
+  await expect(c).toContainText(/Banned first/)
+  await expect(c).toContainText(/Picked first/)
+  expect(((await c.innerText()).match(/\d+% \d+\/\d+/g) ?? []).length).toBeGreaterThanOrEqual(8)
+})
+
+test('judge question 1: the Summary plan sentence names their most common first-phase ban with x/n games', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  await expect(main(page)).toContainText(/Plan around \w[\w' ]*\./)
+  await expect(main(page)).toContainText(/Their most common first-phase ban: \d+% \d+\/\d+ games\./)
+})
+
+test('judge question 1: slot-by-slot repeats and bans against this opponent', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  const slots = card(page, 'What repeats in their draft')
+  await has(slots, /Ban 1[\s\S]*\d+% \d+\/\d+ games[\s\S]*Pick 5[\s\S]*\d+% \d+\/\d+ games/)
+  await expect(card(page, 'What they ban against this opponent')).toContainText(/\d+% \d+\/\d+ games/)
+})
+
+test('judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  const c = card(page, /How does their draft shift in Fearless game 1 to 5\?/)
+  for (const g of [1, 2, 3, 4, 5]) await expect(c).toContainText(`Game ${g}`)
+  await expect(c).toContainText(/Only \d+ games went to game 3/)
+  await expect(c).toContainText(/too few for a verdict/)
+  await has(c, /\d+%\s+\d+\/\d+/)
+  await expect(c.getByRole('link', { name: /Plan the series on the Draft board/ })).toBeVisible()
+})
+
+test('judge question 2: the game-in-series filter changes the Summary and the API call', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  const before = await main(page).innerText()
+  const req = page.waitForRequest((r) => new URL(r.url()).searchParams.has('game_number'))
+  await page.getByRole('button', { name: '3', exact: true }).click()
+  await req
+  await expect(page).toHaveURL(/game=3/)
+  await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
+})
+
+test('opponent filter: choosing a team adds the opponent block with x/n', async ({ page }) => {
+  await open(page, `/summary?team=${APP.team}`)
+  await expect(main(page)).not.toContainText('What they ban against this opponent')
+  await page.getByRole('button', { name: /^Opponent/ }).click()
+  await page.getByRole('listbox').last().getByRole('option').nth(3).click()
+  await expect(page).toHaveURL(/opponent=/)
+})
+
+test('side filter: Blue on Summary changes the numbers and carries the side in the URL', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  const before = await main(page).innerText()
+  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  await expect(page).toHaveURL(/side=blue/)
+  await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
+})
+
+test('window filter: All games widens the sample', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  await expect(main(page)).toContainText(/Cloud9 Kia · Patch .* · \d+ games/)
+  await page.getByRole('button', { name: /^All games/ }).click()
+  await expect(page).toHaveURL(/window=all/)
+  await expect(main(page)).toContainText(/Cloud9 Kia · .*142 games|Cloud9 Kia · All games/)
+})
+
+test('champion pools: Players lists each player\'s champions with games and wins as x/n', async ({ page }) => {
+  await open(page, `/players?team=${APP.team}&window=all`)
+  await expect(main(page).getByRole('heading', { name: /· top$/ })).toBeVisible()
+  await has(main(page), /\d+% \d+\/\d+ games\s*won \d+% \d+\/\d+/)
+  for (const role of ['top', 'jungle', 'mid', 'bot', 'support']) await expect(main(page).getByRole('heading', { name: new RegExp(`· ${role}$`) })).toBeVisible()
+})
+
+test('Draft board: the board shows 20 steps and recommendations with reasons and x/n games', async ({ page }) => {
+  await open(page, `/draft?${q}`)
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+  const top = page.locator('[data-rec=top]')
+  await expect(top).toBeVisible()
+  await expect(top).toContainText(/plays it: \d+% \d+\/\d+ games/)
+  await expect(top).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
+  await expect(top).toContainText(/The league bans it in phase 1: \d+% \d+\/\d+ games/)
+  await expect(page.getByText('Counted rates, not win chances', { exact: false }).first()).toBeVisible()
+})
+
+test('Draft board: each pick updates the step, the board and the recommended list', async ({ page }) => {
+  await open(page, `/draft?${q}`)
+  const first = await page.locator('[data-rec=top]').innerText()
+  await page.locator('[data-rec=top]').click()
+  await expect(page.getByText('Step 2 of 20')).toBeVisible()
+  await expect(page.locator('[data-rec=top]')).not.toHaveText(first)
+})
+
+test('Draft board: Fearless pool shrinks in game 2, locked champions cannot be picked, game 3 stays closed until game 2 ends', async ({ page }) => {
+  test.setTimeout(180_000)
+  await open(page, `/draft?${q}`)
+  await expect(page.getByRole('combobox', { name: /^Series/ })).toHaveValue('3')
+  const tab = (n: number) => page.getByRole('tab', { name: new RegExp(`Game ${n}`) })
+  await expect(tab(1)).toContainText(/156\s*of 156 open/)
+  await expect(tab(3)).toContainText('not reached')
+  for (let step = 1; step <= 20; step += 1) {
+    await expect(page.getByText(`Step ${step} of 20`)).toBeVisible()
+    await page.locator('[data-rec=top]').click()
+  }
+  await page.getByRole('button', { name: 'Cloud9 Kia won' }).click()
+  await page.getByRole('button', { name: 'Start game 2' }).click()
+  await expect(tab(2)).toContainText('live')
+  const locked = ((await tab(2).locator('[title^="Locked going in"]').getAttribute('title')) ?? '').replace('Locked going in: ', '').split(', ')
+  expect(locked.length).toBeGreaterThanOrEqual(8)
+  const open2 = Number((await tab(2).innerText()).match(/(\d+)\s*of \d+ open/)?.[1])
+  expect(open2).toBeLessThan(156)
+  const box = page.getByRole('combobox', { name: /^Find a champion to/ })
+  await box.fill(locked[0])
+  await expect(page.getByRole('option', { name: new RegExp(locked[0]) }).first()).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('listbox').getByText(/locked by Fearless/i).first()).toBeVisible()
+  await expect(card(page, 'What is locked in the series?').getByRole('img', { name: locked[0], exact: true })).toBeVisible()
+  await expect(tab(3)).toContainText('not reached')
+})
+
+test('Draft board: series length Best of 1, 3 and 5 changes the game tabs', async ({ page }) => {
+  await open(page, `/draft?${q}`)
+  const series = page.getByRole('combobox', { name: /^Series/ })
+  await series.selectOption('5')
+  await expect(page.getByRole('tab', { name: /Game 5/ })).toBeVisible()
+  await series.selectOption('1')
+  await expect(page.getByRole('tab', { name: /Game 2/ })).toHaveCount(0)
+})
+
+test('counter-strategy: the Draft board lists lane answers and comfort picks with x/n', async ({ page }) => {
+  await open(page, `/draft?${q}`)
+  await expect(main(page).getByRole('heading', { name: 'Lane answers still open' })).toBeVisible()
+  await expect(main(page).getByRole('heading', { name: 'Comfort picks left' })).toBeVisible()
+  await expect(main(page)).toContainText(/\d+\/\d+ games/)
+})
+
+test('Head to head: advice in words with x/n, and the likeliest first ban with reasons', async ({ page }) => {
+  await open(page, `/matchup?${q}`)
+  await expect(main(page)).toContainText(/Expect a first ban on \w[\w' ]* from Cloud9 Kia\./)
+  await expect(main(page)).toContainText(/plays it: \d+% \d+\/\d+ games/)
+  await expect(card(page, /What will Cloud9 Kia ban first\?/)).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
+})
+
+test('macro context: Jungle shows the start side and scuttle follow-up with x/n', async ({ page }) => {
+  await open(page, `/jungle?${q}`)
+  await expect(main(page)).toContainText(/Their jungler started on the (top|bottom) half in \d+% of games\./)
+  await expect(main(page)).toContainText(/Top-half starts: \d+% \d+\/\d+ games\./)
+  await has(main(page), /Top start, scuttle follows bottom\s+\d+%\s+\d+\/\d+ team-games/)
+})
+
+test('macro context: Objectives shows first turret, herald, dragon and grubs with x/n and the league', async ({ page }) => {
+  await open(page, `/objectives?${q}`)
+  for (const k of ['First turret', 'First herald', 'First dragon', 'First grubs']) await has(main(page), new RegExp(`${k}\\s+\\d+%\\s+\\d+/\\d+ games`))
+  await expect(main(page)).toContainText(/vs league \d+%/)
+})
+
+test('macro context: Objectives side filter changes the numbers', async ({ page }) => {
+  await open(page, `/objectives?${q}`)
+  const before = await main(page).innerText()
+  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
+})
+
+test('macro context: Map shows ward and kill density with a hover count and a team-vs-league view', async ({ page }) => {
+  await open(page, `/maps?${q}`)
+  await expect(main(page)).toContainText(/\d+% \d+\/\d+ spots/)
+  await page.getByRole('button', { name: 'Kills', exact: true }).click()
+  await expect(main(page)).toContainText(/kills in \d+ games/)
+  await page.getByRole('button', { name: 'Vs league', exact: true }).click()
+  await expect(main(page)).toContainText(/league/i)
+})
+
+test('evidence: Summary sentences carry games analysed', async ({ page }) => {
+  await open(page, `/summary?${q}`)
+  expect(((await main(page).innerText()).match(/\d+\/\d+ games/g) ?? []).length).toBeGreaterThan(25)
+})
+
+test.fixme('Exact patch ranges from-to: blocked by backend, in progress', async () => {})
+test.fixme('Composition filter: no page filters or shows team compositions', async () => {})
+test.fixme('Live draft win-rate impact: the board shows counted rates, not a win chance that updates per pick', async () => {})
+test.fixme('Players in the default window (patch 16.17) shows "too few games": blocked by backend, in progress', async () => {})

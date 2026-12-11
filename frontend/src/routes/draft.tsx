@@ -322,7 +322,7 @@ function Series({ b, name }: { b: Board; name: (s: string) => string }) {
       <div className="mb-4 flex flex-wrap gap-1">
         {s.locked.length === 0 && <span className="text-label text-faint">None yet</span>}
         {s.locked.map((c) => (
-          <ChampionIcon key={c} name={c} size={32} banned />
+          <ChampionIcon key={c} name={c} size={32} quiet />
         ))}
       </div>
       {(b.lanes?.length ?? 0) > 0 && (
