@@ -88,8 +88,8 @@ def router() -> APIRouter:
         "Record, champions picked, banned and faced with the lift over the league's pick "
         "rate, first bans and picks, slots and phases, pick order by role, blind picks, side "
         "and pick order choices, beside every team in the same window. With `opponent`, "
-        "`target_bans` lists past bans against that team: history, never a forecast. With "
-        "game_number or side, the same over those games only.",
+        "`target_bans` lists past bans against that team: history, never a forecast, always over "
+        "the whole window. With game_number or side, the rest is over those games only.",
         response_description="The draft habits.",
     )
     def draft_habits(f: OpponentFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
