@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { useFilters, useTeams } from '@/api/generated'
+import { useFilters, useHealth, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { PixelField } from './pixel-field'
 
@@ -15,9 +15,12 @@ const TABS = [
   { to: '/matchup', label: 'Matchup' },
   { to: '/draft', label: 'Draft helper' },
   { to: '/brief', label: 'Brief' },
+  { to: '/reference', label: 'Method' },
 ] as const
 
 export function AppShell() {
+  const health = useHealth({ query: { staleTime: Infinity } })
+  const cut = health.data?.status === 200 ? health.data.data : undefined
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
@@ -27,7 +30,7 @@ export function AppShell() {
       <div className="game-stripe" />
       <header className="relative border-b border-border bg-card">
         <PixelField density={0.02} />
-        <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 px-6 whitespace-nowrap">
+        <div className="relative mx-auto flex h-13 max-w-[1240px] items-center gap-4 overflow-x-auto px-6 whitespace-nowrap">
           <span className="flex shrink-0 items-center gap-2.5 text-[14px] font-semibold">
             <img src="/logo-lol.png" alt="" className="logo h-[30px]" />
             Draft prep
@@ -75,7 +78,11 @@ export function AppShell() {
             Draft prep isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or
             managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
           </p>
-          <p className="mt-1.5 text-faint">Match data: GRID. Champion images: Riot Games' Data Dragon.</p>
+          <p className="mt-1.5 text-faint">
+            Match data: GRID. Champion images: Riot Games' Data Dragon.
+            {cut && cut.status === 'ok' && ` Data up to ${cut.data_cut} · ${cut.games} games, ${cut.teams} teams.`}
+            {cut && cut.status !== 'ok' && ' No data loaded.'}
+          </p>
         </div>
       </footer>
     </div>

@@ -72,15 +72,15 @@ export function VerdictBand({ kicker, items, empty, image }: { kicker: string; i
   return (
     <div className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card">
       {image}
-      <div className="relative p-6 md:max-w-[66%]">
+      <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         <div className="text-label font-medium text-brand">{kicker}</div>
         {items.length === 0 ? (
-          <p className="mt-3 text-[22px] leading-7 font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
+          <p className="mt-3 text-[18px] leading-6 sm:text-[22px] sm:leading-7 font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
         ) : (
-          <ol className="mt-3 space-y-4">
+          <ol className="mt-2 space-y-3 sm:mt-3 sm:space-y-4">
             {items.map((v) => (
               <li key={v.lead}>
-                <div className="text-[22px] leading-7 font-semibold tracking-[-0.01em]">{v.lead}</div>
+                <div className="text-[18px] leading-6 sm:text-[22px] sm:leading-7 font-semibold tracking-[-0.01em]">{v.lead}</div>
                 {v.rest && <div className="mt-1 text-muted-foreground">{v.rest}</div>}
               </li>
             ))}
@@ -120,8 +120,8 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
         const empty = it.rate.hidden || it.rate.n === 0
         const w = empty ? 0 : (100 * it.rate.x) / it.rate.n
         return (
-          <li key={it.key} className="grid grid-cols-[minmax(0,9.5rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,7rem)_1fr_auto]">
-            <span className="flex min-w-0 items-center gap-2 truncate">{it.label}</span>
+          <li key={it.key} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
+            <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
               className="relative block h-2 rounded-[2px] bg-track"
               title={empty ? undefined : `${percent(it.rate)}% · ${it.rate.x}/${it.rate.n} ${it.rate.unit}${it.rate.thin ? ' · few games' : ''}${it.league !== undefined ? ` · league ${Math.round(it.league)}%` : ''}`}
