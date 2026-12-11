@@ -9,6 +9,7 @@ from lol_draft.export.check import (
     cell_leaks,
     combo_leak,
     payload,
+    range_one_off,
     settle_cells,
     window_remainders,
 )
@@ -450,3 +451,30 @@ def test_the_writer_hides_the_mirror_matchup_answer_too() -> None:
     exporter.hide_cell_leaks()
     assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
     assert exporter.rows["answers"][2]["payload"]["head_to_head"]["games"]["hidden"]
+
+
+def test_a_range_one_game_off_a_window_it_is_nested_with_is_flagged() -> None:
+    counts = {"2026": 11, "2026~patches-16.1-16.2": 10, "old-cup-2025": 10}
+    nested = {("2026~patches-16.1-16.2", "2026")}
+    assert range_one_off(counts, nested) == {"2026~patches-16.1-16.2"}
+
+
+def test_a_range_one_game_off_an_unrelated_window_is_not_flagged() -> None:
+    counts = {"patches-16.1-16.1": 11, "old-cup-2025": 10}
+    assert range_one_off(counts, set()) == set()
+
+
+def test_of_two_nested_ranges_the_outer_one_goes() -> None:
+    counts = {"2026~patches-16.2-16.2": 11, "2026~patches-16.1-16.2": 12}
+    nested = {("2026~patches-16.2-16.2", "2026~patches-16.1-16.2")}
+    assert range_one_off(counts, nested) == {"2026~patches-16.1-16.2"}
+
+
+def test_the_scan_compares_only_nested_windows() -> None:
+    answers = [
+        row("patches-16.1-16.1", "", record(11, 6, 5)),
+        row("old-cup-2025", "", record(10, 5, 5)),
+    ]
+    assert answer_remainders(answers, [], []) == []
+    nested = [{"team": "t", "inner": "patches-16.1-16.1", "outer": "old-cup-2025"}]
+    assert [f.rule for f in answer_remainders(answers, [], nested)] == ["one_game_remainder"]

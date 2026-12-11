@@ -77,8 +77,9 @@ def scoped() -> APIRouter:
         summary="List the windows one team can be scouted in",
         description="Decision: which season or event window to scout this team in.\n\n"
         "The seasons, events and patches the team has games in before the data cut, with game "
-        "counts, and the `window` values the team routes take. Windows are seasons and events, "
-        "never day counts.",
+        "counts, and the `window` values the team routes take. `ranges` lists every patch range "
+        "inside a season, an event or all games, with its count and, when it is not served, why. "
+        "Windows are seasons, events and patches, never day counts.",
         response_description="Filter values, newest first.",
         responses=problem(404, "unknown team", ErrorCode.team_not_found),
     )

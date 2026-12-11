@@ -169,6 +169,20 @@ def test_team_routes_honour_the_window(
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
 
 
+# every available range names a window the routes answer for
+def test_available_ranges_are_windows_the_routes_answer_for(
+    world: tuple[TestClient, Settings],
+) -> None:
+    client, _ = world
+    filters = client.get("/api/teams/beta/filters").json()
+    assert filters["ranges"]
+    for entry in filters["ranges"]:
+        assert {"scope", "first", "last", "value", "games", "available", "reason"} <= entry.keys()
+        if entry["available"]:
+            got = client.get("/api/teams/beta/draft-habits", params={"window": entry["value"]})
+            assert got.status_code == 200
+
+
 def test_a_repeated_get_is_served_from_memory_and_compressed(
     world: tuple[TestClient, Settings],
 ) -> None:

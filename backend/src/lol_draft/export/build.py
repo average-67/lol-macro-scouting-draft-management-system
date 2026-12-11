@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.windows import is_range
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
@@ -28,11 +29,11 @@ from lol_draft.export.check import (
     _games,
     combo_leak,
     combos,
-    meta_one_off,
+    range_one_off,
     scan,
     settle_cells,
 )
-from lol_draft.schemas.enums import Feature, MapKind
+from lol_draft.schemas.enums import Feature, MapKind, RangeReason
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
     draft_habits,
@@ -51,7 +52,7 @@ from lol_draft.services.rows import PARTS, SIDE_PARTS, WHOLE, Part
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
-    from lol_draft.schemas.catalog import TeamEntry
+    from lol_draft.schemas.catalog import Filters, TeamEntry
 
 
 def _hidden(unit: str) -> dict[str, Any]:
@@ -171,6 +172,8 @@ class Exporter:
         self.findings: list[Finding] = []
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}
+        self.filters: dict[str, Filters] = {}
+        self.nesting: dict[str, set[tuple[str, str]]] = {}
         self.features: dict[str, Kind] = {
             Feature.filters: Kind(self._filters),
             Feature.players: Kind(self._players, windows=True, parts=True),
@@ -213,6 +216,7 @@ class Exporter:
                             ):
                                 self._suppressed(feature, key)
         self._drop_event_remainders()
+        self._withhold_ranges()
         self.settle_combo_wins()
         self.hide_cell_leaks()
         self._manifest(windows)
@@ -238,17 +242,25 @@ class Exporter:
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
         self._answer(Feature.reference, _dump(reference.build(self.conn, self.evaluation)))
 
-    # the windows a team's answers are stored for: the meta window, all, and each season or event
-    # of 2+ games; a parent minus its published children must not leave one game
+    # the windows a team's answers are stored for: the meta window, all, each season or event of
+    # 2+ games and each patch range the filters serve; a parent minus its published children must
+    # not leave one game
     def _windows(self, team: str) -> list[str]:
-        filters = catalog.filters(self.conn, self.ids[team])
+        self.filters[team], served = catalog.windows_of(self.conn, self.ids[team])
         self._remainders(team)
         self.rows["catalog_windows"] += [
-            {"team": team, "window": w.value, "games": w.games}
-            for w in filters.windows
-            if keep_group(w.games)
+            {"team": team, "window": key, "games": len(games)} for key, games in served.items()
         ]
-        return [w.value for w in filters.windows if keep_group(w.games)]
+        self.nesting[team] = {
+            (inner, outer)
+            for inner, a in served.items()
+            for outer, b in served.items()
+            if inner != outer and a <= b and (is_range(inner) or is_range(outer))
+        }
+        self.rows["window_nesting"] += [
+            {"team": team, "inner": i, "outer": o} for i, o in sorted(self.nesting[team])
+        ]
+        return list(served)
 
     def _remainders(self, key: str) -> None:
         events = catalog.event_games(self.conn, self.ids[key])
@@ -282,7 +294,8 @@ class Exporter:
             for season in (w for w in answers if SEASON.match(w)):
                 if window := _event_answer_to_drop(season, answers):
                     dropped.add((feature, team, window, opponent, slice_))
-            if window := meta_one_off({w: n for w, (n, _) in answers.items()}):
+            counts = {w: n for w, (n, _) in answers.items()}
+            for window in range_one_off(counts, self.nesting.get(team, set())):
                 dropped.add((feature, team, window, opponent, slice_))
 
         if dropped:
@@ -295,6 +308,54 @@ class Exporter:
                 else:
                     kept.append(answer)
             self.rows["answers"] = kept
+
+    # A patch range whose players or draft habits answer the floor or a remainder took away is not
+    # served at all, so the default window never lands on "too few games"; its filters entries say
+    # why.
+    def _withhold_ranges(self) -> None:
+        core = [f for f in (Feature.players, Feature.draft_habits) if f in self.features]
+        whole = {
+            (a["feature"], a["team"], a["window"])
+            for a in self.rows["answers"]
+            if not a["opponent"] and not a["slice"]
+        }
+        gone = {
+            (team, window)
+            for team, windows in self.windows.items()
+            for window in windows
+            if is_range(window) and any((f, team, window) not in whole for f in core)
+        }
+        if not gone:
+            return
+
+        def hit(row: dict[str, Any]) -> bool:
+            return (row["team"], row["window"]) in gone or (row["opponent"], row["window"]) in gone
+
+        self.rows["answers"] = [
+            a for a in self.rows["answers"] if not (hit(a) and a["feature"] != Feature.filters)
+        ]
+        self.rows["suppressed"] = [m for m in self.rows["suppressed"] if not hit(m)]
+        self.rows["catalog_windows"] = [
+            w for w in self.rows["catalog_windows"] if (w["team"], w["window"]) not in gone
+        ]
+        self.rows["window_nesting"] = [
+            n
+            for n in self.rows["window_nesting"]
+            if (n["team"], n["inner"]) not in gone and (n["team"], n["outer"]) not in gone
+        ]
+        self.windows = {t: [w for w in ws if (t, w) not in gone] for t, ws in self.windows.items()}
+        for answer in self.rows["answers"]:
+            if answer["feature"] == Feature.filters:
+                self._unlist(answer["payload"], {w for t, w in gone if t == answer["team"]})
+
+    @staticmethod
+    def _unlist(body: dict[str, Any], gone: set[str]) -> None:
+        for entry in body["ranges"]:
+            if entry["value"] in gone:
+                entry |= {"available": False, "reason": RangeReason.answers_withheld.value}
+        body["windows"] = [w for w in body["windows"] if w["value"] not in gone]
+        if body["meta"] and body["meta"]["value"] in gone:
+            body["meta"] = None
 
     # A combo's won record that subtraction could give for one game hides first in the game
     # slices, then in the whole window: the team's per team and window, the league's per window.
@@ -327,7 +388,7 @@ class Exporter:
         logging.getLogger(__name__).info("cells hidden by the cell check: %d", hidden)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
-        return _dump(catalog.filters(self.conn, self.ids[team]))
+        return _dump(self.filters[team])
 
     def _team(self, build: TeamService) -> Builder:
         def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
