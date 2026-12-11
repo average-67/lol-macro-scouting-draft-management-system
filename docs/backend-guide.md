@@ -45,7 +45,7 @@ All from the repo root with `uv run lol-draft ...` ([cli.py](../backend/src/lol_
 | Command | What it does |
 | -- | -- |
 | `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). |
-| `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation, writes `docs/evaluation.md`. |
+| `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation of the draft lists plus the role accuracy check (`export/role_accuracy.py`: the inferred roles against the same player's previous game of the series and the champion's usual role, x/n, no true label), writes `docs/evaluation.md`. |
 | `export [--build FILE] [--out FILE]` | Write the app database (`LOL_DRAFT_APP_DB` or `backend/data/app.duckdb`) and leak-scan it; exit 1 on findings. |
 | `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/` unless `VERCEL` is set. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |

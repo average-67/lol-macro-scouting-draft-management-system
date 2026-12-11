@@ -32,3 +32,16 @@ Settings chosen on 2025, July to December, except two chosen on 2026 games: the 
 | 2026 | pick_in_list | 2 | sure | 5 | 102/120 steps | - |
 | 2026 | role_first | 1 | all | 1 | 1168/2658 steps | - |
 | 2026 | role_first | 2 | all | 1 | 1550/1772 steps | - |
+
+## Role accuracy: how well the inferred roles hold
+
+GRID has no player roles. Each game's role comes from a rule over the first ten minutes (the rule), and the app uses the role a player's event games vote for (the vote). Neither is checked against a true label, because there is none. The two checks below are agreement with things the data does have, so a miss may be a real role swap or an off-meta pick, not only a wrong guess. The champion check is partly circular for the rule, since the usual role is itself made of rule roles, and the vote keeps a player's role by design, so its series agreement is high by construction.
+
+Player-games with a rule role: 16895/16985 player-games. The rest are teams without five distinct players.
+
+| Check | Rule | Vote |
+| -- | -- | -- |
+| Same player, same role as in the previous game of the series | 9551/9615 pairs of games | 9676/9694 pairs of games |
+| The champion's most common role in all other games (at least 10 other games) | 15734/16686 player-games | 15836/16756 player-games |
+
+The vote equals the rule of the same game in 16844/16895 player-games.
