@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import and_, select, true
 
-from lol_draft.core.windows import patch_range, patch_version, slug
+from lol_draft.core.windows import SCOPE_SEP, patch_range, patch_version, slug
 from lol_draft.dao.build_schema import draft, games, players, teams
 from lol_draft.schemas.enums import Side
 
@@ -24,8 +24,12 @@ SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 
 
-# a window key: "all", a season year, a patch range or an event slug (as in /api/filters)
+# a window key: "all", a season year, a patch range or an event slug (as in /api/filters), or
+# a season or event with a patch range ("2026~patches-16.1-16.2")
 def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
+    scope, sep, patches = window.partition(SCOPE_SEP)
+    if sep:
+        return and_(in_window(conn, scope), in_window(conn, patches))
     if window == ALL:
         return true()
     if window.isdigit():

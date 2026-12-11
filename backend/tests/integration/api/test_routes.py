@@ -159,7 +159,7 @@ def test_team_routes_honour_the_window(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters["events"] == [{"value": "LEC - Spring 2026", "games": 24}]
+    assert filters["events"] == [{"value": "LEC - Spring 2026", "games": 24, "kind": "event"}]
     assert "cells" not in filters  # no dates
     keys = [w["value"] for w in filters["windows"]]
     assert keys == ["patches-16.1-16.1", "all", "2026", "lec-spring-2026"]
@@ -167,6 +167,22 @@ def test_team_routes_honour_the_window(
     by_event = client.get(url, params={"window": keys[2]}).json()
     assert client.get(url).json() == by_event  # the latest season holds the same games
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
+
+
+# every window in the filters is one the routes answer for; the unavailable ones are not
+def test_listed_windows_are_answered_and_unavailable_ones_are_not(
+    world: tuple[TestClient, Settings],
+) -> None:
+    client, _ = world
+    filters = client.get("/api/teams/beta/filters").json()
+    assert {"seasons", "events", "patches", "windows", "meta", "unavailable"} <= filters.keys()
+    assert all({"value", "games", "kind"} <= w.keys() for w in filters["windows"])
+    assert all({"patch", "games"} <= p.keys() for p in filters["patches"])
+    url = "/api/teams/beta/draft-habits"
+    for entry in filters["windows"]:
+        assert client.get(url, params={"window": entry["value"]}).status_code == 200
+    for entry in filters["unavailable"]:
+        assert client.get(url, params={"window": entry["value"]}).status_code == 404
 
 
 def test_a_repeated_get_is_served_from_memory_and_compressed(

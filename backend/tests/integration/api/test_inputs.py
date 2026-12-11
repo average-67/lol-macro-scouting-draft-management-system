@@ -15,7 +15,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
 @pytest.mark.parametrize(
     "url",
     [
-        f"/api/teams/{A}/players?window={'x' * 61}",
+        f"/api/teams/{A}/players?window={'x' * 101}",
         f"/api/teams/{A}/matchup?opponent={'x' * 41}",
         f"/api/teams/{A}/draft-habits?opponent={'x' * 41}",
         f"/api/teams/{A}/preview?opponent={'x' * 41}",

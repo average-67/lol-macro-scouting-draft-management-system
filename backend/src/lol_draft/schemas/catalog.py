@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus
+from lol_draft.schemas.enums import HealthStatus, WindowKind
 
 
 # shared with the VALORANT app, `games` there `maps`
@@ -48,37 +48,57 @@ class ChampionEntry(Out):
     )
 
 
-class FilterEntry(Out):
-    """One season, event or patch value the team has games in."""
+class WindowEntry(Out):
+    """One window value (`all`, a season, an event or a patch range) with the team's games in it."""
 
     value: str = Field(
-        description='The value to send back as a query parameter: a season ("2026"), an '
-        'event name or a patch ("16.14").'
+        description='The value to send back as `window` (a season "2026", an event slug, a patch '
+        'range "patches-16.12-16.15" or "2026~patches-16.12-16.15").'
     )
-    games: int = Field(description="The team's games with this value, before the data cut.")
+    games: int = Field(
+        description="The team's games in the window, before the data cut: 2 or more."
+    )
+    kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
+
+
+class PatchEntry(Out):
+    """One patch the team played, with its games."""
+
+    patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
+    games: int = Field(description="The team's games on this patch: 2 or more.")
 
 
 class Filters(Out):
-    """The windows a team can be scouted in: every list newest first."""
+    """The windows a team can be scouted in."""
 
-    seasons: list[FilterEntry] = Field(
+    seasons: list[WindowEntry] = Field(
         description="Seasons with the team's games, newest first (by latest game)."
     )
-    events: list[FilterEntry] = Field(
-        description="Events with the team's games, newest first (by latest game)."
+    events: list[WindowEntry] = Field(
+        description="Events with the team's games, newest first (by latest game); `value` is the "
+        "event name, its `window` key is the slug in `windows`."
     )
-    patches: list[FilterEntry] = Field(
-        description="Patches with the team's games, newest first (by latest game)."
+    patches: list[PatchEntry] = Field(
+        description="The patches the team played with 2 or more games, oldest first."
     )
-    windows: list[FilterEntry] = Field(
+    windows: list[WindowEntry] = Field(
         default=[],
-        description="The values of the `window` parameter, the same in the VALORANT app: the "
-        'meta window when there is one, "all", then each season year and each event slug, newest '
-        "first, with games.",
+        description="Every valid `window` value, the same in the VALORANT app: the meta window "
+        "when there is one, `all`, each season and each event, then the served patch ranges "
+        '("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest '
+        "first, with games. Send nothing else.",
     )
-    meta: FilterEntry | None = Field(
+    meta: WindowEntry | None = Field(
         default=None,
         description='The meta window, e.g. "patches-16.8-16.10": the team\'s latest patches until '
         "10 games, every team's games on those patches. The default window of the draft routes; "
         "none under 10 games.",
+    )
+    unavailable: list[WindowEntry] = Field(
+        default=[],
+        description="Patch ranges between two patches the team played that are not served: under "
+        "10 games, over 3 of the team's patches, held back because they would differ from a "
+        "served window by one game, or with their draft answers under the privacy floor. A "
+        "request for one is a 404 `window_not_found`. A range whose count would give one game "
+        "back is not listed.",
     )
