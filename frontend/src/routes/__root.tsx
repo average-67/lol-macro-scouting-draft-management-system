@@ -7,7 +7,7 @@ export type Search = { team: string; window?: string; opponent?: string; side?: 
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: (search: Record<string, unknown>): Search => ({
-    team: typeof search.team === 'string' ? search.team : 'team-liquid-alienware',
+    team: typeof search.team === 'string' ? search.team : 'cloud9-kia',
     window: typeof search.window === 'string' ? search.window : undefined,
     opponent: typeof search.opponent === 'string' ? search.opponent : undefined,
     side: search.side === 'blue' || search.side === 'red' ? search.side : undefined,

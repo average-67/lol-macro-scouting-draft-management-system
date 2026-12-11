@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test'
 /** What differs between the two apps; the specs next to this file are shared. */
 export const APP = {
   name: 'Draftbook',
-  team: 'team-liquid-alienware',
-  opponent: 'cloud9-kia',
+  team: 'cloud9-kia',
+  opponent: 'team-liquid-alienware',
   // Every page in the side navigation.
   routes: ['/', '/draft', '/summary', '/players', '/objectives', '/jungle', '/economy', '/maps', '/matchup', '/brief', '/reference', '/about'],
   tools: ['Draft board'],
