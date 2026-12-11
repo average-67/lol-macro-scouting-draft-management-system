@@ -2,36 +2,65 @@
 
 Settings chosen on 2025, July to December, except two chosen on 2026 games: the list length (5 names) and the weight of how often a champion is picked or banned. The 2026 rows are therefore not fully held out for those two settings.
 
+The span after each count is a 95% range from resampling whole series 2000 times (seed 0), because games of one series are not independent.
+
 | Season | Test | Phase | Lists | Shown | Ours | League list |
 | -- | -- | -- | -- | -- | -- | -- |
-| 2025 | ban_in_list | 1 | all | 5 | 1712/2646 steps | 1505/2646 steps |
-| 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps | 591/1759 steps |
-| 2025 | ban_names_gone | 1 | all | 5 | 10118/13230 names | 9564/13230 names |
-| 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names | 3184/8820 names |
-| 2025 | pick_first | 1 | all | 1 | 1108/2644 steps | 918/2644 steps |
-| 2025 | pick_first | 2 | all | 1 | 542/1764 steps | 498/1764 steps |
-| 2025 | pick_in_list | 1 | all | 5 | 2355/2644 steps | 2202/2644 steps |
-| 2025 | pick_in_list | 1 | open | 5 | 348/430 steps | - |
-| 2025 | pick_in_list | 1 | sure | 5 | 618/652 steps | - |
-| 2025 | pick_in_list | 2 | all | 5 | 1402/1764 steps | 1332/1764 steps |
-| 2025 | pick_in_list | 2 | open | 5 | 245/359 steps | - |
-| 2025 | pick_in_list | 2 | sure | 5 | 289/341 steps | - |
-| 2025 | role_first | 1 | all | 1 | 1310/2644 steps | - |
-| 2025 | role_first | 2 | all | 1 | 1567/1764 steps | - |
-| 2026 | ban_in_list | 1 | all | 5 | 1588/2658 steps | 1405/2658 steps |
-| 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps | 447/1771 steps |
-| 2026 | ban_names_gone | 1 | all | 5 | 10169/13290 names | 9638/13290 names |
-| 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names | 2526/8860 names |
-| 2026 | pick_first | 1 | all | 1 | 1053/2658 steps | 785/2658 steps |
-| 2026 | pick_first | 2 | all | 1 | 457/1772 steps | 380/1772 steps |
-| 2026 | pick_in_list | 1 | all | 5 | 2272/2658 steps | 2147/2658 steps |
-| 2026 | pick_in_list | 1 | open | 5 | 524/681 steps | - |
-| 2026 | pick_in_list | 1 | sure | 5 | 501/539 steps | - |
-| 2026 | pick_in_list | 2 | all | 5 | 1246/1772 steps | 1150/1772 steps |
-| 2026 | pick_in_list | 2 | open | 5 | 567/892 steps | - |
-| 2026 | pick_in_list | 2 | sure | 5 | 102/120 steps | - |
-| 2026 | role_first | 1 | all | 1 | 1168/2658 steps | - |
-| 2026 | role_first | 2 | all | 1 | 1550/1772 steps | - |
+| 2025 | ban_in_list | 1 | all | 5 | 1712/2646 steps (63%-66%) | 1505/2646 steps |
+| 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps (50%-56%) | 591/1759 steps |
+| 2025 | ban_names_gone | 1 | all | 5 | 10118/13230 names (75%-78%) | 9564/13230 names |
+| 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names |
+| 2025 | pick_first | 1 | all | 1 | 1108/2644 steps (40%-44%) | 918/2644 steps |
+| 2025 | pick_first | 2 | all | 1 | 542/1764 steps (28%-33%) | 498/1764 steps |
+| 2025 | pick_in_list | 1 | all | 5 | 2355/2644 steps (88%-90%) | 2202/2644 steps |
+| 2025 | pick_in_list | 1 | open | 5 | 348/430 steps (77%-85%) | - |
+| 2025 | pick_in_list | 1 | sure | 5 | 618/652 steps (93%-96%) | - |
+| 2025 | pick_in_list | 2 | all | 5 | 1402/1764 steps (77%-81%) | 1332/1764 steps |
+| 2025 | pick_in_list | 2 | open | 5 | 245/359 steps (64%-73%) | - |
+| 2025 | pick_in_list | 2 | sure | 5 | 289/341 steps (81%-88%) | - |
+| 2025 | role_first | 1 | all | 1 | 1310/2644 steps (47%-52%) | - |
+| 2025 | role_first | 2 | all | 1 | 1567/1764 steps (88%-90%) | - |
+| 2026 | ban_in_list | 1 | all | 5 | 1588/2658 steps (57%-62%) | 1405/2658 steps |
+| 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps (45%-50%) | 447/1771 steps |
+| 2026 | ban_names_gone | 1 | all | 5 | 10169/13290 names (75%-78%) | 9638/13290 names |
+| 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names |
+| 2026 | pick_first | 1 | all | 1 | 1053/2658 steps (38%-42%) | 785/2658 steps |
+| 2026 | pick_first | 2 | all | 1 | 457/1772 steps (24%-28%) | 380/1772 steps |
+| 2026 | pick_in_list | 1 | all | 5 | 2272/2658 steps (84%-87%) | 2147/2658 steps |
+| 2026 | pick_in_list | 1 | open | 5 | 524/681 steps (74%-80%) | - |
+| 2026 | pick_in_list | 1 | sure | 5 | 501/539 steps (91%-95%) | - |
+| 2026 | pick_in_list | 2 | all | 5 | 1246/1772 steps (68%-72%) | 1150/1772 steps |
+| 2026 | pick_in_list | 2 | open | 5 | 567/892 steps (61%-67%) | - |
+| 2026 | pick_in_list | 2 | sure | 5 | 102/120 steps (79%-91%) | - |
+| 2026 | role_first | 1 | all | 1 | 1168/2658 steps (42%-46%) | - |
+| 2026 | role_first | 2 | all | 1 | 1550/1772 steps (86%-89%) | - |
+
+## Hits per patch
+
+All-lists rows, steps hit out of steps scored, patch by patch (oldest first), and the pooled result of all patches.
+
+| Patch | ban_in_list 1 | ban_in_list 2 | pick_first 1 | pick_first 2 | pick_in_list 1 | pick_in_list 2 | role_first 1 | role_first 2 |
+| -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 15.14 | 233/384 | 133/256 | 145/383 | 64/256 | 331/383 | 195/256 | 203/383 | 226/256 |
+| 15.15 | 461/672 | 250/445 | 273/672 | 155/448 | 598/672 | 369/448 | 357/672 | 390/448 |
+| 15.16 | 404/612 | 230/406 | 271/612 | 137/408 | 560/612 | 341/408 | 316/612 | 364/408 |
+| 15.17 | 493/780 | 260/520 | 341/779 | 151/520 | 693/779 | 399/520 | 333/779 | 469/520 |
+| 15.18 | 121/198 | 63/132 | 78/198 | 35/132 | 173/198 | 98/132 | 101/198 | 118/132 |
+| 16.1 | 28/108 | 35/72 | 34/108 | 24/72 | 90/108 | 56/72 | 53/108 | 64/72 |
+| 16.2 | 159/318 | 93/212 | 127/318 | 62/212 | 275/318 | 152/212 | 161/318 | 188/212 |
+| 16.3 | 220/378 | 116/252 | 179/378 | 70/252 | 322/378 | 185/252 | 164/378 | 214/252 |
+| 16.4 | 70/126 | 34/84 | 58/126 | 22/84 | 112/126 | 57/84 | 49/126 | 70/84 |
+| 16.6 | 53/96 | 35/64 | 39/96 | 18/64 | 81/96 | 49/64 | 35/96 | 54/64 |
+| 16.7 | 215/324 | 107/215 | 129/324 | 60/216 | 287/324 | 146/216 | 125/324 | 188/216 |
+| 16.8 | 197/270 | 104/180 | 100/270 | 49/180 | 237/270 | 136/180 | 107/270 | 162/180 |
+| 16.9 | 202/300 | 87/200 | 119/300 | 42/200 | 267/300 | 142/200 | 140/300 | 175/200 |
+| 16.10 | 192/294 | 99/196 | 117/294 | 51/196 | 238/294 | 126/196 | 134/294 | 174/196 |
+| 16.11 | 59/114 | 32/76 | 44/114 | 16/76 | 95/114 | 49/76 | 55/114 | 66/76 |
+| 16.14 | 2/12 | 5/8 | 0/12 | 0/8 | 8/12 | 6/8 | 5/12 | 7/8 |
+| 16.15 | 15/36 | 7/24 | 9/36 | 2/24 | 25/36 | 12/24 | 12/36 | 20/24 |
+| 16.16 | 6/12 | 3/8 | 2/12 | 1/8 | 9/12 | 4/8 | 7/12 | 7/8 |
+| 16.17 | 170/270 | 84/180 | 96/270 | 40/180 | 226/270 | 126/180 | 121/270 | 161/180 |
+| All | 3300/5304 | 1777/3530 | 2161/5302 | 999/3536 | 4627/5302 | 2648/3536 | 2478/5302 | 3117/3536 |
 
 ## Role accuracy: how well the inferred roles hold
 

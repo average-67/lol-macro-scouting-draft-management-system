@@ -10,7 +10,7 @@ from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.engine import connect
 from lol_draft.export import build as export_build
-from lol_draft.export.evaluation import EVALUATION_VERSION, evaluate, to_markdown
+from lol_draft.export.evaluation import EVALUATION_VERSION, Report, evaluate, to_markdown
 from lol_draft.export.role_accuracy import from_build
 from lol_draft.export.role_accuracy import to_markdown as roles_markdown
 from lol_draft.ingest.build import ingest
@@ -41,12 +41,13 @@ def run_evaluate(args: argparse.Namespace) -> int:
         return 1
     build = connect(args.build, read_only=True)
     try:
-        evaluation = evaluate(build)
+        report = Report()
+        evaluation = evaluate(build, report=report)
         roles = from_build(build)
     finally:
         build.dispose()
     evaluation_path(args.build).write_text(evaluation.model_dump_json())
-    args.markdown.write_text(to_markdown(evaluation.rows) + "\n" + roles_markdown(roles))
+    args.markdown.write_text(to_markdown(evaluation.rows, report) + "\n" + roles_markdown(roles))
     for r in evaluation.rows:
         log.info(
             "%s %s phase %s, %s lists: %s (league %s)",
