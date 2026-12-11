@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EconomyRouteImport } from './routes/economy'
 import { Route as JungleRouteImport } from './routes/jungle'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as PlayersRouteImport } from './routes/players'
@@ -17,6 +18,11 @@ import { Route as PlayersRouteImport } from './routes/players'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EconomyRoute = EconomyRouteImport.update({
+  id: '/economy',
+  path: '/economy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JungleRoute = JungleRouteImport.update({
@@ -37,12 +43,14 @@ const PlayersRoute = PlayersRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/jungle': typeof JungleRoute
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/jungle' | '/objectives' | '/players'
+  fullPaths: '/' | '/economy' | '/jungle' | '/objectives' | '/players'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/jungle' | '/objectives' | '/players'
-  id: '__root__' | '/' | '/jungle' | '/objectives' | '/players'
+  to: '/' | '/economy' | '/jungle' | '/objectives' | '/players'
+  id: '__root__' | '/' | '/economy' | '/jungle' | '/objectives' | '/players'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EconomyRoute: typeof EconomyRoute
   JungleRoute: typeof JungleRoute
   ObjectivesRoute: typeof ObjectivesRoute
   PlayersRoute: typeof PlayersRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/economy': {
+      id: '/economy'
+      path: '/economy'
+      fullPath: '/economy'
+      preLoaderRoute: typeof EconomyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/jungle': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EconomyRoute: EconomyRoute,
   JungleRoute: JungleRoute,
   ObjectivesRoute: ObjectivesRoute,
   PlayersRoute: PlayersRoute,
