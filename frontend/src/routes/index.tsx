@@ -2,6 +2,7 @@ import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import type { ChampionStat, DraftHabitsOut, FearlessOut, Rate, Role } from '@/api/generated'
 import { useDraftHabits, useFearless } from '@/api/generated'
 import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { earlyBan, HabitsExtra, Held } from '@/components/scout/habits-extra'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateBar, RateText } from '@/components/scout/rate'
 import { Card, Grid2, Panel, Section } from '@/components/scout/section'
@@ -26,7 +27,7 @@ function DraftHabits() {
       </PageHead>
       <LolFilters kinds={['window', 'opponent', 'side', 'game']} />
       <Status pending={habits.isPending} status={habits.data?.status} code={habits.data && habits.data.status !== 200 ? habits.data.data.code : undefined} />
-      {h && <Body habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
+      {h && <Body opponent={opponent} habits={h} fearless={fearless.data?.status === 200 ? fearless.data.data : undefined} />}
       {fearless.data?.status === 200 && fearless.data.data.champions.length > 0 && (
         <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
           <TableWrap>
@@ -70,7 +71,7 @@ function DraftHabits() {
 // A verdict needs a solid rate and a real habit, not one game in five.
 const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
 
-function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: FearlessOut }) {
+function Body({ habits: h, fearless, opponent }: { habits: DraftHabitsOut; fearless?: FearlessOut; opponent?: string }) {
   const { record } = h
   const search = useSearch({ from: '__root__' })
   const verdicts: { lead: string; rest: React.ReactNode }[] = []
@@ -123,7 +124,8 @@ function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: Fear
                   {col.list.slice(0, 5).map((c) => (
                     <li key={c.champion} className="flex items-center gap-2">
                       <ChampionIcon name={c.champion} size={28} banned={col.banned} />
-                      <span className="min-w-0 flex-1 truncate">{c.champion}</span>
+                      <span className="min-w-0 flex-1 truncate" title={col.banned ? earlyBan(h, c.champion) : undefined}>{c.champion}</span>
+                      <Held c={c} />
                       <RateText rate={c.rate} compact />
                     </li>
                   ))}
@@ -190,6 +192,8 @@ function Body({ habits: h, fearless }: { habits: DraftHabitsOut; fearless?: Fear
         </Panel>
       </Section>
 
+      <HabitsExtra h={h} opponent={opponent} />
+
       <Section title="Champion pool" sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00">
         <TableWrap>
         <table className="w-full min-w-[640px] border-collapse">
@@ -229,6 +233,9 @@ function PoolRow({ c }: { c: ChampionStat }) {
       <td className="text-right">
         <RateBar rate={c.picked} />
         <RateText rate={c.picked} />
+        <span className="ml-2">
+          <Held c={c} />
+        </span>
       </td>
       <td className="text-right">
         <RateText rate={c.won} />
