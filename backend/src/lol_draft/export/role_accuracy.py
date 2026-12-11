@@ -82,20 +82,20 @@ def role_accuracy(games: list[Row], players: list[Row]) -> RoleAccuracy:
 
 # a player's role against the same player's previous game of the series
 def _series(mine: list[Row], where: dict[str, tuple[str, int]], pick: Pick) -> Check:
-    by_player: dict[tuple[str, str], list[tuple[int, str]]] = defaultdict(list)
+    by_player: dict[tuple[str, str], list[tuple[int, str | None]]] = defaultdict(list)
     for p in mine:
-        if (role := pick(p)) is not None:
-            series, number = where[p["game"]]
-            by_player[series, p["player"]].append((number, role))
+        series, number = where[p["game"]]
+        by_player[series, p["player"]].append((number, pick(p)))
     count = _Count()
     for games in by_player.values():
         games.sort()
         for (_, before), (_, after) in pairwise(games):
-            count.add(agree=before == after)
+            if before is not None and after is not None:
+                count.add(agree=before == after)
     return count.check("series", "pairs of games")
 
 
-# a player's role against the champion's most common role in every other game
+# a player's role against the champion's most common role in every other game, a tie counts
 def _champion(mine: list[Row], pick: Pick) -> Check:
     seen = [(p["champion"], role) for p in mine if p["champion"] and (role := pick(p)) is not None]
     roles: dict[str, Counter[str]] = defaultdict(Counter)
@@ -106,7 +106,7 @@ def _champion(mine: list[Row], pick: Pick) -> Check:
         others = roles[champion].copy()
         others[role] -= 1
         if sum(others.values()) >= MIN_OTHER_GAMES:
-            count.add(agree=others.most_common(1)[0][0] == role)
+            count.add(agree=others[role] == max(others.values()))
     return count.check("champion", str(Unit.player_games))
 
 

@@ -40,3 +40,22 @@ def test_markdown_gives_every_number_with_its_sample() -> None:
     text = to_markdown(role_accuracy([_game("g1", "s", 1)], [_p("g1", "x", "Ahri", "mid", "mid")]))
     assert "1/1 player-games" in text
     assert "0/0 pairs of games" in text
+
+
+def test_series_check_skips_a_pair_with_a_game_between_without_a_role() -> None:
+    games = [_game("g1", "s", 1), _game("g2", "s", 2), _game("g3", "s", 3)]
+    players = [
+        _p("g1", "x", "Ahri", "mid", "mid"),
+        _p("g2", "x", "Ahri", None, None),
+        _p("g3", "x", "Ahri", "top", "top"),
+    ]
+    assert role_accuracy(games, players).series["rule"].total == 0
+
+
+def test_champion_check_accepts_any_role_tied_for_the_most_common() -> None:
+    n = MIN_OTHER_GAMES + 1
+    games = [_game(f"g{i}", f"s{i}", 1) for i in range(n)]
+    roles = ["mid"] * (n // 2 + 1) + ["top"] * (n // 2)  # a mid game sees 5 mid and 5 top
+    players = [_p(f"g{i}", "x", "Ahri", roles[i], roles[i]) for i in range(n)]
+    r = role_accuracy(games, players)
+    assert (r.champion["rule"].agree, r.champion["rule"].total) == (n // 2 + 1, n)
