@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { ChampionCount, SheetOut } from '@/api/generated'
+import type { ChampionCount, Rate, SheetOut } from '@/api/generated'
 import { useChampions, useFilters, useSheet } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { Bans } from '@/components/scout/champion-lists'
@@ -9,11 +9,13 @@ import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
 import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows } from '@/components/scout/viz'
-import { solid } from '@/lib/rate'
+import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/brief')({ component: Brief })
 
 const CREDIT = "Champion images and splash art: Riot Games' Data Dragon."
+// A tendency must be solid (published, n >= 8) and a real habit: at least 1 game in 5.
+const habit = (r: Rate) => solid(r) && percent(r) >= 20
 const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 
 function Brief() {
@@ -67,11 +69,11 @@ function Sheet({ s, meta }: { s: SheetOut; meta: Meta }) {
   const late = slots.filter((g) => g.game_number >= 3 && solid(g.champions[0].rate)).at(-1)
 
   const items: Tendency[] = []
-  if (ban) items.push({ icon: <Champ name={ban.champion} banned />, lead: `${ban.champion} is their first ban.`, rest: <>Banned in the first phase in <RateText rate={ban.rate} />.</> })
-  if (pick) items.push({ icon: <Champ name={pick.champion} />, lead: `They open the draft with ${pick.champion}.`, rest: <>First pick of the game in <RateText rate={pick.rate} />.</> })
-  if (pool) items.push({ icon: <Champ name={pool.champion} />, lead: `${pool.player} leans on ${pool.champion}.`, rest: <>Played in <RateText rate={pool.games} />.</> })
-  if (aimed) items.push({ icon: <Champ name={aimed.champion} banned />, lead: `${aimed.champion} gets banned against them.`, rest: <>In past meetings with {meta.opponent}: <RateText rate={aimed.rate} />.</> })
-  if (first && late) {
+  if (ban && habit(ban.rate)) items.push({ icon: <Champ name={ban.champion} banned />, lead: `${ban.champion} is their first ban.`, rest: <>Banned in the first phase in <RateText rate={ban.rate} />.</> })
+  if (pick && habit(pick.rate)) items.push({ icon: <Champ name={pick.champion} />, lead: `They open the draft with ${pick.champion}.`, rest: <>First pick of the game in <RateText rate={pick.rate} />.</> })
+  if (pool && habit(pool.games)) items.push({ icon: <Champ name={pool.champion} />, lead: `${pool.player} leans on ${pool.champion}.`, rest: <>Played in <RateText rate={pool.games} />.</> })
+  if (aimed && habit(aimed.rate)) items.push({ icon: <Champ name={aimed.champion} banned />, lead: `${aimed.champion} gets banned against them.`, rest: <>In past meetings with {meta.opponent}: <RateText rate={aimed.rate} />.</> })
+  if (first && late && habit(first.champions[0].rate) && habit(late.champions[0].rate)) {
     const a = first.champions[0]
     const b = late.champions[0]
     items.push({

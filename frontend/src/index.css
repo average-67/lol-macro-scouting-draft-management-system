@@ -359,8 +359,8 @@ body::before {
 .rp-plan > div:last-child { padding-right: 0; }
 .rp-plan h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .rp-plan > div > p { margin-bottom: 8px; font-size: 11.5px; line-height: 16px; color: var(--faint); }
-.rp-plan li { display: flex; align-items: center; gap: 8px; min-height: 30px; border-top: 1px solid var(--border); }
-.rp-plan li > :last-child { margin-left: auto; text-align: right; }
+.rp-plan li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; border-top: 1px solid var(--border); }
+.rp-plan li > :last-child { text-align: right; }
 .rp-plan li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .rp-topic { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line-strong); }
@@ -401,6 +401,7 @@ body::before {
   .rp-title { font-size: 30pt; line-height: 1.1; }
   .rp-tend > li { font-size: 11pt; line-height: 1.4; padding: 3.2mm 0; }
   .rp-plan li { min-height: 9mm; }
+  .rp-plan > div:last-child { padding-right: 2mm; }
   .rp-block { margin-top: 9mm; }
   .rp-page { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
   .rp-topic, li, tr, .rp-plan > div { break-inside: avoid; }
