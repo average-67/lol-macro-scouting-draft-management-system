@@ -2,7 +2,6 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Rate
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import JungleVerdict
 
 
 class BySide(Out):
@@ -33,11 +32,5 @@ class JungleOut(Out):
     )
     team: Rate = Field(
         description="The team's season in scope: x = top-half starts; n = games with a known start."
-    )
-    verdict: JungleVerdict = Field(
-        description="like_league unless 30+ season games and the gap to the league's split and "
-        "side rates passes a 5% false discovery rate across the league-season's teams. A history, "
-        "not a tested habit: too few teams pass the gate on half a season to test whether it "
-        "repeats (docs/evaluation.md)."
     )
     follow_up: FollowUp = Field(description="That league and season: start side to first scuttle.")

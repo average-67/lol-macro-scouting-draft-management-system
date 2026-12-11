@@ -110,12 +110,6 @@ class Trend(StrEnum):
     even = "even"
 
 
-class JungleVerdict(StrEnum):
-    like_league = "like_league"
-    more_top = "more_top"
-    more_bottom = "more_bottom"
-
-
 class FirstThing(StrEnum):
     tower = "tower"
     herald = "herald"

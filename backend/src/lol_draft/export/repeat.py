@@ -12,8 +12,8 @@ from math import isnan
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.stats import cluster_bootstrap
-from lol_draft.schemas.enums import JungleVerdict, Trend, Unit
-from lol_draft.services import economy, jungle
+from lol_draft.schemas.enums import Trend, Unit
+from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
 from lol_draft.services.rows import ALL, player_rows, team_rows
 
@@ -56,17 +56,6 @@ def gd15_trend(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
     return {e: word.get(economy.gd15(rows, []).trend, 0) for e, rows in earlier.items()}
 
 
-# every team of a league-season against its split x side expectation, as the service does
-def jungle_verdict(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
-    cells: dict[Peer, list[Row]] = defaultdict(list)
-    for rows in earlier.values():
-        cells[_peer_key(rows)].extend(rows)
-    word = {JungleVerdict.more_top: 1, JungleVerdict.more_bottom: -1, JungleVerdict.like_league: 0}
-    min_games = jungle.VERDICT_GAMES // 2  # a half-season has half the games
-    verdicts = {k: jungle.verdicts(rows, min_games) for k, rows in cells.items()}
-    return {e: word[verdicts[_peer_key(rows)][str(e[0])]] for e, rows in earlier.items()}
-
-
 def _peer_key(rows: list[Row]) -> Peer:
     return rows[-1]["peer"]
 
@@ -101,17 +90,6 @@ def _share(name: str, says: str, column: str, k: float) -> Claim:
 
 
 CLAIMS = (
-    Claim(
-        "jungle_start",
-        "jungle.verdict more_top, more_bottom",
-        "points of share",
-        _column("top_start"),
-        jungle_verdict,
-        entity=lambda r: (r["team"], r["league"], r["season"]),
-        peer=lambda r: (r["league"], r["season"]),
-        scale=100,
-        who="team-seasons",
-    ),
     Claim(
         "jungle_start_share",
         "jungle.team share, no verdict",
@@ -337,8 +315,8 @@ INTRO = " ".join(
     [
         "Each team's games (a player's, for CS) are put in time order: the first half is earlier,",
         "the rest later. The claim is read on the earlier half with the rule the app uses (the",
-        "same service code: shrunk value against the league, the 500 gold and 0.5 CS gates, the",
-        "jungle verdict at half its 30 games), then checked on the later half. The effect is the",
+        "same service code: shrunk value against the league, the 500 gold and 0.5 CS gates),",
+        "then checked on the later half. The effect is the",
         "mean of later value minus the league's later mean (same league, split and side, or role;",
         "the team's own games left out), signed by the claim's direction, so above 0 means the",
         "claim held. The adjusted column uses a league baseline from teams with the same earlier",
@@ -348,7 +326,7 @@ INTRO = " ".join(
         "other team is left out of the adjusted column). The interval is 95%, from 2000",
         "draws that resample whole series (seed 0). A claim repeats when its interval is above 0;",
         f"under {MIN_SHOWN} later games of the flagged the table does not judge. Share rows are in",
-        "points of share; the jungle claims are read per team and season. Rows without a gate in",
+        "points of share; the jungle share is read per team and season. Rows without a gate in",
         "their name flag every team that is above or below its league, so they test the number",
         "itself; the gated rows test the verdict the app words.",
     ]
