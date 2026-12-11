@@ -1,4 +1,4 @@
-/* Scout design system tokens; the reference copy lives with the design research. Dark only; <html data-game="lol">. */
+/* Scout design system tokens; the reference copy lives with the design research. Dark only; <html data-game="lol"> or "val". */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -44,6 +44,7 @@
   --color-faint: var(--faint);
   --color-accent-text: var(--accent-text);
   --color-accent-tint: var(--accent-tint);
+  --color-brand: var(--brand);
   --color-side-1: var(--side-1);
   --color-side-2: var(--side-2);
   --color-gold: var(--gold);
@@ -74,19 +75,6 @@
 }
 
 :root {
-  /* Ink: one cool near-black scale for both apps */
-  --ink-1: #0e1013;
-  --ink-2: #14171b;
-  --ink-3: #1a1e23;
-  --ink-4: #20252b;
-  --ink-5: #272c33;
-  --ink-6: #2a2f36;
-  --ink-7: #3b424b;
-  --ink-8: #505865;
-  --ink-9: #6b7381;
-  --ink-10: #9096a1;               /* faint: APCA Lc 45 fix (research/colour-checks.md) */
-  --ink-11: #adb2bb;               /* muted: APCA Lc 60 fix */
-  --ink-12: #e8eaee;
 
   --background: var(--ink-1);
   --foreground: var(--ink-12);
@@ -123,24 +111,51 @@
   color-scheme: dark;
 }
 
+/* Each game brings its own scale: LoL a lifted Rift navy with cream text, VALORANT a lifted ink with bone text. */
 [data-game="lol"] {
-  --primary: #16c6b2;                 /* hextech teal, fills; on-accent reaches Lc 60 */
-  --primary-foreground: #04201d;
-  --accent-text: #2dd4bf;
-  --accent-tint: rgb(45 212 191 / 0.14);
-  --side-1: #5aa2ff;                  /* blue side */
-  --side-2: #ff6b6b;                  /* red side */
-  --gold: #f0b232;                    /* gold values only */
+  --ink-1: #142033;   /* page */
+  --ink-2: #1b2a42;   /* panel */
+  --ink-3: #22334f;   /* raised */
+  --ink-4: #283b59;   /* hover */
+  --ink-5: #2f4464;   /* pressed, bar track */
+  --ink-6: #2c3d5b;   /* line */
+  --ink-7: #3d5276;   /* strong line */
+  --ink-8: #566c90;   /* control border */
+  --ink-9: #7184a5;
+  --ink-10: #9aa8bf;  /* faint */
+  --ink-11: #bac5d6;  /* muted */
+  --ink-12: #f0e6d2;  /* text: the client's cream */
+  --primary: #5383e8;               /* champion blue, fills */
+  --primary-foreground: #0a1428;
+  --accent-text: #86a9f2;
+  --accent-tint: rgb(83 131 232 / 0.16);
+  --brand: #c8aa6e;                 /* the game's gold: titles' marks, active tab, gold values */
+  --side-1: #4fa3ff;                /* blue side */
+  --side-2: #e84057;                /* red side */
+  --gold: #c8aa6e;
 }
 
 [data-game="val"] {
-  --primary: #cf2f35;
-  --primary-foreground: #ffffff;
-  --accent-text: #ff6b6b;
-  --accent-tint: rgb(255 107 107 / 0.14);
-  --side-1: #ff6b6b;                  /* attack */
-  --side-2: #2dd4bf;                  /* defence */
-  --gold: var(--ink-12);              /* no gold in VALORANT */
+  --ink-1: #18212c;
+  --ink-2: #202b38;
+  --ink-3: #283545;
+  --ink-4: #2e3c4e;
+  --ink-5: #354559;
+  --ink-6: #334255;
+  --ink-7: #46586f;
+  --ink-8: #5d6f86;
+  --ink-9: #7a8a9e;
+  --ink-10: #9ea9b6;
+  --ink-11: #bcc4ce;
+  --ink-12: #ece8e1;  /* text: the game's bone */
+  --primary: #ff4655;               /* the game's red, fills */
+  --primary-foreground: #0f1923;
+  --accent-text: #ff7782;
+  --accent-tint: rgb(255 70 85 / 0.16);
+  --brand: #ff4655;
+  --side-1: #ff4655;                /* attack */
+  --side-2: #3ad6b8;                /* defence */
+  --gold: var(--ink-12);
 }
 
 @layer base {
