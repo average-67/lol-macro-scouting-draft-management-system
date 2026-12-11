@@ -57,7 +57,9 @@ def test_the_contract_declares_the_filters_only_where_they_apply(
         "get"
     ]
     declared = {p["name"] for p in operation["parameters"]}
-    assert ({"game_number", "side"} <= declared) == (route in PART_ROUTES)
+    assert declared & {"game_number", "side"} == (
+        {"game_number", "side"} if route in PART_ROUTES else set()
+    )
 
 
 @pytest.mark.parametrize("route", WHOLE_ROUTES)
