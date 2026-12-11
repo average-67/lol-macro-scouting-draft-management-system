@@ -1762,7 +1762,7 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/JungleVerdict",
-            "description": "like_league unless 30+ season games and the gap to the league's split and side rates passes a 5% false discovery rate across the league-season's teams."
+            "description": "like_league unless 30+ season games and the gap to the league's split and side rates passes a 5% false discovery rate across the league-season's teams. A history, not a tested habit: too few teams pass the gate on half a season to test whether it repeats (docs/evaluation.md)."
           }
         },
         "required": [
