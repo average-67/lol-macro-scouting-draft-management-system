@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { JungleOut } from '@/api/generated'
 import { useJungle } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
-import { Section } from '@/components/scout/section'
+import { Card, Grid2, Section } from '@/components/scout/section'
+import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { PageHead, Status } from '@/components/scout/shell'
 import { solid } from '@/lib/rate'
 
@@ -28,39 +29,50 @@ const VERDICT = {
 } as const
 
 function Body({ j }: { j: JungleOut }) {
+  const rows = [
+    { key: 'team', label: 'Them', rate: j.team },
+    { key: 'blue', label: 'League, blue side', rate: j.league.blue },
+    { key: 'red', label: 'League, red side', rate: j.league.red },
+  ]
+  const follow = [
+    { key: 'top', label: 'Top-half start', rate: j.follow_up.top_start },
+    { key: 'bottom', label: 'Bottom-half start', rate: j.follow_up.bottom_start },
+  ]
   return (
     <>
-      <p className="mt-5 border-y border-border py-3 text-muted-foreground">
-        Read against {j.split}, jungler position at 1:35
-      </p>
+      <VerdictBand
+        kicker="Plan for"
+        items={solid(j.team) ? [{ lead: VERDICT[j.verdict], rest: <>Top-half starts: <RateText rate={j.team} />. A verdict needs 30+ games in the season and a gap the league's other teams do not show.</> }] : []}
+        empty="Too few games to say where their jungler starts."
+      />
+      <KpiStrip>
+        <Kpi label="Their jungler starts top half" rate={j.team} />
+        <Kpi label="League, blue side" rate={j.league.blue} />
+        <Kpi label="League, red side" rate={j.league.red} />
+        <Kpi label="Top start, scuttle follows bottom" rate={j.follow_up.top_start} />
+        <Kpi label="Bottom start, scuttle follows top" rate={j.follow_up.bottom_start} />
+      </KpiStrip>
+      <p className="mt-2 text-label text-faint">Read against {j.split}, jungler position at 1:35</p>
 
-      {solid(j.team) && (
-        <Section title="Plan for">
-          <p className="border-y border-border py-2.5 text-muted-foreground">
-            <b className="mr-1.5 font-semibold text-foreground">{VERDICT[j.verdict]}</b>
-            Top-half starts: <RateText rate={j.team} />
-          </p>
-          <p className="mt-2 text-label text-faint">A verdict needs 30+ games in the season and a gap the league's other teams do not show.</p>
-        </Section>
-      )}
+      <Grid2>
+        <Card title="Where does the jungler start?" sub="Games the jungler was on the top half at 1:35, out of games with a known start">
+          <BarRows items={rows} />
+        </Card>
+        <Card title="Where does the first scuttle follow?" sub="League junglers in the same season: how often the first scuttle was on the other half of the map">
+          <BarRows items={follow} tone="chart-3" />
+        </Card>
+      </Grid2>
 
-      <Section title="Where the jungler starts" sub="Games the jungler was on the top half at 1:35, out of games with a known start">
-        <table className="w-full border-collapse">
-          <tbody>
-            <Row label="Them, season in scope" rate={j.team} />
-            <Row label="League on blue side" rate={j.league.blue} />
-            <Row label="League on red side" rate={j.league.red} />
-          </tbody>
-        </table>
-      </Section>
-
-      <Section title="Where the first scuttle follows" sub="League junglers in the same season: how often the first scuttle was on the other half of the map">
-        <table className="w-full border-collapse">
-          <tbody>
-            <Row label="Top-half start, first scuttle on the bottom side" rate={j.follow_up.top_start} />
-            <Row label="Bottom-half start, first scuttle on the top side" rate={j.follow_up.bottom_start} />
-          </tbody>
-        </table>
+      <Section title="Numbers" sub="Same counts as the charts">
+        <TableWrap>
+          <table className="w-full min-w-[420px] border-collapse">
+            <tbody>
+              {[...rows, ...follow.map((f) => ({ ...f, label: `${f.label}, first scuttle on the other half` }))].map((r) => (
+                <Row key={r.key} label={r.label} rate={r.rate} />
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
       </Section>
     </>
   )
