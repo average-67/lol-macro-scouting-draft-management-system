@@ -34,7 +34,7 @@ const GROUPS: { title: string; facts: [LeagueFact['code'], Fact][] }[] = [
     title: 'Objectives',
     facts: [
       ['dragon_3', { title: 'Team with the third dragon won', extra: { soul: 'Team with the dragon soul won' } }],
-      ['herald', { title: 'First heralds, league count' }],
+      ['herald', { title: 'Team that took the first herald took a mid turret within 90 s' }],
       ['baron', { title: 'Turret taken within 90 s after a baron' }],
       ['deaths_before', { title: 'Side that lost players in the 30 s before an objective lost it', extra: { stronger_team: 'Same, when that side was the stronger team' } }],
     ],
