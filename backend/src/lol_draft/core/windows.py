@@ -23,11 +23,30 @@ def patch_key(first: str, last: str) -> str:
     return f"{PATCHES}{first}-{last}"
 
 
+# a window key: "all", a season year, an event slug, or a patch range, bare ("patches-16.2-16.10",
+# every season) or inside a season or an event ("2026~patches-16.2-16.10"); "~" is URL-safe and
+# never in a slug
+SCOPE_SEP = "~"
+
+
+def range_key(scope: str, first: str, last: str) -> str:
+    key = patch_key(first, last)
+    return key if scope == "all" else f"{scope}{SCOPE_SEP}{key}"
+
+
+def window_scope(key: str) -> str:
+    return key.partition(SCOPE_SEP)[0] if SCOPE_SEP in key else "all" if is_range(key) else key
+
+
+def is_range(key: str) -> bool:
+    return key.rpartition(SCOPE_SEP)[2].startswith(PATCHES)
+
+
 # the first and last patch of a window key such as "patches-16.2-16.10"; None for other keys
 def patch_range(key: str) -> tuple[Version, Version] | None:
-    if not key.startswith(PATCHES):
+    if not is_range(key):
         return None
-    first, _, last = key.removeprefix(PATCHES).partition("-")
+    first, _, last = key.rpartition(SCOPE_SEP)[2].removeprefix(PATCHES).partition("-")
     return patch_version(first), patch_version(last)
 
 
@@ -35,7 +54,9 @@ def patch_range(key: str) -> tuple[Version, Version] | None:
 def window_label(key: str) -> str:
     if key == "all":
         return "all games"
-    if not key.startswith(PATCHES):
+    if not is_range(key):
         return key
-    first, _, last = key.removeprefix(PATCHES).partition("-")
-    return f"patch {first}" if first == last else f"patches {first} to {last}"
+    first, _, last = key.rpartition(SCOPE_SEP)[2].removeprefix(PATCHES).partition("-")
+    label = f"patch {first}" if first == last else f"patches {first} to {last}"
+    scope = window_scope(key)
+    return label if scope == "all" else f"{scope}, {label}"
