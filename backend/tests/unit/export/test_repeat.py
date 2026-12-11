@@ -73,3 +73,18 @@ def test_the_baseline_is_the_teams_own_league() -> None:
     out = repeat_rows(lck + lec + _rows("star", 0.6, 0.6, league="LCK"), DRAGON)
     assert out.effect is not None
     assert round(out.effect, 3) == 0.3
+
+
+def test_the_baseline_leaves_out_every_entity_of_the_flagged_team() -> None:
+    by_player = Claim(
+        "dragon_share",
+        "test",
+        "points of share",
+        lambda r: number(r, "dragon_share"),
+        lines("dragon_share", 0, gate=0.1),
+        entity=lambda r: (r["team"], r["started_at"] % 2),  # two entities per team
+    )
+    league = [r for t in range(12) for r in _rows(f"t{t}", 0.5, 0.5, n=4 * MIN_EARLIER)]
+    out = repeat_rows(league + _rows("star", 0.9, 0.9, n=4 * MIN_EARLIER), by_player)
+    assert out.effect is not None
+    assert round(out.effect, 3) == 0.4

@@ -210,15 +210,15 @@ class RepeatRow:
 class _Means:
     def __init__(self) -> None:
         self.total: dict[Hashable, list[float]] = defaultdict(lambda: [0.0, 0])
-        self.own: dict[tuple[Hashable, Entity], list[float]] = defaultdict(lambda: [0.0, 0])
+        self.own: dict[tuple[Hashable, str | int], list[float]] = defaultdict(lambda: [0.0, 0])
 
-    def add(self, key: Hashable, entity: Entity, value: float) -> None:
-        for cell in (self.total[key], self.own[key, entity]):
+    def add(self, key: Hashable, team: str | int, value: float) -> None:
+        for cell in (self.total[key], self.own[key, team]):
             cell[0] += value
             cell[1] += 1
 
-    def others(self, key: Hashable, entity: Entity) -> float | None:
-        total, own = self.total[key], self.own[key, entity]
+    def others(self, key: Hashable, team: str | int) -> float | None:
+        total, own = self.total[key], self.own[key, team]
         return (total[0] - own[0]) / (total[1] - own[1]) if total[1] > own[1] else None
 
 
@@ -242,9 +242,9 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.team_games
     plain, adjusted = _Means(), _Means()
     for e, (before, after) in halves.items():
         for r in after:
-            plain.add(_cell(r), e, claim.value(r) or 0.0)
+            plain.add(_cell(r), e[0], claim.value(r) or 0.0)
             if before:
-                adjusted.add((_cell(r), _band(before)), e, claim.value(r) or 0.0)
+                adjusted.add((_cell(r), _band(before)), e[0], claim.value(r) or 0.0)
     tests: dict[str, dict[str, list[float]]] = {
         "plain": defaultdict(lambda: [0.0, 0]),
         "adj": defaultdict(lambda: [0.0, 0]),
@@ -255,8 +255,8 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.team_games
         before, after = halves[e]
         for r in after:
             value = claim.value(r) or 0.0
-            base = plain.others(_cell(r), e)
-            adj = adjusted.others((_cell(r), _band(before)), e)
+            base = plain.others(_cell(r), e[0])
+            adj = adjusted.others((_cell(r), _band(before)), e[0])
             games += base is not None
             for name, mean in (("plain", base), ("adj", adj)):
                 if mean is not None:  # a thin cell of the adjusted baseline leaves the game out
@@ -322,7 +322,9 @@ def _verdict(r: RepeatRow) -> str:
         return "too few games to say"
     if r.span[0] <= 0:
         return "no repeat shown"
-    if r.adjusted_span and r.adjusted_span[0] > 0:
+    if r.adjusted_span is None:
+        return "repeats, win share not tested"
+    if r.adjusted_span[0] > 0:
         return "repeats beyond win share"
     return "repeats, follows win share"
 
