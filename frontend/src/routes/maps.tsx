@@ -117,18 +117,18 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
         {mine.total} {kind.noun} in {m.games} games, cells with 8+ spots only. Areas are rough bands of the map image.
       </p>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <MapLegend mode={mode} max={max} noun={kind.noun} />
         <span className="text-label text-faint">
           Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.estimated && ' Ward spots are estimated.'}
         </span>
       </div>
-      <div className="mt-3 grid items-stretch gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-2">
         <MapPanel {...shared} title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun} cells={mineCells} other={leagueById} games={m.games} otherLabel="League" mode={mode} max={max} caption={`${mine.total} ${kind.noun} in ${m.games} games`} />
         <MapPanel {...shared} title="The league" cells={leagueCells} other={mineById} games={m.league_games} otherLabel="They" mode={mode === 'difference' ? 'density' : mode} max={max} caption={`${lg.total} ${kind.noun} in ${m.league_games} games`} />
       </div>
 
-      <div className="mt-6 grid items-stretch gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-2">
         <Card title="Which area do they favour?" sub={`Share of their ${kind.noun} by area; the tick is the league's share. Click an area to filter the map and the list.`}>
           <ul className="space-y-2.5">
             {rows.map((r) => (

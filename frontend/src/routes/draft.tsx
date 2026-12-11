@@ -127,7 +127,7 @@ function DraftHelper() {
         <FearlessPool games={games} bestOf={bestOf} view={vi} onView={(i) => setView(i === games.length - 1 ? null : i)} name={name} />
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
         <div data-attn="draft-board" className="contents">
           <SideColumn game={games[vi]} side="blue" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />
           <SideColumn game={games[vi]} side="red" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />

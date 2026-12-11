@@ -21,10 +21,10 @@ const NAV = [
       { to: '/', label: 'Start' },
       { to: '/summary', label: 'Summary' },
       { to: '/players', label: 'Players' },
-      { to: '/objectives', label: 'Objectives' },
       { to: '/jungle', label: 'Jungle' },
-      { to: '/economy', label: 'Economy' },
+      { to: '/objectives', label: 'Objectives' },
       { to: '/maps', label: 'Map' },
+      { to: '/economy', label: 'Economy' },
     ],
   },
   {
