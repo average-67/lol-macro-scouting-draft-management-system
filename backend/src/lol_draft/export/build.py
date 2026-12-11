@@ -46,7 +46,7 @@ from lol_draft.services import (
     reference,
     rows,
 )
-from lol_draft.services.rows import PARTS, WHOLE, Part
+from lol_draft.services.rows import PARTS, SIDE_PARTS, WHOLE, Part
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
@@ -143,6 +143,7 @@ class Kind:
     windows: bool = False  # one answer per window of the team
     opponents: bool = False  # one answer per other team, beside the one without
     parts: bool = False  # one answer per game of the series and per side, beside the whole window
+    macro: bool = False  # with parts: per side only, counted over the team's macro rows
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,8 +178,10 @@ class Exporter:
                 self._draft_habits, windows=True, opponents=True, parts=True
             ),
             Feature.fearless: Kind(self._team(fearless.build), windows=True),
-            Feature.objectives: Kind(self._team(objectives.build), windows=True),
-            Feature.economy: Kind(self._team(economy.build), windows=True),
+            Feature.objectives: Kind(
+                self._macro(objectives.build), windows=True, parts=True, macro=True
+            ),
+            Feature.economy: Kind(self._macro(economy.build), windows=True, parts=True, macro=True),
             Feature.jungle: Kind(self._team(jungle.build), windows=True),
             **{Feature(f"maps_{kind}"): Kind(self._map(kind), windows=True) for kind in MapKind},
             Feature.matchup: Kind(self._matchup, windows=True, opponents=True),
@@ -197,13 +200,17 @@ class Exporter:
                 for window in windows[team] if f.windows else [""]:
                     others = [o for o in teams if o != team] if f.opponents else []
                     for opponent in ["", *others]:
-                        parts = (WHOLE, *PARTS) if f.parts and not opponent else (WHOLE,)
+                        slices = SIDE_PARTS if f.macro else PARTS
+                        parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
                         for part in parts:
                             key = (team, window, opponent, part.key)
                             payload = f.build(team, window, opponent, part)
                             if payload is not None:
                                 self._answer(feature, payload, key)
-                            elif part != WHOLE and self._part_games(team, window, part) > 0:
+                            elif (
+                                part != WHOLE
+                                and self._part_games(team, window, part, macro=f.macro) > 0
+                            ):
                                 self._suppressed(feature, key)
         self._drop_event_remainders()
         self.settle_combo_wins()
@@ -328,21 +335,37 @@ class Exporter:
 
         return build_team
 
+    def _macro(self, build: Callable[..., BaseModel | None]) -> Builder:
+        def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
+            if part != WHOLE and self._dropped(team, window, part, macro=True):
+                return None
+            return _dump(build(self.conn, self.ids[team], window, part))
+
+        return build_macro
+
     def _map(self, kind: MapKind) -> Builder:
         def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
             return _dump(maps.build(self.conn, self.ids[team], window, kind))
 
         return build_map
 
-    def _part_games(self, team: str, window: str, part: Part) -> int:
+    def _part_games(self, team: str, window: str, part: Part, *, macro: bool = False) -> int:
+        if macro:
+            return sum(
+                r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
+                for r in rows.team_rows(self.conn, window)
+            )
         return sum(r.team == self.ids[team] for r in part.of(rows.team_games(self.conn, window)))
 
     # Drop the smallest kept slice if subtraction would reveal a single game's slice.
-    def _dropped(self, team: str, window: str, part: Part) -> bool:
+    def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
         family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
-        games = {p: self._part_games(team, window, p) for p in family}
+        games = {p: self._part_games(team, window, p, macro=macro) for p in family}
         kept = {p: n for p, n in games.items() if keep_group(n)}
-        if one_game(self._part_games(team, window, WHOLE) - sum(kept.values())) and kept:
+        if (
+            one_game(self._part_games(team, window, WHOLE, macro=macro) - sum(kept.values()))
+            and kept
+        ):
             del kept[min(kept, key=lambda p: (kept[p], p.key))]
         return part not in kept
 

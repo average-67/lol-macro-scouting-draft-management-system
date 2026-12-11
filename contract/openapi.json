@@ -4978,7 +4978,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "economy",
         "parameters": [
           {
@@ -5016,6 +5016,24 @@
                 "2026"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Only the team's games on this side.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games on this side.",
+              "title": "Side"
             }
           }
         ],
@@ -6093,7 +6111,7 @@
     },
     "/api/teams/{team}/objectives": {
       "get": {
-        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues.",
+        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "objectives",
         "parameters": [
           {
@@ -6131,6 +6149,24 @@
                 "2026"
               ],
               "title": "Window"
+            }
+          },
+          {
+            "description": "Only the team's games on this side.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games on this side.",
+              "title": "Side"
             }
           }
         ],

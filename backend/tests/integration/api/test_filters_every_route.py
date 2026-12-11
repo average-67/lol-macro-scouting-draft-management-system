@@ -13,10 +13,9 @@ from support.grid import exported_app, two_team_league
 
 A, B = "alpha-esports", "beta"
 PART_ROUTES = ["players", "draft-habits"]
+SIDE_ROUTES = ["objectives", "economy"]
 WHOLE_ROUTES = [
     "fearless",
-    "objectives",
-    "economy",
     "jungle",
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
@@ -47,7 +46,7 @@ def _picks(body: dict[str, Any], route: str) -> Counter[str]:
     return Counter({c["champion"]: c["picked"]["x"] for c in body["champions"]})
 
 
-@pytest.mark.parametrize("route", [*PART_ROUTES, *WHOLE_ROUTES])
+@pytest.mark.parametrize("route", [*PART_ROUTES, *SIDE_ROUTES, *WHOLE_ROUTES])
 def test_the_contract_declares_the_filters_only_where_they_apply(
     client: TestClient, route: str
 ) -> None:
@@ -57,8 +56,9 @@ def test_the_contract_declares_the_filters_only_where_they_apply(
         "get"
     ]
     declared = {p["name"] for p in operation["parameters"]}
+    expected = {"game_number", "side"} if route in PART_ROUTES else set()
     assert declared & {"game_number", "side"} == (
-        {"game_number", "side"} if route in PART_ROUTES else set()
+        expected or ({"side"} if route in SIDE_ROUTES else set())
     )
 
 
@@ -143,3 +143,21 @@ def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestC
     assert league_n() == 48
     assert league_n(side="red") == 24
     assert league_n(game_number=1) == 24
+
+
+@pytest.mark.parametrize("route", SIDE_ROUTES)
+def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, route: str) -> None:
+    def games(**filters: Any) -> int:
+        body = _get(client, route, **filters)
+        assert body.status_code == 200, body.text
+        body = body.json()
+        return (body["vision"] if route == "objectives" else body["gd15"])["games"]["n"]
+
+    assert games() == 24
+    assert games(side="blue") + games(side="red") == 24
+    assert games(side="red") == 12
+
+
+@pytest.mark.parametrize("route", SIDE_ROUTES)
+def test_a_macro_route_ignores_game_number(client: TestClient, route: str) -> None:
+    assert _get(client, route, game_number=1).json() == _get(client, route).json()

@@ -49,6 +49,7 @@ GameNumber = Annotated[
         ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
     ),
 ]
+SideOnly = Annotated[Side | None, Query(description="Only the team's games on this side.")]
 SideFilter = Annotated[
     Side | None, Query(description="Only the team's games on this side; not with game_number.")
 ]
@@ -102,11 +103,16 @@ def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
     return Part(game_number, side)
 
 
+def side_part(side: SideOnly = None) -> Part:
+    return Part(side=side)
+
+
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 DraftFilters = Annotated[Filters, Depends(draft_filters)]
 OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]
+SidePartFilter = Annotated[Part, Depends(side_part)]
 
 
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {

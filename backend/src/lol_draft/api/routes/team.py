@@ -10,6 +10,7 @@ from lol_draft.api.deps import (
     MatchupFilters,
     OpponentFilters,
     PartFilter,
+    SidePartFilter,
     TeamFilters,
     problem,
 )
@@ -117,11 +118,12 @@ def router() -> APIRouter:
         description="Decision: which objectives to contest or trade against this team.\n\n"
         "Turrets taken and lost, the first turret against the league for the team's side mix, "
         "dragon share, control wards, vision and wards cleared, and the league's firsts and "
-        "blue-side wins. Games of 10:00 or longer in the window, against the same leagues.",
+        "blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With "
+        "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
-    def objectives(f: TeamFilters, answers: Answers) -> ObjectivesOut:
-        return ObjectivesOut.model_validate(stored(answers, Feature.objectives, f))
+    def objectives(f: TeamFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
+        return ObjectivesOut.model_validate(stored(answers, Feature.objectives, f, part))
 
     @r.get(
         "/economy",
@@ -129,11 +131,12 @@ def router() -> APIRouter:
         description="Decision: which lanes to play for and when this team gets ahead.\n\n"
         "Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per "
         "role, each role's main player's creep score against the league, and turret plates. "
-        "Games of 10:00 or longer in the window, against the same leagues.",
+        "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
+        "rows count only its games on that side; the leagues stay whole.",
         response_description="The economy.",
     )
-    def economy(f: TeamFilters, answers: Answers) -> EconomyOut:
-        return EconomyOut.model_validate(stored(answers, Feature.economy, f))
+    def economy(f: TeamFilters, part: SidePartFilter, answers: Answers) -> EconomyOut:
+        return EconomyOut.model_validate(stored(answers, Feature.economy, f, part))
 
     @r.get(
         "/maps/{kind}",
