@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { ChampionStat, DraftHabitsOut, Rate } from '@/api/generated'
+import type { ChampionStat, DraftHabitsOut, Rate, Role } from '@/api/generated'
 import { useDraftHabits, useFearless } from '@/api/generated'
-import { ChampionIcon, ChampionSplash } from '@/components/scout/champion-icon'
+import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateBar, RateText } from '@/components/scout/rate'
-import { Panel, Section } from '@/components/scout/section'
+import { Card, Grid2, Panel, Section } from '@/components/scout/section'
 import { PageHead, Status } from '@/components/scout/shell'
-import { HeatCell, HeatLegend, Kpi } from '@/components/scout/viz'
+import { BarRows, HeatCell, HeatLegend, Kpi, KpiStrip, Limited, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/')({ component: DraftHabits })
@@ -22,7 +23,8 @@ function DraftHabits() {
       {h && <Body habits={h} />}
       {fearless.data?.status === 200 && fearless.data.data.champions.length > 0 && (
         <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
-          <table className="w-full border-separate border-spacing-0">
+          <TableWrap>
+          <table className="w-full min-w-[520px] border-separate border-spacing-0">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Champion</th>
@@ -34,7 +36,8 @@ function DraftHabits() {
               </tr>
             </thead>
             <tbody>
-              {fearless.data.data.champions.map((row) => (
+              <Limited items={fearless.data.data.champions} cols={6}>
+                {(row) => (
                 <tr key={row.champion}>
                   <td>
                     <span className="flex items-center gap-2.5">
@@ -46,9 +49,11 @@ function DraftHabits() {
                     <HeatCell key={i} rate={r} />
                   ))}
                 </tr>
-              ))}
+                )}
+              </Limited>
             </tbody>
           </table>
+          </TableWrap>
           <HeatLegend />
         </Section>
       )}
@@ -77,32 +82,42 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
   const pool = h.champions
     .filter((c) => !c.picked.hidden && c.picked.x > 0)
     .sort((a, b) => b.picked.x - a.picked.x)
-    .slice(0, 10)
+
+  const pickBars = h.champions
+    .filter((c) => !c.picked.hidden && c.picked.x > 0)
+    .sort((a, b) => b.picked.x - a.picked.x)
+    .slice(0, 8)
+    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} />{c.champion}</>, rate: c.picked, league: c.league_picked.n ? (100 * c.league_picked.x) / c.league_picked.n : undefined }))
+  const banBars = h.champions
+    .filter((c) => !c.banned.hidden && c.banned.x > 0)
+    .sort((a, b) => b.banned.x - a.banned.x)
+    .slice(0, 8)
+    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} banned />{c.champion}</>, rate: c.banned }))
 
   return (
     <>
-      <div className="mt-6 grid grid-cols-4 gap-3">
+      <VerdictBand
+        kicker="Plan for"
+        items={verdicts}
+        empty="No habit stands out: their draft is spread out in this window."
+        image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
+      />
+      <KpiStrip>
         <Kpi label="Won" rate={record.games} />
         <Kpi label="Won on blue side" rate={record.blue} league={record.league_blue} />
         <Kpi label="Won on red side" rate={record.red} />
-        <Kpi label="League wins on blue side" rate={record.league_blue} note="All teams in this window" />
-      </div>
+        {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
+        {pick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
+      </KpiStrip>
 
-      {verdicts.length > 0 && (
-        <div className="mt-6">
-          <ChampionSplash name={ban?.champion ?? pick?.champion ?? ''}>
-            <div className="text-label font-medium text-brand">Plan for</div>
-            <ol className="mt-3 max-w-[52%] space-y-3">
-              {verdicts.map((v) => (
-                <li key={v.lead}>
-                  <div className="text-section font-semibold">{v.lead}</div>
-                  <div className="text-muted-foreground">{v.rest}</div>
-                </li>
-              ))}
-            </ol>
-          </ChampionSplash>
-        </div>
-      )}
+      <Grid2>
+        <Card title="Which champions do they lean on?" sub="Games picked out of their games; the tick is the league's pick rate">
+          <BarRows items={pickBars} />
+        </Card>
+        <Card title="Which champions do they ban?" sub="Games they banned it out of their games">
+          <BarRows items={banBars} tone="chart-3" />
+        </Card>
+      </Grid2>
 
       <Section title="What repeats in their draft" sub="Their most common champion in each of their ban and pick slots">
         <Panel>
@@ -138,8 +153,9 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
         </Panel>
       </Section>
 
-      <Section title="Champion pool" sub="Their most picked champions in this window">
-        <table className="w-full border-collapse">
+      <Section title="Champion pool" sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00">
+        <TableWrap>
+        <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Champion</th>
@@ -147,14 +163,16 @@ function Body({ habits: h }: { habits: DraftHabitsOut }) {
               <th className="py-1.5 text-right font-medium">Picked</th>
               <th className="py-1.5 text-right font-medium">Won</th>
               <th className="py-1.5 text-right font-medium">Banned against them</th>
+              <th className="py-1.5 text-right font-medium">Lane</th>
             </tr>
           </thead>
           <tbody>
-            {pool.map((c) => (
-              <PoolRow key={c.champion} c={c} />
-            ))}
+            <Limited items={pool} cols={6}>
+              {(c) => <PoolRow key={c.champion} c={c} />}
+            </Limited>
           </tbody>
         </table>
+        </TableWrap>
       </Section>
     </>
   )
@@ -180,6 +198,9 @@ function PoolRow({ c }: { c: ChampionStat }) {
       </td>
       <td className="text-right">
         <RateText rate={c.banned_against} />
+      </td>
+      <td className="text-right">
+        <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
       </td>
     </tr>
   )
