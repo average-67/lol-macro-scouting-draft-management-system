@@ -11,6 +11,7 @@ const TABS = [
   { to: '/jungle', label: 'Jungle' },
   { to: '/economy', label: 'Economy' },
   { to: '/maps', label: 'Maps' },
+  { to: '/matchup', label: 'Matchup' },
 ] as const
 
 export function AppShell() {
@@ -118,6 +119,7 @@ export function Status({ pending, status, code }: { pending: boolean; status?: n
       no_games_in_window: 'No games for this filter. Try a wider window.',
       below_privacy_floor: 'Too few games to show for this filter.',
       team_not_found: 'Unknown team.',
+      invalid_opponent: 'No comparison: this team has no games in this window, or it is the same team.',
     }
     return <p className="mt-10 text-muted-foreground">{(code && text[code]) ?? 'Could not load this page.'}</p>
   }
