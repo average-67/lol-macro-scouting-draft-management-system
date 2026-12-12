@@ -69,7 +69,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
             <Kpi label={`${team} picked first`} rate={h.first_pick} />
           </>
         ) : (
-          <div className="col-span-3 rounded-lg border border-border bg-card p-4 text-muted-foreground">Under 2 meetings in this window: no head-to-head.</div>
+          <div className="col-span-3 rounded-lg border border-border bg-card shadow-1 p-4 text-muted-foreground">Under 2 meetings in this window: no head-to-head.</div>
         )}
       </KpiStrip>
 
@@ -267,7 +267,7 @@ function GonePicker({ gone }: { gone: string[] }) {
   const names = champs.data?.status === 200 ? champs.data.data.map((c) => c.name) : []
   const set = (next: string[]) => navigate({ to: '.', search: { ...search, gone: next.length ? next.join(',') : undefined } })
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-label text-muted-foreground">
+    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card shadow-1 px-3 py-2 text-label text-muted-foreground">
       <span>Fearless: already gone in this series</span>
       <input
         list="gone-champions"

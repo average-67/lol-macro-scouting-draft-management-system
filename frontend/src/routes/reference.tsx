@@ -135,7 +135,7 @@ function Body({ r }: { r: ReferenceOut }) {
                     content={({ payload }) => {
                       const d = payload?.[0]?.payload as (typeof steps)[number] | undefined
                       return d ? (
-                        <div className="rounded-md border border-border bg-card p-2 text-label shadow-lg">
+                        <div className="rounded-md border border-border bg-card p-2 text-label shadow-3">
                           Step {d.step} ({d.ban ? 'ban' : 'pick'}): <RateText rate={d.hit} />
                         </div>
                       ) : null
@@ -190,7 +190,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       </Section>
 
-      <details className="mt-8 rounded-lg border border-border bg-card p-5">
+      <details className="mt-8 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3">
           <TableWrap>
@@ -224,7 +224,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       </details>
 
-      <details className="mt-3 rounded-lg border border-border bg-card p-5">
+      <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           {r.notes.flatMap((n) => noteText(n) ?? []).map((t, i) => (
