@@ -20,8 +20,9 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
     label: windowLabel(w.value, f),
     count: w.games,
     kind: w.kind,
+    also: 'also' in w ? w.also : undefined,
   }))
-  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games }))
+  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...x.seasons, ...x.events] }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
   const fields: Field[] = []
   if (kinds.includes('opponent'))
@@ -53,12 +54,13 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
       choices: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) })),
       onChange: (v) => set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
     })
-  const winCount = windows.find((w) => w.value === current)?.count
+  const winCount = windows.find((w) => w.value === current || w.also?.includes(current))?.count
   return (
     <FilterPanel
       windows={windows}
       patches={patches}
       hidden={hidden}
+      labelOf={(v) => windowLabel(v, f)}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}

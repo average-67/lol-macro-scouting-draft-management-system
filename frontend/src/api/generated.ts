@@ -1029,13 +1029,31 @@ export interface WindowEntry {
 }
 
 /**
+ * A window the routes answer for, with the other keys for the same games.
+ */
+export interface ServedWindow {
+  /** Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none. */
+  also?: string[];
+  /** The team's games in the window, before the data cut: 2 or more. */
+  games: number;
+  /** What the window is; `meta` is the default patch range. */
+  kind: WindowKind;
+  /** The value to send back as `window` (a season "2026", an event slug, a patch range "patches-16.12-16.15" or "2026~patches-16.12-16.15"). */
+  value: string;
+}
+
+/**
  * One patch the team played, with its games.
  */
 export interface PatchEntry {
+  /** Sorted, unique event window keys (slugs from `Filters.windows`) for listed events with the team's games on this patch. */
+  events: string[];
   /** The team's games on this patch: 2 or more. */
   games: number;
   /** The patch, e.g. "16.14": a start or end of a patch range. */
   patch: string;
+  /** Sorted, unique season window keys for listed seasons with the team's games on this patch. */
+  seasons: string[];
 }
 
 /**
@@ -1045,7 +1063,7 @@ export interface Filters {
   /** Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`. */
   events: WindowEntry[];
   /** The meta window, e.g. "patches-16.8-16.10": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games. */
-  meta?: WindowEntry | null;
+  meta?: ServedWindow | null;
   /** The patches the team played with 2 or more games, oldest first. */
   patches: PatchEntry[];
   /** Seasons with the team's games, newest first (by latest game). */
@@ -1053,7 +1071,7 @@ export interface Filters {
   /** Patch ranges between two patches the team played that are not served: under 10 games, over 3 of the team's patches, held back because they would differ from a served window by one game, or with their draft answers under the privacy floor. A request for one is a 404 `window_not_found`. A range whose count would give one game back is not listed. */
   unavailable?: WindowEntry[];
   /** Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges ("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest first, with games. Send nothing else. */
-  windows?: WindowEntry[];
+  windows?: ServedWindow[];
 }
 
 export type FirstThing = typeof FirstThing[keyof typeof FirstThing];
