@@ -1,10 +1,13 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import type { MapKind, MapLayer, MapOut, Rate } from '@/api/generated'
+import type { MapKind, MapLayer, MapOut, MapPhase, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
 import { Card, EmptyState } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel } from '@/components/scout/map-explorer'
+import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
+import { AreaButtons } from '@/components/scout/map-zoom'
+import { cn } from '@/lib/utils'
 import { RateText } from '@/components/scout/rate'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
@@ -45,6 +48,82 @@ const areaOf = (u: number, v: number): Area => {
   return 'jungle'
 }
 
+const PHASES: { value: MapPhase; label: string; span: string }[] = [
+  { value: 'laning', label: 'Laning', span: '0 to 14 min' },
+  { value: 'mid', label: 'Mid game', span: '14 to 25 min' },
+  { value: 'late', label: 'Late game', span: '25 min on' },
+]
+
+/** When in the game: the whole game or one phase, each with its share of the team's spots; a phase with no cell of 8+ is greyed with the reason under the control. */
+function When({ m, noun, phase, onPhase }: { m: MapOut; noun: string; phase?: MapPhase; onPhase: (p?: MapPhase) => void }) {
+  const phases = m.phases ?? []
+  if (phases.length === 0) return null
+  const total = phases.reduce((a, p) => a + p.spots, 0)
+  const off = phases.filter((p) => p.cells_kept === 0)
+  const btn = (on: boolean, disabled?: boolean) =>
+    cn('flex min-h-6 flex-col items-start rounded-md border px-2.5 py-1 text-left text-label focus-visible:outline-2 focus-visible:outline-ring', on ? 'border-brand bg-accent-tint text-foreground' : 'border-border text-muted-foreground hover:border-input hover:text-foreground', disabled && 'cursor-not-allowed opacity-45 hover:border-border hover:text-muted-foreground')
+  return (
+    <div role="group" aria-label="When in the game" className="mt-4 flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-label text-muted-foreground">When</span>
+      <button type="button" aria-pressed={!phase} onClick={() => onPhase(undefined)} className={btn(!phase)}>
+        <span className="font-medium">Whole game</span>
+        <span className="xn">{total}/{total} {noun}</span>
+      </button>
+      {PHASES.map((x) => {
+        const p = phases.find((y) => y.phase === x.value)
+        const disabled = !p || p.cells_kept === 0
+        return (
+          <button key={x.value} type="button" aria-pressed={phase === x.value} aria-disabled={disabled} aria-describedby={disabled ? 'when-why' : undefined} onClick={() => !disabled && onPhase(x.value)} className={btn(phase === x.value, disabled)}>
+            <span className="font-medium">
+              {x.label}, {x.span}
+            </span>
+            <span className="xn">
+              {p?.spots ?? 0}/{total} {noun}
+            </span>
+          </button>
+        )
+      })}
+      {off.length > 0 && (
+        <p id="when-why" className="basis-full text-caption text-faint">
+          {off.map((p) => PHASES.find((x) => x.value === p.phase)?.label).join(', ')}: no map cell has 8+ {noun} in this part of the game, so there is nothing to draw. A wider window may have enough.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** The team's spots per minute of the game, the chosen phase lit; display only (the phase control above picks). */
+function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase }) {
+  const minutes = m.minutes ?? []
+  if (minutes.length === 0) return null
+  const total = minutes.reduce((a, x) => a + x.spots, 0)
+  const top = Math.max(1, ...minutes.map((x) => x.spots))
+  const peak = minutes.find((x) => x.spots === top)!
+  const last = minutes[minutes.length - 1].minute
+  const p = m.phases?.find((x) => x.phase === phase)
+  const lit = (minute: number) => !p || (minute * 60 >= p.from_s && (p.to_s == null || minute * 60 < p.to_s))
+  return (
+    <figure className="mt-4 rounded-lg border border-border bg-card p-4 shadow-1">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-label">
+        <span className="font-medium">Their {noun} by minute of the game</span>
+        <span className="xn">
+          Most at minute {peak.minute}: {peak.spots}/{total} {noun}
+        </span>
+      </figcaption>
+      <div role="img" aria-label={`${noun} per minute from minute ${minutes[0].minute} to ${last}; most at minute ${peak.minute}, ${peak.spots} of ${total}.`} className="mt-3 flex h-16 items-end gap-px">
+        {minutes.map((x) => (
+          <span key={x.minute} title={`Minute ${x.minute}: ${x.spots}/${total} ${noun}`} className={cn('min-w-0 flex-1 rounded-t-[2px]', lit(x.minute) ? 'bg-chart-1' : 'bg-track')} style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }} />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-caption text-faint">
+        <span>{minutes[0].minute} min</span>
+        <span>{last} min</span>
+      </div>
+      <p className="mt-1 text-caption text-faint">Minutes with {noun} from only one game are left out.</p>
+    </figure>
+  )
+}
+
 function dotsOf(layer: MapLayer, side: Side) {
   const ci = layer.columns.indexOf('count')
   const si = layer.columns.indexOf('side')
@@ -68,9 +147,11 @@ function Maps() {
   const [kind, setKind] = useState<MapKind>('wards')
   const [side, setSide] = useState<Side>('all')
   const [mode, setMode] = useState<MapMode>('density')
-  const q = useMaps(team, kind, { window })
+  const [phase, setPhase] = useState<MapPhase>()
+  const q = useMaps(team, kind, { window, phase }, { query: { placeholderData: keepPreviousData } })
   const m = q.data?.status === 200 ? q.data.data : undefined
   const info = KINDS.find((k) => k.value === kind)!
+  const when = PHASES.find((x) => x.value === phase)
   return (
     <>
       <PageHead answer={m?.window}>
@@ -80,19 +161,26 @@ function Maps() {
       </PageHead>
       <LolFilters kinds={['window']} answer={m?.window} />
       <Status pending={q.isPending} res={q.data} />
-      {m && m.team.rows.length === 0 && (
+      {m && m.team.rows.length === 0 && phase && (
+        <EmptyState
+          what={`No cell has 8+ ${info.noun} in ${when!.label.toLowerCase()} in ${m.window?.games ?? 'these'} games`}
+          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window?.value ?? window ?? '')}.`}
+          remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
+        />
+      )}
+      {m && m.team.rows.length === 0 && !phase && (
         <EmptyState
           what={`No cell has 8+ ${info.noun} in ${m.window?.games ?? 'these'} games`}
           why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${windowLabel(m.window?.value ?? window ?? '')}. Use a wider window, such as a season or All games.`}
           remove={[{ label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) }]}
         />
       )}
-      {m && m.team.rows.length > 0 && <Body m={m} kind={info} side={side} mode={mode} />}
+      {m && m.team.rows.length > 0 && <Body m={m} kind={info} side={side} mode={mode} phase={phase} onPhase={setPhase} />}
     </>
   )
 }
 
-function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]; side: Side; mode: MapMode }) {
+function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeof KINDS)[number]; side: Side; mode: MapMode; phase?: MapPhase; onPhase: (p?: MapPhase) => void }) {
   const mine = shares(m.team, side)
   const lg = shares(m.league, side)
   const rows = AREAS.map((a) => ({ area: a, rate: mine.rate(a), league: lg.total ? (100 * lg.rate(a).x) / lg.total : undefined }))
@@ -114,6 +202,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
   const [area, setArea] = useState<Area | null>(null)
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
+  const [zoomArea, setZoomArea] = useState<string>()
   const mineCells = useMemo(() => cellsOf(m.team, m.games, side), [m, side])
   const leagueCells = useMemo(() => cellsOf(m.league, m.league_games, side), [m, side])
   const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
@@ -122,7 +211,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v) !== area
   const pin = (id: number) => setPinned((p) => (p === id ? null : id))
   const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => b.count - a.count)
-  const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin }
+  const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin, zoomUi: 'none' as const, zoomArea: [zoomArea, setZoomArea] as [string | undefined, (a?: string) => void] }
   return (
     <>
       <VerdictBand items={items} empty={`Their ${kind.noun} are spread like the league's: no area stands out.`} />
@@ -141,10 +230,13 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
           Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.estimated && ' Ward spots are estimated.'}
         </span>
       </div>
-      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-2">
+      <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />
+      <AreaButtons zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }} className="mt-4" />
+      <div className="grid items-stretch gap-4 xl:grid-cols-2">
         <MapPanel {...shared} title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun} cells={mineCells} other={leagueById} games={m.games} otherLabel="League" mode={mode} max={max} caption={`${mine.total} ${kind.noun} in ${m.games} games`} />
         <MapPanel {...shared} title="The league" cells={leagueCells} other={mineById} games={m.league_games} otherLabel="They" mode={mode === 'difference' ? 'density' : mode} max={max} caption={`${lg.total} ${kind.noun} in ${m.league_games} games`} />
       </div>
+      <Minutes m={m} noun={kind.noun} phase={phase} />
 
       <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-2">
         <Card title="Which area do they favour?" sub={`Share of their ${kind.noun} by area; the tick is the league's share. Click an area to filter the map and the list.`}>
@@ -160,7 +252,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
                   <span>{AREA_LABEL[r.area]}</span>
                   <span className="relative h-2 rounded-[2px] bg-track">
                     <span className="absolute inset-y-0 left-0 bg-chart-1" style={{ width: `${r.rate.n ? (100 * r.rate.x) / r.rate.n : 0}%` }} />
-                    {r.league !== undefined && <span className="absolute -top-1 h-4 w-0.5 bg-brand" style={{ left: `${r.league}%` }} title={`League ${Math.round(r.league)}%`} />}
+                    {r.league !== undefined && <span className="absolute -top-1 h-4 w-0.5 bg-foreground" style={{ left: `${r.league}%` }} title={`League ${Math.round(r.league)}%`} />}
                   </span>
                   <RateText rate={r.rate} className="text-right" />
                 </button>

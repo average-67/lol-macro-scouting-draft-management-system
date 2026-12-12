@@ -3,7 +3,7 @@ import type { ChampionCount, Rate, SheetOut } from '@/api/generated'
 import { useChampions, useFilters, useSheet } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { OpponentSelect } from '@/components/scout/opponent-select'
+import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
 import { type BoardDef, Ed, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
@@ -19,6 +19,7 @@ const habit = (r: Rate) => solid(r) && percent(r) >= 20
 const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 
 function Brief() {
+  const off = useOpponentOff()
   const { team, window, opponent } = Route.useSearch()
   const q = useSheet(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const s = q.data?.status === 200 ? q.data.data : undefined
@@ -31,7 +32,7 @@ function Brief() {
         {opponent && <ReportActions ready={!!s} />}
       </PageHead>
       <LolFilters kinds={['window']} answer={s?.window} />
-      {!opponent && <NeedOpponent what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
+      {!opponent && <NeedOpponent off={off} what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the report uses {meta.window}.</p>}
       {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}

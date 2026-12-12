@@ -1,11 +1,20 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
-import { KEEP_SIZE, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
+import { KEEP_SIZE, type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
 export type Layer = { columns: string[]; names: Record<string, string[]>; rows: number[][]; grid: number; u?: number[]; v?: number[] }
 export type MapMode = 'density' | 'dots' | 'difference'
+
+/** Places to zoom to on the map image (blue base bottom left, red base top right): plain names, not game data. */
+export const RIFT_AREAS: MapArea[] = [
+  { name: 'Top lane', u: 0.2, v: 0.2 },
+  { name: 'Mid lane', u: 0.5, v: 0.5 },
+  { name: 'Bot lane', u: 0.8, v: 0.8 },
+  { name: 'Blue base', u: 0.15, v: 0.85 },
+  { name: 'Red base', u: 0.85, v: 0.15 },
+]
 
 export type Cell = { id: number; u: number; v: number; count: number; bySide: { blue: number; red: number }; perGame: number }
 
@@ -48,8 +57,10 @@ export type MapProps = {
   onHover: (id: number | null) => void
   onPin: (id: number) => void
   caption?: ReactNode
-  /** Where the zoom buttons show: small maps on a start page pass 'hover' or 'none'. */
+  /** Where the area buttons show: small maps and maps that share a row of buttons pass 'none'. */
   zoomUi?: 'always' | 'hover' | 'none'
+  /** The zoomed area, shared by the maps of a page. */
+  zoomArea?: [string | undefined, (name?: string) => void]
 }
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
@@ -69,7 +80,7 @@ export function MapPanel(p: MapProps) {
   const more = useMemo(() => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })), [diff])
   const fewer = useMemo(() => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })), [diff])
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
-  const zoom = useMapZoom()
+  const zoom = useMapZoom(RIFT_AREAS, p.zoomArea)
   const at = (e: React.MouseEvent<HTMLElement>) => {
     const { u, v } = zoom.at(e)
     return nearestPoint(spots, u, v, 1.1 / p.grid)

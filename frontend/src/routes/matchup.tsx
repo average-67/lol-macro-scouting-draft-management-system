@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import type { MatchupOut, Option } from '@/api/generated'
 import { useChampions, useMatchup, usePreviewRoute, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
-import { OpponentSelect } from '@/components/scout/opponent-select'
+import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
 import { RateText } from '@/components/scout/rate'
 import { NeedOpponent } from '@/components/scout/team-picker'
@@ -17,6 +17,7 @@ import { TeamPair } from '@/components/scout/team-tag'
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
 function Matchup() {
+  const off = useOpponentOff()
   const { team, window, opponent, gone } = Route.useSearch()
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
@@ -30,7 +31,7 @@ function Matchup() {
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} answer={m?.window} />
-      {!opponent && <NeedOpponent what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
+      {!opponent && <NeedOpponent off={off} what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
     </>
