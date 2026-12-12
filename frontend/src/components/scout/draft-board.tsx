@@ -3,7 +3,6 @@ import type { ActionIn, Board, GameIn, Option, Role } from '@/api/generated'
 import { useChampions } from '@/api/generated'
 import { cn } from '@/lib/utils'
 import { ChampionIcon, LoadingArt, Spells } from './champion-icon'
-import { useReveal } from './reveal'
 import { WhyText } from './why-text'
 
 export type Game = GameIn & { actions: ActionIn[] }
@@ -75,7 +74,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
   const acting = next <= 20 && teamAt(game, next) === slug
   const lineup = board?.lineups[slug]
   return (
-    <div {...useReveal()} className={cn('min-w-0 rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[side])}>
+    <div className={cn('min-w-0 rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[side])}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className={cn('truncate font-semibold', TEXT[side])}>{name(slug)}</div>
