@@ -39,7 +39,7 @@ function tested(r: ReferenceOut | undefined, kind: EvalRow['kind'], phase: numbe
 
 const HeldLine = ({ e, what }: { e: EvalRow; what: string }) => (
   <>
-    {what} {e.hit.x}/{e.hit.n} times in {e.season}; a plain list of the most common champions, {e.league!.x}/{e.league!.n}.
+    {what} {e.hit.x}/{e.hit.n} times in {e.season}. A plain list of the most common champions did it {e.league!.x}/{e.league!.n} times.
   </>
 )
 
