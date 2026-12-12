@@ -1,13 +1,14 @@
-import type { ChampionStat, DraftHabitsOut, Role } from '@/api/generated'
+import type { ChampionStat, DraftHabitsOut, FearlessOut, Role } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Held, HabitsExtra } from './habits-extra'
 import { LaneLeaders } from './lane-leaders'
 import { RateBar, RateText } from './rate'
 import { Card, Grid2, Panel, Section } from './section'
-import { BarRows, Kpi, KpiStrip, Limited, TableWrap } from './viz'
+import { percent, solid } from '@/lib/rate'
+import { BarRows, HeatCell, HeatLegend, Kpi, KpiStrip, Limited, TableWrap } from './viz'
 
 /** The rest of the draft-habits answer, below the key calls: record, pick and ban bars, slot by slot, how they open, champion pool. */
-export function DraftDetail({ h }: { h: DraftHabitsOut }) {
+export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: FearlessOut }) {
   const { record } = h
   const ban = h.first_bans[0]
   const pick = h.first_picks[0]
@@ -25,8 +26,10 @@ export function DraftDetail({ h }: { h: DraftHabitsOut }) {
     .slice(0, 8)
     .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} banned />{c.champion}</>, rate: c.banned }))
 
+  const edge = solid(record.blue) && solid(record.red) && Math.abs(percent(record.blue) - percent(record.red)) >= 15 ? (percent(record.blue) > percent(record.red) ? 'blue' : 'red') : undefined
   return (
     <>
+      {edge && <p className="mt-4 font-semibold">They win more on {edge} side: blue <RateText rate={record.blue} />, red <RateText rate={record.red} />.</p>}
       <KpiStrip>
         <Kpi label="Won" rate={record.games} />
         <Kpi label="Won on blue side" rate={record.blue} league={record.league_blue} />
@@ -103,6 +106,42 @@ export function DraftDetail({ h }: { h: DraftHabitsOut }) {
         </table>
         </TableWrap>
       </Section>
+      {fearless && fearless.champions.length > 0 && (
+        <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
+          <TableWrap>
+          <table className="w-full min-w-[520px] border-separate border-spacing-0">
+            <thead>
+              <tr className="border-b border-border text-left text-label text-muted-foreground">
+                <th className="py-1.5 font-medium">Champion</th>
+                {[1, 2, 3, 4, 5].map((g) => (
+                  <th key={g} className="w-[14%] py-1.5 text-center font-medium">
+                    Game {g}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <Limited items={fearless.champions} cols={6}>
+                {(row) => (
+                <tr key={row.champion}>
+                  <td>
+                    <span className="flex items-center gap-2.5">
+                      <ChampionIcon name={row.champion} />
+                      {row.champion}
+                    </span>
+                  </td>
+                  {row.team.map((r, i) => (
+                    <HeatCell key={i} rate={r} />
+                  ))}
+                </tr>
+                )}
+              </Limited>
+            </tbody>
+          </table>
+          </TableWrap>
+          <HeatLegend />
+        </Section>
+      )}
     </>
   )
 }
@@ -137,4 +176,3 @@ function PoolRow({ c }: { c: ChampionStat }) {
     </tr>
   )
 }
-

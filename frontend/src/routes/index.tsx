@@ -90,8 +90,8 @@ function Start() {
       {h && <TargetBans h={h} opponent={opponent} />}
       {h && (
         <details className="group mt-6 rounded-lg border border-border bg-card p-4">
-          <summary className="cursor-pointer text-section font-semibold">More on their draft: record, slot by slot, how they open, champion pool</summary>
-          <DraftDetail h={h} />
+          <summary className="cursor-pointer text-section font-semibold">More on their draft: record, slot by slot, how they open, every champion in Fearless, champion pool</summary>
+          <DraftDetail h={h} fearless={f} />
         </details>
       )}
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
