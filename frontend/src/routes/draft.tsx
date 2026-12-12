@@ -469,6 +469,7 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
                 {l.coverage[t] && (
                   <span className="ml-2 xn">
                     {l.coverage[t].filled}/{l.coverage[t].total} slots covered
+                    {l.coverage[t].short.length > 0 && `, short: ${l.coverage[t].short.join(', ')}`}
                   </span>
                 )}
               </p>

@@ -1,4 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { keepPreviousData } from '@tanstack/react-query'
 import type { WindowUsed } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
@@ -6,6 +8,29 @@ import { windowLabel } from '@/lib/window'
 import { FilterPanel, type Field, type WindowChoice } from './filter-panel'
 
 type Kind = 'window' | 'opponent' | 'side' | 'game'
+
+/**
+ * Click to filter: content that names a side or a game in the series sets the same URL value as the filter bar, so it shows as a chip there.
+ * A second click clears it. Side and game exclude each other (the API refuses both), so setting one clears the other.
+ */
+export function FilterBy({ param, value, name, children, className }: { param: 'side' | 'game'; value: 'blue' | 'red' | number; name: string; children: ReactNode; className?: string }) {
+  const search = useSearch({ from: '__root__' })
+  const navigate = useNavigate()
+  const on = search[param] === value
+  const other = param === 'side' ? 'game' : 'side'
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`Filter by ${name}`}
+      title={on ? `Showing ${name} only: click to show all` : `Show ${name} only`}
+      onClick={() => navigate({ to: '.', search: { ...search, [param]: on ? undefined : value, [other]: undefined } })}
+      className={cn('cursor-pointer rounded-sm text-left underline decoration-dotted decoration-1 underline-offset-4 hover:text-foreground hover:decoration-solid focus-visible:outline-2 focus-visible:outline-ring', on && 'font-medium text-foreground decoration-solid', className)}
+    >
+      {children}
+    </button>
+  )
+}
 
 /** The League of Legends filter panel; each filter is shown only on pages whose endpoint accepts it, and all of them live in the URL. */
 export function LolFilters({ kinds = ['window'], games, answer, macro }: { kinds?: Kind[]; games?: number; answer?: WindowUsed | null; macro?: boolean }) {

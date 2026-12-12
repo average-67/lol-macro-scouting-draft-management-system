@@ -112,14 +112,15 @@ function Body({ e }: { e: EconomyOut }) {
         </TableWrap>
       </Section>
 
-      <Section title="Creep score per minute at 15:00" sub="Each role's main player, pulled toward the league when they have few games">
+      <Section title="Creep score per minute at 15:00" sub="Each role's main player, pulled toward the league when they have few games; Raw is their own average before that">
         <TableWrap>
-          <table className="w-full min-w-[560px] border-collapse">
+          <table className="w-full min-w-[640px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Role</th>
                 <th className="py-1.5 font-medium">Player</th>
                 <th className="py-1.5 text-right font-medium">Them</th>
+                <th className="py-1.5 text-right font-medium">Raw</th>
                 <th className="py-1.5 text-right font-medium">League in role</th>
                 <th className="py-1.5 text-right font-medium">Games</th>
                 <th className="py-1.5 text-right font-medium">Note</th>
@@ -131,6 +132,7 @@ function Body({ e }: { e: EconomyOut }) {
                   <td className="capitalize">{p.role}</td>
                   <td>{p.name}</td>
                   <td className="text-right font-medium">{p.line.shrunk.toFixed(1)}</td>
+                  <td className="text-right text-muted-foreground">{p.cs_min === null ? 'under 2 games' : p.cs_min.toFixed(1)}</td>
                   <td className="text-right text-muted-foreground">{p.line.league.toFixed(1)}</td>
                   <td className="xn text-right">{p.games} games</td>
                   <td className="text-right text-label text-muted-foreground">{p.off ? (p.line.shrunk > p.line.league ? 'Well above the league' : 'Well below the league') : '—'}</td>

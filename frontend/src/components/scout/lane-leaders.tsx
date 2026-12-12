@@ -39,7 +39,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
         ))}
       </div>
       <p className="mb-2 text-label text-muted-foreground">
-        Who leads {champion} in {r} by 250+ gold at 15:00
+        Who leads {champion} in {r} by 250+ gold at 15:00{leaders[0] ? `, from ${leaders[0].own_games} games of ${champion} in ${r}` : ''}
       </p>
       {leaders.length === 0 ? (
         <p className="text-label text-faint">No champion with enough games leads it.</p>

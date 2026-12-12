@@ -4,7 +4,7 @@ import { useObjectives } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { LolFilters } from '@/components/scout/lol-filters'
+import { FilterBy, LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { clock } from '@/lib/format'
 import { percent, solid } from '@/lib/rate'
@@ -78,7 +78,7 @@ function Body({ o }: { o: ObjectivesOut }) {
         <Card title={`What did ${o.league} ${o.season} winners have first?`} sub="Games the winner had it first, out of games where someone did">
           <BarRows items={o.firsts.map((f) => ({ key: f.first, label: <span className="first-letter:uppercase">{FIRST[f.first]}</span>, rate: f.rate }))} />
           <p className="mt-4 text-muted-foreground">
-            Blue side won <RateText rate={o.blue_wins.rate} /> over {o.blue_wins.series_count} series.{' '}
+            <FilterBy param="side" value="blue" name="blue side">Blue side</FilterBy> won <RateText rate={o.blue_wins.rate} /> over {o.blue_wins.series_count} series.{' '}
             {o.blue_wins.verdict === 'within_chance'
               ? 'No more often than chance would explain.'
               : `${o.blue_wins.verdict === 'blue' ? 'Blue' : 'Red'} side wins more often than chance would explain.`}
@@ -130,8 +130,12 @@ function Body({ o }: { o: ObjectivesOut }) {
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Objective</th>
               <th className="py-1.5 text-right font-medium">Them</th>
-              <th className="py-1.5 text-right font-medium">League on blue</th>
-              <th className="py-1.5 text-right font-medium">League on red</th>
+              <th className="py-1.5 text-right font-medium">
+                League on <FilterBy param="side" value="blue" name="blue side">blue</FilterBy>
+              </th>
+              <th className="py-1.5 text-right font-medium">
+                League on <FilterBy param="side" value="red" name="red side">red</FilterBy>
+              </th>
             </tr>
           </thead>
           <tbody>

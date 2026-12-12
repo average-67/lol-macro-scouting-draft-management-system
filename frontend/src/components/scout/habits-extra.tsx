@@ -88,6 +88,11 @@ export function HabitsExtra({ h }: { h: DraftHabitsOut }) {
                 label: `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`,
                 rate: s.rate,
                 league: pct(s.league),
+                sub: s.won.n > 0 && (
+                  <span className="block text-caption text-faint">
+                    won <RateText rate={s.won} compact />
+                  </span>
+                ),
               }))}
             />
           </Card>

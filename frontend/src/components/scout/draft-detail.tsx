@@ -1,3 +1,4 @@
+import { FilterBy } from './lol-filters'
 import type { ChampionStat, DraftHabitsOut, FearlessOut, Role } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Held, HabitsExtra } from './habits-extra'
@@ -19,7 +20,7 @@ export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: Fea
 
   const pickBars = pool
     .slice(0, 8)
-    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} />{c.champion}</>, rate: c.picked, league: c.league_picked.n ? (100 * c.league_picked.x) / c.league_picked.n : undefined }))
+    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} />{c.champion}</>, rate: c.picked, league: c.league_picked.n ? (100 * c.league_picked.x) / c.league_picked.n : undefined, sub: <PlayedBy c={c} /> }))
   const banBars = h.champions
     .filter((c) => !c.banned.hidden && c.banned.x > 0)
     .sort((a, b) => b.banned.x - a.banned.x)
@@ -32,8 +33,8 @@ export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: Fea
       {edge && <p className="mt-4 font-semibold">They win more on {edge} side: blue <RateText rate={record.blue} />, red <RateText rate={record.red} />.</p>}
       <KpiStrip>
         <Kpi label="Won" rate={record.games} />
-        <Kpi label="Won on blue side" rate={record.blue} league={record.league_blue} />
-        <Kpi label="Won on red side" rate={record.red} />
+        <Kpi label={<FilterBy param="side" value="blue" name="blue side">Won on blue side</FilterBy>} rate={record.blue} league={record.league_blue} />
+        <Kpi label={<FilterBy param="side" value="red" name="red side">Won on red side</FilterBy>} rate={record.red} />
         {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
         {pick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
       </KpiStrip>
@@ -115,7 +116,9 @@ export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: Fea
                 <th className="py-1.5 font-medium">Champion</th>
                 {[1, 2, 3, 4, 5].map((g) => (
                   <th key={g} className="w-[14%] py-1.5 text-center font-medium">
-                    Game {g}
+                    <FilterBy param="game" value={g} name={`game ${g} of a series`}>
+                      Game {g}
+                    </FilterBy>
                   </th>
                 ))}
               </tr>
@@ -174,5 +177,16 @@ function PoolRow({ c }: { c: ChampionStat }) {
         <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
       </td>
     </tr>
+  )
+}
+
+/** Who plays it: the player with most games on it, out of the games they picked it. */
+function PlayedBy({ c }: { c: ChampionStat }) {
+  const [who, games] = Object.entries(c.played_by)[0] ?? []
+  if (!who) return null
+  return (
+    <span className="block text-caption text-faint">
+      {who} <span className="xn">{games}/{c.picked.x}</span>
+    </span>
   )
 }
