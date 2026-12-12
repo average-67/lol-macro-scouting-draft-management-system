@@ -16,9 +16,9 @@ function Jungle() {
   const j = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead />
-      <LolFilters kinds={['window']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead answer={j?.window} />
+      <LolFilters kinds={['window']} answer={j?.window} />
+      <Status pending={q.isPending} res={q.data} />
       {j && <Body j={j} />}
     </>
   )
@@ -37,7 +37,6 @@ function Body({ j }: { j: JungleOut }) {
   return (
     <>
       <VerdictBand
-        kicker="History, not a tested habit"
         items={solid(j.team) ? [{ lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`, rest: <>Top-half starts: <RateText rate={j.team} />. Past games did not reliably predict later ones in our test, so treat it as history.</> }] : []}
         empty="Too few games to say where their jungler starts."
       />

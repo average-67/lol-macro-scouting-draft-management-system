@@ -1,13 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import type { MapKind, MapLayer, MapOut, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
-import { Card } from '@/components/scout/section'
+import { Card, EmptyState } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
+import { windowLabel } from '@/lib/window'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/maps')({ component: Maps })
 const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11.png'
 
 const KINDS: { value: MapKind; label: string; noun: string; sub: string }[] = [
-  { value: 'wards', label: 'Wards', noun: 'wards', sub: 'Where they place wards. Positions are estimated from control wards leaving the inventory.' },
+  { value: 'wards', label: 'Control wards', noun: 'control wards', sub: 'Where they place control wards. Positions are estimated from control wards leaving the inventory.' },
   { value: 'kills', label: 'Kills', noun: 'kills', sub: 'Where their players get kills' },
   { value: 'deaths', label: 'Deaths', noun: 'deaths', sub: 'Where their players die' },
 ]
@@ -61,7 +62,9 @@ function shares(layer: MapLayer, side: Side): { rate: (a: Area) => Rate; total: 
 }
 
 function Maps() {
-  const { team, window } = Route.useSearch()
+  const search = Route.useSearch()
+  const { team, window } = search
+  const navigate = useNavigate()
   const [kind, setKind] = useState<MapKind>('wards')
   const [side, setSide] = useState<Side>('all')
   const [mode, setMode] = useState<MapMode>('density')
@@ -70,14 +73,21 @@ function Maps() {
   const info = KINDS.find((k) => k.value === kind)!
   return (
     <>
-      <PageHead games={m?.games}>
+      <PageHead answer={m?.window}>
         <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
         <Segmented label="Side" options={SIDES} value={side} onChange={setSide} />
         <Segmented label="View" options={MODES} value={mode} onChange={setMode} />
       </PageHead>
-      <LolFilters kinds={['window']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {m && <Body m={m} kind={info} side={side} mode={mode} />}
+      <LolFilters kinds={['window']} answer={m?.window} />
+      <Status pending={q.isPending} res={q.data} />
+      {m && m.team.rows.length === 0 && (
+        <EmptyState
+          what={`No cell has 8+ ${info.noun} in ${m.window?.games ?? 'these'} games`}
+          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${windowLabel(m.window?.value ?? window ?? '')}. Use a wider window, such as a season or All games.`}
+          remove={[{ label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) }]}
+        />
+      )}
+      {m && m.team.rows.length > 0 && <Body m={m} kind={info} side={side} mode={mode} />}
     </>
   )
 }
@@ -89,10 +99,18 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
   const top = [...rows].sort((a, b) => b.rate.x - a.rate.x)[0]
   const gap = rows.filter((r) => r.league !== undefined && !r.rate.thin).map((r) => ({ ...r, diff: Math.round((100 * r.rate.x) / r.rate.n - r.league!) })).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
   const items: { lead: string; rest?: React.ReactNode }[] = []
-  if (top && !top.rate.thin)
-    items.push({ lead: `Most of their ${kind.noun} are in the ${AREA_LABEL[top.area].toLowerCase()}.`, rest: <><RateText rate={top.rate} /> {top.league !== undefined && <>· league {Math.round(top.league)}%</>}</> })
-  if (gap && Math.abs(gap.diff) >= 8)
-    items.push({ lead: `${gap.diff > 0 ? 'More' : 'Fewer'} ${kind.noun} in the ${AREA_LABEL[gap.area].toLowerCase()} than the league.`, rest: <><RateText rate={gap.rate} /> · league {Math.round(gap.league!)}%</> })
+  const league = (r: { league?: number }) => r.league !== undefined && <>, league {Math.round(r.league)}%</>
+  const gapHere = gap && Math.abs(gap.diff) >= 8 ? gap : undefined
+  const more = gapHere && gapHere.diff > 0 ? 'more than' : 'fewer than'
+  if (top && !top.rate.thin) {
+    const same = gapHere?.area === top.area
+    items.push({
+      lead: `Most of their ${kind.noun} are in the ${AREA_LABEL[top.area].toLowerCase()}${same ? `, ${more} the league` : ''}.`,
+      rest: <><RateText rate={top.rate} />{league(top)}</>,
+    })
+    if (gapHere && !same)
+      items.push({ lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`, rest: <><RateText rate={gapHere.rate} />{league(gapHere)}</> })
+  } else if (gapHere) items.push({ lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} ${kind.noun} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`, rest: <><RateText rate={gapHere.rate} />{league(gapHere)}</> })
   const [area, setArea] = useState<Area | null>(null)
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
@@ -107,7 +125,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
   const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin }
   return (
     <>
-      <VerdictBand kicker={`Where their ${kind.noun} are`} items={items} empty={`Their ${kind.noun} are spread like the league's: no area stands out.`} />
+      <VerdictBand items={items} empty={`Their ${kind.noun} are spread like the league's: no area stands out.`} />
       <KpiStrip>
         {rows.map((r) => (
           <Kpi key={r.area} label={`${AREA_LABEL[r.area]}`} rate={r.rate} leaguePct={r.league} note={`Share of their ${kind.noun}`} />
@@ -159,7 +177,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
                   <th className="py-1.5 text-right font-medium">{kind.noun} / games</th>
                   <th className="py-1.5 text-right font-medium">Per game</th>
                   <th className="py-1.5 text-right font-medium">League per game</th>
-                  <th className="py-1.5 text-right font-medium">Blue · red</th>
+                  <th className="py-1.5 text-right font-medium">Blue / red</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +197,7 @@ function Body({ m, kind, side, mode }: { m: MapOut; kind: (typeof KINDS)[number]
                       <td className="text-right tabular-nums">{c.perGame.toFixed(2)}</td>
                       <td className="text-right tabular-nums">{leagueById.get(c.id) ? leagueById.get(c.id)!.perGame.toFixed(2) : 'under 8 spots'}</td>
                       <td className="text-right tabular-nums text-muted-foreground">
-                        {c.bySide.blue} · {c.bySide.red}
+                        {c.bySide.blue} / {c.bySide.red}
                       </td>
                     </tr>
                   )}

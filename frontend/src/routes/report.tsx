@@ -26,13 +26,13 @@ function Brief() {
   const meta = useReportMeta(team, opponent, window, filters.data?.status === 200 ? filters.data.data : undefined, s && Math.max(0, ...s.players.map((p) => p.games.n)))
   return (
     <>
-      <PageHead>
+      <PageHead answer={s?.window}>
         <OpponentSelect />
         {opponent && <ReportActions ready={!!s} />}
       </PageHead>
-      <LolFilters kinds={['window']} />
+      <LolFilters kinds={['window']} answer={s?.window} />
       {!opponent && <NeedOpponent what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
-      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
+      {opponent && <Status pending={q.isPending} res={q.data} />}
       {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the report uses {meta.window}.</p>}
       {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
     </>

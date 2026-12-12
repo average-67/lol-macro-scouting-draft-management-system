@@ -79,7 +79,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
         <div className="min-w-0">
           <div className={cn('truncate font-semibold', TEXT[side])}>{name(slug)}</div>
           <div className="text-caption text-faint">
-            {side === 'blue' ? 'Blue' : 'Red'} side{slug === us ? ' · us' : ''}{slug === game.first_pick ? ' · first pick' : ''}
+            {side === 'blue' ? 'Blue' : 'Red'} side{slug === us ? ', us' : ''}{slug === game.first_pick ? ', first pick' : ''}
           </div>
         </div>
         {acting && <span className={cn('shrink-0 rounded-[4px] border px-1.5 py-0.5 text-caption font-medium', LINE[side], TEXT[side])}>{KIND(next) === 'ban' ? 'Banning' : 'Picking'}</span>}
@@ -115,7 +115,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
               )}
               <span className="min-w-0">
                 <span className={cn('block truncate', a?.champion ? 'font-semibold' : 'text-faint')}>{a?.champion ?? (seq === next ? 'Next pick' : 'Pick')}</span>
-                {a?.champion && (role || who) && <span className="block truncate text-caption text-muted-foreground">{[role && ROLES[role], who].filter(Boolean).join(' · ')}</span>}
+                {a?.champion && (role || who) && <span className="block truncate text-caption text-muted-foreground">{[role && ROLES[role], who].filter(Boolean).join(', ')}</span>}
               </span>
             </li>
           )

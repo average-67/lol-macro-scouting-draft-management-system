@@ -1,11 +1,11 @@
 import { PlayerFlag } from '@/components/scout/player-flag'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { Player, PlayersOut } from '@/api/generated'
 import { usePlayers } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
+import { Card, EmptyState, Grid2, Section } from '@/components/scout/section'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
@@ -15,15 +15,29 @@ export const Route = createFileRoute('/players')({ component: Players })
 const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as const
 
 function Players() {
-  const { team, window, side, game } = Route.useSearch()
+  const search = Route.useSearch()
+  const { team, window, side, game } = search
+  const navigate = useNavigate()
   const q = usePlayers(team, { window, side, game_number: game })
   const p = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead />
-      <LolFilters kinds={['window', 'side', 'game']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
-      {p && <Body players={p} />}
+      <PageHead answer={p?.window} />
+      <LolFilters kinds={['window', 'side', 'game']} answer={p?.window} />
+      <Status pending={q.isPending} res={q.data} />
+      {p && p.players.every((pl) => pl.champions.every((c) => c.games.hidden || c.games.x === 0)) ? (
+        <EmptyState
+          what="No champion on record for this cut"
+          why={`No player has a champion in ${p.window?.games ?? 'these'} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
+          remove={[
+            ...(game !== undefined ? [{ label: `Remove Game in series: ${game}`, run: () => navigate({ to: '.', search: { ...search, game: undefined } }) }] : []),
+            ...(side ? [{ label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`, run: () => navigate({ to: '.', search: { ...search, side: undefined } }) }] : []),
+            { label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) },
+          ]}
+        />
+      ) : (
+        p && <Body players={p} />
+      )}
     </>
   )
 }
@@ -41,7 +55,7 @@ function Body({ players: p }: { players: PlayersOut }) {
     items.push({ lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`, rest: <>Their pools below rest on fewer than 8 games; no verdict from them.</> })
   return (
     <>
-      <VerdictBand kicker="Who will be on stage" items={items.slice(0, 3)} />
+      <VerdictBand items={items.slice(0, 3)} />
       <KpiStrip>
         {p.players.map((pl) => (
           <Kpi key={pl.name} label={`${pl.role ?? 'Player'}: ${pl.name}`} rate={pl.games} note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined} />
@@ -50,7 +64,7 @@ function Body({ players: p }: { players: PlayersOut }) {
 
       <Grid2>
         {p.players.map((pl) => (
-          <Card key={pl.name} title={`${pl.name} · ${pl.role ?? 'role unknown'}`} sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}>
+          <Card key={pl.name} title={`${pl.name}, ${pl.role ?? 'role unknown'}`} sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}>
             <BarRows
               items={pl.champions
                 .filter((c) => !c.games.hidden && c.games.x > 0)

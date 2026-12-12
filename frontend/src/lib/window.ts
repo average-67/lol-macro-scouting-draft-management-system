@@ -15,7 +15,7 @@ export function windowLabel(value: string, filters?: Filters) {
     const [, season, event, start, end] = combined
     const prefix = season ? `Season ${season}` : filters?.events.find((e) => slugOf(e.value) === event)?.value ?? event
     const label = start === end ? `Patch ${start}` : `Patches ${start}–${end}`
-    return `${prefix} · ${label}`
+    return `${prefix}, ${label}`
   }
   const last = value.match(/^last-(\d+)$/)
   if (last) return `Last ${last[1]} games`

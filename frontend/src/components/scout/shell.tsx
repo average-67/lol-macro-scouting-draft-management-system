@@ -222,16 +222,14 @@ export function AppShell() {
           <ApiDownBanner />
           <Page />
         </main>
-        <footer className="border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden">
+        <footer className="space-y-1.5 border-t border-border px-6 py-5 text-label text-muted-foreground lg:px-10 print:hidden [&_p]:max-w-[65ch]">
           <p>{riotNotice(APP.name)}</p>
-          <p className="mt-1.5">
+          <p>
             {APP.credit} {LICENCE}
           </p>
-          <p className="mt-1.5 text-faint">
-            By average-67 · not affiliated with Cloud9, JetBrains or GRID · player countries from Liquipedia, CC BY-SA 3.0
-            {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams`}
-            {cut && cut.status !== 'ok' && ' · no data loaded'}
-          </p>
+          <p className="text-faint">By average-67. Not affiliated with Cloud9, JetBrains or GRID. Player countries from Liquipedia, CC BY-SA 3.0.</p>
+          {cut && cut.status === 'ok' && <p className="text-faint">{`Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.`}</p>}
+          {cut && cut.status !== 'ok' && <p className="text-faint">No data loaded.</p>}
         </footer>
       </div>
     </div>
@@ -239,28 +237,40 @@ export function AppShell() {
   )
 }
 
-/** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children, title }: { games?: number; children?: ReactNode; title?: string }) {
+/** Page head: what this page is and over which games; the window and its count come from the answer's `window` echo, never from a guess. Page controls on the right. */
+export function PageHead({ games, answer, children, title }: { games?: number; answer?: { value: string; games: number } | null; children?: ReactNode; title?: string }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
+  const used = answer?.value ?? window
+  const count = games ?? answer?.games
+  // the API answers in another window when the team or the opponent has too few games in the asked one
+  const asked = f?.windows?.find((w) => w.value === window || w.also?.includes(window))
+  const swapped = answer && asked && ![asked.value, ...(asked.also ?? [])].includes(answer.value)
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
         <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
         <p className="mt-0.5 text-muted-foreground">
-          {team?.name ?? search.team} · {windowLabel(window, f)}
-          {games !== undefined && ` · ${games} games`}
+          {[title ? undefined : (team?.name ?? search.team), windowLabel(used, f), count === undefined ? undefined : `${count} games`].filter(Boolean).join(', ')}
         </p>
+        {swapped && (
+          <p className="mt-0.5 text-label text-faint">
+            You asked for {windowLabel(window, f)}; this answer uses {windowLabel(used, f)}, because the team or the opponent has too few games in the first.
+          </p>
+        )}
       </div>
       {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   )
 }
 
-/** Loading, error and empty in one place, from the API's ErrorOut codes. */
-export function Status({ pending, status, code }: { pending: boolean; status?: number; code?: string }) {
+/** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
+export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
   if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
-  if (status && status !== 200) return <ErrorNotice code={code} />
+  if (res && res.status !== 200) {
+    const e = res.data as { code?: string; params?: Record<string, string | number> }
+    return <ErrorNotice code={e.code} params={e.params} />
+  }
   return null
 }

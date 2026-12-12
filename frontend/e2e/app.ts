@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openFilters } from './helpers'
 
 /** What differs between the two apps; the specs next to this file are shared. */
 export const APP = {
@@ -22,9 +23,9 @@ export const APP = {
   report: { path: '/report', board: { button: 'Draft plan', rows: ['Our bans', 'Our picks'], names: ['Ahri', 'Azir'], type: 'az' } },
   // Filters that change the API call: one per kind, on a page that has them.
   filters: [
-    { name: 'window', path: '/', param: 'window', act: (p: Page) => p.getByRole('button', { name: /^All games/ }).click() },
-    { name: 'side', path: '/', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },
-    { name: 'side (objectives)', path: '/objectives', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },
-    { name: 'side (economy)', path: '/economy', param: 'side', act: (p: Page) => p.getByRole('button', { name: 'Blue', exact: true }).click() },
+    { name: 'window', path: '/', param: 'window', act: async (p: Page) => (await openFilters(p)).getByRole('button', { name: /^All games/ }).click() },
+    { name: 'side', path: '/', param: 'side', act: async (p: Page) => (await openFilters(p)).getByRole('button', { name: /^Blue/ }).click() },
+    { name: 'side (objectives)', path: '/objectives', param: 'side', act: async (p: Page) => (await openFilters(p)).getByRole('button', { name: /^Blue/ }).click() },
+    { name: 'side (economy)', path: '/economy', param: 'side', act: async (p: Page) => (await openFilters(p)).getByRole('button', { name: /^Blue/ }).click() },
   ],
 }

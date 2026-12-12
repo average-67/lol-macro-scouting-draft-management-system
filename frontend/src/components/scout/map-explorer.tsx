@@ -107,7 +107,7 @@ export function MapPanel(p: MapProps) {
                   </div>
                 )}
                 <div className="xn">
-                  blue {hot.bySide.blue} · red {hot.bySide.red}
+                  blue {hot.bySide.blue}, red {hot.bySide.red}
                 </div>
               </MapTip>
             )}

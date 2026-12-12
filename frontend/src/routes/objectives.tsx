@@ -20,9 +20,9 @@ function Objectives() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead />
-      <LolFilters kinds={['window', 'side']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead answer={o?.window} />
+      <LolFilters kinds={['window', 'side']} macro answer={o?.window} />
+      <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
     </>
   )
@@ -48,7 +48,6 @@ function Body({ o }: { o: ObjectivesOut }) {
   return (
     <>
       <VerdictBand
-        kicker="Plan for"
         items={verdicts.slice(0, 3).map((v) => ({ lead: v.lead, rest: <RateText rate={v.rate} /> }))}
         empty="They take the first objectives about as often as the league does."
       />
@@ -58,7 +57,7 @@ function Body({ o }: { o: ObjectivesOut }) {
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        Games of 10:00 or longer, against {o.league} {o.season} teams · median first turret {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
+        Games of 10:00 or longer, against {o.league} {o.season} teams. Median first turret {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
       </p>
 
       <Grid2>
@@ -208,7 +207,7 @@ function Timeline({ turrets }: { turrets: Turret[] }) {
           const dot = (sec: number | null | undefined, cls: string, label: string, r: Rate, hollow?: boolean) =>
             sec != null && !r.hidden && r.n > 0 && (
               <circle cx={x(sec)} cy={cy} r={5} className={hollow ? `fill-card ${cls}` : cls} strokeWidth={hollow ? 2 : 0}>
-                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)} · ${r.x}/${r.n} ${r.unit}${r.thin ? ' · few games' : ''}`}</title>
+                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}`}</title>
               </circle>
             )
           return (

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open } from './helpers'
+import { VIEWPORTS, open, openFilters } from './helpers'
 
 /** One test per row of SPEC.md that is done or partial: it asserts what a coach sees, not that a page loads. */
 
@@ -50,7 +50,7 @@ test('judge question 2: the game-in-series filter changes Start and the API call
   await open(page, `/?${q}`)
   const before = await main(page).innerText()
   const req = page.waitForRequest((r) => new URL(r.url()).searchParams.has('game_number'))
-  await page.getByRole('button', { name: '3', exact: true }).click()
+  await (await openFilters(page)).getByRole('button', { name: /^3/ }).click()
   await req
   await expect(page).toHaveURL(/game=3/)
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
@@ -59,32 +59,32 @@ test('judge question 2: the game-in-series filter changes Start and the API call
 test('opponent filter: choosing a team adds the opponent block with x/n', async ({ page }) => {
   await open(page, `/?team=${APP.team}`)
   await expect(main(page)).not.toContainText('What they ban against this opponent')
-  await page.getByRole('button', { name: /^Opponent/ }).click()
-  await page.getByRole('listbox').last().getByRole('option').nth(3).click()
+  await (await openFilters(page)).getByRole('button', { name: /^Opponent/ }).click()
+  await page.getByRole('listbox').last().locator('[role=option]:not([aria-disabled=true])').nth(3).click()
   await expect(page).toHaveURL(/opponent=/)
 })
 
 test('side filter: Blue on Start changes the numbers and carries the side in the URL', async ({ page }) => {
   await open(page, `/?${q}`)
   const before = await main(page).innerText()
-  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  await (await openFilters(page)).getByRole('button', { name: /^Blue/ }).click()
   await expect(page).toHaveURL(/side=blue/)
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
 test('window filter: All games widens the sample', async ({ page }) => {
   await open(page, `/?${q}`)
-  await expect(main(page)).toContainText(/Cloud9 Kia · Patch .* · \d+ games/)
-  await page.getByRole('button', { name: /^All games/ }).click()
+  await expect(main(page)).toContainText(/(Patch [\d.]+|Season \d+), \d+ games/)
+  await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
   await expect(page).toHaveURL(/window=all/)
-  await expect(main(page)).toContainText(/Cloud9 Kia · .*142 games|Cloud9 Kia · All games/)
+  await expect(main(page)).toContainText(/All games, \d+ games/)
 })
 
 test('champion pools: Players lists each player\'s champions with games and wins as x/n', async ({ page }) => {
   await open(page, `/players?team=${APP.team}&window=all`)
-  await expect(main(page).getByRole('heading', { name: /· top$/ })).toBeVisible()
+  await expect(main(page).getByRole('heading', { name: /, top$/ })).toBeVisible()
   await has(main(page), /\d+% \d+\/\d+ games\s*won \d+% \d+\/\d+/)
-  for (const role of ['top', 'jungle', 'mid', 'bot', 'support']) await expect(main(page).getByRole('heading', { name: new RegExp(`· ${role}$`) })).toBeVisible()
+  for (const role of ['top', 'jungle', 'mid', 'bot', 'support']) await expect(main(page).getByRole('heading', { name: new RegExp(`, ${role}$`) })).toBeVisible()
 })
 
 test('Draft board: the board shows 20 steps and recommendations with reasons and x/n games', async ({ page }) => {
@@ -109,7 +109,7 @@ test('Draft board: each pick updates the step, the board and the recommended lis
 test('Draft board: Fearless pool shrinks in game 2, locked champions cannot be picked, game 3 stays closed until game 2 ends', async ({ page }) => {
   test.setTimeout(180_000)
   await open(page, `/draft?${q}`)
-  await expect(page.getByRole('combobox', { name: /^Series/ })).toHaveValue('3')
+  await expect(page.getByRole('group', { name: 'Series' }).getByRole('button', { name: 'Best of 3' })).toHaveAttribute('aria-pressed', 'true')
   const tab = (n: number) => page.getByRole('tab', { name: new RegExp(`Game ${n}`) })
   await expect(tab(1)).toContainText(/156\s*of 156 open/)
   await expect(tab(3)).toContainText('not reached')
@@ -134,10 +134,10 @@ test('Draft board: Fearless pool shrinks in game 2, locked champions cannot be p
 
 test('Draft board: series length Best of 1, 3 and 5 changes the game tabs', async ({ page }) => {
   await open(page, `/draft?${q}`)
-  const series = page.getByRole('combobox', { name: /^Series/ })
-  await series.selectOption('5')
+  const series = page.getByRole('group', { name: 'Series' })
+  await series.getByRole('button', { name: 'Best of 5' }).click()
   await expect(page.getByRole('tab', { name: /Game 5/ })).toBeVisible()
-  await series.selectOption('1')
+  await series.getByRole('button', { name: 'Best of 1' }).click()
   await expect(page.getByRole('tab', { name: /Game 2/ })).toHaveCount(0)
 })
 
@@ -171,7 +171,7 @@ test('macro context: Objectives shows first turret, herald, dragon and grubs wit
 test('macro context: Objectives side filter changes the numbers', async ({ page }) => {
   await open(page, `/objectives?${q}`)
   const before = await main(page).innerText()
-  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  await (await openFilters(page)).getByRole('button', { name: /^Blue/ }).click()
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
@@ -194,3 +194,35 @@ test.fixme('Exact patch ranges from-to: blocked by backend, in progress', async 
 test.fixme('Composition filter: no page filters or shows team compositions', async () => {})
 test.fixme('Live draft win-rate impact: the board shows counted rates, not a win chance that updates per pick', async () => {})
 test.fixme('Players in the default window (patch 16.17) shows "too few games": blocked by backend, in progress', async () => {})
+
+test('filters: a game place with no games is greyed with its reason as text, not a tooltip', async ({ page }) => {
+  await open(page, `/players?team=${APP.team}`)
+  const panel = await openFilters(page)
+  await expect(panel.getByRole('button', { name: /^5/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(panel.getByText(/Under 2 games at place 5 of a series in /)).toBeVisible()
+})
+
+test('errors name the filter that emptied the answer and a button removes it', async ({ page }) => {
+  await open(page, `/players?team=${APP.team}&game=5`)
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('No games for Game in series: 5')
+  await alert.getByRole('button', { name: 'Remove Game in series: 5' }).click()
+  await expect(page).not.toHaveURL(/game=/)
+})
+
+test('Vision and fights: kills with no cell at 8+ say so instead of a verdict', async ({ page }) => {
+  await open(page, `/maps?team=${APP.team}`)
+  await page.getByRole('button', { name: 'Kills', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText(/No cell has 8\+ kills in \d+ games/)
+  await expect(page.getByText('spread like the league')).toHaveCount(0)
+})
+
+test('Draft board: after the first step Us, Them and the sides are locked with the reason, and Start over unlocks them', async ({ page }) => {
+  await open(page, `/draft?${q}`)
+  await page.locator('[data-rec=top]').click()
+  await expect(page.getByRole('button', { name: /^Us/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByText(/Us and Them are locked: the draft has started\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await expect(page.getByText(/are locked: the draft has started/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Us/ })).not.toHaveAttribute('aria-disabled', 'true')
+})

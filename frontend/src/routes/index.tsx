@@ -48,12 +48,11 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Prepare against ${name}`} games={h?.games} />
+      <PageHead title={`Prepare against ${name}`} games={h?.games} answer={h?.window} />
       <ScoutedTeam onChange={choose} />
-      <LolFilters kinds={['window', 'opponent', 'side', 'game']} games={h?.games} />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} games={h?.games} answer={h?.window} />
       <VerdictBand
         attn="verdict"
-        kicker="What repeats in their draft"
         items={items}
         empty={habits.isPending ? 'Reading their games…' : 'No habit stands out: their draft is spread out in this window.'}
         image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
@@ -230,7 +229,7 @@ function EconomyTile() {
             <>
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-kpi leading-none font-semibold">{g > 0 ? '+' : g < 0 ? '−' : ''}{Math.abs(g)}</span>
-                <span className="xn">gold at 15:00 · {e.gd15.games.x}/{e.gd15.games.n} games</span>
+                <span className="xn">gold at 15:00, {e.gd15.games.x}/{e.gd15.games.n} games</span>
               </div>
             </>
           )
@@ -256,7 +255,7 @@ function MapTile() {
               <img src={MAP_IMAGE} alt="Summoner's Rift map" className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
               <HeatLayer points={heat} max={max} radius={1.35 / d.team.grid} />
             </div>
-            <span className="xn">wards in {d.games} games</span>
+            <span className="xn">control wards in {d.games} games</span>
           </>
         )}
       </Peek>

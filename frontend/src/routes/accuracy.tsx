@@ -64,7 +64,7 @@ function Reference() {
         <h1 className="text-page font-semibold tracking-[-0.02em]">Can you trust the draft lists?</h1>
         <p className="mt-1 text-muted-foreground">Each list is tested against real later games, across every team in the data.</p>
       </div>
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <Status pending={q.isPending} res={q.data} />
       {r && <Body r={r} />}
     </>
   )
@@ -110,7 +110,7 @@ function Body({ r }: { r: ReferenceOut }) {
   const steps = r.by_step.map((s) => ({ step: s.step, hit: s.hit, pct: pct(s.hit) ?? 0, ban: s.step <= 6 || (s.step > 12 && s.step <= 16) }))
   return (
     <>
-      <VerdictBand kicker={`Tested on ${season} games`} items={items} empty="Not enough tested steps to say." />
+      <VerdictBand items={items} empty="Not enough tested steps to say." />
       <div className="mt-3 flex items-center gap-3 text-label text-muted-foreground">
         Season tested
         <Segmented label="Season" options={seasons.map((s) => ({ value: String(s), label: String(s) }))} value={String(season)} onChange={(v) => setSeason(Number(v))} />

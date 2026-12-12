@@ -25,13 +25,13 @@ function Matchup() {
   const m = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead>
+      <PageHead answer={m?.window}>
         <OpponentSelect />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      <LolFilters kinds={['window']} />
+      <LolFilters kinds={['window']} answer={m?.window} />
       {!opponent && <NeedOpponent what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
-      {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
+      {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
     </>
   )
@@ -61,7 +61,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
   if (pv?.bans[0]) items.push({ lead: `Expect a first ban on ${pv.bans[0].champion} from ${team}.`, rest: pv.bans[0].why[0] ? <WhyText w={pv.bans[0].why[0]} /> : undefined })
   return (
     <>
-      <VerdictBand kicker="How the matchup looks" items={items} />
+      <VerdictBand items={items} />
       <KpiStrip>
         {s.records[slugs.team] && <Kpi label={`${team}, ${s.season} season`} rate={s.records[slugs.team]!} />}
         {s.records[slugs.opponent] && <Kpi label={`${opponent}, ${s.season} season`} rate={s.records[slugs.opponent]!} />}

@@ -22,7 +22,7 @@ test('Draft board: plays a best of 3 from the top recommendations, locks picks, 
   const errors = watch(page)
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/draft?team=${APP.team}&opponent=${APP.opponent}`)
-  await expect(page.getByRole('combobox', { name: /^Series/ })).toHaveValue('3')
+  await expect(page.getByRole('group', { name: 'Series' }).getByRole('button', { name: 'Best of 3' })).toHaveAttribute('aria-pressed', 'true')
 
   // Undo takes one step back.
   for (const step of [1, 2, 3]) {

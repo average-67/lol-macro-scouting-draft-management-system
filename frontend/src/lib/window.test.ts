@@ -19,16 +19,16 @@ describe('windowLabel', () => {
   })
 
   it('labels season patch ranges and single patches', () => {
-    expect(windowLabel('2026~patches-16.14-16.16')).toBe('Season 2026 · Patches 16.14–16.16')
-    expect(windowLabel('2026~patches-16.17-16.17')).toBe('Season 2026 · Patch 16.17')
+    expect(windowLabel('2026~patches-16.14-16.16')).toBe('Season 2026, Patches 16.14–16.16')
+    expect(windowLabel('2026~patches-16.17-16.17')).toBe('Season 2026, Patch 16.17')
   })
 
   it('labels event patch ranges using the event name or slug', () => {
     expect(windowLabel('mid-season-invitational~patches-16.14-16.16', filters)).toBe(
-      'Mid-Season Invitational · Patches 16.14–16.16',
+      'Mid-Season Invitational, Patches 16.14–16.16',
     )
     expect(windowLabel('unknown-event~patches-16.14-16.16', filters)).toBe(
-      'unknown-event · Patches 16.14–16.16',
+      'unknown-event, Patches 16.14–16.16',
     )
   })
 

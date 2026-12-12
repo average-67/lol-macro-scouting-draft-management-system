@@ -17,9 +17,9 @@ function Economy() {
   const e = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead />
-      <LolFilters kinds={['window', 'side']} />
-      <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
+      <PageHead answer={e?.window} />
+      <LolFilters kinds={['window', 'side']} macro answer={e?.window} />
+      <Status pending={q.isPending} res={q.data} />
       {e && <Body e={e} />}
     </>
   )
@@ -48,7 +48,7 @@ function Body({ e }: { e: EconomyOut }) {
     items.push({ lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(e.closes_when_ahead)}% of those games.`, rest: <RateText rate={e.closes_when_ahead} /> })
   return (
     <>
-      <VerdictBand kicker="Plan for" items={items} empty="No early gold edge to plan around: too few games or even with the league." />
+      <VerdictBand items={items} empty="No early gold edge to plan around: too few games or even with the league." />
       <KpiStrip>
         <KpiStat label="Gold lead at 15:00" value={<span className="text-gold">{gold(e.gd15.shrunk)}</span>} n={`${e.gd15.games.x}/${e.gd15.games.n} games`} note="League: 0, gold is zero-sum" />
         <Kpi label="Ahead in gold at 15:00" rate={e.gold.ahead.at_15} />
@@ -69,7 +69,7 @@ function Body({ e }: { e: EconomyOut }) {
             {e.players.map((p) => (
               <CompareBars
                 key={p.role}
-                name={<><span className="capitalize">{p.role}</span> · {p.name}</>}
+                name={<><span className="capitalize">{p.role}</span>, {p.name}</>}
                 them={p.line.shrunk}
                 league={p.line.league}
                 fmt={(v) => v.toFixed(1)}
@@ -227,7 +227,7 @@ function GoldChart({ g }: { g: GoldCurve }) {
                 if (!d) return null
                 return (
                   <div className="rounded-md border border-border bg-card p-2 text-label shadow-3">
-                    <div className="font-medium">{d.minute}:00 · <span className="xn">{d.games} games</span></div>
+                    <div className="font-medium">{d.minute}:00, <span className="xn">{d.games} games</span></div>
                     <div>All games: {gold(d.lead ?? 0)}</div>
                     <div>Wins: {gold(d.wins ?? 0)} <span className="xn">{g.win_games[d.minute - 1]} games</span></div>
                     <div>Losses: {gold(d.losses ?? 0)} <span className="xn">{g.loss_games[d.minute - 1]} games</span></div>
