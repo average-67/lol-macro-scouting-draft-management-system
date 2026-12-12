@@ -2,8 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useChampions } from '@/api/generated'
 import { cn } from '@/lib/utils'
 
-// shortcut: one pinned Data Dragon version; read the latest from versions.json when patches matter.
-const DDRAGON = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion'
+// shortcut: one pinned Data Dragon version for every icon, spell and the map; read the latest from versions.json when patches matter.
+const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
+const DDRAGON = `${CDN}/img/champion`
+/** Summoner's Rift, the map behind Vision and fights and its Start tile. */
+export const MAP_IMAGE = `${CDN}/img/map/map11.png`
 
 export function ChampionIcon({ name, size = 24, banned, quiet, className }: { name: string; size?: number; banned?: boolean; quiet?: boolean; className?: string }) {
   const { data } = useChampions({ query: { staleTime: Infinity } })
@@ -14,8 +17,13 @@ export function ChampionIcon({ name, size = 24, banned, quiet, className }: { na
       style={{ width: size, height: size }}
       title={banned ? `${name} banned` : quiet ? `${name}, locked` : name}
     >
-      {icon && <img src={`${DDRAGON}/${icon}.png`} alt={name} className={cn('size-full', (banned || quiet) && 'opacity-45 grayscale')} />}
-      {banned && !quiet && <span className="absolute inset-0 grid place-items-center text-foreground">×</span>}
+      {/* a ban keeps the portrait recognisable in both themes: half grey, no fade, a red corner mark; a locked champion fades */}
+      {icon && <img src={`${DDRAGON}/${icon}.png`} alt={name} className={cn('size-full', quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]')} />}
+      {banned && !quiet && (
+        <span aria-hidden className="absolute right-0 bottom-0 grid size-[45%] min-h-2.5 min-w-2.5 place-items-center rounded-tl-sm bg-background/90 text-[0.7em] leading-none font-bold text-negative">
+          ×
+        </span>
+      )}
     </span>
   )
 }
@@ -36,8 +44,6 @@ export function SplashImage({ name }: { name: string }) {
     </>
   )
 }
-
-const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
 
 function useIconId(name: string) {
   const { data } = useChampions({ query: { staleTime: Infinity } })

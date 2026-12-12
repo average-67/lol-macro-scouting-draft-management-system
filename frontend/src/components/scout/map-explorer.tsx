@@ -36,6 +36,11 @@ export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red
   return [...byCell.values()].map((c) => ({ ...c, perGame: games ? c.count / games : 0 }))
 }
 
+/** Every spot of the team in the window, drawn or not: the phase counts add up to it; without them, the drawn cells. */
+export function allSpots(m: { phases?: { spots: number }[] | null; team: Layer }) {
+  return m.phases?.length ? m.phases.reduce((a, p) => a + p.spots, 0) : cellsOf(m.team, 0, 'all').reduce((a, c) => a + c.count, 0)
+}
+
 /** What the pointer is over or what is pinned: a cell id shared by every map on the page. */
 export type MapProps = {
   image: string

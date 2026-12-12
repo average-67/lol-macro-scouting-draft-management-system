@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { keepPreviousData } from '@tanstack/react-query'
 import type { WindowUsed } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
@@ -38,7 +37,7 @@ export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWi
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
-  const filters = useFilters(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
+  const filters = useFilters(search.team, { window: search.window ?? pageDefault })
   const f = filters.data?.status === 200 ? filters.data.data : undefined
   const set = (patch: Record<string, string | number | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
   const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
@@ -69,7 +68,8 @@ export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWi
         value: t.slug,
         label: t.name,
         note: (met.get(t.slug) ?? 0) >= 2 ? `${met.get(t.slug)} meetings` : undefined,
-        off: isLast ? 'Not with Last N games: pick a season, event or patch range first' : f?.opponents && !met.has(t.slug) ? `No games in ${where}` : undefined,
+        // 0 games: never met, or one game, too few to cut by; the answers would ignore the opponent
+        off: isLast ? 'Not with Last N games: pick a season, event or patch range first' : f?.opponents && !met.get(t.slug) ? `Under 2 meetings in ${where}` : undefined,
       })),
       onChange: (v) => set({ opponent: v[0] }),
     })

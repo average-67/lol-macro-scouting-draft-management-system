@@ -1,11 +1,11 @@
-import { keepPreviousData } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import type { MapKind, MapLayer, MapOut, MapPhase, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
+import { MAP_IMAGE } from '@/components/scout/champion-icon'
 import { Card, EmptyState } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
+import { allSpots, type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
 import { AreaButtons } from '@/components/scout/map-zoom'
 import { cn } from '@/lib/utils'
 import { RateText } from '@/components/scout/rate'
@@ -14,9 +14,6 @@ import { PageHead, Status } from '@/components/scout/shell'
 import { windowLabel } from '@/lib/window'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
-
-// shortcut: one pinned Data Dragon version, same as champion icons.
-const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11.png'
 
 const KINDS: { value: MapKind; label: string; noun: string; sub: string }[] = [
   { value: 'wards', label: 'Control wards', noun: 'control wards', sub: 'Where they place control wards. Positions are estimated from control wards leaving the inventory.' },
@@ -141,10 +138,11 @@ function dotsOf(layer: MapLayer, side: Side) {
   })
 }
 
-function shares(layer: MapLayer, side: Side): { rate: (a: Area) => Rate; total: number } {
+/** Shares by area of the drawn cells (8+ each); under 8 games or 8 spots there is no verdict. */
+function shares(layer: MapLayer, side: Side, noun: string, games: number): { rate: (a: Area) => Rate; total: number } {
   const dots = dotsOf(layer, side)
   const total = dots.reduce((a, d) => a + d.count, 0)
-  return { total, rate: (a) => ({ x: dots.filter((d) => areaOf(d.u, d.v) === a).reduce((t, d) => t + d.count, 0), n: total, unit: 'spots' as Rate['unit'], hidden: false, low: null, high: null, thin: total < 8 }) }
+  return { total, rate: (a) => ({ x: dots.filter((d) => areaOf(d.u, d.v) === a).reduce((t, d) => t + d.count, 0), n: total, unit: noun as Rate['unit'], hidden: false, low: null, high: null, thin: total < 8 || games < 8 }) }
 }
 
 function Maps() {
@@ -155,7 +153,7 @@ function Maps() {
   const [side, setSide] = useState<Side>('all')
   const [mode, setMode] = useState<MapMode>('density')
   const [phase, setPhase] = useState<MapPhase>()
-  const q = useMaps(team, kind, { window, phase }, { query: { placeholderData: keepPreviousData } })
+  const q = useMaps(team, kind, { window, phase })
   const m = q.data?.status === 200 ? q.data.data : undefined
   const info = KINDS.find((k) => k.value === kind)!
   const when = PHASES.find((x) => x.value === phase)
@@ -188,8 +186,9 @@ function Maps() {
 }
 
 function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeof KINDS)[number]; side: Side; mode: MapMode; phase?: MapPhase; onPhase: (p?: MapPhase) => void }) {
-  const mine = shares(m.team, side)
-  const lg = shares(m.league, side)
+  const mine = shares(m.team, side, kind.noun, m.games)
+  const lg = shares(m.league, side, kind.noun, m.league_games)
+  const all = allSpots(m)
   const rows = AREAS.map((a) => ({ area: a, rate: mine.rate(a), league: lg.total ? (100 * lg.rate(a).x) / lg.total : undefined }))
   const top = [...rows].sort((a, b) => b.rate.x - a.rate.x)[0]
   const gap = rows.filter((r) => r.league !== undefined && !r.rate.thin).map((r) => ({ ...r, diff: Math.round((100 * r.rate.x) / r.rate.n - r.league!) })).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
@@ -200,7 +199,8 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
   if (top && !top.rate.thin) {
     const same = gapHere?.area === top.area
     items.push({
-      lead: `Most of their ${kind.noun} are in the ${AREA_LABEL[top.area].toLowerCase()}${same ? `, ${more} the league` : ''}.`,
+      // "most" only when it is a majority; otherwise the largest share
+      lead: `${top.rate.x * 2 > top.rate.n ? `Most of their ${kind.noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${kind.noun}`}${same ? `, ${more} the league` : ''}.`,
       rest: <><RateText rate={top.rate} />{league(top)}</>,
     })
     if (gapHere && !same)
@@ -217,7 +217,9 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
   const max = Math.max(0.001, ...mineCells.map((c) => c.perGame), ...leagueCells.map((c) => c.perGame))
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v) !== area
   const pin = (id: number) => setPinned((p) => (p === id ? null : id))
-  const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => b.count - a.count)
+  // grouped by area, busiest area first, so each area name is printed once
+  const rank = new Map([...rows].sort((a, b) => b.rate.x - a.rate.x).map((r, i) => [r.area, i]))
+  const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => rank.get(areaOf(a.u, a.v))! - rank.get(areaOf(b.u, b.v))! || b.count - a.count)
   const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin, zoomUi: 'none' as const, zoomArea: [zoomArea, setZoomArea] as [string | undefined, (a?: string) => void] }
   return (
     <>
@@ -228,7 +230,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        {mine.total} {kind.noun} in {m.games} games, cells with 8+ spots only. Areas are rough bands of the map image.
+        {mine.total} of their {all} {kind.noun} in {m.games} games fall in map cells with 8 or more, and the maps and shares count only those. Areas are rough bands of the map image.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -240,7 +242,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
       <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />
       <AreaButtons zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }} className="mt-4" />
       <div className="grid items-stretch gap-4 xl:grid-cols-2">
-        <MapPanel {...shared} title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun} cells={mineCells} other={leagueById} games={m.games} otherLabel="League" mode={mode} max={max} caption={`${mine.total} ${kind.noun} in ${m.games} games`} />
+        <MapPanel {...shared} title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun} cells={mineCells} other={leagueById} games={m.games} otherLabel="League" mode={mode} max={max} caption={`${mine.total} of ${all} ${kind.noun} drawn, ${m.games} games`} />
         <MapPanel {...shared} title="The league" cells={leagueCells} other={mineById} games={m.league_games} otherLabel="They" mode={mode === 'difference' ? 'density' : mode} max={max} caption={`${lg.total} ${kind.noun} in ${m.league_games} games`} />
       </div>
       <Minutes m={m} noun={kind.noun} phase={phase} />
@@ -273,6 +275,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
               <thead>
                 <tr className="border-b border-border text-left text-label text-muted-foreground">
                   <th className="py-1.5 font-medium">Area</th>
+                  <th className="py-1.5 font-medium" title="Across from the left edge and down from the top of the map image">Cell, % across and down</th>
                   <th className="py-1.5 text-right font-medium">{kind.noun} / games</th>
                   <th className="py-1.5 text-right font-medium">Per game</th>
                   <th className="py-1.5 text-right font-medium">League per game</th>
@@ -280,8 +283,8 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
                 </tr>
               </thead>
               <tbody>
-                <Limited items={listed} limit={8} cols={5}>
-                  {(c) => (
+                <Limited items={listed} limit={8} cols={6}>
+                  {(c, i) => (
                     <tr
                       key={c.id}
                       className={`row-live h-9 cursor-pointer border-b border-border ${c.id === pinned || c.id === hover ? 'bg-accent' : ''}`}
@@ -289,7 +292,10 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
                       onMouseLeave={() => setHover(null)}
                       onClick={() => pin(c.id)}
                     >
-                      <td>{AREA_LABEL[areaOf(c.u, c.v)]}</td>
+                      <td>{i > 0 && areaOf(listed[i - 1].u, listed[i - 1].v) === areaOf(c.u, c.v) ? <span className="sr-only">{AREA_LABEL[areaOf(c.u, c.v)]}</span> : AREA_LABEL[areaOf(c.u, c.v)]}</td>
+                      <td className="whitespace-nowrap text-muted-foreground tabular-nums">
+                        {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                      </td>
                       <td className="text-right tabular-nums">
                         {c.count}/{m.games}
                       </td>

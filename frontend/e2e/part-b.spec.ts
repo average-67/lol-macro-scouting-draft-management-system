@@ -1,24 +1,21 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { open } from './helpers'
+import { open, openFilters } from './helpers'
 
 /** Draftbook only: click to filter, the Vision phase control and minute chart, greyed opponents, surfaced API fields. */
 
 const q = `team=${APP.team}`
 const chips = (page: import('@playwright/test').Page) => page.getByRole('list', { name: 'Active filters' })
 
-test('click to filter on Start: the blue side record sets side, a Fearless game sets game, each shows as a chip', async ({ page }) => {
+test('click to filter on Start: the blue side record sets side and shows as a chip', async ({ page }) => {
   await open(page, `/?${q}&window=all`)
   await page.getByText(/^More on their draft/).click()
-  await page.getByRole('button', { name: 'Filter by blue side' }).click()
+  const blue = page.getByRole('button', { name: 'Filter by blue side' })
+  await blue.focus()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/side=blue/)
   await expect(chips(page)).toContainText('Side: Blue')
-  const game = page.getByRole('button', { name: 'Filter by game 2 of a series' })
-  await game.focus()
-  await page.keyboard.press('Enter')
-  await expect(page).toHaveURL((u) => u.searchParams.get('game') === '2' && !u.searchParams.has('side'))
-  await expect(chips(page)).toContainText('Game in series: 2')
-  await expect(game).toHaveAttribute('aria-pressed', 'true')
+  await expect(blue).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('click to filter on Objectives: a side in the table head sets side and shows as a chip', async ({ page }) => {
@@ -72,4 +69,82 @@ test('surfaced fields: Economy shows raw CS per minute, Start pick bars name who
   await page.getByText(/^More on their draft/).click()
   const card = page.locator('div').filter({ has: page.getByRole('heading', { name: 'Which champions do they lean on?' }) }).last()
   await expect(card.locator('.text-caption .xn').first()).toHaveText(/^\d+\/\d+$/)
+})
+
+test('Start: the Fearless table lives on the Draft board only, and "More on their draft" is a rule, not a box around cards', async ({ page }) => {
+  await open(page, `/?${q}&window=all`)
+  await page.getByText(/^More on their draft/).click()
+  await expect(page.getByRole('heading', { name: /Fearless/ })).toHaveCount(0)
+  const more = page.locator('main details').filter({ hasText: /^More on their draft/ })
+  expect(await more.evaluate((d) => getComputedStyle(d).borderLeftWidth)).toBe('0px')
+})
+
+test('Start: every "What we\'re sure of" card carries 30% or more of 10 or more games', async ({ page }) => {
+  for (const team of [APP.team, APP.opponent]) {
+    await open(page, `/?team=${team}`)
+    for (const text of await page.locator('[data-attn=sure-card]').allInnerTexts()) {
+      const [, p, , n] = text.match(/(\d+)% (\d+)\/(\d+) games/) ?? []
+      expect(Number(p)).toBeGreaterThanOrEqual(30)
+      expect(Number(n)).toBeGreaterThanOrEqual(10)
+    }
+  }
+})
+
+test('opponent filter: a team never met in the window is greyed with its reason', async ({ page }) => {
+  const f = await (await page.request.get(`/api/teams/${APP.team}/filters?window=all`)).json()
+  const met = new Set((f.opponents as { team: string; games: number }[]).filter((o) => o.games > 0).map((o) => o.team))
+  const teams = (await (await page.request.get('/api/teams')).json()) as { slug: string; name: string }[]
+  const never = teams.find((t) => t.slug !== APP.team && !met.has(t.slug))!
+  await open(page, `/?${q}&window=all`)
+  await (await openFilters(page)).getByRole('button', { name: /^Opponent/ }).click()
+  await page.getByRole('textbox', { name: 'Search opponent' }).fill(never.name)
+  const option = page.getByRole('option', { name: new RegExp(never.name) }).first()
+  await expect(option).toHaveAttribute('aria-disabled', 'true')
+  await expect(option).toContainText(/Under 2 meetings in All games/)
+})
+
+test('Jungle names the season it reads instead of offering a window it ignores', async ({ page }) => {
+  await open(page, `/jungle?${q}&window=last-10`)
+  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0)
+  await expect(page.locator('main')).toContainText(/Season \d{4}, \d+ games/)
+  await expect(page.locator('main')).toContainText('the window filter does not apply here')
+})
+
+test('Vision: the When chips, the map note and the map captions count the same control-ward total', async ({ page }) => {
+  await open(page, `${APP.mapPage}?${q}&window=all`)
+  const whole = await page.getByRole('group', { name: 'When in the game' }).getByRole('button', { name: /^Whole game/ }).innerText()
+  const total = whole.match(/\d+\/(\d+)/)![1]
+  await expect(page.locator('main')).toContainText(new RegExp(`\\d+ of their ${total} control wards in \\d+ games fall`))
+  await expect(page.getByText(new RegExp(`^\\d+ of ${total} control wards drawn`)).first()).toBeVisible()
+  // each area is named once in the busiest-cells list
+  const areas = (await page.getByRole('heading', { name: 'Where exactly?' }).locator('..').locator('tbody tr td:first-child:not(:has(.sr-only))').allInnerTexts()).filter(Boolean)
+  expect(new Set(areas).size).toBe(areas.length)
+})
+
+test('light theme: a banned champion stays at full opacity, marked by a corner badge', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme', 'light'))
+  await open(page, `/?${q}&window=all`)
+  const img = page.locator('main [title$=" banned"] img').first()
+  await expect(img).toBeVisible()
+  expect(await img.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
+})
+
+test('Match report: one window everywhere, no false "no games" line, a raw window slug printed as its name', async ({ page }) => {
+  await open(page, `/report?team=fuego&opponent=${APP.team}`)
+  await expect(page.locator('.paper')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/no games in the selected window/)
+  const sub = await page.locator('h1').first().locator('xpath=following-sibling::p[1]').innerText()
+  const fact = await page.locator('.rp-facts div').filter({ hasText: 'Window' }).locator('dd').innerText()
+  expect(sub).toContain(fact)
+  const f = await (await page.request.get(`/api/teams/${APP.team}/filters?window=all`)).json()
+  const event = (f.windows as { value: string; kind: string }[]).find((w) => w.kind === 'event')!.value
+  await open(page, `/report?${q}&opponent=${APP.opponent}&window=${event}`)
+  await expect(page.locator('.rp-facts div').filter({ hasText: 'Window' }).locator('dd')).not.toHaveText(event)
+})
+
+test('Match report: every printed heading has something under it', async ({ page }) => {
+  for (const team of ['fuego', APP.team]) {
+    await open(page, `/report?team=${team}&opponent=${team === APP.team ? APP.opponent : APP.team}`)
+    for (const row of await page.locator('.rp-rows > *').all()) expect(await row.locator('.rp-tile').count()).toBeGreaterThan(0)
+  }
 })
