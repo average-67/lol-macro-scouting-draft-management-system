@@ -7,7 +7,8 @@ import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { cellsOf } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
-import { PageHead } from '@/components/scout/shell'
+import { PageHead, useTeamOptions } from '@/components/scout/shell'
+import { TeamGrid } from '@/components/scout/team-picker'
 import { VerdictBand } from '@/components/scout/viz'
 import { fearlessSentence, strong } from './summary'
 
@@ -17,6 +18,22 @@ export const Route = createFileRoute('/')({ component: Start })
 const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11.png'
 const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
+
+/** The opening question: a searchable grid of teams, the scouted one first and marked; a pick reloads this page for that team. */
+function TeamChooser() {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const teams = useTeamOptions()
+  const name = teams.find((t) => t.slug === search.team)?.name ?? search.team
+  return (
+    <>
+      <section aria-label="Teams" className="mt-5">
+        <TeamGrid teams={teams} current={search.team} limit={10} onPick={(team) => navigate({ to: '/', search: { ...search, team, window: undefined } })} />
+      </section>
+      <h2 className="mt-10 text-section font-semibold">What to prepare against {name}</h2>
+    </>
+  )
+}
 
 function Start() {
   const { team, window } = Route.useSearch()
@@ -36,7 +53,8 @@ function Start() {
   }
   return (
     <>
-      <PageHead games={h?.games} />
+      <PageHead title="Who are you scouting?" games={h?.games} />
+      <TeamChooser />
       <VerdictBand
         kicker="What repeats in their draft"
         items={items}

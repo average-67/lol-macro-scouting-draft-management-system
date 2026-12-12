@@ -9,6 +9,7 @@ import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
+import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
 
 const APP = { name: 'Draftbook', logo: 'lol', credit: 'League of Legends and its images (Data Dragon) belong to Riot Games.' }
@@ -67,12 +68,21 @@ function useScouting() {
   return { search, list, f, team, window }
 }
 
+/** The team chooser's cards: name, sample and plain text tags; no logos. */
+export function useTeamOptions(): TeamOption[] {
+  const { list } = useScouting()
+  return list.map((t) => {
+    const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
+    return { slug: t.slug, name: t.name, sub: `${t.games} games`, group: league, tags: event ? [league, event] : [league] }
+  })
+}
+
 /** Scouted team card: who and how many games; opens the team picker. */
 function TeamCard() {
-  const { search, list, team } = useScouting()
+  const { search, team } = useScouting()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const options = list.map((t) => ({ slug: t.slug, name: t.name, sub: `${t.games} games · ${t.events.at(-1) ?? ''}`, group: t.events.at(-1)?.split(' - ')[0] ?? 'Other' }))
+  const options = useTeamOptions()
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
       <div className="text-label text-faint">Scouting</div>
@@ -208,14 +218,14 @@ export function AppShell() {
 }
 
 /** Page head on one line: what this page is, for whom and over which games; page controls on the right. */
-export function PageHead({ games, children }: { games?: number; children?: ReactNode }) {
+export function PageHead({ games, children, title }: { games?: number; children?: ReactNode; title?: string }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
-        <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{tab?.label}</h1>
+        <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
         <p className="mt-0.5 text-muted-foreground">
           {team?.name ?? search.team} · {windowLabel(window, f)}
           {games !== undefined && ` · ${games} games`}
