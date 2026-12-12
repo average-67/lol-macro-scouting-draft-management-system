@@ -33,7 +33,7 @@ function Brief() {
       <LolFilters kinds={['window']} />
       {!opponent && <NeedOpponent what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
-      {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the brief uses {meta.window}.</p>}
+      {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the report uses {meta.window}.</p>}
       {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
     </>
   )
@@ -105,7 +105,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
   const names = [...new Set([...s.first_bans, ...s.first_picks, ...s.bans_on_us, ...s.players.flatMap((p) => p.champions), ...s.fearless_tracker.flatMap((g) => g.champions)].map((c) => c.champion))].sort()
 
   const sections: SectionDef[] = [
-    { id: 'tendencies', title: 'Key calls', group: 'cover', render: () => <Tendencies items={items} /> },
+    { id: 'tendencies', title: 'Main calls', group: 'cover', render: () => <Tendencies items={items} /> },
     {
       id: 'lineup',
       title: 'The lineup',

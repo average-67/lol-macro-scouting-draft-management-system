@@ -38,7 +38,7 @@ function Body({ j }: { j: JungleOut }) {
     <>
       <VerdictBand
         kicker="History, not a tested habit"
-        items={solid(j.team) ? [{ lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`, rest: <>Top-half starts: <RateText rate={j.team} />. Past games did not reliably predict later ones in our test, so read it as history, not a plan.</> }] : []}
+        items={solid(j.team) ? [{ lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`, rest: <>Top-half starts: <RateText rate={j.team} />. Past games did not reliably predict later ones in our test, so treat it as history.</> }] : []}
         empty="Too few games to say where their jungler starts."
       />
       <KpiStrip>
