@@ -9,7 +9,6 @@ dev = [
     "pytest",
     "ruff",
     "ty",
-    "pypdf>=7.3.1",
 ]
 
 [tool.uv.sources]

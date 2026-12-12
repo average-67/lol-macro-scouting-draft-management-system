@@ -69,8 +69,6 @@ The ingest report includes `check:draft_<status>` counters and `check:fearless_r
 
 Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e2e`, `uv run prek run --all-files`. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs prek, `uv run pytest -m "not e2e"` and the contract check, plus frontend checks.
 
-`GET /api/teams/{team}/sheet.pdf` takes the `/sheet` parameters and returns the same values as a 1 to 2 page A4 PDF (`services/sheet_pdf.py`, fpdf2, bundled DejaVu Sans); the one route that returns a file ([decisions section 8](decisions.md#8-one-route-returns-a-file-apiteamsteamsheetpdf)).
-
 ### 4.2 Environment
 
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
