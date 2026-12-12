@@ -80,10 +80,10 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
   const late = slots.filter((g) => g.game_number >= 3 && solid(g.champions[0].rate)).at(-1)
 
   const items: Tendency[] = []
-  if (ban && habit(ban.rate)) items.push({ icon: <Champ name={ban.champion} banned />, label: 'Their first ban', name: ban.champion, rate: ban.rate })
-  if (pick && habit(pick.rate)) items.push({ icon: <Champ name={pick.champion} />, label: 'Their first pick', name: pick.champion, rate: pick.rate })
-  if (pool && habit(pool.games)) items.push({ icon: <Champ name={pool.champion} />, label: `${pool.player} plays`, name: pool.champion, rate: pool.games })
-  if (aimed && habit(aimed.rate)) items.push({ icon: <Champ name={aimed.champion} banned />, label: `Banned vs ${meta.opponent}`, name: aimed.champion, rate: aimed.rate })
+  if (ban && habit(ban.rate)) items.push({ icon: <Champ name={ban.champion} banned />, label: 'Their first ban', name: ban.champion, rate: ban.rate, drag: { name: ban.champion } })
+  if (pick && habit(pick.rate)) items.push({ icon: <Champ name={pick.champion} />, label: 'Their first pick', name: pick.champion, rate: pick.rate, drag: { name: pick.champion } })
+  if (pool && habit(pool.games)) items.push({ icon: <Champ name={pool.champion} />, label: `${pool.player} plays`, name: pool.champion, rate: pool.games, drag: { name: pool.champion } })
+  if (aimed && habit(aimed.rate)) items.push({ icon: <Champ name={aimed.champion} banned />, label: `Banned vs ${meta.opponent}`, name: aimed.champion, rate: aimed.rate, drag: { name: aimed.champion } })
   if (first && late && habit(first.champions[0].rate) && habit(late.champions[0].rate)) {
     const a = first.champions[0]
     const b = late.champions[0]
@@ -97,10 +97,11 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
         </>
       ),
       rate: b.rate,
+      drag: { name: b.champion },
     })
   }
 
-  const cells = (rows: ChampionCount[], banned?: boolean) => rows.slice(0, 5).map((c) => <Tile key={c.champion} k={`${banned ? 'ban' : 'pick'}:${c.champion}`} icon={<Champ name={c.champion} banned={banned} />} name={c.champion} rate={c.rate} />)
+  const cells = (rows: ChampionCount[], banned?: boolean) => rows.slice(0, 5).map((c) => <Tile key={c.champion} k={`${banned ? 'ban' : 'pick'}:${c.champion}`} icon={<Champ name={c.champion} banned={banned} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
 
   const names = [...new Set([...s.first_bans, ...s.first_picks, ...s.bans_on_us, ...s.players.flatMap((p) => p.champions), ...s.fearless_tracker.flatMap((g) => g.champions)].map((c) => c.champion))].sort()
 
@@ -116,7 +117,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
           <Tiles cols={5}>
             {s.players.map((p) => {
               const main = p.champions.find((c) => !c.games.hidden && c.games.x > 0)
-              return <Tile key={p.name} k={p.name} icon={main ? <Champ name={main.champion} /> : null} label={p.role ? title(p.role) : 'Role n/a'} name={p.name} sub={main?.champion} rate={main?.games} />
+              return <Tile key={p.name} k={p.name} icon={main ? <Champ name={main.champion} /> : null} label={p.role ? title(p.role) : 'Role n/a'} name={p.name} sub={main?.champion} rate={main?.games} drag={main && { name: main.champion }} />
             })}
           </Tiles>
         </div>
@@ -130,7 +131,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
         <Topic page title="Bans and picks">
           <Plan
             rows={[
-              { title: 'Bans to make: their staples', children: <Tiles>{staples.slice(0, 5).map((c) => <Tile key={c.role + c.champion} k={`staple:${c.role}:${c.champion}`} icon={<Champ name={c.champion} />} label={title(c.role)} name={c.champion} rate={c.rate} />)}</Tiles> },
+              { title: 'Bans to make: their staples', children: <Tiles>{staples.slice(0, 5).map((c) => <Tile key={c.role + c.champion} k={`staple:${c.role}:${c.champion}`} icon={<Champ name={c.champion} />} label={title(c.role)} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)}</Tiles> },
               { title: 'They ban first', children: <Tiles>{cells(s.first_bans, true)}</Tiles> },
               { title: 'They pick first', children: <Tiles>{cells(s.first_picks)}</Tiles> },
               ...(s.bans_on_us.length > 0 ? [{ title: `Banned against them by ${meta.opponent}`, children: <Tiles>{cells(s.bans_on_us.filter((c) => !c.rate.hidden && c.rate.n > 0), true)}</Tiles> }] : []),
@@ -138,7 +139,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
                 title: 'Fearless: top champion by game',
                 children: (
                   <Tiles>
-                    {slots.filter((g) => solid(g.champions[0].rate)).slice(0, 5).map((g) => <Tile key={g.game_number} k={`game:${g.game_number}`} icon={<Champ name={g.champions[0].champion} />} label={`Game ${g.game_number}`} name={g.champions[0].champion} rate={g.champions[0].rate} />)}
+                    {slots.filter((g) => solid(g.champions[0].rate)).slice(0, 5).map((g) => <Tile key={g.game_number} k={`game:${g.game_number}`} icon={<Champ name={g.champions[0].champion} />} label={`Game ${g.game_number}`} name={g.champions[0].champion} rate={g.champions[0].rate} drag={{ name: g.champions[0].champion }} />)}
                   </Tiles>
                 ),
               },
