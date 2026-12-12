@@ -7,6 +7,7 @@ import { FeatureTile, Peek, Showcase, TileGrid } from '@/components/scout/featur
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { cellsOf } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
+import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
 import { VerdictBand } from '@/components/scout/viz'
 import { fearlessSentence, strong } from './summary'
@@ -38,11 +39,8 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Prepare against ${name}`} games={h?.games}>
-        <button type="button" onClick={choose} className="rounded-md border border-input px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-          Change team
-        </button>
-      </PageHead>
+      <PageHead title={`Prepare against ${name}`} games={h?.games} />
+      <ScoutedTeam onChange={choose} />
       <VerdictBand
         kicker="What repeats in their draft"
         items={items}
