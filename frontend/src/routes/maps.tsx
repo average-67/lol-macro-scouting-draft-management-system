@@ -115,6 +115,13 @@ function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase
           <span key={x.minute} title={`Minute ${x.minute}: ${x.spots}/${total} ${noun}`} className={cn('min-w-0 flex-1 rounded-t-[2px]', lit(x.minute) ? 'bg-chart-1' : 'bg-track')} style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }} />
         ))}
       </div>
+      <ul className="sr-only">
+        {minutes.map((x) => (
+          <li key={x.minute}>
+            Minute {x.minute}: {x.spots} of {total} {noun}
+          </li>
+        ))}
+      </ul>
       <div className="mt-1 flex justify-between text-caption text-faint">
         <span>{minutes[0].minute} min</span>
         <span>{last} min</span>
