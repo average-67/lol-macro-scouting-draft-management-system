@@ -66,6 +66,14 @@ class PatchEntry(Out):
 
     patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
     games: int = Field(description="The team's games on this patch: 2 or more.")
+    seasons: list[str] = Field(
+        description="Sorted, unique season window keys for listed seasons with the team's games "
+        "on this patch."
+    )
+    events: list[str] = Field(
+        description="Sorted, unique event window keys (slugs from `Filters.windows`) for listed "
+        "events with the team's games on this patch."
+    )
 
 
 class Filters(Out):

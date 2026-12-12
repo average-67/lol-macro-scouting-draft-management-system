@@ -147,12 +147,18 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     windows += last[0]
     unavailable += last[1]
     patches = Counter(r.patch for r in mine if r.patch)
+    patch_seasons, patch_events = _patch_scopes(mine, season_entries, keys)
     return (
         Filters(
             seasons=seasons_out,
             events=events_out,
             patches=[
-                PatchEntry(patch=p, games=n)
+                PatchEntry(
+                    patch=p,
+                    games=n,
+                    seasons=sorted(patch_seasons.get(p, set())),
+                    events=sorted(patch_events.get(p, set())),
+                )
                 for p, n in sorted(patches.items(), key=lambda x: patch_version(x[0]))
                 if n >= MIN_GAMES
             ],
@@ -162,6 +168,23 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         ),
         served,
     )
+
+
+def _patch_scopes(
+    mine: list[Row], season_entries: list[tuple[str, int]], keys: dict[str, str]
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    season_keys = {value for value, _ in season_entries}
+    seasons: dict[str, set[str]] = {}
+    events: dict[str, set[str]] = {}
+    for row in mine:
+        if not row.patch:
+            continue
+        season = str(row.season)
+        if season in season_keys:
+            seasons.setdefault(row.patch, set()).add(season)
+        if row.event in keys:
+            events.setdefault(row.patch, set()).add(keys[row.event])
+    return seasons, events
 
 
 # last-5, -10 and -20: the team's latest games, served unless they would differ by one game from a

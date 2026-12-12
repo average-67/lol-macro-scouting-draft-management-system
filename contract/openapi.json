@@ -2471,6 +2471,14 @@
       "PatchEntry": {
         "description": "One patch the team played, with its games.",
         "properties": {
+          "events": {
+            "description": "Sorted, unique event window keys (slugs from `Filters.windows`) for listed events with the team's games on this patch.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
           "games": {
             "description": "The team's games on this patch: 2 or more.",
             "title": "Games",
@@ -2480,11 +2488,21 @@
             "description": "The patch, e.g. \"16.14\": a start or end of a patch range.",
             "title": "Patch",
             "type": "string"
+          },
+          "seasons": {
+            "description": "Sorted, unique season window keys for listed seasons with the team's games on this patch.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
           }
         },
         "required": [
           "patch",
-          "games"
+          "games",
+          "seasons",
+          "events"
         ],
         "title": "PatchEntry",
         "type": "object"
