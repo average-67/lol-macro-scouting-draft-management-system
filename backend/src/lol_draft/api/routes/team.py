@@ -1,11 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Path, Query
 from pydantic import TypeAdapter
 
 from lol_draft.api.deps import (
     Answers,
-    DraftFilters,
     MatchupFilters,
     OpponentFilters,
     PartFilter,
@@ -16,9 +15,10 @@ from lol_draft.api.deps import (
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import AnswerDao
+from lol_draft.schemas.base import Scoped, WindowUsed
 from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
 from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.enums import ErrorCode, Feature, MapKind
+from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.fearless import FearlessOut
 from lol_draft.schemas.jungle import JungleOut
 from lol_draft.schemas.maps import MapOut
@@ -32,36 +32,50 @@ from lol_draft.services.rows import WHOLE, Part
 ERRORS = problem(
     404,
     "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games "
-    "to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)",
+    "to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). "
+    "Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` "
+    "when sent.",
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
     ErrorCode.below_privacy_floor,
 ) | problem(
     422,
-    "both game_number and side, a bad opponent, or a value over its length limit",
+    "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and "
+    "reason: same_team, last_window or no_games_in_window), or a value over its length limit",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )
 BANS = TypeAdapter(list[TargetBan])
 
 
+# `cut` is the opponent or the map phase; the 404 names every cut sent, so the client can drop it
 def stored(
     answers: AnswerDao,
     feature: Feature,
     f: Filters | Matchup,
     part: Part = WHOLE,
-    opponent: str = "",
+    **cut: str | None,
 ) -> object:
-    key = {"team": f.team, "window": f.window, "opponent": opponent, "slice": part.key}
+    phase = cut.get("phase")
+    slice_ = f"phase:{phase}" if phase else part.key
+    key = {"team": f.team, "window": f.window, "opponent": cut.get("opponent"), "slice": slice_}
     found = answers.get(feature, **key)
     if found is None:
-        if answers.below_floor(feature, **key):
-            raise NotFound(
-                ErrorCode.below_privacy_floor, team=f.team, window=f.window, feature=feature
-            )
-        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+        named = {"side": part.side, "game_number": part.game_number, **cut}
+        params = {k: v for k, v in named.items() if v}
+        code = (
+            ErrorCode.below_privacy_floor
+            if answers.below_floor(feature, **key)
+            else ErrorCode.no_games_in_window
+        )
+        extra = {"feature": feature} if code == ErrorCode.below_privacy_floor else {}
+        raise NotFound(code, team=f.team, window=f.window, **extra, **params)
     return found
+
+
+def scoped[T: Scoped](out: T, f: Filters | Matchup) -> T:
+    return out.model_copy(update={"window": WindowUsed(value=f.window, games=f.games)})
 
 
 def router() -> APIRouter:
@@ -77,8 +91,8 @@ def router() -> APIRouter:
         "or side the pools count only those games.",
         response_description="The lineup and pools.",
     )
-    def players(f: DraftFilters, part: PartFilter, answers: Answers) -> PlayersOut:
-        return PlayersOut.model_validate(stored(answers, Feature.players, f, part))
+    def players(f: TeamFilters, part: PartFilter, answers: Answers) -> PlayersOut:
+        return scoped(PlayersOut.model_validate(stored(answers, Feature.players, f, part)), f)
 
     @r.get(
         "/draft-habits",
@@ -92,7 +106,9 @@ def router() -> APIRouter:
         response_description="The draft habits.",
     )
     def draft_habits(f: OpponentFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
-        out = DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f, part))
+        out = scoped(
+            DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f, part)), f
+        )
         if f.opponent is None:
             return out
         bans = answers.get(Feature.draft_habits, team=f.team, window=f.window, opponent=f.opponent)
@@ -107,8 +123,8 @@ def router() -> APIRouter:
         "where the champion was still open, beside every team in the window.",
         response_description="The champions by game of the series.",
     )
-    def fearless(f: DraftFilters, answers: Answers) -> FearlessOut:
-        return FearlessOut.model_validate(stored(answers, Feature.fearless, f))
+    def fearless(f: TeamFilters, answers: Answers) -> FearlessOut:
+        return scoped(FearlessOut.model_validate(stored(answers, Feature.fearless, f)), f)
 
     @r.get(
         "/objectives",
@@ -121,7 +137,7 @@ def router() -> APIRouter:
         response_description="The objectives.",
     )
     def objectives(f: TeamFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
-        return ObjectivesOut.model_validate(stored(answers, Feature.objectives, f, part))
+        return scoped(ObjectivesOut.model_validate(stored(answers, Feature.objectives, f, part)), f)
 
     @r.get(
         "/economy",
@@ -134,7 +150,7 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(f: TeamFilters, part: SidePartFilter, answers: Answers) -> EconomyOut:
-        return EconomyOut.model_validate(stored(answers, Feature.economy, f, part))
+        return scoped(EconomyOut.model_validate(stored(answers, Feature.economy, f, part)), f)
 
     @r.get(
         "/maps/{kind}",
@@ -142,15 +158,25 @@ def router() -> APIRouter:
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
         "Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside "
-        "every team-game of the same leagues in the window. Ward spots are estimated.",
+        "every team-game of the same leagues in the window. Ward spots are estimated. With "
+        "`phase` the cells count only the spots of that part of the game; `phases` and "
+        "`minutes` are the same in every phase.",
         response_description="The map layer.",
     )
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
         f: TeamFilters,
         answers: Answers,
+        phase: Annotated[
+            MapPhase | None,
+            Query(
+                description="Only the spots of this part of the game: laning 0:00-14:00, mid "
+                "14:00-25:00, late 25:00 on. None: the whole game.",
+            ),
+        ] = None,
     ) -> MapOut:
-        return MapOut.model_validate(stored(answers, Feature(f"maps_{kind}"), f))
+        found = stored(answers, Feature(f"maps_{kind}"), f, phase=phase)
+        return scoped(MapOut.model_validate(found), f)
 
     @r.get(
         "/jungle",
@@ -162,7 +188,7 @@ def router() -> APIRouter:
         response_description="The jungle start.",
     )
     def jungle(f: TeamFilters, answers: Answers) -> JungleOut:
-        return JungleOut.model_validate(stored(answers, Feature.jungle, f))
+        return scoped(JungleOut.model_validate(stored(answers, Feature.jungle, f)), f)
 
     _pair_routes(r)
     return r
@@ -182,7 +208,9 @@ def _pair_routes(r: APIRouter) -> None:
         response_description="The matchup.",
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
-        return MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent))
+        return scoped(
+            MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)), f
+        )
 
     @r.get(
         "/sheet",
@@ -195,9 +223,12 @@ def _pair_routes(r: APIRouter) -> None:
         response_description="The draft sheet.",
     )
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
-        return sheet_service.compose(
-            PlayersOut.model_validate(stored(answers, Feature.players, f)),
-            DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f)),
-            FearlessOut.model_validate(stored(answers, Feature.fearless, f)),
-            MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)),
+        return scoped(
+            sheet_service.compose(
+                PlayersOut.model_validate(stored(answers, Feature.players, f)),
+                DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f)),
+                FearlessOut.model_validate(stored(answers, Feature.fearless, f)),
+                MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)),
+            ),
+            f,
         )

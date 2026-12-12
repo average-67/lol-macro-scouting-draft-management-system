@@ -2,7 +2,8 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
+from lol_draft.schemas.enums import MapPhase
 
 
 class Frame(Out):
@@ -57,7 +58,35 @@ class MapLayer(Out):
         return self
 
 
-class MapOut(Out):
+class PhaseEntry(Out):
+    """One part of the game the map can show alone, with what the team has in it."""
+
+    phase: MapPhase = Field(description="The `phase` value to send.")
+    from_s: int = Field(description="Start, in game seconds, included.")
+    to_s: int | None = Field(
+        default=None, description="End, in game seconds, excluded; null for late (to the end)."
+    )
+    spots: int = Field(
+        description="The team's spots in the phase, summed over `minutes` (minutes of 2+ games)."
+    )
+    games: int = Field(
+        description="The team's games with a spot in the phase; 0 under 2, and then the phase "
+        "shows no cell."
+    )
+    cells_kept: int = Field(
+        description="Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the "
+        "phase."
+    )
+
+
+class MinuteCount(Out):
+    """The team's spots in one minute of the game, for a histogram."""
+
+    minute: int = Field(description="Minute of the game: 0 is 0:00-0:59.")
+    spots: int = Field(description="The team's spots in that minute over the window's games.")
+
+
+class MapOut(Scoped):
     """One kind of spot on the map: the team's cells beside the league's."""
 
     team: MapLayer = Field(
@@ -70,4 +99,14 @@ class MapOut(Out):
     estimated: bool = Field(
         description="True for wards: placements are inferred from control wards leaving the "
         "inventory, not read from the data."
+    )
+    phases: list[PhaseEntry] = Field(
+        default=[],
+        description="Laning, mid and late in game order with the team's spots, games and kept "
+        "cells: the same in every phase's answer.",
+    )
+    minutes: list[MinuteCount] = Field(
+        default=[],
+        description="The team's spots per minute of the game, minutes in order; a minute with "
+        "spots from fewer than 2 games is left out. The same in every phase's answer.",
     )

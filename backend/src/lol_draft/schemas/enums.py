@@ -141,6 +141,21 @@ class MapKind(StrEnum):
     deaths = "deaths"
 
 
+# laning 0:00-14:00, mid game 14:00-25:00, late 25:00 on (no ward is placed outside the base
+# before 3:00, so no earlier bucket)
+class MapPhase(StrEnum):
+    laning = "laning"
+    mid = "mid"
+    late = "late"
+
+
+# why a 422 `invalid_opponent` refused the opponent, in its `reason` param
+class OpponentReason(StrEnum):
+    same_team = "same_team"
+    last_window = "last_window"
+    no_games_in_window = "no_games_in_window"
+
+
 # Each code names a count in `Why`.
 class WhyCode(StrEnum):
     player_plays = "player_plays"

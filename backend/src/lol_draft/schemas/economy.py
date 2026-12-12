@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.objectives import MacroLine
 
@@ -85,7 +85,7 @@ class Plates(Out):
     bot: PerGame = Field(description="Bot lane.")
 
 
-class EconomyOut(Out):
+class EconomyOut(Scoped):
     """Gold at 15, the gold curve, lane gold, creep score and turret plates."""
 
     gd15: MacroLine = Field(description="Team gold lead at 15:00 against the opponent.")

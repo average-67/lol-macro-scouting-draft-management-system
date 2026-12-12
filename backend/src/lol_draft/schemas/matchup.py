@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.draft_habits import ChampionCount, TargetBan
 from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
@@ -121,7 +121,7 @@ class HeadToHead(Out):
     their_picks: list[ChampionCount] = Field(description="The same for `opponent`'s picks.")
 
 
-class MatchupOut(Out):
+class MatchupOut(Scoped):
     """Two teams before a series: records, the bans they aim at each other, thin pools."""
 
     strength: Strength = Field(description="Both season records and the word.")

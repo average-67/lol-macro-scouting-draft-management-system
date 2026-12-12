@@ -18,8 +18,9 @@ Opponent = Annotated[
     str,
     Query(
         max_length=40,
-        description="The other team's name slug from /api/teams. Unknown: 404; the team itself "
-        "or a team without the window: 422.",
+        description="The other team's name slug from /api/teams. Unknown: 404; the team itself, "
+        "a last-N window or a team without games in the window: 422 (`reason`). The teams "
+        "that answer are `opponents` in /api/teams/{team}/filters.",
         examples=["sample-gaming"],
     ),
 ]
@@ -29,11 +30,10 @@ WindowKey = Annotated[
         max_length=100,
         description='One window: "all", a season year, an event slug or a patch range, bare '
         '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
-        "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the "
-        "draft answers (players, draft "
-        "habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) "
-        "has it, else the team's latest season. Unknown: 404. The same parameter as the "
-        "VALORANT app.",
+        "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every "
+        "team route the `meta` window of /api/teams/{team}/filters when the team (and the "
+        "opponent) has it, else the team's latest season; the answer's `window` names the one "
+        "used. Unknown: 404. The same parameter as the VALORANT app.",
         examples=["2026"],
     ),
 ]
@@ -80,10 +80,6 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 
 
 def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window, None)
-
-
-def draft_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
     return policy.filters(team, window, None, meta=True)
 
 
@@ -110,7 +106,6 @@ def side_part(side: SideOnly = None) -> Part:
 
 
 TeamFilters = Annotated[Filters, Depends(team_filters)]
-DraftFilters = Annotated[Filters, Depends(draft_filters)]
 OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]
@@ -120,10 +115,19 @@ SidePartFilter = Annotated[Part, Depends(side_part)]
 EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2026"},
-    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026"},
-    ErrorCode.below_privacy_floor: {"team": "team-slug", "window": "2026", "feature": "players"},
+    ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026", "game_number": 5},
+    ErrorCode.below_privacy_floor: {
+        "team": "team-slug",
+        "window": "2026",
+        "feature": "players",
+        "side": "red",
+    },
     ErrorCode.champion_not_found: {"champion": "Ahri"},
-    ErrorCode.invalid_opponent: {"team": "team-slug"},
+    ErrorCode.invalid_opponent: {
+        "team": "team-slug",
+        "window": "2026",
+        "reason": "no_games_in_window",
+    },
     ErrorCode.invalid_request: {"field": "team", "reason": "string_too_long"},
 }
 

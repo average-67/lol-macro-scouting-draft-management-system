@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 
 
 class BySide(Out):
@@ -22,7 +22,7 @@ class FollowUp(Out):
     )
 
 
-class JungleOut(Out):
+class JungleOut(Scoped):
     """Where the team's jungler starts, read against the league: league context first."""
 
     split: str = Field(description="The team's latest home league split in scope.")
