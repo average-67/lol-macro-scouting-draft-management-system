@@ -101,7 +101,8 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
     })
   }
 
-  const cells = (rows: ChampionCount[], banned?: boolean) => rows.slice(0, 5).map((c) => <Tile key={c.champion} k={`${banned ? 'ban' : 'pick'}:${c.champion}`} icon={<Champ name={c.champion} banned={banned} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
+  // `kind` keeps the keys of each list apart, so hiding or ordering one list leaves the others alone
+  const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') => rows.slice(0, 5).map((c) => <Tile key={c.champion} k={`${kind}:${c.champion}`} icon={<Champ name={c.champion} banned={kind !== 'pick'} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
 
   const names = [...new Set([...s.first_bans, ...s.first_picks, ...s.bans_on_us, ...s.players.flatMap((p) => p.champions), ...s.fearless_tracker.flatMap((g) => g.champions)].map((c) => c.champion))].sort()
 
@@ -132,9 +133,9 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
           <Plan
             rows={[
               { title: 'Bans to make: their staples', children: <Tiles>{staples.slice(0, 5).map((c) => <Tile key={c.role + c.champion} k={`staple:${c.role}:${c.champion}`} icon={<Champ name={c.champion} />} label={title(c.role)} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)}</Tiles> },
-              { title: 'They ban first', children: <Tiles>{cells(s.first_bans, true)}</Tiles> },
-              { title: 'They pick first', children: <Tiles>{cells(s.first_picks)}</Tiles> },
-              ...(s.bans_on_us.length > 0 ? [{ title: `Banned against them by ${meta.opponent}`, children: <Tiles>{cells(s.bans_on_us.filter((c) => !c.rate.hidden && c.rate.n > 0), true)}</Tiles> }] : []),
+              { title: 'They ban first', children: <Tiles>{cells(s.first_bans, 'ban')}</Tiles> },
+              { title: 'They pick first', children: <Tiles>{cells(s.first_picks, 'pick')}</Tiles> },
+              ...(s.bans_on_us.length > 0 ? [{ title: `Banned against them by ${meta.opponent}`, children: <Tiles>{cells(s.bans_on_us.filter((c) => !c.rate.hidden && c.rate.n > 0), 'aimed')}</Tiles> }] : []),
               {
                 title: 'Fearless: top champion by game',
                 children: (
