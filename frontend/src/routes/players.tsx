@@ -27,8 +27,8 @@ function Players() {
       <Status pending={q.isPending} res={q.data} />
       {p && p.players.every((pl) => pl.champions.every((c) => c.games.hidden || c.games.x === 0)) ? (
         <EmptyState
-          what="No champion on record for this cut"
-          why={`No player has a champion in ${p.window?.games ?? 'these'} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
+          what={p.players.some((pl) => pl.champions.some((c) => c.games.hidden)) ? 'Too few games to publish for this cut' : 'No champion on record for this cut'}
+          why={`${p.players.some((pl) => pl.champions.some((c) => c.games.hidden)) ? 'Champion counts under the privacy floor are hidden, and none is left to show' : 'No player has a champion'} in ${p.window?.games ?? 'these'} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
           remove={[
             ...(game !== undefined ? [{ label: `Remove Game in series: ${game}`, run: () => navigate({ to: '.', search: { ...search, game: undefined } }) }] : []),
             ...(side ? [{ label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`, run: () => navigate({ to: '.', search: { ...search, side: undefined } }) }] : []),

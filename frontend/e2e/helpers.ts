@@ -29,8 +29,8 @@ export function watch(page: Page) {
 
 /** Opens the full filter panel (a popover from the "Filters" button) and returns it. */
 export async function openFilters(page: Page) {
-  await page.getByRole('button', { name: /^Filters \(/ }).click()
   const panel = page.getByRole('dialog', { name: 'All filters' })
+  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Filters \(/ }).click()
   await panel.waitFor()
   return panel
 }
