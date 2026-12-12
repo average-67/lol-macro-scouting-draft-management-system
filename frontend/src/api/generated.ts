@@ -701,6 +701,16 @@ export interface TargetBan {
 }
 
 /**
+ * The window an answer counted: the key it was read for and the team's games in it.
+ */
+export interface WindowUsed {
+  /** The team's games in that window, all of them: side, game_number and opponent do not cut it. */
+  games: number;
+  /** The window key the answer counted, e.g. "patches-16.12-16.15": the one sent, the key it is another name for, or with no `window` sent the default (the `meta` window of /api/teams/{team}/filters, else the team's latest season when the team or the opponent lacks it). */
+  value: string;
+}
+
+/**
  * How a team drafts: champions, opening, pick order, blind picks and side choice.
  */
 export interface DraftHabitsOut {
@@ -736,6 +746,8 @@ export interface DraftHabitsOut {
   starts: Combo[];
   /** Only with opponent: their 5 most frequent bans against that opponent in the window. History, never a forecast. Empty otherwise. */
   target_bans: TargetBan[];
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 export type Trend = typeof Trend[keyof typeof Trend];
@@ -867,6 +879,8 @@ export interface EconomyOut {
   players: PlayerLine[];
   /** One per role, top to support. */
   roles: RoleLane[];
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1000,6 +1014,8 @@ export const FactCode = {
 export interface FearlessOut {
   /** The 8 champions they picked or banned most, most first (ties by name). */
   champions: BucketRow[];
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
@@ -1029,6 +1045,26 @@ export interface WindowEntry {
 }
 
 /**
+ * One game of the series the game_number filter answers for, with the games it counts.
+ */
+export interface GameNumberCount {
+  /** The `game_number` value to send, 1-5. */
+  game_number: number;
+  /** The team's games at that place in a series in the window: 2 or more. */
+  games: number;
+}
+
+/**
+ * One side the side filter answers for in the window, with the games it counts.
+ */
+export interface SideCount {
+  /** The team's games on that side in the window: 2 or more. */
+  games: number;
+  /** The `side` value to send. */
+  side: Side;
+}
+
+/**
  * A window the routes answer for, with the other keys for the same games.
  */
 export interface ServedWindow {
@@ -1040,6 +1076,16 @@ export interface ServedWindow {
   kind: WindowKind;
   /** The value to send back as `window` (a season "2026", an event slug, a patch range "patches-16.12-16.15" or "2026~patches-16.12-16.15"). */
   value: string;
+}
+
+/**
+ * A team the opponent routes answer 200 for in the window.
+ */
+export interface OpponentEntry {
+  /** The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, draft-habits lists the bans aimed at it. */
+  games: number;
+  /** The opponent's name slug: the `opponent` value to send. */
+  team: string;
 }
 
 /**
@@ -1062,14 +1108,24 @@ export interface PatchEntry {
 export interface Filters {
   /** Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`. */
   events: WindowEntry[];
+  /** The games of the series players and draft-habits answer for in the window, in order; one not listed gives 404. */
+  game_numbers?: GameNumberCount[];
+  /** The sides objectives and economy answer for in the window, counted over their games of 10:00 or longer, blue first; one not listed gives 404. */
+  macro_sides?: SideCount[];
   /** The meta window, e.g. "patches-16.8-16.10": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games. */
   meta?: ServedWindow | null;
+  /** Every team an `opponent` answers 200 for in the window (matchup, sheet, draft-habits), by slug; empty for a last-N window. A team not listed gives 422 `invalid_opponent`. */
+  opponents?: OpponentEntry[];
   /** The patches the team played with 2 or more games, oldest first. */
   patches: PatchEntry[];
   /** Seasons with the team's games, newest first (by latest game). */
   seasons: WindowEntry[];
+  /** The sides players and draft-habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`). */
+  sides?: SideCount[];
   /** Patch ranges between two patches the team played that are not served: under 10 games, over 3 of the team's patches, held back because they would differ from a served window by one game, or with their draft answers under the privacy floor. A request for one is a 404 `window_not_found`. A range whose count would give one game back is not listed. */
   unavailable?: WindowEntry[];
+  /** The window the lists below count: the `window` sent, else the default of the team routes. Set in every answer. */
+  window?: WindowUsed | null;
   /** Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges ("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest first, with games. Send nothing else. */
   windows?: ServedWindow[];
 }
@@ -1273,6 +1329,8 @@ export interface JungleOut {
   split: string;
   /** The team's season in scope: x = top-half starts; n = games with a known start. */
   team: Rate;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1424,6 +1482,41 @@ export interface MapLayer {
 }
 
 /**
+ * The team's spots in one minute of the game, for a histogram.
+ */
+export interface MinuteCount {
+  /** Minute of the game: 0 is 0:00-0:59. */
+  minute: number;
+  /** The team's spots in that minute over the window's games. */
+  spots: number;
+}
+
+export type MapPhase = typeof MapPhase[keyof typeof MapPhase];
+
+
+export const MapPhase = {
+  laning: 'laning',
+  mid: 'mid',
+  late: 'late',
+} as const;
+
+/**
+ * One part of the game the map can show alone, with what the team has in it.
+ */
+export interface PhaseEntry {
+  /** Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the phase. */
+  cells_kept: number;
+  /** Start, in game seconds, included. */
+  from_s: number;
+  /** The `phase` value to send. */
+  phase: MapPhase;
+  /** The team's spots in the phase, summed over `minutes` (minutes of 2+ games). */
+  spots: number;
+  /** End, in game seconds, excluded; null for late (to the end). */
+  to_s?: number | null;
+}
+
+/**
  * One kind of spot on the map: the team's cells beside the league's.
  */
 export interface MapOut {
@@ -1435,8 +1528,14 @@ export interface MapOut {
   league: MapLayer;
   /** Team-games in the comparison set. */
   league_games: number;
+  /** The team's spots per minute of the game, minutes in order; a minute with spots from fewer than 2 games is left out. The same in every phase's answer. */
+  minutes?: MinuteCount[];
+  /** Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer. */
+  phases?: PhaseEntry[];
   /** The team's spots: columns "cell", "side" (index into names.side), "count"; cells with 8+ spots only. */
   team: MapLayer;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1507,6 +1606,8 @@ export interface MatchupOut {
   side_by_game: GameSide[];
   /** Both season records and the word. */
   strength: Strength;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1592,6 +1693,8 @@ export interface ObjectivesOut {
   vision: MacroLine;
   /** Wards cleared per minute, against the team's latest event. */
   wards_cleared: MacroLine;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 export type PlayerTag = typeof PlayerTag[keyof typeof PlayerTag];
@@ -1638,6 +1741,8 @@ export interface PlayersOut {
   players: Player[];
   /** True when the league played a later event without them: confirm the lineup. */
   stale: boolean;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1692,6 +1797,8 @@ export interface SheetOut {
   players: Player[];
   /** Role -> the team's 5 most picked champions in it (the role it was played in most): x = games picked; n = their games. */
   priority_by_role: Partial<Record<Role, ChampionCount[]>>;
+  /** The window this answer counted; always set in API answers (null only inside the export). */
+  window?: WindowUsed | null;
 }
 
 /**
@@ -1716,7 +1823,7 @@ export type LanesParams = {
 };
 
 export type DraftHabitsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
   /** Name slug of the next opponent: adds target_bans. */
   opponent?: string | null;
@@ -1727,46 +1834,53 @@ export type DraftHabitsParams = {
 };
 
 export type EconomyParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
 };
 
 export type FearlessParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
+  window?: string | null;
+};
+
+export type FiltersParams = {
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
 };
 
 export type JungleParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
 };
 
 export type MapsParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** Only the spots of this part of the game: laning 0:00-14:00, mid 14:00-25:00, late 25:00 on. None: the whole game. */
+  phase?: MapPhase | null;
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
 };
 
 export type MatchupParams = {
   /**
-   * The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.
+   * The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.
    * @maxLength 40
    */
   opponent: string;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
 };
 
 export type ObjectivesParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
 };
 
 export type PlayersParams = {
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
   /** Only this game of the series, 1-5; not with side. */
   game_number?: number | null;
@@ -1776,7 +1890,7 @@ export type PlayersParams = {
 
 export type PreviewRouteParams = {
   /**
-   * The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.
+   * The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.
    * @maxLength 40
    */
   opponent: string;
@@ -1786,11 +1900,11 @@ export type PreviewRouteParams = {
 
 export type SheetParams = {
   /**
-   * The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.
+   * The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.
    * @maxLength 40
    */
   opponent: string;
-  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app. */
+  /** One window: "all", a season year, an event slug or a patch range, bare ("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app. */
   window?: string | null;
 };
 
@@ -3541,23 +3655,32 @@ export type filtersResponseError = (filtersResponse401 | filtersResponse404 | fi
 
 export type filtersResponse = (filtersResponseSuccess | filtersResponseError)
 
-export const getFiltersUrl = (team: string,) => {
+export const getFiltersUrl = (team: string,
+    params?: FiltersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/teams/${team}/filters`
+  return stringifiedParams.length > 0 ? `/api/teams/${team}/filters?${stringifiedParams}` : `/api/teams/${team}/filters`
 }
 
 /**
  * Decision: which season or event window to scout this team in.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.
+ * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.
  * @summary List the windows one team can be scouted in
  */
-export const filters = async (team: string, options?: RequestInit): Promise<filtersResponse> => {
+export const filters = async (team: string,
+    params?: FiltersParams, options?: RequestInit): Promise<filtersResponse> => {
 
-  const res = await fetch(getFiltersUrl(team),
+  const res = await fetch(getFiltersUrl(team,params),
   {
     ...options,
     method: 'GET'
@@ -3577,23 +3700,25 @@ export const filters = async (team: string, options?: RequestInit): Promise<filt
 
 
 
-export const getFiltersQueryKey = (team: string,) => {
+export const getFiltersQueryKey = (team: string,
+    params?: FiltersParams,) => {
     return [
-    `/api/teams/${team}/filters`
+    `/api/teams/${team}/filters`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getFiltersQueryOptions = <TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(team: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
+export const getFiltersQueryOptions = <TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(team: string,
+    params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getFiltersQueryKey(team);
+  const queryKey =  queryOptions?.queryKey ?? getFiltersQueryKey(team,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof filters>>> = ({ signal }) => filters(team, { signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof filters>>> = ({ signal }) => filters(team,params, { signal, ...fetchOptions });
 
 
 
@@ -3609,11 +3734,12 @@ export type FiltersQueryError = ErrorOut
 /**
  * Decision: which season or event window to scout this team in.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.
+ * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.
  * @summary List the windows one team can be scouted in
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
- team: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>> & Pick<
+ team: string,
+    params: undefined |  FiltersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof filters>>,
           TError,
@@ -3625,11 +3751,12 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
 /**
  * Decision: which season or event window to scout this team in.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.
+ * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.
  * @summary List the windows one team can be scouted in
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
- team: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>> & Pick<
+ team: string,
+    params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof filters>>,
           TError,
@@ -3641,25 +3768,27 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
 /**
  * Decision: which season or event window to scout this team in.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.
+ * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.
  * @summary List the windows one team can be scouted in
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
- team: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
+ team: string,
+    params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which season or event window to scout this team in.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.
+ * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.
  * @summary List the windows one team can be scouted in
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
- team: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
+ team: string,
+    params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getFiltersQueryOptions(team,options)
+  const queryOptions = getFiltersQueryOptions(team,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -3916,7 +4045,7 @@ export const getMapsUrl = (team: string,
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.
+ * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export const maps = async (team: string,
@@ -3979,7 +4108,7 @@ export type MapsQueryError = ErrorOut
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.
+ * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -3997,7 +4126,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.
+ * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -4015,7 +4144,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.
+ * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -4027,7 +4156,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.
+ * Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
