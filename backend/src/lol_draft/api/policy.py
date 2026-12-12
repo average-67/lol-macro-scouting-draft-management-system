@@ -43,7 +43,11 @@ class RequestPolicy:
                 raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
-        chosen = window or self._default(team, keys, opponent, meta=meta)
+        chosen = (
+            self.catalog.resolve(team, window)
+            if window
+            else self._default(team, keys, opponent, meta=meta)
+        )
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
         if self.catalog.games(team, chosen) == 0:

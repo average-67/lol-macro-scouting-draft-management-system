@@ -61,6 +61,17 @@ class WindowEntry(Out):
     kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
 
 
+class ServedWindow(WindowEntry):
+    """A window the routes answer for, with the other keys for the same games."""
+
+    also: list[str] = Field(
+        default=[],
+        description="Other `window` keys that name exactly the same games, e.g. the season- and "
+        "event-scoped forms of a bare patch range; every route accepts them and answers with "
+        "this window's answer. Sorted; empty when there are none.",
+    )
+
+
 class PatchEntry(Out):
     """One patch the team played, with its games."""
 
@@ -89,14 +100,14 @@ class Filters(Out):
     patches: list[PatchEntry] = Field(
         description="The patches the team played with 2 or more games, oldest first."
     )
-    windows: list[WindowEntry] = Field(
+    windows: list[ServedWindow] = Field(
         default=[],
         description="Every valid `window` value, the same in the VALORANT app: the meta window "
         "when there is one, `all`, each season and each event, then the served patch ranges "
         '("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest '
         "first, with games. Send nothing else.",
     )
-    meta: WindowEntry | None = Field(
+    meta: ServedWindow | None = Field(
         default=None,
         description='The meta window, e.g. "patches-16.8-16.10": the team\'s latest patches until '
         "10 games, every team's games on those patches. The default window of the draft routes; "

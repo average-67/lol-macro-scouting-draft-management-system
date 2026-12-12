@@ -1167,7 +1167,7 @@
           "meta": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WindowEntry"
+                "$ref": "#/components/schemas/ServedWindow"
               },
               {
                 "type": "null"
@@ -1204,7 +1204,7 @@
             "default": [],
             "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
             "items": {
-              "$ref": "#/components/schemas/WindowEntry"
+              "$ref": "#/components/schemas/ServedWindow"
             },
             "title": "Windows",
             "type": "array"
@@ -3163,6 +3163,41 @@
           "over"
         ],
         "title": "SeriesState",
+        "type": "object"
+      },
+      "ServedWindow": {
+        "description": "A window the routes answer for, with the other keys for the same games.",
+        "properties": {
+          "also": {
+            "default": [],
+            "description": "Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Also",
+            "type": "array"
+          },
+          "games": {
+            "description": "The team's games in the window, before the data cut: 2 or more.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WindowKind",
+            "description": "What the window is; `meta` is the default patch range."
+          },
+          "value": {
+            "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games",
+          "kind"
+        ],
+        "title": "ServedWindow",
         "type": "object"
       },
       "SheetOut": {

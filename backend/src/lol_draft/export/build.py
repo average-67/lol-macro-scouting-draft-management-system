@@ -263,6 +263,11 @@ class Exporter:
         self.rows["catalog_windows"] += [
             {"team": team, "window": key, "games": len(games)} for key, games in served.items()
         ]
+        self.rows["window_aliases"] += [
+            {"team": team, "alias": a, "window": w.value}
+            for w in self.filters[team].windows
+            for a in w.also
+        ]
         self.nesting[team] = {
             (inner, outer)
             for inner, a in served.items()
@@ -349,6 +354,9 @@ class Exporter:
         self.rows["suppressed"] = [m for m in self.rows["suppressed"] if not hit(m)]
         self.rows["catalog_windows"] = [
             w for w in self.rows["catalog_windows"] if (w["team"], w["window"]) not in gone
+        ]
+        self.rows["window_aliases"] = [
+            a for a in self.rows["window_aliases"] if (a["team"], a["window"]) not in gone
         ]
         self.rows["window_nesting"] = [
             n
