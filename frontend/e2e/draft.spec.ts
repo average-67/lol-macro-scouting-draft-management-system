@@ -54,3 +54,43 @@ test('Draft board: plays a best of 3 from the top recommendations, locks picks, 
   await expect(page.getByText(/Series over: Cloud9 Kia 2 to 0/)).toBeVisible()
   expect(errors).toEqual([])
 })
+
+const field = (page: Page, label: string) => page.locator('main').getByRole('button', { name: new RegExp(`^${label} `) })
+
+test('Draft board: with no team of yours the scouted team is Them and Us waits for a pick', async ({ page }) => {
+  await open(page, `/draft?team=${APP.team}`)
+  await expect(field(page, 'Them')).toContainText(US)
+  await expect(field(page, 'Us')).toContainText('Pick a team')
+  await expect(page.getByText(/Pick your team as Us/)).toBeVisible()
+  await expect(page.getByText('Step 1 of 20')).toHaveCount(0)
+})
+
+test('Draft board: a remembered team equal to the scouted one never sits on both sides', async ({ page }) => {
+  await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.team)
+  await open(page, `/draft?team=${APP.team}`)
+  await expect(field(page, 'Them')).toContainText(US)
+  await expect(page.getByText(/Pick your team as Us/)).toBeVisible()
+})
+
+test('Draft board: the older own-team key moves to my-team once, and the board follows a team change', async ({ page }) => {
+  await page.addInitScript((t) => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.removeItem('my-team')
+      localStorage.setItem('draftbook-own-team', t)
+      sessionStorage.setItem('seeded', '1')
+    }
+  }, APP.opponent)
+  await open(page, `/draft?team=${APP.team}`)
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+  expect(await page.evaluate(() => [localStorage.getItem('my-team'), localStorage.getItem('draftbook-own-team')])).toEqual([APP.opponent, null])
+  await expect(field(page, 'Us')).not.toContainText(US)
+  await page.locator('[data-rec=top]').click()
+  await expect(page.getByText('Step 2 of 20')).toBeVisible()
+  // a new scouted team from the sidebar starts a new series against it, without a reload
+  await page.locator('aside').getByRole('button').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
+  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('G2 Esports')
+  await dialog.getByRole('button', { name: /G2 Esports/ }).first().click()
+  await expect(field(page, 'Them')).toContainText('G2 Esports')
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+})

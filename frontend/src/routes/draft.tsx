@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useFearless, useLedger, useTeams } from '@/api/generated'
@@ -8,7 +8,7 @@ import { RateText } from '@/components/scout/rate'
 import { Card, Panel, Section } from '@/components/scout/section'
 import { fearlessSentence, FearlessStrip } from '@/components/scout/draft-calls'
 import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TOP, sideOf } from '@/components/scout/draft-board'
-import { TeamField } from '@/components/scout/team-picker'
+import { NeedOpponent, rememberMyTeam, TeamField, useMyTeam } from '@/components/scout/team-picker'
 import { Segmented } from '@/components/scout/viz'
 import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
@@ -28,22 +28,6 @@ const ERRORS: Record<string, string> = {
   game_incomplete: 'Finish the 20 steps of the game first.',
   champion_not_found: 'Unknown champion name.',
 }
-// Our own team is remembered between visits; the scouted team is always "Them".
-const OWN = 'draftbook-own-team'
-const recalled = () => {
-  try {
-    return localStorage.getItem(OWN) ?? undefined
-  } catch {
-    return undefined
-  }
-}
-const remember = (slug: string) => {
-  try {
-    localStorage.setItem(OWN, slug)
-  } catch {
-    // private mode: forgotten on reload
-  }
-}
 const ROLES: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', bot: 'Bot', support: 'Support' }
 
 function DraftHelper() {
@@ -54,12 +38,35 @@ function DraftHelper() {
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
 
-  const [us, setUs] = useState(search.opponent ?? recalled() ?? 'cloud9-kia')
-  const [them, setThem] = useState(search.team === (search.opponent ?? 'cloud9-kia') ? 'team-liquid-alienware' : search.team)
+  const navigate = useNavigate()
+  const mine = useMyTeam()
+  // the scouted team is always "Them"; "Us" is the coach's team (the URL's opponent, else the one remembered), never the scouted team
+  const them = search.team
+  const own = search.opponent ?? mine
+  const us = own && own !== them && list.some((t) => t.slug === own) ? own : undefined
+  if (!us)
+    return (
+      <>
+        <h1 className="text-page font-semibold tracking-[-0.02em]">Draft board</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
+          <TeamField label="Us" value="" exclude={them} onPick={(v) => (rememberMyTeam(v), navigate({ to: '.', search: { ...search, opponent: v } }))} />
+          <TeamField label="Them" value={them} onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })} />
+        </div>
+        {!teams.isPending && <NeedOpponent what={`Pick your team as Us to plan the series against ${name(them)}: what is locked, and what to ban and pick next.`} />}
+      </>
+    )
+  return <DraftSeries us={us} them={them} name={name} total={total} />
+}
+
+function DraftSeries({ us, them, name, total }: { us: string; them: string; name: (slug: string) => string; total: number }) {
+  const search = Route.useSearch()
+  const navigate = useNavigate()
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [games, setGames] = useState<Game[]>([{ blue: us, red: them, first_pick: us, actions: [], winner: null }])
   const [view, setView] = useState<number | null>(null)
   const [roles, setRoles] = useState<Roles>({})
+  // a new team on either side starts a new series
+  useEffect(() => reset(us, them), [us, them]) // eslint-disable-line react-hooks/exhaustive-deps
   const current = games[games.length - 1]
   const vi = Math.min(view ?? games.length - 1, games.length - 1)
   const live = vi === games.length - 1
@@ -133,8 +140,8 @@ function DraftHelper() {
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
-        <TeamField label="Us" value={us} exclude={them} disabled={started} reason="draft-lock" onPick={(v) => { setUs(v); remember(v); reset(v, them) }} />
-        <TeamField label="Them" value={them} exclude={us} disabled={started} reason="draft-lock" onPick={(v) => { setThem(v); reset(us, v) }} />
+        <TeamField label="Us" value={us} exclude={them} disabled={started} reason="draft-lock" onPick={(v) => (rememberMyTeam(v), navigate({ to: '.', search: { ...search, opponent: v } }))} />
+        <TeamField label="Them" value={them} exclude={us} disabled={started} reason="draft-lock" onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })} />
         <Pair label="Series">
           <Segmented label="Series" value={String(bestOf)} disabled={games.length > 1} describedBy="draft-lock" onChange={(v) => setBestOf(Number(v) as BestOf)} options={[1, 3, 5].map((n) => ({ value: String(n), label: `Best of ${n}` }))} />
         </Pair>
@@ -213,7 +220,7 @@ function DraftHelper() {
                   {name(team)} {next.kind === 'ban' ? 'bans' : 'picks'} next
                 </div>
                 <div className="text-label text-muted-foreground">
-                  {team === us ? 'Our options, best first. Counted rates, not win chances.' : 'A forecast of what they will do, from their counted habits.'}
+                  {team === us ? 'Our options, best first, ranked by counted rates.' : 'A forecast of what they will do, from their counted habits.'}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -286,7 +293,7 @@ function Next({ b, us, onAdd }: { b: Board; us: string; onAdd: (a: ActionIn, rol
   return (
     <Section
       title={`All options for step ${next.seq}`}
-      sub={ours ? 'Our options, best first. Plain sums of counted rates, not win chances.' : 'A forecast of what they will do. Counted rates, not win chances.'}
+      sub={ours ? 'Our options, best first: each score adds up counted rates.' : 'A forecast of what they will do, from their counted habits.'}
     >
       <div className={cn('grid gap-x-8', o.kind === 'pick' ? 'grid-cols-1' : 'grid-cols-1')}>
         {groups.map((g) => (
@@ -395,7 +402,7 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
   if (rows.length === 0) return null
   return (
-    <Section title="Counter-plan" sub="Their picks so far, and the strongest lane answer we can still pick. Lane gold at 15:00, not a win chance.">
+    <Section title="Counter-plan" sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00.">
       <ul className="space-y-2">
         {rows.map((a) => {
           const o = a.open[0]
