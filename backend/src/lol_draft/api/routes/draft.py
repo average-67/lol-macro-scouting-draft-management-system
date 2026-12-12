@@ -55,7 +55,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> Preview:
-        f = policy.matchup(team, opponent)
+        f = policy.matchup(team, opponent, meta=True)
         return preview(counters, f.team, f.opponent, gone=frozenset(gone or []))
 
     @r.post(

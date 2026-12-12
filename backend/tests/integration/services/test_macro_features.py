@@ -147,11 +147,11 @@ def test_map_phases_split_the_spots_by_game_clock(connect: Connect) -> None:
     # laning keeps its 9; late is one game, so it shows nothing, and 18 - 9 leaves 9
     assert [r[1:] for r in out[MapPhase.laning].team.rows] == [[0, 9]]
     assert out[MapPhase.late].team.rows == []
-    phases = {p.phase: (p.spots, p.games, p.cells_kept) for p in out[None].phases}
+    phases = {p.phase: (p.spots, p.cells_kept) for p in out[None].phases}
     assert phases == {
-        MapPhase.laning: (9, 3, 1),
-        MapPhase.mid: (0, 0, 0),
-        MapPhase.late: (0, 0, 0),
+        MapPhase.laning: (9, 1),
+        MapPhase.mid: (0, 0),
+        MapPhase.late: (0, 0),
     }
     assert [(m.minute, m.spots) for m in out[None].minutes] == [(1, 9)]  # minute 33: one game
     assert all(o.phases == out[None].phases for o in out.values())

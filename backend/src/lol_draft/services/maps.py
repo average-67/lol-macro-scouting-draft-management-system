@@ -130,8 +130,8 @@ def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[boo
     return layers(conn, window, kind, which)[None]
 
 
-# the team's spots per minute of the game, a minute only from 2+ games; per phase the games with a
-# spot in it, 0 under 2
+# the team's spots per minute of the game, a minute only from 2+ games; the phases with spots from
+# 2+ games (their game counts stay unpublished: the window's games minus them could be one game)
 def _minutes(
     conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
 ) -> tuple[list[MinuteCount], dict[MapPhase, int]]:
@@ -173,7 +173,6 @@ def build_phases(
             from_s=start,
             to_s=end,
             spots=sum(m.spots for m in minutes if phase_of(m.minute * 60) == p),
-            games=played.get(p, 0),
             cells_kept=len(own[p].rows),
         )
         for p, (start, end) in PHASES.items()

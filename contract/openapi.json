@@ -2293,7 +2293,7 @@
           },
           "phases": {
             "default": [],
-            "description": "Laning, mid and late in game order with the team's spots, games and kept cells: the same in every phase's answer.",
+            "description": "Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer.",
             "items": {
               "$ref": "#/components/schemas/PhaseEntry"
             },
@@ -2761,11 +2761,6 @@
             "title": "From S",
             "type": "integer"
           },
-          "games": {
-            "description": "The team's games with a spot in the phase; 0 under 2, and then the phase shows no cell.",
-            "title": "Games",
-            "type": "integer"
-          },
           "phase": {
             "$ref": "#/components/schemas/MapPhase",
             "description": "The `phase` value to send."
@@ -2792,7 +2787,6 @@
           "phase",
           "from_s",
           "spots",
-          "games",
           "cells_kept"
         ],
         "title": "PhaseEntry",

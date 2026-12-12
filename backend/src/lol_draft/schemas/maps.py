@@ -69,10 +69,6 @@ class PhaseEntry(Out):
     spots: int = Field(
         description="The team's spots in the phase, summed over `minutes` (minutes of 2+ games)."
     )
-    games: int = Field(
-        description="The team's games with a spot in the phase; 0 under 2, and then the phase "
-        "shows no cell."
-    )
     cells_kept: int = Field(
         description="Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the "
         "phase."
@@ -102,7 +98,7 @@ class MapOut(Scoped):
     )
     phases: list[PhaseEntry] = Field(
         default=[],
-        description="Laning, mid and late in game order with the team's spots, games and kept "
+        description="Laning, mid and late in game order with the team's spots and kept "
         "cells: the same in every phase's answer.",
     )
     minutes: list[MinuteCount] = Field(
