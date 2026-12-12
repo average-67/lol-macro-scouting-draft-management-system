@@ -94,7 +94,7 @@ function Start() {
           <DraftDetail h={h} fearless={f} />
         </details>
       )}
-      <h2 className="mt-8 text-section font-semibold">Key tools</h2>
+      <h2 className="mt-8 text-section font-semibold">Main tools</h2>
       <Showcase three>
         <DraftTile />
         <CounterTile />
@@ -151,7 +151,7 @@ function CounterTile() {
       <Peek pending={q.isPending} data={picks && picks.length > 0 ? picks : undefined}>
         {(rows) => (
           <>
-            <div className="text-label text-muted-foreground">Their likeliest first picks, each one gets an answer on the board</div>
+            <div className="text-label text-muted-foreground">Their likeliest first picks; the board answers each one</div>
             {rows.map((c) => (
               <div key={c.champion} className="flex items-center gap-2">
                 <ChampionIcon name={c.champion} size={28} />

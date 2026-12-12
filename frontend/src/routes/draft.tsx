@@ -399,7 +399,7 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
         })}
       </ul>
       <p className="mt-3 text-label text-faint">
-        No live win chance on purpose: on the Accuracy page, calling winners from the draft did no better than the season record alone, so a draft win percentage would look precise without being useful.
+        There is no live win chance here: on the Accuracy page, calling winners from the draft did no better than the season record alone.
       </p>
     </Section>
   )
