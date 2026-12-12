@@ -7,6 +7,7 @@ import { OpponentSelect } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
 import { type BoardDef, Ed, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
+import { NeedOpponent } from '@/components/scout/team-picker'
 import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { percent, solid } from '@/lib/rate'
 
@@ -30,7 +31,7 @@ function Brief() {
         {opponent && <ReportActions ready={!!s} />}
       </PageHead>
       <LolFilters kinds={['window']} />
-      {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the match report for the desk.</p>}
+      {!opponent && <NeedOpponent what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
       {s && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the brief uses {meta.window}.</p>}
       {s && opponent && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}

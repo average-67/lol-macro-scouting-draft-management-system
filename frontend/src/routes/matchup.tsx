@@ -5,6 +5,7 @@ import { ChampionIcon } from '@/components/scout/champion-icon'
 import { OpponentSelect } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
 import { RateText } from '@/components/scout/rate'
+import { NeedOpponent } from '@/components/scout/team-picker'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { WhyText } from '@/components/scout/why-text'
 import { Card, Grid2, Section } from '@/components/scout/section'
@@ -29,7 +30,7 @@ function Matchup() {
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} />
-      {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to compare the two.</p>}
+      {!opponent && <NeedOpponent what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
       {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
     </>
