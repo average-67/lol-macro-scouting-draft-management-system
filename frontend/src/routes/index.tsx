@@ -95,9 +95,10 @@ function Start() {
         </details>
       )}
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
-      <Showcase>
+      <Showcase three>
         <DraftTile />
         <CounterTile />
+        <BriefTile />
       </Showcase>
       <h2 className="mt-8 text-section font-semibold">More to scout</h2>
       <TileGrid>
@@ -107,7 +108,6 @@ function Start() {
         <EconomyTile />
         <MapTile />
         <MatchupTile />
-        <BriefTile />
         <MethodTile />
       </TileGrid>
     </>
@@ -291,7 +291,7 @@ function BriefTile() {
   const { team, window } = Route.useSearch()
   const q = useDraftHabits(team, { window })
   return (
-    <FeatureTile to="/report" name="Match report" line="The one-page match report for the desk: edit it and print it.">
+    <FeatureTile to="/report" name="Match report" line="One to three printable pages for the desk, light or dark." lead>
       <Peek pending={q.isPending} data={ok(q.data)}>
         {(h) => (
           <div className="grid gap-y-2">
@@ -299,8 +299,8 @@ function BriefTile() {
               <div key={col.head}>
                 <div className="mb-1 text-label text-faint">{col.head}</div>
                 {col.list.slice(0, 2).map((c) => (
-                  <div key={c.champion} className="flex items-center gap-2 py-0.5">
-                    <ChampionIcon name={c.champion} size={22} banned={col.banned} />
+                  <div key={c.champion} className="flex items-center gap-2 py-1">
+                    <ChampionIcon name={c.champion} size={36} banned={col.banned} />
                     <span className="min-w-0 flex-1 truncate">{c.champion}</span>
                     <RateText rate={c.rate} compact />
                   </div>
