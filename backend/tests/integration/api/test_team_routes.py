@@ -44,7 +44,7 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     assert {p["games"]["n"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
-    assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1"}
+    assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
@@ -104,7 +104,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         FearlessOut.model_validate(fearless),
         MatchupOut.model_validate(matchup),
     )
-    assert sheet == composed.model_dump(mode="json")
+    assert sheet == {**composed.model_dump(mode="json"), "window": {"value": "all", "games": 24}}
 
 
 def test_reference_is_one_stored_row(client: TestClient) -> None:
@@ -133,6 +133,7 @@ def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> Non
         "team": A,
         "window": "patches-16.1-16.1",
         "feature": "draft_habits",
+        "game_number": 3,
     }
     assert one.get(url, params={"game_number": 4}).json()["code"] == "no_games_in_window"
     assert one.get(f"/api/teams/{A}/players", params={"game_number": 3}).status_code == 404

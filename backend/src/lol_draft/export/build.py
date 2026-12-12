@@ -426,9 +426,18 @@ class Exporter:
 
         return build_macro
 
+    # the whole game is the answer; each phase is stored beside it under "phase:<phase>", also
+    # when it keeps no cell (the client greys it)
     def _map(self, kind: MapKind) -> Builder:
         def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
-            return _dump(maps.build(self.conn, self.ids[team], self._w(team, window), kind))
+            found = maps.build_phases(self.conn, self.ids[team], self._w(team, window), kind)
+            if found is None:
+                return None
+            for phase, out in found.items():
+                if phase is not None:
+                    key = (team, window, "", f"phase:{phase}")
+                    self._answer(Feature(f"maps_{kind}"), _dump(out), key)
+            return _dump(found[None])
 
         return build_map
 

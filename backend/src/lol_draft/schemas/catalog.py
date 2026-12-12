@@ -1,7 +1,7 @@
 from pydantic import Field
 
-from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus, WindowKind
+from lol_draft.schemas.base import Out, WindowUsed
+from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
 
 
 # shared with the VALORANT app, `games` there `maps`
@@ -87,6 +87,32 @@ class PatchEntry(Out):
     )
 
 
+class OpponentEntry(Out):
+    """A team the opponent routes answer 200 for in the window."""
+
+    team: str = Field(description="The opponent's name slug: the `opponent` value to send.")
+    games: int = Field(
+        description="The team's games against it in the window; 0 under 2 (never met, or one "
+        "game: too few to publish). From 2, draft-habits lists the bans aimed at it."
+    )
+
+
+class SideCount(Out):
+    """One side the side filter answers for in the window, with the games it counts."""
+
+    side: Side = Field(description="The `side` value to send.")
+    games: int = Field(description="The team's games on that side in the window: 2 or more.")
+
+
+class GameNumberCount(Out):
+    """One game of the series the game_number filter answers for, with the games it counts."""
+
+    game_number: int = Field(description="The `game_number` value to send, 1-5.")
+    games: int = Field(
+        description="The team's games at that place in a series in the window: 2 or more."
+    )
+
+
 class Filters(Out):
     """The windows a team can be scouted in."""
 
@@ -120,4 +146,30 @@ class Filters(Out):
         "served window by one game, or with their draft answers under the privacy floor. A "
         "request for one is a 404 `window_not_found`. A range whose count would give one game "
         "back is not listed.",
+    )
+    window: WindowUsed | None = Field(
+        default=None,
+        description="The window the lists below count: the `window` sent, else the default of "
+        "the team routes. Set in every answer.",
+    )
+    opponents: list[OpponentEntry] = Field(
+        default=[],
+        description="Every team an `opponent` answers 200 for in the window (matchup, sheet, "
+        "draft-habits), by slug; empty for a last-N window. A team not listed gives 422 "
+        "`invalid_opponent`.",
+    )
+    sides: list[SideCount] = Field(
+        default=[],
+        description="The sides players and draft-habits answer for in the window, blue first; "
+        "one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+    )
+    game_numbers: list[GameNumberCount] = Field(
+        default=[],
+        description="The games of the series players and draft-habits answer for in the window, "
+        "in order; one not listed gives 404.",
+    )
+    macro_sides: list[SideCount] = Field(
+        default=[],
+        description="The sides objectives and economy answer for in the window, counted over "
+        "their games of 10:00 or longer, blue first; one not listed gives 404.",
     )

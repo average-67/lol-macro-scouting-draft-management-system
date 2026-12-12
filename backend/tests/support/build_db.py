@@ -10,7 +10,7 @@ from lol_draft.dao.build_store import write
 from lol_draft.dao.engine import connect
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from sqlalchemy import Connection, Engine
@@ -34,7 +34,7 @@ class Side:
     scuttle: str | None = "bot"
     gold_15: float = 5000.0
     towers: list[str] = field(default_factory=list)
-    kills: list[tuple[float, float]] = field(default_factory=list)  # view x, y
+    kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -146,8 +146,9 @@ class BuildDb:
                     "plates": [],
                     "objectives": [],
                     "kill_spots": [
-                        {"t": 300, "x": x, "y": y, "player": None, "assists": []}
-                        for x, y in s.kills
+                        {"t": int(k[2]) if len(k) > 2 else 300, "x": k[0], "y": k[1]}
+                        | {"player": None, "assists": []}
+                        for k in s.kills
                     ],
                     "ward_spots": [],
                     "death_spots": [],

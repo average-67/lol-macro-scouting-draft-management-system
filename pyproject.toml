@@ -38,6 +38,7 @@ runtime-evaluated-base-classes = [
   "pydantic.BaseModel",
   "lol_draft.schemas.base.Out",
   "lol_draft.schemas.base.In",
+  "lol_draft.schemas.base.Scoped",
 ]
 
 [tool.ruff.lint.per-file-ignores]

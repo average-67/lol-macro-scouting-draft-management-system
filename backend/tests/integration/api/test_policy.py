@@ -187,3 +187,25 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
             "c9", None, None, meta=True
         )
         assert got.window == ("patches-16.3-16.3" if meta else "2026")
+
+
+@pytest.mark.parametrize(
+    ("window", "opponent", "reason", "used"),
+    [
+        (None, "c9", "same_team", "2026"),
+        ("2025", "fnc", "no_games_in_window", "2025"),
+        (None, "g2", "no_games_in_window", "2026"),
+    ],
+)
+def test_a_refused_opponent_names_the_window_and_why(
+    policy: RequestPolicy, window: str | None, opponent: str, reason: str, used: str
+) -> None:
+    with pytest.raises(InvalidInput) as e:
+        policy.filters("c9", window, opponent)
+    assert e.value.params == {"team": opponent, "window": used, "reason": reason}
+
+
+def test_the_season_fallback_carries_its_own_games(policy: RequestPolicy) -> None:
+    f = policy.filters("c9", None, "fnc", meta=True)
+    assert (f.window, f.games) == ("2026", 5)
+    assert policy.filters("c9", None, None, meta=True).games == 5

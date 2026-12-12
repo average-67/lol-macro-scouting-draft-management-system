@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import DraftKind, Held, Role, Side
 
 
@@ -152,7 +152,7 @@ class TargetBan(Out):
     others: Rate = Field(description="The same against every other opponent.")
 
 
-class DraftHabitsOut(Out):
+class DraftHabitsOut(Scoped):
     """How a team drafts: champions, opening, pick order, blind picks and side choice."""
 
     games: int = Field(description="The team's games in scope.")

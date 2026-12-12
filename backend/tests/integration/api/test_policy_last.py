@@ -38,7 +38,7 @@ def test_last_10_with_an_opponent_is_invalid(policy: RequestPolicy) -> None:
         policy.filters("c9", "last-10", "fnc")
     assert (e.value.code, e.value.params) == (
         ErrorCode.invalid_opponent,
-        {"team": "fnc"},
+        {"team": "fnc", "window": "last-10", "reason": "last_window"},
     )
 
 

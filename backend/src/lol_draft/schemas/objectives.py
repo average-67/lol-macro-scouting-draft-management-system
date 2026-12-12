@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import FirstThing, SideVerdict, Trend
 
 
@@ -103,7 +103,7 @@ class BlueWins(Out):
     pooled: Rate = Field(description="x = blue wins; n = games, every league in scope.")
 
 
-class ObjectivesOut(Out):
+class ObjectivesOut(Scoped):
     """Turrets, the first turret, dragons, vision and the league's firsts."""
 
     turrets: list[Turret] = Field(description="The nine lane turrets, top1 to bot3.")

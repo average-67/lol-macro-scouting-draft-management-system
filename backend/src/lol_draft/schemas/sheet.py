@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.draft_habits import ChampionCount, TargetBan
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.players import Player
@@ -16,7 +16,7 @@ class GameSlot(Out):
     )
 
 
-class SheetOut(Out):
+class SheetOut(Scoped):
     """The one-page draft sheet against one opponent, put together from stored answers only."""
 
     players: list[Player] = Field(description="The lineup with pools, top to support.")

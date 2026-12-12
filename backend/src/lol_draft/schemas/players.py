@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import PlayerTag, Role
 
 
@@ -32,7 +32,7 @@ class Player(Out):
     )
 
 
-class PlayersOut(Out):
+class PlayersOut(Scoped):
     """The team's lineup: per role the player of its latest game in scope, with pools."""
 
     players: list[Player] = Field(description="One per role, top to support.")
