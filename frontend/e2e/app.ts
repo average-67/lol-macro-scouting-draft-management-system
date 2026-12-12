@@ -12,7 +12,6 @@ export const APP = {
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'], // chart axis ticks
   // Endpoints no page calls on purpose, with the reason.
   unusedEndpoints: {
-    'GET /api/teams/{team}/sheet.pdf': 'The report is printed from the browser; the server PDF is being removed from the backend.',
     'GET /api/champions/{champion}/lanes': 'Finding: no page shows a champion\'s lane counters yet; allowlisted until the Draft board gets that view.',
   } as Record<string, string>,
   // Any report page, for the checks that need one.
