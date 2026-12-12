@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
 from lol_draft.core.windows import is_last
-from lol_draft.schemas.enums import ErrorCode
+from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
     from lol_draft.dao.catalog import Catalog
@@ -14,6 +14,7 @@ class Filters:
     team: str
     window: str
     opponent: str | None = None
+    games: int = 0  # the team's games in the window
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class Matchup:
     team: str
     window: str
     opponent: str
+    games: int = 0
 
 
 class RequestPolicy:
@@ -32,15 +34,14 @@ class RequestPolicy:
             raise NotFound(ErrorCode.team_not_found, team=team)
         return team
 
-    # with no window: the latest season, or with `meta` (draft answers) the meta window when the
-    # opponent has it too
+    # with no window: the latest season, or with `meta` (every team route) the meta window when
+    # the opponent has it too. An opponent the route cannot pair is a 422 that names the window and
+    # why: the team itself, a last-N window, or no games of the opponent in the window.
     def filters(
         self, team: str, window: str | None, opponent: str | None, *, meta: bool = False
     ) -> Filters:
         self.team(team)
-        if opponent is not None:
-            if opponent == team:
-                raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
+        if opponent is not None and opponent != team:
             self.team(opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = (
@@ -50,11 +51,23 @@ class RequestPolicy:
         )
         if chosen not in keys:
             raise NotFound(ErrorCode.window_not_found, window=chosen)
-        if self.catalog.games(team, chosen) == 0:
+        games = self.catalog.games(team, chosen)
+        if games == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
-        if opponent and (is_last(chosen) or not self.catalog.shares_window(team, opponent, chosen)):
-            raise InvalidInput(ErrorCode.invalid_opponent, team=opponent)
-        return Filters(team, chosen, opponent)
+        if opponent is not None and (reason := self._unpaired(team, opponent, chosen)):
+            raise InvalidInput(
+                ErrorCode.invalid_opponent, team=opponent, window=chosen, reason=reason
+            )
+        return Filters(team, chosen, opponent, games)
+
+    def _unpaired(self, team: str, opponent: str, window: str) -> str | None:
+        if opponent == team:
+            return OpponentReason.same_team
+        if is_last(window):
+            return OpponentReason.last_window
+        if not self.catalog.shares_window(team, opponent, window):
+            return OpponentReason.no_games_in_window
+        return None
 
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
         found = self.catalog.meta(team) if meta else None
@@ -68,4 +81,4 @@ class RequestPolicy:
         self, team: str, opponent: str, window: str | None = None, *, meta: bool = False
     ) -> Matchup:
         f = self.filters(team, window, opponent, meta=meta)
-        return Matchup(f.team, f.window, opponent)
+        return Matchup(f.team, f.window, opponent, f.games)

@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Answers, CatalogDep, TeamPath, problem
+from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
+from lol_draft.schemas.base import WindowUsed
 from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature
 from lol_draft.schemas.reference import ReferenceOut
@@ -79,11 +80,23 @@ def scoped() -> APIRouter:
         "The seasons, events and patches the team has games in before the data cut, with game "
         "counts, and the `window` values the team routes take. `ranges` lists every patch range "
         "inside a season, an event or all games, with its count and, when it is not served, why. "
-        "Windows are seasons, events and patches, never day counts.",
+        "Windows are seasons, events and patches, never day counts. For one window (`window`, "
+        "else the default of the team routes, echoed in `window`): the `opponents`, `sides`, "
+        "`game_numbers` and `macro_sides` the routes answer for, with their games; a value not "
+        "listed gives 404 or 422.",
         response_description="Filter values, newest first.",
-        responses=problem(404, "unknown team", ErrorCode.team_not_found),
+        responses=problem(
+            404,
+            "unknown team or window",
+            ErrorCode.team_not_found,
+            ErrorCode.window_not_found,
+        )
+        | problem(422, "a value over its length limit", ErrorCode.invalid_request),
     )
-    def filters(team: TeamPath, catalog: CatalogDep) -> Filters:
-        return catalog.filter_values(team)
+    def filters(
+        team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
+    ) -> Filters:
+        f = policy.filters(team, window, None, meta=True)
+        return catalog.filter_values(team, WindowUsed(value=f.window, games=f.games))
 
     return r

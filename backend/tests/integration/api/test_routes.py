@@ -173,7 +173,10 @@ def test_team_routes_honour_the_window(
     ]
     url = "/api/teams/beta/draft-habits"
     by_event = client.get(url, params={"window": keys[2]}).json()
-    assert client.get(url).json() == by_event  # the latest season holds the same games
+    assert client.get(url).json() == {  # the latest season holds the same games
+        **by_event,
+        "window": {"value": "patches-16.1-16.1", "games": 24},
+    }
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
 
 

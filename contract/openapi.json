@@ -857,6 +857,17 @@
             },
             "title": "Target Bans",
             "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -926,6 +937,17 @@
             },
             "title": "Roles",
             "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -1145,6 +1167,17 @@
             },
             "title": "Champions",
             "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -1164,6 +1197,24 @@
             "title": "Events",
             "type": "array"
           },
+          "game_numbers": {
+            "default": [],
+            "description": "The games of the series players and draft-habits answer for in the window, in order; one not listed gives 404.",
+            "items": {
+              "$ref": "#/components/schemas/GameNumberCount"
+            },
+            "title": "Game Numbers",
+            "type": "array"
+          },
+          "macro_sides": {
+            "default": [],
+            "description": "The sides objectives and economy answer for in the window, counted over their games of 10:00 or longer, blue first; one not listed gives 404.",
+            "items": {
+              "$ref": "#/components/schemas/SideCount"
+            },
+            "title": "Macro Sides",
+            "type": "array"
+          },
           "meta": {
             "anyOf": [
               {
@@ -1174,6 +1225,15 @@
               }
             ],
             "description": "The meta window, e.g. \"patches-16.8-16.10\": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games."
+          },
+          "opponents": {
+            "default": [],
+            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, draft-habits), by slug; empty for a last-N window. A team not listed gives 422 `invalid_opponent`.",
+            "items": {
+              "$ref": "#/components/schemas/OpponentEntry"
+            },
+            "title": "Opponents",
+            "type": "array"
           },
           "patches": {
             "description": "The patches the team played with 2 or more games, oldest first.",
@@ -1191,6 +1251,15 @@
             "title": "Seasons",
             "type": "array"
           },
+          "sides": {
+            "default": [],
+            "description": "The sides players and draft-habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+            "items": {
+              "$ref": "#/components/schemas/SideCount"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
           "unavailable": {
             "default": [],
             "description": "Patch ranges between two patches the team played that are not served: under 10 games, over 3 of the team's patches, held back because they would differ from a served window by one game, or with their draft answers under the privacy floor. A request for one is a 404 `window_not_found`. A range whose count would give one game back is not listed.",
@@ -1199,6 +1268,17 @@
             },
             "title": "Unavailable",
             "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window the lists below count: the `window` sent, else the default of the team routes. Set in every answer."
           },
           "windows": {
             "default": [],
@@ -1426,6 +1506,27 @@
           "first_pick"
         ],
         "title": "GameIn",
+        "type": "object"
+      },
+      "GameNumberCount": {
+        "description": "One game of the series the game_number filter answers for, with the games it counts.",
+        "properties": {
+          "game_number": {
+            "description": "The `game_number` value to send, 1-5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "games": {
+            "description": "The team's games at that place in a series in the window: 2 or more.",
+            "title": "Games",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_number",
+          "games"
+        ],
+        "title": "GameNumberCount",
         "type": "object"
       },
       "GameSide": {
@@ -1747,6 +1848,17 @@
           "team": {
             "$ref": "#/components/schemas/Rate",
             "description": "The team's season in scope: x = top-half starts; n = games with a known start."
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2170,9 +2282,38 @@
             "title": "League Games",
             "type": "integer"
           },
+          "minutes": {
+            "default": [],
+            "description": "The team's spots per minute of the game, minutes in order; a minute with spots from fewer than 2 games is left out. The same in every phase's answer.",
+            "items": {
+              "$ref": "#/components/schemas/MinuteCount"
+            },
+            "title": "Minutes",
+            "type": "array"
+          },
+          "phases": {
+            "default": [],
+            "description": "Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer.",
+            "items": {
+              "$ref": "#/components/schemas/PhaseEntry"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
           "team": {
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ spots only."
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2184,6 +2325,15 @@
         ],
         "title": "MapOut",
         "type": "object"
+      },
+      "MapPhase": {
+        "enum": [
+          "laning",
+          "mid",
+          "late"
+        ],
+        "title": "MapPhase",
+        "type": "string"
       },
       "MatchupOut": {
         "description": "Two teams before a series: records, the bans they aim at each other, thin pools.",
@@ -2238,6 +2388,17 @@
           "strength": {
             "$ref": "#/components/schemas/Strength",
             "description": "Both season records and the word."
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2285,6 +2446,27 @@
           "their_first_picks"
         ],
         "title": "MatchupPreview",
+        "type": "object"
+      },
+      "MinuteCount": {
+        "description": "The team's spots in one minute of the game, for a histogram.",
+        "properties": {
+          "minute": {
+            "description": "Minute of the game: 0 is 0:00-0:59.",
+            "title": "Minute",
+            "type": "integer"
+          },
+          "spots": {
+            "description": "The team's spots in that minute over the window's games.",
+            "title": "Spots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minute",
+          "spots"
+        ],
+        "title": "MinuteCount",
         "type": "object"
       },
       "Note": {
@@ -2394,6 +2576,17 @@
           "wards_cleared": {
             "$ref": "#/components/schemas/MacroLine",
             "description": "Wards cleared per minute, against the team's latest event."
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2410,6 +2603,27 @@
           "blue_wins"
         ],
         "title": "ObjectivesOut",
+        "type": "object"
+      },
+      "OpponentEntry": {
+        "description": "A team the opponent routes answer 200 for in the window.",
+        "properties": {
+          "games": {
+            "description": "The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, draft-habits lists the bans aimed at it.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "team": {
+            "description": "The opponent's name slug: the `opponent` value to send.",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "games"
+        ],
+        "title": "OpponentEntry",
         "type": "object"
       },
       "Option": {
@@ -2532,6 +2746,50 @@
           "games"
         ],
         "title": "PerGame",
+        "type": "object"
+      },
+      "PhaseEntry": {
+        "description": "One part of the game the map can show alone, with what the team has in it.",
+        "properties": {
+          "cells_kept": {
+            "description": "Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the phase.",
+            "title": "Cells Kept",
+            "type": "integer"
+          },
+          "from_s": {
+            "description": "Start, in game seconds, included.",
+            "title": "From S",
+            "type": "integer"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/MapPhase",
+            "description": "The `phase` value to send."
+          },
+          "spots": {
+            "description": "The team's spots in the phase, summed over `minutes` (minutes of 2+ games).",
+            "title": "Spots",
+            "type": "integer"
+          },
+          "to_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "End, in game seconds, excluded; null for late (to the end).",
+            "title": "To S"
+          }
+        },
+        "required": [
+          "phase",
+          "from_s",
+          "spots",
+          "cells_kept"
+        ],
+        "title": "PhaseEntry",
         "type": "object"
       },
       "Plates": {
@@ -2736,6 +2994,17 @@
             "description": "True when the league played a later event without them: confirm the lineup.",
             "title": "Stale",
             "type": "boolean"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -3256,6 +3525,17 @@
             },
             "title": "Priority By Role",
             "type": "object"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -3313,6 +3593,26 @@
           "combos"
         ],
         "title": "SideChoice",
+        "type": "object"
+      },
+      "SideCount": {
+        "description": "One side the side filter answers for in the window, with the games it counts.",
+        "properties": {
+          "games": {
+            "description": "The team's games on that side in the window: 2 or more.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The `side` value to send."
+          }
+        },
+        "required": [
+          "side",
+          "games"
+        ],
+        "title": "SideCount",
         "type": "object"
       },
       "SideVerdict": {
@@ -3962,6 +4262,27 @@
         ],
         "title": "WindowKind",
         "type": "string"
+      },
+      "WindowUsed": {
+        "description": "The window an answer counted: the key it was read for and the team's games in it.",
+        "properties": {
+          "games": {
+            "description": "The team's games in that window, all of them: side, game_number and opponent do not cut it.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "value": {
+            "description": "The window key the answer counted, e.g. \"patches-16.12-16.15\": the one sent, the key it is another name for, or with no `window` sent the default (the `meta` window of /api/teams/{team}/filters, else the team's latest season when the team or the opponent lacks it).",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "games"
+        ],
+        "title": "WindowUsed",
+        "type": "object"
       }
     }
   },
@@ -4829,7 +5150,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -4843,7 +5164,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -4952,6 +5273,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -4961,6 +5283,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -4988,7 +5311,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -5018,7 +5341,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -5037,7 +5362,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -5085,7 +5410,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5099,7 +5424,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5163,6 +5488,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5172,6 +5498,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5199,7 +5526,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -5229,7 +5556,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -5248,7 +5577,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -5296,7 +5625,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5310,7 +5639,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5356,6 +5685,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5365,6 +5695,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5392,7 +5723,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -5422,7 +5753,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -5441,7 +5774,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -5470,7 +5803,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts.",
+        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.",
         "operationId": "filters",
         "parameters": [
           {
@@ -5486,6 +5819,28 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "examples": [
+                "2026"
+              ],
+              "title": "Window"
             }
           }
         ],
@@ -5529,6 +5884,14 @@
                         "team": "team-slug"
                       }
                     }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -5536,7 +5899,7 @@
                 }
               }
             },
-            "description": "unknown team"
+            "description": "unknown team or window"
           },
           "413": {
             "content": {
@@ -5561,12 +5924,23 @@
           "422": {
             "content": {
               "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "a value over its length limit"
           },
           "429": {
             "content": {
@@ -5614,7 +5988,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5628,7 +6002,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5674,6 +6048,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5683,6 +6058,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5710,7 +6086,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -5740,7 +6116,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -5759,7 +6137,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -5788,7 +6166,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
         "operationId": "maps",
         "parameters": [
           {
@@ -5817,7 +6195,25 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "Only the spots of this part of the game: laning 0:00-14:00, mid 14:00-25:00, late 25:00 on. None: the whole game.",
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MapPhase"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the spots of this part of the game: laning 0:00-14:00, mid 14:00-25:00, late 25:00 on. None: the whole game.",
+              "title": "Phase"
+            }
+          },
+          {
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -5831,7 +6227,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -5877,6 +6273,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5886,6 +6283,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -5913,7 +6311,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -5943,7 +6341,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -5962,7 +6362,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6010,12 +6410,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -6025,7 +6425,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6039,7 +6439,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6085,6 +6485,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6094,6 +6495,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6121,7 +6523,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -6151,7 +6553,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -6170,7 +6574,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6218,7 +6622,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6232,7 +6636,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6296,6 +6700,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6305,6 +6710,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6332,7 +6738,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -6362,7 +6768,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -6381,7 +6789,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6429,7 +6837,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6443,7 +6851,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6530,6 +6938,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6539,6 +6948,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6566,7 +6976,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -6596,7 +7006,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -6615,7 +7027,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6663,12 +7075,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -6742,6 +7154,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6791,7 +7204,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   }
@@ -6849,12 +7264,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself or a team without the window: 422.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -6864,7 +7279,7 @@
             }
           },
           {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
             "in": "query",
             "name": "window",
             "required": false,
@@ -6878,7 +7293,7 @@
                   "type": "null"
                 }
               ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: for the draft answers (players, draft habits, fearless, matchup, sheet) the `meta` window when the team (and the opponent) has it, else the team's latest season. Unknown: 404. The same parameter as the VALORANT app.",
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
               "examples": [
                 "2026"
               ],
@@ -6924,6 +7339,7 @@
                       "code": "below_privacy_floor",
                       "params": {
                         "feature": "players",
+                        "side": "red",
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6933,6 +7349,7 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
+                        "game_number": 5,
                         "team": "team-slug",
                         "window": "2026"
                       }
@@ -6960,7 +7377,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature)"
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
           },
           "413": {
             "content": {
@@ -6990,7 +7407,9 @@
                     "value": {
                       "code": "invalid_opponent",
                       "params": {
-                        "team": "team-slug"
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
                       }
                     }
                   },
@@ -7009,7 +7428,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent, or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {

@@ -1,0 +1,154 @@
+# One scope per answer: every team route answers in the window /filters names, echoes it, and
+# every value /filters lists for that window answers 200.
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from lol_draft.api.app import contract, create_app
+from lol_draft.schemas.enums import MapKind, MapPhase
+from support.grid import exported_app, two_team_league
+
+A, B = "alpha-esports", "beta"
+ROUTES = [
+    "players",
+    "draft-habits",
+    "fearless",
+    "objectives",
+    "economy",
+    "jungle",
+    *(f"maps/{k}" for k in MapKind),
+    f"matchup?opponent={B}",
+    f"sheet?opponent={B}",
+]
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+    grid = two_team_league(tmp_path_factory.mktemp("scope"))
+    return TestClient(create_app(exported_app(grid)))
+
+
+def _get(client: TestClient, route: str, **params: Any) -> Any:
+    path, _, query = route.partition("?")
+    extra = dict(pair.split("=") for pair in query.split("&") if pair)
+    return client.get(f"/api/teams/{A}/{path}", params=extra | params)
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_every_route_defaults_to_the_meta_window_and_echoes_it(
+    client: TestClient, route: str
+) -> None:
+    meta = client.get(f"/api/teams/{A}/filters").json()["meta"]
+    r = _get(client, route)
+    assert r.status_code == 200, r.text
+    assert r.json()["window"] == {"value": meta["value"], "games": meta["games"]}
+    assert _get(client, route, window="all").json()["window"]["value"] == "all"
+
+
+def test_filters_echo_the_window_they_count(client: TestClient) -> None:
+    body = client.get(f"/api/teams/{A}/filters").json()
+    assert body["window"] == {"value": body["meta"]["value"], "games": body["meta"]["games"]}
+    assert client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()["window"] == {
+        "value": "all",
+        "games": 24,
+    }
+    missing = client.get(f"/api/teams/{A}/filters", params={"window": "nowhere"})
+    assert (missing.status_code, missing.json()["code"]) == (404, "window_not_found")
+
+
+@pytest.mark.parametrize("window", ["all", "2026", "patches-16.1-16.1"])
+def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
+    body = client.get(f"/api/teams/{A}/filters", params={"window": window}).json()
+    assert body["opponents"] == [{"team": B, "games": 24}]
+    for o in body["opponents"]:
+        for route in ("matchup", "sheet", "draft-habits"):
+            r = _get(client, route, window=window, opponent=o["team"])
+            assert r.status_code == 200, (route, r.text)
+        bans = _get(client, "draft-habits", window=window, opponent=o["team"]).json()
+        assert bans["target_bans"]
+
+
+def test_a_last_window_lists_no_opponent_and_refuses_one(client: TestClient) -> None:
+    body = client.get(f"/api/teams/{A}/filters", params={"window": "last-10"}).json()
+    assert body["opponents"] == []
+    r = _get(client, "draft-habits", window="last-10", opponent=B)
+    assert r.status_code == 422
+    assert r.json() == {
+        "code": "invalid_opponent",
+        "params": {"team": B, "window": "last-10", "reason": "last_window"},
+    }
+
+
+def test_the_team_itself_is_refused_with_its_window(client: TestClient) -> None:
+    r = _get(client, "matchup", opponent=A, window="all")
+    assert r.json() == {
+        "code": "invalid_opponent",
+        "params": {"team": A, "window": "all", "reason": "same_team"},
+    }
+
+
+@pytest.mark.parametrize("window", [None, "all", "last-10"])
+def test_every_listed_side_and_game_answers_and_the_rest_do_not(
+    client: TestClient, window: str | None
+) -> None:
+    params = {"window": window} if window else {}
+    body = client.get(f"/api/teams/{A}/filters", params=params).json()
+    numbers = {g["game_number"]: g["games"] for g in body["game_numbers"]}
+    for route in ("players", "draft-habits"):
+        for s in body["sides"]:
+            r = _get(client, route, side=s["side"], **params)
+            assert r.status_code == 200, r.text
+        for k in range(1, 6):
+            r = _get(client, route, game_number=k, **params)
+            assert r.status_code == (200 if k in numbers else 404), (route, k, r.text)
+            if k not in numbers:
+                assert r.json()["params"]["game_number"] == k
+    habits = _get(client, "draft-habits", **params).json()
+    for s in body["sides"]:
+        assert _get(client, "draft-habits", side=s["side"], **params).json()["games"] == s["games"]
+    for route in ("objectives", "economy"):
+        for s in body["macro_sides"]:
+            assert _get(client, route, side=s["side"], **params).status_code == 200
+    assert sum(s["games"] for s in body["sides"]) == habits["games"]
+
+
+def test_the_filters_count_both_sides_and_two_games_of_the_series(client: TestClient) -> None:
+    body = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()
+    assert body["sides"] == [{"side": "blue", "games": 12}, {"side": "red", "games": 12}]
+    assert body["game_numbers"] == [
+        {"game_number": 1, "games": 12},
+        {"game_number": 2, "games": 12},
+    ]
+    assert body["macro_sides"] == body["sides"]
+
+
+@pytest.mark.parametrize("kind", list(MapKind))
+def test_every_map_phase_answers_with_its_own_cells(client: TestClient, kind: MapKind) -> None:
+    whole = _get(client, f"maps/{kind}").json()
+    assert [p["phase"] for p in whole["phases"]] == list(MapPhase)
+    assert [(p["from_s"], p["to_s"]) for p in whole["phases"]] == [
+        (0, 840),
+        (840, 1500),
+        (1500, None),
+    ]
+    minutes = [m["minute"] for m in whole["minutes"]]
+    assert minutes == sorted(minutes)
+    for p in whole["phases"]:
+        r = _get(client, f"maps/{kind}", phase=p["phase"])
+        assert r.status_code == 200, r.text  # also with no cell kept
+        assert len(r.json()["team"]["rows"]) == p["cells_kept"]
+        assert r.json()["phases"] == whole["phases"]
+    bad = _get(client, f"maps/{kind}", phase="early")
+    assert (bad.status_code, bad.json()["code"]) == (422, "invalid_request")
+
+
+def test_every_team_answer_declares_its_window() -> None:
+    doc = contract()
+    schemas = doc["components"]["schemas"]
+    for path, item in doc["paths"].items():
+        if not path.startswith("/api/teams/{team}/") or path.endswith("/preview"):
+            continue
+        ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+        assert "window" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path

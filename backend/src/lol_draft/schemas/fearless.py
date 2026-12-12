@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out
+from lol_draft.schemas.base import Out, Scoped
 
 
 class BucketRow(Out):
@@ -16,7 +16,7 @@ class BucketRow(Out):
     league: list[Rate] = Field(description="The same over every team-game in scope.")
 
 
-class FearlessOut(Out):
+class FearlessOut(Scoped):
     """How the team's most present champions hold up through a Fearless series."""
 
     champions: list[BucketRow] = Field(

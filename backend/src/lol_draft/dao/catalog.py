@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
+from lol_draft.core.floor import keep_group
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
 from lol_draft.dao.answers import AnswerDao
@@ -15,11 +16,21 @@ from lol_draft.dao.app_schema import (
     catalog_windows,
     window_aliases,
 )
-from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
-from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus
+from lol_draft.schemas.catalog import (
+    ChampionEntry,
+    Filters,
+    GameNumberCount,
+    HealthOut,
+    OpponentEntry,
+    SideCount,
+    TeamEntry,
+)
+from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
+
+    from lol_draft.schemas.base import WindowUsed
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,10 +126,43 @@ class Catalog:
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
 
-    def filter_values(self, team: str) -> Filters:
+    def filter_values(self, team: str, window: WindowUsed | None = None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.get(Feature.filters, team=team)
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
-        return Filters.model_validate(found)
+        out = Filters.model_validate(found)
+        return out if window is None else out.model_copy(update=self._cuts(team, window))
+
+    # what each filter answers in one window, read off the stored answers, so a listed value never
+    # gives 404 or 422
+    def _cuts(self, team: str, window: WindowUsed) -> dict[str, object]:
+        habits = self.answers.of_window(Feature.draft_habits, team, window.value)
+        slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
+        macro = self.answers.of_window(Feature.objectives, team, window.value)
+        opponents = []
+        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.value):
+            met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
+            games = met["games"]["n"] if met else 0
+            opponents.append(OpponentEntry(team=opponent, games=games if keep_group(games) else 0))
+        return {
+            "window": window,
+            "opponents": [o for o in opponents if o.team],
+            "sides": [
+                SideCount(side=s, games=slices[f"side:{s}"]["games"])
+                for s in Side
+                if f"side:{s}" in slices
+            ],
+            "game_numbers": [
+                GameNumberCount(game_number=k, games=slices[f"game:{k}"]["games"])
+                for k in range(1, 6)
+                if f"game:{k}" in slices
+            ],
+            "macro_sides": [
+                SideCount(side=s, games=p["vision"]["games"]["n"])
+                for s in Side
+                for o, k, p in macro
+                if not o and k == f"side:{s}" and isinstance(p, dict)
+            ],
+        }

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.floor import GRID
-from lol_draft.schemas.enums import FirstThing, MapKind, SideVerdict, Trend
+from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, SideVerdict, Trend
 from lol_draft.schemas.enums import Side as SideCode
 from lol_draft.services import economy, maps, objectives
 from lol_draft.services.rows import Part
@@ -134,3 +134,24 @@ def test_a_side_without_games_has_no_answer(connect: Connect) -> None:
         db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
     assert objectives.build(connect(db), "c9", "2026", Part(side=SideCode.red)) is None
     assert economy.build(connect(db), "c9", "2026", Part(side=SideCode.red)) is None
+
+
+def test_map_phases_split_the_spots_by_game_clock(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(Side("c9", list("ABCDE"), kills=[(0.5, 0.5, 100)] * 3), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE"), kills=[(0.5, 0.5, 2000)] * 9), Side("tl", list("FGHIJ")))
+    out = maps.build_phases(connect(db), "c9", "2026", MapKind.kills)
+    assert out is not None
+    assert [r[1:] for r in out[None].team.rows] == [[0, 18]]
+    # laning keeps its 9; late is one game, so it shows nothing, and 18 - 9 leaves 9
+    assert [r[1:] for r in out[MapPhase.laning].team.rows] == [[0, 9]]
+    assert out[MapPhase.late].team.rows == []
+    phases = {p.phase: (p.spots, p.cells_kept) for p in out[None].phases}
+    assert phases == {
+        MapPhase.laning: (9, 1),
+        MapPhase.mid: (0, 0),
+        MapPhase.late: (0, 0),
+    }
+    assert [(m.minute, m.spots) for m in out[None].minutes] == [(1, 9)]  # minute 33: one game
+    assert all(o.phases == out[None].phases for o in out.values())
