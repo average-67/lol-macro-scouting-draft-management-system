@@ -241,3 +241,15 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
     top = before["first_picks"][0]["champion"]
     after = client.get(f"{url}&gone={top}").json()
     assert top not in {o["champion"] for o in after["first_picks"] + after["bans"]}
+
+
+# every key a window lists in `also` answers with the window's own answer
+def test_alias_keys_answer_like_their_window(world: tuple[TestClient, Settings]) -> None:
+    client, _ = world
+    filters = client.get("/api/teams/beta/filters").json()
+    pairs = [(w["value"], a) for w in filters["windows"] for a in w["also"]]
+    assert pairs
+    url = "/api/teams/beta/draft-habits"
+    for window, alias in pairs:
+        same = client.get(url, params={"window": window}).json()
+        assert client.get(url, params={"window": alias}).json() == same

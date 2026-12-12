@@ -33,6 +33,7 @@ A `window` is `all`, a season year, an event slug, or a patch range: `patches-16
 
 - `windows`: every valid `window` value as `{value, games, kind}` (`all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range`): the meta window first, `all`, each season and event, then the served patch ranges, latest first. The same shape as in the VALORANT app;
 - `seasons`, `events`: the same entries by kind (an event's `value` is its name, its window key is in `windows`); `patches`: `[{patch, games}]` of the patches the team played with 2 or more games, oldest first;
+- `windows[].also` (and `meta.also`): other `window` keys that name exactly the same games (the scoped forms of a bare range, for example); every route accepts them. `patches[]` entries list their `seasons` and `events` keys.
 - `meta`: the default window of the draft routes, the team's latest patches until 10 games;
 - `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`). A range whose count would give one game back is not listed.
 

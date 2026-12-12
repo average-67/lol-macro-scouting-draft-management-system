@@ -9,7 +9,12 @@ from lol_draft.core.errors import NotFound
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
 from lol_draft.dao.answers import AnswerDao
-from lol_draft.dao.app_schema import catalog_champions, catalog_teams, catalog_windows
+from lol_draft.dao.app_schema import (
+    catalog_champions,
+    catalog_teams,
+    catalog_windows,
+    window_aliases,
+)
 from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus
 
@@ -73,6 +78,11 @@ class Catalog:
         return out
 
     @cached_property
+    def _aliases(self) -> dict[tuple[str, str], str]:
+        with self.engine.connect() as db:
+            return {(t, a): w for t, a, w in db.execute(select(window_aliases))}
+
+    @cached_property
     def slugs(self) -> frozenset[str]:
         return frozenset(t.slug for t in self._teams)
 
@@ -81,6 +91,10 @@ class Catalog:
 
     def windows(self, team: str) -> list[WindowRow]:
         return self._windows.get(team, [])
+
+    # the window whose answers a key reads: the key itself, or the window it is another name for
+    def resolve(self, team: str, window: str) -> str:
+        return self._aliases.get((team, window), window)
 
     def games(self, team: str, window: str) -> int:
         return next((w.games for w in self.windows(team) if w.key == window), 0)

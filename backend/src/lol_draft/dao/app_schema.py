@@ -156,6 +156,15 @@ window_nesting = Table(
     Column("inner", String, primary_key=True),
     Column("outer", String, primary_key=True),
 )
+# another key for the games of a served window (`also` in the filters): the routes answer with the
+# window's answer
+window_aliases = Table(
+    "window_aliases",
+    metadata,
+    Column("team", String, primary_key=True),
+    Column("alias", String, primary_key=True),
+    Column("window", String),
+)
 catalog_champions = Table(
     "catalog_champions",
     metadata,
