@@ -24,6 +24,7 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
   }))
   const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...x.seasons, ...x.events] }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
+  const isLast = current.startsWith('last-')
   const fields: Field[] = []
   if (kinds.includes('opponent'))
     fields.push({
@@ -31,7 +32,7 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
       label: 'Opponent',
       any: 'Any team',
       values: search.opponent ? [search.opponent] : [],
-      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name })),
+      choices: (teams.data?.status === 200 ? teams.data.data : []).filter((t) => t.slug !== search.team).map((t) => ({ value: t.slug, label: t.name, off: isLast ? 'Not with Last N games: pick a season, event or patch range first' : undefined })),
       onChange: (v) => set({ opponent: v[0] }),
     })
   if (kinds.includes('side'))
@@ -41,7 +42,7 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
       any: 'Both',
       segmented: true,
       values: search.side ? [search.side] : [],
-      choices: [{ value: 'blue', label: 'Blue' }, { value: 'red', label: 'Red' }],
+      choices: (['blue', 'red'] as const).map((v) => ({ value: v, label: v === 'blue' ? 'Blue' : 'Red', off: search.game !== undefined && kinds.includes('game') ? 'Pick a side or a game in the series, not both' : undefined })),
       onChange: (v) => set({ side: v[0] }),
     })
   if (kinds.includes('game'))
@@ -51,7 +52,7 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
       any: 'Any',
       segmented: true,
       values: search.game === undefined ? [] : [String(search.game)],
-      choices: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) })),
+      choices: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n), off: search.side && kinds.includes('side') ? 'Pick a side or a game in the series, not both' : undefined })),
       onChange: (v) => set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
     })
   const winCount = windows.find((w) => w.value === current || w.also?.includes(current))?.count
@@ -61,6 +62,7 @@ export function LolFilters({ kinds = ['window'], games }: { kinds?: Kind[]; game
       patches={patches}
       hidden={hidden}
       labelOf={(v) => windowLabel(v, f)}
+      lastOff={search.opponent && kinds.includes('opponent') ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
