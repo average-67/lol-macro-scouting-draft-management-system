@@ -18,7 +18,7 @@ import { VerdictBand } from '@/components/scout/viz'
 
 export const Route = createFileRoute('/')({ component: Start })
 
-// shortcut: one pinned Data Dragon version, same as the Map page.
+// shortcut: one pinned Data Dragon version, same as the Vision and fights page.
 const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11.png'
 const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
@@ -248,7 +248,7 @@ function MapTile() {
   const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
   const max = Math.max(0.001, ...cells.map((c) => c.perGame))
   return (
-    <FeatureTile to="/maps" name="Map" line="Where their wards, kills and deaths happen.">
+    <FeatureTile to="/maps" name="Vision and fights" line="Where their control wards, kills and deaths happen.">
       <Peek pending={q.isPending} data={m}>
         {(d) => (
           <>

@@ -25,7 +25,7 @@ const NAV = [
       { to: '/players', label: 'Players' },
       { to: '/jungle', label: 'Jungle' },
       { to: '/objectives', label: 'Objectives' },
-      { to: '/maps', label: 'Map' },
+      { to: '/maps', label: 'Vision and fights' },
       { to: '/economy', label: 'Economy' },
     ],
   },

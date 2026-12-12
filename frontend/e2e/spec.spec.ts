@@ -175,7 +175,7 @@ test('macro context: Objectives side filter changes the numbers', async ({ page 
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
-test('macro context: Map shows ward and kill density with a hover count and a team-vs-league view', async ({ page }) => {
+test('macro context: Vision and fights shows ward and kill density with a hover count and a team-vs-league view', async ({ page }) => {
   await open(page, `/maps?${q}`)
   await expect(main(page)).toContainText(/\d+% \d+\/\d+ spots/)
   await page.getByRole('button', { name: 'Kills', exact: true }).click()
