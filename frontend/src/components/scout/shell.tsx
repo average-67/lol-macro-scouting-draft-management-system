@@ -210,7 +210,7 @@ export function AppShell() {
             {APP.credit} {LICENCE}
           </p>
           <p className="mt-1.5 text-faint">
-            By average-67 · not affiliated with Cloud9, JetBrains or GRID
+            By average-67 · not affiliated with Cloud9, JetBrains or GRID · player countries from Liquipedia, CC BY-SA 3.0
             {cut && cut.status === 'ok' && ` · data up to ${cut.data_cut.replace(' - ', ' ')} · ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams`}
             {cut && cut.status !== 'ok' && ' · no data loaded'}
           </p>

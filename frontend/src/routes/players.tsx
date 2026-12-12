@@ -1,3 +1,4 @@
+import { PlayerFlag } from '@/components/scout/player-flag'
 import { createFileRoute } from '@tanstack/react-router'
 import type { Player, PlayersOut } from '@/api/generated'
 import { usePlayers } from '@/api/generated'
@@ -87,7 +88,7 @@ function Body({ players: p }: { players: PlayersOut }) {
             {p.players.map((pl) => (
               <tr key={pl.name} className="h-9 border-b border-border row-live">
                 <td className="text-muted-foreground capitalize">{pl.role ?? '—'}</td>
-                <td className="font-medium">{pl.name}</td>
+                <td className="font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
                 <td className="text-label text-muted-foreground">{flags(pl) || '—'}</td>
                 <td className="xn text-right">{pl.career ?? '—'}</td>
                 <td className="text-right">
