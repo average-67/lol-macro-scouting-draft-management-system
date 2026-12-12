@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useLedger, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
@@ -7,6 +7,8 @@ import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
 import { Card, Section } from '@/components/scout/section'
 import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TOP, sideOf } from '@/components/scout/draft-board'
+import { TeamField } from '@/components/scout/team-picker'
+import { Segmented } from '@/components/scout/viz'
 import { WhyText } from '@/components/scout/why-text'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +27,22 @@ const ERRORS: Record<string, string> = {
   game_incomplete: 'Finish the 20 steps of the game first.',
   champion_not_found: 'Unknown champion name.',
 }
+// Our own team is remembered between visits; the scouted team is always "Them".
+const OWN = 'draftbook-own-team'
+const recalled = () => {
+  try {
+    return localStorage.getItem(OWN) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+const remember = (slug: string) => {
+  try {
+    localStorage.setItem(OWN, slug)
+  } catch {
+    // private mode: forgotten on reload
+  }
+}
 const ROLES: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', bot: 'Bot', support: 'Support' }
 
 function DraftHelper() {
@@ -35,7 +53,7 @@ function DraftHelper() {
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
 
-  const [us, setUs] = useState(search.opponent ?? 'cloud9-kia')
+  const [us, setUs] = useState(search.opponent ?? recalled() ?? 'cloud9-kia')
   const [them, setThem] = useState(search.team === (search.opponent ?? 'cloud9-kia') ? 'team-liquid-alienware' : search.team)
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [games, setGames] = useState<Game[]>([{ blue: us, red: them, first_pick: us, actions: [], winner: null }])
@@ -113,15 +131,24 @@ function DraftHelper() {
           </button>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-muted-foreground">
-        <div className="contents">
-          <Pick label="Us" value={us} disabled={started} onChange={(v) => { setUs(v); reset(v, them) }} options={list} exclude={them} />
-          <Pick label="Them" value={them} disabled={started} onChange={(v) => { setThem(v); reset(us, v) }} options={list} exclude={us} />
-          <Sel label="Series" value={String(bestOf)} onChange={(v) => setBestOf(Number(v) as BestOf)} options={[1, 3, 5].map((n) => [String(n), `Best of ${n}`])} />
-          <Sel label="Blue side" value={current.blue} disabled={current.actions.length > 0} onChange={(v) => setCurrent({ blue: v, red: other(v) })} options={[us, them].map((s) => [s, name(s)])} />
-          <Sel label="Picks first" value={current.first_pick} disabled={current.actions.length > 0} onChange={(v) => setCurrent({ first_pick: v })} options={[us, them].map((s) => [s, name(s)])} />
-        </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
+        <TeamField label="Us" value={us} exclude={them} disabled={started} reason="draft-lock" onPick={(v) => { setUs(v); remember(v); reset(v, them) }} />
+        <TeamField label="Them" value={them} exclude={us} disabled={started} reason="draft-lock" onPick={(v) => { setThem(v); reset(us, v) }} />
+        <Pair label="Series">
+          <Segmented label="Series" value={String(bestOf)} disabled={games.length > 1} describedBy="draft-lock" onChange={(v) => setBestOf(Number(v) as BestOf)} options={[1, 3, 5].map((n) => ({ value: String(n), label: `Best of ${n}` }))} />
+        </Pair>
+        <Pair label="Blue side">
+          <Segmented label="Blue side" value={current.blue} disabled={current.actions.length > 0} describedBy="draft-lock" onChange={(v) => setCurrent({ blue: v, red: other(v) })} options={[us, them].map((s) => ({ value: s, label: name(s) }))} />
+        </Pair>
+        <Pair label="Picks first">
+          <Segmented label="Picks first" value={current.first_pick} disabled={current.actions.length > 0} describedBy="draft-lock" onChange={(v) => setCurrent({ first_pick: v })} options={[us, them].map((s) => ({ value: s, label: name(s) }))} />
+        </Pair>
       </div>
+      {started && (
+        <p id="draft-lock" className="mt-1.5 text-label text-faint">
+          {games.length > 1 ? 'Us, Them and Series are locked' : 'Us and Them are locked'}: the draft has started.{current.actions.length > 0 && ' Blue side and Picks first are locked for this game.'} Start over to change.
+        </p>
+      )}
 
       <div className="mt-3">
         <FearlessPool games={games} bestOf={bestOf} view={vi} onView={(i) => setView(i === games.length - 1 ? null : i)} name={name} />
@@ -179,7 +206,7 @@ function DraftHelper() {
             <>
               <div className={cn('rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[turnSide])}>
                 <div className="text-caption text-faint">
-                  Step {next.seq} of 20 · phase {next.phase}
+                  Step {next.seq} of 20, phase {next.phase}
                 </div>
                 <div className={cn('text-lg leading-6 font-semibold', TEXT[turnSide])}>
                   {name(team)} {next.kind === 'ban' ? 'bans' : 'picks'} next
@@ -221,35 +248,12 @@ function DraftHelper() {
   )
 }
 
-function Sel({ label, value, onChange, options, disabled }: { label: string; value: string; onChange: (v: string) => void; options: string[][]; disabled?: boolean }) {
+function Pair({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex items-center gap-2">
+    <div className="flex items-center gap-2">
       {label}
-      <select className="rounded-md border border-input bg-background px-2 py-1 text-foreground disabled:opacity-60" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([v, t]) => (
-          <option key={v} value={v}>
-            {t}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-function Pick({ label, value, onChange, options, exclude, disabled }: { label: string; value: string; onChange: (v: string) => void; options: { slug: string; name: string }[]; exclude: string; disabled: boolean }) {
-  return (
-    <label className="flex items-center gap-2">
-      {label}
-      <select className="rounded-md border border-input bg-background px-2 py-1 text-foreground disabled:opacity-60" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        {options
-          .filter((t) => t.slug !== exclude)
-          .map((t) => (
-            <option key={t.slug} value={t.slug}>
-              {t.name}
-            </option>
-          ))}
-      </select>
-    </label>
+      {children}
+    </div>
   )
 }
 
@@ -285,7 +289,7 @@ function Next({ b, us, onAdd }: { b: Board; us: string; onAdd: (a: ActionIn, rol
                           x.sure ? (x.sure === 'sure' ? 'Clear first choice' : 'List is open') : '',
                         ]
                           .filter(Boolean)
-                          .join(' · ')}
+                          .join(', ')}
                       </span>
                     </span>
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground">
@@ -392,7 +396,7 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
                 {a.open.length > 1 && `; next ${a.open.slice(1, 3).map((x) => x.champion).join(', ')}`}.
               </span>
               <span className="xn">
-                {o.lane_games} games in the role{o.met.n > 0 ? ` · ${a.champion} behind in ${o.met.x}/${o.met.n} meetings` : ', never met'}
+                {o.lane_games} games in the role{o.met.n > 0 ? `, ${a.champion} behind in ${o.met.x}/${o.met.n} meetings` : ', never met'}
               </span>
             </li>
           )
