@@ -257,6 +257,7 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
+  html, body { overflow-x: clip; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
 }
@@ -280,7 +281,6 @@
 @media print {
   @page {
     size: A4 portrait; margin: 20mm 15mm 22mm;
-    @top-left, @top-right { font: 500 7.5pt "Inter Variable", sans-serif; color: #586372; vertical-align: bottom; padding-bottom: 3mm; border-bottom: 1px solid #d8dee5; }
     @bottom-left { font: 6pt/1.35 "Inter Variable", sans-serif; color: #586372; width: 86%; vertical-align: top; padding-top: 3mm; border-top: 1px solid #d8dee5; }
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt "Inter Variable", sans-serif; color: #586372; vertical-align: top; padding-top: 3mm; border-top: 1px solid #d8dee5; }
   }

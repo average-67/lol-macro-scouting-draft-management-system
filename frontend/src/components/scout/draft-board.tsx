@@ -84,7 +84,7 @@ export function SideColumn({ game, side, name, us, next, board, roles, gameNo }:
         </div>
         {acting && <span className={cn('shrink-0 rounded-[4px] border px-1.5 py-0.5 text-caption font-medium', LINE[side], TEXT[side])}>{KIND(next) === 'ban' ? 'Banning' : 'Picking'}</span>}
       </div>
-      <div className="mt-3 flex flex-wrap gap-1" aria-label="Bans">
+      <div role="group" className="mt-3 flex flex-wrap gap-1" aria-label="Bans">
         {seqs('ban').map((seq, i) => {
           const a = game.actions[seq - 1]
           return (

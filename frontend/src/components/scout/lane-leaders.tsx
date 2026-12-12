@@ -57,7 +57,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
           ))}
         </ul>
       )}
-      <p className="mt-2 text-caption text-faint">Plain counts of lane gold, not win chances.</p>
+      <p className="mt-2 text-caption text-faint">Counted lane gold at 15:00.</p>
     </>
   )
 }

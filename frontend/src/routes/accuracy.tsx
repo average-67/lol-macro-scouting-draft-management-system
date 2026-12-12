@@ -102,10 +102,10 @@ function Body({ r }: { r: ReferenceOut }) {
   }
   const items = [...verdict('pick', 'just listing the most-picked champions', both(pickP1, pickP2)), ...verdict('ban', 'just listing the most-banned champions', both(banP1, banP2))]
   const bars = [
-    ['Bans, first round', banP1],
-    ['Picks, first round', pickP1],
-    ['Bans, second round', banP2],
-    ['Picks, second round', pickP2],
+    ['Bans, first phase', banP1],
+    ['Picks, first phase', pickP1],
+    ['Bans, second phase', banP2],
+    ['Picks, second phase', pickP2],
   ] as const
   const steps = r.by_step.map((s) => ({ step: s.step, hit: s.hit, pct: pct(s.hit) ?? 0, ban: s.step <= 6 || (s.step > 12 && s.step <= 16) }))
   return (
@@ -160,7 +160,7 @@ function Body({ r }: { r: ReferenceOut }) {
         <div className="mt-4">
           <Card
             title="Does the draft add to the season record?"
-            sub={gate.verdict === 'edge' ? `${season}: yes, calling winners from the draft beats the record alone.` : gate.verdict === 'nothing' ? `${season}: no clear gain from the draft over the record alone.` : `${season}: untested, no earlier season to fit on.`}
+            sub={gate.verdict === 'edge' ? `${season}: yes, calling winners from the draft beats the record alone.` : gate.verdict === 'nothing' ? `${season}: the season record alone called winners as well as the draft did.` : `${season}: untested, no earlier season to fit on.`}
           >
             <BarRows
               tone="chart-3"
@@ -173,7 +173,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       )}
 
-      <Section title="What is true across the league?" sub="Measured once on 2025-26 games: context beside a team's numbers, never a verdict.">
+      <Section title="What is true across the league?" sub="Measured once on 2025-26 games, as context beside a team's numbers.">
         <div className="grid gap-4 xl:grid-cols-2">
           {GROUPS.map((g) => (
             <Card key={g.title} title={g.title}>

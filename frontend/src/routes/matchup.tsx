@@ -51,15 +51,17 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
   const reasons = { too_few_games: 'one of them has under 10 games this season', no_shared_league: 'they have not played in the same league this season' } as const
   const preview = usePreviewRoute(slugs.team, { opponent: slugs.opponent, gone: gone.length ? gone : undefined }, undefined)
   const pv = preview.data?.status === 200 ? preview.data.data : undefined
+  const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
+  const recordLine = () => `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   const items: { lead: string; rest?: React.ReactNode }[] = [
     {
-      lead: s.word === 'clear_edge' ? `${better} has the clearly better season record.` : s.word === 'close' ? 'The two season records are close.' : 'No record comparison.',
+      lead: s.word === 'clear_edge' ? `${better} has the clearly better season record.` : s.word === 'close' ? 'The two season records are close.' : recordLine(),
       rest:
         s.word === 'none' && s.reason ? (
-          `Not enough to compare: ${reasons[s.reason]}.`
+          `Side by side only: ${reasons[s.reason]}.`
         ) : (
           <>
-            {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} /> in {s.season}. A win-share gap of 15+ points is a clear edge; this is not a win chance.
+            {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share counts as a clear edge.
           </>
         ),
     },
@@ -85,19 +87,21 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
 
       <GonePicker gone={gone} />
       <Grid2>
-        <Card title={`What will ${team} ban first?`} sub="Likeliest bans at the first step, from counted rates, not win chances">
+        <Card title={`What will ${team} ban first?`} sub="Likeliest bans at the first step, from counted rates">
           <Options options={pv?.bans} pending={preview.isPending} />
         </Card>
         <Card title={`What will ${team} pick first?`} sub="Likeliest first picks over all five roles">
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Card>
-        <Card title="Which bans did they aim at each other?" sub="Past meetings in this window: history, not a forecast. The rate against all other opponents beside it">
-          <div className="grid gap-6">
-            <Bans title={`${team} banned`} bans={m.preview.our_bans} />
-            <Bans title={`${opponent} banned`} bans={m.preview.their_bans_on_us} />
-          </div>
-          {m.preview.our_bans.length === 0 && <p className="mt-3 text-label text-faint">Under 2 meetings in this window.</p>}
-        </Card>
+        {/* with under 2 meetings the KPI row already says so: no empty table here */}
+        {(m.preview.our_bans.length > 0 || m.preview.their_bans_on_us.length > 0) && (
+          <Card title="Which bans did they aim at each other?" sub="Their past meetings in this window, with the rate against all other opponents beside it">
+            <div className="grid gap-6">
+              <Bans title={`${team} banned`} bans={m.preview.our_bans} />
+              <Bans title={`${opponent} banned`} bans={m.preview.their_bans_on_us} />
+            </div>
+          </Card>
+        )}
         <Card title={`What does ${opponent} open with?`} sub="Their first pick of the game, and what every opponent banned most against the scouted team">
           <div className="grid gap-6 sm:grid-cols-2">
             <Counts title={`${opponent} first picks`} rows={m.preview.their_first_picks} />
@@ -239,7 +243,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
 
 /** Preview options: champion, the role it fills, and the first two reasons with their counts. */
 function Options({ options, pending }: { options?: Option[]; pending: boolean }) {
-  if (pending) return <div className="h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
+  if (pending) return <div role="status" className="h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
   if (!options || options.length === 0) return <p className="text-muted-foreground">No list for this matchup in this window.</p>
   return (
     <ul className="divide-y divide-border">
