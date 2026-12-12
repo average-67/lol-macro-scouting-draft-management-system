@@ -19,7 +19,7 @@ from lol_draft.core.windows import (
     window_scope,
 )
 from lol_draft.dao.build_schema import games
-from lol_draft.schemas.catalog import Filters, PatchEntry, WindowEntry
+from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
 from lol_draft.schemas.enums import WindowKind
 from lol_draft.services.rows import ALL
 
@@ -131,37 +131,55 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         served[meta.value] = _members(mine, meta.value)
         for part in _parts(mine, team):
             cuts.add(served[meta.value] & part)
-    ranges = _Ranges(conn, mine, team, scopes).entries(served, cuts)
+    lister = _Ranges(conn, mine, team, scopes)
+    ranges = lister.entries(served, cuts)
     last = _last_windows(mine, team, served, cuts)
-    shown = {w.value for w in windows} | {meta.value if meta else ""}
-    for r in ranges:
-        if r.available and r.value not in shown:
-            shown.add(r.value)
-            windows.append(WindowEntry(value=r.value, games=len(served[r.value]), kind=_kind(r)))
-    unlisted: set[str] = set()
-    unavailable = []
-    for r in ranges:
-        if not r.available and r.games is not None and r.value not in unlisted | shown:
-            unlisted.add(r.value)
-            unavailable.append(WindowEntry(value=r.value, games=r.games, kind=_kind(r)))
+    taken = {w.value for w in windows} | {meta.value if meta else ""}
+    listed, unavailable = _listed(ranges, served, taken)
+    windows += listed
     windows += last[0]
     unavailable += last[1]
+    windows = [_also(w, lister.aliases) for w in windows]
+    named = _also(meta, lister.aliases) if meta else None
     patches = Counter(r.patch for r in mine if r.patch)
+    patch_seasons, patch_events = _patch_scopes(mine, season_entries, keys)
     return (
         Filters(
             seasons=seasons_out,
             events=events_out,
             patches=[
-                PatchEntry(patch=p, games=n)
+                PatchEntry(
+                    patch=p,
+                    games=n,
+                    seasons=sorted(patch_seasons.get(p, set())),
+                    events=sorted(patch_events.get(p, set())),
+                )
                 for p, n in sorted(patches.items(), key=lambda x: patch_version(x[0]))
                 if n >= MIN_GAMES
             ],
-            windows=[meta, *windows] if meta else windows,
-            meta=meta,
+            windows=[named, *windows] if named else windows,
+            meta=named,
             unavailable=unavailable,
         ),
         served,
     )
+
+
+def _patch_scopes(
+    mine: list[Row], season_entries: list[tuple[str, int]], keys: dict[str, str]
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    season_keys = {value for value, _ in season_entries}
+    seasons: dict[str, set[str]] = {}
+    events: dict[str, set[str]] = {}
+    for row in mine:
+        if not row.patch:
+            continue
+        season = str(row.season)
+        if season in season_keys:
+            seasons.setdefault(row.patch, set()).add(season)
+        if row.event in keys:
+            events.setdefault(row.patch, set()).add(keys[row.event])
+    return seasons, events
 
 
 # last-5, -10 and -20: the team's latest games, served unless they would differ by one game from a
@@ -169,7 +187,8 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
 def _last_windows(
     mine: list[Row], team: str, served: Served, cuts: Cuts
 ) -> tuple[list[WindowEntry], list[WindowEntry]]:
-    parts = _parts(mine, team)
+    # no matchup or opponent answer over last-N: its opponent cuts are never published
+    parts = _parts(mine, team, opponents=False)
     out: tuple[list[WindowEntry], list[WindowEntry]] = ([], [])
     for n in LAST_SIZES:
         if len(mine) <= n:
@@ -184,6 +203,27 @@ def _last_windows(
             for c in own:
                 cuts.add(c)
     return out
+
+
+# the served ranges not yet a window of their own, and the ranges that are not served
+def _listed(
+    ranges: list[RangeEntry], served: Served, taken: set[str]
+) -> tuple[list[WindowEntry], list[WindowEntry]]:
+    windows, unavailable = [], []
+    for r in ranges:
+        if r.available and r.value not in taken:
+            taken.add(r.value)
+            windows.append(WindowEntry(value=r.value, games=len(served[r.value]), kind=_kind(r)))
+    for r in ranges:
+        if not r.available and r.games is not None and r.value not in taken:
+            taken.add(r.value)
+            unavailable.append(WindowEntry(value=r.value, games=r.games, kind=_kind(r)))
+    return windows, unavailable
+
+
+def _also(w: WindowEntry, aliases: dict[str, set[str]]) -> ServedWindow:
+    also = sorted(aliases.get(w.value, set()) - {w.value})
+    return ServedWindow(value=w.value, games=w.games, kind=w.kind, also=also)
 
 
 def _kind(r: RangeEntry) -> WindowKind:
@@ -224,6 +264,7 @@ class _Ranges:
         )
         self.seen: dict[frozenset[str], RangeEntry | str] = {}
         self.shown = Cuts()  # the sets whose count is listed
+        self.aliases: dict[str, set[str]] = {}  # a window's key -> the other keys for its games
 
     def entries(self, served: Served, cuts: Cuts) -> list[RangeEntry]:
         for key, whole in served.items():
@@ -266,6 +307,9 @@ class _Ranges:
         )
         league = _league(self.league, key)
         if (canonical := self.seen.get(league)) is not None:
+            same = canonical if isinstance(canonical, str) else canonical.value
+            if key not in published[0]:  # a key that is a window of its own keeps its answers
+                self.aliases.setdefault(same, set()).add(key)
             if isinstance(canonical, str):
                 return entry._replace(value=canonical, available=True)
             return canonical._replace(scope=scope, first=first, last=last)
@@ -308,11 +352,12 @@ def _league(league: list[Row], key: str) -> frozenset[str]:
 
 # a window's games as its answers cut them: whole, by side, by game of the series and by opponent
 # (the matchup's head-to-head games)
-def _parts(mine: list[Row], team: str) -> list[frozenset[str]]:
+def _parts(mine: list[Row], team: str, *, opponents: bool = True) -> list[frozenset[str]]:
     out: dict[object, set[str]] = {"": set()}
     for r in mine:
         opponent = r.red if r.blue == team else r.blue
-        for key in ("", ("red", r.red == team), ("number", r.game_number), ("vs", opponent)):
+        keys = ("", ("red", r.red == team), ("number", r.game_number))
+        for key in (*keys, ("vs", opponent)) if opponents else keys:
             out.setdefault(key, set()).add(r.game)
     return [frozenset(s) for s in out.values()]
 
