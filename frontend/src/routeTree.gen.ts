@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccuracyRouteImport } from './routes/accuracy'
 import { Route as BriefRouteImport } from './routes/brief'
 import { Route as DraftRouteImport } from './routes/draft'
 import { Route as EconomyRouteImport } from './routes/economy'
@@ -20,6 +21,7 @@ import { Route as MatchupRouteImport } from './routes/matchup'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as PlayersRouteImport } from './routes/players'
 import { Route as ReferenceRouteImport } from './routes/reference'
+import { Route as ReportRouteImport } from './routes/report'
 import { Route as SummaryRouteImport } from './routes/summary'
 
 const IndexRoute = IndexRouteImport.update({
@@ -30,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccuracyRoute = AccuracyRouteImport.update({
+  id: '/accuracy',
+  path: '/accuracy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BriefRoute = BriefRouteImport.update({
@@ -77,6 +84,11 @@ const ReferenceRoute = ReferenceRouteImport.update({
   path: '/reference',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SummaryRoute = SummaryRouteImport.update({
   id: '/summary',
   path: '/summary',
@@ -86,6 +98,7 @@ const SummaryRoute = SummaryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/brief': typeof BriefRoute
   '/draft': typeof DraftRoute
   '/economy': typeof EconomyRoute
@@ -95,11 +108,13 @@ export interface FileRoutesByFullPath {
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
   '/reference': typeof ReferenceRoute
+  '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/brief': typeof BriefRoute
   '/draft': typeof DraftRoute
   '/economy': typeof EconomyRoute
@@ -109,12 +124,14 @@ export interface FileRoutesByTo {
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
   '/reference': typeof ReferenceRoute
+  '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
   '/brief': typeof BriefRoute
   '/draft': typeof DraftRoute
   '/economy': typeof EconomyRoute
@@ -124,6 +141,7 @@ export interface FileRoutesById {
   '/objectives': typeof ObjectivesRoute
   '/players': typeof PlayersRoute
   '/reference': typeof ReferenceRoute
+  '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRouteTypes {
@@ -131,6 +149,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/accuracy'
     | '/brief'
     | '/draft'
     | '/economy'
@@ -140,11 +159,13 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/players'
     | '/reference'
+    | '/report'
     | '/summary'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/accuracy'
     | '/brief'
     | '/draft'
     | '/economy'
@@ -154,11 +175,13 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/players'
     | '/reference'
+    | '/report'
     | '/summary'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/accuracy'
     | '/brief'
     | '/draft'
     | '/economy'
@@ -168,12 +191,14 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/players'
     | '/reference'
+    | '/report'
     | '/summary'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AccuracyRoute: typeof AccuracyRoute
   BriefRoute: typeof BriefRoute
   DraftRoute: typeof DraftRoute
   EconomyRoute: typeof EconomyRoute
@@ -183,6 +208,7 @@ export interface RootRouteChildren {
   ObjectivesRoute: typeof ObjectivesRoute
   PlayersRoute: typeof PlayersRoute
   ReferenceRoute: typeof ReferenceRoute
+  ReportRoute: typeof ReportRoute
   SummaryRoute: typeof SummaryRoute
 }
 
@@ -200,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accuracy': {
+      id: '/accuracy'
+      path: '/accuracy'
+      fullPath: '/accuracy'
+      preLoaderRoute: typeof AccuracyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/brief': {
@@ -265,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReferenceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/summary': {
       id: '/summary'
       path: '/summary'
@@ -278,6 +318,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AccuracyRoute: AccuracyRoute,
   BriefRoute: BriefRoute,
   DraftRoute: DraftRoute,
   EconomyRoute: EconomyRoute,
@@ -287,6 +328,7 @@ const rootRouteChildren: RootRouteChildren = {
   ObjectivesRoute: ObjectivesRoute,
   PlayersRoute: PlayersRoute,
   ReferenceRoute: ReferenceRoute,
+  ReportRoute: ReportRoute,
   SummaryRoute: SummaryRoute,
 }
 export const routeTree = rootRouteImport

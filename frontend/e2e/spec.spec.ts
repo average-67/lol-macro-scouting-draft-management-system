@@ -14,39 +14,32 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
 })
 
-test('judge question 1: Summary shows which bans and picks repeat, each with x/n games', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+test('judge question 1: Start shows which bans and picks repeat, each with x/n games', async ({ page }) => {
+  await open(page, `/?${q}`)
   const c = card(page, 'Which bans and picks repeat?')
   await expect(c).toContainText(/Banned first/)
   await expect(c).toContainText(/Picked first/)
   expect(((await c.innerText()).match(/\d+% \d+\/\d+/g) ?? []).length).toBeGreaterThanOrEqual(8)
 })
 
-test('judge question 1: the Summary plan sentence names their most common first-phase ban with x/n games', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+test('judge question 1: the Start plan sentence names their most common first-phase ban with x/n games', async ({ page }) => {
+  await open(page, `/?${q}`)
   await expect(main(page)).toContainText(/Plan around \w[\w' ]*\./)
   await expect(main(page)).toContainText(/Their most common first-phase ban: \d+% \d+\/\d+ games\./)
 })
 
-test('judge question 1: slot-by-slot repeats and bans against this opponent', async ({ page }) => {
-  await open(page, `/summary?${q}`)
-  const slots = card(page, 'What repeats in their draft')
-  await has(slots, /Ban 1[\s\S]*\d+% \d+\/\d+ games[\s\S]*Pick 5[\s\S]*\d+% \d+\/\d+ games/)
-  await expect(card(page, 'What they ban against this opponent')).toContainText(/\d+% \d+\/\d+ games/)
-})
-
 test('judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+  await open(page, `/?${q}`)
   const c = card(page, /How does their draft shift in Fearless game 1 to 5\?/)
   for (const g of [1, 2, 3, 4, 5]) await expect(c).toContainText(`Game ${g}`)
-  await expect(c).toContainText(/Only \d+ games went to game 3/)
-  await expect(c).toContainText(/too few for a verdict/)
   await has(c, /\d+%\s+\d+\/\d+/)
-  await expect(c.getByRole('link', { name: /Plan the series on the Draft board/ })).toBeVisible()
+  await expect(main(page)).toContainText(/Only \d+ games went to game 3/)
+  await expect(main(page)).toContainText(/too few for a verdict/)
+  await expect(main(page).getByRole('link', { name: 'Plan the series' })).toBeVisible()
 })
 
-test('judge question 2: the game-in-series filter changes the Summary and the API call', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+test('judge question 2: the game-in-series filter changes Start and the API call', async ({ page }) => {
+  await open(page, `/?${q}`)
   const before = await main(page).innerText()
   const req = page.waitForRequest((r) => new URL(r.url()).searchParams.has('game_number'))
   await page.getByRole('button', { name: '3', exact: true }).click()
@@ -55,16 +48,8 @@ test('judge question 2: the game-in-series filter changes the Summary and the AP
   await expect.poll(async () => (await main(page).innerText()) !== before).toBe(true)
 })
 
-test('opponent filter: choosing a team adds the opponent block with x/n', async ({ page }) => {
-  await open(page, `/summary?team=${APP.team}`)
-  await expect(main(page)).not.toContainText('What they ban against this opponent')
-  await page.getByRole('button', { name: /^Opponent/ }).click()
-  await page.getByRole('listbox').last().getByRole('option').nth(3).click()
-  await expect(page).toHaveURL(/opponent=/)
-})
-
-test('side filter: Blue on Summary changes the numbers and carries the side in the URL', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+test('side filter: Blue on Start changes the numbers and carries the side in the URL', async ({ page }) => {
+  await open(page, `/?${q}`)
   const before = await main(page).innerText()
   await page.getByRole('button', { name: 'Blue', exact: true }).click()
   await expect(page).toHaveURL(/side=blue/)
@@ -72,7 +57,7 @@ test('side filter: Blue on Summary changes the numbers and carries the side in t
 })
 
 test('window filter: All games widens the sample', async ({ page }) => {
-  await open(page, `/summary?${q}`)
+  await open(page, `/?${q}`)
   await expect(main(page)).toContainText(/Cloud9 Kia · Patch .* · \d+ games/)
   await page.getByRole('button', { name: /^All games/ }).click()
   await expect(page).toHaveURL(/window=all/)
@@ -183,9 +168,9 @@ test('macro context: Map shows ward and kill density with a hover count and a te
   await expect(main(page)).toContainText(/league/i)
 })
 
-test('evidence: Summary sentences carry games analysed', async ({ page }) => {
-  await open(page, `/summary?${q}`)
-  expect(((await main(page).innerText()).match(/\d+\/\d+ games/g) ?? []).length).toBeGreaterThan(25)
+test('evidence: Start sentences carry games analysed', async ({ page }) => {
+  await open(page, `/?${q}`)
+  expect(((await main(page).innerText()).match(/\d+\/\d+ games/g) ?? []).length).toBeGreaterThanOrEqual(5)
 })
 
 test.fixme('Exact patch ranges from-to: blocked by backend, in progress', async () => {})

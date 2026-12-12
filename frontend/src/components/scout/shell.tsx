@@ -22,7 +22,6 @@ const NAV = [
     group: 'Scout',
     items: [
       { to: '/', label: 'Start' },
-      { to: '/summary', label: 'Summary' },
       { to: '/players', label: 'Players' },
       { to: '/jungle', label: 'Jungle' },
       { to: '/objectives', label: 'Objectives' },
@@ -34,13 +33,13 @@ const NAV = [
     group: 'Prepare',
     items: [
       { to: '/matchup', label: 'Head to head' },
-      { to: '/brief', label: 'Match report' },
+      { to: '/report', label: 'Match report' },
     ],
   },
   {
     group: 'Help',
     items: [
-      { to: '/reference', label: 'Accuracy' },
+      { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },
     ],
   },

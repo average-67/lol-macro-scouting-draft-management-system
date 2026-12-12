@@ -1,16 +1,18 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import type { Rate } from '@/api/generated'
 import { useChampions, useDraftHabits, useEconomy, useFearless, useJungle, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
 import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { fearlessSentence, FearlessStrip, strong } from '@/components/scout/draft-calls'
 import { FeatureTile, Peek, Showcase, TileGrid } from '@/components/scout/feature-tile'
 import { HeatLayer } from '@/components/scout/heat-layer'
+import { LolFilters } from '@/components/scout/lol-filters'
 import { cellsOf } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
+import { Card, Grid2 } from '@/components/scout/section'
 import { ScoutedTeam } from '@/components/scout/team-picker'
 import { PageHead, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
 import { VerdictBand } from '@/components/scout/viz'
-import { fearlessSentence, strong } from './summary'
 
 export const Route = createFileRoute('/')({ component: Start })
 
@@ -19,21 +21,26 @@ const MAP_IMAGE = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/map/map11
 const ok = <T extends { status: number; data: unknown }>(r?: T) => (r?.status === 200 ? (r.data as Extract<T, { status: 200 }>['data']) : undefined)
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-label text-muted-foreground">{children}</p>
 
+const More = ({ to, children }: { to: React.ComponentProps<typeof Link>['to']; children: React.ReactNode }) => {
+  const search = useSearch({ from: '__root__' })
+  return <Link to={to} search={search as never} className="ml-2 whitespace-nowrap text-label text-accent-text hover:underline">{children}</Link>
+}
+
 function Start() {
-  const { team, window } = Route.useSearch()
-  const habits = useDraftHabits(team, { window })
+  const { team, window, side, game } = Route.useSearch()
+  const habits = useDraftHabits(team, { window, side, game_number: game })
   const fearless = useFearless(team, { window })
   const h = ok(habits.data)
   const f = ok(fearless.data)
   const ban = h?.first_bans[0]
   const pick = h?.first_picks[0]
   const items: { lead: string; rest: React.ReactNode }[] = []
-  if (ban && strong(ban.rate)) items.push({ lead: `Plan around ${ban.champion}.`, rest: <>Their most common first-phase ban: <RateText rate={ban.rate} />.</> })
-  else if (pick && strong(pick.rate)) items.push({ lead: `Expect ${pick.champion} early.`, rest: <>Picked in their first phase in <RateText rate={pick.rate} />.</> })
+  if (ban && strong(ban.rate)) items.push({ lead: `Plan around ${ban.champion}.`, rest: <>Their most common first-phase ban: <RateText rate={ban.rate} />.<More to="/draft">Draft board</More></> })
+  if (pick && strong(pick.rate)) items.push({ lead: `Expect ${pick.champion} early.`, rest: <>Picked in their first phase in <RateText rate={pick.rate} />.<More to="/draft">Draft board</More></> })
   if (f && f.champions.length > 0) {
     // fearlessSentence calls fewer than 8 games "too few for a verdict": the headline must not claim a shift then.
     const late = Math.max(0, ...f.champions.flatMap((c) => [2, 3, 4].map((g) => c.team[g]?.n ?? 0)))
-    items.push({ lead: late < 8 ? 'Too few games past game 2 to call a Fearless shift.' : 'How the draft shifts in Fearless games 3 to 5.', rest: fearlessSentence(f.champions) })
+    items.push({ lead: late < 8 ? 'Too few games past game 2 to call a Fearless shift.' : 'How the draft shifts in Fearless games 3 to 5.', rest: <>{fearlessSentence(f.champions)}<More to="/draft">Plan the series</More></> })
   }
   const choose = useChooseTeam()
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
@@ -41,12 +48,42 @@ function Start() {
     <>
       <PageHead title={`Prepare against ${name}`} games={h?.games} />
       <ScoutedTeam onChange={choose} />
+      <LolFilters kinds={['window', 'side', 'game']} games={h?.games} />
       <VerdictBand
+        attn="verdict"
         kicker="What repeats in their draft"
         items={items}
         empty={habits.isPending ? 'Reading their games…' : 'No habit stands out: their draft is spread out in this window.'}
         image={<SplashImage name={ban?.champion ?? pick?.champion ?? ''} />}
       />
+      {h && (
+        <Grid2>
+          <Card attn="repeat" title="Which bans and picks repeat?" sub="Their first-phase bans and their first pick, out of all their games">
+            <div className="grid gap-6 sm:grid-cols-2">
+              {[
+                { head: 'Banned first', list: h.first_bans, banned: true },
+                { head: 'Picked first', list: h.first_picks, banned: false },
+              ].map((col) => (
+                <div key={col.head} className="min-w-0">
+                  <div className="mb-1 text-label text-faint">{col.head}</div>
+                  <ul className="space-y-1.5">
+                    {col.list.slice(0, 5).map((c) => (
+                      <li key={c.champion} className="flex items-center gap-2">
+                        <ChampionIcon name={c.champion} size={28} banned={col.banned} />
+                        <span className="min-w-0 flex-1 truncate">{c.champion}</span>
+                        <RateText rate={c.rate} compact />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card attn="fearless-shift" title="How does their draft shift in Fearless game 1 to 5?" sub="Picked or banned in that game of a series, out of their games where it was still open">
+            {f && f.champions.length > 0 ? <FearlessStrip rows={f.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
+          </Card>
+        </Grid2>
+      )}
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
       <Showcase>
         <DraftTile />
@@ -54,7 +91,6 @@ function Start() {
       </Showcase>
       <h2 className="mt-8 text-section font-semibold">More to scout</h2>
       <TileGrid>
-        <SummaryTile />
         <PlayersTile />
         <ObjectivesTile />
         <JungleTile />
@@ -117,24 +153,6 @@ function CounterTile() {
         )}
       </Peek>
       <span className="mt-auto text-label font-medium text-brand-2">Open the board and enter their picks</span>
-    </FeatureTile>
-  )
-}
-
-function SummaryTile() {
-  const { team, window } = Route.useSearch()
-  const q = useDraftHabits(team, { window })
-  const h = ok(q.data)
-  return (
-    <FeatureTile to="/summary" name="Summary" line="Which bans and picks repeat, and the Fearless shift.">
-      <Peek pending={q.isPending} data={h}>
-        {(d) => (
-          <>
-            {d.first_bans[0] && <div className="flex items-center gap-2"><ChampionIcon name={d.first_bans[0].champion} size={28} banned /><span>First ban {d.first_bans[0].champion}</span><RateText rate={d.first_bans[0].rate} compact /></div>}
-            {d.first_picks[0] && <div className="flex items-center gap-2"><ChampionIcon name={d.first_picks[0].champion} size={28} /><span>First pick {d.first_picks[0].champion}</span><RateText rate={d.first_picks[0].rate} compact /></div>}
-          </>
-        )}
-      </Peek>
     </FeatureTile>
   )
 }
@@ -263,7 +281,7 @@ function BriefTile() {
   const { team, window } = Route.useSearch()
   const q = useDraftHabits(team, { window })
   return (
-    <FeatureTile to="/brief" name="Match report" line="The one-page match report for the desk: edit it and print it.">
+    <FeatureTile to="/report" name="Match report" line="The one-page match report for the desk: edit it and print it.">
       <Peek pending={q.isPending} data={ok(q.data)}>
         {(h) => (
           <div className="grid gap-y-2">
@@ -292,7 +310,7 @@ function MethodTile() {
   const r = ok(q.data)
   const row = r?.evaluation.filter((e) => e.kind === 'ban_in_list' && e.scope === 'all' && !e.hit.hidden).sort((a, b) => b.season - a.season)[0]
   return (
-    <FeatureTile to="/reference" name="Accuracy" line="How often the lists held in past games.">
+    <FeatureTile to="/accuracy" name="Accuracy" line="How often the lists held in past games.">
       <Peek pending={q.isPending} data={row}>
         {(e) => (
           <>
