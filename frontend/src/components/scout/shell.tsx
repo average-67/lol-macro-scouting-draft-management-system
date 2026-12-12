@@ -3,12 +3,14 @@ import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/rea
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useFilters, useHealth, useTeams } from '@/api/generated'
+import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
 import { LICENCE, riotNotice } from './report'
 import { PixelField, SNOW } from './pixel-field'
 import { TeamPicker } from './team-picker'
+import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
 
@@ -68,13 +70,18 @@ function useScouting() {
   return { search, list, f, team, window }
 }
 
-/** The team chooser's cards: name, sample and plain text tags; no logos. */
+/** The team chooser's cards: tag, name, sample and plain text facts; no logos. */
 export function useTeamOptions(): TeamOption[] {
   const { list } = useScouting()
   return list.map((t) => {
     const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
-    return { slug: t.slug, name: t.name, sub: `${t.games} games`, group: league, tags: event ? [league, event] : [league] }
+    return { slug: t.slug, name: t.name, tag: teamTag(t.name), sub: `${t.games} games in the data`, group: league, tags: event ? [league, event] : [league] }
   })
+}
+
+/** One team's chooser option (tag, name, sample) by slug. */
+export function useTeamOption(slug?: string): TeamOption | undefined {
+  return useTeamOptions().find((t) => t.slug === slug)
 }
 
 /** Scouted team card: who and how many games; opens the team picker. */
@@ -83,11 +90,12 @@ function TeamCard() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const options = useTeamOptions()
+  const current = options.find((t) => t.slug === search.team)
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
       <div className="text-label text-faint">Scouting</div>
       <button type="button" onClick={() => setOpen(true)} className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2">
-        <span className="truncate text-section font-semibold">{team?.name ?? search.team}</span>
+        <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
       {team && <div className="text-label text-muted-foreground">{team.games} games in the data</div>}

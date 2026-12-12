@@ -10,7 +10,8 @@ import { WhyText } from '@/components/scout/why-text'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { HeatCell, HeatLegend, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { TeamPair } from '@/components/scout/team-tag'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
@@ -26,6 +27,7 @@ function Matchup() {
       <PageHead>
         <OpponentSelect />
       </PageHead>
+      <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} />
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to compare the two.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}

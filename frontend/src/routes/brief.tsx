@@ -8,7 +8,7 @@ import { OpponentSelect } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
 import { Ed, Kept, PickBox, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
 import { BarRows } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
 
@@ -51,6 +51,8 @@ function Splash({ name }: { name?: string }) {
 const Champ = ({ name, banned }: { name: string; banned?: boolean }) => <ChampionIcon name={name} size={24} banned={banned} />
 
 function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; team: string; opponent: string; window?: string }) {
+  const tag = useTeamOption(team)?.tag
+  const forTag = useTeamOption(opponent)?.tag
   const games = Math.max(0, ...s.players.map((p) => p.games.n))
   const meetings = s.bans_on_us[0]?.rate.n ?? 0
   const ban = s.first_bans.find((c) => solid(c.rate))
@@ -273,6 +275,8 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
           kicker="Match report · League of Legends"
           team={meta.team}
           forTeam={meta.opponent}
+          tag={tag}
+          forTag={forTag}
           hero={<Splash name={ban?.champion ?? pick?.champion} />}
           facts={[
             { label: 'Window', value: meta.window },
