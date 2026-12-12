@@ -87,12 +87,6 @@ Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read
 - Draft source: `draftActions` wins; event order is the fallback. Each game records `draft_check` (`agree`, `differ`, `actions_only`, `events_only`, `none`) and the report counts each status. In the 2025–26 feeds, 1,684 of 1,697 games agree and 13 of 1,697 differ. In every differing game, the events miss actions that `draftActions` holds—most often one step, sometimes the whole draft after the first event—and never the other way, so `draftActions` is the right source.
 - Rolled-back games and sessions: the feed parser drops a game whose `series-!started-game` arrives. The real feeds have 1 rollback (series 2877305) and 1 two-session feed (2885343, session 2 never started). Both were already dropped by the `session_valid` ID filter; the parser now agrees on its own. A game ID reused across sessions would still merge; none exists in the data.
 
-## 8. One route returns a file: `/api/teams/{team}/sheet.pdf`
-
-- Every other route returns values and codes; this one returns an A4 PDF of the same `SheetOut` values (same parameters and errors as `/sheet`, nothing counted anew, a hidden rate printed as "hidden"). Coaches print or share the brief, and the LCS rules allow paper at the draft but ban tablets, so the file is the product here, not a view of it.
-- The words in it (takeaways, headings) are written in the service, as the client writes them for `/sheet`; they quote only stored values, each with its `x/n games`.
-- fpdf2 is pure Python (it works on Vercel, no system library). Core PDF fonts are Latin-1 only, so DejaVu Sans (regular and bold, free licence in `backend/src/lol_draft/assets/DejaVu-LICENSE.txt`) is bundled for non-Latin names. Text only, no images.
-
 ## 9. Exact windows: a season or event with a patch range
 
 Accepted 2026-12-11 (export version 23). Coaches pick the season, the tournament and a patch range from-to, not only the fixed windows.
