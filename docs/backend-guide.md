@@ -87,3 +87,8 @@ Project root `backend/`, entrypoint `src.lol_draft.api.vercel:app` in `[tool.ver
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 
 `catalog.http`, `team.http`, `draft.http` and `errors.http`. Variables `host`, `team`, `opponent` and `map` come from the folder's JetBrains HTTP Client environment file.
+
+## Diagrams
+
+- [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the privacy floor and leak scan.
+- [Request flow](img/2026-12-12-request-flow.svg): a picked team to an answer, an empty state or an error.
