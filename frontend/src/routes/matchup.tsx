@@ -5,13 +5,13 @@ import { ChampionIcon } from '@/components/scout/champion-icon'
 import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
 import { RateText } from '@/components/scout/rate'
-import { NeedOpponent } from '@/components/scout/team-picker'
+import { NeedOpponent, NotInData, useVersus } from '@/components/scout/team-picker'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { WhyText } from '@/components/scout/why-text'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { HeatCell, HeatLegend, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
 import { TeamPair } from '@/components/scout/team-tag'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
@@ -24,14 +24,20 @@ function Matchup() {
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const m = q.data?.status === 200 ? q.data.data : undefined
+  const { missing, title } = useVersus()
+  const choose = useChooseTeam()
   return (
     <>
-      <PageHead answer={m?.window}>
+      <PageHead title={title} answer={m?.window}>
+        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          Change their team
+        </button>
         <OpponentSelect />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} answer={m?.window} />
-      {!opponent && <NeedOpponent off={off} what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
+      {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
+      {!opponent && !missing && <NeedOpponent off={off} missing="Head to head then has nothing to compare; the match report still works." what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
     </>

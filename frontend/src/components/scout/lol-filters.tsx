@@ -33,14 +33,15 @@ export function FilterBy({ param, value, name, children, className }: { param: '
 }
 
 /** The League of Legends filter panel; each filter is shown only on pages whose endpoint accepts it, and all of them live in the URL. */
-export function LolFilters({ kinds = ['window'], games, answer, macro }: { kinds?: Kind[]; games?: number; answer?: WindowUsed | null; macro?: boolean }) {
+/** `defaultWindow`: the window this page reads when the URL has none (Start: all games); `quick`: All games and Recent sit in the bar. */
+export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWindow: pageDefault, quick }: { kinds?: Kind[]; games?: number; answer?: WindowUsed | null; macro?: boolean; defaultWindow?: string; quick?: boolean }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
-  const filters = useFilters(search.team, { window: search.window }, { query: { placeholderData: keepPreviousData } })
+  const filters = useFilters(search.team, { window: search.window ?? pageDefault }, { query: { placeholderData: keepPreviousData } })
   const f = filters.data?.status === 200 ? filters.data.data : undefined
   const set = (patch: Record<string, string | number | undefined>) => navigate({ to: '.', search: { ...search, ...patch } })
-  const defaultWindow = f?.meta?.value ?? 'all'
+  const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
@@ -109,6 +110,7 @@ export function LolFilters({ kinds = ['window'], games, answer, macro }: { kinds
       patches={patches}
       hidden={hidden}
       labelOf={(v) => windowLabel(v, f)}
+      quick={quick}
       lastOff={search.opponent && kinds.includes('opponent') ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
       answer={answer ?? f?.window}

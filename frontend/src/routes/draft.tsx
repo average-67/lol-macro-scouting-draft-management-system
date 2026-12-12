@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
-import { useBoard, useChampions, useLedger, useTeams } from '@/api/generated'
+import { useBoard, useChampions, useFearless, useLedger, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
-import { Card, Section } from '@/components/scout/section'
+import { Card, Panel, Section } from '@/components/scout/section'
+import { fearlessSentence, FearlessStrip } from '@/components/scout/draft-calls'
 import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TOP, sideOf } from '@/components/scout/draft-board'
 import { TeamField } from '@/components/scout/team-picker'
 import { Segmented } from '@/components/scout/viz'
@@ -244,7 +245,23 @@ function DraftHelper() {
 
       {l && <Plan l={l} us={us} name={name} />}
       {l && <LedgerView l={l} name={name} />}
+      <FearlessHistory team={them} name={name(them)} window={search.window} />
     </>
+  )
+}
+
+/** How the scouted team's draft moved from game 1 to 5 of past Fearless series: history beside the live board. */
+function FearlessHistory({ team, name, window }: { team: string; name: string; window?: string }) {
+  const q = useFearless(team, { window })
+  const rows = q.data?.status === 200 ? q.data.data.champions : []
+  if (rows.length === 0) return null
+  return (
+    <Section title="How does their draft shift in Fearless game 1 to 5?" sub={`${name}'s past series: picked or banned in that game of a series, out of their games where it was still open`}>
+      <Panel>
+        <p className="mb-3 text-muted-foreground">{fearlessSentence(rows)}</p>
+        <FearlessStrip rows={rows.slice(0, 5)} />
+      </Panel>
+    </Section>
   )
 }
 

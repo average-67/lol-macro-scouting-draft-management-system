@@ -22,10 +22,12 @@ test('judge question 1: Start shows which bans and picks repeat, each with x/n g
   expect(((await c.innerText()).match(/\d+% \d+\/\d+/g) ?? []).length).toBeGreaterThanOrEqual(8)
 })
 
-test('judge question 1: the Start plan sentence names their most common first-phase ban with x/n games', async ({ page }) => {
-  await open(page, `/?${q}`)
-  await expect(main(page)).toContainText(/Plan around \w[\w' ]*\./)
-  await expect(main(page)).toContainText(/Their most common first-phase ban: \d+% \d+\/\d+ games\./)
+test('judge question 1: Start words their most common first-phase ban as a denial, with x/n games', async ({ page }) => {
+  await open(page, `/?team=${APP.team}`)
+  const card = main(page).locator('[data-attn=sure-card]').filter({ hasText: /in the first ban phase/ })
+  await expect(card).toContainText(/They take \w[\w' ]* away in the first ban phase\. Don't build your draft on \w[\w' ]*\./)
+  await expect(card).toContainText(/\d+% \d+\/\d+ games/)
+  await expect(main(page)).not.toContainText('Plan around')
 })
 
 test('judge question 1: slot-by-slot repeats and bans against this opponent', async ({ page }) => {
@@ -37,13 +39,12 @@ test('judge question 1: slot-by-slot repeats and bans against this opponent', as
 })
 
 test('judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5', async ({ page }) => {
-  await open(page, `/?${q}`)
+  await open(page, `/draft?${q}`)
   const c = card(page, /How does their draft shift in Fearless game 1 to 5\?/)
   for (const g of [1, 2, 3, 4, 5]) await expect(c).toContainText(`Game ${g}`)
   await has(c, /\d+%\s+\d+\/\d+/)
   await expect(main(page)).toContainText(/Only \d+ games went to game 3/)
   await expect(main(page)).toContainText(/too few for a verdict/)
-  await expect(main(page).getByRole('link', { name: 'Plan the series' })).toBeVisible()
 })
 
 test('judge question 2: the game-in-series filter changes Start and the API call', async ({ page }) => {
@@ -73,7 +74,7 @@ test('side filter: Blue on Start changes the numbers and carries the side in the
 })
 
 test('window filter: All games widens the sample', async ({ page }) => {
-  await open(page, `/?${q}`)
+  await open(page, `/players?${q}`)
   await expect(main(page)).toContainText(/(Patch [\d.]+|Season \d+), \d+ games/)
   await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
   await expect(page).toHaveURL(/window=all/)
