@@ -61,8 +61,7 @@ function Reference() {
   return (
     <>
       <div className="relative py-2">
-        <p className="font-mono text-caption tracking-[0.12em] text-brand uppercase">Session 10 · Accuracy</p>
-        <h1 className="mt-1 text-page font-semibold tracking-[-0.02em]">Can you trust the draft lists?</h1>
+        <h1 className="text-page font-semibold tracking-[-0.02em]">Can you trust the draft lists?</h1>
         <p className="mt-1 text-muted-foreground">Each list is tested against real later games, across every team in the data.</p>
       </div>
       <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />
@@ -135,7 +134,7 @@ function Body({ r }: { r: ReferenceOut }) {
                     content={({ payload }) => {
                       const d = payload?.[0]?.payload as (typeof steps)[number] | undefined
                       return d ? (
-                        <div className="rounded-md border border-border bg-card p-2 text-label shadow-lg">
+                        <div className="rounded-md border border-border bg-card p-2 text-label shadow-3">
                           Step {d.step} ({d.ban ? 'ban' : 'pick'}): <RateText rate={d.hit} />
                         </div>
                       ) : null
@@ -190,7 +189,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       </Section>
 
-      <details className="mt-8 rounded-lg border border-border bg-card p-5">
+      <details className="mt-8 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3">
           <TableWrap>
@@ -224,7 +223,7 @@ function Body({ r }: { r: ReferenceOut }) {
         </div>
       </details>
 
-      <details className="mt-3 rounded-lg border border-border bg-card p-5">
+      <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
           {r.notes.flatMap((n) => noteText(n) ?? []).map((t, i) => (

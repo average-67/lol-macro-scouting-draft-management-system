@@ -15,7 +15,7 @@ export function LaneLeaders({ champion, role, label = 'Lane answers' }: { champi
     >
       <summary className="cursor-pointer list-none rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">{label}</summary>
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-card p-3 shadow-lg">
+        <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-card p-3 shadow-3">
           <Leaders champion={champion} role={role} />
         </div>
       )}

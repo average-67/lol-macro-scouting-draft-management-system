@@ -226,7 +226,7 @@ function GoldChart({ g }: { g: GoldCurve }) {
                 const d = payload?.[0]?.payload as (typeof data)[number] | undefined
                 if (!d) return null
                 return (
-                  <div className="rounded-md border border-border bg-card p-2 text-label shadow-lg">
+                  <div className="rounded-md border border-border bg-card p-2 text-label shadow-3">
                     <div className="font-medium">{d.minute}:00 · <span className="xn">{d.games} games</span></div>
                     <div>All games: {gold(d.lead ?? 0)}</div>
                     <div>Wins: {gold(d.wins ?? 0)} <span className="xn">{g.win_games[d.minute - 1]} games</span></div>

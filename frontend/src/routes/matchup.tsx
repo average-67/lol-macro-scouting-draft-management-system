@@ -10,7 +10,8 @@ import { WhyText } from '@/components/scout/why-text'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { HeatCell, HeatLegend, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status } from '@/components/scout/shell'
+import { PageHead, Status, useTeamOption } from '@/components/scout/shell'
+import { TeamPair } from '@/components/scout/team-tag'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 
@@ -26,6 +27,7 @@ function Matchup() {
       <PageHead>
         <OpponentSelect />
       </PageHead>
+      <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} />
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to compare the two.</p>}
       {opponent && <Status pending={q.isPending} status={q.data?.status} code={q.data && q.data.status !== 200 ? q.data.data.code : undefined} />}
@@ -69,7 +71,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
             <Kpi label={`${team} picked first`} rate={h.first_pick} />
           </>
         ) : (
-          <div className="col-span-3 rounded-lg border border-border bg-card p-4 text-muted-foreground">Under 2 meetings in this window: no head-to-head.</div>
+          <div className="col-span-3 rounded-lg border border-border bg-card shadow-1 p-4 text-muted-foreground">Under 2 meetings in this window: no head-to-head.</div>
         )}
       </KpiStrip>
 
@@ -99,7 +101,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
             <ul className="space-y-2">
               {m.mirror_bans.map((b, i) => (
                 <li key={i} className="grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
-                  <span className="font-mono text-caption text-faint">{i + 1}</span>
+                  <span className="text-caption text-faint">{i + 1}</span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><ChampionIcon name={b.ours} size={24} banned />{b.ours}<RateText rate={b.ours_rate} compact /></span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><ChampionIcon name={b.theirs} size={24} banned />{b.theirs}<RateText rate={b.theirs_rate} compact /></span>
                 </li>
@@ -267,7 +269,7 @@ function GonePicker({ gone }: { gone: string[] }) {
   const names = champs.data?.status === 200 ? champs.data.data.map((c) => c.name) : []
   const set = (next: string[]) => navigate({ to: '.', search: { ...search, gone: next.length ? next.join(',') : undefined } })
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-label text-muted-foreground">
+    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card shadow-1 px-3 py-2 text-label text-muted-foreground">
       <span>Fearless: already gone in this series</span>
       <input
         list="gone-champions"
