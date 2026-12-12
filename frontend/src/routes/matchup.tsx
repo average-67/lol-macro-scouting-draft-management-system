@@ -37,7 +37,7 @@ function Matchup() {
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} answer={m?.window} />
       {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
-      {!opponent && !missing && <NeedOpponent off={off} missing="Head to head then has nothing to compare; the match report still works." what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
+      {!opponent && !missing && <NeedOpponent off={off} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
       {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
     </>

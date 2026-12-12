@@ -95,7 +95,7 @@ function sureCards(h: DraftHabitsOut, r: ReferenceOut | undefined): Sure[] {
   const late = phase('ban', 2)
   const lateTest = tested(r, 'ban_in_list', 2)
   if (lateTest && late.length >= 3) {
-    const top = late.slice(0, 3).map((c) => c.champion)
+    const top = late.slice(0, 5).map((c) => c.champion)
     out.push({
       key: 'late-bans',
       visual: icons(top, true),

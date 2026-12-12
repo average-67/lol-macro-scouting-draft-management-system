@@ -26,7 +26,7 @@ function Brief() {
   const filters = useFilters(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing ? fd?.opponents?.[0]?.team : undefined
+  const stand = missing && !window?.startsWith('last-') ? fd?.opponents?.[0]?.team : undefined
   const against = opponent ?? stand
   const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } })
   const s = q.data?.status === 200 ? q.data.data : undefined
@@ -41,8 +41,9 @@ function Brief() {
         {against && <ReportActions ready={!!s} />}
       </PageHead>
       <LolFilters kinds={['window']} answer={s?.window} />
+      {missing && window?.startsWith('last-') && <p className="mt-3 text-muted-foreground">Without your team the report needs a season, event or patch range: Last N games cannot be read alone here.</p>}
       {missing && <NotInData what="this report leaves out what they aim at you." />}
-      {!against && !missing && <NeedOpponent off={off} missing="We then leave out what they aim at you." what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
+      {!against && !missing && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out what they aim at you." what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {against && <Status pending={q.isPending} res={q.data} />}
       {s && opponent && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the report uses {meta.window}.</p>}
       {s && against && <Sheet s={s} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent} window={window} />}
