@@ -23,7 +23,7 @@ test('judge question 1: Start shows which bans and picks repeat, each with x/n g
 })
 
 test('judge question 1: Start words their most common first-phase ban as a denial, with x/n games', async ({ page }) => {
-  await open(page, `/?team=${APP.team}`)
+  await open(page, `/?team=${APP.opponent}`)
   const card = main(page).locator('[data-attn=sure-card]').filter({ hasText: /in the first ban phase/ })
   await expect(card).toContainText(/They take \w[\w' ]* away in the first ban phase\. Don't build your draft on \w[\w' ]*\./)
   await expect(card).toContainText(/\d+% \d+\/\d+ games/)
@@ -96,7 +96,7 @@ test('Draft board: the board shows 20 steps and recommendations with reasons and
   await expect(top).toContainText(/plays it: \d+% \d+\/\d+ games/)
   await expect(top).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
   await expect(top).toContainText(/The league bans it in phase 1: \d+% \d+\/\d+ games/)
-  await expect(page.getByText('Counted rates, not win chances', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('ranked by counted rates', { exact: false }).first()).toBeVisible()
 })
 
 test('Draft board: each pick updates the step, the board and the recommended list', async ({ page }) => {
@@ -178,7 +178,7 @@ test('macro context: Objectives side filter changes the numbers', async ({ page 
 
 test('macro context: Vision and fights shows ward and kill density with a hover count and a team-vs-league view', async ({ page }) => {
   await open(page, `/maps?${q}`)
-  await expect(main(page)).toContainText(/\d+% \d+\/\d+ spots/)
+  await expect(main(page)).toContainText(/\d+% \d+\/\d+ control wards/)
   await page.getByRole('button', { name: 'Kills', exact: true }).click()
   await expect(main(page)).toContainText(/kills in \d+ games/)
   await page.getByRole('button', { name: 'Vs league', exact: true }).click()
