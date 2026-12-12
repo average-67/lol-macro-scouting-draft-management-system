@@ -27,7 +27,7 @@ function Brief() {
     <>
       <PageHead>
         <OpponentSelect />
-        {opponent && <ReportActions />}
+        {opponent && <ReportActions ready={!!s} />}
       </PageHead>
       <LolFilters kinds={['window']} />
       {!opponent && <p className="mt-10 text-muted-foreground">Pick the team you meet to build the match report for the desk.</p>}
