@@ -3,8 +3,10 @@ import { useMemo } from 'react'
 import type { Rate } from '@/api/generated'
 import { useChampions, useDraftHabits, useEconomy, useFearless, useJungle, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
 import { ChampionIcon, SplashImage } from '@/components/scout/champion-icon'
+import { DraftDetail } from '@/components/scout/draft-detail'
 import { fearlessSentence, FearlessStrip, strong } from '@/components/scout/draft-calls'
 import { FeatureTile, Peek, Showcase, TileGrid } from '@/components/scout/feature-tile'
+import { earlyBan, Held, TargetBans } from '@/components/scout/habits-extra'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { cellsOf } from '@/components/scout/map-explorer'
@@ -27,8 +29,8 @@ const More = ({ to, children }: { to: React.ComponentProps<typeof Link>['to']; c
 }
 
 function Start() {
-  const { team, window, side, game } = Route.useSearch()
-  const habits = useDraftHabits(team, { window, side, game_number: game })
+  const { team, window, opponent, side, game } = Route.useSearch()
+  const habits = useDraftHabits(team, { window, opponent, side, game_number: game })
   const fearless = useFearless(team, { window })
   const h = ok(habits.data)
   const f = ok(fearless.data)
@@ -48,7 +50,7 @@ function Start() {
     <>
       <PageHead title={`Prepare against ${name}`} games={h?.games} />
       <ScoutedTeam onChange={choose} />
-      <LolFilters kinds={['window', 'side', 'game']} games={h?.games} />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} games={h?.games} />
       <VerdictBand
         attn="verdict"
         kicker="What repeats in their draft"
@@ -70,7 +72,8 @@ function Start() {
                     {col.list.slice(0, 5).map((c) => (
                       <li key={c.champion} className="flex items-center gap-2">
                         <ChampionIcon name={c.champion} size={28} banned={col.banned} />
-                        <span className="min-w-0 flex-1 truncate">{c.champion}</span>
+                        <span className="min-w-0 flex-1 truncate" title={col.banned ? earlyBan(h, c.champion) : undefined}>{c.champion}</span>
+                        <Held c={c} />
                         <RateText rate={c.rate} compact />
                       </li>
                     ))}
@@ -83,6 +86,13 @@ function Start() {
             {f && f.champions.length > 0 ? <FearlessStrip rows={f.champions.slice(0, 5)} /> : <p className="text-muted-foreground">No series games in this window.</p>}
           </Card>
         </Grid2>
+      )}
+      {h && <TargetBans h={h} opponent={opponent} />}
+      {h && (
+        <details className="group mt-6 rounded-lg border border-border bg-card p-4">
+          <summary className="cursor-pointer text-section font-semibold">More on their draft: record, slot by slot, how they open, champion pool</summary>
+          <DraftDetail h={h} />
+        </details>
       )}
       <h2 className="mt-8 text-section font-semibold">Key tools</h2>
       <Showcase>
