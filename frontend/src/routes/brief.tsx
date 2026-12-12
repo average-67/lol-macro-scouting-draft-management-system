@@ -7,7 +7,7 @@ import { LolFilters } from '@/components/scout/lol-filters'
 import { OpponentSelect } from '@/components/scout/opponent-select'
 import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Topic, useReportMeta } from '@/components/scout/report'
-import { Ed, Kept, PickBox, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
+import { type BoardDef, Ed, Kept, PickBox, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { PageHead, Status } from '@/components/scout/shell'
 import { BarRows } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
@@ -50,7 +50,16 @@ function Splash({ name }: { name?: string }) {
 
 const Champ = ({ name, banned }: { name: string; banned?: boolean }) => <ChampionIcon name={name} size={24} banned={banned} />
 
+const side = (who: string) => (['bans', 'picks'] as const).map((what) => ({ id: `${who}-${what}`, label: `${who === 'our' ? 'Our' : 'Their'} ${what}`, kind: 'entity' as const, max: 5, items: [] }))
+
 function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; team: string; opponent: string; window?: string }) {
+  const champions = useChampions({ query: { staleTime: Infinity } })
+  const board: BoardDef = {
+    title: 'Draft plan',
+    noun: 'champion',
+    rows: [...side('our'), ...side('their')],
+    entity: (champions.data?.status === 200 ? champions.data.data : []).map((c) => ({ name: c.name, icon: <Champ name={c.name} /> })),
+  }
   const games = Math.max(0, ...s.players.map((p) => p.games.n))
   const meetings = s.bans_on_us[0]?.rate.n ?? 0
   const ban = s.first_bans.find((c) => solid(c.rate))
@@ -267,7 +276,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
   ]
 
   return (
-    <ReportEditor game="lol" team={team} opponent={opponent} window={window} sections={sections} pool={names.map((name) => ({ name, icon: <Champ name={name} /> }))} poolLabel="champions">
+    <ReportEditor game="lol" team={team} opponent={opponent} window={window} sections={sections} pool={names.map((name) => ({ name, icon: <Champ name={name} /> }))} poolLabel="champions" board={board}>
       <Paper meta={meta} credit={CREDIT} app="Draftbook">
         <Cover
           kicker="Match report · League of Legends"
