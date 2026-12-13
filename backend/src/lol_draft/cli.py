@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from lol_draft.api.app import contract, create_app
+from lol_draft.api.app import contract, create_app, warm
 from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
@@ -54,7 +54,9 @@ def run_serve(args: argparse.Namespace) -> int:
         engine.dispose()
     import uvicorn  # only `serve` needs it: the other commands start without it
 
-    uvicorn.run(create_app(settings), host=args.host, port=args.port)
+    app = create_app(settings)
+    warm(app)
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 

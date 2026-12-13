@@ -93,6 +93,10 @@ class Catalog:
         with self.engine.connect() as db:
             return {(t, a): w for t, a, w in db.execute(select(window_aliases))}
 
+    # every table read here, read now: the first request then reads none
+    def warm(self) -> None:
+        _ = self._teams, self._windows, self._aliases, self.slugs
+
     @cached_property
     def slugs(self) -> frozenset[str]:
         return frozenset(t.slug for t in self._teams)
