@@ -14,6 +14,7 @@ from lol_draft.api.deps import (
 )
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.core.errors import NotFound
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.schemas.base import Scoped, WindowUsed
 from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
 from lol_draft.schemas.economy import EconomyOut
@@ -26,7 +27,6 @@ from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import sheet as sheet_service
-from lol_draft.services.rows import WHOLE, Part
 
 ERRORS = problem(
     404,

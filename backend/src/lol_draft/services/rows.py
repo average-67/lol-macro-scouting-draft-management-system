@@ -19,7 +19,6 @@ from lol_draft.core.windows import (
     slug,
 )
 from lol_draft.dao.build_schema import draft, games, players, teams
-from lol_draft.schemas.enums import Side
 from lol_draft.services.reads import per_run
 
 if TYPE_CHECKING:
@@ -98,33 +97,6 @@ class TeamGame:
 
     def present(self, champion: str) -> bool:
         return any(champion in cs for cs in self.own.values())
-
-
-@dataclass(frozen=True, slots=True)
-class Part:
-    game_number: int | None = None
-    side: Side | None = None
-
-    # the answers key (app.duckdb `answers.slice`)
-    @property
-    def key(self) -> str:
-        if self.game_number is not None:
-            return f"game:{self.game_number}"
-        return f"side:{self.side}" if self.side else ""
-
-    def keeps(self, number: int, *, red: bool) -> bool:
-        if self.game_number is not None:
-            return number == self.game_number
-        return self.side is None or red == (self.side == Side.red)
-
-    def of(self, rows: list[TeamGame]) -> list[TeamGame]:
-        return [r for r in rows if self.keeps(r.number, red=r.red)]
-
-
-WHOLE = Part()
-GAME_NUMBERS = range(1, 6)  # best of five
-SIDE_PARTS = tuple(Part(side=s) for s in Side)
-PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
 
 
 # (team, opponent) -> their games in the window: one pass for every pair's head-to-head

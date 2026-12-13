@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel
 
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
+from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema
@@ -38,7 +39,6 @@ from lol_draft.services import (
     reference,
     rows,
 )
-from lol_draft.services.rows import PARTS, SIDE_PARTS, WHOLE, Part
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine

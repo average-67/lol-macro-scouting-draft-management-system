@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Rate, wilson
 from lol_draft.core.floor import MIN_GAMES
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import share_of, shrink_mean
 from lol_draft.schemas.enums import FirstThing, Side, SideVerdict, Unit
 from lol_draft.schemas.objectives import (
@@ -15,7 +16,7 @@ from lol_draft.schemas.objectives import (
     SidesBaseline,
     Turret,
 )
-from lol_draft.services.rows import WHOLE, Part, latest_home, team_rows
+from lol_draft.services.rows import latest_home, team_rows
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.schemas.draft_habits import ChampionCount
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.sheet import GameSlot, SheetOut
-from lol_draft.services.rows import GAME_NUMBERS
 
 if TYPE_CHECKING:
     from lol_draft.schemas.draft_habits import DraftHabitsOut

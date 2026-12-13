@@ -4,12 +4,12 @@ from fastapi import Depends, Path, Query, Request
 
 from lol_draft.api.policy import Filters, Matchup, RequestPolicy
 from lol_draft.core.errors import InvalidInput
+from lol_draft.core.part import Part
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import ErrorCode, Side
 from lol_draft.schemas.errors import ErrorOut
-from lol_draft.services.rows import Part
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.

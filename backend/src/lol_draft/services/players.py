@@ -4,9 +4,10 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Rate
 from lol_draft.core.order import ranked
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
-from lol_draft.services.rows import ALL, WHOLE, Part, careers, player_rows
+from lol_draft.services.rows import ALL, careers, player_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

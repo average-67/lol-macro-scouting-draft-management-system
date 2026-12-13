@@ -13,7 +13,7 @@ from lol_draft.core.windows import is_derived
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from lol_draft.services.rows import Part
+    from lol_draft.core.part import Part
 
 SEASON = re.compile(r"^20\d\d$")
 

@@ -5,6 +5,7 @@ from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import THIN, Rate, wilson
 from lol_draft.core.floor import one_game
 from lol_draft.core.order import ranked
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import LIFT_GATE, Z999
 from lol_draft.core.stats import share_of
 from lol_draft.schemas.draft_habits import (
@@ -21,7 +22,7 @@ from lol_draft.schemas.draft_habits import (
     TargetBan,
 )
 from lol_draft.schemas.enums import DraftKind, Held, Role, Side, Unit
-from lol_draft.services.rows import WHOLE, Part, TeamGame, previous_games, team_games
+from lol_draft.services.rows import TeamGame, previous_games, team_games
 
 if TYPE_CHECKING:
     from collections.abc import Callable

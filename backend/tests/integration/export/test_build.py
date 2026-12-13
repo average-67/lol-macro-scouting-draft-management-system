@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Engine
 
-    from lol_draft.services.rows import Part
+    from lol_draft.core.part import Part
 
 
 @pytest.fixture(scope="module")
