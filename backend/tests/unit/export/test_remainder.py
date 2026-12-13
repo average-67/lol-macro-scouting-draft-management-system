@@ -3,10 +3,11 @@ from typing import cast
 
 import pytest
 
+from lol_draft.export.answers import event_slugs
 from lol_draft.export.leak.payload import payload
 from lol_draft.export.leak.remainders import answer_remainders, window_remainders
 from lol_draft.export.privacy.cells import cell_leaks, combo_leak
-from lol_draft.export.privacy.relations import range_one_off, window_leaks
+from lol_draft.export.privacy.relations import range_one_off, season_leaks, window_leaks
 from lol_draft.export.privacy.settle import (
     drop_remainder_answers,
     hide_cell_leaks,
@@ -15,6 +16,8 @@ from lol_draft.export.privacy.settle import (
     settle_cells,
     settle_combo_wins,
 )
+from lol_draft.schemas.catalog import WindowEntry
+from lol_draft.schemas.enums import WindowKind
 
 
 def rate(n: int) -> dict:
@@ -544,3 +547,18 @@ def test_pass_one_drops_the_smaller_window_of_two_equal_events() -> None:
     }
     drop_remainder_answers(tables, {})
     assert [a["window"] for a in tables["answers"]] == ["2026", "b-2026"]
+
+
+def test_a_collided_event_slug_keeps_its_season() -> None:
+    names = ["LEC - Spring 2026", "LEC Spring-2026"]
+    keys = event_slugs(
+        [WindowEntry(value=n, games=3, kind=WindowKind.event) for n in names], {"all", "2026"}
+    )
+    first, second = sorted(keys.values())
+    assert first != second
+    # writer: the season over its events leaves one game when the suffixed event is counted
+    rows = windows(all=7, **{"2026": 7, first: 3, second: 3})
+    assert window_leaks(rows) == [("t", "2026")]
+    assert season_leaks({"2026": 7, first: 3, second: 3}) == ["2026"]
+    # scan: the same relation read from stored rows
+    assert [f.where for f in window_remainders(rows)] == ["t/2026"]

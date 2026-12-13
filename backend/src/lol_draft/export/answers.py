@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from enum import StrEnum
 from functools import cache
@@ -366,9 +367,16 @@ def event_slugs(events: list[WindowEntry], reserved: set[str] | None = None) -> 
     out = {}
     for event in sorted(events, key=lambda e: e.value):
         base = slug(event.value)
+        # the number goes before a trailing season year: the leak relations read the season from
+        # the key's last part
+        head, _, year = base.rpartition("-")
         key, suffix = base, 2
         while key in used:
-            key = f"{base}-{suffix}"
+            key = (
+                f"{head}-{suffix}-{year}".strip("-")
+                if re.fullmatch(r"20\d\d", year)
+                else f"{base}-{suffix}"
+            )
             suffix += 1
         out[event.value] = key
         used.add(key)
