@@ -3,14 +3,14 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.floor import GRID, MIN_CELL, keep_cell, keep_group
-from lol_draft.dao.build_reads import PHASES, SpotCounts, spot_counts, spot_minutes, team_rows
-from lol_draft.dao.build_schema import games, teams
+from lol_draft.core.maps import PHASES
+from lol_draft.dao.build_reads import SpotCounts, spot_counts, spot_minutes, team_rows
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
 from lol_draft.schemas.maps import Frame, MapLayer, MapOut, MinuteCount, PhaseEntry
 
 if TYPE_CHECKING:
-    from sqlalchemy import ColumnElement, Connection
+    from sqlalchemy import Connection
 
 SIDES = [s.value for s in Side]
 
@@ -55,9 +55,10 @@ def _layer(cells: dict[tuple[int, int], int]) -> MapLayer:
 
 
 def layers(
-    conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
+    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> dict[MapPhase | None, MapLayer]:
-    return {p: _layer(cells) for p, cells in _kept(spot_counts(conn, window, kind, which)).items()}
+    counts = spot_counts(conn, window, kind, team, leagues)
+    return {p: _layer(cells) for p, cells in _kept(counts).items()}
 
 
 # every team of the same leagues shares this league view of the window
@@ -66,19 +67,15 @@ def layers(
 def league_layers(
     conn: Connection, window: str, kind: MapKind, leagues: frozenset[str]
 ) -> dict[MapPhase | None, MapLayer]:
-    return layers(conn, window, kind, games.c.league.in_(sorted(leagues)))
-
-
-def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]) -> MapLayer:
-    return layers(conn, window, kind, which)[None]
+    return layers(conn, window, kind, None, sorted(leagues))
 
 
 # the team's spots per minute of the game, a minute only from 2+ games; the phases with spots from
 # 2+ games (their game counts stay unpublished: the window's games minus them could be one game)
 def _minutes(
-    conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
+    conn: Connection, window: str, kind: MapKind, team: str
 ) -> tuple[list[MinuteCount], dict[MapPhase, int]]:
-    per_minute, per_phase = spot_minutes(conn, window, kind, which)
+    per_minute, per_phase = spot_minutes(conn, window, kind, team, None)
     minutes = [MinuteCount(minute=m, spots=n) for m, n, g in per_minute if keep_group(g)]
     played = {MapPhase(p): g for p, g in per_phase if keep_group(g)}
     return minutes, played
@@ -91,10 +88,9 @@ def build_phases(
     leagues = {r["league"] for r in rows if r["team"] == team}
     if not leagues:
         return None
-    mine = teams.c.team == team
-    own = layers(conn, window, kind, mine)
+    own = layers(conn, window, kind, team, None)
     league = league_layers(conn, window, kind, frozenset(leagues))
-    minutes, played = _minutes(conn, window, kind, mine)
+    minutes, played = _minutes(conn, window, kind, team)
     for p in PHASES:
         if p not in played:  # a phase of one game shows nothing
             own[p] = _layer({})

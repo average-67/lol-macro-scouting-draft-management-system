@@ -1,5 +1,5 @@
-# Every read of the build database: module functions over a connection, so workers and
-# `@per_run @cache` callers key on it. Callers add the logic; no SQL lives outside dao/.
+# Every read of the build database: module functions over a connection; `@per_run @cache`
+# callers key on it. Callers add the logic; no SQL lives outside dao/.
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from sqlalchemy import Integer, and_, case, cast, func, or_, select, true
 
 from lol_draft.core.floor import GRID
+from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
 from lol_draft.core.windows import (
     ALL,
     LAST,
@@ -29,25 +30,9 @@ if TYPE_CHECKING:
 
     from sqlalchemy import ColumnElement, Connection, Row, Subquery, Table
 
-MIN_MINUTES = 10  # 14-wards: map play counts games of 10:00 or longer
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
-BASE = 0.2  # x + y below this: the own base corner of the map view
-# Cells are counted on the Data Dragon map image, which spans Riot units -120 to 14870 (x) and
-# -120 to 14980 (y). The view's 0 and 1 are the two fountain starts, (499, 386) and
-# (14445, 14316) in every feed, so a view length maps to the image by offset + scale.
-IMAGE_X = (619 / 14990, 13946 / 14990)
-IMAGE_Y = (506 / 15100, 13930 / 15100)
-EDGE = 1 - 1e-9
-
-# laning 0:00-14:00, mid 14:00-25:00, late 25:00 on, in game seconds (doc audit 2026-12-12, 10)
-PHASES: dict[MapPhase, tuple[int, int | None]] = {
-    MapPhase.laning: (0, 840),
-    MapPhase.mid: (840, 1500),
-    MapPhase.late: (1500, None),
-}
-
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
 
 
@@ -265,8 +250,9 @@ def cell_index(x: ColumnElement[float], y: ColumnElement[float]) -> ColumnElemen
 
 # the spots of the window's games of 10:00 or longer, x, y, and the filters every count applies
 def _spots(
-    conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
+    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> tuple[Subquery, ColumnElement[float], ColumnElement[float], list[ColumnElement[bool]]]:
+    which = teams.c.team == team if leagues is None else games.c.league.in_(leagues)
     spots = (
         select(teams.c.game, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s"))
         .join_from(teams, games, teams.c.game == games.c.game)
@@ -285,10 +271,11 @@ def _phase(t: ColumnElement[int]) -> ColumnElement[str]:
     return case(*ends, else_=MapPhase.late.value)
 
 
+# one team's spots, or every team of `leagues` (then `team` is None)
 def spot_counts(
-    conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
+    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
-    spots, x, y, where = _spots(conn, window, kind, which)
+    spots, x, y, where = _spots(conn, window, kind, team, leagues)
     cell = cell_index(x, y).label("cell")
     side = case((spots.c.side == Side.red, 1), else_=0).label("side")
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
@@ -303,9 +290,9 @@ def spot_counts(
 
 # (minute, spots, games) per minute of the game, and (phase, games) per phase
 def spot_minutes(
-    conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]
+    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> tuple[list[Row], list[Row]]:
-    spots, _, _, where = _spots(conn, window, kind, which)
+    spots, _, _, where = _spots(conn, window, kind, team, leagues)
     t = func.struct_extract(spots.c.s, "t")
     minute = cast(func.floor(t / 60), Integer()).label("minute")
     per_minute = (
