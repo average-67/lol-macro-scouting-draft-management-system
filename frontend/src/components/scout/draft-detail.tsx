@@ -1,15 +1,15 @@
 import { FilterBy } from './lol-filters'
-import type { ChampionStat, DraftHabitsOut, FearlessOut, Role } from '@/api/generated'
+import type { ChampionStat, DraftHabitsOut, Role } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Held, HabitsExtra } from './habits-extra'
 import { LaneLeaders } from './lane-leaders'
 import { RateBar, RateText } from './rate'
 import { Card, Grid2, Panel, Section } from './section'
 import { percent, solid } from '@/lib/rate'
-import { BarRows, HeatCell, HeatLegend, Kpi, KpiStrip, Limited, TableWrap } from './viz'
+import { BarRows, Kpi, KpiStrip, Limited, TableWrap } from './viz'
 
-/** The rest of the draft-habits answer, below the key calls: record, pick and ban bars, slot by slot, how they open, champion pool. */
-export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: FearlessOut }) {
+/** The rest of the draft-habits answer, below the key calls: record, pick and ban bars, slot by slot, how they open, champion pool. Fearless lives on the Draft board. */
+export function DraftDetail({ h }: { h: DraftHabitsOut }) {
   const { record } = h
   const ban = h.first_bans[0]
   const pick = h.first_picks[0]
@@ -107,44 +107,6 @@ export function DraftDetail({ h, fearless }: { h: DraftHabitsOut; fearless?: Fea
         </table>
         </TableWrap>
       </Section>
-      {fearless && fearless.champions.length > 0 && (
-        <Section title="How their draft shifts in Fearless" sub="Picked or banned in each game of a series, out of their games where it was still open">
-          <TableWrap>
-          <table className="w-full min-w-[520px] border-separate border-spacing-0">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Champion</th>
-                {[1, 2, 3, 4, 5].map((g) => (
-                  <th key={g} className="w-[14%] py-1.5 text-center font-medium">
-                    <FilterBy param="game" value={g} name={`game ${g} of a series`}>
-                      Game {g}
-                    </FilterBy>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <Limited items={fearless.champions} cols={6}>
-                {(row) => (
-                <tr key={row.champion}>
-                  <td>
-                    <span className="flex items-center gap-2.5">
-                      <ChampionIcon name={row.champion} />
-                      {row.champion}
-                    </span>
-                  </td>
-                  {row.team.map((r, i) => (
-                    <HeatCell key={i} rate={r} />
-                  ))}
-                </tr>
-                )}
-              </Limited>
-            </tbody>
-          </table>
-          </TableWrap>
-          <HeatLegend />
-        </Section>
-      )}
     </>
   )
 }

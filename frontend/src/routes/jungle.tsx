@@ -2,13 +2,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { JungleOut } from '@/api/generated'
 import { useJungle } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
-import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { LolFilters } from '@/components/scout/lol-filters'
+import { Card, Grid2 } from '@/components/scout/section'
+import { BarRows, Kpi, KpiStrip, VerdictBand } from '@/components/scout/viz'
 import { PageHead, Status } from '@/components/scout/shell'
 import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/jungle')({ component: Jungle })
+
+/** "LCS - Split 3 2026" -> "2026": the season the team's starts are counted in. */
+const seasonOf = (split: string) => split.match(/\d{4}$/)?.[0] ?? 'all'
 
 function Jungle() {
   const { team, window } = Route.useSearch()
@@ -16,8 +18,9 @@ function Jungle() {
   const j = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={j?.window} />
-      <LolFilters kinds={['window']} answer={j?.window} />
+      {/* the jungle read is one season, whatever the window: name that season instead of offering a window the answer ignores */}
+      <PageHead fixed answer={j && { value: seasonOf(j.split), games: j.team.n }} />
+      {j && <p className="mt-3 text-label text-muted-foreground">Jungle starts are read per season, so the window filter does not apply here.</p>}
       <Status pending={q.isPending} res={q.data} />
       {j && <Body j={j} />}
     </>
@@ -57,29 +60,6 @@ function Body({ j }: { j: JungleOut }) {
           <BarRows items={follow} tone="chart-3" />
         </Card>
       </Grid2>
-
-      <Section title="Numbers" sub="Same counts as the charts">
-        <TableWrap>
-          <table className="w-full min-w-[420px] border-collapse">
-            <tbody>
-              {[...rows, ...follow.map((f) => ({ ...f, label: `${f.label}, first scuttle on the other half` }))].map((r) => (
-                <Row key={r.key} label={r.label} rate={r.rate} />
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Section>
     </>
-  )
-}
-
-function Row({ label, rate }: { label: string; rate: JungleOut['team'] }) {
-  return (
-    <tr className="h-9 border-b border-border row-live">
-      <td>{label}</td>
-      <td className="text-right">
-        <RateText rate={rate} />
-      </td>
-    </tr>
   )
 }

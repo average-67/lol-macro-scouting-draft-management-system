@@ -46,10 +46,10 @@ function Body({ players: p }: { players: PlayersOut }) {
   const rookies = p.players.filter((pl) => pl.rookie || pl.tags?.includes('new_to_pro'))
   const thin = p.players.filter((pl) => pl.thin)
   const items: { lead: string; rest?: React.ReactNode }[] = []
-  if (p.stale) items.push({ lead: 'Confirm the lineup: the league has played a later event without them.', rest: <>Latest lineup is from {p.event}.</> })
+  if (p.stale) items.push({ lead: `Check the lineup: they have not played since ${p.event}.`, rest: 'The league has played a later event without them.' })
   else if (p.kept !== null)
-    items.push({ lead: `${p.kept} of 5 kept from the previous event's core.`, rest: <>Latest lineup from {p.event}.</> })
-  else items.push({ lead: 'Latest lineup is known.', rest: <>From {p.event}.</> })
+    items.push({ lead: `${p.kept} of 5 players stayed from the previous event's core.`, rest: <>Lineup from {p.event}.</> })
+  else items.push({ lead: `Lineup from ${p.event}.`, rest: 'No earlier event to compare it with.' })
   if (rookies.length > 0) items.push({ lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`, rest: 'Little history to scout: expect picks outside the shown pool.' })
   if (thin.length > 0)
     items.push({ lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`, rest: <>Their pools below rest on fewer than 8 games; no verdict from them.</> })

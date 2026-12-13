@@ -27,9 +27,9 @@ function Economy() {
 
 const gold = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))}`
 const TREND = {
-  ahead: 'They are usually ahead in gold at 15:00: play to stop the early lead.',
-  behind: 'They are usually behind in gold at 15:00: they need the game to go long.',
-  even: 'Their gold at 15:00 is even with the league: no early edge to plan around.',
+  ahead: 'On average they lead in gold at 15:00: play to stop the early lead.',
+  behind: 'On average they trail in gold at 15:00: they need the game to go long.',
+  even: 'Their gold lead at 15:00 is small enough to call the early game even.',
 } as const
 
 function Body({ e }: { e: EconomyOut }) {
@@ -48,7 +48,7 @@ function Body({ e }: { e: EconomyOut }) {
     items.push({ lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(e.closes_when_ahead)}% of those games.`, rest: <RateText rate={e.closes_when_ahead} /> })
   return (
     <>
-      <VerdictBand items={items} empty="No early gold edge to plan around: too few games or even with the league." />
+      <VerdictBand items={items} empty="Too few games for a verdict on their early gold." />
       <KpiStrip>
         <KpiStat label="Gold lead at 15:00" value={<span className="text-gold">{gold(e.gd15.shrunk)}</span>} n={`${e.gd15.games.x}/${e.gd15.games.n} games`} note="League: 0, gold is zero-sum" />
         <Kpi label="Ahead in gold at 15:00" rate={e.gold.ahead.at_15} />

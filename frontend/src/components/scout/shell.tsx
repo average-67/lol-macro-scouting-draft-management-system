@@ -13,6 +13,17 @@ import { TeamTag } from './team-tag'
 import type { TeamOption } from './team-picker'
 import { ThemeToggle } from './theme-toggle'
 
+// One key for "my team" in the whole app: the Draft board's older key moves over once.
+try {
+  const old = localStorage.getItem('draftbook-own-team')
+  if (old) {
+    if (!localStorage.getItem('my-team')) localStorage.setItem('my-team', old)
+    localStorage.removeItem('draftbook-own-team')
+  }
+} catch {
+  // storage off: nothing to move
+}
+
 const APP = { name: 'Draftbook', logo: 'lol', credit: 'League of Legends and its images (Data Dragon) belong to Riot Games.' }
 
 /** Side navigation, the same in both apps: the category's headline tools first, then report, compare and about. */
@@ -75,7 +86,7 @@ export function useTeamOptions(): TeamOption[] {
   const { list } = useScouting()
   return list.map((t) => {
     const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
-    return { slug: t.slug, name: t.name, tag: teamTag(t.name), sub: `${t.games} games in the data`, group: league, tags: event ? [league, event] : [league] }
+    return { slug: t.slug, name: t.name, tag: teamTag(t.name), sub: t.season ? `${t.games} games in Season ${t.season}` : `${t.games} games`, group: league, tags: event ? [league, event] : [league] }
   })
 }
 
@@ -125,7 +136,8 @@ function TeamCard() {
         <TeamTag tag={current?.tag ?? search.team} name={current?.name ?? search.team} current className="text-section font-semibold" />
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
-      {team && <div className="text-label text-muted-foreground">{team.games} games in the data</div>}
+      {/* the line keeps its room while the list loads, so the navigation below does not move */}
+      <div className="min-h-5 text-label text-muted-foreground">{team && (team.season ? `${team.games} games in Season ${team.season}` : `${team.games} games`)}</div>
     </div>
   )
 }
@@ -145,7 +157,7 @@ function Page() {
 function NavLinks({ row }: { row?: boolean }) {
   const search = useSearch({ from: '__root__' })
   return (
-    <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap' : 'space-y-4'}>
+    <nav className={row ? 'flex gap-1 overflow-x-auto whitespace-nowrap [mask-image:linear-gradient(to_right,black_85%,transparent)]' : 'space-y-4'}>
       <div className={row ? 'contents' : 'space-y-1.5'}>
         {FEATURED.map((t) => (
           <Link
@@ -220,7 +232,7 @@ export function AppShell() {
             <NavLinks row />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1180px] flex-1 px-6 pt-7 pb-16 lg:px-10">
+        <main className="mx-auto min-h-svh w-full max-w-[1180px] flex-1 px-6 pt-7 pb-16 lg:px-10">
           <ApiDownBanner />
           <Page />
         </main>
@@ -241,25 +253,26 @@ export function AppShell() {
 }
 
 /** Page head: what this page is and over which games; the window and its count come from the answer's `window` echo, never from a guess. Page controls on the right. */
-export function PageHead({ games, answer, children, title }: { games?: number; answer?: { value: string; games: number } | null; children?: ReactNode; title?: string }) {
+/** `plain`: a page about the app or the whole league, so no team or window line. `fixed`: the page reads its own window, so no fallback note. */
+export function PageHead({ games, answer, children, title, plain, fixed }: { games?: number; answer?: { value: string; games: number } | null; children?: ReactNode; title?: string; plain?: boolean; fixed?: boolean }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
   const used = answer?.value ?? window
   const count = games ?? answer?.games
-  // the API answers in another window when the team or the opponent has too few games in the asked one
-  const asked = f?.windows?.find((w) => w.value === window || w.also?.includes(window))
+  // the API answers in another window when the team or the opponent has too few games in the asked one; a default the coach did not pick is no ask
+  const asked = search.window && !fixed ? f?.windows?.find((w) => w.value === window || w.also?.includes(window)) : undefined
   const swapped = answer && asked && ![asked.value, ...(asked.also ?? [])].includes(answer.value)
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
         <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title ?? tab?.label}</h1>
-        <p className="mt-0.5 text-muted-foreground">
+        {!plain && <p className="mt-0.5 text-muted-foreground">
           {[title ? undefined : (team?.name ?? search.team), windowLabel(used, f), count === undefined ? undefined : `${count} games`].filter(Boolean).join(', ')}
-        </p>
+        </p>}
         {swapped && (
           <p className="mt-0.5 text-label text-faint">
-            You asked for {windowLabel(window, f)}; this answer uses {windowLabel(used, f)}, because the team or the opponent has too few games in the first.
+            Using {windowLabel(used, f)}: {windowLabel(window, f)} has too few games for this team or the opponent.
           </p>
         )}
       </div>
@@ -270,7 +283,10 @@ export function PageHead({ games, answer, children, title }: { games?: number; a
 
 /** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
 export function Status({ pending, res }: { pending: boolean; res?: { status: number; data: unknown } }) {
-  if (pending) return <div className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
+  if (pending)
+    return (
+      <div role="status" aria-label="Loading" className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint" />
+    )
   if (res && res.status !== 200) {
     const e = res.data as { code?: string; params?: Record<string, string | number> }
     return <ErrorNotice code={e.code} params={e.params} />

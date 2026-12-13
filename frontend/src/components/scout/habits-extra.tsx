@@ -56,7 +56,7 @@ export function TargetBans({ h, opponent }: { h: DraftHabitsOut; opponent?: stri
               }))}
               tone="chart-3"
             />
-            <p className="mt-3 text-label text-faint">History, not a forecast.</p>
+            <p className="mt-3 text-label text-faint">From their past games.</p>
           </Card>
         </Section>
       )}

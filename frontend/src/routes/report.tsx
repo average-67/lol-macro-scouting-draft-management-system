@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { ChampionCount, Rate, SheetOut } from '@/api/generated'
 import { useChampions, useFilters, useSheet } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
@@ -30,7 +31,7 @@ function Brief() {
   const against = opponent ?? stand
   const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } })
   const s = q.data?.status === 200 ? q.data.data : undefined
-  const meta = useReportMeta(team, opponent, window, fd, s && Math.max(0, ...s.players.map((p) => p.games.n)))
+  const meta = useReportMeta(team, opponent, window, fd, s?.window?.value)
   return (
     <>
       <PageHead title={title} answer={s?.window}>
@@ -43,10 +44,9 @@ function Brief() {
       <LolFilters kinds={['window']} answer={s?.window} />
       {missing && window?.startsWith('last-') && <p className="mt-3 text-muted-foreground">Without your team the report needs a season, event or patch range: Last N games cannot be read alone here.</p>}
       {missing && <NotInData what="this report leaves out what they aim at you." />}
-      {!against && !missing && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out what they aim at you." what="The match report is a one-page plan for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
+      {!against && !missing && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out what they aim at you." what="The match report is a plan of one to three printable pages for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {against && <Status pending={q.isPending} res={q.data} />}
-      {s && opponent && meta.fellBack && <p className="no-print mt-3 text-label text-faint">{meta.opponent} has no games in the selected window, so the report uses {meta.window}.</p>}
-      {s && against && <Sheet s={s} meta={opponent ? meta : { ...meta, opponent: 'your team' }} team={team} opponent={opponent} window={window} />}
+      {s && against && <Sheet s={s} meta={meta} team={team} opponent={opponent} window={window} />}
     </>
   )
 }
@@ -115,7 +115,17 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
   }
 
   // `kind` keeps the keys of each list apart, so hiding or ordering one list leaves the others alone
-  const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') => rows.slice(0, 5).map((c) => <Tile key={c.champion} k={`${kind}:${c.champion}`} icon={<Champ name={c.champion} banned={kind !== 'pick'} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
+  const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') => rows.filter((c) => !c.rate.hidden && c.rate.n > 0).slice(0, 5).map((c) => <Tile key={c.champion} k={`${kind}:${c.champion}`} icon={<Champ name={c.champion} banned={kind !== 'pick'} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
+
+  // a row with no tile is left out: a printed heading with nothing under it reads as a mistake
+  const rowOf = (title: string, tiles: ReactNode[]) => (tiles.length > 0 ? [{ title, children: <Tiles>{tiles}</Tiles> }] : [])
+  const planRows = [
+    ...rowOf('Bans to make: their staples', staples.slice(0, 5).map((c) => <Tile key={c.role + c.champion} k={`staple:${c.role}:${c.champion}`} icon={<Champ name={c.champion} />} label={title(c.role)} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)),
+    ...rowOf('They ban first', cells(s.first_bans, 'ban')),
+    ...rowOf('They pick first', cells(s.first_picks, 'pick')),
+    ...rowOf(`Banned against them by ${meta.opponent}`, cells(aimedAtYou, 'aimed')),
+    ...rowOf('Fearless: top champion by game', slots.filter((g) => solid(g.champions[0].rate)).slice(0, 5).map((g) => <Tile key={g.game_number} k={`game:${g.game_number}`} icon={<Champ name={g.champions[0].champion} />} label={`Game ${g.game_number}`} name={g.champions[0].champion} rate={g.champions[0].rate} drag={{ name: g.champions[0].champion }} />)),
+  ]
 
   const names = [...new Set([...s.first_bans, ...s.first_picks, ...aimedAtYou, ...s.players.flatMap((p) => p.champions), ...s.fearless_tracker.flatMap((g) => g.champions)].map((c) => c.champion))].sort()
 
@@ -128,6 +138,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
       render: () => (
         <div className="rp-block">
           <Ed k="title" text="The lineup" as="h2" className="rp-h2" />
+          {s.players.length === 0 && <Ed k="none" text="No lineup in this window." as="p" className="mt-3 text-muted-foreground" />}
           <Tiles cols={5}>
             {s.players.map((p) => {
               const main = p.champions.find((c) => !c.games.hidden && c.games.x > 0)
@@ -143,22 +154,7 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
       group: 'later',
       render: () => (
         <Topic page title="Bans and picks">
-          <Plan
-            rows={[
-              { title: 'Bans to make: their staples', children: <Tiles>{staples.slice(0, 5).map((c) => <Tile key={c.role + c.champion} k={`staple:${c.role}:${c.champion}`} icon={<Champ name={c.champion} />} label={title(c.role)} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)}</Tiles> },
-              { title: 'They ban first', children: <Tiles>{cells(s.first_bans, 'ban')}</Tiles> },
-              { title: 'They pick first', children: <Tiles>{cells(s.first_picks, 'pick')}</Tiles> },
-              ...(aimedAtYou.length > 0 ? [{ title: `Banned against them by ${meta.opponent}`, children: <Tiles>{cells(aimedAtYou.filter((c) => !c.rate.hidden && c.rate.n > 0), 'aimed')}</Tiles> }] : []),
-              {
-                title: 'Fearless: top champion by game',
-                children: (
-                  <Tiles>
-                    {slots.filter((g) => solid(g.champions[0].rate)).slice(0, 5).map((g) => <Tile key={g.game_number} k={`game:${g.game_number}`} icon={<Champ name={g.champions[0].champion} />} label={`Game ${g.game_number}`} name={g.champions[0].champion} rate={g.champions[0].rate} drag={{ name: g.champions[0].champion }} />)}
-                  </Tiles>
-                ),
-              },
-            ]}
-          />
+          {planRows.length > 0 ? <Plan rows={planRows} /> : <Ed k="none" text="Too few games in this window for their bans and picks." as="p" className="mt-3 text-muted-foreground" />}
         </Topic>
       ),
     },
@@ -168,7 +164,6 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
     <ReportEditor game="lol" team={team} opponent={opponent ?? NOT_IN_DATA} window={window} sections={sections} pool={names.map((name) => ({ name, icon: <ChampionIcon name={name} size={32} /> }))} poolLabel="champions" board={board}>
       <Paper meta={meta} credit={CREDIT} app="Draftbook">
         <Cover
-          kicker="Match report · League of Legends"
           team={meta.team}
           forTeam={meta.opponent}
           tag={tag}

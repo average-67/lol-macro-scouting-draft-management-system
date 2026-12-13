@@ -4,7 +4,7 @@ import { PageHead } from '@/components/scout/shell'
 
 export const Route = createFileRoute('/about')({ component: () => (
   <>
-    <PageHead />
+    <PageHead plain />
     <AboutTeam app="Draftbook" sibling="Roundbook, for VALORANT" />
   </>
 ) })
