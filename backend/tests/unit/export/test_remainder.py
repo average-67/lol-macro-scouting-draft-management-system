@@ -3,7 +3,7 @@ from typing import cast
 
 import pytest
 
-from lol_draft.export.answers import event_slugs
+from lol_draft.core.windows import event_keys
 from lol_draft.export.leak.payload import payload
 from lol_draft.export.leak.remainders import answer_remainders, window_remainders
 from lol_draft.export.privacy.cells import cell_leaks, combo_leak
@@ -16,8 +16,6 @@ from lol_draft.export.privacy.settle import (
     settle_cells,
     settle_combo_wins,
 )
-from lol_draft.schemas.catalog import WindowEntry
-from lol_draft.schemas.enums import WindowKind
 
 
 def rate(n: int) -> dict:
@@ -551,9 +549,7 @@ def test_pass_one_drops_the_smaller_window_of_two_equal_events() -> None:
 
 def test_a_collided_event_slug_keeps_its_season() -> None:
     names = ["LEC - Spring 2026", "LEC Spring-2026"]
-    keys = event_slugs(
-        [WindowEntry(value=n, games=3, kind=WindowKind.event) for n in names], {"all", "2026"}
-    )
+    keys = event_keys(names, {"all", "2026"})
     first, second = sorted(keys.values())
     assert first != second
     # writer: the season over its events leaves one game when the suffixed event is counted

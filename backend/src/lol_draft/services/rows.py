@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.windows import ALL, slug
-from lol_draft.dao.build_reads import player_rows, window_games
+from lol_draft.core.windows import ALL
+from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
@@ -119,7 +119,8 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
     if window.isdigit():
         return [r for r in everyone if r.team == team and r.season == int(window) - 1]
     events = list(dict.fromkeys(r.event for r in everyone if r.team == team))
-    now = [i for i, e in enumerate(events) if slug(e) == window]
+    keys = event_window_keys(conn)
+    now = [i for i, e in enumerate(events) if keys.get(e) == window]
     if not now or now[0] == 0:
         return []
     return [r for r in everyone if r.team == team and r.event == events[now[0] - 1]]

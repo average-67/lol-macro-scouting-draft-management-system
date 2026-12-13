@@ -13,10 +13,10 @@ from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASE
 from lol_draft.core.windows import (
     ALL,
     LAST,
+    event_keys,
     last_n,
     patch_range,
     patch_version,
-    slug,
     split_scope,
     split_team_last,
 )
@@ -61,8 +61,17 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
         return games.c.patch.in_(
             [p for p in found if p is not None and span[0] <= patch_version(p) <= span[1]]
         )
-    events = conn.execute(select(games.c.event).distinct()).scalars()
-    return games.c.event.in_([e for e in events if e is not None and slug(e) == window])
+    return games.c.event.in_([e for e, key in event_window_keys(conn).items() if key == window])
+
+
+# event name -> window key, over every event of the build
+def event_window_keys(conn: Connection) -> dict[str, str]:
+    # fetched at once: DuckDB gives one open result per connection
+    events = conn.execute(select(games.c.event).distinct()).scalars().all()
+    seasons = conn.execute(select(games.c.season).distinct()).scalars().all()
+    return event_keys(
+        [e for e in events if e is not None], {ALL, *(str(s) for s in seasons if s is not None)}
+    )
 
 
 # "last-10@<team id>": the team's latest games, and the other games of the latest season they
