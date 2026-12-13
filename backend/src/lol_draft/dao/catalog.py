@@ -7,9 +7,10 @@ from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
 from lol_draft.core.floor import keep_group
+from lol_draft.core.part import Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
-from lol_draft.dao.answers import AnswerDao
+from lol_draft.dao.answers import AnswerDao, AnswerKey
 from lol_draft.dao.app_schema import (
     catalog_champions,
     catalog_teams,
@@ -116,7 +117,7 @@ class Catalog:
 
     # the team's meta window; with no stored filters, its first patch range
     def meta(self, team: str) -> str | None:
-        found = self.answers.get(Feature.filters, team=team)
+        found = self.answers.find(Feature.filters, AnswerKey(team, ""))
         if found is None:
             return next((w.key for w in self.windows(team) if w.key.startswith(PATCHES)), None)
         meta = Filters.model_validate(found).meta
@@ -133,7 +134,7 @@ class Catalog:
     def filter_values(self, team: str, window: WindowUsed | None = None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
-        found = self.answers.get(Feature.filters, team=team)
+        found = self.answers.find(Feature.filters, AnswerKey(team, ""))
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
         out = Filters.model_validate(found)
@@ -154,19 +155,19 @@ class Catalog:
             "window": window,
             "opponents": [o for o in opponents if o.team],
             "sides": [
-                SideCount(side=s, games=slices[f"side:{s}"]["games"])
+                SideCount(side=s, games=slices[Part(side=s).key]["games"])
                 for s in Side
-                if f"side:{s}" in slices
+                if Part(side=s).key in slices
             ],
             "game_numbers": [
-                GameNumberCount(game_number=k, games=slices[f"game:{k}"]["games"])
+                GameNumberCount(game_number=k, games=slices[Part(game_number=k).key]["games"])
                 for k in range(1, 6)
-                if f"game:{k}" in slices
+                if Part(game_number=k).key in slices
             ],
             "macro_sides": [
                 SideCount(side=s, games=p["vision"]["games"]["n"])
                 for s in Side
                 for o, k, p in macro
-                if not o and k == f"side:{s}" and isinstance(p, dict)
+                if not o and k == Part(side=s).key and isinstance(p, dict)
             ],
         }

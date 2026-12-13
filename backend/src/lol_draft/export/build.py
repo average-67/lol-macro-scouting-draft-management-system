@@ -16,6 +16,7 @@ from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema
+from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
@@ -173,7 +174,7 @@ class Exporter:
                 slices = SIDE_PARTS if f.macro else PARTS
                 parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
                 for part in parts:
-                    key = (team, window, opponent, part.key)
+                    key = AnswerKey(team, window, opponent, part.key)
                     payload = f.build(team, window, opponent, part)
                     if payload is not None:
                         self._answer(feature, payload, key)
@@ -182,16 +183,12 @@ class Exporter:
 
     # a slice with one game is kept out by the floor: a marker row (no counts) tells the API
     # "too few games" from "no games"
-    def _suppressed(self, feature: str, key: tuple[str, ...]) -> None:
-        names = ("team", "window", "opponent", "slice")
-        self.rows["suppressed"].append({"feature": feature, **dict(zip(names, key, strict=True))})
+    def _suppressed(self, feature: str, key: AnswerKey) -> None:
+        self.rows["suppressed"].append({"feature": feature, **key._asdict()})
 
     # key: team, window, opponent and slice, "" where the answer has none
-    def _answer(self, feature: str, payload: object, key: tuple[str, ...] = ("",) * 4) -> None:
-        names = ("team", "window", "opponent", "slice")
-        self.rows["answers"].append(
-            {"feature": feature, **dict(zip(names, key, strict=True)), "payload": payload}
-        )
+    def _answer(self, feature: str, payload: object, key: AnswerKey = WHOLE_KEY) -> None:
+        self.rows["answers"].append({"feature": feature, **key._asdict(), "payload": payload})
 
     def _league(self, entries: list[TeamEntry]) -> None:
         # names, slugs, icons and game counts: no rate to floor
@@ -254,7 +251,7 @@ class Exporter:
                 return None
             for phase, out in found.items():
                 if phase is not None:
-                    key = (team, window, "", f"phase:{phase}")
+                    key = AnswerKey.of(team, window, phase=phase)
                     self._answer(Feature(f"maps_{kind}"), _dump(out), key)
             return _dump(found[None])
 

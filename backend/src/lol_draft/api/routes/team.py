@@ -13,8 +13,7 @@ from lol_draft.api.deps import (
     problem,
 )
 from lol_draft.api.policy import Filters, Matchup
-from lol_draft.core.errors import NotFound
-from lol_draft.core.part import WHOLE, Part
+from lol_draft.dao.answers import AnswerKey
 from lol_draft.schemas.base import Scoped, WindowUsed
 from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
 from lol_draft.schemas.economy import EconomyOut
@@ -48,31 +47,6 @@ ERRORS = problem(
 BANS = TypeAdapter(list[TargetBan])
 
 
-# `cut` is the opponent or the map phase; the 404 names every cut sent, so the client can drop it
-def stored(
-    answers: Answers,
-    feature: Feature,
-    f: Filters | Matchup,
-    part: Part = WHOLE,
-    **cut: str | None,
-) -> object:
-    phase = cut.get("phase")
-    slice_ = f"phase:{phase}" if phase else part.key
-    key = {"team": f.team, "window": f.window, "opponent": cut.get("opponent"), "slice": slice_}
-    found = answers.get(feature, **key)
-    if found is None:
-        named = {"side": part.side, "game_number": part.game_number, **cut}
-        params = {k: v for k, v in named.items() if v}
-        code = (
-            ErrorCode.below_privacy_floor
-            if answers.below_floor(feature, **key)
-            else ErrorCode.no_games_in_window
-        )
-        extra = {"feature": feature} if code == ErrorCode.below_privacy_floor else {}
-        raise NotFound(code, team=f.team, window=f.window, **extra, **params)
-    return found
-
-
 def scoped[T: Scoped](out: T, f: Filters | Matchup) -> T:
     return out.model_copy(update={"window": WindowUsed(value=f.window, games=f.games)})
 
@@ -91,7 +65,12 @@ def router() -> APIRouter:
         response_description="The lineup and pools.",
     )
     def players(f: TeamFilters, part: PartFilter, answers: Answers) -> PlayersOut:
-        return scoped(PlayersOut.model_validate(stored(answers, Feature.players, f, part)), f)
+        return scoped(
+            PlayersOut.model_validate(
+                answers.read(Feature.players, AnswerKey.of(f.team, f.window, part=part))
+            ),
+            f,
+        )
 
     @r.get(
         "/draft-habits",
@@ -106,11 +85,14 @@ def router() -> APIRouter:
     )
     def draft_habits(f: OpponentFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
         out = scoped(
-            DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f, part)), f
+            DraftHabitsOut.model_validate(
+                answers.read(Feature.draft_habits, AnswerKey.of(f.team, f.window, part=part))
+            ),
+            f,
         )
         if f.opponent is None:
             return out
-        bans = answers.get(Feature.draft_habits, team=f.team, window=f.window, opponent=f.opponent)
+        bans = answers.find(Feature.draft_habits, AnswerKey(f.team, f.window, f.opponent))
         return out.model_copy(update={"target_bans": BANS.validate_python(bans or [])})
 
     @r.get(
@@ -123,7 +105,12 @@ def router() -> APIRouter:
         response_description="The champions by game of the series.",
     )
     def fearless(f: TeamFilters, answers: Answers) -> FearlessOut:
-        return scoped(FearlessOut.model_validate(stored(answers, Feature.fearless, f)), f)
+        return scoped(
+            FearlessOut.model_validate(
+                answers.read(Feature.fearless, AnswerKey.of(f.team, f.window))
+            ),
+            f,
+        )
 
     @r.get(
         "/objectives",
@@ -136,7 +123,12 @@ def router() -> APIRouter:
         response_description="The objectives.",
     )
     def objectives(f: TeamFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
-        return scoped(ObjectivesOut.model_validate(stored(answers, Feature.objectives, f, part)), f)
+        return scoped(
+            ObjectivesOut.model_validate(
+                answers.read(Feature.objectives, AnswerKey.of(f.team, f.window, part=part))
+            ),
+            f,
+        )
 
     @r.get(
         "/economy",
@@ -149,7 +141,12 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(f: TeamFilters, part: SidePartFilter, answers: Answers) -> EconomyOut:
-        return scoped(EconomyOut.model_validate(stored(answers, Feature.economy, f, part)), f)
+        return scoped(
+            EconomyOut.model_validate(
+                answers.read(Feature.economy, AnswerKey.of(f.team, f.window, part=part))
+            ),
+            f,
+        )
 
     @r.get(
         "/maps/{kind}",
@@ -174,7 +171,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        found = stored(answers, Feature(f"maps_{kind}"), f, phase=phase)
+        found = answers.read(Feature(f"maps_{kind}"), AnswerKey.of(f.team, f.window, phase=phase))
         return scoped(MapOut.model_validate(found), f)
 
     @r.get(
@@ -187,7 +184,10 @@ def router() -> APIRouter:
         response_description="The jungle start.",
     )
     def jungle(f: TeamFilters, answers: Answers) -> JungleOut:
-        return scoped(JungleOut.model_validate(stored(answers, Feature.jungle, f)), f)
+        return scoped(
+            JungleOut.model_validate(answers.read(Feature.jungle, AnswerKey.of(f.team, f.window))),
+            f,
+        )
 
     _pair_routes(r)
     return r
@@ -208,7 +208,10 @@ def _pair_routes(r: APIRouter) -> None:
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
         return scoped(
-            MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)), f
+            MatchupOut.model_validate(
+                answers.read(Feature.matchup, AnswerKey.of(f.team, f.window, opponent=f.opponent))
+            ),
+            f,
         )
 
     @r.get(
@@ -224,10 +227,20 @@ def _pair_routes(r: APIRouter) -> None:
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
         return scoped(
             sheet_service.compose(
-                PlayersOut.model_validate(stored(answers, Feature.players, f)),
-                DraftHabitsOut.model_validate(stored(answers, Feature.draft_habits, f)),
-                FearlessOut.model_validate(stored(answers, Feature.fearless, f)),
-                MatchupOut.model_validate(stored(answers, Feature.matchup, f, opponent=f.opponent)),
+                PlayersOut.model_validate(
+                    answers.read(Feature.players, AnswerKey.of(f.team, f.window))
+                ),
+                DraftHabitsOut.model_validate(
+                    answers.read(Feature.draft_habits, AnswerKey.of(f.team, f.window))
+                ),
+                FearlessOut.model_validate(
+                    answers.read(Feature.fearless, AnswerKey.of(f.team, f.window))
+                ),
+                MatchupOut.model_validate(
+                    answers.read(
+                        Feature.matchup, AnswerKey.of(f.team, f.window, opponent=f.opponent)
+                    )
+                ),
             ),
             f,
         )

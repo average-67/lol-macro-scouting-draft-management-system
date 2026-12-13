@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
+from lol_draft.dao.answers import WHOLE_KEY
 from lol_draft.schemas.base import WindowUsed
 from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature
@@ -62,7 +63,7 @@ def router() -> APIRouter:
         responses=NO_DATA,
     )
     def reference(answers: Answers) -> ReferenceOut:
-        found = answers.get(Feature.reference)
+        found = answers.find(Feature.reference, WHOLE_KEY)
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path="/api/reference")
         return ReferenceOut.model_validate(found)
