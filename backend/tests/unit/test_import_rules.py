@@ -56,3 +56,44 @@ def test_every_exception_is_still_used() -> None:
         for package in _imported_packages(path)
     }
     assert used >= ALLOWED
+
+
+def _modules(owner: str) -> list[tuple[str, str]]:
+    found = []
+    for path in (SRC / owner).rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module, *(f"{node.module}.{a.name}" for a in node.names)]
+            elif isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            else:
+                continue
+            found += [
+                (path.relative_to(SRC).as_posix(), n) for n in names if n.startswith("lol_draft.")
+            ]
+    return found
+
+
+def _outside(owner: str, allowed: tuple[str, ...]) -> list[str]:
+    return sorted(
+        f"{rel} imports {name}"
+        for rel, name in _modules(owner)
+        if name.split(".")[1] != owner and not name.startswith(allowed)
+    )
+
+
+# core and schemas.enums, schemas.base are the base layer
+def test_core_imports_only_the_base_schemas() -> None:
+    assert _outside("core", ("lol_draft.schemas.enums", "lol_draft.schemas.base")) == []
+
+
+def test_schemas_import_only_core() -> None:
+    assert _outside("schemas", ("lol_draft.core",)) == []
+
+
+def test_dao_imports_no_service_or_command() -> None:
+    assert _outside("dao", ("lol_draft.core", "lol_draft.schemas")) == []
+
+
+def test_services_import_no_command() -> None:
+    assert _outside("services", ("lol_draft.core", "lol_draft.schemas", "lol_draft.dao")) == []
