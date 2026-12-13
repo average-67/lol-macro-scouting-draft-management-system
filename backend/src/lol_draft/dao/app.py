@@ -43,7 +43,9 @@ class AppDao:
                 query = select(found)
                 if n > 1:
                     query = query.where(literal_column("rowid") % n == k)
-                found = [dict(r) for r in db.execute(query).mappings()]
+                result = db.execute(query)
+                keys = list(result.keys())
+                found = [dict(zip(keys, row, strict=True)) for row in result.fetchall()]
                 # a packed column of a table the schema does not know is scanned as its text
                 if known is None and (packed := [c for c, t in columns.items() if t == "BLOB"]):
                     found = [r | {c: unpack(r[c]) for c in packed} for r in found]

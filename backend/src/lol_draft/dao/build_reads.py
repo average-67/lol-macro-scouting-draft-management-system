@@ -28,12 +28,20 @@ from lol_draft.schemas.enums import MapKind, MapPhase, Side
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, Connection, Row, Subquery, Table
+    from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery, Table
 
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
+
+
+# the rows of a query as dicts; the big reads come through here, and fetching all of them at once
+# costs less than a Python call per row
+def _dicts(conn: Connection, query: Executable) -> list[dict[str, Any]]:
+    result = conn.execute(query)
+    keys = list(result.keys())
+    return [dict(zip(keys, row, strict=True)) for row in result.fetchall()]
 
 
 # a window key: "all", a season year, a patch range or an event slug (as in /api/filters), or
@@ -105,7 +113,7 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
         .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES)
         .order_by(teams.c.started_at, teams.c.game, teams.c.team)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -119,7 +127,7 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
         .where(in_window(conn, window))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -131,7 +139,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
         .where(games.c.winner.is_not(None), games.c.league.is_not(None))
         .order_by(games.c.started_at, games.c.game_number, games.c.game)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -158,7 +166,7 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
         cut = true() if as_of is None else table.c.started_at < as_of
         columns = [c for c in table.c if c.name != "source"]
         query = select(*columns).where(cut).order_by(*order)
-        return [dict(r) for r in conn.execute(query).mappings()]
+        return _dicts(conn, query)
 
     # inside a game the players keep the roster file's order (ingest writes them so): two players
     # of a team can share a voted role, and the later one fills it
