@@ -1,0 +1,54 @@
+import ast
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import lol_draft
+from lol_draft.core.part import WHOLE
+from lol_draft.export.build import Exporter
+from lol_draft.export.plan import SHAPES, keys
+from lol_draft.schemas.enums import Feature
+
+SRC = Path(lol_draft.__file__).parent
+READS = {"read", "find", "of_window"}
+# feature -> why it has no entry in SHAPES or no route module of its own
+NOT_PER_TEAM = {Feature.reference: "one league-wide answer, written once by Exporter._league"}
+NO_ROUTE_READ = {Feature.filters: "read in dao/catalog.py, served by the filters route"}
+
+
+# the features named in the first argument of every answers.read / find / of_window under `folder`
+def _read(folder: str) -> set[str]:
+    found: set[str] = set()
+    for path in (SRC / folder).rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") in READS):
+                continue
+            arg = node.args[0] if node.args else None
+            if isinstance(arg, ast.Attribute):
+                found.add(Feature[arg.attr])
+            elif isinstance(arg, ast.Call) and isinstance(name := arg.args[0], ast.JoinedStr):
+                prefix = ast.unparse(name.values[0]).strip("'")  # Feature(f"maps_{kind}")
+                found |= {f for f in Feature if f.startswith(prefix)}
+    return found
+
+
+def test_every_stored_feature_has_a_shape_a_read_and_a_route() -> None:
+    stored = set(Feature)
+    assert set(SHAPES) == stored - set(NOT_PER_TEAM)
+    assert set(Exporter(MagicMock()).features) == set(SHAPES)
+    assert stored <= _read("dao") | _read("api")
+    assert stored - set(NO_ROUTE_READ) <= _read("api/routes")
+
+
+def test_keys_follow_the_shape() -> None:
+    teams = ["a", "b"]
+    windows = ["all", "last-5"]
+    habits = [
+        (k.window, k.opponent, k.slice)
+        for k, _ in keys(SHAPES[Feature.draft_habits], "a", windows, teams)
+    ]
+    assert ("all", "b", "") in habits
+    assert ("last-5", "b", "") not in habits
+    assert ("last-5", "", "game:1") in habits
+    macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
+    assert macro == ["", "side:blue", "side:red"]
+    assert [p for _, p in keys(SHAPES[Feature.filters], "a", windows, teams)] == [WHOLE]
