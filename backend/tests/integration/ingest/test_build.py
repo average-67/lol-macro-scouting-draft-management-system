@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.dao import build_schema
+from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.dao.engine import connect
 from lol_draft.ingest import build as ingest_build
 from lol_draft.ingest.build import FeedJob, feed_games, ingest
-from lol_draft.services.rows import Seen, seen
 from support.build_db import BuildDb, Side
 from support.grid import FakeGrid, FakeTeam, game
 

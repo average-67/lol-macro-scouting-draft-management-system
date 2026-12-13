@@ -2,8 +2,8 @@ import pytest
 from sqlalchemy import create_engine, literal, select
 
 from lol_draft.core.floor import GRID
+from lol_draft.dao.build_reads import IMAGE_X, IMAGE_Y, cell_index
 from lol_draft.schemas.maps import Frame, MapLayer
-from lol_draft.services.maps import IMAGE_X, IMAGE_Y, cell_index
 
 
 def _cell(world_x: float, world_y: float) -> tuple[int, int]:

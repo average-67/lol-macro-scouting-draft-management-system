@@ -4,11 +4,11 @@ from math import exp
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Rate
+from lol_draft.dao.build_reads import picks, results
 from lol_draft.schemas.enums import FactCode, GateVerdict, NoteCode, Unit
 from lol_draft.schemas.reference import Evaluation, GateRow, LeagueFact, Note, ReferenceOut
 from lol_draft.services.draft.ledger import STREAK_BASELINE
 from lol_draft.services.matchup import SeasonRecords
-from lol_draft.services.rows import picks, results
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

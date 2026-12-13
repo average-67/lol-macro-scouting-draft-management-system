@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Rate
+from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import Side, Unit
 from lol_draft.schemas.jungle import BySide, FollowUp, JungleOut
-from lol_draft.services.rows import latest_home, team_rows
+from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

@@ -7,6 +7,7 @@ from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
+from lol_draft.dao.build_reads import player_rows, results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
@@ -21,7 +22,7 @@ from lol_draft.schemas.matchup import (
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted, first_pick, target_bans
-from lol_draft.services.rows import player_rows, results, team_games
+from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

@@ -17,6 +17,7 @@ from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
+from lol_draft.dao.build_reads import seasons, team_rows
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
@@ -266,7 +267,7 @@ class Exporter:
         if macro:
             return sum(
                 r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
-                for r in rows.team_rows(self.conn, self._w(team, window))
+                for r in team_rows(self.conn, self._w(team, window))
             )
         return sum(
             r.team == self.ids[team]
@@ -320,7 +321,7 @@ class Exporter:
             "version": EXPORT_VERSION,
             **catalog.health_facts(self.conn),
             "teams": len(self.rows["catalog_teams"]),
-            "seasons": catalog.seasons(self.conn),
+            "seasons": seasons(self.conn),
             "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
             "rules": {"min_games": MIN_GAMES, "grid": GRID, "min_cell": MIN_CELL},
             "rows": {t: len(table_rows) for t, table_rows in self.rows.items() if t != "manifest"},

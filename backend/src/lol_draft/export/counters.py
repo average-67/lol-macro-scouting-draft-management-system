@@ -5,16 +5,21 @@ import re
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, select
-
 from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.windows import slug
-from lol_draft.dao import build_schema as bs
+from lol_draft.dao.build_reads import (
+    Seen,
+    champion_names,
+    seen,
+    team_names,
+    team_names_by_activity,
+    team_seasons,
+)
 from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
-from lol_draft.services.rows import Seen, latest_home, seen
+from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -47,28 +52,13 @@ def icon_key(name: str) -> str:
 
 # Slug collisions resolve to the most recently active team.
 def team_ids(conn: Connection) -> dict[str, str]:
-    active = select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last")).group_by(
-        bs.teams.c.team
-    )
-    found = active.subquery()
-    query = (
-        select(bs.names.c.team, bs.names.c.name)
-        .join_from(bs.names, found, bs.names.c.team == found.c.team)
-        .order_by(found.c.last, bs.names.c.team)
-    )
-    return {slug(name): team for team, name in conn.execute(query)}
+    return {slug(name): team for team, name in team_names_by_activity(conn)}
 
 
 def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
-    shown = dict(conn.execute(select(bs.names.c.team, bs.names.c.name)).all())
-    query = (
-        select(bs.teams.c.team, bs.games.c.season, bs.games.c.event)
-        .join_from(bs.teams, bs.games, bs.teams.c.game == bs.games.c.game)
-        .where(bs.teams.c.team.in_(list(ids.values())))
-        .order_by(bs.teams.c.started_at, bs.teams.c.game)
-    )
+    shown = team_names(conn)
     played: dict[str, list[Row]] = defaultdict(list)
-    for r in conn.execute(query):
+    for r in team_seasons(conn, list(ids.values())):
         played[r.team].append(r)
     out = []
     for key, team in ids.items():
@@ -87,8 +77,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
 
 
 def champions(conn: Connection) -> list[ChampionEntry]:
-    query = select(bs.draft.c.champion).distinct().where(bs.draft.c.champion.is_not(None))
-    return [ChampionEntry(name=n, icon=icon_key(n)) for n in sorted(conn.execute(query).scalars())]
+    return [ChampionEntry(name=n, icon=icon_key(n)) for n in champion_names(conn)]
 
 
 # Walk-forward: only games before `as_of` (all games when None).

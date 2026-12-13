@@ -10,6 +10,7 @@ def slug(name: str) -> str:
 # The draft follows the patch: the team's latest patches until 10 games predicted its next picks
 # and bans better than its season, its event, one patch or all history (docs/decisions.md, 6).
 META_GAMES = 10
+ALL = "all"
 PATCHES = "patches-"
 # Exact patch ranges are stored only inside a season or event of the team, from MIN_RANGE_GAMES
 # games and over at most MAX_SPAN of the team's played patches: the export size cap

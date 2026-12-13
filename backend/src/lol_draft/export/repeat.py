@@ -12,10 +12,11 @@ from math import isnan
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.stats import cluster_bootstrap
+from lol_draft.core.windows import ALL
+from lol_draft.dao.build_reads import player_rows, team_rows
 from lol_draft.schemas.enums import Trend, Unit
 from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
-from lol_draft.services.rows import ALL, player_rows, team_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine

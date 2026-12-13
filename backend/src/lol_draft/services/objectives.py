@@ -5,6 +5,7 @@ from lol_draft.core.evidence import Rate, wilson
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import share_of, shrink_mean
+from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import FirstThing, Side, SideVerdict, Unit
 from lol_draft.schemas.objectives import (
     BlueWins,
@@ -16,7 +17,7 @@ from lol_draft.schemas.objectives import (
     SidesBaseline,
     Turret,
 )
-from lol_draft.services.rows import latest_home, team_rows
+from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
     from collections.abc import Callable
