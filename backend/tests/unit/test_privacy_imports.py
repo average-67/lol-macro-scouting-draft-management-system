@@ -1,4 +1,6 @@
 import ast
+import subprocess
+import sys
 from pathlib import Path
 
 from lol_draft import export
@@ -10,6 +12,7 @@ def _imports(path: Path) -> list[str]:
     names = []
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.ImportFrom) and node.module:
+            assert node.level == 0, f"relative import in {path.name}"
             names += [node.module, *(f"{node.module}.{a.name}" for a in node.names)]
         elif isinstance(node, ast.Import):
             names += [a.name for a in node.names]
@@ -41,3 +44,21 @@ def test_the_writer_imports_no_private_name_of_the_privacy_or_scan_modules() -> 
         and name.rsplit(".", 1)[-1].startswith("_")
     ]
     assert private == []
+
+
+def test_the_relations_never_import_the_repairs_or_the_writer() -> None:
+    found = _imports(ROOT / "privacy" / "relations.py")
+    assert not [
+        n
+        for n in found
+        if n.startswith(("lol_draft.export.privacy.settle", "lol_draft.export.build"))
+    ]
+
+
+def test_importing_the_scan_loads_no_repairs() -> None:
+    code = (
+        "import sys, lol_draft.export.leak.scan, lol_draft.export.leak.payload, "
+        "lol_draft.export.leak.remainders; "
+        "sys.exit('lol_draft.export.privacy.settle' in sys.modules)"
+    )
+    assert subprocess.run([sys.executable, "-I", "-c", code], check=False).returncode == 0  # noqa: S603

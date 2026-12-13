@@ -5,10 +5,17 @@ import pytest
 
 from lol_draft.export.leak.payload import payload
 from lol_draft.export.leak.remainders import answer_remainders, window_remainders
-from lol_draft.export.privacy.relations import cell_leaks, combo_leak, range_one_off
+from lol_draft.export.privacy.relations import (
+    cell_leaks,
+    combo_leak,
+    range_one_off,
+    window_leaks,
+)
 from lol_draft.export.privacy.settle import (
+    drop_remainder_answers,
     hide_cell_leaks,
     no_single_games,
+    settle,
     settle_cells,
     settle_combo_wins,
 )
@@ -468,3 +475,76 @@ def test_the_scan_compares_only_nested_windows() -> None:
     assert answer_remainders(answers, [], []) == []
     nested = [{"team": "t", "inner": "patches-16.1-16.1", "outer": "old-cup-2025"}]
     assert [f.rule for f in answer_remainders(answers, [], nested)] == ["one_game_remainder"]
+
+
+def test_a_catalog_missing_a_one_game_event_still_leaves_the_season_remainder() -> None:
+    # 2025 has 4 games, its only served event 3: the unserved 1-game event is the remainder
+    flagged = window_leaks(windows(all=4, **{"2025": 4, "x-split-2025": 3}))
+    assert flagged == [("t", "2025")]
+
+
+def test_two_separate_one_game_seasons_are_no_finding() -> None:
+    # by design: neither season is served, so nothing is published to subtract from (the old
+    # writer-side check reported them; the scan never did)
+    assert window_leaks(windows(all=2)) == []
+
+
+def _players_row(window: str, n: int, zed: int) -> dict:
+    body = {
+        "record": {"games": rate(n), "blue": HIDDEN, "red": HIDDEN},
+        "players": [{"games": rate(n), "champions": []}],
+    }
+    body["players"][0]["champions"] = [{"champion": "Zed", "games": rate(zed)}]
+    return {**row(window, "", body), "feature": "players"}
+
+
+def test_settle_runs_the_passes_in_order() -> None:
+    rng = "patches-16.1-16.1"
+    answers = [
+        _players_row("2026", 5, 5),
+        _players_row("a-2026", 2, 2),  # tie with b: the smaller window goes (pass 1)
+        _players_row("b-2026", 2, 2),
+        _players_row(rng, 4, 4),  # one game off 2026, nested with it: dropped by pass 1 ...
+        row("all", "", habits(6, {("blue", True): 6})),  # ... which pass 2 needs to withhold it
+        row("all", "game:1", habits(5, {("blue", True): 5})),
+        row("2026", "", habits(5, {("blue", True): 4, ("red", True): None})),
+        row("2026", "game:1", habits(4, {("blue", True): 4})),
+    ]
+    tables = {
+        "answers": answers,
+        "suppressed": [],
+        "catalog_windows": [{"team": "t", "window": w, "games": 4} for w in ("2026", rng)],
+        "window_aliases": [],
+        "window_nesting": [{"team": "t", "inner": rng, "outer": "2026"}],
+    }
+    served = settle(
+        tables,
+        {"t": ["2026", "a-2026", "b-2026", rng]},
+        {"t": {(rng, "2026")}},
+        core=["players"],
+    )
+    assert served == {"t": ["2026", "a-2026", "b-2026"]}
+    assert [(a["feature"], a["window"], a["slice"]) for a in tables["answers"]][:2] == [
+        ("players", "2026", ""),
+        ("players", "b-2026", ""),
+    ]
+    assert [m["window"] for m in tables["suppressed"]] == ["a-2026"]  # the range marker is gone
+    assert [w["window"] for w in tables["catalog_windows"]] == ["2026"]
+    assert tables["window_nesting"] == []
+    wins = [a["payload"]["starts"][0]["won"]["hidden"] for a in tables["answers"][2:]]
+    assert wins == [
+        False,
+        True,
+        True,
+        True,
+    ]  # "all" stays, the leaking game slices and 2026 go  # pass 3 ran on the draft habits
+    assert not _combo_findings(tables["answers"])
+
+
+def test_pass_one_drops_the_smaller_window_of_two_equal_events() -> None:
+    tables = {
+        "answers": [_players_row(w, n, n) for w, n in (("2026", 5), ("b-2026", 2), ("a-2026", 2))],
+        "suppressed": [],
+    }
+    drop_remainder_answers(tables, {})
+    assert [a["window"] for a in tables["answers"]] == ["2026", "b-2026"]

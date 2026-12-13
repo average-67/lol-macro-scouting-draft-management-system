@@ -27,17 +27,12 @@ def test_the_keys_the_scan_reads_exist_in_the_schema(schema: type[BaseModel]) ->
     assert READ[schema] <= set(schema.model_fields)
 
 
+ORDER = ["rate", "hidden_rate", "games_count", "gold_curve", "gold_split", "map_grid", "map_cells"]
+
+
 def test_the_scan_table_keeps_its_rules() -> None:
     assert {rule for _, _, rule in GROUPS} == RULES
-    assert [name for name, _, _ in GROUPS] == [
-        "rate",
-        "hidden_rate",
-        "games_count",
-        "gold_curve",
-        "gold_split",
-        "map_grid",
-        "map_cells",
-    ]
+    assert [name for name, _, _ in GROUPS] == ORDER
 
 
 def _rate(**kw: object) -> dict:
@@ -45,18 +40,19 @@ def _rate(**kw: object) -> dict:
 
 
 @pytest.mark.parametrize(
-    ("planted", "rule"),
+    ("name", "planted"),
     [
-        (_rate(n=1), "one_game_group"),
-        (_rate(n=3, hidden=True), "hidden_with_counts"),
-        ({"value": "2026", "games": 1}, "one_game_group"),
-        ({"lead": [1.0], "games": [1], "wins": [None], "losses": [None]}, "one_game_group"),
-        ({"lead": [1.0], "games": [4], "wins": [1.0], "losses": [None]}, "unpaired_gold_split"),
-        ({"rows": [[1, 8]], "grid": 40}, "fine_grid"),
-        ({"rows": [[1, 7]], "grid": 20}, "thin_cell"),
+        ("rate", _rate(n=1)),
+        ("hidden_rate", _rate(n=3, hidden=True)),
+        ("games_count", {"value": "2026", "games": 1}),
+        ("gold_curve", {"lead": [1.0], "games": [1], "wins": [None], "losses": [None]}),
+        ("gold_split", {"lead": [1.0], "games": [4], "wins": [1.0], "losses": [None]}),
+        ("map_grid", {"rows": [[1, 8]], "grid": 40}),
+        ("map_cells", {"rows": [[1, 7]], "grid": 20}),
     ],
 )
-def test_each_planted_leak_is_reported_where_it_sits(planted: dict, rule: str) -> None:
+def test_each_planted_leak_is_reported_where_it_sits(name: str, planted: dict) -> None:
+    rule = next(r for n, _, r in GROUPS if n == name)
     tree = {"players": [{"champions": [{"games": planted}]}]}
     assert [(f.where, f.rule) for f in payload("answers", "a", tree) if f.rule == rule] == [
         ("a.players[0].champions[0].games", rule)
