@@ -7,7 +7,7 @@ Accepted 2026-12-09. Replaces the Parquet and Polars tables and their two read p
 The first backend read five Parquet tables through Polars over two read paths: two sets of routes to keep equal, and Polars in the Vercel bundle.
 
 - Ingest writes the build database `.cache/build.duckdb` (SQLAlchemy Core, tables in `dao/build_schema.py`). It holds licensed detail and never leaves the machine.
-- `lol-draft export` reads it through the services and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
+- `lol-draft export` reads it through the services, which take every row from the read layer `dao/build_reads.py` (no SQL outside `dao/`, a unit test), and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
 - The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). `serve` and Vercel run the same app; `serve` refuses to start without the app database.
 - One endpoint per feature, values and codes only (no prose from the API). No Polars, pandas or pyarrow.
 
