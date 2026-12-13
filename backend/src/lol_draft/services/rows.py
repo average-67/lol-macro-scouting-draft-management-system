@@ -102,6 +102,16 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
     return out
 
 
+# the window's player rows by team and by league, in row order: a team's answers read only theirs
+@per_run
+@cache
+def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in player_rows(conn, window):
+        out[r[column]].append(r)
+    return out
+
+
 # the team's games in the window before this one: the season before for a season, the event before
 # for an event (by first game); none for "all" or the first one
 def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:

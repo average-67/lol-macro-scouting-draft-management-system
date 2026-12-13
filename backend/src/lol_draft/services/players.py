@@ -6,10 +6,9 @@ from lol_draft.core.evidence import Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
-from lol_draft.services.rows import careers
+from lol_draft.services.rows import careers, player_rows_by
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -113,15 +112,14 @@ def _main_role(rows: list[Row], player: str) -> str | None:
 
 # the lineup comes from the whole window; with a part, the pools count only its games
 def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> PlayersOut:
-    everyone = player_rows(conn, window)
-    rows = [r for r in everyone if r["team"] == team and not r["placeholder"]]
+    rows = [r for r in player_rows_by(conn, window, "team").get(team, []) if not r["placeholder"]]
     sliced = [r for r in rows if part.keeps(r["game_number"], red=r["red"])]
     team_games = len({r["game"] for r in sliced})
-    everything = player_rows(conn, ALL)
+    everything = player_rows_by(conn, ALL, "team").get(team, [])
     known = careers(conn)
     handle = {r["player"]: r["name"] for r in rows}  # the latest name in the window
     event = rows[-1]["event"] if rows else ""
-    new = newcomers([r for r in everything if r["team"] == team and not r["placeholder"]], event)
+    new = newcomers([r for r in everything if not r["placeholder"]], event)
 
     def player(p: str, role: str | None) -> Player:
         mine = [r for r in sliced if r["player"] == p]
@@ -141,5 +139,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
         also_played=sorted(also, key=lambda p: p.name),
         kept=kept(rows),
         event=event,
-        stale=stale(everyone, rows[-1]) if rows else False,
+        stale=stale(player_rows_by(conn, window, "league")[rows[-1]["league"]], rows[-1])
+        if rows
+        else False,
     )
