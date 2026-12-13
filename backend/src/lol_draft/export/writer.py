@@ -98,6 +98,7 @@ class Exporter:
         self.nesting: dict[str, set[tuple[str, str]]] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
+        self.team_window_rows: dict[tuple[str, str, bool], list[Any]] = {}
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
@@ -255,16 +256,21 @@ class Exporter:
             self.part_games[key] = self._count_part_games(team, window, part, macro=macro)
         return self.part_games[key]
 
+    # a part is counted over the team's own rows, read once per window: the window holds every
+    # team's rows and each team asks for up to seven parts of it
     def _count_part_games(self, team: str, window: str, part: Part, *, macro: bool) -> int:
-        if macro:
-            return sum(
-                r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
-                for r in team_rows(self.conn, self._w(team, window))
+        key = (team, window, macro)
+        if key not in self.team_window_rows:
+            tid, w = self.ids[team], self._w(team, window)
+            self.team_window_rows[key] = (
+                [r for r in team_rows(self.conn, w) if r["team"] == tid]
+                if macro
+                else [r for r in rows.team_games(self.conn, w) if r.team == tid]
             )
-        return sum(
-            r.team == self.ids[team]
-            for r in part.of(rows.team_games(self.conn, self._w(team, window)))
-        )
+        mine = self.team_window_rows[key]
+        if macro:
+            return sum(part.side is None or r["side"] == part.side for r in mine)
+        return len(part.of(mine))
 
     def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
         return dropped(part, lambda p: self._part_games(team, window, p, macro=macro))
