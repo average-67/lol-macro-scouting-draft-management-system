@@ -57,7 +57,7 @@ class Rate(Out):
     @model_serializer(mode="wrap")
     def _with_samples(self, handler, info):  # noqa: ANN001, ANN202 (no annotation: the schema stays the model's)
         out = handler(self)
-        if info.context and info.context.get("samples") and self._game_samples is not None:
+        if self._game_samples is not None and info.context and info.context.get("samples"):
             out["_game_samples"] = self._game_samples
         return out
 

@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
@@ -174,7 +174,9 @@ def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Bli
     return out
 
 
-# Rival lookups need both teams even when `rows` is a one-side cut.
+# Rival lookups need both teams even when `rows` is a one-side cut. Each champion's counts come
+# from one pass over the team's games (a champion is in a set of a game once), not one pass per
+# champion.
 def champions(
     rows: list[TeamGame], team: str, everyone: list[TeamGame], before: list[TeamGame] | None = None
 ) -> list[ChampionStat]:
@@ -188,13 +190,22 @@ def champions(
     bans = {r.game: _of(r, "ban") for r in mine}
     league = Counter(c for r in rows for c in _of(r, "pick"))
     seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against_pick[r.game])
+    picked_in: dict[str, list[TeamGame]] = defaultdict(list)
+    banned: Counter[str] = Counter()
+    banned_against: Counter[str] = Counter()
+    picked_against: Counter[str] = Counter()
+    for r in mine:
+        for c in picks[r.game]:
+            picked_in[c].append(r)
+        banned.update(bans[r.game])
+        banned_against.update(against[r.game])
+        picked_against.update(against_pick[r.game])
+    games = len({r.game for r in rows})
     out = []
     for c, _ in ranked(seen):
-        picked = [r for r in mine if c in picks[r.game]]
+        picked = picked_in[c]
         rate = Rate(x=len(picked), n=len(mine), unit=Unit.games)
-        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games).with_game_samples(
-            len({r.game for r in rows})
-        )
+        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games).with_game_samples(games)
         prior, verdict = _prior(rate, then[c], before)
         out.append(
             ChampionStat(
@@ -204,10 +215,10 @@ def champions(
                 held=verdict,
                 league_picked=base,
                 lift=lift(rate, base),
-                won=_games(picked, lambda r: r.won),
-                banned=_games(mine, lambda r, c=c: c in bans[r.game]),
-                banned_against=_games(mine, lambda r, c=c: c in against[r.game]),
-                picked_against=_games(mine, lambda r, c=c: c in against_pick[r.game]),
+                won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
+                banned=Rate(x=banned[c], n=len(mine), unit=Unit.games),
+                banned_against=Rate(x=banned_against[c], n=len(mine), unit=Unit.games),
+                picked_against=Rate(x=picked_against[c], n=len(mine), unit=Unit.games),
                 played_by=dict(ranked(Counter(r.player_of[c] for r in picked if c in r.player_of))),
                 roles={
                     Role(k): v
@@ -302,18 +313,19 @@ def _slot(r: TeamGame, role: str) -> int | None:
 def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
     out = []
     for role in ROLES:
-        mine = [k for k in (_slot(r, role) for r in rows if r.team == team) if k]
-        league = [k for k in (_slot(r, role) for r in rows) if k]
-        league_games = len({r.game for r in rows if _slot(r, role)})
+        slotted = [(r, _slot(r, role)) for r in rows]
+        mine = Counter(k for r, k in slotted if k and r.team == team)
+        league = Counter(k for _, k in slotted if k)
+        league_games = len({r.game for r, k in slotted if k})
         if mine:
             out.append(
                 RoleOrder(
                     role=Role(role),
-                    team=[Rate(x=mine.count(k), n=len(mine), unit=Unit.games) for k in range(1, 6)],
+                    team=[Rate(x=mine[k], n=mine.total(), unit=Unit.games) for k in range(1, 6)],
                     league=[
-                        Rate(
-                            x=league.count(k), n=len(league), unit=Unit.team_games
-                        ).with_game_samples(league_games)
+                        Rate(x=league[k], n=league.total(), unit=Unit.team_games).with_game_samples(
+                            league_games
+                        )
                         for k in range(1, 6)
                     ],
                 )
