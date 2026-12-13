@@ -1,4 +1,20 @@
-from sqlalchemy import ARRAY, JSON, BigInteger, Column, Double, Integer, MetaData, String, Table
+import json
+from compression import zstd
+from typing import Any
+
+from sqlalchemy import (
+    ARRAY,
+    JSON,
+    BigInteger,
+    Column,
+    Double,
+    Integer,
+    LargeBinary,
+    MetaData,
+    String,
+    Table,
+    TypeDecorator,
+)
 
 # Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
 # A slice is "game:<n>" (game of the series) or "side:blue" / "side:red".
@@ -9,9 +25,22 @@ def _key(name: str) -> Column:
     return Column(name, String, primary_key=True, default="")
 
 
+# An answer is JSON stored as one zstd frame per row. DuckDB's own zstd compresses a vector of
+# rows together, so reading one answer decompressed thousands of them (measured 2026-12-13).
+class Packed(TypeDecorator[Any]):
+    impl = LargeBinary
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401, ARG002
+        return None if value is None else zstd.compress(json.dumps(value).encode())
+
+    def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401, ARG002
+        return None if value is None else json.loads(zstd.decompress(value))
+
+
 ANSWER_KEY = ("feature", "team", "window", "opponent", "slice")
 answers = Table(
-    "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", JSON, nullable=False)
+    "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", Packed, nullable=False)
 )
 
 # keys the export left out because of the privacy floor (a slice of one game): no counts

@@ -19,7 +19,7 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: every filter and sum hand-written over files |
 
-Bundle: 97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb` (zstd, section 3), about 117 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
+Bundle: 97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb` (zstd, section 3), about 117 MB; 61 MB since the answers are packed per row (2026-12-13), about 161 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
 
 Move the app data to remote storage when it passes 300 MB, or when coaches need a data refresh without a redeploy.
 
@@ -45,7 +45,7 @@ Accepted 2026-12-09. Written the same way in the VALORANT app.
 - One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, slice)`; `slice` is `game:<n>` or `side:<x>`, `""` where a part does not apply. The filters (per team) and the league-wide reference (empty key) are answers rows too; `AnswerDao.get(feature, **key)` refuses a key part it does not know. A `suppressed` table marks keys the floor removed.
 - Health comes from the `manifest` table (`version`, `data_cut`, `teams`, `games`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `lol-draft export`; `serve` runs that read before it starts and exits 1.
-- The app database is written with zstd compression (`SET force_compression = 'zstd'`): 18.6 MB before, 18.1 MB after, measured 2026-12-09.
+- Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression, and the rows are written in primary key order. Changed 2026-12-13 from `SET force_compression = 'zstd'` (18.6 MB before, 18.1 MB after, measured 2026-12-09): DuckDB's zstd compresses a vector of rows together, so one lookup decompressed thousands of answers. On the full export the API's uncached answers went from a 14.1 ms median and 130 ms at most to 4.5 ms and 66 ms; the file went from 44 MB to 61 MB.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource), as in the VALORANT app; 422 stays for contradictory input (`game_number` with `side`) and values over their length limit.
 - The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
 

@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import MetaData, func, insert, select, text, union
+from sqlalchemy import MetaData, func, insert, select, union
 
 from lol_draft.dao.build_schema import games, names, players
 from lol_draft.dao.build_schema import metadata as build_metadata
@@ -13,13 +13,10 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine, Table
 
 
-# The deployed app database uses zstd compression for every column.
 def write(
     rows: dict[str, list[dict[str, Any]]],
     out: Path,
     metadata: MetaData = build_metadata,
-    *,
-    zstd: bool = False,
 ) -> dict[str, int]:
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
@@ -31,8 +28,6 @@ def write(
         try:
             metadata.create_all(engine)
             with engine.begin() as db:
-                if zstd:
-                    db.execute(text("SET force_compression = 'zstd'"))
                 for table in metadata.sorted_tables:
                     if rows.get(table.name):
                         db.execute(insert(table), _in_key_order(table, rows[table.name]))

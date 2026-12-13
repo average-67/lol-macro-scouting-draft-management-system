@@ -568,7 +568,7 @@ def run(
                 answers = found.rows_of(workers)
             finally:
                 reads.clear()
-        counts = write(answers, tmp, app_schema.metadata, zstd=True)
+        counts = write(answers, tmp, app_schema.metadata)
         app = connect(tmp, read_only=True)
         try:
             issues = found.findings + scan(app, known, workers)
