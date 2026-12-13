@@ -9,7 +9,7 @@ ______________________________________________________________________
 
 ## 1. Export and the app database
 
-By default, `lol-draft export` builds `backend/data/app.duckdb` from `.cache/build.duckdb`: precomputed answers, counters and catalogs, with no raw game tables. The writer applies the privacy floor (`core/floor.py`); the leak scan (`export/leak/`) checks the result, and any finding fails the run without replacing the app database. The API reads only the app database. Decision and measurements: [decisions.md](decisions.md).
+By default, `lol-draft export` builds `backend/data/app.duckdb` from `.cache/build.duckdb`: precomputed answers, counters and catalogs, with no raw game tables. The writer applies the privacy floor (`core/floor.py`; its relations in `export/privacy/relations.py`, its repairs in `export/privacy/settle.py`); the leak scan (`export/leak/`) checks the result, and any finding fails the run without replacing the app database. The API reads only the app database. Decision and measurements: [decisions.md](decisions.md).
 
 ## 2. DuckDB, one data path
 
