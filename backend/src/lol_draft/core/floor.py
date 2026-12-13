@@ -20,3 +20,8 @@ def keep_cell(n: int) -> bool:
 # a count over one game: under the floor, yet not empty; any published Rate with this n is hidden
 def one_game(n: int) -> bool:
     return n > 0 and not keep_group(n)
+
+
+# the shape of a published Rate, read from a dict
+def is_rate(d: dict) -> bool:
+    return {"x", "n", "unit"} <= d.keys()

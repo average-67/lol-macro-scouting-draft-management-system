@@ -1,6 +1,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.floor import is_rate
 from lol_draft.export.leak.payload import SEASON, Finding, season_of
 
 if TYPE_CHECKING:
@@ -37,13 +38,13 @@ def _cells(
     for key, v in node.items() if isinstance(node, dict) else enumerate(node):
         if key == "previous":
             continue
-        is_rate = isinstance(v, dict) and {"x", "n", "unit"} <= v.keys()
+        rate = isinstance(v, dict) and is_rate(v)
         name: object = key
-        if isinstance(node, list) and isinstance(v, dict) and not is_rate:
+        if isinstance(node, list) and isinstance(v, dict) and not rate:
             name = _identity(v)
         elif isinstance(node, dict) and isinstance(key, str) and key.endswith("_rate"):
             name = (key, node.get(key.removesuffix("_rate")))
-        if is_rate:
+        if rate:
             yield (*path, name), (node, key)
         elif isinstance(v, dict | list):
             yield from _cells(v, (*path, name))

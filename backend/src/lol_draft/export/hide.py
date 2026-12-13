@@ -1,7 +1,7 @@
 from typing import Any
 
 from lol_draft.core.evidence import Rate
-from lol_draft.core.floor import MIN_GAMES, one_game
+from lol_draft.core.floor import MIN_GAMES, is_rate, one_game
 from lol_draft.export.leak.remainders import LISTS, combos
 
 
@@ -13,7 +13,7 @@ def hidden_rate(unit: str) -> dict[str, Any]:
 # for its hidden blue or red games gives that game away by subtraction: its parts go too.
 def no_single_games(value: object) -> object:
     if isinstance(value, dict):
-        if {"x", "n", "unit"} <= value.keys():
+        if is_rate(value):
             samples = value.get("_game_samples")
             if one_game(value["n"]) or (samples is not None and one_game(samples)):
                 return hidden_rate(value["unit"])
