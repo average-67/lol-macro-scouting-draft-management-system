@@ -17,7 +17,7 @@ log = logging.getLogger("lol_draft")
 type Command = Callable[[argparse.Namespace], int]
 
 
-# Load jobs lazily because they need the `local` extra.
+# jobs load only when one runs: `serve` and `openapi` import no ingest or export code
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
         command: Command = getattr(importlib.import_module("lol_draft.jobs"), name)
@@ -52,7 +52,7 @@ def run_serve(args: argparse.Namespace) -> int:
         return 1
     finally:
         engine.dispose()
-    import uvicorn  # the optional `local` extra: not installed on Vercel
+    import uvicorn  # only `serve` needs it: the other commands start without it
 
     uvicorn.run(create_app(settings), host=args.host, port=args.port)
     return 0
