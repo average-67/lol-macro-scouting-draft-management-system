@@ -1,4 +1,5 @@
 from collections import Counter
+from functools import cache
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, case, cast, func, select
@@ -7,6 +8,7 @@ from lol_draft.core.floor import GRID, MIN_CELL, keep_cell, keep_group
 from lol_draft.dao.build_schema import games, teams
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
 from lol_draft.schemas.maps import Frame, MapLayer, MapOut, MinuteCount, PhaseEntry
+from lol_draft.services.reads import per_run
 from lol_draft.services.rows import MIN_MINUTES, in_window, team_rows
 
 if TYPE_CHECKING:
@@ -126,6 +128,15 @@ def layers(
     return {p: _layer(cells) for p, cells in _kept(_counts(conn, window, kind, which)).items()}
 
 
+# every team of the same leagues shares this league view of the window
+@per_run
+@cache
+def league_layers(
+    conn: Connection, window: str, kind: MapKind, leagues: frozenset[str]
+) -> dict[MapPhase | None, MapLayer]:
+    return layers(conn, window, kind, games.c.league.in_(sorted(leagues)))
+
+
 def layer(conn: Connection, window: str, kind: MapKind, which: ColumnElement[bool]) -> MapLayer:
     return layers(conn, window, kind, which)[None]
 
@@ -162,7 +173,7 @@ def build_phases(
         return None
     mine = teams.c.team == team
     own = layers(conn, window, kind, mine)
-    league = layers(conn, window, kind, games.c.league.in_(leagues))
+    league = league_layers(conn, window, kind, frozenset(leagues))
     minutes, played = _minutes(conn, window, kind, mine)
     for p in PHASES:
         if p not in played:  # a phase of one game shows nothing

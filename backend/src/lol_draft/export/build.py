@@ -189,6 +189,8 @@ class Exporter:
         self.windows: dict[str, list[str]] = {}
         self.filters: dict[str, Filters] = {}
         self.nesting: dict[str, set[tuple[str, str]]] = {}
+        # (team, window, part, macro) -> games: every feature with parts asks the same counts
+        self.part_games: dict[tuple[str, str, Part, bool], int] = {}
         self.features: dict[str, Kind] = {
             Feature.filters: Kind(self._filters),
             Feature.players: Kind(self._players, windows=True, parts=True),
@@ -480,6 +482,12 @@ class Exporter:
         return build_map
 
     def _part_games(self, team: str, window: str, part: Part, *, macro: bool = False) -> int:
+        key = (team, window, part, macro)
+        if key not in self.part_games:
+            self.part_games[key] = self._count_part_games(team, window, part, macro=macro)
+        return self.part_games[key]
+
+    def _count_part_games(self, team: str, window: str, part: Part, *, macro: bool) -> int:
         if macro:
             return sum(
                 r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
@@ -515,10 +523,10 @@ class Exporter:
         tid = self.ids[team]
         if not opponent:
             return _dump(draft_habits.build(self.conn, tid, self._w(team, window), part=part))
-        games = rows.team_games(self.conn, window)
         oid = self.ids[opponent]
-        if not keep_group(sum(r.team == tid and r.opponent == oid for r in games)):
+        if not keep_group(rows.pair_games(self.conn, window)[tid, oid]):
             return None
+        games = rows.team_games(self.conn, window)
         return [_dump(b) for b in draft_habits.target_bans(games, tid, oid)]
 
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:

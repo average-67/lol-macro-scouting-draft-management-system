@@ -127,6 +127,13 @@ SIDE_PARTS = tuple(Part(side=s) for s in Side)
 PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
 
 
+# (team, opponent) -> their games in the window: one pass for every pair's head-to-head
+@per_run
+@cache
+def pair_games(conn: Connection, window: str) -> Counter[tuple[str, str]]:
+    return Counter((r.team, r.opponent) for r in team_games(conn, window))
+
+
 @per_run
 @cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
