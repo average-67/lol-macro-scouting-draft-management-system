@@ -1,4 +1,4 @@
-from lol_draft.export.role_accuracy import MIN_OTHER_GAMES, role_accuracy, to_markdown
+from lol_draft.evaluate.role_accuracy import MIN_OTHER_GAMES, role_accuracy, to_markdown
 
 
 def _game(game: str, series: str, number: int) -> dict:
