@@ -2,8 +2,10 @@
 
 import re
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from dataclasses import field as dc_field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, keep_cell, one_game
@@ -11,6 +13,7 @@ from lol_draft.core.windows import is_derived
 from lol_draft.dao.app import AppDao
 from lol_draft.dao.app_schema import answers, manifest
 from lol_draft.dao.counters import CounterDao
+from lol_draft.dao.engine import connect
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -632,9 +635,34 @@ def _columns(
             yield Finding(table, c, "one_game_group")
 
 
-def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
+# the tables the remainder rules read whole
+REMAINDER_TABLES = ("answers", "catalog_windows", "window_nesting")
+
+
+# With workers each scans its share of every table's rows (by rowid) in another process while
+# this one checks the counters and remainders; findings come table by table within each share.
+def scan(app: Engine, known: Known = NOTHING, workers: int = 1) -> list[Finding]:
     dao = AppDao(app)
-    types = dao.types()
+    out = _column_types(dao.types())
+    path = app.url.database
+    if workers < 2 or not path:  # noqa: PLR2004
+        stored = dict(dao.tables())
+        return [*out, *_rows(stored, known), *_rest(app, stored)]
+    with ProcessPoolExecutor(workers) as pool:
+        shares = [pool.submit(_share, path, known, (k, workers)) for k in range(workers)]
+        rest = _rest(app, dict(dao.tables(REMAINDER_TABLES)))
+        return [*out, *(f for share in shares for f in share.result()), *rest]
+
+
+def _share(path: str, known: Known, share: tuple[int, int]) -> list[Finding]:
+    app = connect(Path(path), read_only=True)
+    try:
+        return _rows(dict(AppDao(app).tables(share=share)), known)
+    finally:
+        app.dispose()
+
+
+def _column_types(types: dict[str, dict[str, str]]) -> list[Finding]:
     out = [
         Finding(table, c, "forbidden_column")
         for table, columns in types.items()
@@ -647,9 +675,12 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
         for c, kind in columns.items()
         if kind.startswith(TEMPORAL)
     ]
-    stored: dict[str, list[dict[str, Any]]] = {}
-    for table, rows in dao.tables():
-        stored[table] = rows
+    return out
+
+
+def _rows(stored: dict[str, list[dict[str, Any]]], known: Known) -> list[Finding]:
+    out = []
+    for table, rows in stored.items():
         body = JSON_TABLES.get(table)
         for row in rows:
             keys = [c for c in row if c != body]
@@ -659,8 +690,11 @@ def scan(app: Engine, known: Known = NOTHING) -> list[Finding]:
                 at = "/".join(str(row[c]) for c in keys) if not found else table
                 found += payload(table, at, row[body], known)
             out += found
+    return out
+
+
+def _rest(app: Engine, stored: dict[str, list[dict[str, Any]]]) -> list[Finding]:
     return [
-        *out,
         *_counters(app),
         *window_remainders(stored.get("catalog_windows", [])),
         *answer_remainders(

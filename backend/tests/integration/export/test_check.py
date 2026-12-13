@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,8 +11,6 @@ from lol_draft.export import check
 from lol_draft.export.check import scan
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from sqlalchemy import Engine
 
 
@@ -131,3 +130,29 @@ def test_scan_flags_a_meta_answer_one_game_off_another_window() -> None:
     assert [(f.where, f.rule) for f in found] == [
         ("objectives/a//patches-16.1-16.2/", "one_game_remainder")
     ]
+
+
+def test_workers_find_what_one_process_finds(tmp_app_db: Engine) -> None:
+    rows = [
+        {
+            "feature": "x",
+            "team": f"t{n}",
+            "payload": {"rate": {"x": 1, "n": n % 3, "unit": "games"}},
+        }
+        for n in range(7)
+    ]
+    with tmp_app_db.begin() as db:
+        db.execute(insert(app_schema.answers), rows)
+        db.execute(text("CREATE TABLE extra (note VARCHAR)"))
+        db.execute(text("INSERT INTO extra VALUES ('2843071'), ('ok'), ('2026-01-02')"))
+    path = tmp_app_db.url.database
+    tmp_app_db.dispose()
+    app = connect(Path(str(path)), read_only=True)
+    try:
+        alone = scan(app)
+        pooled = scan(app, workers=3)
+    finally:
+        app.dispose()
+
+    assert len(alone) == 4
+    assert sorted(pooled, key=repr) == sorted(alone, key=repr)

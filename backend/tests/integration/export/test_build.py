@@ -434,3 +434,21 @@ def test_a_last_n_answer_counts_only_n_games(tmp_path: Path) -> None:
     )
 
     assert habits["record"]["games"]["n"] == 10
+
+
+def test_workers_write_the_rows_one_process_writes(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(6):
+        db.game(Side("a", A5), Side("b", B5), event=f"Event {i % 2}", season=2026)
+        db.game(Side("b", B5), Side("c", A5), event=f"Event {i % 2}", season=2026)
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            alone = Exporter(conn).rows_of()
+        with engine.connect() as conn:
+            pooled = Exporter(conn).rows_of(workers=2)
+    finally:
+        engine.dispose()
+
+    assert pooled == alone
+    assert alone["answers"]

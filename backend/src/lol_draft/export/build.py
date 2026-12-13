@@ -6,6 +6,7 @@ import os
 import tempfile
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -156,6 +157,10 @@ class Kind:
     macro: bool = False  # with parts: per side only, counted over the team's macro rows
 
 
+# feature -> (answers, suppressed markers) of one team
+type TeamRows = dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]]]]
+
+
 @dataclass(frozen=True, slots=True)
 class Manifest:
     answers: int
@@ -199,7 +204,7 @@ class Exporter:
             Feature.matchup: Kind(self._matchup, windows=True, opponents=True, last=False),
         }
 
-    def rows_of(self) -> dict[str, list[dict[str, Any]]]:
+    def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         ids = counters.team_ids(self.conn)
         entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
         self.ids = {e.slug: ids[e.slug] for e in entries}
@@ -207,32 +212,64 @@ class Exporter:
         self.windows = windows = {team: self._windows(team) for team in teams}
         self._league(entries)
         self._draft(self.ids)
-        for feature, f in self.features.items():
+        by_team = self._by_team(teams, workers)
+        for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
-                for window in windows[team] if f.windows else [""]:
-                    if is_last(window) and not f.last:
-                        continue
-                    team_only = is_last(window) or not f.opponents
-                    others = [] if team_only else [o for o in teams if o != team]
-                    for opponent in ["", *others]:
-                        slices = SIDE_PARTS if f.macro else PARTS
-                        parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
-                        for part in parts:
-                            key = (team, window, opponent, part.key)
-                            payload = f.build(team, window, opponent, part)
-                            if payload is not None:
-                                self._answer(feature, payload, key)
-                            elif (
-                                part != WHOLE
-                                and self._part_games(team, window, part, macro=f.macro) > 0
-                            ):
-                                self._suppressed(feature, key)
+                answers, suppressed = by_team[team][feature]
+                self.rows["answers"] += answers
+                self.rows["suppressed"] += suppressed
         self._drop_event_remainders()
         self._withhold_ranges()
         self.settle_combo_wins()
         self.hide_cell_leaks()
         self._manifest(windows)
         return self.rows
+
+    # Each team's answers need only the catalog rows written before them, so teams run in worker
+    # processes, each with its own build connection; one worker, or a database without a file,
+    # runs here.
+    def _by_team(self, teams: list[str], workers: int) -> dict[str, TeamRows]:
+        path = self.conn.engine.url.database
+        if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
+            return {team: self.team_rows(team) for team in teams}
+        rows = self.rows
+        state = (self.ids, self.windows, self.filters, rows["lineups"], rows["team_champions"])
+        costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
+        with ProcessPoolExecutor(
+            min(workers, len(teams)), initializer=_open_worker, initargs=(path, state)
+        ) as pool:
+            return dict(zip(costliest, pool.map(_team_rows, costliest), strict=True))
+
+    # every feature's answers and suppressed markers of one team
+    def team_rows(self, team: str) -> TeamRows:
+        written = self.rows["answers"], self.rows["suppressed"]
+        out: TeamRows = {}
+        try:
+            for feature, f in self.features.items():
+                self.rows["answers"], self.rows["suppressed"] = [], []
+                self._feature_rows(feature, f, team)
+                out[feature] = (self.rows["answers"], self.rows["suppressed"])
+        finally:
+            self.rows["answers"], self.rows["suppressed"] = written
+        return out
+
+    def _feature_rows(self, feature: str, f: Kind, team: str) -> None:
+        teams = list(self.windows)
+        for window in self.windows[team] if f.windows else [""]:
+            if is_last(window) and not f.last:
+                continue
+            team_only = is_last(window) or not f.opponents
+            others = [] if team_only else [o for o in teams if o != team]
+            for opponent in ["", *others]:
+                slices = SIDE_PARTS if f.macro else PARTS
+                parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
+                for part in parts:
+                    key = (team, window, opponent, part.key)
+                    payload = f.build(team, window, opponent, part)
+                    if payload is not None:
+                        self._answer(feature, payload, key)
+                    elif part != WHOLE and self._part_games(team, window, part, macro=f.macro) > 0:
+                        self._suppressed(feature, key)
 
     # a slice with one game is kept out by the floor: a marker row (no counts) tells the API
     # "too few games" from "no games"
@@ -513,9 +550,27 @@ class Exporter:
         self.rows["manifest"] = [{"key": k, "value": v} for k, v in values.items()]
 
 
+# worker process state: an exporter over the worker's own read-only build connection
+_WORKER: dict[str, Exporter] = {}
+
+
+def _open_worker(path: str, state: tuple) -> None:
+    found = Exporter(connect(Path(path), read_only=True).connect())
+    found.ids, found.windows, found.filters, found.rows["lineups"], found.rows["team_champions"] = (
+        state
+    )
+    _WORKER["exporter"] = found
+
+
+def _team_rows(team: str) -> TeamRows:
+    return _WORKER["exporter"].team_rows(team)
+
+
 # written beside `out` and moved into place only when the leak scan finds nothing, so a leaking
 # database never sits where a deploy would pick it up
-def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manifest:
+def run(
+    build: Engine, out: Path, evaluation: Evaluation | None = None, workers: int = 1
+) -> Manifest:
     if build.url.database and same_output(Path(build.url.database), out):
         msg = "export output must not replace the build database"
         raise ValueError(msg)
@@ -529,14 +584,14 @@ def run(build: Engine, out: Path, evaluation: Evaluation | None = None) -> Manif
         with build.connect() as conn:
             try:
                 found = Exporter(conn, evaluation)
-                answers = found.rows_of()
+                answers = found.rows_of(workers)
             finally:
                 rows.clear()
                 matchup.records.cache_clear()
         counts = write(answers, tmp, app_schema.metadata, zstd=True)
         app = connect(tmp, read_only=True)
         try:
-            issues = found.findings + scan(app, known)
+            issues = found.findings + scan(app, known, workers)
         finally:
             app.dispose()
         if not issues:

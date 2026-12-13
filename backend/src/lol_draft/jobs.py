@@ -2,6 +2,7 @@
 
 import contextlib
 import logging
+import os
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
@@ -96,7 +97,8 @@ def run_export(args: argparse.Namespace) -> int:
     try:
         newest = args.build.stat().st_mtime
         evaluation = cached_evaluation(evaluation_path(args.build), newest, build)
-        manifest = export_build.run(build, args.out, evaluation)
+        workers = args.workers or os.process_cpu_count() or 1
+        manifest = export_build.run(build, args.out, evaluation, workers)
     finally:
         build.dispose()
     for f in manifest.issues[:50]:

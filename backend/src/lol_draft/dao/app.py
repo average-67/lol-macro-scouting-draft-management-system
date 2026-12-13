@@ -1,12 +1,12 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from sqlalchemy import column, select, table, text
+from sqlalchemy import column, literal_column, select, table, text
 
 from lol_draft.dao.app_schema import metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Collection, Iterator
 
     from sqlalchemy import Engine
 
@@ -27,10 +27,20 @@ class AppDao:
                 out[name][col] = kind
         return dict(out)
 
-    # rows as dicts; a table outside the schema comes back with its JSON as text
-    def tables(self) -> Iterator[tuple[str, list[dict[str, object]]]]:
+    # rows as dicts; a table outside the schema comes back with its JSON as text. `names` reads
+    # only those tables; `share` (k, n) only the rows whose rowid is k modulo n, so n readers
+    # split every table between them.
+    def tables(
+        self, names: Collection[str] | None = None, share: tuple[int, int] = (0, 1)
+    ) -> Iterator[tuple[str, list[dict[str, object]]]]:
+        k, n = share
         with self.engine.connect() as db:
             for name, columns in self.types().items():
+                if names is not None and name not in names:
+                    continue
                 known = metadata.tables.get(name)
                 found = known if known is not None else table(name, *map(column, list(columns)))
-                yield name, [dict(r) for r in db.execute(select(found)).mappings()]
+                query = select(found)
+                if n > 1:
+                    query = query.where(literal_column("rowid") % n == k)
+                yield name, [dict(r) for r in db.execute(query).mappings()]
