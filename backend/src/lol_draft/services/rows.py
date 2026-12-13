@@ -20,6 +20,7 @@ from lol_draft.core.windows import (
 )
 from lol_draft.dao.build_schema import draft, games, players, teams
 from lol_draft.schemas.enums import Side
+from lol_draft.services.reads import per_run
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -126,6 +127,7 @@ SIDE_PARTS = tuple(Part(side=s) for s in Side)
 PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
 
 
+@per_run
 @cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
     where = and_(
@@ -198,6 +200,7 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
 
 
 # Maps read the omitted spot lists in SQL.
+@per_run
 @cache
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
@@ -210,6 +213,7 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
+@per_run
 @cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
@@ -223,6 +227,7 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
+@per_run
 @cache
 def results(conn: Connection) -> list[dict[str, Any]]:
     columns = ("game", "season", "league", "blue", "red", "winner")
@@ -234,6 +239,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(query).mappings()]
 
 
+@per_run
 @cache
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
@@ -270,6 +276,7 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
 
 # whether a player's first game came after their league's first event in the data (else earlier
 # games are simply missing)
+@per_run
 @cache
 def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
     rows = player_rows(conn, ALL)
@@ -281,8 +288,3 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
         first.setdefault(r["player"], r)
         games[r["player"]] += 1
     return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
-
-
-def clear() -> None:
-    for read in (team_games, team_rows, player_rows, results, picks, careers):
-        read.cache_clear()

@@ -19,6 +19,7 @@ from lol_draft.schemas.matchup import (
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted, first_pick, target_bans
+from lol_draft.services.reads import per_run
 from lol_draft.services.rows import GAME_NUMBERS, player_rows, results, team_games
 
 if TYPE_CHECKING:
@@ -73,6 +74,7 @@ class SeasonRecords:
 
 
 # Cached per connection like services/rows.py, and cleared with it.
+@per_run
 @cache
 def records(conn: Connection) -> SeasonRecords:
     out = SeasonRecords()

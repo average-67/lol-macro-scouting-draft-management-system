@@ -1,5 +1,6 @@
 from collections import Counter
 from enum import StrEnum
+from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from sqlalchemy import func, or_, select
@@ -21,6 +22,7 @@ from lol_draft.core.windows import (
 from lol_draft.dao.build_schema import games
 from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
 from lol_draft.schemas.enums import WindowKind
+from lol_draft.services.reads import per_run
 from lol_draft.services.rows import ALL
 
 if TYPE_CHECKING:
@@ -259,16 +261,14 @@ class _Ranges:
     ) -> None:
         self.mine, self.scopes = mine, scopes
         self.parts = _parts(mine, team)
-        self.league = list(
-            conn.execute(select(games.c.game, games.c.season, games.c.event, games.c.patch))
-        )
+        self.league = league(conn)
         self.seen: dict[frozenset[str], RangeEntry | str] = {}
         self.shown = Cuts()  # the sets whose count is listed
         self.aliases: dict[str, set[str]] = {}  # a window's key -> the other keys for its games
 
     def entries(self, served: Served, cuts: Cuts) -> list[RangeEntry]:
         for key, whole in served.items():
-            self.seen.setdefault(_league(self.league, key), key)
+            self.seen.setdefault(self.league.games(key), key)
             self.shown.add(whole)
         out = []
         for cand in sorted(self._candidates()):
@@ -305,7 +305,7 @@ class _Ranges:
         entry = RangeEntry(
             scope=scope, first=first, last=last, value=key, games=len(whole), available=False
         )
-        league = _league(self.league, key)
+        league = self.league.games(key)
         if (canonical := self.seen.get(league)) is not None:
             same = canonical if isinstance(canonical, str) else canonical.value
             if key not in published[0]:  # a key that is a window of its own keeps its answers
@@ -339,14 +339,32 @@ class _Ranges:
         return None
 
 
-def _league(league: list[Row], key: str) -> frozenset[str]:
-    span = patch_range(key)
-    scope = window_scope(key)
-    return frozenset(
-        r.game
-        for r in league
-        if (span is None or (r.patch and span[0] <= patch_version(r.patch) <= span[1]))
-        and (scope == ALL or scope in (str(r.season), slug(r.event or "")))
+# every team's ranges ask for the league games of the same keys: each key is counted once
+class League:
+    def __init__(self, rows: list[Row]) -> None:
+        self.rows = [
+            (r.game, r.patch and patch_version(r.patch), str(r.season), slug(r.event or ""))
+            for r in rows
+        ]
+        self.found: dict[str, frozenset[str]] = {}
+
+    def games(self, key: str) -> frozenset[str]:
+        if key not in self.found:
+            span, scope = patch_range(key), window_scope(key)
+            self.found[key] = frozenset(
+                game
+                for game, version, season, event in self.rows
+                if (span is None or (version and span[0] <= version <= span[1]))
+                and (scope == ALL or scope in (season, event))
+            )
+        return self.found[key]
+
+
+@per_run
+@cache
+def league(conn: Connection) -> League:
+    return League(
+        list(conn.execute(select(games.c.game, games.c.season, games.c.event, games.c.patch)))
     )
 
 

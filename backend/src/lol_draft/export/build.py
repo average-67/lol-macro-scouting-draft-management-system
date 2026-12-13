@@ -45,6 +45,7 @@ from lol_draft.services import (
     matchup,
     objectives,
     players,
+    reads,
     reference,
     rows,
 )
@@ -586,8 +587,7 @@ def run(
                 found = Exporter(conn, evaluation)
                 answers = found.rows_of(workers)
             finally:
-                rows.clear()
-                matchup.records.cache_clear()
+                reads.clear()
         counts = write(answers, tmp, app_schema.metadata, zstd=True)
         app = connect(tmp, read_only=True)
         try:
