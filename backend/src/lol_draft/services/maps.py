@@ -6,9 +6,9 @@ from sqlalchemy import Integer, case, cast, func, select
 
 from lol_draft.core.floor import GRID, MIN_CELL, keep_cell, keep_group
 from lol_draft.dao.build_schema import games, teams
+from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
 from lol_draft.schemas.maps import Frame, MapLayer, MapOut, MinuteCount, PhaseEntry
-from lol_draft.services.reads import per_run
 from lol_draft.services.rows import MIN_MINUTES, in_window, team_rows
 
 if TYPE_CHECKING:

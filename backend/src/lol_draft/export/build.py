@@ -15,7 +15,7 @@ from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
 from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
-from lol_draft.dao import app_schema
+from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
@@ -36,7 +36,6 @@ from lol_draft.services import (
     matchup,
     objectives,
     players,
-    reads,
     reference,
     rows,
 )
@@ -366,7 +365,7 @@ def run(
                 found = Exporter(conn, evaluation)
                 answers = found.rows_of(workers)
             finally:
-                reads.clear()
+                run_cache.clear()
         counts = write(answers, tmp, app_schema.metadata)
         app = connect(tmp, read_only=True)
         try:

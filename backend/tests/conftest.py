@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.services import reads
+from lol_draft.dao import run_cache
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,7 +24,7 @@ def no_real_app_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def fresh_reads() -> Iterator[None]:
     yield
-    reads.clear()
+    run_cache.clear()
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

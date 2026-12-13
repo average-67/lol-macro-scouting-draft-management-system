@@ -19,7 +19,7 @@ from lol_draft.core.windows import (
     slug,
 )
 from lol_draft.dao.build_schema import draft, games, players, teams
-from lol_draft.services.reads import per_run
+from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
     from datetime import datetime

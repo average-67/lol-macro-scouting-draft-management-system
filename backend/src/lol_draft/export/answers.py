@@ -20,9 +20,9 @@ from lol_draft.core.windows import (
     window_scope,
 )
 from lol_draft.dao.build_schema import games
+from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
 from lol_draft.schemas.enums import WindowKind
-from lol_draft.services.reads import per_run
 from lol_draft.services.rows import ALL
 
 if TYPE_CHECKING:
