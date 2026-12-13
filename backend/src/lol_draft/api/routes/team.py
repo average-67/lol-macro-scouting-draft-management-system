@@ -14,7 +14,6 @@ from lol_draft.api.deps import (
 )
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.core.errors import NotFound
-from lol_draft.dao.answers import AnswerDao
 from lol_draft.schemas.base import Scoped, WindowUsed
 from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
 from lol_draft.schemas.economy import EconomyOut
@@ -51,7 +50,7 @@ BANS = TypeAdapter(list[TargetBan])
 
 # `cut` is the opponent or the map phase; the 404 names every cut sent, so the client can drop it
 def stored(
-    answers: AnswerDao,
+    answers: Answers,
     feature: Feature,
     f: Filters | Matchup,
     part: Part = WHOLE,
