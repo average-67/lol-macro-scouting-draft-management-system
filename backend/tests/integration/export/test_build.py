@@ -11,6 +11,7 @@ from lol_draft.export import build as export_build
 from lol_draft.export.build import Exporter, Kind, run
 from lol_draft.export.leak.payload import Finding
 from lol_draft.export.leak.scan import scan
+from lol_draft.export.plan import Shape
 from lol_draft.export.privacy.settle import no_single_games
 from lol_draft.schemas.enums import Feature
 from support.build_db import BuildDb, Side
@@ -82,7 +83,9 @@ def test_exporter_drops_smallest_event_answer_slice(tmp_path: Path) -> None:
                     }
                 }
 
-            exporter.features = {Feature.objectives: Kind(synthetic, windows=True, parts=True)}
+            exporter.features = {
+                Feature.objectives: Kind(synthetic, Shape(windows=True, parts=True))
+            }
             rows = exporter.rows_of()
     finally:
         engine.dispose()
@@ -254,7 +257,7 @@ def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path
                     return None
                 return {"record": {"games": {"x": 1, "n": count, "unit": "games"}}}
 
-            exporter.features = {Feature.objectives: Kind(synthetic, windows=True)}
+            exporter.features = {Feature.objectives: Kind(synthetic, Shape(windows=True))}
             rows = exporter.rows_of()
     finally:
         engine.dispose()
@@ -296,8 +299,8 @@ def _rows_of(
 
             exporter.features = {
                 Feature.filters: exporter.features[Feature.filters],
-                Feature.players: Kind(synthetic, windows=True),
-                Feature.draft_habits: Kind(synthetic, windows=True),
+                Feature.players: Kind(synthetic, Shape(windows=True)),
+                Feature.draft_habits: Kind(synthetic, Shape(windows=True)),
             }
             return exporter.rows_of()
     finally:

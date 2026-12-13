@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel
 
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
-from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
+from lol_draft.core.part import PARTS, WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema, run_cache
@@ -24,6 +24,7 @@ from lol_draft.export import answers as catalog
 from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
+from lol_draft.export.plan import SHAPES, Plan, Shape
 from lol_draft.export.privacy.relations import kept_slices
 from lol_draft.export.privacy.settle import CORE, no_single_games, settle
 from lol_draft.schemas.enums import Feature, MapKind
@@ -61,11 +62,7 @@ type TeamService = Callable[[Connection, str, str], BaseModel | None]
 @dataclass(frozen=True, slots=True)
 class Kind:
     build: Builder
-    windows: bool = False  # one answer per window of the team
-    last: bool = True  # also answered over a team's last-N windows (not with an opponent)
-    opponents: bool = False  # one answer per other team, beside the one without
-    parts: bool = False  # one answer per game of the series and per side, beside the whole window
-    macro: bool = False  # with parts: per side only, counted over the team's macro rows
+    shape: Shape
 
 
 # feature -> (answers, suppressed markers) of one team
@@ -100,21 +97,19 @@ class Exporter:
         self.nesting: dict[str, set[tuple[str, str]]] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
-        self.features: dict[str, Kind] = {
-            Feature.filters: Kind(self._filters),
-            Feature.players: Kind(self._players, windows=True, parts=True),
-            Feature.draft_habits: Kind(
-                self._draft_habits, windows=True, opponents=True, parts=True
-            ),
-            Feature.fearless: Kind(self._team(fearless.build), windows=True),
-            Feature.objectives: Kind(
-                self._macro(objectives.build), windows=True, parts=True, macro=True
-            ),
-            Feature.economy: Kind(self._macro(economy.build), windows=True, parts=True, macro=True),
-            Feature.jungle: Kind(self._team(jungle.build), windows=True),
-            **{Feature(f"maps_{kind}"): Kind(self._map(kind), windows=True) for kind in MapKind},
-            Feature.matchup: Kind(self._matchup, windows=True, opponents=True, last=False),
+        builders: dict[Feature, Builder] = {
+            Feature.filters: self._filters,
+            Feature.players: self._players,
+            Feature.draft_habits: self._draft_habits,
+            Feature.fearless: self._team(fearless.build),
+            Feature.objectives: self._macro(objectives.build),
+            Feature.economy: self._macro(economy.build),
+            Feature.jungle: self._team(jungle.build),
+            **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
+            Feature.matchup: self._matchup,
         }
+        self.features: dict[Feature, Kind] = {f: Kind(b, SHAPES[f]) for f, b in builders.items()}
+        self.plan: Plan
 
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         ids = counters.team_ids(self.conn)
@@ -124,6 +119,14 @@ class Exporter:
         self.windows = windows = {team: self._windows(team) for team in teams}
         self._league(entries)
         self._draft(self.ids)
+        self.plan = Plan(
+            {f: k.shape for f, k in self.features.items()},
+            self.ids,
+            self.windows,
+            self.filters,
+            self.rows["lineups"],
+            self.rows["team_champions"],
+        )
         by_team = self._by_team(teams, workers)
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
@@ -142,11 +145,9 @@ class Exporter:
         path = self.conn.engine.url.database
         if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
             return {team: self.team_rows(team) for team in teams}
-        rows = self.rows
-        state = (self.ids, self.windows, self.filters, rows["lineups"], rows["team_champions"])
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
-            min(workers, len(teams)), initializer=_open_worker, initargs=(path, state)
+            min(workers, len(teams)), initializer=_open_worker, initargs=(path, self.plan)
         ) as pool:
             return dict(zip(costliest, pool.map(_team_rows, costliest), strict=True))
 
@@ -163,23 +164,15 @@ class Exporter:
             self.rows["answers"], self.rows["suppressed"] = written
         return out
 
-    def _feature_rows(self, feature: str, f: Kind, team: str) -> None:
-        teams = list(self.windows)
-        for window in self.windows[team] if f.windows else [""]:
-            if is_last(window) and not f.last:
-                continue
-            team_only = is_last(window) or not f.opponents
-            others = [] if team_only else [o for o in teams if o != team]
-            for opponent in ["", *others]:
-                slices = SIDE_PARTS if f.macro else PARTS
-                parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
-                for part in parts:
-                    key = AnswerKey.of(team, window, opponent=opponent, part=part)
-                    payload = f.build(team, window, opponent, part)
-                    if payload is not None:
-                        self._answer(feature, payload, key)
-                    elif part != WHOLE and self._part_games(team, window, part, macro=f.macro) > 0:
-                        self._suppressed(feature, key)
+    def _feature_rows(self, feature: Feature, f: Kind, team: str) -> None:
+        for key, part in self.plan.keys(feature, team):
+            payload = f.build(team, key.window, key.opponent, part)
+            if payload is not None:
+                self._answer(feature, payload, key)
+            elif (
+                part != WHOLE and self._part_games(team, key.window, part, macro=f.shape.macro) > 0
+            ):
+                self._suppressed(feature, key)
 
     # a slice with one game is kept out by the floor: a marker row (no counts) tells the API
     # "too few games" from "no games"
@@ -334,11 +327,11 @@ class Exporter:
 _WORKER: dict[str, Exporter] = {}
 
 
-def _open_worker(path: str, state: tuple) -> None:
+def _open_worker(path: str, plan: Plan) -> None:
     found = Exporter(connect(Path(path), read_only=True).connect())
-    found.ids, found.windows, found.filters, found.rows["lineups"], found.rows["team_champions"] = (
-        state
-    )
+    found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
+    found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
+    found.plan = plan
     _WORKER["exporter"] = found
 
 
