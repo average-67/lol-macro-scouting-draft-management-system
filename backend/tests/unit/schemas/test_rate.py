@@ -27,3 +27,25 @@ def test_game_sample_metadata_is_not_serialized() -> None:
 
 def test_rate_is_not_hidden_by_default() -> None:
     assert not Rate(x=0, n=0, unit=Unit.games).hidden
+
+
+def test_game_samples_are_dumped_only_with_the_samples_context() -> None:
+    plain = Rate(x=2, n=4, unit=Unit.games)
+    sampled = Rate(x=2, n=4, unit=Unit.games).with_game_samples(3)
+    context = {"samples": True}
+
+    assert plain.game_samples is None
+    assert plain.model_dump(mode="json", context=context) == plain.model_dump(mode="json")
+    assert sampled.model_dump(mode="json") == plain.model_dump(mode="json")
+    assert sampled.model_dump(mode="json", context=context) == {
+        **plain.model_dump(mode="json"),
+        "_game_samples": 3,
+    }
+    assert "_game_samples" not in sampled.model_dump_json()
+
+
+def test_game_samples_belong_to_one_rate() -> None:
+    first = Rate(x=1, n=2, unit=Unit.games).with_game_samples(5)
+    second = Rate(x=1, n=2, unit=Unit.games)
+
+    assert (first.game_samples, second.game_samples) == (5, None)
