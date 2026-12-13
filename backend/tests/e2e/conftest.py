@@ -6,7 +6,7 @@ import pytest
 
 from lol_draft.dao.build_store import known_ids
 from lol_draft.dao.engine import connect
-from lol_draft.export.check import Known
+from lol_draft.export.leak.payload import Known
 from support.grid import build_of, two_team_league
 
 if TYPE_CHECKING:

@@ -4,7 +4,8 @@ from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
-from lol_draft.export.check import Finding, scan
+from lol_draft.export.leak.payload import Finding
+from lol_draft.export.leak.scan import scan
 
 if TYPE_CHECKING:
     from pathlib import Path

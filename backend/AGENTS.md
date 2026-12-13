@@ -74,7 +74,7 @@ The same layout as the VALORANT app; these files are the same text in both apart
 ### Storage and tools
 
 - One data path: the API reads `backend/data/app.duckdb` only. Never read `.cache/build.duckdb` or GRID files from a route. Why DuckDB: [docs/decisions.md](../docs/decisions.md).
-- `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/check.py` fails on a leak.
+- `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/leak/` fails on a leak.
 - Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message.
 - Answers are cached in process (`AnswerCache`, LRU, 256 entries): the key is the path and the sorted query pairs the route declares, so a parameter the route ignores makes no new entry. The same class as in the VALORANT app.
 - Ports: LoL 8100, VALORANT 8200.

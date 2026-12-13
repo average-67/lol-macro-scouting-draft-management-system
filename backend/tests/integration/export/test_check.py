@@ -7,8 +7,9 @@ from sqlalchemy import insert, text
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
 from lol_draft.dao.engine import connect
-from lol_draft.export import check
-from lol_draft.export.check import scan
+from lol_draft.export.leak import payload as leak_payload
+from lol_draft.export.leak import remainders
+from lol_draft.export.leak.scan import scan
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -44,7 +45,7 @@ def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
 def test_scan_catches_a_filter_value_below_the_floor(
     tmp_app_db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(check, "MIN_GAMES", 3)
+    monkeypatch.setattr(leak_payload, "MIN_GAMES", 3)
     insert_answer(tmp_app_db, {"seasons": [{"value": "2025", "games": 2}]})
     assert [f.rule for f in scan(tmp_app_db)] == ["one_game_group"]
 
@@ -132,7 +133,7 @@ def test_scan_flags_a_meta_answer_one_game_off_another_window() -> None:
             "payload": {"record": record},
         }
 
-    found = check.answer_remainders([row("2026", 12), row("patches-16.1-16.2", 11)])
+    found = remainders.answer_remainders([row("2026", 12), row("patches-16.1-16.2", 11)])
 
     assert [(f.where, f.rule) for f in found] == [
         ("objectives/a//patches-16.1-16.2/", "one_game_remainder")

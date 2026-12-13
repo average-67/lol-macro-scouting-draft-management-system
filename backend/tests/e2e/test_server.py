@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import httpx2 as httpx
 
-from lol_draft.export.check import Known, payload
+from lol_draft.export.leak.payload import Known, payload
 from support.server import CONTRACT, answers, server
 from support.urls import GETS, POSTS, SERIES
 
