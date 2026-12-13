@@ -120,6 +120,7 @@ def _team_sums(bodies: list[tuple[str, dict[str, Any]]]) -> Iterator[tuple[int, 
 type Cell = tuple[Any, Any]  # the container and the key that holds the rate
 IDENTITY_FLAGS = {"first_pick"}
 IDENTITY_NUMBERS = {"game_number", "number"}
+IDENTITY_KEYS = IDENTITY_FLAGS | IDENTITY_NUMBERS
 
 
 def _identity(item: dict[str, Any]) -> tuple[object, ...]:
@@ -128,10 +129,7 @@ def _identity(item: dict[str, Any]) -> tuple[object, ...]:
         (k, v)
         for k, v in item.items()
         if k not in owned
-        and (
-            isinstance(v, str)
-            or (k in IDENTITY_FLAGS | IDENTITY_NUMBERS and not isinstance(v, dict))
-        )
+        and (isinstance(v, str) or (k in IDENTITY_KEYS and not isinstance(v, dict)))
     )
 
 
