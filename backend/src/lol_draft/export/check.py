@@ -497,18 +497,21 @@ def _slice_parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
     return [(i, children) for i, children in out if children]
 
 
-type Shown = list[dict[tuple[object, ...], Cell]]
+# Each answer's shown cells, read only when a relation asks for them: most answers are in none,
+# and walking every payload costs most of the cell check.
+class Shown(dict[int, dict[tuple[object, ...], Cell]]):
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        super().__init__()
+        self.rows = rows
 
-
-def _shown_cells(rows: list[dict[str, Any]]) -> Shown:
-    def one(r: dict[str, Any]) -> dict[tuple[object, ...], Cell]:
+    def __missing__(self, i: int) -> dict[tuple[object, ...], Cell]:
+        r = self.rows[i]
         found = _cells(r["payload"]) if isinstance(r["payload"], dict) else ()
         shown = {k: c for k, c in found if not c[0][c[1]].get("hidden")}
         if r["feature"] == "matchup" and (meetings := shown.get(MEETINGS)):
             shown[RECORD] = meetings  # the relation to the team's record reads it under its path
+        self[i] = shown
         return shown
-
-    return [one(r) for r in rows]
 
 
 # the parent's shown cells (only `paths`, when given) whose x or n minus the same cell in the
@@ -549,7 +552,7 @@ def _fields(only: list[tuple[object, ...]] | None) -> tuple[str, ...]:
 
 # The leaking cells of the stored answers as (row index, cell).
 def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
-    cells = _shown_cells(rows)
+    cells = Shown(rows)
     return [
         (i, cells[i][path])
         for i, children, only in _relations_of(rows)
@@ -561,7 +564,7 @@ def cell_leaks(rows: list[dict[str, Any]]) -> list[tuple[int, Cell]]:
 # part holds any of it). A hidden cell counts 0 in the relations where its answer is a part, so only
 # those are checked again.
 def settle_cells(rows: list[dict[str, Any]], hide: Callable[[Cell], None]) -> None:
-    cells = _shown_cells(rows)
+    cells = Shown(rows)
     relations = _relations_of(rows)
     as_child: dict[int, list[int]] = defaultdict(list)
     for r, (_, children, _only) in enumerate(relations):
