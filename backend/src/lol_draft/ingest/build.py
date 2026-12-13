@@ -7,14 +7,17 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.draft import ORDER
 from lol_draft.dao import build_store
-from lol_draft.ingest.game import GameRows, parse_feed
+from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.meta import Meta
 from lol_draft.ingest.report import IngestReport
 from lol_draft.ingest.roles import game_roles, vote
+
+if TYPE_CHECKING:
+    from lol_draft.ingest.rows import GameRows
 
 type Row = dict[str, Any]
 

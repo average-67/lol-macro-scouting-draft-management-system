@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     import pytest
     from sqlalchemy import Engine
 
-    from lol_draft.ingest.game import GameRows
+    from lol_draft.ingest.rows import GameRows
 
 PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
