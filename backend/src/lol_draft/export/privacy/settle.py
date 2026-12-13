@@ -54,23 +54,42 @@ def hidden_rate(unit: str) -> dict[str, Any]:
 
 
 # a rate over one game is that game; it becomes a hidden 0 of 0. A record whose games leave one
-# for its hidden blue or red games gives that game away by subtraction: its parts go too.
+# for its hidden blue or red games gives that game away by subtraction: its parts go too. Every
+# dumped answer passes here, so numbers and flags are copied without a call.
 def no_single_games(value: object) -> object:
     if isinstance(value, dict):
         if is_rate(value):
             samples = value.get("_game_samples")
             if one_game(value["n"]) or (samples is not None and one_game(samples)):
                 return hidden_rate(value["unit"])
-            return {k: no_single_games(v) for k, v in value.items() if k != "_game_samples"}
+            out = _copied(value)
+            out.pop("_game_samples", None)
+            return out
         sides = ("blue", "red")
         if {"games", *sides} <= value.keys():
             shown = sum(0 if one_game(value[k]["n"]) else value[k]["n"] for k in sides)
             if one_game(value["games"]["n"] - shown):
                 value = {**value, **{k: hidden_rate(value[k]["unit"]) for k in sides}}
-        return {k: no_single_games(v) for k, v in value.items()}
+        return _copied(value)
     if isinstance(value, list):
-        return [no_single_games(v) for v in value if not one_game_line(v)]
+        kept = []
+        for v in value:
+            kind = type(v)
+            if kind is dict or kind is list:
+                if not one_game_line(v):
+                    kept.append(no_single_games(v))
+            else:
+                kept.append(v)
+        return kept
     return value
+
+
+def _copied(value: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for k, v in value.items():
+        kind = type(v)
+        out[k] = no_single_games(v) if kind is dict or kind is list else v
+    return out
 
 
 # a player's line over one game (an int count, no rate to hide) is left out
