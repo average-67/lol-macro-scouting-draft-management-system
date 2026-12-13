@@ -91,7 +91,7 @@ def settle(
     tables: Tables, windows: dict[str, list[str]], nesting: Nesting, core: Sequence[str] = CORE
 ) -> dict[str, list[str]]:
     """Runs the four passes over `tables` in place; returns the windows still served."""
-    drop_event_remainders(tables, nesting)
+    drop_remainder_answers(tables, nesting)
     windows = withhold_ranges(tables, windows, core)
     settle_combo_wins(tables["answers"])
     hide_cell_leaks(tables["answers"])
@@ -100,7 +100,7 @@ def settle(
 
 # 1. the windows of an answer family that leave one game against their season or against a window
 # they are nested with: the answer goes and a marker tells the API "too few games" from "no games"
-def drop_event_remainders(tables: Tables, nesting: Nesting) -> None:
+def drop_remainder_answers(tables: Tables, nesting: Nesting) -> None:
     grouped: dict[tuple[str, str, str, str], dict[str, int]] = {}
     for answer in tables["answers"]:
         if (n := answer_games(answer)) is None:

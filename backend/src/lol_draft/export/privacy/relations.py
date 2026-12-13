@@ -1,6 +1,7 @@
 # Pure relations of the privacy floor: a total and the parts published under it must not leave one
 # game. The export writer reads them to hide what leaks (`privacy/settle.py`) and the scan reads
 # them to report what is left (`leak/`); neither reads the other (docs/decisions.md, section 3).
+# Only the writer uses `windows_to_drop` and `kept_slices`; the scan reads the rest.
 
 import re
 from collections import defaultdict
