@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from sqlalchemy import Integer, and_, case, cast, func, or_, select, true
+from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
@@ -271,13 +271,17 @@ def _phase(t: ColumnElement[int]) -> ColumnElement[str]:
     return case(*ends, else_=MapPhase.late.value)
 
 
+def _side(spots: Subquery) -> ColumnElement[int]:
+    return case((spots.c.side == Side.red, 1), else_=0).label("side")
+
+
 # one team's spots, or every team of `leagues` (then `team` is None)
 def spot_counts(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
     spots, x, y, where = _spots(conn, window, kind, team, leagues)
     cell = cell_index(x, y).label("cell")
-    side = case((spots.c.side == Side.red, 1), else_=0).label("side")
+    side = _side(spots)
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
     query = (
         select(phase, cell, side, func.count())
@@ -288,19 +292,43 @@ def spot_counts(
     return {(MapPhase(p), c, sd): n for p, c, sd, n in conn.execute(query)}
 
 
-# (minute, spots, games) per minute of the game, and (phase, games) per phase
-def spot_minutes(
-    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
-) -> tuple[list[Row], list[Row]]:
-    spots, _, _, where = _spots(conn, window, kind, team, leagues)
+class TeamSpots(NamedTuple):
+    counts: SpotCounts  # spots per (phase, cell, side)
+    per_minute: list[tuple[int, int, int]]  # (minute of the game, spots, games)
+    per_phase: list[tuple[str, int]]  # (phase, games)
+
+
+# `grouping(phase, cell, side, minute)` of each grouping set: the columns it leaves out are 1 bits
+BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
+
+
+# One team's spots in one pass over its games: the counts per phase, cell and side, per minute
+# (with its games) and the games per phase.
+def team_spots(conn: Connection, window: str, kind: MapKind, team: str) -> TeamSpots:
+    spots, x, y, where = _spots(conn, window, kind, team, None)
     t = func.struct_extract(spots.c.s, "t")
+    phase, cell, side = _phase(t).label("phase"), cell_index(x, y).label("cell"), _side(spots)
     minute = cast(func.floor(t / 60), Integer()).label("minute")
-    per_minute = (
-        select(minute, func.count(), func.count(spots.c.game.distinct()))
+    query = (
+        select(
+            phase,
+            cell,
+            side,
+            minute,
+            func.count(),
+            func.count(spots.c.game.distinct()),
+            func.grouping(phase, cell, side, minute),
+        )
         .where(*where)
-        .group_by(minute)
-        .order_by(minute)
+        .group_by(func.grouping_sets(tuple_(phase, cell, side), minute, phase))
+        .order_by(phase, cell, side, minute)
     )
-    phase = _phase(t).label("phase")
-    per_phase = select(phase, func.count(spots.c.game.distinct())).where(*where).group_by(phase)
-    return list(conn.execute(per_minute)), list(conn.execute(per_phase))
+    out = TeamSpots({}, [], [])
+    for p, c, sd, m, spots_n, played, sets in conn.execute(query):
+        if sets == BY_CELL:
+            out.counts[MapPhase(p), c, sd] = spots_n
+        elif sets == BY_MINUTE:
+            out.per_minute.append((m, spots_n, played))
+        elif sets == BY_PHASE:
+            out.per_phase.append((p, played))
+    return out
