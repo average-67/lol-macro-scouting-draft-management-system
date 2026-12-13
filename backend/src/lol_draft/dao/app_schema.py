@@ -25,6 +25,14 @@ def _key(name: str) -> Column:
     return Column(name, String, primary_key=True, default="")
 
 
+def pack(text: str) -> bytes:
+    return zstd.compress(text.encode())
+
+
+def unpack(frame: bytes) -> str:
+    return zstd.decompress(frame).decode()
+
+
 # An answer is JSON stored as one zstd frame per row. DuckDB's own zstd compresses a vector of
 # rows together, so reading one answer decompressed thousands of them (measured 2026-12-13).
 class Packed(TypeDecorator[Any]):
@@ -32,10 +40,10 @@ class Packed(TypeDecorator[Any]):
     cache_ok = True
 
     def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401, ARG002
-        return None if value is None else zstd.compress(json.dumps(value).encode())
+        return None if value is None else pack(json.dumps(value))
 
     def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401, ARG002
-        return None if value is None else json.loads(zstd.decompress(value))
+        return None if value is None else json.loads(unpack(value))
 
 
 ANSWER_KEY = ("feature", "team", "window", "opponent", "slice")

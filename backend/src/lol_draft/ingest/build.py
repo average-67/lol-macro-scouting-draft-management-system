@@ -56,10 +56,11 @@ class FeedJob(NamedTuple):
     cache: Path  # where its games are kept between runs
     code: str  # `reader_digest()`
 
-    # what the games depend on: the reading code and the feed as last written
+    # what the games depend on: the reading code and the feed as last written (two feeds of one
+    # name in different folders would share a cache file, never its games)
     def key(self) -> tuple:
         found = self.feed.stat()
-        return (self.code, found.st_size, found.st_mtime_ns)
+        return (self.code, str(self.feed), found.st_size, found.st_mtime_ns)
 
 
 # A feed's games depend only on its job's key, so a rerun reads them back from the cache; the

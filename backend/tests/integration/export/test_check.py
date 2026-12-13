@@ -93,6 +93,13 @@ def test_scan_reads_a_table_outside_the_schema(tmp_app_db: Engine) -> None:
     assert found == {("extra", "grid_id"), ("extra", "forbidden_column")}
 
 
+def test_scan_reads_a_packed_column_outside_the_schema_as_text(tmp_app_db: Engine) -> None:
+    with tmp_app_db.begin() as db:
+        db.execute(text("CREATE TABLE extra (body BLOB)"))
+        db.execute(text("INSERT INTO extra VALUES (:b)"), {"b": app_schema.pack("2843071")})
+    assert {(f.table, f.rule) for f in scan(tmp_app_db)} == {("extra", "grid_id")}
+
+
 def test_scan_accepts_a_hidden_rate_only_without_counts(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, payload={"rate": {"x": 0, "n": 0, "unit": "games", "hidden": True}})
     assert scan(tmp_app_db) == []

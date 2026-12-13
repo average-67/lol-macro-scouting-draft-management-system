@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import column, literal_column, select, table, text
 
-from lol_draft.dao.app_schema import metadata
+from lol_draft.dao.app_schema import metadata, unpack
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator
@@ -43,4 +43,8 @@ class AppDao:
                 query = select(found)
                 if n > 1:
                     query = query.where(literal_column("rowid") % n == k)
-                yield name, [dict(r) for r in db.execute(query).mappings()]
+                found = [dict(r) for r in db.execute(query).mappings()]
+                # a packed column of a table the schema does not know is scanned as its text
+                if known is None and (packed := [c for c, t in columns.items() if t == "BLOB"]):
+                    found = [r | {c: unpack(r[c]) for c in packed} for r in found]
+                yield name, found

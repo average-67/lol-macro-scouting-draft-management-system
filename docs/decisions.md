@@ -19,7 +19,7 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: every filter and sum hand-written over files |
 
-Bundle: 97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb` (zstd, section 3), about 117 MB; 61 MB since the answers are packed per row (2026-12-13), about 161 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
+Bundle, measured 2026-12-13: 120 MB dependencies (uvicorn with its standard extras is a runtime dependency), 3 MB source, 61 MB `app.duckdb` (answers packed per row, section 3), about 184 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
 
 Move the app data to remote storage when it passes 300 MB, or when coaches need a data refresh without a redeploy.
 
