@@ -164,3 +164,15 @@ def test_workers_find_what_one_process_finds(tmp_app_db: Engine) -> None:
 
     assert len(alone) == 4
     assert sorted(pooled, key=repr) == sorted(alone, key=repr)
+
+
+def test_scan_catches_a_season_one_game_over_its_events(tmp_app_db: Engine) -> None:
+    rows = [
+        {"team": "a", "window": w, "games": n}
+        for w, n in (("all", 10), ("2026", 10), ("x-2026", 9))
+    ]
+    with tmp_app_db.begin() as db:
+        db.execute(insert(app_schema.catalog_windows), rows)
+    assert [(f.table, f.where, f.rule) for f in scan(tmp_app_db)] == [
+        ("catalog_windows", "a/2026", "one_game_remainder")
+    ]

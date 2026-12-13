@@ -9,9 +9,9 @@ from lol_draft.dao import app_schema
 from lol_draft.dao.engine import connect
 from lol_draft.export import build as export_build
 from lol_draft.export.build import Exporter, Kind, run
-from lol_draft.export.hide import no_single_games
 from lol_draft.export.leak.payload import Finding
 from lol_draft.export.leak.scan import scan
+from lol_draft.export.privacy.settle import no_single_games
 from lol_draft.schemas.enums import Feature
 from support.build_db import BuildDb, Side
 from support.grid import build_of, two_team_league

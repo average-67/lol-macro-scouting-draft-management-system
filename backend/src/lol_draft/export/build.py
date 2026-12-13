@@ -1,10 +1,8 @@
 # Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
 # (docs/decisions.md, core/floor.py).
 
-import logging
 import os
 import tempfile
-from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -13,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
+from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema
@@ -21,15 +19,10 @@ from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
-from lol_draft.export.hide import event_answer_to_drop, hidden_rate, hide_wins, no_single_games
-from lol_draft.export.leak.cells import settle_cells
-from lol_draft.export.leak.payload import SEASON, Finding, Known
-from lol_draft.export.leak.remainders import (
-    _games,
-    combo_leak,
-    range_one_off,
-)
+from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
+from lol_draft.export.privacy.relations import kept_slices
+from lol_draft.export.privacy.settle import CORE, no_single_games, settle
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
@@ -100,7 +93,6 @@ class Exporter:
         self.conn = conn
         self.evaluation = evaluation or Evaluation(rows=[], by_step=[])
         self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
-        self.findings: list[Finding] = []
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}
         self.filters: dict[str, Filters] = {}
@@ -137,10 +129,8 @@ class Exporter:
                 answers, suppressed = by_team[team][feature]
                 self.rows["answers"] += answers
                 self.rows["suppressed"] += suppressed
-        self._drop_event_remainders()
-        self._withhold_ranges()
-        self.settle_combo_wins()
-        self.hide_cell_leaks()
+        core = [f for f in CORE if f in self.features]
+        self.windows = settle(self.rows, self.windows, self.nesting, core)
         self._manifest(windows)
         return self.rows
 
@@ -215,7 +205,6 @@ class Exporter:
     # not leave one game
     def _windows(self, team: str) -> list[str]:
         self.filters[team], served = catalog.windows_of(self.conn, self.ids[team])
-        self._remainders(team)
         self.rows["catalog_windows"] += [
             {"team": team, "window": key, "games": len(games)} for key, games in served.items()
         ]
@@ -234,132 +223,6 @@ class Exporter:
             {"team": team, "inner": i, "outer": o} for i, o in sorted(self.nesting[team])
         ]
         return list(served)
-
-    def _remainders(self, key: str) -> None:
-        events = catalog.event_games(self.conn, self.ids[key])
-        seasons: Counter[str] = Counter()
-        for (season, _), games in events.items():
-            seasons[season] += games
-        parents = [("all", sum(seasons.values()), [g for g in seasons.values() if keep_group(g)])]
-        parents += [
-            (s, total, [g for (es, _), g in events.items() if es == s and keep_group(g)])
-            for s, total in seasons.items()
-        ]
-        for name, total, children in parents:
-            if 0 < total - sum(children) < MIN_GAMES:
-                self.findings.append(Finding("answers", f"{key}/{name}", "one_game_remainder"))
-
-    def _drop_event_remainders(self) -> None:
-        grouped: dict[tuple[str, str, str, str], dict[str, tuple[int, dict[str, Any]]]] = {}
-        for answer in self.rows["answers"]:
-            if (n := _games(answer)) is None:
-                continue
-            key = (
-                answer["feature"],
-                answer["team"],
-                answer["opponent"],
-                answer["slice"],
-            )
-            grouped.setdefault(key, {})[answer["window"]] = (n, answer)
-
-        dropped: set[tuple[str, str, str, str, str]] = set()
-        for (feature, team, opponent, slice_), answers in grouped.items():
-            for season in (w for w in answers if SEASON.match(w)):
-                if window := event_answer_to_drop(season, answers):
-                    dropped.add((feature, team, window, opponent, slice_))
-            counts = {w: n for w, (n, _) in answers.items()}
-            for window in range_one_off(counts, self.nesting.get(team, set())):
-                dropped.add((feature, team, window, opponent, slice_))
-
-        if dropped:
-            kept = []
-            for answer in self.rows["answers"]:
-                key = tuple(answer[k] for k in ("feature", "team", "window", "opponent", "slice"))
-                if key in dropped:
-                    key = tuple(answer[k] for k in ("team", "window", "opponent", "slice"))
-                    self._suppressed(answer["feature"], key)
-                else:
-                    kept.append(answer)
-            self.rows["answers"] = kept
-
-    # A patch range whose players or draft habits answer the floor or a remainder took away is not
-    # served at all, so the default window never lands on "too few games"; its filters entries say
-    # why.
-    def _withhold_ranges(self) -> None:
-        core = [f for f in (Feature.players, Feature.draft_habits) if f in self.features]
-        whole = {
-            (a["feature"], a["team"], a["window"])
-            for a in self.rows["answers"]
-            if not a["opponent"] and not a["slice"]
-        }
-        gone = {
-            (team, window)
-            for team, windows in self.windows.items()
-            for window in windows
-            if is_derived(window) and any((f, team, window) not in whole for f in core)
-        }
-        if not gone:
-            return
-
-        def hit(row: dict[str, Any]) -> bool:
-            return (row["team"], row["window"]) in gone or (row["opponent"], row["window"]) in gone
-
-        self.rows["answers"] = [
-            a for a in self.rows["answers"] if not (hit(a) and a["feature"] != Feature.filters)
-        ]
-        self.rows["suppressed"] = [m for m in self.rows["suppressed"] if not hit(m)]
-        self.rows["catalog_windows"] = [
-            w for w in self.rows["catalog_windows"] if (w["team"], w["window"]) not in gone
-        ]
-        self.rows["window_aliases"] = [
-            a for a in self.rows["window_aliases"] if (a["team"], a["window"]) not in gone
-        ]
-        self.rows["window_nesting"] = [
-            n
-            for n in self.rows["window_nesting"]
-            if (n["team"], n["inner"]) not in gone and (n["team"], n["outer"]) not in gone
-        ]
-        self.windows = {t: [w for w in ws if (t, w) not in gone] for t, ws in self.windows.items()}
-        for answer in self.rows["answers"]:
-            if answer["feature"] == Feature.filters:
-                self._unlist(answer["payload"], {w for t, w in gone if t == answer["team"]})
-
-    @staticmethod
-    def _unlist(body: dict[str, Any], gone: set[str]) -> None:
-        body["unavailable"] += [w for w in body["windows"] if w["value"] in gone]
-        body["windows"] = [w for w in body["windows"] if w["value"] not in gone]
-        if body["meta"] and body["meta"]["value"] in gone:
-            body["meta"] = None
-
-    # A combo's won record that subtraction could give for one game hides first in the game
-    # slices, then in the whole window: the team's per team and window, the league's per window.
-    def settle_combo_wins(self) -> None:
-        groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
-        for a in self.rows["answers"]:
-            habits = a["feature"] == Feature.draft_habits and not a["opponent"]
-            if habits and isinstance(a["payload"], dict):
-                groups.setdefault(("won", a["team"], a["window"]), []).append(a)
-                groups.setdefault(("league_won", "", a["window"]), []).append(a)
-        for (won, _, _), group in groups.items():
-            for prefix in ("game:", ""):
-                if not combo_leak([(a["slice"], a["payload"]) for a in group], won):
-                    break
-                for a in group:
-                    if a["slice"].startswith(prefix):
-                        hide_wins(a["payload"], won)
-
-    # a cell whose subtraction from its parts leaves one game is hidden in the parent
-    def hide_cell_leaks(self) -> None:
-        hidden = 0
-
-        def hide(cell: tuple[Any, Any]) -> None:
-            nonlocal hidden
-            container, key = cell
-            container[key] = hidden_rate(container[key]["unit"])
-            hidden += 1
-
-        settle_cells(self.rows["answers"], hide)
-        logging.getLogger(__name__).info("cells hidden by the cell check: %d", hidden)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(self.filters[team])
@@ -418,13 +281,8 @@ class Exporter:
     def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
         family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
         games = {p: self._part_games(team, window, p, macro=macro) for p in family}
-        kept = {p: n for p, n in games.items() if keep_group(n)}
-        if (
-            one_game(self._part_games(team, window, WHOLE, macro=macro) - sum(kept.values()))
-            and kept
-        ):
-            del kept[min(kept, key=lambda p: (kept[p], p.key))]
-        return part not in kept
+        whole = self._part_games(team, window, WHOLE, macro=macro)
+        return part not in kept_slices(games, whole)
 
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._dropped(team, window, part):
@@ -515,7 +373,7 @@ def run(
         counts = write(answers, tmp, app_schema.metadata)
         app = connect(tmp, read_only=True)
         try:
-            issues = found.findings + scan(app, known, workers)
+            issues = scan(app, known, workers)
         finally:
             app.dispose()
         if not issues:

@@ -1,16 +1,17 @@
 # Findings never contain leaked values because the CLI logs them (docs/decisions.md, section 2).
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 
-from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, is_rate, keep_cell, one_game
+from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID, MIN_GAMES, is_rate, keep_cell
+from lol_draft.export.privacy.relations import SEASON, is_one_game
 
 # payload keys that name one game, series or moment, beyond the forbidden columns
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
-SEASON = re.compile(r"^20\d\d$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -48,10 +49,6 @@ def _judged(value: str, known: Known) -> str | None:
     return None
 
 
-def is_one_game(n: object) -> bool:
-    return isinstance(n, int) and one_game(n)
-
-
 # a key that is itself an ID or a date is reported at its parent, so a finding never carries it
 def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
     out = []
@@ -72,30 +69,51 @@ def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[
     return out
 
 
-def _groups(v: dict) -> list[str]:
-    out = []
-    if is_rate(v) and is_one_game(v["n"]):
-        out.append("one_game_group")
-    if v.get("hidden") is True and (v.get("x") or v.get("n")):
-        out.append("hidden_with_counts")
+def _hidden_with_counts(v: dict) -> bool:
+    return v.get("hidden") is True and bool(v.get("x") or v.get("n"))
+
+
+def _small_games(v: dict) -> bool:
     games = v.get("games")
-    if is_one_game(games) or (
+    return is_one_game(games) or (
         isinstance(v.get("value"), str) and isinstance(games, int) and games < MIN_GAMES
-    ):
-        out.append("one_game_group")
-    if "lead" in v and any(is_one_game(g) for g in v.get("games") or []):
-        out.append("one_game_group")
-    if {"lead", "wins", "losses"} <= v.keys() and [w is None for w in v["wins"]] != [
+    )
+
+
+def _gold_split_unpaired(v: dict) -> bool:
+    return {"lead", "wins", "losses"} <= v.keys() and [w is None for w in v["wins"]] != [
         loss is None for loss in v["losses"]
-    ]:
-        out.append("unpaired_gold_split")
-    if {"rows", "grid"} <= v.keys():
-        if v["grid"] > GRID:
-            out.append("fine_grid")
-        if any(not keep_cell(r[-1]) for r in [*v["rows"], *v.get("league", [])]):
-            out.append("thin_cell")
-    return out
+    ]
 
 
-def season_of(window: str) -> str | None:
-    return year if SEASON.match(year := window.rsplit("-", 1)[-1]) else None
+def _fine_grid(v: dict) -> bool:
+    return {"rows", "grid"} <= v.keys() and v["grid"] > GRID
+
+
+def _thin_cell(v: dict) -> bool:
+    return {"rows", "grid"} <= v.keys() and any(
+        not keep_cell(r[-1]) for r in [*v["rows"], *v.get("league", [])]
+    )
+
+
+# The scan reads the stored JSON by shape, not through the schemas, so it stays an independent
+# check; tests/unit/export/test_scan_shapes.py fails when a schema renames a key read here. Each
+# row is (name, test, rule) and the rows run in this order.
+type Group = tuple[str, Callable[[dict], bool], str]
+GROUPS: tuple[Group, ...] = (
+    ("rate", lambda v: is_rate(v) and is_one_game(v["n"]), "one_game_group"),
+    ("hidden_rate", _hidden_with_counts, "hidden_with_counts"),
+    ("games_count", _small_games, "one_game_group"),
+    (
+        "gold_curve",
+        lambda v: "lead" in v and any(is_one_game(g) for g in v.get("games") or []),
+        "one_game_group",
+    ),
+    ("gold_split", _gold_split_unpaired, "unpaired_gold_split"),
+    ("map_grid", _fine_grid, "fine_grid"),
+    ("map_cells", _thin_cell, "thin_cell"),
+)
+
+
+def _groups(v: dict) -> list[str]:
+    return [rule for _, test, rule in GROUPS if test(v)]

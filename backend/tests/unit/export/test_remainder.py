@@ -1,21 +1,17 @@
 import time
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import pytest
 
-from lol_draft.export.build import Exporter
-from lol_draft.export.hide import no_single_games
-from lol_draft.export.leak.cells import cell_leaks, settle_cells
 from lol_draft.export.leak.payload import payload
-from lol_draft.export.leak.remainders import (
-    answer_remainders,
-    combo_leak,
-    range_one_off,
-    window_remainders,
+from lol_draft.export.leak.remainders import answer_remainders, window_remainders
+from lol_draft.export.privacy.relations import cell_leaks, combo_leak, range_one_off
+from lol_draft.export.privacy.settle import (
+    hide_cell_leaks,
+    no_single_games,
+    settle_cells,
+    settle_combo_wins,
 )
-
-if TYPE_CHECKING:
-    from sqlalchemy import Connection
 
 
 def rate(n: int) -> dict:
@@ -172,20 +168,18 @@ def test_the_league_starts_are_checked_across_teams() -> None:
 
 
 def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
-    exporter = Exporter(cast("Connection", None))
     clean = habits(6, {("blue", True): 6})
     leak = habits(5, {("blue", True): 4, ("red", True): None})
-    exporter.rows["answers"] = [
+    answers = [
         row("all", "", clean),
         row("all", "game:1", habits(5, {("blue", True): 5})),
         row("2026", "", leak),
         row("2026", "game:1", habits(4, {("blue", True): 4})),
         row("2026", "game:2", habits(1, {("red", True): None})),
     ]
-    exporter.settle_combo_wins()
+    settle_combo_wins(answers)
     shown = [
-        (a["window"], a["slice"], not a["payload"]["starts"][0]["won"]["hidden"])
-        for a in exporter.rows["answers"]
+        (a["window"], a["slice"], not a["payload"]["starts"][0]["won"]["hidden"]) for a in answers
     ]
     assert shown == [
         ("all", "", True),
@@ -194,7 +188,7 @@ def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
         ("2026", "game:1", False),
         ("2026", "game:2", False),
     ]
-    assert not _combo_findings(exporter.rows["answers"])
+    assert not _combo_findings(answers)
 
 
 def _combo_findings(rows: list[dict]) -> list[str]:
@@ -272,19 +266,18 @@ def test_a_matchup_cell_against_its_events() -> None:
 
 
 def test_the_writer_hides_the_smallest_shown_part_a_subtraction_would_expose() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = [
+    answers = [
         row("2025", "", _pool({"Zed": 5, "Ahri": 6})),
         row("x-split-2025", "", _pool({"Zed": 4, "Ahri": 6})),
         row("y-split-2025", "", _pool({"Zed": None})),
     ]
-    exporter.hide_cell_leaks()
-    season, event, _ = (a["payload"]["players"][0]["champions"] for a in exporter.rows["answers"])
+    hide_cell_leaks(answers)
+    season, event, _ = (a["payload"]["players"][0]["champions"] for a in answers)
     assert not season[0]["games"]["hidden"]  # the parent stays
     assert event[0]["games"]["hidden"]  # the shown part goes
     assert not season[1]["games"]["hidden"]
     assert not event[1]["games"]["hidden"]
-    assert not _cell_findings(exporter.rows["answers"])
+    assert not _cell_findings(answers)
 
 
 def test_a_head_to_head_game_number_cell_against_its_events() -> None:
@@ -393,17 +386,16 @@ def test_cell_checks_scale_over_a_realistic_export() -> None:
 
 
 def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = [
+    answers = [
         row("2025", "", _pool({"Zed": 5})),
         row("x-split-2025", "", _pool({"Zed": 3})),
         row("y-split-2025", "", _pool({"Zed": 1})),
         row("z-split-2025", "", _pool({"Zed": None})),
     ]
-    exporter.hide_cell_leaks()
-    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in exporter.rows["answers"]]
+    hide_cell_leaks(answers)
+    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in answers]
     assert [c["hidden"] for c in zed] == [False, False, True, True]
-    assert not _cell_findings(exporter.rows["answers"])
+    assert not _cell_findings(answers)
 
 
 def test_a_team_record_leaves_wins_but_games_are_many() -> None:
@@ -436,21 +428,19 @@ def test_a_team_record_against_its_head_to_head_games() -> None:
 
 
 def test_the_writer_hides_the_smallest_head_to_head_part_of_a_team_record() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = _record_rows(2, total=3)
-    exporter.hide_cell_leaks()
-    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
-    assert not _cell_findings(exporter.rows["answers"])
+    answers = _record_rows(2, total=3)
+    hide_cell_leaks(answers)
+    assert answers[1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert not _cell_findings(answers)
 
 
 def test_the_writer_hides_the_mirror_matchup_answer_too() -> None:
-    exporter = Exporter(cast("Connection", None))
     rows = _record_rows(2, total=3)
     rows.append(_season_row("matchup", "o0", "a", {"head_to_head": {"games": rate(2)}}))
-    exporter.rows["answers"] = rows
-    exporter.hide_cell_leaks()
-    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
-    assert exporter.rows["answers"][2]["payload"]["head_to_head"]["games"]["hidden"]
+    answers = rows
+    hide_cell_leaks(answers)
+    assert answers[1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert answers[2]["payload"]["head_to_head"]["games"]["hidden"]
 
 
 def test_a_range_one_game_off_a_window_it_is_nested_with_is_flagged() -> None:

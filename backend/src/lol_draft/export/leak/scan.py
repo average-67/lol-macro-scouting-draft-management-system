@@ -11,11 +11,11 @@ from lol_draft.export.leak.payload import (
     NOTHING,
     Finding,
     Known,
-    is_one_game,
     payload,
     text_verdict,
 )
 from lol_draft.export.leak.remainders import answer_remainders, window_remainders
+from lol_draft.export.privacy.relations import is_one_game
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

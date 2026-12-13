@@ -408,7 +408,3 @@ def event_slugs(events: list[WindowEntry], reserved: set[str] | None = None) -> 
         out[event.value] = key
         used.add(key)
     return out
-
-
-def event_games(conn: Connection, team: str) -> Counter[tuple[str, str]]:
-    return Counter((str(r.season), r.event) for r in _games(conn, team))
