@@ -174,7 +174,7 @@ class Exporter:
                 slices = SIDE_PARTS if f.macro else PARTS
                 parts = (WHOLE, *slices) if f.parts and not opponent else (WHOLE,)
                 for part in parts:
-                    key = AnswerKey(team, window, opponent, part.key)
+                    key = AnswerKey.of(team, window, opponent=opponent, part=part)
                     payload = f.build(team, window, opponent, part)
                     if payload is not None:
                         self._answer(feature, payload, key)

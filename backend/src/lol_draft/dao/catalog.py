@@ -10,7 +10,7 @@ from lol_draft.core.floor import keep_group
 from lol_draft.core.part import Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
-from lol_draft.dao.answers import AnswerDao, AnswerKey
+from lol_draft.dao.answers import AnswerDao, team_key
 from lol_draft.dao.app_schema import (
     catalog_champions,
     catalog_teams,
@@ -117,7 +117,7 @@ class Catalog:
 
     # the team's meta window; with no stored filters, its first patch range
     def meta(self, team: str) -> str | None:
-        found = self.answers.find(Feature.filters, AnswerKey(team, ""))
+        found = self.answers.find(Feature.filters, team_key(team))
         if found is None:
             return next((w.key for w in self.windows(team) if w.key.startswith(PATCHES)), None)
         meta = Filters.model_validate(found).meta
@@ -134,7 +134,7 @@ class Catalog:
     def filter_values(self, team: str, window: WindowUsed | None = None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
-        found = self.answers.find(Feature.filters, AnswerKey(team, ""))
+        found = self.answers.find(Feature.filters, team_key(team))
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
         out = Filters.model_validate(found)

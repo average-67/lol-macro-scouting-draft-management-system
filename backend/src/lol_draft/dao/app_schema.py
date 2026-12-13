@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 
 # Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
-# A slice is "game:<n>" (game of the series) or "side:blue" / "side:red".
+# A slice is "game:<n>" (game of the series), "side:blue" / "side:red" or "phase:<phase>" (maps).
 metadata = MetaData()
 
 

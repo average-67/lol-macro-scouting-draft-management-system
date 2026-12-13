@@ -17,9 +17,7 @@ class Part:
     # the answers key (app.duckdb `answers.slice`)
     @property
     def key(self) -> str:
-        if self.game_number is not None:
-            return f"game:{self.game_number}"
-        return f"side:{self.side}" if self.side else ""
+        return slice_of(self)
 
     def keeps(self, number: int, *, red: bool) -> bool:
         if self.game_number is not None:
@@ -34,3 +32,30 @@ WHOLE = Part()
 GAME_NUMBERS = range(1, 6)  # best of five
 SIDE_PARTS = tuple(Part(side=s) for s in Side)
 PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
+
+
+# The slice grammar, both ways: "" (whole), "game:<n>", "side:<side>", "phase:<phase>". Only
+# AnswerKey.of and Part build a slice; a slice that does not parse is a programmer error.
+def slice_of(part: Part = WHOLE, phase: str | None = None) -> str:
+    if phase:
+        return f"phase:{phase}"
+    if part.game_number is not None:
+        return f"game:{part.game_number}"
+    return f"side:{part.side}" if part.side else ""
+
+
+# the cut a slice names, as the params of a 404, in their order: side, game_number, phase
+def slice_params(slice_: str) -> dict[str, str | int]:
+    if not slice_:
+        return {}
+    kind, _, value = slice_.partition(":")
+    if not value or kind not in ("side", "game", "phase"):
+        msg = f"not a slice: {slice_!r}"
+        raise ValueError(msg)
+    if kind == "game":
+        try:
+            return {"game_number": int(value)}
+        except ValueError:
+            msg = f"not a slice: {slice_!r}"
+            raise ValueError(msg) from None
+    return {kind: value}

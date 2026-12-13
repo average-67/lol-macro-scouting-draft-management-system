@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from sqlalchemy import select
 
 from lol_draft.core.errors import NotFound
-from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.part import WHOLE, Part, slice_of, slice_params
 from lol_draft.dao.app_schema import answers, manifest, suppressed
 from lol_draft.schemas.enums import ErrorCode
 
@@ -28,15 +28,17 @@ class AnswerKey(NamedTuple):
         part: Part = WHOLE,
         phase: str | None = None,
     ) -> AnswerKey:
-        return cls(team, window, opponent or "", phase_key(phase) if phase else part.key)
+        # a phase wins over a part when both are given
+        return cls(team, window, opponent or "", slice_of(part, phase))
 
 
 # the answers that have no team, window, opponent or slice
 WHOLE_KEY = AnswerKey("", "")
 
 
-def phase_key(phase: str) -> str:
-    return f"phase:{phase}"
+# the answers of one team in no window, such as its filters
+def team_key(team: str) -> AnswerKey:
+    return AnswerKey(team, "")
 
 
 class AnswerDao:
@@ -57,14 +59,8 @@ class AnswerDao:
         found = self.find(feature, key)
         if found is not None:
             return found
-        kind, _, value = key.slice.partition(":")
-        named = {
-            "side": value if kind == "side" else None,
-            "game_number": int(value) if kind == "game" else None,
-            "opponent": key.opponent,
-            "phase": value if kind == "phase" else None,
-        }
-        params = {k: v for k, v in named.items() if v}
+        params = {**slice_params(key.slice), "opponent": key.opponent}
+        params = {k: v for k, v in params.items() if v}
         if self.below_floor(feature, key):
             raise NotFound(
                 ErrorCode.below_privacy_floor,

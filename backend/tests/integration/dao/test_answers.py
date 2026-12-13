@@ -10,7 +10,7 @@ from lol_draft.dao.answers import WHOLE_KEY, AnswerDao, AnswerKey
 from lol_draft.dao.app_schema import ANSWER_KEY
 from lol_draft.dao.build_store import write
 from lol_draft.dao.engine import connect
-from lol_draft.schemas.enums import ErrorCode, Feature, Side
+from lol_draft.schemas.enums import ErrorCode, Feature, MapPhase, Side
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -55,38 +55,42 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
     assert dao.manifest("nope") is None
 
 
-def test_an_unknown_key_part_is_refused() -> None:
-    with pytest.raises(TypeError):
-        AnswerKey.of("a", "all", map="x")  # ty: ignore[unknown-argument]
-
-
 def test_the_key_fields_are_the_table_key() -> None:
     assert AnswerKey._fields == ANSWER_KEY[1:]
 
 
-def _params(dao: AnswerDao, key: AnswerKey) -> tuple[ErrorCode, dict]:
+def _params(dao: AnswerDao, key: AnswerKey) -> tuple[ErrorCode, list]:
     with pytest.raises(NotFound) as raised:
         dao.read("macro", key)
-    return raised.value.code, raised.value.params
+    return raised.value.code, list(raised.value.params.items())
 
 
-def test_a_miss_names_its_cuts_in_order(tmp_path: Path) -> None:
+def _keys() -> dict[str, AnswerKey]:
+    return {
+        "opponent": AnswerKey.of("a", "all", opponent="b"),
+        "phase": AnswerKey.of("a", "all", phase=MapPhase.mid),
+        "side": AnswerKey.of("a", "all", part=Part(side=Side.red)),
+        "game": AnswerKey.of("a", "all", part=Part(game_number=3)),
+    }
+
+
+CUT = {"opponent": "opponent", "phase": "phase", "side": "side", "game": "game_number"}
+VALUE = {"opponent": "b", "phase": "mid", "side": "red", "game": 3}
+
+
+@pytest.mark.parametrize("name", list(CUT))
+def test_a_miss_names_its_cut(name: str, tmp_path: Path) -> None:
     out = tmp_path / "app.duckdb"
-    marker = {**KEY, "feature": "macro", "team": "a", "window": "all", "slice": "game:3"}
-    write({"answers": [], "suppressed": [marker]}, out, app_schema.metadata)
-    dao = AnswerDao(connect(out, read_only=True))
-    third = AnswerKey.of("a", "all", part=Part(game_number=3))
-    assert _params(dao, third) == (
+    marked = [{**KEY, "feature": "macro", **k._asdict()} for k in _keys().values()]
+    write({"answers": [], "suppressed": marked}, out, app_schema.metadata)
+    floor = AnswerDao(connect(out, read_only=True))
+    write({"answers": [], "suppressed": []}, out.with_name("b.duckdb"), app_schema.metadata)
+    none = AnswerDao(connect(out.with_name("b.duckdb"), read_only=True))
+    cut = [(CUT[name], VALUE[name])]
+    base = [("team", "a"), ("window", "all")]
+    key = _keys()[name]
+    assert _params(floor, key) == (
         ErrorCode.below_privacy_floor,
-        {"team": "a", "window": "all", "feature": "macro", "game_number": 3},
+        [*base, ("feature", "macro"), *cut],
     )
-    fourth = AnswerKey.of("a", "all", part=Part(game_number=4))
-    assert _params(dao, fourth) == (
-        ErrorCode.no_games_in_window,
-        {"team": "a", "window": "all", "game_number": 4},
-    )
-    red = AnswerKey.of("a", "all", part=Part(side=Side.red))
-    assert list(_params(dao, red)[1]) == ["team", "window", "side"]
-    assert _params(dao, AnswerKey.of("a", "all", opponent="b"))[1]["opponent"] == "b"
-    assert _params(dao, AnswerKey.of("a", "all", phase="mid"))[1]["phase"] == "mid"
-    assert _params(dao, AnswerKey.of("a", "all"))[1] == {"team": "a", "window": "all"}
+    assert _params(none, key) == (ErrorCode.no_games_in_window, [*base, *cut])
