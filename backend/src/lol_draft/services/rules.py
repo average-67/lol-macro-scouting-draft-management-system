@@ -33,6 +33,10 @@ def _step(step: Step) -> StepOut:
     return StepOut(seq=step.seq, kind=step.kind, phase=step.phase)
 
 
+def _complete(game: GameIn) -> bool:
+    return len(game.actions) == len(ORDER) and game.winner is not None
+
+
 def series_state(s: SeriesIn) -> SeriesState:
     teams = set(s.teams)
     if len(teams) != len(s.teams):
@@ -46,7 +50,7 @@ def series_state(s: SeriesIn) -> SeriesState:
             raise InvalidInput(ErrorCode.series_over, game=index)
         _check_game(game, teams, locked)
         last = index == len(s.games) - 1
-        complete = len(game.actions) == len(ORDER) and game.winner is not None
+        complete = _complete(game)
         if not complete and not last:
             raise InvalidInput(ErrorCode.game_incomplete, game=index + 1)
         if complete:
@@ -55,9 +59,7 @@ def series_state(s: SeriesIn) -> SeriesState:
             loser = next(t for t in s.teams if t != game.winner)
             holder = loser  # games 2+: the previous game's loser holds First Selection
     current = s.games[-1] if s.games else None
-    in_progress = current is not None and not (
-        len(current.actions) == len(ORDER) and current.winner is not None
-    )
+    in_progress = current is not None and not _complete(current)
     over = max(wins.values()) >= needed
     if current is None or not in_progress:
         return SeriesState(
