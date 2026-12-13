@@ -5,12 +5,8 @@ import pytest
 
 from lol_draft.export.leak.payload import payload
 from lol_draft.export.leak.remainders import answer_remainders, window_remainders
-from lol_draft.export.privacy.relations import (
-    cell_leaks,
-    combo_leak,
-    range_one_off,
-    window_leaks,
-)
+from lol_draft.export.privacy.cells import cell_leaks, combo_leak
+from lol_draft.export.privacy.relations import range_one_off, window_leaks
 from lol_draft.export.privacy.settle import (
     drop_remainder_answers,
     hide_cell_leaks,

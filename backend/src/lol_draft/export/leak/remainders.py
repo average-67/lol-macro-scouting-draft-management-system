@@ -3,10 +3,9 @@ from typing import Any
 
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.export.leak.payload import Finding
+from lol_draft.export.privacy.cells import cell_leaks, combo_leak
 from lol_draft.export.privacy.relations import (
     answer_games,
-    cell_leaks,
-    combo_leak,
     everywhere,
     nesting_of,
     range_one_off,

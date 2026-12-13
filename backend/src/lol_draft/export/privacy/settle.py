@@ -25,20 +25,19 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import is_rate, one_game
 from lol_draft.core.windows import is_derived
-from lol_draft.export.privacy.relations import (
+from lol_draft.export.privacy.cells import (
     LISTS,
     RECORD,
     Cell,
     Shown,
-    answer_games,
     combo_leak,
     combos,
     fields_of,
     leaking,
     relations_of,
     value_of,
-    windows_to_drop,
 )
+from lol_draft.export.privacy.relations import answer_games, windows_to_drop
 from lol_draft.schemas.enums import Feature
 
 if TYPE_CHECKING:

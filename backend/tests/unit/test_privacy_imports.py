@@ -47,12 +47,13 @@ def test_the_writer_imports_no_private_name_of_the_privacy_or_scan_modules() -> 
 
 
 def test_the_relations_never_import_the_repairs_or_the_writer() -> None:
-    found = _imports(ROOT / "privacy" / "relations.py")
-    assert not [
+    found = [
         n
-        for n in found
+        for name in ("relations.py", "cells.py")
+        for n in _imports(ROOT / "privacy" / name)
         if n.startswith(("lol_draft.export.privacy.settle", "lol_draft.export.build"))
     ]
+    assert not found
 
 
 def test_importing_the_scan_loads_no_repairs() -> None:
