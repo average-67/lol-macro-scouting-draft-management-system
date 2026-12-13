@@ -7,12 +7,12 @@ from sqlalchemy import func, select
 
 from lol_draft.dao import app_schema
 from lol_draft.dao.engine import connect
-from lol_draft.export import build as export_build
-from lol_draft.export.build import Exporter, Kind, run
+from lol_draft.export import writer as export_writer
 from lol_draft.export.leak.payload import Finding
 from lol_draft.export.leak.scan import scan
 from lol_draft.export.plan import Shape
 from lol_draft.export.privacy.settle import no_single_games
+from lol_draft.export.writer import Exporter, FeatureBuild, run
 from lol_draft.schemas.enums import Feature
 from support.build_db import BuildDb, Side
 from support.grid import build_of, two_team_league
@@ -84,7 +84,7 @@ def test_exporter_drops_smallest_event_answer_slice(tmp_path: Path) -> None:
                 }
 
             exporter.features = {
-                Feature.objectives: Kind(synthetic, Shape(windows=True, parts=True))
+                Feature.objectives: FeatureBuild(synthetic, Shape(windows=True, parts=True))
             }
             rows = exporter.rows_of()
     finally:
@@ -189,7 +189,7 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
             raise RuntimeError(msg)
         return [Finding("answers", "synthetic", "leak")]
 
-    monkeypatch.setattr(export_build, "scan", fail_scan)
+    monkeypatch.setattr(export_writer, "scan", fail_scan)
     if failure == "exception":
         with pytest.raises(RuntimeError, match="scan failed"):
             run(synthetic_build_db, out)
@@ -257,7 +257,7 @@ def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path
                     return None
                 return {"record": {"games": {"x": 1, "n": count, "unit": "games"}}}
 
-            exporter.features = {Feature.objectives: Kind(synthetic, Shape(windows=True))}
+            exporter.features = {Feature.objectives: FeatureBuild(synthetic, Shape(windows=True))}
             rows = exporter.rows_of()
     finally:
         engine.dispose()
@@ -299,8 +299,8 @@ def _rows_of(
 
             exporter.features = {
                 Feature.filters: exporter.features[Feature.filters],
-                Feature.players: Kind(synthetic, Shape(windows=True)),
-                Feature.draft_habits: Kind(synthetic, Shape(windows=True)),
+                Feature.players: FeatureBuild(synthetic, Shape(windows=True)),
+                Feature.draft_habits: FeatureBuild(synthetic, Shape(windows=True)),
             }
             return exporter.rows_of()
     finally:

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.export.build import Exporter
+from lol_draft.export.writer import Exporter
 from support.grid import build_of, two_team_league
 
 if TYPE_CHECKING:

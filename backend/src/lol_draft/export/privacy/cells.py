@@ -4,6 +4,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import is_rate
+from lol_draft.core.part import parse_slice
 from lol_draft.export.privacy.relations import SEASON, remainder, season_of
 
 if TYPE_CHECKING:
@@ -30,13 +31,14 @@ def _shown(rate: object) -> int | None:
 
 def _totals(slice_: str, body: dict[str, Any], won: str) -> dict[tuple[str, ...], int | None]:
     record = body.get("record") or {}
+    kind, value = parse_slice(slice_)
     if won == "league_won":
         games = _shown(record.get("league_blue"))
-        if slice_.startswith("side:") or games is None:
+        if kind == "side" or games is None:
             return {}
         return {("blue", "red"): 2 * games, ("blue",): games, ("red",): games}
-    if slice_.startswith("side:"):
-        return {(slice_.removeprefix("side:"),): _shown(record.get("games"))}
+    if kind == "side":
+        return {(value,): _shown(record.get("games"))}
     return {
         sides: _shown(record.get("games" if len(sides) > 1 else sides[0])) for sides in SIDE_SETS
     }
@@ -46,9 +48,9 @@ def _combo_view(bodies: list[tuple[str, dict[str, Any]]], won: str) -> tuple[Cel
     cells: Cells = {}
     totals: Totals = {}
     for slice_, body in bodies:
-        base = slice_ if slice_.startswith("game:") else ""
+        base = slice_ if parse_slice(slice_)[0] == "game" else ""
         # a side slice repeats the window's cells of its side and holds empty ones of the other
-        for name in LISTS if not slice_.startswith("side:") else ():
+        for name in LISTS if parse_slice(slice_)[0] != "side" else ():
             for c in combos(body, name):
                 if (n := _shown(c.get(won))) is not None:
                     cells[base, name, c["side"], c["first_pick"]] = n
@@ -100,7 +102,7 @@ def _team_sums(bodies: list[tuple[str, dict[str, Any]]]) -> Iterator[tuple[int, 
     league: dict[tuple[str, str, str, bool], int] = {}
     teams: dict[tuple[str, str, str, bool], list[int]] = defaultdict(list)
     for slice_, body in bodies:
-        for name in LISTS if not slice_.startswith("side:") else ():
+        for name in LISTS if parse_slice(slice_)[0] != "side" else ():
             for c in combos(body, name):
                 key = (slice_, name, c["side"], c["first_pick"])
                 if (n := _shown(c.get("league_won"))) is not None:
@@ -153,11 +155,7 @@ def _cells(
             yield from _cells(v, (*path, name))
 
 
-# a parent answer and the answers published under it: a season over its events (same slice), a
-# window over its game slices and over its side slices; indexed once, linear in the rows
-# the cell a team's record is compared with: a team's games over its head-to-head games against
-# each opponent (same window), x and n: a one-game opponent has no block, so what the shown blocks
-# leave of the record could be that game
+# a team's record games, compared with its head-to-head games against each opponent (one window)
 RECORD = ("record", "games")
 MEETINGS = ("head_to_head", "games")
 
@@ -180,6 +178,7 @@ def relations_of(
     return out
 
 
+# a season over its events (same slice), a window over its game and side slices; indexed once
 def _slice_parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
     seasons: dict[tuple[str, ...], list[int]] = defaultdict(
         list
@@ -193,7 +192,7 @@ def _slice_parts(rows: list[dict[str, Any]]) -> list[tuple[int, list[int]]]:
         )
         if not SEASON.match(window) and (year := season_of(window)):
             seasons[feature, team, opp, slice_, year].append(j)
-        if kind := slice_.split(":")[0] if ":" in slice_ else "":
+        if kind := parse_slice(slice_)[0]:
             slices[feature, team, opp, window, kind].append(j)
     out = []
     for i, r in enumerate(rows):

@@ -217,11 +217,7 @@ def _members(mine: list[Row], key: str) -> frozenset[str]:
     )
 
 
-# every range of the team's played patches inside the scopes (all, each season, each event): in
-# order of length, then newest scope and latest patches first, a range is served when it has
-# MIN_RANGE_GAMES games, is at most MAX_SPAN played patches long and differs by no game from a
-# published set; it is added to `served` and its cuts to `cuts`. A range with the league games of
-# an earlier window takes that window's key, answer and status (docs/decisions.md, 9).
+# the patch ranges served for a team: see docs/decisions.md, 9
 class _Ranges:
     def __init__(
         self,

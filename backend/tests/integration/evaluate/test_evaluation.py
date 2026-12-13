@@ -11,7 +11,7 @@ from lol_draft.evaluate.evaluation import (
     evaluate,
     to_markdown,
 )
-from lol_draft.export.build import _dump
+from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow

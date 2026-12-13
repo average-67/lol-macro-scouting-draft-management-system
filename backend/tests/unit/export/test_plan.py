@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import lol_draft
 from lol_draft.core.part import WHOLE
-from lol_draft.export.build import Exporter
 from lol_draft.export.plan import SHAPES, keys
+from lol_draft.export.writer import Exporter
 from lol_draft.schemas.enums import Feature
 
 SRC = Path(lol_draft.__file__).parent

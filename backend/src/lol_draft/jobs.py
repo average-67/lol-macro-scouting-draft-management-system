@@ -14,7 +14,7 @@ from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import from_build
 from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
-from lol_draft.export import build as export_build
+from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
 from lol_draft.schemas.reference import Evaluation
 
@@ -38,7 +38,7 @@ def run_ingest(args: argparse.Namespace) -> int:
 
 
 def run_evaluate(args: argparse.Namespace) -> int:
-    if export_build.same_output(args.build, args.markdown):
+    if export_writer.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
     build = connect(args.build, read_only=True)
@@ -89,14 +89,14 @@ def cached_evaluation(path: Path, newest: float, build: Engine) -> Evaluation:
 
 
 def run_export(args: argparse.Namespace) -> int:
-    if export_build.same_output(args.build, args.out):
+    if export_writer.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
     build = connect(args.build, read_only=True)
     try:
         newest = args.build.stat().st_mtime
         evaluation = cached_evaluation(evaluation_path(args.build), newest, build)
-        manifest = export_build.run(build, args.out, evaluation, args.workers)
+        manifest = export_writer.run(build, args.out, evaluation, args.workers)
     finally:
         build.dispose()
     for f in manifest.issues[:50]:

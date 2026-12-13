@@ -9,7 +9,7 @@ from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.settings import Settings
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
-from lol_draft.export import build as export
+from lol_draft.export import writer as export
 from support.build_db import BuildDb, Side
 from support.client import client_of
 from support.grid import FakeGrid, exported_app, two_team_league

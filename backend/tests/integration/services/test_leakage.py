@@ -2,7 +2,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from lol_draft.export.counters import draft_rows
+from lol_draft.services.draft.counter_rows import draft_rows
 from support.build_db import BuildDb, Side
 from support.grid import FakeGrid, FakeTeam, build_of, game
 

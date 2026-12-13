@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import is_rate, one_game
+from lol_draft.core.part import parse_slice
 from lol_draft.core.windows import is_derived
 from lol_draft.export.privacy.cells import (
     LISTS,
@@ -185,11 +186,11 @@ def settle_combo_wins(answers: list[dict[str, Any]]) -> None:
             groups.setdefault(("won", a["team"], a["window"]), []).append(a)
             groups.setdefault(("league_won", "", a["window"]), []).append(a)
     for (won, _, _), group in groups.items():
-        for prefix in ("game:", ""):
+        for kind in ("game", ""):
             if not combo_leak([(a["slice"], a["payload"]) for a in group], won):
                 break
             for a in group:
-                if a["slice"].startswith(prefix):
+                if not kind or parse_slice(a["slice"])[0] == kind:
                     hide_wins(a["payload"], won)
 
 

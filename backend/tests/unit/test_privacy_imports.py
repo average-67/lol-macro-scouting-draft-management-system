@@ -39,7 +39,7 @@ def test_the_relations_and_repairs_never_import_the_scan() -> None:
 def test_the_writer_imports_no_private_name_of_the_privacy_or_scan_modules() -> None:
     private = [
         name
-        for name in _imports(ROOT / "build.py")
+        for name in _imports(ROOT / "writer.py")
         if name.startswith(("lol_draft.export.privacy", "lol_draft.export.leak"))
         and name.rsplit(".", 1)[-1].startswith("_")
     ]
@@ -51,7 +51,7 @@ def test_the_relations_never_import_the_repairs_or_the_writer() -> None:
         n
         for name in ("relations.py", "cells.py")
         for n in _imports(ROOT / "privacy" / name)
-        if n.startswith(("lol_draft.export.privacy.settle", "lol_draft.export.build"))
+        if n.startswith(("lol_draft.export.privacy.settle", "lol_draft.export.writer"))
     ]
     assert not found
 

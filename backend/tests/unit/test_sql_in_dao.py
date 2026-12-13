@@ -112,5 +112,5 @@ def test_the_checker_fires() -> None:
         "lol_draft.services.x",
     ]
     assert service_imports("from lol_draft import services") == ["lol_draft.services"]
-    assert service_imports("import lol_draft.export.build") == ["lol_draft.export.build"]
+    assert service_imports("import lol_draft.export.writer") == ["lol_draft.export.writer"]
     assert service_imports("from lol_draft.core import x") == []

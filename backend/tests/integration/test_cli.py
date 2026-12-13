@@ -8,7 +8,7 @@ from lol_draft import jobs
 from lol_draft.cli import main
 from lol_draft.core.evidence import Rate
 from lol_draft.dao.engine import connect
-from lol_draft.export.build import run
+from lol_draft.export.writer import run
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation
 

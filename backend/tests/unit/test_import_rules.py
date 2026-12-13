@@ -7,10 +7,7 @@ SRC = Path(core.__file__).parent.parent
 COMMANDS = {"ingest", "export", "evaluate", "api"}
 SHARED = {"core", "dao", "schemas", "services"}
 # (importing module, imported package): the reason is the one line beside it
-ALLOWED = {
-    # the walk-forward scores the same draft counters the export writes
-    ("evaluate/evaluation.py", "export"),
-}
+ALLOWED: set[tuple[str, str]] = set()
 
 
 def _imported_packages(path: Path) -> set[str]:

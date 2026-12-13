@@ -13,9 +13,9 @@ from lol_draft.core.stats import cluster_bootstrap, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import seen
 from lol_draft.dao.counters import CounterDao
-from lol_draft.export.counters import counter_rows
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
+from lol_draft.services.draft.counter_rows import counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation

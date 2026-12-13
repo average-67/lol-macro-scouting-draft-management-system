@@ -5,7 +5,7 @@ from sqlalchemy import select
 from lol_draft.core.errors import NotFound
 from lol_draft.core.part import WHOLE, Part, slice_of, slice_params
 from lol_draft.dao.app_schema import answers, manifest, suppressed
-from lol_draft.schemas.enums import ErrorCode
+from lol_draft.schemas.enums import ErrorCode, Feature
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -46,7 +46,7 @@ class AnswerDao:
         self.engine = engine
 
     # the stored payload, or None
-    def find(self, feature: str, key: AnswerKey) -> object:
+    def find(self, feature: Feature, key: AnswerKey) -> object:
         where = [
             answers.c.feature == feature,
             *(answers.c[k] == v for k, v in key._asdict().items()),
@@ -55,7 +55,7 @@ class AnswerDao:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
 
     # the payload; a miss is a 404 that names every cut the key carries, so the client can drop it
-    def read(self, feature: str, key: AnswerKey) -> object:
+    def read(self, feature: Feature, key: AnswerKey) -> object:
         found = self.find(feature, key)
         if found is not None:
             return found
@@ -72,7 +72,7 @@ class AnswerDao:
         raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **params)
 
     # every stored answer of one feature, team and window: (opponent, slice, payload)
-    def of_window(self, feature: str, team: str, window: str) -> list[tuple[str, str, object]]:
+    def of_window(self, feature: Feature, team: str, window: str) -> list[tuple[str, str, object]]:
         a = answers.c
         query = (
             select(a.opponent, a.slice, a.payload)
@@ -83,7 +83,7 @@ class AnswerDao:
             return [(o, s, p) for o, s, p in db.execute(query)]
 
     # True when the export left this key out because of the privacy floor
-    def below_floor(self, feature: str, key: AnswerKey) -> bool:
+    def below_floor(self, feature: Feature, key: AnswerKey) -> bool:
         where = [suppressed.c.feature == feature]
         where += [suppressed.c[k] == v for k, v in key._asdict().items()]
         with self.engine.connect() as db:

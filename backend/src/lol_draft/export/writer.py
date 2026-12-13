@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
+from lol_draft.core.windows import is_derived, is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.build_reads import seasons, team_rows
@@ -41,6 +41,7 @@ from lol_draft.services import (
     reference,
     rows,
 )
+from lol_draft.services.draft import counter_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
@@ -60,7 +61,7 @@ type TeamService = Callable[[Connection, str, str], BaseModel | None]
 
 
 @dataclass(frozen=True, slots=True)
-class Kind:
+class FeatureBuild:
     build: Builder
     shape: Shape
 
@@ -108,7 +109,9 @@ class Exporter:
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
         }
-        self.features: dict[Feature, Kind] = {f: Kind(builders[f], s) for f, s in SHAPES.items()}
+        self.features: dict[Feature, FeatureBuild] = {
+            f: FeatureBuild(builders[f], s) for f, s in SHAPES.items()
+        }
 
     # a worker's exporter: the catalog rows of the parent, its own connection
     @classmethod
@@ -215,7 +218,7 @@ class Exporter:
 
     # the services read "last-10" with the team in it: "last-10@<team id>"
     def _w(self, team: str, window: str) -> str:
-        return f"{window}{TEAM_SEP}{self.ids[team]}" if is_last(window) else window
+        return team_last_key(window, self.ids[team]) if is_last(window) else window
 
     def _team(self, build: TeamService) -> Builder:
         def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
@@ -297,7 +300,7 @@ class Exporter:
         return _dump(matchup.build(self.conn, window, slugs, comfort))
 
     def _draft(self, teams: dict[str, str]) -> None:
-        self.rows |= counters.draft_rows(self.conn, {team: key for key, team in teams.items()})
+        self.rows |= counter_rows.draft_rows(self.conn, {team: key for key, team in teams.items()})
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:
         reports = [a for a in self.rows["answers"] if a["feature"] == Feature.draft_habits]
