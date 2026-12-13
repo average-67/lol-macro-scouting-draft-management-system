@@ -137,22 +137,39 @@ def _identity(item: dict[str, Any]) -> tuple[object, ...]:
 
 def _cells(
     node: dict | list, path: tuple[object, ...] = ()
-) -> Iterator[tuple[tuple[object, ...], Cell]]:
-    if isinstance(node, list) and not (node and isinstance(node[0], dict)):
+) -> list[tuple[tuple[object, ...], Cell]]:
+    found: list[tuple[tuple[object, ...], Cell]] = []
+    _collect(node, path, found)
+    return found
+
+
+# Walks the whole payload of every answer, so it appends to one list instead of chaining
+# generators and looks at the name of a child only when it is a rate or holds one.
+def _collect(
+    node: dict | list, path: tuple[object, ...], found: list[tuple[tuple[object, ...], Cell]]
+) -> None:
+    in_list = isinstance(node, list)
+    if isinstance(node, list) and not (node and type(node[0]) is dict):
         return  # lists of numbers (map rows, curves) hold no rate: skip them whole
-    for key, v in node.items() if isinstance(node, dict) else enumerate(node):
+    for key, v in enumerate(node) if isinstance(node, list) else node.items():
         if key == "previous":
             continue
-        rate = isinstance(v, dict) and is_rate(v)
+        kind = type(v)
+        if kind is dict:
+            rate = is_rate(v)
+        elif kind is list:
+            rate = False
+        else:
+            continue
         name: object = key
-        if isinstance(node, list) and isinstance(v, dict) and not rate:
+        if in_list and not rate and kind is dict:
             name = _identity(v)
         elif isinstance(node, dict) and isinstance(key, str) and key.endswith("_rate"):
             name = (key, node.get(key.removesuffix("_rate")))
         if rate:
-            yield (*path, name), (node, key)
-        elif isinstance(v, dict | list):
-            yield from _cells(v, (*path, name))
+            found.append(((*path, name), (node, key)))
+        else:
+            _collect(v, (*path, name), found)
 
 
 # a team's record games, compared with its head-to-head games against each opponent (one window)
