@@ -1,19 +1,19 @@
 # Pure relations of the privacy floor: a total and the parts published under it must not leave one
 # game. The export writer reads them to hide what leaks (`privacy/settle.py`) and the scan reads
 # them to report what is left (`leak/`); neither reads the other (docs/decisions.md, section 3).
-# Only the writer uses `windows_to_drop` and `kept_slices`; the scan reads the rest.
+# Only the writer uses `windows_to_drop`, `kept_slices` and `dropped`; the scan reads the rest.
 
 import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import MIN_GAMES, is_rate, keep_group, one_game
+from lol_draft.core.part import PARTS, WHOLE, Part
 from lol_draft.core.windows import is_derived
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
 
-    from lol_draft.core.part import Part
 
 SEASON = re.compile(r"^20\d\d$")
 
@@ -131,6 +131,12 @@ def kept_slices(games: dict[Part, int], whole: int) -> set[Part]:
     if one_game(whole - sum(kept.values())) and kept:
         del kept[min(kept, key=lambda p: (kept[p], p.key))]
     return set(kept)
+
+
+# whether the writer drops this slice: `count` is the games of a part of the window
+def dropped(part: Part, count: Callable[[Part], int]) -> bool:
+    family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
+    return part not in kept_slices({p: count(p) for p in family}, count(WHOLE))
 
 
 # Combo won rates (draft_habits): each relation is a total and the disjoint parts under it, a

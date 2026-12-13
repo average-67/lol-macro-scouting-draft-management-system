@@ -10,8 +10,9 @@ from lol_draft.schemas.enums import Feature
 
 SRC = Path(lol_draft.__file__).parent
 READS = {"read", "find", "of_window"}
-# feature -> why it has no entry in SHAPES or no route module of its own
-NOT_PER_TEAM = {Feature.reference: "one league-wide answer, written once by Exporter._league"}
+# feature -> why it has no entry in SHAPES or no route module of its own; a read whose feature is
+# a variable (not a literal Feature.X) is not counted and needs an exception here
+NOT_PER_TEAM = {Feature.reference: "no team, window or slice: written once by Exporter._league"}
 NO_ROUTE_READ = {Feature.filters: "read in dao/catalog.py, served by the filters route"}
 
 
@@ -42,13 +43,18 @@ def test_every_stored_feature_has_a_shape_a_read_and_a_route() -> None:
 def test_keys_follow_the_shape() -> None:
     teams = ["a", "b"]
     windows = ["all", "last-5"]
-    habits = [
-        (k.window, k.opponent, k.slice)
-        for k, _ in keys(SHAPES[Feature.draft_habits], "a", windows, teams)
-    ]
-    assert ("all", "b", "") in habits
-    assert ("last-5", "b", "") not in habits
-    assert ("last-5", "", "game:1") in habits
+
+    def cuts(feature: Feature) -> list[tuple[str, str, str]]:
+        return [
+            (k.window, k.opponent, k.slice) for k, _ in keys(SHAPES[feature], "a", windows, teams)
+        ]
+
+    parts = ["", *(f"game:{n}" for n in range(1, 6)), "side:blue", "side:red"]
+    assert cuts(Feature.draft_habits) == [("all", "", s) for s in parts] + [
+        ("all", "b", ""),
+        ("last-5", "", ""),
+    ] + [("last-5", "", s) for s in parts[1:]]
+    assert cuts(Feature.matchup) == [("all", "", ""), ("all", "b", "")]
     macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
     assert macro == ["", "side:blue", "side:red"]
     assert [p for _, p in keys(SHAPES[Feature.filters], "a", windows, teams)] == [WHOLE]

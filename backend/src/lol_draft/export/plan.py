@@ -25,7 +25,7 @@ class Shape:
     macro: bool = False  # with parts: per side only, counted over the team's macro rows
 
 
-# the order is the row order of the export
+# the one list of features, in the row order of the export
 SHAPES: dict[Feature, Shape] = {
     Feature.filters: Shape(),
     Feature.players: Shape(windows=True, parts=True),
@@ -55,16 +55,12 @@ def keys(
                 yield AnswerKey.of(team, window, opponent=opponent, part=part), part
 
 
-# what a worker needs of the catalog rows written before the teams: ids by slug, windows and
-# filters by team, the lineups and the champion rows
+# what a worker needs of the catalog rows written before the teams (read-only, shared with the
+# parent's exporter when it runs in one process)
 @dataclass(frozen=True, slots=True)
 class Plan:
-    shapes: dict[Feature, Shape]
     ids: dict[str, str]
     windows: dict[str, list[str]]
     filters: dict[str, Filters]
     lineups: list[dict[str, Any]]
     champions: list[dict[str, Any]]
-
-    def keys(self, feature: Feature, team: str) -> Iterator[tuple[AnswerKey, Part]]:
-        return keys(self.shapes[feature], team, self.windows[team], list(self.windows))

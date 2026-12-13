@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel
 
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
-from lol_draft.core.part import PARTS, WHOLE, Part
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
 from lol_draft.dao import app_schema, run_cache
@@ -24,8 +24,8 @@ from lol_draft.export import answers as catalog
 from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
-from lol_draft.export.plan import SHAPES, Plan, Shape
-from lol_draft.export.privacy.relations import kept_slices
+from lol_draft.export.plan import SHAPES, Plan, Shape, keys
+from lol_draft.export.privacy.relations import dropped
 from lol_draft.export.privacy.settle import CORE, no_single_games, settle
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation
@@ -108,8 +108,15 @@ class Exporter:
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
         }
-        self.features: dict[Feature, Kind] = {f: Kind(b, SHAPES[f]) for f, b in builders.items()}
-        self.plan: Plan
+        self.features: dict[Feature, Kind] = {f: Kind(builders[f], s) for f, s in SHAPES.items()}
+
+    # a worker's exporter: the catalog rows of the parent, its own connection
+    @classmethod
+    def with_plan(cls, conn: Connection, plan: Plan) -> Exporter:
+        found = cls(conn)
+        found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
+        found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
+        return found
 
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         ids = counters.team_ids(self.conn)
@@ -119,14 +126,6 @@ class Exporter:
         self.windows = windows = {team: self._windows(team) for team in teams}
         self._league(entries)
         self._draft(self.ids)
-        self.plan = Plan(
-            {f: k.shape for f, k in self.features.items()},
-            self.ids,
-            self.windows,
-            self.filters,
-            self.rows["lineups"],
-            self.rows["team_champions"],
-        )
         by_team = self._by_team(teams, workers)
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
@@ -145,9 +144,11 @@ class Exporter:
         path = self.conn.engine.url.database
         if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
             return {team: self.team_rows(team) for team in teams}
+        rows = self.rows
+        plan = Plan(self.ids, self.windows, self.filters, rows["lineups"], rows["team_champions"])
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
-            min(workers, len(teams)), initializer=_open_worker, initargs=(path, self.plan)
+            min(workers, len(teams)), initializer=_open_worker, initargs=(path, plan)
         ) as pool:
             return dict(zip(costliest, pool.map(_team_rows, costliest), strict=True))
 
@@ -158,26 +159,21 @@ class Exporter:
         try:
             for feature, f in self.features.items():
                 self.rows["answers"], self.rows["suppressed"] = [], []
-                self._feature_rows(feature, f, team)
+                for key, part in keys(f.shape, team, self.windows[team], list(self.windows)):
+                    payload = f.build(team, key.window, key.opponent, part)
+                    if payload is not None:
+                        self._answer(feature, payload, key)
+                    elif (
+                        part != WHOLE
+                        and self._part_games(team, key.window, part, macro=f.shape.macro) > 0
+                    ):
+                        # a one-game slice is kept out by the floor: a marker row tells the API
+                        # "too few games" from "no games"
+                        self.rows["suppressed"].append({"feature": feature, **key._asdict()})
                 out[feature] = (self.rows["answers"], self.rows["suppressed"])
         finally:
             self.rows["answers"], self.rows["suppressed"] = written
         return out
-
-    def _feature_rows(self, feature: Feature, f: Kind, team: str) -> None:
-        for key, part in self.plan.keys(feature, team):
-            payload = f.build(team, key.window, key.opponent, part)
-            if payload is not None:
-                self._answer(feature, payload, key)
-            elif (
-                part != WHOLE and self._part_games(team, key.window, part, macro=f.shape.macro) > 0
-            ):
-                self._suppressed(feature, key)
-
-    # a slice with one game is kept out by the floor: a marker row (no counts) tells the API
-    # "too few games" from "no games"
-    def _suppressed(self, feature: str, key: AnswerKey) -> None:
-        self.rows["suppressed"].append({"feature": feature, **key._asdict()})
 
     # key: team, window, opponent and slice, "" where the answer has none
     def _answer(self, feature: str, payload: object, key: AnswerKey = WHOLE_KEY) -> None:
@@ -267,12 +263,8 @@ class Exporter:
             for r in part.of(rows.team_games(self.conn, self._w(team, window)))
         )
 
-    # Drop the smallest kept slice if subtraction would reveal a single game's slice.
     def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
-        family = [p for p in PARTS if (p.game_number is None) == (part.game_number is None)]
-        games = {p: self._part_games(team, window, p, macro=macro) for p in family}
-        whole = self._part_games(team, window, WHOLE, macro=macro)
-        return part not in kept_slices(games, whole)
+        return dropped(part, lambda p: self._part_games(team, window, p, macro=macro))
 
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._dropped(team, window, part):
@@ -328,11 +320,7 @@ _WORKER: dict[str, Exporter] = {}
 
 
 def _open_worker(path: str, plan: Plan) -> None:
-    found = Exporter(connect(Path(path), read_only=True).connect())
-    found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
-    found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
-    found.plan = plan
-    _WORKER["exporter"] = found
+    _WORKER["exporter"] = Exporter.with_plan(connect(Path(path), read_only=True).connect(), plan)
 
 
 def _team_rows(team: str) -> TeamRows:
