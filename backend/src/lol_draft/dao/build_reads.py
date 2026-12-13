@@ -13,12 +13,12 @@ from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASE
 from lol_draft.core.windows import (
     ALL,
     LAST,
-    SCOPE_SEP,
-    TEAM_SEP,
     last_n,
     patch_range,
     patch_version,
     slug,
+    split_scope,
+    split_team_last,
 )
 from lol_draft.dao import build_schema as bs
 from lol_draft.dao.build_schema import draft, games, players, teams
@@ -41,8 +41,8 @@ type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) ->
 def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
     if window.startswith(LAST):
         return last_games(conn, window)
-    scope, sep, patches = window.partition(SCOPE_SEP)
-    if sep:
+    scope, patches = split_scope(window)
+    if patches:
         return and_(in_window(conn, scope), in_window(conn, patches))
     if window == ALL:
         return true()
@@ -60,7 +60,7 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 # "last-10@<team id>": the team's latest games, and the other games of the latest season they
 # fall in without the team's own games outside them (the league baseline)
 def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
-    key, _, team = window.partition(TEAM_SEP)
+    key, team = split_team_last(window)
     mine = or_(games.c.blue == team, games.c.red == team)
     order = (games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
     found = conn.execute(
