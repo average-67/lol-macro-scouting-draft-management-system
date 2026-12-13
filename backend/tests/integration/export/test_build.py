@@ -8,7 +8,8 @@ from sqlalchemy import func, select
 from lol_draft.dao import app_schema
 from lol_draft.dao.engine import connect
 from lol_draft.export import build as export_build
-from lol_draft.export.build import Exporter, Kind, _no_single_games, run
+from lol_draft.export.build import Exporter, Kind, run
+from lol_draft.export.hide import no_single_games
 from lol_draft.export.leak.payload import Finding
 from lol_draft.export.leak.scan import scan
 from lol_draft.schemas.enums import Feature
@@ -199,7 +200,7 @@ def test_failed_export_cleans_its_temp_and_preserves_existing_files(
 def test_a_rate_over_one_game_is_stored_hidden_with_no_counts() -> None:
     one = {"x": 1, "n": 1, "unit": "games"}
     many = {"x": 3, "n": 9, "unit": "games"}
-    kept = _no_single_games({"one": one, "many": many})
+    kept = no_single_games({"one": one, "many": many})
     assert kept == {
         "one": {
             "x": 0,
@@ -218,7 +219,7 @@ def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
     one = {"x": 1, "n": 2, "unit": "team-games", "_game_samples": 1}
     many = {"x": 3, "n": 4, "unit": "team-games", "_game_samples": 2}
 
-    kept = _no_single_games({"one": one, "many": many})
+    kept = no_single_games({"one": one, "many": many})
 
     assert kept == {
         "one": {
@@ -398,7 +399,7 @@ def test_a_player_line_over_one_game_is_left_out() -> None:
         {"role": "top", "name": "p1", "games": 1, "cs_min": None},
         {"role": "mid", "name": "p2", "games": 2, "cs_min": 8.0},
     ]
-    assert _no_single_games({"players": lines}) == {"players": lines[1:]}
+    assert no_single_games({"players": lines}) == {"players": lines[1:]}
 
 
 def _league_rows(tmp_path: Path) -> dict[str, list[dict]]:

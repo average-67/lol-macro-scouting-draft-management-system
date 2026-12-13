@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group, one_game
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import TEAM_SEP, is_derived, is_last
@@ -22,13 +21,12 @@ from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
+from lol_draft.export.hide import event_answer_to_drop, hidden_rate, hide_wins, no_single_games
 from lol_draft.export.leak.cells import settle_cells
 from lol_draft.export.leak.payload import SEASON, Finding, Known
 from lol_draft.export.leak.remainders import (
-    LISTS,
     _games,
     combo_leak,
-    combos,
     range_one_off,
 )
 from lol_draft.export.leak.scan import scan
@@ -55,62 +53,10 @@ if TYPE_CHECKING:
     from lol_draft.schemas.catalog import Filters, TeamEntry
 
 
-def _hidden(unit: str) -> dict[str, Any]:
-    return Rate(x=0, n=0, unit=unit, hidden=True).model_dump(mode="json")
-
-
-# a rate over one game is that game; it becomes a hidden 0 of 0. A record whose games leave one
-# for its hidden blue or red games gives that game away by subtraction: its parts go too.
-def _no_single_games(value: object) -> object:
-    if isinstance(value, dict):
-        if {"x", "n", "unit"} <= value.keys():
-            samples = value.get("_game_samples")
-            if one_game(value["n"]) or (samples is not None and one_game(samples)):
-                return _hidden(value["unit"])
-            return {k: _no_single_games(v) for k, v in value.items() if k != "_game_samples"}
-        sides = ("blue", "red")
-        if {"games", *sides} <= value.keys():
-            shown = sum(0 if one_game(value[k]["n"]) else value[k]["n"] for k in sides)
-            if one_game(value["games"]["n"] - shown):
-                value = {**value, **{k: _hidden(value[k]["unit"]) for k in sides}}
-        return {k: _no_single_games(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_no_single_games(v) for v in value if not _one_game_line(v)]
-    return value
-
-
-# a player's line over one game (an int count, no rate to hide) is left out
-def _one_game_line(item: object) -> bool:
-    if not isinstance(item, dict) or not {"role", "name"} <= item.keys():
-        return False
-    games = item.get("games")
-    return isinstance(games, int) and one_game(games)
-
-
-def _hide_wins(body: dict[str, Any], won: str) -> None:
-    for name in LISTS:
-        for c in combos(body, name):
-            c[won] = _hidden(c[won]["unit"])
-
-
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return _no_single_games(model.model_dump(mode="json", context={"samples": True}))
-
-
-def _event_answer_to_drop(
-    season: str, answers: dict[str, tuple[int, dict[str, Any]]]
-) -> str | None:
-    total = answers[season][0]
-    events = [
-        (w, n)
-        for w, (n, _) in answers.items()
-        if w != season and w.rsplit("-", 1)[-1] == season and n >= MIN_GAMES
-    ]
-    if one_game(total - sum(n for _, n in events)) and events:
-        return min(events, key=lambda event: (event[1], event[0]))[0]
-    return None
+    return no_single_games(model.model_dump(mode="json", context={"samples": True}))
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -319,7 +265,7 @@ class Exporter:
         dropped: set[tuple[str, str, str, str, str]] = set()
         for (feature, team, opponent, slice_), answers in grouped.items():
             for season in (w for w in answers if SEASON.match(w)):
-                if window := _event_answer_to_drop(season, answers):
+                if window := event_answer_to_drop(season, answers):
                     dropped.add((feature, team, window, opponent, slice_))
             counts = {w: n for w, (n, _) in answers.items()}
             for window in range_one_off(counts, self.nesting.get(team, set())):
@@ -400,7 +346,7 @@ class Exporter:
                     break
                 for a in group:
                     if a["slice"].startswith(prefix):
-                        _hide_wins(a["payload"], won)
+                        hide_wins(a["payload"], won)
 
     # a cell whose subtraction from its parts leaves one game is hidden in the parent
     def hide_cell_leaks(self) -> None:
@@ -409,7 +355,7 @@ class Exporter:
         def hide(cell: tuple[Any, Any]) -> None:
             nonlocal hidden
             container, key = cell
-            container[key] = _hidden(container[key]["unit"])
+            container[key] = hidden_rate(container[key]["unit"])
             hidden += 1
 
         settle_cells(self.rows["answers"], hide)

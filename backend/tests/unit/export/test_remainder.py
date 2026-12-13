@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from lol_draft.export.build import Exporter, _no_single_games
+from lol_draft.export.build import Exporter
+from lol_draft.export.hide import no_single_games
 from lol_draft.export.leak.cells import cell_leaks, settle_cells
 from lol_draft.export.leak.payload import payload
 from lol_draft.export.leak.remainders import (
@@ -92,7 +93,7 @@ def test_blue_and_red_against_their_total() -> None:
 
 
 def test_the_writer_hides_the_side_parts_of_a_record_that_leaves_one_game() -> None:
-    out = cast("dict", _no_single_games(record(5, 4, 1)))["record"]
+    out = cast("dict", no_single_games(record(5, 4, 1)))["record"]
     assert out["blue"]["hidden"]
     assert out["red"]["hidden"]
     assert out["games"]["n"] == 5
