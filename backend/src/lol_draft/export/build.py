@@ -98,35 +98,7 @@ def _hide_wins(body: dict[str, Any], won: str) -> None:
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return _no_single_games(_game_samples(model, model.model_dump(mode="json")))
-
-
-def _game_samples(source: object, dumped: object) -> object:
-    if isinstance(source, Rate) and isinstance(dumped, dict):
-        if source.game_samples is not None:
-            return {**dumped, "_game_samples": source.game_samples}
-    elif isinstance(source, BaseModel) and isinstance(dumped, dict):
-        fields = type(source).model_fields
-        return {
-            **dumped,
-            **{
-                key: _game_samples(getattr(source, key), dumped[key])
-                for key in fields
-                if key in dumped
-            },
-        }
-    elif isinstance(source, list) and isinstance(dumped, list):
-        return [_game_samples(item, value) for item, value in zip(source, dumped, strict=True)]
-    elif isinstance(source, dict) and isinstance(dumped, dict):
-        return {
-            **dumped,
-            **{
-                key: _game_samples(value, dumped[key])
-                for key, value in source.items()
-                if key in dumped
-            },
-        }
-    return dumped
+    return _no_single_games(model.model_dump(mode="json", context={"samples": True}))
 
 
 def _event_answer_to_drop(

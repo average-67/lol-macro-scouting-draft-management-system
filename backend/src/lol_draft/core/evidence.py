@@ -3,7 +3,7 @@
 import math
 from typing import Self
 
-from pydantic import ConfigDict, Field, PrivateAttr, computed_field
+from pydantic import ConfigDict, Field, PrivateAttr, computed_field, model_serializer
 
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Unit
@@ -47,6 +47,15 @@ class Rate(Out):
     @property
     def game_samples(self) -> int | None:
         return self._game_samples
+
+    # The export dumps with context {"samples": True}, so the privacy floor reads each rate's game
+    # samples in the same pass; it drops them before anything is stored.
+    @model_serializer(mode="wrap")
+    def _with_samples(self, handler, info):  # noqa: ANN001, ANN202 (no annotation: the schema stays the model's)
+        out = handler(self)
+        if info.context and info.context.get("samples") and self._game_samples is not None:
+            out["_game_samples"] = self._game_samples
+        return out
 
     @computed_field(
         description="Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0."
