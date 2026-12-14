@@ -1,5 +1,4 @@
-# Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
-# (docs/decisions.md, core/floor.py).
+# Only aggregates may ship: no GRID files, IDs or fine map cells (docs/decisions.md).
 
 import json
 import logging
