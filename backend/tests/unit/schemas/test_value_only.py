@@ -44,13 +44,13 @@ def test_no_prose_fields() -> None:
         ObjectivesOut,
         EconomyOut,
         MapOut,
-        SheetOut,
         ReferenceOut,
     ):
         assert not PROSE & walk_field_names(model), model
     assert "record" in walk_field_names(HabitsOut)
-    # the strength word is a code (StrengthWord), not words
-    assert not (PROSE - {"word"}) & walk_field_names(MatchupOut)
+    # the strength word is a code (StrengthWord), not words; a suggestion's `why` is a WhyCode
+    assert not (PROSE - {"word", "why"}) & walk_field_names(MatchupOut)
+    assert not (PROSE - {"why"}) & walk_field_names(SheetOut)
 
 
 # a draft option's `why` is a list of codes with their counts, never words

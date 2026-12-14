@@ -107,48 +107,6 @@
         "title": "AnswersLeft",
         "type": "object"
       },
-      "BanAgainst": {
-        "description": "A champion one team banned against the other, beside its bans against everyone else.",
-        "properties": {
-          "champion": {
-            "description": "Champion name.",
-            "title": "Champion",
-            "type": "string"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The same against every other opponent."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = meetings where the team banned it; n = the team's meetings with the other in the window."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          }
-        },
-        "required": [
-          "evidence",
-          "champion",
-          "rate",
-          "league"
-        ],
-        "title": "BanAgainst",
-        "type": "object"
-      },
       "BanImpact": {
         "description": "How the team's results differ when its player's champion is banned against it or open.",
         "properties": {
@@ -2540,9 +2498,9 @@
             "description": "Past meetings of `team` and `opponent` in the window; null under 2 games."
           },
           "our_bans": {
-            "description": "`team`'s 5 most frequent bans against `opponent` in the window, most first (ties by name); empty under 2 meetings. History, never a forecast.",
+            "description": "`team`'s 5 most frequent bans against `opponent` in the window, most first (ties by name); empty under 2 meetings. `rate`: meetings where `team` banned it; `league`: the same over `team`'s other opponents. History, never a forecast.",
             "items": {
-              "$ref": "#/components/schemas/BanAgainst"
+              "$ref": "#/components/schemas/Suggestion"
             },
             "title": "Our Bans",
             "type": "array"
@@ -2566,7 +2524,7 @@
           "their_bans": {
             "description": "`opponent`'s 5 most frequent bans against `team` in the window, the same.",
             "items": {
-              "$ref": "#/components/schemas/BanAgainst"
+              "$ref": "#/components/schemas/Suggestion"
             },
             "title": "Their Bans",
             "type": "array"
@@ -3746,7 +3704,7 @@
           "our_bans": {
             "description": "`team`'s 5 most frequent bans against `opponent`, as in /matchup.",
             "items": {
-              "$ref": "#/components/schemas/BanAgainst"
+              "$ref": "#/components/schemas/Suggestion"
             },
             "title": "Our Bans",
             "type": "array"
@@ -3766,7 +3724,7 @@
           "their_bans": {
             "description": "`opponent`'s 5 most frequent bans against `team`, as in /matchup.",
             "items": {
-              "$ref": "#/components/schemas/BanAgainst"
+              "$ref": "#/components/schemas/Suggestion"
             },
             "title": "Their Bans",
             "type": "array"
@@ -4151,6 +4109,89 @@
           "none"
         ],
         "title": "StrengthWord",
+        "type": "string"
+      },
+      "Suggestion": {
+        "description": "One ranked suggestion row: its subject, what to do, the team's count against the league.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/SuggestionAction",
+            "description": "What it says to do about the subject."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over the comparison set, in the same unit; null where no baseline is stored for it."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x/n of the unit given: the team's own count behind it."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the habit is on; null when it has none."
+          },
+          "subject": {
+            "description": "What the suggestion is about: a champion.",
+            "title": "Subject",
+            "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rule that fired."
+          }
+        },
+        "required": [
+          "evidence",
+          "subject",
+          "action",
+          "rate"
+        ],
+        "title": "Suggestion",
+        "type": "object"
+      },
+      "SuggestionAction": {
+        "enum": [
+          "ban",
+          "pick"
+        ],
+        "title": "SuggestionAction",
         "type": "string"
       },
       "Sureness": {

@@ -161,6 +161,12 @@ class WhyCode(StrEnum):
     lane_edge = "lane_edge"
 
 
+# what a suggestion row says to do about its subject
+class SuggestionAction(StrEnum):
+    ban = "ban"
+    pick = "pick"
+
+
 class Sureness(StrEnum):
     sure = "sure"
     open = "open"

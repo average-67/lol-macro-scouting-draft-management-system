@@ -62,9 +62,10 @@ def test_no_shared_league(connect: Connect) -> None:
 def test_the_bans_between_the_two_teams(build_db: Connection) -> None:
     comfort = {"tltop": ["Gnar", "Jax", "Ornn"], "tljungle": ["Sejuani"], "tlmid": []}
     out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, comfort)
-    zed = next(b for b in out.our_bans if b.champion == "Zed")
+    zed = next(b for b in out.our_bans if b.subject == "Zed")
     assert (zed.rate.x, zed.rate.n) == (4, 8)
-    assert [(b.champion, b.rate.x, b.rate.n) for b in out.their_bans] == [("Zeri", 8, 8)]
+    assert (zed.action, zed.why, zed.evidence) == ("ban", "banned_against_opponent", "history")
+    assert [(b.subject, b.rate.x, b.rate.n) for b in out.their_bans] == [("Zeri", 8, 8)]
     assert [(p.player, p.left) for p in out.empty_pools] == [("tljungle", 1), ("tlmid", 0)]
     jungle = out.empty_pools[0]
     assert [(c.champion, c.games.x, c.games.n) for c in jungle.pool] == [("Sejuani", 12, 12)]

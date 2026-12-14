@@ -10,9 +10,15 @@ from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.core.rating import Ratings, rated
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.common import Suggestion
+from lol_draft.schemas.enums import (
+    StrengthReason,
+    StrengthWord,
+    SuggestionAction,
+    Unit,
+    WhyCode,
+)
 from lol_draft.schemas.matchup import (
-    BanAgainst,
     EmptyPool,
     GameSide,
     HeadToHead,
@@ -126,15 +132,17 @@ def _bans(r: TeamGame) -> set[str]:
 
 
 # `team`'s most frequent bans against `opponent`, beside its bans against every other team
-def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[BanAgainst]:
+def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggestion]:
     mine = [r for r in rows if r.team == team]
     met = [r for r in mine if r.opponent == opponent]
     others = [r for r in mine if r.opponent != opponent]
     counts = Counter(c for r in met for c in _bans(r))
     return [
-        BanAgainst(
+        Suggestion(
             evidence=Evidence.history,
-            champion=c,
+            subject=c,
+            action=SuggestionAction.ban,
+            why=WhyCode.banned_against_opponent,
             rate=Rate(x=x, n=len(met), unit=Unit.games),
             league=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
         )

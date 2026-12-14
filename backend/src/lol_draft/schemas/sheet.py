@@ -1,7 +1,7 @@
 from pydantic import Field
 
+from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.draft_habits import ChampionCount
-from lol_draft.schemas.matchup import BanAgainst
 from lol_draft.schemas.players import Player
 from lol_draft.schemas.scope import Scoped
 
@@ -16,9 +16,9 @@ class SheetOut(Scoped):
     first_picks: list[ChampionCount] = Field(
         description="Their first pick of the game: x = games; n = their games; top 6."
     )
-    our_bans: list[BanAgainst] = Field(
+    our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent`, as in /matchup."
     )
-    their_bans: list[BanAgainst] = Field(
+    their_bans: list[Suggestion] = Field(
         description="`opponent`'s 5 most frequent bans against `team`, as in /matchup."
     )

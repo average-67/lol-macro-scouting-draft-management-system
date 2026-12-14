@@ -1,3 +1,14 @@
+# API changes: one suggestion row (EXPORT_VERSION 49)
+
+`Suggestion` (`schemas/common.py`) is the row of a ranked list: `subject`, `action`, `rate`, `league`, `side`, `why`, plus `evidence` and `test`. The VALORANT app uses the same text; it adds `map` (the League has none), and its `action` has two more values (`hold`, `cast`).
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/matchup` and `/sheet` `our_bans[]`, `their_bans[]` | `BanAgainst`: `champion`, `rate`, `league`, `evidence`, `test` | `Suggestion`: `subject` (was `champion`), `action` (`ban`), `rate`, `league`, `side` (null), `why` (`banned_against_opponent`), `evidence`, `test` |
+| `SuggestionAction` | none | `ban`, `pick` |
+
+Not moved to the row, and why: `/forecast` and `/draft/board` `Option` (a sum of several counted reasons: `why[]` has many counts, plus `role`, `sure` and `flex`; no single x/n to be its `rate`); `/draft/fearless` `next_game` and `comfort_left[].instead` (champion names ranked by a score, no count); `/habits` `first_bans[]`, `first_picks[]` (`ChampionCount` carries `previous` and `held` and has no league line); `/champions/{champion}/lane-counters` `stronger[]` (a gold edge, not a share). Their baseline field is `league` where they have one.
+
 # API changes: plain endpoint names (EXPORT_VERSION 48)
 
 | Old | New |

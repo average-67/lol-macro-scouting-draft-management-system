@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import HISTORY_NOTE, Claimed, Rate
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.draft_habits import ChampionCount
 from lol_draft.schemas.enums import StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
@@ -30,17 +31,6 @@ class Strength(Out):
     favourite: str | None = Field(
         description="Slug of the team with the better record; null with no word or equal shares."
     )
-
-
-class BanAgainst(Claimed):
-    """A champion one team banned against the other, beside its bans against everyone else."""
-
-    champion: str = Field(description="Champion name.")
-    rate: Rate = Field(
-        description="x = meetings where the team banned it; n = the team's meetings with the "
-        "other in the window."
-    )
-    league: Rate = Field(description="The same against every other opponent.")
 
 
 class EmptyPool(Out):
@@ -103,11 +93,12 @@ class MatchupOut(Scoped):
         description="Win chance from rating and side; null when either team has under 10 rated "
         "games or the estimate is not calibrated (see /api/reference test win_estimate).",
     )
-    our_bans: list[BanAgainst] = Field(
+    our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "
-        f"first (ties by name); empty under 2 meetings. {HISTORY_NOTE}"
+        f"first (ties by name); empty under 2 meetings. `rate`: meetings where `team` banned it; "
+        f"`league`: the same over `team`'s other opponents. {HISTORY_NOTE}"
     )
-    their_bans: list[BanAgainst] = Field(
+    their_bans: list[Suggestion] = Field(
         description="`opponent`'s 5 most frequent bans against `team` in the window, the same."
     )
     head_to_head: HeadToHead | None = Field(

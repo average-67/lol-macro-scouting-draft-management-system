@@ -1,0 +1,23 @@
+# The same text in both apps but the imports and the action values: change both together.
+
+from pydantic import Field
+
+from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.schemas.enums import Side, SuggestionAction, WhyCode
+
+
+class Suggestion(Claimed):
+    """One ranked suggestion row: its subject, what to do, the team's count against the league."""
+
+    subject: str = Field(description="What the suggestion is about: a champion.")
+    action: SuggestionAction = Field(description="What it says to do about the subject.")
+    rate: Rate = Field(description="x/n of the unit given: the team's own count behind it.")
+    league: Rate | None = Field(
+        default=None,
+        description="The same count over the comparison set, in the same unit; null where no "
+        "baseline is stored for it.",
+    )
+    side: Side | None = Field(
+        default=None, description="The side the habit is on; null when it has none."
+    )
+    why: WhyCode | None = Field(default=None, description="The rule that fired.")
