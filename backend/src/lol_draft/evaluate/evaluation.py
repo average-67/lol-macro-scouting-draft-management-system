@@ -14,7 +14,7 @@ from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit, TestNote
 from lol_draft.services.draft.counter_rows import counter_rows, lane_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
@@ -94,18 +94,28 @@ class _Score:
     def lane_test(self) -> list[TestNote]:
         if not self.lanes:
             return []
-        rates = {
-            f"led_{season}": Rate(
-                x=sum(c[0] for c in cells.values()),
-                n=sum(c[1] for c in cells.values()),
-                unit=Unit.meetings,
-            ).with_game_samples(len(cells))
-            for season, cells in sorted(self.lanes.items())
-        }
-        span = cluster_bootstrap([(x, n) for x, n in self.lanes[max(self.lanes)].values()])
-        values = {} if span is None else {"low": round(span[0], 4), "high": round(span[1], 4)}
+        season = max(self.lanes)
+        cells = self.lanes[season]
+        led = Rate(
+            x=sum(c[0] for c in cells.values()),
+            n=sum(c[1] for c in cells.values()),
+            unit=Unit.meetings,
+        ).with_game_samples(len(cells))
+        span = cluster_bootstrap([(x, n) for x, n in cells.values()])
         evidence = Evidence.untested if span is None else _evidence((span[0] - 0.5, span[1] - 0.5))
-        return [TestNote(key=CheckKey.lane_flag, evidence=evidence, values=values, rates=rates)]
+        return [
+            TestNote(
+                key=CheckKey.lane_flag,
+                evidence=evidence,
+                statistic=TestStatistic.share,
+                value=round(led.x / led.n, 4) if led.n else None,
+                low=None if span is None else round(span[0], 4),
+                high=None if span is None else round(span[1], 4),
+                baseline=0.5,
+                hit=led,
+                season=season,
+            )
+        ]
 
     def add(
         self, key: Key, *, hit: bool, game: str, base: bool | None = None, team: bool | None = None
@@ -640,7 +650,13 @@ def served_markdown(tests: list[TestNote]) -> str:
         "| -- | -- | -- | -- |",
     ]
     for t in tests:
-        numbers = ", ".join(f"{k} {v:g}" for k, v in t.values.items()) or "-"
-        counts = ", ".join(f"{k} {x_of_n(r)}" for k, r in t.rates.items()) or "-"
+        low_high = "" if t.low is None or t.high is None else f" [{t.low:g}, {t.high:g}]"
+        numbers = f"{t.statistic} {t.value:g}{low_high}" if t.value is not None else "-"
+        counts = (
+            ", ".join(
+                f"{name} {x_of_n(r)}" for name, r in (("hit", t.hit), ("league", t.league)) if r
+            )
+            or "-"
+        )
         lines.append(f"| {t.key} | {t.evidence} | {numbers} | {counts} |")
     return "\n".join(lines) + "\n"

@@ -7,7 +7,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.rules import DRAFT_LISTS, SERVED
 from lol_draft.core.stats import lift
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, TestStatistic, Unit
 from lol_draft.schemas.reference import (
     EvalRow,
     Evaluation,
@@ -84,38 +84,39 @@ TESTS = (
     TestNote(
         key=CheckKey.macro_cs15,
         evidence=Evidence.repeats,
-        values={"r": 0.43, "pairs": 387},  # player pairs, event to event
-        rates={},
+        statistic=TestStatistic.correlation,
+        value=0.43,
+        pairs=387,  # player pairs, event to event
     ),
     TestNote(
         key=CheckKey.macro_control_wards,
         evidence=Evidence.repeats,
-        values={"r": 0.54, "pairs": 91},  # team pairs
-        rates={},
+        statistic=TestStatistic.correlation,
+        value=0.54,
+        pairs=91,  # team pairs
     ),
     TestNote(
         key=CheckKey.forecast,
         evidence=Evidence.history,
-        values={"mean_miss": 0.64, "player_games": 2000, "season": 2026},
-        rates={},
+        statistic=TestStatistic.mean_miss,
+        value=0.64,
+        games=2000,  # player games
+        season=2026,
     ),
     TestNote(
         key=CheckKey.streak_baseline,
         evidence=Evidence.history,
-        values={},
-        rates={"picked_or_banned": picked_or_banned, "expected": expected},
+        statistic=TestStatistic.share_gain,
+        hit=picked_or_banned,
+        league=expected,
     ),
     TestNote(
         key=CheckKey.draft_lists,
         evidence=Evidence.repeats,  # 2026 held out: docs/evaluation.md
-        values={},
-        rates={},
     ),
     TestNote(
         key=CheckKey.draft_team_list,
         evidence=Evidence.repeats,  # the lists beat the team's last 15 games: `team_gain`
-        values={},
-        rates={},
     ),
 )
 
@@ -233,8 +234,19 @@ def _pick_test(key: CheckKey, evaluation: Evaluation) -> TestNote:
     rows = [r for r in evaluation.rows if r.key == key]
     served_lists(key, evaluation)
     if not rows:
-        return TestNote(key=key, evidence=Evidence.untested, values={}, rates={})
-    return TestNote(key=key, evidence=rows[-1].evidence, values={}, rates={"hit": rows[-1].hit})
+        return TestNote(key=key, evidence=Evidence.untested)
+    last = rows[-1]
+    return TestNote(
+        key=key,
+        evidence=last.evidence,
+        statistic=TestStatistic.share_gain,
+        value=last.gain,
+        low=last.gain_low,
+        high=last.gain_high,
+        hit=last.hit,
+        league=last.league,
+        season=last.season,
+    )
 
 
 # the lists served say `DRAFT_LISTS` evidence: every latest-season row with a plain list to beat
@@ -254,10 +266,7 @@ def _served(evaluation: Evaluation) -> list[TestNote]:
         if key in found and found[key].evidence != evidence:
             msg = f"{key} is {found[key].evidence} in the evaluation, {evidence} served"
             raise ValueError(msg)
-    return [
-        found.get(key, TestNote(key=key, evidence=Evidence.untested, values={}, rates={}))
-        for key in SERVED
-    ]
+    return [found.get(key, TestNote(key=key, evidence=Evidence.untested)) for key in SERVED]
 
 
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
@@ -268,7 +277,7 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     return ReferenceOut(
         league_facts=list(LEAGUE_FACTS),
         tests=[
-            TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}),
+            TestNote(key=CheckKey.win_gate, evidence=latest),
             *TESTS,
             *(_pick_test(key, evaluation) for key in (CheckKey.next_game, CheckKey.instead)),
             *_served(evaluation),

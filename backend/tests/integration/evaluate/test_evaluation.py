@@ -19,7 +19,7 @@ from lol_draft.evaluate.evaluation import (
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
 from lol_draft.schemas.reference import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
@@ -367,7 +367,8 @@ def test_a_lane_flag_is_scored_against_who_led_the_lane_at_15(tmp_path: Path) ->
         grid.add("LEC - Spring 2026", START + timedelta(days=day), game(a, b, A5, B5, gold_15=gold))
     result = evaluate(build_of(grid), start=START + timedelta(days=20))
     note = next(t for t in result.tests if t.key == CheckKey.lane_flag)
-    led = note.rates["led_2026"]
+    led = note.hit
+    assert led is not None
     assert (led.x, led.n, led.unit) == (1, 2, Unit.meetings)
     assert note.evidence == Evidence.untested  # two series give no interval
 
@@ -376,11 +377,14 @@ def test_the_served_tests_are_listed_with_their_counts() -> None:
     note = TestNote(
         key=CheckKey.lane_flag,
         evidence=Evidence.repeats,
-        values={"low": 0.5854},
-        rates={"led_2026": Rate(x=138, n=210, unit=Unit.meetings)},
+        statistic=TestStatistic.share,
+        value=0.657,
+        low=0.5854,
+        high=0.7,
+        hit=Rate(x=138, n=210, unit=Unit.meetings),
     )
     text = served_markdown([note])
-    assert "| lane_flag | repeats | low 0.5854 | led_2026 138/210 meetings |" in text
+    assert "| lane_flag | repeats | share 0.657 [0.5854, 0.7] | hit 138/210 meetings |" in text
 
 
 def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> None:
@@ -392,10 +396,13 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
     assert note.key == CheckKey.win_estimate
     # team a always wins: every game after the first READY ones is called, none from its own result
-    assert note.rates["favourite"].n == 40 - READY
-    assert note.rates["favourite"].x == note.rates["favourite"].n
-    assert sum(r.n for k, r in note.rates.items() if k.startswith("band_")) == 2 * (40 - READY)
-    assert note.values["brier"] < note.values["brier_side"]
+    assert note.hit is not None
+    assert note.hit.n == 40 - READY
+    assert note.hit.x == note.hit.n
+    assert sum(b.rate.n for b in note.bands) == 2 * (40 - READY)
+    assert note.score is not None
+    assert note.baseline is not None
+    assert note.score < note.baseline
     assert note.evidence == Evidence.estimated
 
 
@@ -416,6 +423,8 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Pat
     db.game(Side("a", list("ABCDE"), bans=["F"]), Side("b", list("FGHIJ")))
     note = ban_impact_test(db.write(tmp_path / "build.duckdb"))
     assert note.key == CheckKey.ban_impact
-    assert (note.rates["banned"].x, note.rates["banned"].n) == (0, 1)
-    assert note.rates["open"].n == 9  # only the third game has pools: a 5 open, b 4
+    assert note.hit is not None
+    assert note.league is not None
+    assert (note.hit.x, note.hit.n) == (0, 1)
+    assert note.league.n == 9  # only the third game has pools: a 5 open, b 4
     assert note.evidence == Evidence.untested  # one series gives no interval

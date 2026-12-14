@@ -1128,18 +1128,18 @@
           }
         },
         "required": [
-          "key",
           "kind",
-          "season",
-          "phase",
-          "lists",
-          "shown",
           "hit",
           "league",
           "gain",
           "gain_low",
           "gain_high",
-          "evidence"
+          "evidence",
+          "key",
+          "season",
+          "phase",
+          "lists",
+          "shown"
         ],
         "title": "EvalRow",
         "type": "object"
@@ -4251,42 +4251,218 @@
         "title": "TeamEntry",
         "type": "object"
       },
+      "TestBand": {
+        "description": "One calibration band of a win-chance test: how often the named team won at that chance.",
+        "properties": {
+          "band": {
+            "description": "The chance band, e.g. 50-60.",
+            "title": "Band",
+            "type": "string"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = wins by the team named at this chance; n = team-games."
+          }
+        },
+        "required": [
+          "band",
+          "rate"
+        ],
+        "title": "TestBand",
+        "type": "object"
+      },
       "TestNote": {
         "description": "A test by key: what `test` in the answers names, with the numbers it measured.",
         "properties": {
+          "bands": {
+            "default": [],
+            "description": "win_estimate: the calibration bands, by chance band.",
+            "items": {
+              "$ref": "#/components/schemas/TestBand"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The baseline's score: Brier score without the rule (brier_gain), the coin's share (share).",
+            "title": "Baseline"
+          },
+          "clusters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Series the interval resamples (`series` is a scan key).",
+            "title": "Clusters"
+          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: it passed (win_gate: in the latest season); history: it did not; untested: it could not run."
+          },
+          "games": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games or player-games in the test.",
+            "title": "Games"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the value, high end.",
+            "title": "High"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The count the rule scored: its hits x/n, or its arm."
           },
           "key": {
             "$ref": "#/components/schemas/CheckKey",
             "description": "What `test` fields in the answers name."
           },
-          "rates": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Rate"
-            },
-            "description": "Counts the test quotes, by key.",
-            "title": "Rates",
-            "type": "object"
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plain comparison on the same units (the league's list, the expected count, or the other arm); null where there is none."
           },
-          "values": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "description": "Bare numbers the test measured (r, pairs, ...).",
-            "title": "Values",
-            "type": "object"
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the value, low end.",
+            "title": "Low"
+          },
+          "pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pairs of values in the correlation.",
+            "title": "Pairs"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "brier_gain only: the Brier score of the rule.",
+            "title": "Score"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The season scored, when one.",
+            "title": "Season"
+          },
+          "statistic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestStatistic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `value` is; null for a test that is only counts."
+          },
+          "teams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Teams in the test.",
+            "title": "Teams"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The statistic; null when it was not measured.",
+            "title": "Value"
           }
         },
         "required": [
           "key",
-          "evidence",
-          "values",
-          "rates"
+          "evidence"
         ],
         "title": "TestNote",
         "type": "object"
+      },
+      "TestStatistic": {
+        "enum": [
+          "correlation",
+          "mean_miss",
+          "share",
+          "share_gain",
+          "gain",
+          "brier_gain"
+        ],
+        "title": "TestStatistic",
+        "type": "string"
       },
       "Trend": {
         "enum": [

@@ -11,7 +11,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows, team_rows
-from lol_draft.schemas.enums import CheckKey, Trend, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
 from lol_draft.schemas.reference import TestNote
 from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
@@ -304,18 +304,20 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
         if r.name not in TESTED:
             continue
         evidence = Evidence.untested
-        values = {"games": float(r.games), "series": float(r.series)}
-        if r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN:
+        shown = r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN
+        if shown:
             evidence = Evidence.repeats if r.adjusted_span[0] > 0 else Evidence.history
-            values |= {
-                "effect": round(r.adjusted, 4),
-                "low": round(r.adjusted_span[0], 4),
-                "high": round(r.adjusted_span[1], 4),
-            }
-        flagged = Rate(x=r.teams[0], n=r.teams[1], unit=Unit.teams)
         out.append(
             TestNote(
-                key=TESTED[r.name], evidence=evidence, values=values, rates={"flagged": flagged}
+                key=TESTED[r.name],
+                evidence=evidence,
+                statistic=TestStatistic.gain if shown else None,
+                value=round(r.adjusted, 4) if shown else None,
+                low=round(r.adjusted_span[0], 4) if shown else None,
+                high=round(r.adjusted_span[1], 4) if shown else None,
+                hit=Rate(x=r.teams[0], n=r.teams[1], unit=Unit.teams),
+                games=r.games,
+                clusters=r.series,
             )
         )
     return out

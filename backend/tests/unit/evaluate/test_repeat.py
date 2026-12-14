@@ -122,8 +122,9 @@ def test_a_served_claim_repeats_only_when_the_adjusted_interval_is_above_zero() 
         Evidence.untested,
     ]
     assert held[0].key == CheckKey.macro_outer_plates
-    assert held[0].rates["flagged"].x == 3
-    assert held[0].values["low"] == 0.05
+    assert held[0].hit is not None
+    assert held[0].hit.x == 3
+    assert held[0].low == 0.05
 
 
 def test_the_proven_ban_share_of_a_team_game_is_none_without_bans() -> None:

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
 from lol_draft.schemas.reference import TestNote
 from lol_draft.services.pools import BANNED, ban_states
 from lol_draft.services.rows import team_games
@@ -36,9 +36,7 @@ def ban_impact_test(build: Engine) -> TestNote:
         x=sum(c[2] for c in cells.values()), n=sum(c[3] for c in cells.values()), unit=Unit.chances
     )
     span = cluster_gain([(c[0], c[1], c[2], c[3]) for c in cells.values()])
-    values = {} if span is None else {"low": round(span[0], 4), "high": round(span[1], 4)}
-    if banned.n and open_.n:
-        values["gain"] = round(banned.x / banned.n - open_.x / open_.n, 4)
+    gain = round(banned.x / banned.n - open_.x / open_.n, 4) if banned.n and open_.n else None
     # a ban that hurts the team would show as a gain range below 0
     evidence = Evidence.untested if span is None else Evidence.history
     if span is not None and span[1] < 0:
@@ -46,6 +44,10 @@ def ban_impact_test(build: Engine) -> TestNote:
     return TestNote(
         key=CheckKey.ban_impact,
         evidence=evidence,
-        values=values,
-        rates={"banned": banned, "open": open_},
+        statistic=TestStatistic.gain,
+        value=gain,
+        low=None if span is None else round(span[0], 4),
+        high=None if span is None else round(span[1], 4),
+        hit=banned,
+        league=open_,
     )

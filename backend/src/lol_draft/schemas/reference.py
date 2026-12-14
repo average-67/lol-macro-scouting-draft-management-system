@@ -2,7 +2,14 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Evidence, Rate
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Scope
+from lol_draft.schemas.enums import (
+    CheckKey,
+    EvalKind,
+    FactCode,
+    NoteCode,
+    Scope,
+    TestStatistic,
+)
 
 
 class LeagueFact(Claimed):
@@ -16,15 +23,9 @@ class LeagueFact(Claimed):
     )
 
 
-class EvalRow(Out):
-    """One held-out test with counts: how often an earlier rule named what came next."""
+class EvalBase(Out):
+    """The fields every held-out test row has, the same names in both apps."""
 
-    key: CheckKey = Field(
-        description="The test key a `test` value names: draft_lists for the draft lists, "
-        "draft_team_list for the same against the team's last 15 games, next_game for the "
-        "ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season "
-        "record against record plus draft."
-    )
     kind: EvalKind = Field(
         description="ban_in_list: the real ban was in the lists shown; ban_names_gone: names "
         "shown were gone by the end of the draft; pick_in_list: the real pick was in the list "
@@ -33,14 +34,6 @@ class EvalRow(Out):
         "by the ledger's next-game shortlist; instead_in_list: the real pick of a player with "
         "a pool champion gone was among the 3 shown instead; win_gate: the better season "
         "record, or record plus draft fitted on the season before, called the winner."
-    )
-    season: int = Field(description="Season (year) of the scored games.")
-    phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
-    lists: Scope | None = Field(
-        description="Every list, or only the sure or the open ones; null for win_gate."
-    )
-    shown: int | None = Field(
-        description="Names shown per list in this test (5, or 1 for the first); null for win_gate."
     )
     hit: Rate = Field(
         description="x = steps (or names) right; n = steps (or names) scored. win_gate: games "
@@ -62,6 +55,25 @@ class EvalRow(Out):
         description="repeats when the gain's 95% interval is above 0 (win_gate: record plus "
         "draft's 95% Wilson low above the record's high); history when it is not; untested: "
         "there is nothing to test."
+    )
+
+
+class EvalRow(EvalBase):
+    """One held-out test with counts: how often an earlier rule named what came next."""
+
+    key: CheckKey = Field(
+        description="The test key a `test` value names: draft_lists for the draft lists, "
+        "draft_team_list for the same against the team's last 15 games, next_game for the "
+        "ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season "
+        "record against record plus draft."
+    )
+    season: int = Field(description="Season (year) of the scored games.")
+    phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
+    lists: Scope | None = Field(
+        description="Every list, or only the sure or the open ones; null for win_gate."
+    )
+    shown: int | None = Field(
+        description="Names shown per list in this test (5, or 1 for the first); null for win_gate."
     )
     team: Rate | None = Field(
         default=None,
@@ -91,6 +103,13 @@ class StepHit(Out):
     )
 
 
+class TestBand(Out):
+    """One calibration band of a win-chance test: how often the named team won at that chance."""
+
+    band: str = Field(description="The chance band, e.g. 50-60.")
+    rate: Rate = Field(description="x = wins by the team named at this chance; n = team-games.")
+
+
 class TestNote(Out):
     """A test by key: what `test` in the answers names, with the numbers it measured."""
 
@@ -99,8 +118,40 @@ class TestNote(Out):
         description="repeats: it passed (win_gate: in the latest season); history: it did not; "
         "untested: it could not run."
     )
-    values: dict[str, float] = Field(description="Bare numbers the test measured (r, pairs, ...).")
-    rates: dict[str, Rate] = Field(description="Counts the test quotes, by key.")
+    statistic: TestStatistic | None = Field(
+        default=None, description="What `value` is; null for a test that is only counts."
+    )
+    value: float | None = Field(
+        default=None, description="The statistic; null when it was not measured."
+    )
+    low: float | None = Field(default=None, description="95% interval of the value, low end.")
+    high: float | None = Field(default=None, description="95% interval of the value, high end.")
+    baseline: float | None = Field(
+        default=None,
+        description="The baseline's score: Brier score without the rule (brier_gain), the coin's "
+        "share (share).",
+    )
+    score: float | None = Field(
+        default=None, description="brier_gain only: the Brier score of the rule."
+    )
+    hit: Rate | None = Field(
+        default=None, description="The count the rule scored: its hits x/n, or its arm."
+    )
+    league: Rate | None = Field(
+        default=None,
+        description="The plain comparison on the same units (the league's list, the expected "
+        "count, or the other arm); null where there is none.",
+    )
+    teams: int | None = Field(default=None, description="Teams in the test.")
+    pairs: int | None = Field(default=None, description="Pairs of values in the correlation.")
+    games: int | None = Field(default=None, description="Games or player-games in the test.")
+    clusters: int | None = Field(
+        default=None, description="Series the interval resamples (`series` is a scan key)."
+    )
+    season: int | None = Field(default=None, description="The season scored, when one.")
+    bands: list[TestBand] = Field(
+        default=[], description="win_estimate: the calibration bands, by chance band."
+    )
 
 
 class Evaluation(Out):

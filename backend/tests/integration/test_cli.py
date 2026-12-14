@@ -45,7 +45,7 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     monkeypatch.setattr(jobs, "evaluate", evaluate)
     monkeypatch.setattr(jobs, "repeat_from_build", lambda _: [])
     monkeypatch.setattr(jobs, "win_tests", lambda _: [])
-    none = TestNote(key=CheckKey.ban_impact, evidence=Evidence.untested, values={}, rates={})
+    none = TestNote(key=CheckKey.ban_impact, evidence=Evidence.untested)
     monkeypatch.setattr(jobs, "ban_impact_test", lambda _: none)
     table = tmp_path / "build.duckdb"
     table.write_bytes(b"")

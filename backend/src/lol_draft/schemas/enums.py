@@ -203,6 +203,16 @@ class CheckKey(StrEnum):
     ban_impact = "ban_impact"
 
 
+# what the `value` of a served test is
+class TestStatistic(StrEnum):
+    correlation = "correlation"  # rank correlation of one season's values with the next's
+    mean_miss = "mean_miss"  # mean absolute miss of a forecast
+    share = "share"  # a share of units, with the interval of the share
+    share_gain = "share_gain"  # hit share minus the plain list's share
+    gain = "gain"  # difference of two shares, with its interval
+    brier_gain = "brier_gain"  # Brier score of the baseline minus the Brier score of the rule
+
+
 class EvalKind(StrEnum):
     ban_in_list = "ban_in_list"
     ban_names_gone = "ban_names_gone"

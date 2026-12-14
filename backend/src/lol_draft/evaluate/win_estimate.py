@@ -9,14 +9,13 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.rating import BAND_KEYS, Called, band_of, walk
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.schemas.reference import TestNote
-from lol_draft.services.reference import K_CHAMPION, draft_strength
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.reference import TestBand, TestNote
+from lol_draft.services.reference import draft_strength
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-COIN = 0.25  # Brier score of 50% on every game
 EVEN = 0.5
 
 
@@ -31,7 +30,7 @@ def win_estimate_test(build: Engine) -> TestNote:
     latest = max((c.season for c in called), default=None)
     scored = [c for c in called if c.season == latest]
     if not scored:
-        return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested, values={}, rates={})
+        return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested)
     n = len(scored)
     miss = [(c.p_blue - c.blue_won) ** 2 for c in scored]
     side = [(c.side_only - c.blue_won) ** 2 for c in scored]
@@ -49,22 +48,25 @@ def win_estimate_test(build: Engine) -> TestNote:
             cell = bands[band_of(p)]
             cell[0] += won
             cell[1] += 1
-    rates = {
-        f"band_{key}": Rate(x=x, n=k, unit=Unit.teamgames) for key, (x, k) in bands.items() if k
-    }
-    rates["favourite"] = Rate(
-        x=sum((c.p_blue > EVEN) == c.blue_won for c in scored), n=n, unit=Unit.games
-    )
-    values = {"season": float(latest or 0), "brier": round(sum(miss) / n, 4)}
-    values |= {"brier_coin": COIN, "brier_side": round(sum(side) / n, 4)}
+    favourite = Rate(x=sum((c.p_blue > EVEN) == c.blue_won for c in scored), n=n, unit=Unit.games)
+    score, baseline = round(sum(miss) / n, 4), round(sum(side) / n, 4)
     calibrated = span is not None and span[0] > 0
-    if span is not None:
-        values |= {"gain_low": round(span[0], 4), "gain_high": round(span[1], 4)}
     return TestNote(
         key=CheckKey.win_estimate,
         evidence=Evidence.estimated if calibrated else Evidence.history,
-        values=values,
-        rates=rates,
+        statistic=TestStatistic.brier_gain,
+        value=round(baseline - score, 4),
+        low=None if span is None else round(span[0], 4),
+        high=None if span is None else round(span[1], 4),
+        baseline=baseline,
+        score=score,
+        hit=favourite,
+        season=latest,
+        bands=[
+            TestBand(band=key, rate=Rate(x=x, n=k, unit=Unit.teamgames))
+            for key, (x, k) in bands.items()
+            if k
+        ],
     )
 
 
@@ -112,7 +114,7 @@ def win_draft_test(build: Engine) -> TestNote:
     fitted = [(c, d) for c, d in seen if c.season != latest]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:
-        return TestNote(key=CheckKey.win_draft, evidence=Evidence.untested, values={}, rates={})
+        return TestNote(key=CheckKey.win_draft, evidence=Evidence.untested)
     weight = _weight(fitted)
     by_series: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
     before = after = 0.0
@@ -124,12 +126,18 @@ def win_draft_test(build: Engine) -> TestNote:
         cell[0] += (c.p_blue - c.blue_won) ** 2 - (p - c.blue_won) ** 2
         cell[1] += 1
     span = cluster_bootstrap([(x, int(k)) for x, k in by_series.values()])
-    values = {"season": float(latest or 0), "weight": round(weight, 3), "k_champion": K_CHAMPION}
-    values |= {"brier_rating": round(before / len(scored), 4)}
-    values |= {"brier_with_draft": round(after / len(scored), 4)}
-    if span is not None:
-        values |= {"gain_low": round(span[0], 4), "gain_high": round(span[1], 4)}
+    baseline, score = round(before / len(scored), 4), round(after / len(scored), 4)
     evidence = Evidence.untested if span is None else Evidence.history
     if span is not None and span[0] > 0:
         evidence = Evidence.repeats
-    return TestNote(key=CheckKey.win_draft, evidence=evidence, values=values, rates={})
+    return TestNote(
+        key=CheckKey.win_draft,
+        evidence=evidence,
+        statistic=TestStatistic.brier_gain,
+        value=round(baseline - score, 4),
+        low=None if span is None else round(span[0], 4),
+        high=None if span is None else round(span[1], 4),
+        baseline=baseline,
+        score=score,
+        season=latest,
+    )

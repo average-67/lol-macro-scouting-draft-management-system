@@ -1,3 +1,23 @@
+# API changes: typed test notes, shared test row base (EXPORT_VERSION 50)
+
+`/api/reference` `tests[]` (`TestNote`) has no `values{}` and `rates{}` bags: the fields are typed, the same names as in the VALORANT app where both have them (`key`, `evidence`, `statistic`, `value`, `low`, `high`, `baseline`, `hit`, `league`, `teams`). `statistic` (`TestStatistic`): `correlation`, `mean_miss`, `share`, `share_gain`, `gain`, `brier_gain`. `evaluation[]` (`EvalRow`) extends `EvalBase` (`kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `evidence`: the seven fields both apps share) with `key`, `season`, `phase`, `lists`, `shown`, `team`, `team_gain*`. No VALORANT-only field (`strength`, `maps`) is in the League's `TestNote`; the League's own (`pairs`, `games`, `clusters`, `season`, `score`, `bands`) are null where they do not apply.
+
+| Test (`key`) | Old `values` / `rates` | New |
+| -- | -- | -- |
+| `macro_cs15`, `macro_control_wards` | `values.r`, `values.pairs` | `statistic` `correlation`, `value`, `pairs` |
+| `forecast` | `values.mean_miss`, `player_games`, `season` | `statistic` `mean_miss`, `value`, `games`, `season` |
+| `streak_baseline` | `rates.picked_or_banned`, `rates.expected` | `statistic` `share_gain`, `hit`, `league` |
+| `draft_lists`, `draft_team_list` | none | none |
+| `next_game`, `instead` | `rates.hit` | `statistic` `share_gain`, `value` (the gain), `low`, `high`, `hit`, `league`, `season` |
+| `lane_flag` | `rates.led_<season>` (every season), `values.low`, `high` | `statistic` `share`, `value`, `low`, `high`, `baseline` (0.5), `hit` (latest season only), `season` |
+| `win_estimate` | `values` (`season`, `brier`, `brier_coin`, `brier_side`, `gain_low`, `gain_high`), `rates.band_*`, `rates.favourite` | `statistic` `brier_gain`, `value` (baseline minus score), `low`, `high`, `baseline` (side-only Brier), `score`, `hit` (the favourite called right), `season`, `bands[]` (`band`, `rate`); `brier_coin` is the constant 0.25 and is not served |
+| `win_draft` | `values` (`season`, `weight`, `k_champion`, `brier_rating`, `brier_with_draft`, `gain_low`, `gain_high`) | `statistic` `brier_gain`, `value`, `low`, `high`, `baseline` (rating alone), `score` (with the draft), `season`; `weight` and `k_champion` are not served |
+| `ban_impact` | `values.gain`, `low`, `high`; `rates.banned`, `rates.open` | `statistic` `gain`, `value`, `low`, `high`, `hit` (banned arm), `league` (open arm) |
+| `macro_outer_plates`, `proven_bans` | `values.games`, `series`, `effect`, `low`, `high`; `rates.flagged` | `statistic` `gain`, `value` (was `effect`), `low`, `high`, `hit` (flagged teams), `games`, `clusters` (was `series`: the scan refuses that key) |
+| `win_gate` | none | none |
+
+`Note` (`/api/reference` `notes[]`) is unchanged.
+
 # API changes: one suggestion row (EXPORT_VERSION 49)
 
 `Suggestion` (`schemas/common.py`) is the row of a ranked list: `subject`, `action`, `rate`, `league`, `side`, `why`, plus `evidence` and `test`. The VALORANT app uses the same text; it adds `map` (the League has none), and its `action` has two more values (`hold`, `cast`).
