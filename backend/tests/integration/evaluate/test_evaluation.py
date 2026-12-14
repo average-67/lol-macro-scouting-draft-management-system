@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.rating import READY
+from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.evaluation import (
     Played,
     Report,
@@ -402,3 +403,15 @@ def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
         db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")), winner="blue")
     note = win_draft_test(db.write(tmp_path / "build.duckdb"))
     assert (note.key, note.evidence) == (CheckKey.win_draft, Evidence.untested)
+
+
+def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Path) -> None:
+    db = BuildDb()
+    for _ in range(2):
+        db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+    db.game(Side("a", list("ABCDE"), bans=["F"]), Side("b", list("FGHIJ")))
+    note = ban_impact_test(db.write(tmp_path / "build.duckdb"))
+    assert note.key == CheckKey.ban_impact
+    assert (note.rates["banned"].x, note.rates["banned"].n) == (0, 1)
+    assert note.rates["open"].n == 9  # only the third game has pools: a 5 open, b 4
+    assert note.evidence == Evidence.untested  # one series gives no interval

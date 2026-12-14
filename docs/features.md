@@ -20,6 +20,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/draft-habits` `champions`, `record`, `first_bans`, `first_picks` | Which champions to ban and which picks to expect? | history | no number: a record, not a forecast | - |
 | `/sheet` | What to keep on the desk? | as the answers it puts together | no number of its own: players, draft-habits, fearless and matchup answers, nothing counted anew | - |
 | `/draft-habits` `starts`, `after_loss`, `after_win` | Which side and pick order does it choose? | history | no repeat claimed | - |
+| `/draft-habits` `champions[].ban_impact` | Does banning a player's champion lower their win rate? | history | per champion, the team's wins when it was in the lineup's pool and banned against them, beside when it was open (x/n each); league line: won 4556/8724 chances when banned against (52.2%), 25546/49382 when open (51.7%), +0.5 points [-0.3, +1.3] over series: no drop; not a forecast | `ban_impact` |
 | `/draft-habits` `specials` | Which champions is it playing far more than the league this split? | history | within one event +0.020 [+0.010, +0.027] (40 team-champions); not carried to the next event | - |
 | `/fearless` `champions` | How do its top champions go across games 1-5 of a series? | history | per-game split adds +0.0031 [-0.0004, +0.0078] within an event (2,105 games) | - |
 | `/fearless` `proven_bans` | How much of its ban budget goes on the opponent's proven champions? | history | a plain count (bans on champions in the opponent lineup's decayed pool, x/n bans, against the league's); the share does not repeat: later half of each team's games, adjusted for earlier win share, +0.36 points [-1.30, +2.08] (1,664 team-games, 38/44 teams flagged) | `proven_bans` |
@@ -56,5 +57,5 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | -- | -- | -- | -- |
 | Draft win % | A draft adds nothing to rating plus side. | gain over rating -0.0001 [-0.0003, +0.0000] | research archive |
 | Comfort-left predictor | Worse than rating alone. | Brier 0.2230 vs 0.2193 (232 games) | research archive |
-| Ban impact as a forecast | Wrong sign, and not visible even in the player's own lane. | win +1.6 points [-0.1, +3.4]; lane gold +10 [-6, +25] | research archive |
+| Ban impact as a forecast | Wrong sign, and not visible even in the player's own lane. Served only as a history count per champion (`champions[].ban_impact`). | win +1.6 points [-0.1, +3.4]; lane gold +10 [-6, +25] | research archive |
 | Jungle paths (first visit, first gank lane) | Nothing repeats in any unit once the camp boxes are fixed. | no measure passes the multiple-test correction | research archive |

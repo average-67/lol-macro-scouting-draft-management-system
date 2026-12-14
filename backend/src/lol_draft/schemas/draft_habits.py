@@ -17,6 +17,19 @@ class Record(Out):
     )
 
 
+class BanImpact(Claimed):
+    """How the team's results differ when its player's champion is banned against it or open."""
+
+    banned: Rate = Field(
+        description="x = games they won; n = their games where the champion was in their "
+        "lineup's decayed pool and the opponent banned it."
+    )
+    open: Rate = Field(
+        description="x = games they won; n = their games where it was in the pool and banned "
+        "by neither team and not locked by an earlier game of the series."
+    )
+
+
 class ChampionStat(Out):
     """One champion the team picked, banned or faced, with its counts."""
 
@@ -42,6 +55,12 @@ class ChampionStat(Out):
         "null when previous is null or either window has under 8 games.",
     )
     won: Rate = Field(description="x = games they won with it; n = games they picked it.")
+    ban_impact: BanImpact | None = Field(
+        default=None,
+        description="Their results when the champion was in their lineup's pool and banned "
+        "against them, beside when it was open (test ban_impact, a league line in "
+        "/api/reference); null when it was never in their pool in scope.",
+    )
     banned: Rate = Field(description="x = games they banned it; n = their games.")
     banned_against: Rate = Field(description="x = games their opponent banned it; n = their games.")
     picked_against: Rate = Field(description="x = games their opponent picked it; n = their games.")

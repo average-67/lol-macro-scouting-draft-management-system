@@ -2,8 +2,8 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.services import fearless
-from lol_draft.services.pools import lineup_pools
+from lol_draft.services import draft_habits, fearless
+from lol_draft.services.pools import ban_states, lineup_pools
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -49,3 +49,26 @@ def test_a_pool_never_holds_the_game_it_is_read_for(connect: Connect) -> None:
     pools = lineup_pools(connect(_proven_world()))
     assert pools["g0", "b"] == set()  # nothing played before the first game
     assert {"Gnar", "Sejuani"} <= pools["g3", "b"]
+
+
+def _impact_world() -> BuildDb:
+    db = BuildDb()
+    for _ in range(2):
+        db.game(Side("a", P1), Side("b", P2))
+    db.game(Side("a", P1, bans=["Gnar"]), Side("b", P2))  # b's pool champion banned, b loses
+    for _ in range(2):  # Gnar open, b wins
+        db.game(Side("a", P1), Side("b", P2), winner="red")
+    return db
+
+
+def test_a_ban_on_a_pool_champion_is_counted_against_the_open_games(connect: Connect) -> None:
+    states = ban_states(connect(_impact_world()))
+    assert states["g2", "b"]["Gnar"] == "banned"
+    assert states["g3", "b"]["Gnar"] == "open"
+    assert states["g0", "b"] == {}  # no pool before two games
+    out = draft_habits.build(connect(_impact_world()), "b", "2026")
+    gnar = next(c for c in out.champions if c.champion == "Gnar")
+    assert gnar.ban_impact is not None
+    assert (gnar.ban_impact.banned.x, gnar.ban_impact.banned.n) == (0, 1)
+    assert (gnar.ban_impact.open.x, gnar.ban_impact.open.n) == (2, 2)
+    assert gnar.ban_impact.test == CheckKey.ban_impact

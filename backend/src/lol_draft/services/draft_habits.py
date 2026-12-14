@@ -4,9 +4,10 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import THIN, Evidence, Rate, wilson
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import LIFT_GATE, Z999
+from lol_draft.core.rules import LIFT_GATE, SERVED, Z999
 from lol_draft.core.stats import lift, share_of
 from lol_draft.schemas.draft_habits import (
+    BanImpact,
     ChampionCount,
     ChampionRate,
     ChampionStat,
@@ -15,7 +16,8 @@ from lol_draft.schemas.draft_habits import (
     Record,
     SideChoice,
 )
-from lol_draft.schemas.enums import Held, Role, Side, Unit
+from lol_draft.schemas.enums import CheckKey, Held, Role, Side, Unit
+from lol_draft.services.pools import BANNED, OPEN, ban_states
 from lol_draft.services.rows import TeamGame, league_rows, previous_games, team_games
 
 if TYPE_CHECKING:
@@ -107,8 +109,29 @@ def side_choice(rows: list[TeamGame], team: str, *, won: bool) -> SideChoice | N
 # Rival lookups need both teams even when `rows` is a one-side cut. Each champion's counts come
 # from one pass over the team's games (a champion is in a set of a game once), not one pass per
 # champion.
+def _impact(
+    mine: list[TeamGame], states: dict[tuple[str, str], dict[str, str]], champion: str
+) -> BanImpact | None:
+    arms: dict[str, list[TeamGame]] = {BANNED: [], OPEN: []}
+    for r in mine:
+        if state := states.get((r.game, r.team), {}).get(champion):
+            arms[state].append(r)
+    if not any(arms.values()):
+        return None
+    return BanImpact(
+        evidence=SERVED[CheckKey.ban_impact],
+        test=CheckKey.ban_impact,
+        banned=_games(arms[BANNED], lambda r: r.won),
+        open=_games(arms[OPEN], lambda r: r.won),
+    )
+
+
 def champions(
-    rows: list[TeamGame], team: str, everyone: list[TeamGame], before: list[TeamGame] | None = None
+    rows: list[TeamGame],
+    team: str,
+    everyone: list[TeamGame],
+    before: list[TeamGame] | None = None,
+    states: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> list[ChampionStat]:
     mine = [r for r in rows if r.team == team]
     then = Counter(c for r in before or [] for c in _of(r, "pick"))
@@ -147,6 +170,7 @@ def champions(
                 league_picked=base,
                 lift=lift(rate, base),
                 won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
+                ban_impact=_impact(mine, states or {}, c),
                 banned=Rate(x=banned[c], n=len(mine), unit=Unit.games),
                 banned_against=Rate(x=banned_against[c], n=len(mine), unit=Unit.games),
                 picked_against=Rate(x=picked_against[c], n=len(mine), unit=Unit.games),
@@ -216,7 +240,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Draft
     rows = part.of(everyone)
     mine = [r for r in rows if r.team == team]
     before = part.of(previous_games(conn, team, window))
-    stats = champions(rows, team, everyone, before)
+    stats = champions(rows, team, everyone, before, ban_states(conn))
     return DraftHabitsOut(
         games=len(mine),
         record=record(rows, team),

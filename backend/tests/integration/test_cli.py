@@ -10,7 +10,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.engine import connect
 from lol_draft.export.writer import run
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation
+from lol_draft.schemas.reference import EvalRow, Evaluation, TestNote
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,6 +45,8 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     monkeypatch.setattr(jobs, "evaluate", evaluate)
     monkeypatch.setattr(jobs, "repeat_from_build", lambda _: [])
     monkeypatch.setattr(jobs, "win_tests", lambda _: [])
+    none = TestNote(key=CheckKey.ban_impact, evidence=Evidence.untested, values={}, rates={})
+    monkeypatch.setattr(jobs, "ban_impact_test", lambda _: none)
     table = tmp_path / "build.duckdb"
     table.write_bytes(b"")
     cache = jobs.evaluation_path(table)

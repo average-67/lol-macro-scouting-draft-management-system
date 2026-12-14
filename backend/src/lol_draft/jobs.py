@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.engine import connect
+from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.evaluation import (
     EVALUATION_VERSION,
     Report,
@@ -50,7 +51,14 @@ def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluatio
     evaluation = evaluate(build) if report is None else evaluate(build, report=report)
     repeats = repeat_from_build(build)
     return evaluation.model_copy(
-        update={"tests": [*evaluation.tests, *served_tests(repeats), *win_tests(build)]}
+        update={
+            "tests": [
+                *evaluation.tests,
+                *served_tests(repeats),
+                *win_tests(build),
+                ban_impact_test(build),
+            ]
+        }
     ), repeats
 
 

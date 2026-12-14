@@ -1,3 +1,7 @@
+# API changes: ban impact, one history line (EXPORT_VERSION 42)
+
+`GET /api/teams/{team}/draft-habits` `champions[]` adds `ban_impact` (`BanImpact`: `evidence` = history, `test` = `ban_impact`, `banned` and `open` as `Rate`, unit `games`; null when the champion was never in the team's pool in scope): the team's wins in games where the champion was in its lineup's decayed pool and the opponent banned it (`banned`), beside games where it was in the pool and banned by neither team and not locked (`open`). `/api/reference` `tests[]` adds `ban_impact`, the league line over all team-games (`rates.banned`, `rates.open`, unit `chances`; `values.gain`, `low`, `high`). The team's own bans and Fearless-locked champions are in neither arm. `CheckKey.ban_impact` is new.
+
 # API changes: Fearless proven bans (EXPORT_VERSION 41)
 
 `GET /api/teams/{team}/fearless` adds `proven_bans` (`ProvenBans`: `evidence` = history, `test` = `proven_bans`, `team` and `league` as `Rate`, unit `bans`): the bans on champions in the decayed pool (half-life 20 games, score 1.5) of the opponent's lineup of that game, from the games before it, out of all bans; `league` is every other team's. `/api/reference` `tests[]` adds `proven_bans` (`values`: effect, low, high, games, series; `rates.flagged`). `CheckKey.proven_bans` is new.

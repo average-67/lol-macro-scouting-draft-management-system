@@ -149,6 +149,42 @@
         "title": "BanAgainst",
         "type": "object"
       },
+      "BanImpact": {
+        "description": "How the team's results differ when its player's champion is banned against it or open.",
+        "properties": {
+          "banned": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games they won; n = their games where the champion was in their lineup's decayed pool and the opponent banned it."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "open": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games they won; n = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "banned",
+          "open"
+        ],
+        "title": "BanImpact",
+        "type": "object"
+      },
       "BestOf": {
         "enum": [
           1,
@@ -508,6 +544,17 @@
       "ChampionStat": {
         "description": "One champion the team picked, banned or faced, with its counts.",
         "properties": {
+          "ban_impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BanImpact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/reference); null when it was never in their pool in scope."
+          },
           "banned": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they banned it; n = their games."
@@ -614,7 +661,8 @@
           "lane_flag",
           "win_estimate",
           "win_draft",
-          "proven_bans"
+          "proven_bans",
+          "ban_impact"
         ],
         "title": "CheckKey",
         "type": "string"
