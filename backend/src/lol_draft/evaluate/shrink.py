@@ -7,6 +7,7 @@
 
 import logging
 from collections import Counter, defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
@@ -40,26 +41,29 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
     league_n = 0
     league_c: Counter[str] = Counter()
     cells: Cells = defaultdict(lambda: [[0.0, 0.0] for _ in ks])
-    for r in rows:
-        n, others = team_n[r.team], league_n - team_n[r.team]
-        if n >= MIN_GAMES and others > 0:
-            mine = team_c[r.team]
-            seen = {c for c, x in mine.items() if x > 0} | {
-                c for c, _ in league_c.most_common(LEAGUE_TOP)
-            }
-            picked = _picked(r)
-            for c in seen:
-                base = (league_c[c] - mine[c]) / others
-                y = c in picked
-                for i, k in enumerate(ks):
-                    p = shrink_mean(mine[c] / n, n, base, k)
-                    cells[r.series][i][0] += (p - y) ** 2
-                    cells[r.series][i][1] += 1
-        team_n[r.team] += 1
-        league_n = sum(team_n.values())
-        for c in _picked(r):
-            team_c[r.team][c] += 1
-            league_c[c] += 1
+    for _, grouped_rows in groupby(rows, key=lambda r: r.game):
+        game_rows = list(grouped_rows)
+        for r in game_rows:
+            n, others = team_n[r.team], league_n - team_n[r.team]
+            if n >= MIN_GAMES and others > 0:
+                mine = team_c[r.team]
+                seen = {c for c, x in mine.items() if x > 0} | {
+                    c for c, _ in league_c.most_common(LEAGUE_TOP)
+                }
+                picked = _picked(r)
+                for c in seen:
+                    base = (league_c[c] - mine[c]) / others
+                    y = c in picked
+                    for i, k in enumerate(ks):
+                        p = shrink_mean(mine[c] / n, n, base, k)
+                        cells[r.series][i][0] += (p - y) ** 2
+                        cells[r.series][i][1] += 1
+        for r in game_rows:
+            team_n[r.team] += 1
+            league_n = sum(team_n.values())
+            for c in _picked(r):
+                team_c[r.team][c] += 1
+                league_c[c] += 1
     return cells
 
 

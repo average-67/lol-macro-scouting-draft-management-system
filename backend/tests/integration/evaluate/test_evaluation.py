@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
+import pytest
+
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.rating import READY
@@ -16,7 +18,7 @@ from lol_draft.evaluate.evaluation import (
     served_markdown,
     to_markdown,
 )
-from lol_draft.evaluate.shrink import shrink_test
+from lol_draft.evaluate.shrink import _season, shrink_test
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
@@ -24,14 +26,13 @@ from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Un
 from lol_draft.schemas.reference import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
+from lol_draft.services.rows import TeamGame
 from support.build_db import BuildDb, Side
 from support.drafts import US, counts
 from support.grid import FakeGrid, FakeTeam, build_of, game
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
     from lol_draft.services.draft.situation import Situation
 
@@ -463,3 +464,40 @@ def test_the_shrink_test_needs_a_season_to_choose_on_and_one_to_score(tmp_path: 
     assert note.score is not None
     assert note.games
     assert note.clusters
+
+
+def test_shrink_scores_both_teams_before_updating_game_history() -> None:
+    games = [
+        [
+            TeamGame(
+                game=f"g{i}",
+                team=team,
+                opponent=opponent,
+                event="event",
+                season=2026,
+                number=i + 1,
+                red=team == "b",
+                won=False,
+                first_pick=False,
+                after_loss=False,
+                after_win=False,
+                locked=set(),
+                series=f"series-{i}",
+                own={("pick", 1): {champion}},
+            )
+            for team, opponent, champion in (
+                ("a", "b", "A" if i < 8 else "C"),
+                ("b", "a", "B"),
+            )
+        ]
+        for i in range(9)
+    ]
+
+    forward = [row for game in games for row in game]
+    reversed_sides = [row for game in games for row in reversed(game)]
+
+    actual, reversed_order = _season(forward, (80,)), _season(reversed_sides, (80,))
+    assert actual.keys() == reversed_order.keys()
+    for series, values in actual.items():
+        assert values[0][1] == reversed_order[series][0][1]
+        assert values[0][0] == pytest.approx(reversed_order[series][0][0])
