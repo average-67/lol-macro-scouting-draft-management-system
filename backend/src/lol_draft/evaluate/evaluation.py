@@ -17,17 +17,16 @@ from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
 from lol_draft.services.draft.counter_rows import counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
-from lol_draft.services.draft.next_game import INSTEAD, SHORT_LEFT, SHORTLIST, next_game, open_picks
+from lol_draft.services.draft.next_game import INSTEAD, SHORTLIST, next_game, open_picks
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 9  # part of the cache file name in cli.py
+EVALUATION_VERSION = 10  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
-MIN_HISTORY = 10  # games a player needs before his pool counts as a pool
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
 
 
@@ -35,7 +34,6 @@ MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/deci
 CHECKS = {
     EvalKind.next_game_in_list: CheckKey.next_game,
     EvalKind.instead_in_list: CheckKey.instead,
-    EvalKind.off_pool_when_short: CheckKey.comfort_left,
 }
 
 # (season, kind, phase, scope, shown) -> [hits, scored]
@@ -398,22 +396,6 @@ def _score_instead(
             gone.add(a["champion"])
 
 
-# each pick by a player of 10+ games, the pick outside his pool: when he has SHORT_LEFT or fewer
-# open pool champions (ours) against every such pick (the league column)
-def _score_short(played: Played, seats: dict[str, dict[str, Seat]], score: _Score) -> None:
-    key = (played.season, EvalKind.off_pool_when_short, 0, Scope.all, SHORT_LEFT)
-    for a in played.draft:
-        seat = seats.get(a["team"], {}).get(a["role"] or "")
-        history = played.history.get(seat.player, ()) if seat else ()
-        if a["kind"] != "pick" or not a["champion"] or len(history) < MIN_HISTORY:
-            continue
-        pool = decayed_pool(history)
-        off = a["champion"] not in pool
-        score.league.add(key, hit=off, game=a["game"])
-        if len(pool - played.locked) <= SHORT_LEFT:
-            score.add(key, hit=off, game=a["game"])
-
-
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
@@ -422,7 +404,6 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     seats = _seats(draft, lineup, teams)
     _score_next_game(drafter, played, score)
     _score_instead(drafter, played, seats, score)
-    _score_short(played, seats, score)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
     for i, (a, step) in enumerate(zip(draft, ORDER, strict=True)):

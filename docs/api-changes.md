@@ -1,3 +1,7 @@
+# API changes: the comfort_left test is dropped (EXPORT_VERSION 37)
+
+`/api/reference` `evaluation[]` loses the rows of `kind` `off_pool_when_short` and `tests[]` loses `comfort_left`; `CheckKey.comfort_left` and `EvalKind.off_pool_when_short` no longer exist. A player with no open pool champion must pick outside the pool, so the check could not fail. `comfort_left[].left` stays a plain count, `evidence` of it is not claimed.
+
 # API changes: coverage without the flag (EXPORT_VERSION 36)
 
 `POST /api/draft/ledger` `coverage{team}` (`Coverage`) loses `short` (the list of players with fewer matched slots than games left); `filled` and `total` stay. The count of open comfort picks per player is `comfort_left[].left`, with its league `band`. `/api/reference` `evaluation[]` adds rows of `kind` `off_pool_when_short` (`key` `comfort_left`, `phase` null, `shown` 1, `league` = every pick by a player of 10+ games) and `tests[]` adds `comfort_left`. `CheckKey` and `EvalKind` have the new values.

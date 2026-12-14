@@ -344,22 +344,3 @@ def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(tmp_path: 
     assert (row.phase, row.shown, row.hit.unit) == (None, 3, Unit.picks)
     assert 0 < row.hit.n <= 10
     assert row.league is not None
-
-
-def test_a_pick_outside_the_pool_is_scored_for_players_with_few_open_pool_champions(
-    tmp_path: Path,
-) -> None:
-    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
-    grid = FakeGrid(tmp_path)
-    for i in range(12):
-        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
-    scored = START + timedelta(days=20)
-    grid.add("LEC - Spring 2026", scored, game(a, b, ["Camille", *A5[1:]], B5))
-    result = evaluate(build_of(grid), start=scored)
-    row = next(r for r in result.rows if r.kind == EvalKind.off_pool_when_short)
-    assert row.key == CheckKey.comfort_left
-    # Alpha's top has one pool champion (Aatrox), open: 1 left is short, and Camille is outside it
-    assert row.hit.n >= 1
-    assert row.hit.x == 1
-    assert row.league is not None
-    assert row.league.n == 10  # every pick of both teams, Beta's too

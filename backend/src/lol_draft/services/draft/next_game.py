@@ -10,7 +10,6 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
 
 SHORTLIST = 10
-SHORT_LEFT = 1  # a player with this many open pool champions or fewer is short
 INSTEAD = 3  # picks named when a champion of the player's pool is gone
 
 
