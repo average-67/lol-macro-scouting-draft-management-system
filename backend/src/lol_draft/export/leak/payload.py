@@ -8,7 +8,7 @@ from dataclasses import field as dc_field
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID
 
 # payload keys that carry an ID, beyond the forbidden columns
-FORBIDDEN_KEYS = FORBIDDEN_COLUMNS
+FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")  # a season is a year, not an ID
