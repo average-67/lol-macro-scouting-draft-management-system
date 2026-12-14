@@ -17,7 +17,6 @@ from lol_draft.dao.answers import AnswerDao, AnswerKey
 from lol_draft.schemas.draft_habits import DraftHabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
-from lol_draft.schemas.fearless import FearlessOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
@@ -94,25 +93,14 @@ def router() -> APIRouter:
         summary="Show how one team drafts",
         description="Decision: which champions to ban and which picks to expect from this team.\n\n"
         "Record, champions picked, banned and faced with the lift over the other teams' pick "
-        "rate, first bans and picks, side and pick order choices, beside every other team in "
-        f"the same window. {HISTORY_NOTE} With game_number or side, the answer is over those "
-        "games only. The bans against one opponent are in `/matchup`.",
+        "rate, first bans and picks, side and pick order choices, and how the main champions "
+        "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
+        f"every other team in the window. {HISTORY_NOTE} With game_number or side, the answer is "
+        "over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
     def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
         return served(answers, Feature.draft_habits, DraftHabitsOut, f, part)
-
-    @r.get(
-        "/fearless",
-        summary="Show how one team's main champions hold up in a Fearless series",
-        description="Decision: which champions to expect early and which late in a Fearless "
-        "series.\n\n"
-        "The 8 champions the team picked or banned most, by game of the series, counted only "
-        "where the champion was still open, beside every team in the window.",
-        response_description="The champions by game of the series.",
-    )
-    def fearless(f: TeamFilters, answers: Answers) -> FearlessOut:
-        return served(answers, Feature.fearless, FearlessOut, f)
 
     @r.get(
         "/objectives",
@@ -192,9 +180,8 @@ def _pair_routes(r: APIRouter) -> None:
         summary="Print the one-page draft sheet against one opponent",
         description="Decision: what to keep on the desk during the draft.\n\n"
         "The lineup with pools, the most picked champions per role, first bans and picks, the "
-        "bans of each team against the other (`our_bans`, `their_bans`), and the main champions "
-        "by game of a Fearless series: the players, draft-habits, fearless and matchup answers "
-        "of the window put on one page, nothing counted anew.",
+        "bans of each team against the other (`our_bans`, `their_bans`): rows of the players, "
+        "draft-habits and matchup answers of the window put on one page, nothing counted anew.",
         response_description="The draft sheet.",
     )
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
@@ -202,6 +189,5 @@ def _pair_routes(r: APIRouter) -> None:
         return sheet_service.compose(
             served(answers, Feature.players, PlayersOut, f),
             served(answers, Feature.draft_habits, DraftHabitsOut, f),
-            served(answers, Feature.fearless, FearlessOut, f),
             pair,
         ).model_copy(update={"scope": pair.scope})

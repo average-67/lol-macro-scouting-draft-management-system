@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from lol_draft.api.app import create_app
 from lol_draft.schemas.draft_habits import DraftHabitsOut
 from lol_draft.schemas.enums import MapKind
-from lol_draft.schemas.fearless import FearlessOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 A, B = "alpha-esports", "beta"
-FEATURES = ["players", "draft-habits", "fearless", "objectives", "economy"]
+FEATURES = ["players", "draft-habits", "objectives", "economy"]
 
 
 @pytest.fixture(scope="module")
@@ -96,18 +95,16 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
     assert other["our_bans"] == out["their_bans"]
 
 
-# the sheet is the stored players, draft-habits, fearless and matchup answers put together
+# the sheet is the stored players, draft-habits and matchup answers put together
 def test_sheet_uses_only_answers(client: TestClient) -> None:
     params = {"opponent": B, "window": "all"}
     sheet = client.get(f"/api/teams/{A}/sheet", params=params).json()
     players = client.get(f"/api/teams/{A}/players", params={"window": "all"}).json()
     habits = client.get(f"/api/teams/{A}/draft-habits", params={"window": "all"}).json()
-    fearless = client.get(f"/api/teams/{A}/fearless", params={"window": "all"}).json()
     matchup = client.get(f"/api/teams/{A}/matchup", params=params).json()
     composed = sheet_service.compose(
         PlayersOut.model_validate(players),
         DraftHabitsOut.model_validate(habits),
-        FearlessOut.model_validate(fearless),
         MatchupOut.model_validate(matchup),
     )
     scope = {"window": "all", "played": 24, "side": None, "game_number": None, "opponent": B}
@@ -182,3 +179,14 @@ def test_the_jungle_start_is_in_objectives_for_the_whole_window_only(client: Tes
     assert whole["team"]["n"] > 0
     assert client.get(f"/api/teams/{A}/objectives", params={"side": "red"}).json()["jungle"] is None
     assert client.get(f"/api/teams/{A}/jungle").status_code == 404
+
+
+def test_the_fearless_buckets_are_in_the_habits_for_the_whole_window_only(
+    client: TestClient,
+) -> None:
+    url = f"/api/teams/{A}/draft-habits"
+    whole = client.get(url).json()["fearless"]
+    assert whole["proven_bans"]["evidence"] == "history"
+    assert len(whole["champions"][0]["team"]) == 5
+    assert client.get(url, params={"side": "red"}).json()["fearless"] is None
+    assert client.get(f"/api/teams/{A}/fearless").status_code == 404

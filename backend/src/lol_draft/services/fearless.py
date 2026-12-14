@@ -6,7 +6,7 @@ from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.schemas.fearless import BucketRow, FearlessOut, ProvenBans
+from lol_draft.schemas.fearless import BucketRow, Fearless, ProvenBans
 from lol_draft.services.pools import proven_bans
 from lol_draft.services.rows import TeamGame, league_rows, team_games
 
@@ -29,12 +29,12 @@ def _proven(conn: Connection, rows: list[TeamGame]) -> Rate:
     return Rate(x=sum(x for x, _ in counted), n=sum(n for _, n in counted), unit=Unit.bans)
 
 
-def build(conn: Connection, team: str, window: str) -> FearlessOut:
+def build(conn: Connection, team: str, window: str) -> Fearless:
     rows = team_games(conn, window)
     mine = [r for r in rows if r.team == team]
     others = league_rows(rows, team)
     top = Counter(c for r in mine for cs in r.own.values() for c in cs)
-    return FearlessOut(
+    return Fearless(
         proven_bans=ProvenBans(
             evidence=SERVED[CheckKey.proven_bans],
             test=CheckKey.proven_bans,

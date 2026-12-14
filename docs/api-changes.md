@@ -1,3 +1,11 @@
+# API changes: `/fearless` is a block of the habits, the sheet is a bundle of rows (EXPORT_VERSION 47)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /api/teams/{team}/fearless` | `{scope, proven_bans, champions[]}` | removed |
+| `GET /api/teams/{team}/draft-habits` | no Fearless fields | `fearless` {`proven_bans`, `champions[]` (`BucketRow`: `champion`, `total`, `team[]`, `league[]`, `evidence`, `test`)}; null with `game_number` or `side` |
+| `GET /api/teams/{team}/sheet` | `players`, `priority_by_role`, `first_bans`, `first_picks`, `our_bans`, `their_bans`, `fearless_tracker` | `players`, `first_bans`, `first_picks`, `our_bans`, `their_bans`: the same rows as `/players`, `/draft-habits` and `/matchup`, nothing else |
+
 # API changes: `/jungle` is a block of `/objectives` (EXPORT_VERSION 46)
 
 | Where | Old | New |

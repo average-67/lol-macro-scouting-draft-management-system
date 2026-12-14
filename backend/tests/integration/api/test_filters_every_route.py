@@ -15,7 +15,6 @@ A, B = "alpha-esports", "beta"
 PART_ROUTES = ["players", "draft-habits"]
 SIDE_ROUTES = ["objectives", "economy"]
 WHOLE_ROUTES = [
-    "fearless",
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",

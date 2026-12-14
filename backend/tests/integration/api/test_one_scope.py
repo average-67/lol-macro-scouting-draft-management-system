@@ -14,7 +14,6 @@ A, B = "alpha-esports", "beta"
 ROUTES = [
     "players",
     "draft-habits",
-    "fearless",
     "objectives",
     "economy",
     *(f"maps/{k}" for k in MapKind),

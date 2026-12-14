@@ -66,7 +66,6 @@ class Unit(StrEnum):
 class Feature(StrEnum):
     players = "players"
     draft_habits = "draft_habits"
-    fearless = "fearless"
     objectives = "objectives"
     economy = "economy"
     maps_wards = "maps_wards"

@@ -35,7 +35,6 @@ from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import (
     draft_habits,
     economy,
-    fearless,
     maps,
     matchup,
     objectives,
@@ -118,7 +117,6 @@ class Exporter:
             Feature.filters: self._filters,
             Feature.players: self._players,
             Feature.draft_habits: self._draft_habits,
-            Feature.fearless: self._team(fearless.build),
             Feature.objectives: self._macro(objectives.build),
             Feature.economy: self._macro(economy.build),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},

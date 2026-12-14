@@ -3,6 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Held, Role, Side
+from lol_draft.schemas.fearless import Fearless
 from lol_draft.schemas.scope import Scoped
 
 
@@ -156,4 +157,9 @@ class DraftHabitsOut(Scoped):
     )
     after_win: SideChoice | None = Field(
         description="Games after winning the previous game of the series; null when none."
+    )
+    fearless: Fearless | None = Field(
+        default=None,
+        description="How the team's main champions hold up through a Fearless series, by game "
+        "of the series (the whole window only: null with game_number or side).",
     )

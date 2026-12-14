@@ -30,7 +30,6 @@ SHAPES: dict[Feature, Shape] = {
     Feature.filters: Shape(),
     Feature.players: Shape(windows=True, parts=True),
     Feature.draft_habits: Shape(windows=True, parts=True),
-    Feature.fearless: Shape(windows=True),
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},

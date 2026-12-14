@@ -17,6 +17,7 @@ from lol_draft.schemas.draft_habits import (
     SideChoice,
 )
 from lol_draft.schemas.enums import CheckKey, Held, Role, Side, Unit
+from lol_draft.services import fearless
 from lol_draft.services.pools import BANNED, OPEN, ban_states
 from lol_draft.services.rows import TeamGame, league_rows, previous_games, team_games
 
@@ -251,4 +252,5 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Draft
         starts=starts(mine, league_rows(rows, team)),
         after_loss=side_choice(rows, team, won=False),
         after_win=side_choice(rows, team, won=True),
+        fearless=fearless.build(conn, team, window) if part == WHOLE else None,
     )

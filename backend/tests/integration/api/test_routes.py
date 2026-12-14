@@ -58,7 +58,6 @@ GETS = [
     "/api/teams/alpha-esports/players",
     "/api/teams/alpha-esports/draft-habits?opponent=beta",
     "/api/teams/beta/draft-habits?side=red",
-    "/api/teams/alpha-esports/fearless",
     "/api/teams/alpha-esports/objectives?window=lec-spring-2026",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/deaths",

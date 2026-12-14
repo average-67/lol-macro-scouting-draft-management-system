@@ -7,7 +7,6 @@ GETS = [
     "/api/teams/alpha-esports/filters",
     "/api/teams/alpha-esports/players?side=blue",
     "/api/teams/alpha-esports/draft-habits?opponent=beta",
-    "/api/teams/alpha-esports/fearless",
     "/api/teams/alpha-esports/objectives",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/kills",

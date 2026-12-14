@@ -6,7 +6,6 @@ from lol_draft.schemas.board import Board, Preview
 from lol_draft.schemas.counters import LaneAnswers
 from lol_draft.schemas.draft_habits import DraftHabitsOut
 from lol_draft.schemas.economy import EconomyOut
-from lol_draft.schemas.fearless import FearlessOut
 from lol_draft.schemas.ledger import Ledger
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
@@ -42,7 +41,6 @@ def test_no_prose_fields() -> None:
     for model in (
         PlayersOut,
         DraftHabitsOut,
-        FearlessOut,
         ObjectivesOut,
         EconomyOut,
         MapOut,
@@ -66,7 +64,6 @@ def test_no_answer_names_one_game_or_a_date() -> None:
     answers = (
         PlayersOut,
         DraftHabitsOut,
-        FearlessOut,
         ObjectivesOut,
         EconomyOut,
         MapOut,

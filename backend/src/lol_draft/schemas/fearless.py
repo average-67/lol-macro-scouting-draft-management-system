@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.base import Out
 
 
 class BucketRow(Claimed):
@@ -26,7 +26,7 @@ class ProvenBans(Claimed):
     league: Rate = Field(description="The same over every other team's bans in scope.")
 
 
-class FearlessOut(Scoped):
+class Fearless(Out):
     """How the team's most present champions hold up through a Fearless series."""
 
     proven_bans: ProvenBans = Field(
