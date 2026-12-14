@@ -18,7 +18,7 @@ def test_lift_is_the_team_rate_minus_the_league_rate(build_db: Connection) -> No
     assert out.games == 16
     vi = next(c for c in out.champions if c.champion == "Vi")
     assert (vi.picked.x, vi.picked.n) == (16, 16)
-    assert (vi.league_picked.x, vi.league_picked.n) == (0, 24)  # every other team
+    assert (vi.league.x, vi.league.n) == (0, 24)  # every other team
     assert vi.lift == 1.0
     assert vi.roles == {Role.jungle: 16}
 

@@ -35,11 +35,11 @@ class ChampionStat(Out):
 
     champion: str = Field(description="Champion name.")
     picked: Rate = Field(description="x = games they picked it; n = their games.")
-    league_picked: Rate = Field(
+    league: Rate = Field(
         description="x = teamgames in scope that picked it; n = teamgames in scope, other teams."
     )
     lift: float = Field(
-        description="picked x/n minus league_picked x/n, 4 decimals: how much more often they "
+        description="picked x/n minus league x/n, 4 decimals: how much more often they "
         "pick it than the other teams."
     )
     previous: Rate | None = Field(
@@ -77,10 +77,10 @@ class ChampionRate(Claimed):
 
     champion: str = Field(description="Champion name.")
     picked: Rate = Field(description="x = games they picked it; n = their games.")
-    league_picked: Rate = Field(
+    league: Rate = Field(
         description="x = teamgames in scope that picked it; n = teamgames in scope, other teams."
     )
-    lift: float = Field(description="picked x/n minus league_picked x/n, 4 decimals; 0.15 or more.")
+    lift: float = Field(description="picked x/n minus league x/n, 4 decimals; 0.15 or more.")
 
 
 class ChampionCount(Out):

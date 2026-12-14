@@ -40,7 +40,7 @@ class BanAgainst(Claimed):
         description="x = meetings where the team banned it; n = the team's meetings with the "
         "other in the window."
     )
-    others: Rate = Field(description="The same against every other opponent.")
+    league: Rate = Field(description="The same against every other opponent.")
 
 
 class EmptyPool(Out):

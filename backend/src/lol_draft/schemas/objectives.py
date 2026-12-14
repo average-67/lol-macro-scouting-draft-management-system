@@ -54,7 +54,7 @@ class FirstTake(Claimed):
     league_clock: float | None = Field(
         description="The same for every other team in the comparison set; null under 2."
     )
-    league_for_sides: SidesBaseline | None = Field(
+    league: SidesBaseline | None = Field(
         description="The league's rate weighted by the team's side mix; null with no games."
     )
 
@@ -64,7 +64,7 @@ class FirstSide(Claimed):
 
     first: FirstThing = Field(description="herald, dragon or grubs.")
     took: Rate = Field(description="x = games they took it first; n = their games in scope.")
-    league_for_sides: SidesBaseline | None = Field(
+    league: SidesBaseline | None = Field(
         description="The league's rate weighted by their blue and red games; null with no games."
     )
 

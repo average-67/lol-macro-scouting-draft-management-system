@@ -209,7 +209,7 @@ def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
         took=Rate(x=len(own), n=len(took), unit=Unit.games),
         clock=_median(own),
         league_clock=_median([clock for won, clock in took_first(league) if won]),
-        league_for_sides=for_sides(mine, league, took_first),
+        league=for_sides(mine, league, took_first),
     )
 
 
@@ -230,7 +230,7 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
                 took=Rate(
                     x=len(outcomes([r for r in mine if r[column]])), n=len(mine), unit=Unit.games
                 ),
-                league_for_sides=for_sides(mine, league, outcomes),
+                league=for_sides(mine, league, outcomes),
             )
         )
     return out

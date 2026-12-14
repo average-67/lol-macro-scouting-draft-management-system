@@ -119,7 +119,7 @@
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "others": {
+          "league": {
             "$ref": "#/components/schemas/Rate",
             "description": "The same against every other opponent."
           },
@@ -144,7 +144,7 @@
           "evidence",
           "champion",
           "rate",
-          "others"
+          "league"
         ],
         "title": "BanAgainst",
         "type": "object"
@@ -505,12 +505,12 @@
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "league_picked": {
+          "league": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = teamgames in scope that picked it; n = teamgames in scope, other teams."
           },
           "lift": {
-            "description": "picked x/n minus league_picked x/n, 4 decimals; 0.15 or more.",
+            "description": "picked x/n minus league x/n, 4 decimals; 0.15 or more.",
             "title": "Lift",
             "type": "number"
           },
@@ -535,7 +535,7 @@
           "evidence",
           "champion",
           "picked",
-          "league_picked",
+          "league",
           "lift"
         ],
         "title": "ChampionRate",
@@ -579,12 +579,12 @@
             ],
             "description": "Against previous: new = 0 there and the 95% Wilson low now above its high; faded = share fell by 0.15 or more and the 95% ranges do not overlap; held = otherwise; null when previous is null or either window has under 8 games."
           },
-          "league_picked": {
+          "league": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = teamgames in scope that picked it; n = teamgames in scope, other teams."
           },
           "lift": {
-            "description": "picked x/n minus league_picked x/n, 4 decimals: how much more often they pick it than the other teams.",
+            "description": "picked x/n minus league x/n, 4 decimals: how much more often they pick it than the other teams.",
             "title": "Lift",
             "type": "number"
           },
@@ -634,7 +634,7 @@
         "required": [
           "champion",
           "picked",
-          "league_picked",
+          "league",
           "lift",
           "won",
           "banned",
@@ -1486,7 +1486,7 @@
             "$ref": "#/components/schemas/FirstThing",
             "description": "herald, dragon or grubs."
           },
-          "league_for_sides": {
+          "league": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/SidesBaseline"
@@ -1518,7 +1518,7 @@
           "evidence",
           "first",
           "took",
-          "league_for_sides"
+          "league"
         ],
         "title": "FirstSide",
         "type": "object"
@@ -1542,6 +1542,17 @@
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SidesBaseline"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league's rate weighted by the team's side mix; null with no games."
+          },
           "league_clock": {
             "anyOf": [
               {
@@ -1553,17 +1564,6 @@
             ],
             "description": "The same for every other team in the comparison set; null under 2.",
             "title": "League Clock"
-          },
-          "league_for_sides": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SidesBaseline"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The league's rate weighted by the team's side mix; null with no games."
           },
           "test": {
             "anyOf": [
@@ -1587,7 +1587,7 @@
           "took",
           "clock",
           "league_clock",
-          "league_for_sides"
+          "league"
         ],
         "title": "FirstTake",
         "type": "object"

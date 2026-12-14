@@ -138,7 +138,7 @@ def test_draft_habits_with_an_opponent_keep_the_slice(client: TestClient) -> Non
 
 def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestClient) -> None:
     def league_n(**filters: Any) -> int:
-        return _get(client, "draft-habits", **filters).json()["champions"][0]["league_picked"]["n"]
+        return _get(client, "draft-habits", **filters).json()["champions"][0]["league"]["n"]
 
     assert league_n() == 24  # every other team: the team itself is not its own baseline
     assert league_n(side="red") == 12

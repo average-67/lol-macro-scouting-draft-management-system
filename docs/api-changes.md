@@ -1,3 +1,13 @@
+# API changes: the league baseline is `league` (EXPORT_VERSION 44)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/draft-habits` `champions[]`, `specials[]` | `league_picked` | `league` |
+| `/objectives` `first_turret`, `first_takes[]` | `league_for_sides` | `league` |
+| `/matchup` and `/sheet` `our_bans[]`, `their_bans[]` | `others` | `league` |
+
+Kept: a row that measures two things names the second baseline for its quantity: `Combo.league_won` (beside `won`; `league` is the start share), `SideChoice.league_red`, `league_first_pick`, `Record.league_blue`, `Turret.league_clock`, `FirstTake.league_clock`, `MacroLine.league_games`. Renaming one to `league` would collide with the row's main baseline.
+
 # API changes: one name for the game count (EXPORT_VERSION 43)
 
 The count of games behind a row is `played` in both apps (the VALORANT app's `maps` is `played` there too). Rows with `Rate` fields named `games` (`/players`, `record`, `head_to_head`, a map layer's `games`, gold curve `games`) are unchanged: they are rates or lists of games, not the header count.

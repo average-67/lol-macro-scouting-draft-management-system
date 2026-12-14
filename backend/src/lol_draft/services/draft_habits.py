@@ -167,7 +167,7 @@ def champions(
                 picked=rate,
                 previous=prior,
                 held=verdict,
-                league_picked=base,
+                league=base,
                 lift=lift(rate, base),
                 won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
                 ban_impact=_impact(mine, states or {}, c),
@@ -200,13 +200,13 @@ def special(picked: Rate, league: Rate, lift_: float) -> bool:
 
 
 def specials(stats: list[ChampionStat]) -> list[ChampionRate]:
-    picks = [c for c in stats if special(c.picked, c.league_picked, c.lift)]
+    picks = [c for c in stats if special(c.picked, c.league, c.lift)]
     return [
         ChampionRate(
             evidence=Evidence.history,
             champion=c.champion,
             picked=c.picked,
-            league_picked=c.league_picked,
+            league=c.league,
             lift=c.lift,
         )
         for c in sorted(picks, key=lambda c: (-c.lift, c.champion))

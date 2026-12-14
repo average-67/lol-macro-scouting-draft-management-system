@@ -30,7 +30,7 @@ def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
     assert out.vision.games.n == 6
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragons.took.x, dragons.took.n) == (6, 6)  # c9 is blue in all six
-    assert dragons.league_for_sides is None  # the other team never played blue: no baseline
+    assert dragons.league is None  # the other team never played blue: no baseline
 
 
 def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:

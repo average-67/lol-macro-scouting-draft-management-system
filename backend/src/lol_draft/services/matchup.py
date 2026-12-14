@@ -136,7 +136,7 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[BanAgai
             evidence=Evidence.history,
             champion=c,
             rate=Rate(x=x, n=len(met), unit=Unit.games),
-            others=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
+            league=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
         )
         for c, x in ranked(counts, TARGET_BANS)
     ]
