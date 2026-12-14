@@ -49,7 +49,7 @@ def test_patch_lists_only_its_season_and_single_event(tmp_path: Path) -> None:
     assert patch.events == ["winter-cup"]
 
 
-def test_patch_does_not_list_an_event_with_one_game(tmp_path: Path) -> None:
+def test_patch_lists_an_event_with_one_game(tmp_path: Path) -> None:
     db = BuildDb()
     alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
     beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
@@ -62,6 +62,6 @@ def test_patch_does_not_list_an_event_with_one_game(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, db)
     patch = found.patches[0]
 
-    assert [entry.value for entry in found.events] == ["Spring Open"]
+    assert sorted(entry.value for entry in found.events) == ["One-off Event", "Spring Open"]
     assert patch.seasons == ["2026"]
-    assert patch.events == ["spring-open"]
+    assert patch.events == ["one-off-event", "spring-open"]

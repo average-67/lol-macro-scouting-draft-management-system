@@ -113,9 +113,7 @@ class Blind(Out):
         description="x = games they picked the role first; n = games both teams picked it."
     )
     league: Rate = Field(description="The same over every other team in scope.")
-    lift: float | None = Field(
-        description="rate x/n minus league x/n, 4 decimals; null under the privacy floor."
-    )
+    lift: float = Field(description="rate x/n minus league x/n, 4 decimals.")
 
 
 class Combo(Out):

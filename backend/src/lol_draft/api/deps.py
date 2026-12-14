@@ -116,12 +116,6 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2026"},
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026", "game_number": 5},
-    ErrorCode.below_privacy_floor: {
-        "team": "team-slug",
-        "window": "2026",
-        "feature": "players",
-        "side": "red",
-    },
     ErrorCode.champion_not_found: {"champion": "Ahri"},
     ErrorCode.invalid_opponent: {
         "team": "team-slug",
@@ -154,7 +148,7 @@ GATES: dict[int | str, dict[str, Any]] = (
     )
     | problem(
         429,
-        "more than the rate limit (300 requests a minute by default) from one client",
+        "more than the rate limit (1200 requests a minute by default) from one client",
         ErrorCode.rate_limited,
     )
     | {

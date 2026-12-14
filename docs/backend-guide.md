@@ -17,7 +17,7 @@ By default, ingest writes the build database `.cache/build.duckdb` and export wr
 
 ## 3. Evidence types ([evidence.py](../backend/src/lol_draft/core/evidence.py))
 
-- **`Rate(x=..., n=..., unit=...)`**: frozen; `hidden` marks a count removed by the privacy floor. Computed `low` and `high` are the 95% Wilson bounds, or `null` when `n = 0`; `thin` is true when `n < 8`.
+- **`Rate(x=..., n=..., unit=...)`**: frozen. Computed `low` and `high` are the 95% Wilson bounds, or `null` when `n = 0`; `thin` is true when `n < 8`.
 - **`wilson(x, n)`**: 95% Wilson score interval (`Z95 = 1.959964`), `(None, None)` when `n <= 0`. Used for blue-side results, the win gate and draft comparisons.
 - **`shrink_mean(mean, n, prior, k)`** (in `core/stats.py`, with `x_of_n` and `share_of`) = `(mean * n + prior * k) / (n + k)`: `k` games' worth of prior. Used by the macro lines and (as `k / (n + prior)`) by the draft lists, so a thin count ranks below a deep one; the raw `x/n` stays shown.
 - **Verdicts across several claims**: no answer tests several claims at once. The matchup strength word is one fixed-cutoff call per pair, the blue-side verdict one pooled test, so neither needs a correction. The jungle start verdict was dropped: it fired for 3 of 72 team-seasons and none had later games to test it; the jungle answer gives the team's top-half start share beside its league's.
@@ -35,10 +35,10 @@ A `window` is `all`, a season year, an event slug, or a patch range: `patches-16
 - `seasons`, `events`: the same entries by kind (an event's `value` is its name, its window key is in `windows`); `patches`: `[{patch, games}]` of the patches the team played with 2 or more games, oldest first;
 - `windows[].also` (and `meta.also`): other `window` keys that name exactly the same games (the scoped forms of a bare range, for example); every route accepts them. `patches[]` entries list their `seasons` and `events` keys.
 - `meta`: the default window of every team route, the team's latest patches until 10 games;
-- `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`). A range whose count would give one game back is not listed.
+- `unavailable`: ranges between two patches the team played that are not served, with their games and kind: grey them out. They are not stored (404 `window_not_found`).
 - for one window (`?window=`, else the default), read off the stored answers so a listed value never gives 404 or 422: `window: {value, games}` (the window counted), `opponents: [{team, games}]` (every team `matchup`, `sheet` and `draft-habits?opponent=` answer 200 for; `games` against it, 0 under 2; empty for `last-N`), `sides: [{side, games}]` and `game_numbers: [{game_number, games}]` (the slices `players` and `draft-habits` answer), `macro_sides: [{side, games}]` (the sides `objectives` and `economy` answer, over their games of 10:00 or longer).
 
-`last-5`, `last-10` and `last-20` (kind `last`) are the team's latest games, for the routes that take no opponent; with an opponent they are 422 `invalid_opponent`. Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). Every team route reads the same default: the meta window, or the latest season when the team or the opponent lacks it. Every team answer carries `window: {value, games}`, the window it counted and the team's games in it, so a page labels itself from the answer. A refused opponent is 422 `invalid_opponent` with `team`, `window` and `reason` (`same_team`, `last_window`, `no_games_in_window`); a 404 `no_games_in_window` or `below_privacy_floor` from `AnswerDao.read` names the cut sent (`side`, `game_number`, `opponent`, `phase`).
+`last-5`, `last-10` and `last-20` (kind `last`) are the team's latest games, for the routes that take no opponent; with an opponent they are 422 `invalid_opponent`. Which ranges are stored, the cap, and why a range is held back: [decisions.md, section 9](decisions.md#9-exact-windows-a-season-or-event-with-a-patch-range). Every team route reads the same default: the meta window, or the latest season when the team or the opponent lacks it. Every team answer carries `window: {value, games}`, the window it counted and the team's games in it, so a page labels itself from the answer. A refused opponent is 422 `invalid_opponent` with `team`, `window` and `reason` (`same_team`, `last_window`, `no_games_in_window`); a 404 `no_games_in_window` from `AnswerDao.read` names the cut sent (`side`, `game_number`, `opponent`, `phase`).
 
 ______________________________________________________________________
 
@@ -78,7 +78,7 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 - `LOL_DRAFT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
 - `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests; CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
-- `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 300, kept in the process, so per instance).
+- `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
 
 ### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
 
@@ -90,5 +90,5 @@ Project root `backend/`, entrypoint `src.lol_draft.api.vercel:app` in `[tool.ver
 
 ## Diagrams
 
-- [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the privacy floor and leak scan.
+- [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the leak scan.
 - [Request flow](img/2026-12-12-request-flow.svg): a picked team to an answer, an empty state or an error.

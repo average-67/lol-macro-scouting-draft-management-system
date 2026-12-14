@@ -35,3 +35,6 @@ def cluster_bootstrap(
         rates.append(sum(x for x, _ in picked) / sum(n for _, n in picked))
     rates.sort()
     return rates[round(0.025 * (draws - 1))], rates[round(0.975 * (draws - 1))]
+
+
+MIN_MEAN = 2  # a mean or a median of one value is that value: a line needs two to be one

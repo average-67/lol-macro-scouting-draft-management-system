@@ -10,19 +10,9 @@ def test_a_phase_ends_before_its_bound() -> None:
     assert phase_of(1500) == MapPhase.late
 
 
-def test_cells_keep_eight_spots_in_each_phase() -> None:
-    kept = _kept({(MapPhase.laning, 3, 0): 8, (MapPhase.late, 3, 0): 7, (MapPhase.mid, 4, 1): 5})
-    assert kept[None] == {(3, 0): 15}
-    assert kept[MapPhase.laning] == {}  # 15 - 8 would show the hidden 7 late spots
-    assert kept[MapPhase.late] == {}
-    assert kept[MapPhase.mid] == {}
-
-
-def test_a_whole_cell_minus_its_phase_cells_never_leaves_one_to_seven() -> None:
-    counts = {(MapPhase.laning, 0, 0): 10, (MapPhase.mid, 0, 0): 9, (MapPhase.late, 0, 0): 3}
-    kept = _kept(counts)
-    assert kept[None] == {(0, 0): 22}
-    assert kept[MapPhase.laning] == {(0, 0): 10}
-    assert (0, 0) not in kept[MapPhase.mid]  # 22 - 10 - 9 = 3: the smaller part hides
-    exact = _kept({(MapPhase.laning, 0, 0): 8, (MapPhase.mid, 0, 0): 8})
-    assert exact[MapPhase.laning] == exact[MapPhase.mid] == {(0, 0): 8}
+def test_every_cell_with_a_spot_is_kept_in_its_phase_and_the_whole_game() -> None:
+    kept = _kept({(MapPhase.laning, 3, 0): 8, (MapPhase.late, 3, 0): 1, (MapPhase.mid, 4, 1): 5})
+    assert kept[None] == {(3, 0): 9, (4, 1): 5}
+    assert kept[MapPhase.laning] == {(3, 0): 8}
+    assert kept[MapPhase.late] == {(3, 0): 1}
+    assert kept[MapPhase.mid] == {(4, 1): 5}

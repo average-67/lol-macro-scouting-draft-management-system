@@ -4,7 +4,6 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Rate
-from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.dao.build_reads import results
@@ -132,7 +131,7 @@ def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]
     mine, other = _rank(ours), _rank([by_game[r.game, opponent] for r in ours])
 
     def rate(x: int) -> Rate:
-        return Rate(x=x, n=len(ours), unit=Unit.meetings).with_game_samples(len(ours))
+        return Rate(x=x, n=len(ours), unit=Unit.meetings)
 
     return [
         BanPair(ours=a, ours_rate=rate(xa), theirs=b, theirs_rate=rate(xb))
@@ -141,14 +140,11 @@ def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]
 
 
 def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
-    total = sum(r.team == team for r in rows)
     groups = {
         number: [r for r in rows if r.team == team and r.number == number]
         for number in GAME_NUMBERS
     }
-    kept = {number: mine for number, mine in groups.items() if keep_group(len(mine))}
-    if one_game(total - sum(len(mine) for mine in kept.values())) and kept:
-        del kept[min(kept, key=lambda number: (len(kept[number]), number))]
+    kept = {number: mine for number, mine in groups.items() if mine}
     return [
         GameSide(
             game_number=number,
@@ -159,33 +155,23 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
     ]
 
 
-def _hidden(unit: Unit) -> Rate:
-    return Rate(x=0, n=0, unit=unit, hidden=True)
-
-
 def _series_won(met: list[TeamGame]) -> Rate:
     wins: dict[str, int] = defaultdict(int)
     for r in met:
         wins[r.series] += 1 if r.won else -1
-    rate = Rate(x=sum(v > 0 for v in wins.values()), n=len(wins), unit=Unit.series)
-    return _hidden(Unit.series) if one_game(rate.n) else rate
+    return Rate(x=sum(v > 0 for v in wins.values()), n=len(wins), unit=Unit.series)
 
 
 def _sides_won(met: list[TeamGame]) -> list[Rate]:
-    rates = [
+    return [
         Rate(x=sum(r.won for r in part), n=len(part), unit=Unit.games)
         for part in ([r for r in met if not r.red], [r for r in met if r.red])
     ]
-    shown = {i: r for i, r in enumerate(rates) if keep_group(r.n) or not r.n}
-    # a side of one game is hidden; so is the smaller side when the rest would be one game
-    if one_game(len(met) - sum(r.n for r in shown.values())) and shown:
-        del shown[min(shown, key=lambda i: (shown[i].n, i))]
-    return [shown.get(i, _hidden(Unit.games)) for i in range(2)]
 
 
 def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead | None:
     met = [r for r in rows if r.team == team and r.opponent == opponent]
-    if not keep_group(len(met)):
+    if not met:
         return None
     theirs = [r for r in rows if r.team == opponent and r.opponent == team]
     games = Rate(x=sum(r.won for r in met), n=len(met), unit=Unit.games)
@@ -240,7 +226,7 @@ def build(
     team, opponent = slugs
     rows = team_games(conn, window)
     met = sum(r.team == team and r.opponent == opponent for r in rows)
-    met_twice = keep_group(met)
+    met_twice = met > 0
     return MatchupOut(
         strength=strength(conn, window, slugs),
         preview=MatchupPreview(
