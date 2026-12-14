@@ -2,7 +2,7 @@ import math
 from bisect import bisect
 from collections import defaultdict
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import groupby, pairwise
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -122,19 +122,24 @@ class Called:
 
 def walk(results: list[dict[str, Any]]) -> Iterator[Called]:
     ratings = Ratings()
-    for g in results:
-        blue_won = g["winner"] == g["blue"]
-        ratings.enter(g["season"])
-        yield Called(
-            game=g["game"],
-            series=g["series"],
-            season=g["season"],
-            p_blue=ratings.p_blue(g["blue"], g["red"]),
-            side_only=ratings.side_only(),
-            blue_won=blue_won,
-            ready=ratings.ready(g["blue"], g["red"]),
-        )
-        ratings.add(g["blue"], g["red"], blue_won=blue_won)
+    for _, batch in groupby(results, key=lambda g: g["started_at"]):
+        games = list(batch)
+        ratings.enter(games[0]["season"])
+        called = [
+            Called(
+                game=g["game"],
+                series=g["series"],
+                season=g["season"],
+                p_blue=ratings.p_blue(g["blue"], g["red"]),
+                side_only=ratings.side_only(),
+                blue_won=g["winner"] == g["blue"],
+                ready=ratings.ready(g["blue"], g["red"]),
+            )
+            for g in games
+        ]
+        yield from called
+        for g in games:
+            ratings.add(g["blue"], g["red"], blue_won=g["winner"] == g["blue"])
 
 
 # the ratings after every game of seasons up to `season`

@@ -1,11 +1,22 @@
+from datetime import UTC, datetime, timedelta
+
 from lol_draft.core.rating import FIT_FROM, READY, START, Ratings, band_of, walk
 
 
-def _game(i: int, blue: str, red: str, *, blue_won: bool, season: int = 2026) -> dict:
+def _game(
+    i: int,
+    blue: str,
+    red: str,
+    *,
+    blue_won: bool,
+    season: int = 2026,
+    started_at: datetime | None = None,
+) -> dict:
     return {
         "game": f"g{i}",
         "series": f"s{i}",
         "season": season,
+        "started_at": started_at or datetime(2026, 1, 1, tzinfo=UTC) + timedelta(days=i),
         "blue": blue,
         "red": red,
         "winner": blue if blue_won else red,
@@ -17,6 +28,20 @@ def test_a_game_is_never_in_its_own_rating() -> None:
     lost = list(walk([_game(0, "a", "b", blue_won=False)]))
     assert won[0].p_blue == lost[0].p_blue == 0.5
     assert won[0].blue_won != lost[0].blue_won
+
+
+def test_games_with_the_same_start_time_share_pre_game_predictions() -> None:
+    started_at = datetime(2026, 1, 1, tzinfo=UTC)
+    games = [
+        _game(0, "a", "b", blue_won=True, started_at=started_at),
+        _game(1, "a", "b", blue_won=False, started_at=started_at),
+        _game(2, "a", "b", blue_won=True, started_at=started_at + timedelta(seconds=1)),
+    ]
+
+    called = list(walk(games))
+
+    assert called[0].p_blue == called[1].p_blue == 0.5
+    assert called[2].p_blue != called[1].p_blue
 
 
 def test_the_winner_gains_what_the_loser_gives_up() -> None:

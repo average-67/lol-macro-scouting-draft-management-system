@@ -142,7 +142,7 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 @per_run
 @cache
 def results(conn: Connection) -> list[dict[str, Any]]:
-    columns = ("game", "series", "season", "league", "blue", "red", "winner")
+    columns = ("started_at", "game", "series", "season", "league", "blue", "red", "winner")
     query = (
         select(*(games.c[c] for c in columns))
         .where(games.c.winner.is_not(None), games.c.league.is_not(None))

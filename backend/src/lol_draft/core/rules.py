@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 61: rating forecasts at the same timestamp use only results from earlier timestamps
 # 60: the champion-shrink test scores both sides from the history before their game
 # 59: `/reference` chance and team-game rates hide samples from a single game
 # 58: a test note over players counts its hit in `players` (new `Unit.players`), not `teams`.
@@ -75,7 +76,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 60
+EXPORT_VERSION = 61
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
