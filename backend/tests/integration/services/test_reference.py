@@ -56,7 +56,8 @@ def test_reference_holds_every_fact_and_note(connect: Connect) -> None:
     out = reference.build(connect(db), Evaluation(rows=[], by_step=[]))
     assert [f.code for f in out.league_facts] == list(FactCode)
     assert [n.code for n in out.notes] == list(NoteCode)
-    assert [t.key for t in out.tests] == [CheckKey.win_gate, *list(CheckKey)[1:]]
+    assert out.tests[0].key == CheckKey.win_gate
+    assert sorted(t.key for t in out.tests) == sorted(CheckKey)
     assert {f.evidence for f in out.league_facts} == {Evidence.history}
     assert out.evaluation == []
     assert out.by_step == []

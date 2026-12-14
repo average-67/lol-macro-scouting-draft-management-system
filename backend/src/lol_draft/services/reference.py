@@ -89,13 +89,6 @@ TESTS = (
         pairs=387,  # player pairs, event to event
     ),
     TestNote(
-        key=CheckKey.macro_control_wards,
-        evidence=Evidence.repeats,
-        statistic=TestStatistic.correlation,
-        value=0.54,
-        pairs=91,  # team pairs
-    ),
-    TestNote(
         key=CheckKey.forecast,
         evidence=Evidence.history,
         statistic=TestStatistic.mean_miss,

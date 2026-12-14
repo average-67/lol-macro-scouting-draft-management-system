@@ -4,11 +4,13 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Evidence, Rate, wilson
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.rules import SERVED
 from lol_draft.core.stats import share_of, shrink_mean
 from lol_draft.dao.build_reads import team_rows
-from lol_draft.schemas.enums import FirstThing, Side, SideVerdict, Unit
+from lol_draft.schemas.enums import CheckKey, FirstThing, Side, SideVerdict, Unit
 from lol_draft.schemas.objectives import (
     BlueWins,
+    ControlWards,
     FirstFact,
     FirstSide,
     FirstTake,
@@ -265,6 +267,20 @@ def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
     )
 
 
+def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWards:
+    base = line(mine, league, "control_enemy", K_CONTROL, total=total)
+    return ControlWards(
+        **dict(base),
+        evidence=SERVED[CheckKey.macro_control_wards],
+        test=CheckKey.macro_control_wards,
+        placed=Rate(
+            x=sum(r["control_wards_enemy"] for r in mine),
+            n=sum(r["control_wards"] for r in mine),
+            unit=Unit.wards,
+        ).with_game_samples(len(mine)),
+    )
+
+
 def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> ObjectivesOut | None:
     s = Scope(conn, team, window, part)
     if s.last is None or not s.mine:
@@ -280,7 +296,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
         dragon_share=line(s.mine, s.league, "dragon_share", K["dragon"], total=total),
-        control_wards=line(s.mine, s.league, "control_enemy", K_CONTROL, total=total),
+        control_wards=control_wards(s.mine, s.league, total),
         vision=line(s.mine, s.league, "vision_pm", K["vision"], total=total),
         wards_cleared=line(s.mine, event, "wards_pm", K["wards"], total=total),
         competition=s.last["league"],

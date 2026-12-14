@@ -1,3 +1,13 @@
+# API changes: control wards are an estimate with a test (EXPORT_VERSION 52)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/objectives` `control_wards` | `MacroLine` (`team`, `league`, `league_games`, `shrunk`, `games`, `trend`) | the same fields plus `evidence` (`estimated` when the repeat test passes, `history` when it does not) and `test` (`macro_control_wards`), and `placed`: x = control wards placed past the halfway line, n = control wards placed, unit `wards` |
+| `/api/reference` `tests[]` `macro_control_wards` | fixed `values.r`, `values.pairs` | recomputed by `lol-draft evaluate` like the other served claims: `statistic` `gain`, `value`, `low`, `high`, `hit` (flagged teams), `games`, `clusters`; `evidence` `estimated` or `history` |
+| `Unit` | none | `wards` |
+
+The data has no ward events. A ward counts when a Control Ward leaves a player's inventory (the item events, reversals undone) and the half comes from where the player stood; wards bought and kept are not counted.
+
 # API changes: habits furthest from the league first (EXPORT_VERSION 51)
 
 | Where | Old | New |

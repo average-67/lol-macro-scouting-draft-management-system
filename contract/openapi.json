@@ -742,6 +742,77 @@
         "title": "ComfortLeft",
         "type": "object"
       },
+      "ControlWards": {
+        "description": "The share of control wards placed past the halfway line, estimated from the item events.\n\nThe data has no ward events: a ward counts when a Control Ward leaves a player's inventory,\nwhere it was. `test` is macro_control_wards.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "games": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games with a value; n = the team's games in scope (10:00 or longer)."
+          },
+          "league": {
+            "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
+            "title": "League",
+            "type": "number"
+          },
+          "league_games": {
+            "description": "Comparison-set teamgames with a value.",
+            "title": "League Games",
+            "type": "integer"
+          },
+          "placed": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = control wards placed past the halfway line; n = control wards placed, in the team's games in scope (unit wards)."
+          },
+          "shrunk": {
+            "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
+            "title": "Shrunk",
+            "type": "number"
+          },
+          "team": {
+            "description": "The team's mean over its games in scope; the league mean with under 2 games.",
+            "title": "Team",
+            "type": "number"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trend"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line."
+          }
+        },
+        "required": [
+          "evidence",
+          "team",
+          "league",
+          "league_games",
+          "shrunk",
+          "games",
+          "placed"
+        ],
+        "title": "ControlWards",
+        "type": "object"
+      },
       "CountsWindow": {
         "description": "What the draft lists count: the latest league games and each player's and team's last.",
         "properties": {
@@ -2696,7 +2767,7 @@
             "type": "string"
           },
           "control_wards": {
-            "$ref": "#/components/schemas/MacroLine",
+            "$ref": "#/components/schemas/ControlWards",
             "description": "Share of control wards placed past the halfway line between the bases."
           },
           "dragon_share": {
@@ -4579,7 +4650,8 @@
           "souls",
           "picks",
           "chances",
-          "drops"
+          "drops",
+          "wards"
         ],
         "title": "Unit",
         "type": "string"

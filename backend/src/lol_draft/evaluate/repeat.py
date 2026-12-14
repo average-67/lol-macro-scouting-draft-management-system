@@ -291,8 +291,13 @@ def from_build(build: Engine) -> list[RepeatRow]:
     ]
 
 
+# claims read from inferred events: a passing test makes them estimated, not a tendency
+INFERRED = {"control_wards"}
+
+
 # the claims served with a test key of their own: held out when the adjusted interval is above 0
 TESTED = {
+    "control_wards": CheckKey.macro_control_wards,
     "outer_plates": CheckKey.macro_outer_plates,
     "proven_bans": CheckKey.proven_bans,
 }
@@ -306,7 +311,8 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
         evidence = Evidence.untested
         shown = r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN
         if shown:
-            evidence = Evidence.repeats if r.adjusted_span[0] > 0 else Evidence.history
+            held = Evidence.estimated if r.name in INFERRED else Evidence.repeats
+            evidence = held if r.adjusted_span[0] > 0 else Evidence.history
         out.append(
             TestNote(
                 key=TESTED[r.name],

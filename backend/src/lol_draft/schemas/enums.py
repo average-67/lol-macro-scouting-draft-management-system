@@ -61,6 +61,7 @@ class Unit(StrEnum):
     picks = "picks"
     chances = "chances"  # games where the champion was still open
     drops = "drops"  # bans dropped
+    wards = "wards"
 
 
 class Feature(StrEnum):

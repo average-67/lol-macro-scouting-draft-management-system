@@ -43,6 +43,19 @@ class SidesBaseline(Out):
     their_red: int = Field(description="The team's counted games on red.")
 
 
+class ControlWards(MacroLine, Claimed):
+    """The share of control wards placed past the halfway line, estimated from the item events.
+
+    The data has no ward events: a ward counts when a Control Ward leaves a player's inventory,
+    where it was. `test` is macro_control_wards.
+    """
+
+    placed: Rate = Field(
+        description="x = control wards placed past the halfway line; n = control wards placed, "
+        "in the team's games in scope (unit wards)."
+    )
+
+
 class FirstTake(Claimed):
     """Who took the game's first turret, and when."""
 
@@ -115,7 +128,7 @@ class ObjectivesOut(Scoped):
         "their side mix."
     )
     dragon_share: MacroLine = Field(description="Share of the game's dragons they took, 0..1.")
-    control_wards: MacroLine = Field(
+    control_wards: ControlWards = Field(
         description="Share of control wards placed past the halfway line between the bases."
     )
     vision: MacroLine = Field(description="Vision score per minute.")

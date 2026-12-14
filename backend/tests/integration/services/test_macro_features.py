@@ -28,6 +28,9 @@ def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
     assert (dragon.rate.x, dragon.rate.n) == (6, 6)
     assert out.blue_wins.verdict == SideVerdict.blue  # 6/6 series
     assert out.vision.games.n == 6
+    wards = out.control_wards
+    assert (wards.placed.x, wards.placed.n, wards.placed.unit) == (6, 24, "wards")  # 1 of 4, x6
+    assert (wards.evidence, wards.test) == ("estimated", "macro_control_wards")
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragons.took.x, dragons.took.n) == (6, 6)  # c9 is blue in all six
     assert dragons.league is None  # the other team never played blue: no baseline
