@@ -97,7 +97,9 @@ def test_what_could_isolate_a_game_is_off(client: TestClient, path: str, code: i
 
 def test_a_window_never_climbs_out_of_the_answers(client: TestClient) -> None:
     for window in ["../../context", "../../health", "../../../manifest", "' OR 1=1 --"]:
-        assert client.get(f"/api/teams/{A}/jungle", params={"window": window}).status_code == 404
+        assert (
+            client.get(f"/api/teams/{A}/objectives", params={"window": window}).status_code == 404
+        )
 
 
 def test_errors_never_echo_the_input(client: TestClient) -> None:

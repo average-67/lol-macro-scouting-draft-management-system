@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 A, B = "alpha-esports", "beta"
-FEATURES = ["players", "draft-habits", "fearless", "objectives", "economy", "jungle"]
+FEATURES = ["players", "draft-habits", "fearless", "objectives", "economy"]
 
 
 @pytest.fixture(scope="module")
@@ -174,3 +174,11 @@ def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> Non
     assert r2.status_code == 200, r2.text
     gone = one.get("/api/teams/nobody/draft-habits")
     assert gone.json()["code"] == "team_not_found"
+
+
+def test_the_jungle_start_is_in_objectives_for_the_whole_window_only(client: TestClient) -> None:
+    whole = client.get(f"/api/teams/{A}/objectives").json()["jungle"]
+    assert whole["evidence"] == "history"
+    assert whole["team"]["n"] > 0
+    assert client.get(f"/api/teams/{A}/objectives", params={"side": "red"}).json()["jungle"] is None
+    assert client.get(f"/api/teams/{A}/jungle").status_code == 404

@@ -1,3 +1,10 @@
+# API changes: `/jungle` is a block of `/objectives` (EXPORT_VERSION 46)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /api/teams/{team}/jungle` | `{scope, split, league, team, evidence, test}` | removed |
+| `GET /api/teams/{team}/objectives` | no jungle | `jungle` (`split`, `league` {`blue`, `red`}, `team`, `evidence`, `test`; same fields as the old answer, one claim); null with `side` (the jungler start is the whole window) and when no game has a known start |
+
 # API changes: evidence on each row (EXPORT_VERSION 45)
 
 | Where | Old | New |

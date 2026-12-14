@@ -72,7 +72,6 @@ class Feature(StrEnum):
     maps_wards = "maps_wards"
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
-    jungle = "jungle"
     matchup = "matchup"
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
     reference = "reference"  # the one league-wide answer, keyed by nothing else

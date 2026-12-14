@@ -11,7 +11,6 @@ GETS = [
     "/api/teams/alpha-esports/objectives",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/kills",
-    "/api/teams/alpha-esports/jungle",
     "/api/teams/alpha-esports/preview?opponent=beta",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",

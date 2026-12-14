@@ -17,6 +17,7 @@ from lol_draft.schemas.objectives import (
     SidesBaseline,
     Turret,
 )
+from lol_draft.services import jungle
 from lol_draft.services.rows import latest_home, league_rows
 
 if TYPE_CHECKING:
@@ -286,4 +287,5 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         season=s.last["season"],
         firsts=firsts(cell),
         blue_wins=blue_wins(s.rows, cell),
+        jungle=jungle.build(conn, team, window) if part == WHOLE else None,
     )

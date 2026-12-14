@@ -33,7 +33,6 @@ SHAPES: dict[Feature, Shape] = {
     Feature.fearless: Shape(windows=True),
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),
-    Feature.jungle: Shape(windows=True),
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},
     Feature.matchup: Shape(windows=True, opponents=True, last=False),
 }

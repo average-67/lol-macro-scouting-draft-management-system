@@ -62,7 +62,6 @@ GETS = [
     "/api/teams/alpha-esports/objectives?window=lec-spring-2026",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/deaths",
-    "/api/teams/alpha-esports/jungle",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
     "/api/reference",

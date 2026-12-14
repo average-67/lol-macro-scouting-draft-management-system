@@ -18,7 +18,6 @@ from lol_draft.schemas.draft_habits import DraftHabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.fearless import FearlessOut
-from lol_draft.schemas.jungle import JungleOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
@@ -120,8 +119,9 @@ def router() -> APIRouter:
         summary="Show one team's turrets, dragons and vision",
         description="Decision: which objectives to contest or trade against this team.\n\n"
         "Turrets taken and lost, the first turret against the league for the team's side mix, "
-        "dragon share, control wards, vision and wards cleared, and the league's firsts and "
-        "blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With "
+        "dragon share, control wards, vision and wards cleared, where the jungler starts "
+        "(`jungle`, the whole window only), and the league's firsts and blue-side wins. "
+        "Games of 10:00 or longer in the window, against the same leagues. With "
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
@@ -165,18 +165,6 @@ def router() -> APIRouter:
         ] = None,
     ) -> MapOut:
         return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
-
-    @r.get(
-        "/jungle",
-        summary="Show where one team's jungler starts, against the league",
-        description="Decision: which side of the map to expect the jungler on early.\n\n"
-        "The league's top-half start rate per map side, the team's own season rate with a "
-        "verdict (like the league unless 30+ games and beyond chance across the league's "
-        "teams), and where the league's first scuttle followed each start.",
-        response_description="The jungle start.",
-    )
-    def jungle(f: TeamFilters, answers: Answers) -> JungleOut:
-        return served(answers, Feature.jungle, JungleOut, f)
 
     _pair_routes(r)
     return r

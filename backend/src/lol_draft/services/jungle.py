@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import Side, Unit
-from lol_draft.schemas.jungle import BySide, JungleOut
+from lol_draft.schemas.jungle import BySide, Jungle
 from lol_draft.services.rows import latest_home, league_rows
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ def _known(conn: Connection, window: str) -> list[Row]:
 
 
 # A split-only team share is never a habit (25 jungle test), so read the whole season.
-def build(conn: Connection, team: str, window: str) -> JungleOut | None:
+def build(conn: Connection, team: str, window: str) -> Jungle | None:
     mine = [r for r in _known(conn, window) if r["team"] == team]
     if not mine:
         return None
@@ -38,7 +38,7 @@ def build(conn: Connection, team: str, window: str) -> JungleOut | None:
     split = [r for r in rows if r["split"] == last["split"]]
     others = league_rows(split, team)
     cell = [r for r in rows if r["league"] == last["league"] and r["season"] == last["season"]]
-    return JungleOut(
+    return Jungle(
         split=last["split"],
         league=BySide(**{s: _rate([r for r in others if r["side"] == s]) for s in Side}),
         team=_rate([r for r in cell if r["team"] == team], unit=Unit.games),

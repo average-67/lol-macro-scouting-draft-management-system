@@ -191,10 +191,5 @@ def test_get_on_a_post_only_path_is_405(client: TestClient) -> None:
 def test_routes_apply_the_request_policy(client: TestClient) -> None:
     same = client.get("/api/teams/alpha-esports/preview", params={"opponent": "alpha-esports"})
     assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
-    window = client.get("/api/teams/alpha-esports/jungle", params={"window": "nope"})
+    window = client.get("/api/teams/alpha-esports/objectives", params={"window": "nope"})
     assert (window.status_code, window.json()["code"]) == (404, "window_not_found")
-
-
-def test_jungle_takes_no_opponent(app: FastAPI) -> None:
-    jungle = app.openapi()["paths"]["/api/teams/{team}/jungle"]["get"]
-    assert "opponent" not in [p["name"] for p in jungle["parameters"]]

@@ -17,7 +17,6 @@ ROUTES = [
     "fearless",
     "objectives",
     "economy",
-    "jungle",
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",

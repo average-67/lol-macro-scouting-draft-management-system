@@ -3,6 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import FirstThing, SideVerdict, Trend
+from lol_draft.schemas.jungle import Jungle
 from lol_draft.schemas.scope import Scoped
 
 
@@ -129,3 +130,8 @@ class ObjectivesOut(Scoped):
         description="That league and season: how often the winner had each first."
     )
     blue_wins: BlueWins = Field(description="Blue-side wins in that league and season.")
+    jungle: Jungle | None = Field(
+        default=None,
+        description="Where the jungler starts, against the league (the whole window: null with "
+        "side, and with no game of a known start).",
+    )
