@@ -146,3 +146,21 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
         if rows
         else False,
     )
+
+
+# a row-subset of the stored answer: the rows keep their own numbers; team-level fields stay whole
+def cut(out: PlayersOut, player: str | None, role: Role | None, champion: str | None) -> PlayersOut:
+    def keep(p: Player) -> Player | None:
+        if (player and p.name != player) or (role and p.role != role):
+            return None
+        if champion is None:
+            return p
+        rows = [c for c in p.champions if c.champion == champion]
+        return p.model_copy(update={"champions": rows}) if rows else None
+
+    def rows(ps: list[Player]) -> list[Player]:
+        return [q for p in ps if (q := keep(p))]
+
+    return out.model_copy(
+        update={"players": rows(out.players), "also_played": rows(out.also_played)}
+    )

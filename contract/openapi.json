@@ -1273,30 +1273,21 @@
       "Filters": {
         "description": "The windows a team can be scouted in.",
         "properties": {
+          "champions": {
+            "default": [],
+            "description": "Champions `champion` cuts /players to (the player's games on it, summed), most games first.",
+            "items": {
+              "$ref": "#/components/schemas/ValueEntry"
+            },
+            "title": "Champions",
+            "type": "array"
+          },
           "events": {
             "description": "Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`.",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Events",
-            "type": "array"
-          },
-          "game_numbers": {
-            "default": [],
-            "description": "The games of the series players and habits answer for in the window, in order; one not listed gives 404.",
-            "items": {
-              "$ref": "#/components/schemas/GameNumberCount"
-            },
-            "title": "Game Numbers",
-            "type": "array"
-          },
-          "macro_sides": {
-            "default": [],
-            "description": "The sides objectives and economy answer for in the window, counted over their games of 10:00 or longer, blue first; one not listed gives 404.",
-            "items": {
-              "$ref": "#/components/schemas/SideCount"
-            },
-            "title": "Macro Sides",
             "type": "array"
           },
           "meta": {
@@ -1327,6 +1318,24 @@
             "title": "Patches",
             "type": "array"
           },
+          "players": {
+            "default": [],
+            "description": "Players `player` cuts /players and /economy to, most games first.",
+            "items": {
+              "$ref": "#/components/schemas/ValueEntry"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "roles": {
+            "default": [],
+            "description": "Roles `role` cuts /players and /economy to, top to support.",
+            "items": {
+              "$ref": "#/components/schemas/ValueEntry"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
@@ -1341,11 +1350,20 @@
           },
           "sides": {
             "default": [],
-            "description": "The sides players and habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+            "description": "The sides every route with `side` answers for in the window, blue first, counted over all games; one not listed gives 404.",
             "items": {
-              "$ref": "#/components/schemas/SideCount"
+              "$ref": "#/components/schemas/SideEntry"
             },
             "title": "Sides",
+            "type": "array"
+          },
+          "slices": {
+            "default": [],
+            "description": "The games of the series `game_number` answers for in the window (players and habits), in order; one not listed gives 404.",
+            "items": {
+              "$ref": "#/components/schemas/SliceEntry"
+            },
+            "title": "Slices",
             "type": "array"
           },
           "unavailable": {
@@ -1643,27 +1661,6 @@
           "first_pick"
         ],
         "title": "GameIn",
-        "type": "object"
-      },
-      "GameNumberCount": {
-        "description": "One game of the series the game_number filter answers for, with the games it counts.",
-        "properties": {
-          "game_number": {
-            "description": "The `game_number` value to send, 1-5.",
-            "title": "Game Number",
-            "type": "integer"
-          },
-          "played": {
-            "description": "The team's games at that place in a series in the window: 2 or more.",
-            "title": "Played",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "game_number",
-          "played"
-        ],
-        "title": "GameNumberCount",
         "type": "object"
       },
       "GameSide": {
@@ -3865,7 +3862,7 @@
         "title": "SideChoice",
         "type": "object"
       },
-      "SideCount": {
+      "SideEntry": {
         "description": "One side the side filter answers for in the window, with the games it counts.",
         "properties": {
           "played": {
@@ -3873,16 +3870,16 @@
             "title": "Played",
             "type": "integer"
           },
-          "side": {
+          "value": {
             "$ref": "#/components/schemas/Side",
             "description": "The `side` value to send."
           }
         },
         "required": [
-          "side",
+          "value",
           "played"
         ],
-        "title": "SideCount",
+        "title": "SideEntry",
         "type": "object"
       },
       "SideVerdict": {
@@ -3929,6 +3926,27 @@
           "their_red"
         ],
         "title": "SidesBaseline",
+        "type": "object"
+      },
+      "SliceEntry": {
+        "description": "One game of the series the game_number filter answers for, with the games it counts.",
+        "properties": {
+          "played": {
+            "description": "The team's games at that place in a series in the window: 2 or more.",
+            "title": "Played",
+            "type": "integer"
+          },
+          "value": {
+            "description": "The `game_number` value to send, 1-5.",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "played"
+        ],
+        "title": "SliceEntry",
         "type": "object"
       },
       "StageSummary": {
@@ -4662,6 +4680,27 @@
         ],
         "title": "Unit",
         "type": "string"
+      },
+      "ValueEntry": {
+        "description": "One player, champion or role the team's players answer can be cut to.",
+        "properties": {
+          "played": {
+            "description": "The team's games with it in the window: 2 or more.",
+            "title": "Played",
+            "type": "integer"
+          },
+          "value": {
+            "description": "Send it back as `player`, `champion` or `role`.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "played"
+        ],
+        "title": "ValueEntry",
+        "type": "object"
       },
       "Why": {
         "description": "One reason behind a listed champion: a code and the count it rests on.",
@@ -5704,7 +5743,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are the team's and stay whole.",
         "operationId": "economy",
         "parameters": [
           {
@@ -5760,6 +5799,43 @@
               ],
               "description": "Only the team's games on this side.",
               "title": "Side"
+            }
+          },
+          {
+            "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
+              "title": "Player"
+            }
+          },
+          {
+            "description": "Only this role's rows, a `roles` value of /filters.",
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this role's rows, a `roles` value of /filters.",
+              "title": "Role"
             }
           }
         ],
@@ -5919,7 +5995,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.",
+        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.",
         "operationId": "filters",
         "parameters": [
           {
@@ -7164,7 +7240,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` stay the team's.",
         "operationId": "players",
         "parameters": [
           {
@@ -7243,6 +7319,62 @@
               ],
               "description": "Only the team's games on this side; not with game_number.",
               "title": "Side"
+            }
+          },
+          {
+            "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
+              "title": "Player"
+            }
+          },
+          {
+            "description": "Only this role's rows, a `roles` value of /filters.",
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this role's rows, a `roles` value of /filters.",
+              "title": "Role"
+            }
+          },
+          {
+            "description": "Only the pool rows on this champion; players without it are left out.",
+            "in": "query",
+            "name": "champion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the pool rows on this champion; players without it are left out.",
+              "title": "Champion"
             }
           }
         ],

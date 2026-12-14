@@ -1,3 +1,18 @@
+# API changes: filters in one shape, row cuts (EXPORT_VERSION 54)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/filters` `sides` | `[{side, played}]` | `[{value, played}]`, listed only when objectives and economy answer for it too (so one list serves every route with `side`) |
+| `/filters` `game_numbers` | `[{game_number, played}]` | `slices`: `[{value, played}]`, the games of the series (`game_number` on `/players`, `/habits`) |
+| `/filters` `macro_sides` | `[{side, played}]` | removed; `sides` covers it |
+| `/filters` | none | `players`, `champions`, `roles`: `[{value, played}]`, 2 or more games |
+| `/players` | window, game_number, side | adds `player`, `role`, `champion`: only those rows (a player without the champion is left out; `kept`, `event`, `stale` stay the team's) |
+| `/economy` | window, side | adds `player`, `role`: `roles` and `players` rows cut; `gd15`, `gold`, `closes_when_ahead`, `outer_plates` stay team-level and whole |
+
+A value nobody played gives empty lists, never an error. One default window on every team route: the meta window of `/filters`, else the latest season (was already so; objectives, economy and maps do not differ).
+
+Not added, and why: `side` on `/maps/{kind}` (a stored side slice triples the map answers, about 10 MB, and each needs its own privacy remainder; the layers are normalised to the team's view); `game_number` on objectives, economy and maps (no stored slices, no new ones); `opponent` outside `/matchup`, `/sheet`, `/forecast` (nothing stored per opponent); `player`/`champion` on maps (the spots do not carry the player). `phase` on `/maps/{kind}` stays (`laning`, `mid`, `late`).
+
 # API changes: shrunk champion shares (EXPORT_VERSION 53)
 
 | Where | Old | New |

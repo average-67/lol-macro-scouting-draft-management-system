@@ -98,17 +98,24 @@ class OpponentEntry(Out):
     )
 
 
-class SideCount(Out):
+class ValueEntry(Out):
+    """One player, champion or role the team's players answer can be cut to."""
+
+    value: str = Field(description="Send it back as `player`, `champion` or `role`.")
+    played: int = Field(description="The team's games with it in the window: 2 or more.")
+
+
+class SideEntry(Out):
     """One side the side filter answers for in the window, with the games it counts."""
 
-    side: Side = Field(description="The `side` value to send.")
+    value: Side = Field(description="The `side` value to send.")
     played: int = Field(description="The team's games on that side in the window: 2 or more.")
 
 
-class GameNumberCount(Out):
+class SliceEntry(Out):
     """One game of the series the game_number filter answers for, with the games it counts."""
 
-    game_number: int = Field(description="The `game_number` value to send, 1-5.")
+    value: int = Field(description="The `game_number` value to send, 1-5.")
     played: int = Field(
         description="The team's games at that place in a series in the window: 2 or more."
     )
@@ -154,18 +161,25 @@ class Filters(Scoped):
         "habits), by slug; empty for a last-N window. A team not listed gives 422 "
         "`invalid_opponent`.",
     )
-    sides: list[SideCount] = Field(
+    sides: list[SideEntry] = Field(
         default=[],
-        description="The sides players and habits answer for in the window, blue first; "
-        "one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+        description="The sides every route with `side` answers for in the window, blue first, "
+        "counted over all games; one not listed gives 404.",
     )
-    game_numbers: list[GameNumberCount] = Field(
+    slices: list[SliceEntry] = Field(
         default=[],
-        description="The games of the series players and habits answer for in the window, "
-        "in order; one not listed gives 404.",
+        description="The games of the series `game_number` answers for in the window (players "
+        "and habits), in order; one not listed gives 404.",
     )
-    macro_sides: list[SideCount] = Field(
+    players: list[ValueEntry] = Field(
         default=[],
-        description="The sides objectives and economy answer for in the window, counted over "
-        "their games of 10:00 or longer, blue first; one not listed gives 404.",
+        description="Players `player` cuts /players and /economy to, most games first.",
+    )
+    champions: list[ValueEntry] = Field(
+        default=[],
+        description="Champions `champion` cuts /players to (the player's games on it, summed), "
+        "most games first.",
+    )
+    roles: list[ValueEntry] = Field(
+        default=[], description="Roles `role` cuts /players and /economy to, top to support."
     )

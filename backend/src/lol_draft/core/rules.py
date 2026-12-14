@@ -2,6 +2,8 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 54: filters list sides, slices, players, champions, roles as {value, played}; players and
+# economy answers cut to rows by player, role, champion
 # 53: `/habits` `champions[]` carry `shrunk` and are ordered by it; reference test
 # `champion_shrink`
 # 52: `/objectives` `control_wards` is a `Claimed` block (`evidence` estimated, `test`
@@ -63,7 +65,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 53
+EXPORT_VERSION = 54
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

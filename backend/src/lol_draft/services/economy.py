@@ -174,3 +174,17 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         roles=lanes(_in(seats, s.rows), s.mine, team),
         players=players(_in(seats, s.mine), _in(seats, s.league), team),
     )
+
+
+# a row-subset of the stored answer: `roles` and `players` are cut; the team's gold lead, curve,
+# closing record and outer plates stay team-level and whole
+def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
+    lines = [
+        p for p in out.players if (not player or p.name == player) and (not role or p.role == role)
+    ]
+    if player:
+        kept = {p.role for p in lines}
+        roles = [r for r in out.roles if r.role in kept]
+    else:
+        roles = [r for r in out.roles if not role or r.role == role]
+    return out.model_copy(update={"players": lines, "roles": roles})

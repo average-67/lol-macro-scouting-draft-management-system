@@ -84,8 +84,8 @@ def scoped() -> APIRouter:
         "inside a season, an event or all games, with its count and, when it is not served, why. "
         "Windows are seasons, events and patches, never day counts. For one window (`window`, "
         "else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, "
-        "`game_numbers` and `macro_sides` the routes answer for, with their games; a value not "
-        "listed gives 404 or 422.",
+        "`slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with "
+        "their games; a value not listed gives 404 or 422.",
         response_description="Filter values, newest first.",
         responses=problem(
             404,

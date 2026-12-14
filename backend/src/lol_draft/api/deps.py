@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, NamedTuple
 
 from fastapi import Depends, Path, Query, Request
 
@@ -8,7 +8,7 @@ from lol_draft.core.part import Part
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import ErrorCode, Side
+from lol_draft.schemas.enums import ErrorCode, Role, Side
 from lol_draft.schemas.errors import ErrorOut
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
@@ -41,6 +41,25 @@ GameNumber = Annotated[
     int | None,
     Query(
         ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
+    ),
+]
+PlayerName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only this player's rows, a `players` value of /filters; one not played: "
+        "empty lists, not an error.",
+    ),
+]
+RoleCut = Annotated[
+    Role | None,
+    Query(description="Only this role's rows, a `roles` value of /filters."),
+]
+ChampionName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only the pool rows on this champion; players without it are left out.",
     ),
 ]
 SideOnly = Annotated[Side | None, Query(description="Only the team's games on this side.")]
@@ -87,10 +106,28 @@ def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
     return Part(game_number, side)
 
 
+class RowCut(NamedTuple):
+    player: str | None
+    role: Role | None
+    champion: str | None
+
+
+def row_cut(
+    player: PlayerName = None, role: RoleCut = None, champion: ChampionName = None
+) -> RowCut:
+    return RowCut(player, role, champion)
+
+
+def role_cut(player: PlayerName = None, role: RoleCut = None) -> RowCut:
+    return RowCut(player, role, None)
+
+
 def side_part(side: SideOnly = None) -> Part:
     return Part(side=side)
 
 
+RowCutFilter = Annotated[RowCut, Depends(row_cut)]
+RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]

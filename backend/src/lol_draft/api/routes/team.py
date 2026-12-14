@@ -6,6 +6,8 @@ from lol_draft.api.deps import (
     Answers,
     MatchupFilters,
     PartFilter,
+    RoleCutFilter,
+    RowCutFilter,
     SidePartFilter,
     TeamFilters,
     problem,
@@ -23,6 +25,8 @@ from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
+from lol_draft.services import economy as economy_service
+from lol_draft.services import players as players_service
 from lol_draft.services import sheet as sheet_service
 
 ERRORS = problem(
@@ -82,11 +86,19 @@ def router() -> APIRouter:
         "Per role the player of the team's latest game in the window, with each champion's "
         "games and wins, career games and the rookie flag; players of the last five games "
         "outside the lineup; how much of the previous event's core is left. With game_number "
-        "or side the pools count only those games.",
+        "or side the pools count only those games. With `player`, `role` or `champion` only those "
+        "rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` stay "
+        "the team's.",
         response_description="The lineup and pools.",
     )
-    def players(f: TeamFilters, part: PartFilter, answers: Answers) -> PlayersOut:
-        return served(answers, Feature.players, PlayersOut, f, part)
+    def players(
+        f: TeamFilters,
+        part: PartFilter,
+        answers: Answers,
+        cuts: RowCutFilter,
+    ) -> PlayersOut:
+        out = served(answers, Feature.players, PlayersOut, f, part)
+        return players_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
         "/habits",
@@ -123,11 +135,19 @@ def router() -> APIRouter:
         "Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per "
         "role, each role's main player's creep score against the league. "
         "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
-        "rows count only its games on that side; the leagues stay whole.",
+        "rows count only its games on that side; the leagues stay whole. With `player` or `role` "
+        "only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` "
+        "and `outer_plates` are the team's and stay whole.",
         response_description="The economy.",
     )
-    def economy(f: TeamFilters, part: SidePartFilter, answers: Answers) -> EconomyOut:
-        return served(answers, Feature.economy, EconomyOut, f, part)
+    def economy(
+        f: TeamFilters,
+        part: SidePartFilter,
+        answers: Answers,
+        cuts: RoleCutFilter,
+    ) -> EconomyOut:
+        out = served(answers, Feature.economy, EconomyOut, f, part)
+        return economy_service.cut(out, cuts.player, cuts.role)
 
     @r.get(
         "/maps/{kind}",
