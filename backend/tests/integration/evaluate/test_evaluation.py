@@ -432,6 +432,23 @@ def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
     assert (note.key, note.evidence) == (CheckKey.win_draft, Evidence.untested)
 
 
+def test_the_draft_brier_reports_scored_games_and_series(tmp_path: Path) -> None:
+    db = BuildDb()
+    for season in (2025, 2026):
+        for i in range(12):
+            db.game(
+                Side("a", list("ABCDE")),
+                Side("b", list("FGHIJ")),
+                season=season,
+                series=f"{season}-{i}",
+            )
+
+    note = win_draft_test(db.write(tmp_path / "build.duckdb"))
+
+    assert note.games == 12
+    assert note.clusters == 12
+
+
 def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Path) -> None:
     db = BuildDb()
     for _ in range(2):

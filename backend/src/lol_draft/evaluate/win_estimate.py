@@ -145,5 +145,7 @@ def win_draft_test(build: Engine) -> TestNote:
         high=None if span is None else round(span[1], 4),
         baseline=baseline,
         score=score,
+        games=len(scored),
+        clusters=len(by_series),
         season=latest,
     )
