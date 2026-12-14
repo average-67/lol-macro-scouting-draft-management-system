@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.enums import StrengthReason, StrengthWord
 from lol_draft.services import matchup
 from support.build_db import BuildDb, Side
 
@@ -56,16 +56,12 @@ def test_no_shared_league(connect: Connect) -> None:
     assert (out.word, out.reason) == (StrengthWord.none, StrengthReason.no_shared_league)
 
 
-def test_head_to_head_bans_and_their_first_picks(build_db: Connection) -> None:
+def test_the_bans_between_the_two_teams(build_db: Connection) -> None:
     comfort = {"tltop": ["Gnar", "Jax", "Ornn"], "tljungle": ["Sejuani"], "tlmid": []}
     out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, comfort)
-    zed = next(b for b in out.preview.our_bans if b.champion == "Zed")
+    zed = next(b for b in out.our_bans if b.champion == "Zed")
     assert (zed.rate.x, zed.rate.n) == (4, 8)
-    assert [(b.champion, b.rate.x, b.rate.n) for b in out.preview.their_bans_on_us] == [
-        ("Zeri", 8, 8)
-    ]
-    assert out.preview.their_first_picks[0].rate.n == 12  # every tl game, not only against c9
-    assert [(b.champion, b.rate.x, b.rate.n) for b in out.bans_aimed] == [("Zeri", 16, 16)]
+    assert [(b.champion, b.rate.x, b.rate.n) for b in out.their_bans] == [("Zeri", 8, 8)]
     assert [(p.player, p.left) for p in out.empty_pools] == [("tljungle", 1), ("tlmid", 0)]
     jungle = out.empty_pools[0]
     assert [(c.champion, c.games.x, c.games.n) for c in jungle.pool] == [("Sejuani", 12, 12)]
@@ -77,21 +73,7 @@ def test_no_head_to_head_under_two_meetings(connect: Connect) -> None:
     db = BuildDb()
     db.game(Side("a", P1, bans=["Zed"]), Side("b", P2, bans=["Zeri"]))
     out = matchup.build(connect(db), "all", SLUGS, {})
-    assert (out.preview.our_bans, out.preview.their_bans_on_us) == ([], [])
-
-
-def test_mirror_bans_pair_each_rank_with_its_own_ban_rate(build_db: Connection) -> None:
-    out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, {})
-    pair = out.mirror_bans[0]
-    assert (pair.ours, pair.theirs) == ("Yone", "Zeri")  # Zed and Yone tie at 4 of 8: by name
-    assert (pair.ours_rate.x, pair.ours_rate.n, pair.ours_rate.unit) == (4, 8, Unit.meetings)
-    assert (pair.theirs_rate.x, pair.theirs_rate.n) == (8, 8)
-
-
-def test_no_mirror_bans_under_the_floor(connect: Connect) -> None:
-    db = BuildDb()
-    db.game(Side("a", P1, bans=["Zed"]), Side("b", P2, bans=["Zeri"]))
-    assert matchup.build(connect(db), "all", SLUGS, {}).mirror_bans == []
+    assert (out.our_bans, out.their_bans) == ([], [])
 
 
 def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> None:
@@ -132,7 +114,6 @@ def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> Non
         (4, 4),
     ]
     assert (h2h.first_pick.x, h2h.first_pick.n) == (8, 8)
-    assert [(g.game_number, g.side.n) for g in h2h.by_game_number] == [(1, 4), (2, 4)]
     assert {c.champion for c in h2h.our_picks} >= {"Jinx"}
     assert all(c.rate.n == 8 for c in h2h.our_picks + h2h.their_picks)
 

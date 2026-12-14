@@ -64,7 +64,7 @@ def test_markdown_gives_every_count() -> None:
     text = to_markdown([repeat_rows(_league(0.5, 0.5) + _rows("d", 0.9, 0.9), DRAGON)])
     assert "dragon_share" in text
     assert "1/13 teams" in text
-    assert f"{MIN_EARLIER} team-games" in text
+    assert f"{MIN_EARLIER} teamgames" in text
 
 
 def test_the_baseline_is_the_teams_own_league() -> None:

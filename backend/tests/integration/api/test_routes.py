@@ -175,7 +175,7 @@ def test_team_routes_honour_the_window(
     by_event = client.get(url, params={"window": keys[2]}).json()
     assert client.get(url).json() == {  # the latest season holds the same games
         **by_event,
-        "window": {"value": "patches-16.1-16.1", "games": 24},
+        "scope": {**by_event["scope"], "window": "patches-16.1-16.1"},
     }
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
 

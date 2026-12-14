@@ -4,35 +4,32 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.floor import keep_group, one_game
+from lol_draft.core.floor import keep_group, one_game, without_remainder
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
-    BanPair,
+    BanAgainst,
     EmptyPool,
     GameSide,
     HeadToHead,
     MatchupOut,
-    MatchupPreview,
     Strength,
 )
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.services.draft.ledger import comfort_left
-from lol_draft.services.draft_habits import TARGET_BANS, counted, first_pick, target_bans
+from lol_draft.services.draft_habits import TARGET_BANS, counted
 from lol_draft.services.rows import player_rows_by, team_games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-    from lol_draft.schemas.draft_habits import ChampionCount
     from lol_draft.services.rows import TeamGame
 
 CUTOFF_POINTS = 15  # 14-strength: fixed, never refitted per window or league
 MIN_SEASON_GAMES = 10
-MIRROR_RANKS = 3
 THIN_POOL = 1  # comfort champions: one ban, or two, empties the pool
 
 
@@ -108,35 +105,24 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
     )
 
 
-def bans_aimed(rows: list[TeamGame], team: str) -> list[ChampionCount]:
-    by_game = {(r.game, r.team): r for r in rows}
-
-    def theirs(r: TeamGame) -> set[str]:
-        other = by_game[r.game, r.opponent]
-        return {c for (kind, _), cs in other.own.items() if kind == "ban" for c in cs}
-
-    return counted([r for r in rows if r.team == team], theirs, TARGET_BANS)
-
-
 def _bans(r: TeamGame) -> set[str]:
     return {c for (kind, _), cs in r.own.items() if kind == "ban" for c in cs}
 
 
-def _rank(games: list[TeamGame]) -> list[tuple[str, int]]:
-    return ranked(Counter(c for r in games for c in _bans(r)))
-
-
-def mirror_bans(rows: list[TeamGame], team: str, opponent: str) -> list[BanPair]:
-    by_game = {(r.game, r.team): r for r in rows}
-    ours = [r for r in rows if r.team == team and r.opponent == opponent]
-    mine, other = _rank(ours), _rank([by_game[r.game, opponent] for r in ours])
-
-    def rate(x: int) -> Rate:
-        return Rate(x=x, n=len(ours), unit=Unit.meetings).with_game_samples(len(ours))
-
+# `team`'s most frequent bans against `opponent`, beside its bans against every other team
+def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[BanAgainst]:
+    mine = [r for r in rows if r.team == team]
+    met = [r for r in mine if r.opponent == opponent]
+    others = [r for r in mine if r.opponent != opponent]
+    counts = Counter(c for r in met for c in _bans(r))
     return [
-        BanPair(ours=a, ours_rate=rate(xa), theirs=b, theirs_rate=rate(xb))
-        for (a, xa), (b, xb) in zip(mine[:MIRROR_RANKS], other[:MIRROR_RANKS], strict=False)
+        BanAgainst(
+            evidence=Evidence.history,
+            champion=c,
+            rate=Rate(x=x, n=len(met), unit=Unit.games),
+            others=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
+        )
+        for c, x in ranked(counts, TARGET_BANS)
     ]
 
 
@@ -147,8 +133,8 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
         for number in GAME_NUMBERS
     }
     kept = {number: mine for number, mine in groups.items() if keep_group(len(mine))}
-    if one_game(total - sum(len(mine) for mine in kept.values())) and kept:
-        del kept[min(kept, key=lambda number: (len(kept[number]), number))]
+    shown = without_remainder({number: len(mine) for number, mine in kept.items()}, total)
+    kept = {number: kept[number] for number in shown}
     return [
         GameSide(
             game_number=number,
@@ -176,11 +162,10 @@ def _sides_won(met: list[TeamGame]) -> list[Rate]:
         Rate(x=sum(r.won for r in part), n=len(part), unit=Unit.games)
         for part in ([r for r in met if not r.red], [r for r in met if r.red])
     ]
-    shown = {i: r for i, r in enumerate(rates) if keep_group(r.n) or not r.n}
     # a side of one game is hidden; so is the smaller side when the rest would be one game
-    if one_game(len(met) - sum(r.n for r in shown.values())) and shown:
-        del shown[min(shown, key=lambda i: (shown[i].n, i))]
-    return [shown.get(i, _hidden(Unit.games)) for i in range(2)]
+    sizes = {i: r.n for i, r in enumerate(rates) if keep_group(r.n) or not r.n}
+    shown = without_remainder(sizes, len(met))
+    return [rates[i] if i in shown else _hidden(Unit.games) for i in range(2)]
 
 
 def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead | None:
@@ -197,7 +182,6 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
         blue=blue,
         red=red,
         first_pick=Rate(x=sum(r.first_pick for r in met), n=len(met), unit=Unit.games),
-        by_game_number=side_by_game(met, team),
         our_picks=counted(met, lambda r: set(r.picks.values()), TARGET_BANS + 1),
         their_picks=counted(theirs, lambda r: set(r.picks.values()), TARGET_BANS + 1),
     )
@@ -234,18 +218,12 @@ def build(
 ) -> MatchupOut:
     team, opponent = slugs
     rows = team_games(conn, window)
-    met = sum(r.team == team and r.opponent == opponent for r in rows)
-    met_twice = keep_group(met)
+    met_twice = keep_group(sum(r.team == team and r.opponent == opponent for r in rows))
     return MatchupOut(
         strength=strength(conn, window, slugs),
-        preview=MatchupPreview(
-            our_bans=target_bans(rows, team, opponent) if met_twice else [],
-            their_bans_on_us=target_bans(rows, opponent, team) if met_twice else [],
-            their_first_picks=counted([r for r in rows if r.team == opponent], first_pick),
-        ),
+        our_bans=bans_against(rows, team, opponent) if met_twice else [],
+        their_bans=bans_against(rows, opponent, team) if met_twice else [],
         head_to_head=head_to_head(rows, team, opponent),
-        mirror_bans=mirror_bans(rows, team, opponent) if met_twice else [],
         side_by_game=side_by_game(rows, opponent),
-        bans_aimed=bans_aimed(rows, team),
         empty_pools=empty_pools(conn, window, opponent, comfort),
     )

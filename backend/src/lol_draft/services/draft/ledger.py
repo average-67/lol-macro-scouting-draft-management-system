@@ -23,8 +23,8 @@ STREAK_GAMES = 2
 # 11 F2: dropped two-game ban streaks (games 3+, 2025-26) were picked or banned in that game in
 # 584/728, against 67.3% (490/728) expected from those champions' meta presence
 STREAK_BASELINE = (
-    Rate(x=584, n=728, unit=Unit.dropped_bans),
-    Rate(x=490, n=728, unit=Unit.dropped_bans),
+    Rate(x=584, n=728, unit=Unit.drops),
+    Rate(x=490, n=728, unit=Unit.drops),
 )
 # picks new to the player by decayed-pool champions still open (2025-26 player-games, rookies out)
 COMFORT_BANDS = {
@@ -37,7 +37,7 @@ COMFORT_BANDS = {
 }
 # 11-fearless §1: picks new to the player by game number (2025-26, players 10+ games)
 STAGE_RATES = {1: (736, 5638), 2: (723, 4793), 3: (526, 2683), 4: (175, 731), 5: (90, 291)}
-NEW_UNIT = Unit.picks_new_on_stage
+NEW_UNIT = Unit.picks
 
 
 # Kuhn matching of player x remaining-game slots to open comfort champions, each once

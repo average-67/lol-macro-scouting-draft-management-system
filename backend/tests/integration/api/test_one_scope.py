@@ -43,17 +43,19 @@ def test_every_route_defaults_to_the_meta_window_and_echoes_it(
     meta = client.get(f"/api/teams/{A}/filters").json()["meta"]
     r = _get(client, route)
     assert r.status_code == 200, r.text
-    assert r.json()["window"] == {"value": meta["value"], "games": meta["games"]}
-    assert _get(client, route, window="all").json()["window"]["value"] == "all"
+    scope = r.json()["scope"]
+    assert (scope["window"], scope["games"]) == (meta["value"], meta["games"])
+    assert (scope["side"], scope["game_number"]) == (None, None)
+    assert scope["opponent"] == (B if "opponent" in route else None)
+    assert _get(client, route, window="all").json()["scope"]["window"] == "all"
 
 
 def test_filters_echo_the_window_they_count(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters").json()
-    assert body["window"] == {"value": body["meta"]["value"], "games": body["meta"]["games"]}
-    assert client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()["window"] == {
-        "value": "all",
-        "games": 24,
-    }
+    scope = body["scope"]
+    assert (scope["window"], scope["games"]) == (body["meta"]["value"], body["meta"]["games"])
+    scope = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()["scope"]
+    assert (scope["window"], scope["games"]) == ("all", 24)
     missing = client.get(f"/api/teams/{A}/filters", params={"window": "nowhere"})
     assert (missing.status_code, missing.json()["code"]) == (404, "window_not_found")
 
@@ -63,17 +65,17 @@ def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
     body = client.get(f"/api/teams/{A}/filters", params={"window": window}).json()
     assert body["opponents"] == [{"team": B, "games": 24}]
     for o in body["opponents"]:
-        for route in ("matchup", "sheet", "draft-habits"):
+        for route in ("matchup", "sheet"):
             r = _get(client, route, window=window, opponent=o["team"])
             assert r.status_code == 200, (route, r.text)
-        bans = _get(client, "draft-habits", window=window, opponent=o["team"]).json()
-        assert bans["target_bans"]
+        bans = _get(client, "matchup", window=window, opponent=o["team"]).json()
+        assert bans["our_bans"]
 
 
 def test_a_last_window_lists_no_opponent_and_refuses_one(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters", params={"window": "last-10"}).json()
     assert body["opponents"] == []
-    r = _get(client, "draft-habits", window="last-10", opponent=B)
+    r = _get(client, "matchup", window="last-10", opponent=B)
     assert r.status_code == 422
     assert r.json() == {
         "code": "invalid_opponent",
@@ -144,11 +146,11 @@ def test_every_map_phase_answers_with_its_own_cells(client: TestClient, kind: Ma
     assert (bad.status_code, bad.json()["code"]) == (422, "invalid_request")
 
 
-def test_every_team_answer_declares_its_window() -> None:
+def test_every_team_answer_declares_its_scope() -> None:
     doc = contract()
     schemas = doc["components"]["schemas"]
     for path, item in doc["paths"].items():
         if not path.startswith("/api/teams/{team}/") or path.endswith("/preview"):
             continue
         ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
-        assert "window" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path
+        assert "scope" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path

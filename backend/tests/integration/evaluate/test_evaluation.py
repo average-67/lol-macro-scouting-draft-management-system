@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.evaluate.evaluation import (
     Played,
     Report,
@@ -13,7 +13,7 @@ from lol_draft.evaluate.evaluation import (
 )
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
-from lol_draft.schemas.enums import EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
@@ -40,10 +40,10 @@ def test_evaluation_scores_every_step_against_the_league_list(
         grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
     result = evaluate(build_of(grid), start=START + timedelta(days=3))
     rows = result.rows
-    tests = {(r.kind, r.phase, r.scope, r.shown) for r in rows}
+    tests = {(r.kind, r.phase, r.lists, r.shown) for r in rows}
     assert (EvalKind.ban_in_list, 1, Scope.all, 5) in tests
     assert (EvalKind.pick_in_list, 1, Scope.all, 5) in tests
-    picks = next(r for r in rows if r.kind == EvalKind.pick_in_list and r.scope == Scope.all)
+    picks = next(r for r in rows if r.kind == EvalKind.pick_in_list and r.lists == Scope.all)
     assert picks.hit.n > 0
     assert picks.hit.x == picks.hit.n  # the same five every game
     assert picks.league is not None
@@ -248,12 +248,12 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
         )
     report = Report()
     result = evaluate(build_of(grid), start=START + timedelta(days=1), report=report)
-    key = next(
-        (r.season, r.kind, r.phase, r.scope, r.shown)
+    row = next(
+        r
         for r in result.rows
-        if r.kind == EvalKind.pick_in_list and r.scope == Scope.all and r.phase == 1
+        if r.kind == EvalKind.pick_in_list and r.lists == Scope.all and r.phase == 1
     )
-    low, high = report.spans[key]
+    low, high = report.spans[row.season, row.kind, 1, Scope.all, 5]
     assert low <= high <= 1
     assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2"]
     hits = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
@@ -264,13 +264,18 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
 
 def test_markdown_shows_the_span_and_the_patch_table() -> None:
     row = EvalRow(
+        key=CheckKey.draft_lists,
         season=2026,
         kind=EvalKind.pick_in_list,
         phase=1,
-        scope=Scope.all,
+        lists=Scope.all,
         shown=5,
         hit=Rate(x=8, n=10, unit=Unit.steps),
         league=None,
+        gain=None,
+        gain_low=None,
+        gain_high=None,
+        evidence=Evidence.untested,
     )
     report = Report(
         spans={(2026, EvalKind.pick_in_list, 1, Scope.all, 5): (0.5, 0.9)},

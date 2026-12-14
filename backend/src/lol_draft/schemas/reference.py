@@ -16,43 +16,46 @@ class LeagueFact(Claimed):
     )
 
 
-# walk-forward: features use only earlier games; the fit uses only the season before
-class GateRow(Claimed):
-    """One season's test: does the draft call winners better than the season record alone?
-
-    `evidence` is repeats (test win_gate) when record_plus_draft's Wilson low is above
-    record_only's Wilson high; untested when there is no earlier season to fit on; history
-    otherwise.
-    """
-
-    season: int = Field(description="Season (year) the games were called in.")
-    record_only: Rate = Field(
-        description="x = games the better season record won; n = games where both teams had "
-        "a season record and the records differed."
-    )
-    record_plus_draft: Rate = Field(
-        description="x = games called right by record plus draft (champion win rates of the "
-        "five picks), fitted on the season before; n = the same games; 0 of 0 when untested."
-    )
-
-
 class EvalRow(Out):
-    """How often one kind of draft list held what teams really did, in one season."""
+    """One held-out test with counts: how often an earlier rule named what came next."""
 
-    season: int = Field(description="Season (year) of the scored games.")
+    key: CheckKey = Field(
+        description="The test key a `test` value names: draft_lists for the draft lists, "
+        "win_gate for the season record against record plus draft."
+    )
     kind: EvalKind = Field(
         description="ban_in_list: the real ban was in the lists shown; ban_names_gone: names "
         "shown were gone by the end of the draft; pick_in_list: the real pick was in the list "
         "for its role; pick_first: it was the first shown; role_first: the role picked was the "
-        "one shown first."
+        "one shown first; win_gate: the better season record, or record plus draft fitted on "
+        "the season before, called the winner."
     )
+    season: int = Field(description="Season (year) of the scored games.")
     phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
-    scope: Scope = Field(description="Every list, or only the sure or the open ones.")
-    shown: int = Field(description="Names shown per list in this test (5, or 1 for the first).")
-    hit: Rate = Field(description="x = steps (or names) right; n = steps (or names) scored.")
+    lists: Scope | None = Field(
+        description="Every list, or only the sure or the open ones; null for win_gate."
+    )
+    shown: int | None = Field(
+        description="Names shown per list in this test (5, or 1 for the first); null for win_gate."
+    )
+    hit: Rate = Field(
+        description="x = steps (or names) right; n = steps (or names) scored. win_gate: games "
+        "called right by record plus draft; 0 of 0 when there is no earlier season to fit on."
+    )
     league: Rate | None = Field(
         description="The same for the league's plain list of the same length (most picked or "
-        "banned in the last 60 games); null where there is no plain comparison."
+        "banned in the last 60 games); win_gate: the better season record alone; null where "
+        "there is no plain comparison."
+    )
+    gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
+    gain_low: float | None = Field(
+        description="95% interval of the gain, low end (resampling whole series); null: none."
+    )
+    gain_high: float | None = Field(description="95% interval of the gain, high end.")
+    evidence: Evidence = Field(
+        description="repeats when the gain's 95% interval is above 0 (win_gate: record plus "
+        "draft's 95% Wilson low above the record's high); history when it is not; untested: "
+        "there is nothing to test."
     )
 
 
@@ -98,13 +101,13 @@ class Note(Out):
 
 
 class ReferenceOut(Out):
-    """League-wide answers: facts, the win gate, the draft-list test and the fixed notes."""
+    """League-wide answers: facts, the held-out tests and the fixed notes."""
 
     league_facts: list[LeagueFact] = Field(description="League facts, fixed order.")
-    win_gate: list[GateRow] = Field(description="One row per season, oldest first.")
     evaluation: list[EvalRow] = Field(
-        description="The walk-forward test of the draft lists the API serves; empty when the "
-        "export ran without it."
+        description="The held-out tests with counts (docs/evaluation.md): the win gate, one row "
+        "per season, then the walk-forward test of the draft lists the API serves, empty "
+        "without it."
     )
     by_step: list[StepHit] = Field(
         description="The same test step by step over the latest season, 20 steps in draft order; "

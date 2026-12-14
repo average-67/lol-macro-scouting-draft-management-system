@@ -1,12 +1,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
-from pydantic import TypeAdapter
 
 from lol_draft.api.deps import (
     Answers,
     MatchupFilters,
-    OpponentFilters,
     PartFilter,
     SidePartFilter,
     TeamFilters,
@@ -14,9 +12,9 @@ from lol_draft.api.deps import (
 )
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.core.evidence import HISTORY_NOTE
-from lol_draft.dao.answers import AnswerKey
-from lol_draft.schemas.base import Scoped, WindowUsed
-from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
+from lol_draft.core.part import WHOLE, Part
+from lol_draft.dao.answers import AnswerDao, AnswerKey
+from lol_draft.schemas.draft_habits import DraftHabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.fearless import FearlessOut
@@ -25,6 +23,7 @@ from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
+from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import sheet as sheet_service
 
@@ -45,11 +44,34 @@ ERRORS = problem(
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )
-BANS = TypeAdapter(list[TargetBan])
 
 
-def scoped[T: Scoped](out: T, f: Filters | Matchup) -> T:
-    return out.model_copy(update={"window": WindowUsed(value=f.window, games=f.games)})
+def scope(f: Filters | Matchup, part: Part = WHOLE) -> ScopeOut:
+    return ScopeOut(
+        window=f.window,
+        games=f.games,
+        side=part.side,
+        game_number=part.game_number,
+        opponent=f.opponent,
+    )
+
+
+# a stored answer with what it counted; the one place a team route reads an answer. `cut` is the
+# game number or side of players, draft habits, objectives and economy, or a map layer's phase
+def served[T: Scoped](
+    answers: AnswerDao,
+    feature: Feature,
+    model: type[T],
+    f: Filters | Matchup,
+    cut: Part | MapPhase | None = WHOLE,
+) -> T:
+    part, phase = (cut, None) if isinstance(cut, Part) else (WHOLE, cut)
+    # the matchup is the only answer stored per opponent
+    opponent = f.opponent if feature == Feature.matchup else None
+    key = AnswerKey.of(f.team, f.window, opponent=opponent, part=part, phase=phase)
+    return model.model_validate(answers.read(feature, key)).model_copy(
+        update={"scope": scope(f, part)}
+    )
 
 
 def router() -> APIRouter:
@@ -66,35 +88,20 @@ def router() -> APIRouter:
         response_description="The lineup and pools.",
     )
     def players(f: TeamFilters, part: PartFilter, answers: Answers) -> PlayersOut:
-        return scoped(
-            PlayersOut.model_validate(
-                answers.read(Feature.players, AnswerKey.of(f.team, f.window, part=part))
-            ),
-            f,
-        )
+        return served(answers, Feature.players, PlayersOut, f, part)
 
     @r.get(
         "/draft-habits",
         summary="Show how one team drafts",
         description="Decision: which champions to ban and which picks to expect from this team.\n\n"
-        "Record, champions picked, banned and faced with the lift over the league's pick "
-        "rate, first bans and picks, slots and phases, pick order by role, blind picks, side "
-        "and pick order choices, beside every team in the same window. With `opponent`, "
-        "`target_bans` lists past bans against that team, always over the whole window. "
-        f"{HISTORY_NOTE} With game_number or side, the rest is over those games only.",
+        "Record, champions picked, banned and faced with the lift over the other teams' pick "
+        "rate, first bans and picks, side and pick order choices, beside every other team in "
+        f"the same window. {HISTORY_NOTE} With game_number or side, the answer is over those "
+        "games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
-    def draft_habits(f: OpponentFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
-        out = scoped(
-            DraftHabitsOut.model_validate(
-                answers.read(Feature.draft_habits, AnswerKey.of(f.team, f.window, part=part))
-            ),
-            f,
-        )
-        if f.opponent is None:
-            return out
-        bans = answers.find(Feature.draft_habits, AnswerKey(f.team, f.window, f.opponent))
-        return out.model_copy(update={"target_bans": BANS.validate_python(bans or [])})
+    def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
+        return served(answers, Feature.draft_habits, DraftHabitsOut, f, part)
 
     @r.get(
         "/fearless",
@@ -106,12 +113,7 @@ def router() -> APIRouter:
         response_description="The champions by game of the series.",
     )
     def fearless(f: TeamFilters, answers: Answers) -> FearlessOut:
-        return scoped(
-            FearlessOut.model_validate(
-                answers.read(Feature.fearless, AnswerKey.of(f.team, f.window))
-            ),
-            f,
-        )
+        return served(answers, Feature.fearless, FearlessOut, f)
 
     @r.get(
         "/objectives",
@@ -124,12 +126,7 @@ def router() -> APIRouter:
         response_description="The objectives.",
     )
     def objectives(f: TeamFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
-        return scoped(
-            ObjectivesOut.model_validate(
-                answers.read(Feature.objectives, AnswerKey.of(f.team, f.window, part=part))
-            ),
-            f,
-        )
+        return served(answers, Feature.objectives, ObjectivesOut, f, part)
 
     @r.get(
         "/economy",
@@ -142,12 +139,7 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(f: TeamFilters, part: SidePartFilter, answers: Answers) -> EconomyOut:
-        return scoped(
-            EconomyOut.model_validate(
-                answers.read(Feature.economy, AnswerKey.of(f.team, f.window, part=part))
-            ),
-            f,
-        )
+        return served(answers, Feature.economy, EconomyOut, f, part)
 
     @r.get(
         "/maps/{kind}",
@@ -172,8 +164,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        found = answers.read(Feature(f"maps_{kind}"), AnswerKey.of(f.team, f.window, phase=phase))
-        return scoped(MapOut.model_validate(found), f)
+        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
 
     @r.get(
         "/jungle",
@@ -185,10 +176,7 @@ def router() -> APIRouter:
         response_description="The jungle start.",
     )
     def jungle(f: TeamFilters, answers: Answers) -> JungleOut:
-        return scoped(
-            JungleOut.model_validate(answers.read(Feature.jungle, AnswerKey.of(f.team, f.window))),
-            f,
-        )
+        return served(answers, Feature.jungle, JungleOut, f)
 
     _pair_routes(r)
     return r
@@ -202,46 +190,30 @@ def _pair_routes(r: APIRouter) -> None:
         "ban can empty.\n\n"
         "Both teams' records in the latest season of the window with one word (`clear_edge` "
         "at 15 points or more, `close` under it, `none` under 10 games each or without a "
-        "shared league), the bans each team aimed at the other in the window (history, never a "
-        "forecast), the opponent's first picks, the bans every team aimed at `team`, and the "
-        "opponent's players with at most one comfort champion. No win chance.",
+        "shared league), the bans each team aimed at the other in the window (`our_bans`, "
+        "`their_bans`: history, never a forecast), their meetings, the opponent's side and pick "
+        "order by game number, and the opponent's players with at most one comfort champion. "
+        "No win chance. The opponent's first picks are `first_picks` of its /draft-habits.",
         response_description="The matchup.",
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
-        return scoped(
-            MatchupOut.model_validate(
-                answers.read(Feature.matchup, AnswerKey.of(f.team, f.window, opponent=f.opponent))
-            ),
-            f,
-        )
+        return served(answers, Feature.matchup, MatchupOut, f)
 
     @r.get(
         "/sheet",
         summary="Print the one-page draft sheet against one opponent",
         description="Decision: what to keep on the desk during the draft.\n\n"
         "The lineup with pools, the most picked champions per role, first bans and picks, the "
-        "team's bans against `opponent`, and its main champions by game of a Fearless series: "
-        "the players, draft-habits, fearless and matchup answers of the window put on one "
-        "page, nothing counted anew.",
+        "bans of each team against the other (`our_bans`, `their_bans`), and the main champions "
+        "by game of a Fearless series: the players, draft-habits, fearless and matchup answers "
+        "of the window put on one page, nothing counted anew.",
         response_description="The draft sheet.",
     )
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
-        return scoped(
-            sheet_service.compose(
-                PlayersOut.model_validate(
-                    answers.read(Feature.players, AnswerKey.of(f.team, f.window))
-                ),
-                DraftHabitsOut.model_validate(
-                    answers.read(Feature.draft_habits, AnswerKey.of(f.team, f.window))
-                ),
-                FearlessOut.model_validate(
-                    answers.read(Feature.fearless, AnswerKey.of(f.team, f.window))
-                ),
-                MatchupOut.model_validate(
-                    answers.read(
-                        Feature.matchup, AnswerKey.of(f.team, f.window, opponent=f.opponent)
-                    )
-                ),
-            ),
-            f,
-        )
+        pair = served(answers, Feature.matchup, MatchupOut, f)
+        return sheet_service.compose(
+            served(answers, Feature.players, PlayersOut, f),
+            served(answers, Feature.draft_habits, DraftHabitsOut, f),
+            served(answers, Feature.fearless, FearlessOut, f),
+            pair,
+        ).model_copy(update={"scope": pair.scope})

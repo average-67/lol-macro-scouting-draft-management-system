@@ -140,9 +140,9 @@ def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestC
     def league_n(**filters: Any) -> int:
         return _get(client, "draft-habits", **filters).json()["champions"][0]["league_picked"]["n"]
 
-    assert league_n() == 48
-    assert league_n(side="red") == 24
-    assert league_n(game_number=1) == 24
+    assert league_n() == 24  # every other team: the team itself is not its own baseline
+    assert league_n(side="red") == 12
+    assert league_n(game_number=1) == 12
 
 
 @pytest.mark.parametrize("route", SIDE_ROUTES)

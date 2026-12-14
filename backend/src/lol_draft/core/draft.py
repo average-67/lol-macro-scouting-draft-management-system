@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
 from lol_draft.core.rules import POOL_HALF_LIFE, POOL_SCORE
 
@@ -32,6 +32,16 @@ def decayed_pool(champions: Sequence[str]) -> set[str]:
     for i, c in enumerate(champions):
         score[c] += 0.5 ** ((last - i) / POOL_HALF_LIFE)
     return {c for c, v in score.items() if v >= POOL_SCORE - 1e-9}
+
+
+# each player's decayed pool from (player, champion) rows, oldest first: the one builder behind
+# the players' pools, the ledger and the matchup's empty pools; a player with no pool is left out
+def comfort_pools(plays: Iterable[tuple[str, str | None]]) -> dict[str, set[str]]:
+    history: defaultdict[str, list[str]] = defaultdict(list)
+    for who, champion in plays:
+        if champion is not None:
+            history[who].append(champion)
+    return {who: pool for who, h in history.items() if (pool := decayed_pool(h))}
 
 
 # a champion's league ban rate, credited to its main role

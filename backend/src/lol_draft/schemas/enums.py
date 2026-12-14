@@ -43,8 +43,8 @@ class HealthStatus(StrEnum):
 
 class Unit(StrEnum):
     games = "games"
-    team_games = "team-games"
-    player_games = "player-games"
+    teamgames = "teamgames"  # a team's side of a game: the league baselines count these
+    playergames = "playergames"
     bans = "bans"
     meetings = "meetings"
     series = "series"
@@ -54,15 +54,12 @@ class Unit(StrEnum):
     objectives = "objectives"
     dragons = "dragons"
     barons = "barons"
-    first_heralds = "first heralds"
-    dragon_3_takes = "dragon 3 takes"
-    game_1_picks = "game-1 picks"
-    games_when_open = "games when open"
-    picks_new_on_stage = "picks new on stage"
-    dropped_bans = "dropped bans"
-    games_won_by_better_record = "games won by the better record"
-    game_5_picks = "game-5 picks"
-    soul_takes = "soul takes"
+    heralds = "heralds"
+    takes = "takes"
+    souls = "souls"
+    picks = "picks"
+    chances = "chances"  # games where the champion was still open
+    drops = "drops"  # bans dropped
 
 
 class Feature(StrEnum):
@@ -187,6 +184,7 @@ class CheckKey(StrEnum):
     macro_control_wards = "macro_control_wards"
     forecast = "forecast"
     streak_baseline = "streak_baseline"
+    draft_lists = "draft_lists"
 
 
 class EvalKind(StrEnum):
@@ -195,6 +193,7 @@ class EvalKind(StrEnum):
     pick_in_list = "pick_in_list"
     pick_first = "pick_first"
     role_first = "role_first"
+    win_gate = "win_gate"
 
 
 class Scope(StrEnum):

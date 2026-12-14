@@ -3,8 +3,9 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from lol_draft.core.evidence import Claimed
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import MapPhase
+from lol_draft.schemas.scope import Scoped
 
 
 class Frame(Out):

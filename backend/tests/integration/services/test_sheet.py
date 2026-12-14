@@ -16,14 +16,16 @@ def test_sheet_uses_only_answers(build_db: Connection) -> None:
     out = sheet.compose(p, h, f, m)
     assert out.players == p.players
     assert (out.first_bans, out.first_picks) == (h.first_bans, h.first_picks)
-    assert out.bans_on_us == m.preview.our_bans
+    assert (out.our_bans, out.their_bans) == (m.our_bans, m.their_bans)
     assert [s.game_number for s in out.fearless_tracker] == [1, 2, 3, 4, 5]
     for s in out.fearless_tracker:
         assert [(c.champion, c.rate) for c in s.champions] == [
             (b.champion, b.team[s.game_number - 1]) for b in f.champions
         ]
     stats = {c.champion: c for c in h.champions}
-    for role, listed in out.priority_by_role.items():
-        assert all(next(iter(stats[c.champion].roles)) == role for c in listed)
-        assert all(c.rate == stats[c.champion].picked for c in listed)
-    assert [c.champion for c in out.priority_by_role[Role.top]] == ["Aatrox", "Ornn"]
+    assert [p.role for p in out.priority_by_role] == list(Role)
+    for p in out.priority_by_role:
+        assert all(next(iter(stats[c.champion].roles)) == p.role for c in p.champions)
+        assert all(c.rate == stats[c.champion].picked for c in p.champions)
+    top = next(p for p in out.priority_by_role if p.role == Role.top)
+    assert [c.champion for c in top.champions] == ["Aatrox", "Ornn"]

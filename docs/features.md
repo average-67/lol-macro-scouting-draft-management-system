@@ -11,8 +11,10 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/draft/ledger` | Who is short on comfort picks? | repeats | coverage AUC 0.79 vs 0.70 for the old flag | - |
 | `/matchup` `strength` | How do the two records compare? | repeats | Brier 0.2274 vs 0.25 for a coin; favourites won 192/233 | `win_gate` |
 | `/matchup` `head_to_head` (record, sides, picks) | What happened when they met? | history | no number: a record, not a forecast | - |
-| `/matchup` `preview`, `mirror_bans`, `bans_aimed` | Which bans did each aim at the other? | history | vs the team's season list: -2.7 points [-4.8, -0.8], 569/2869 vs 646/2869 | - |
-| `/draft-habits` `target_bans` | Which bans does the team use against this opponent? | history | same as above | - |
+| `/matchup` `our_bans`, `their_bans` | Which bans did each aim at the other? | history | vs the team's season list: -2.7 points [-4.8, -0.8], 569/2869 vs 646/2869 | - |
+| `/matchup` `side_by_game`, `empty_pools` | Which side and pick order does the opponent take per game, and whose pool can a ban empty? | history, repeats (pools) | pools: as `/players` pools | - |
+| `/draft-habits` `champions`, `record`, `first_bans`, `first_picks` | Which champions to ban and which picks to expect? | history | no number: a record, not a forecast | - |
+| `/sheet` | What to keep on the desk? | as the answers it puts together | no number of its own: players, draft-habits, fearless and matchup answers, nothing counted anew | - |
 | `/draft-habits` `starts`, `after_loss`, `after_win` | Which side and pick order does it choose? | history | no repeat claimed | - |
 | `/draft-habits` `specials` | Which champions is it playing far more than the league this split? | history | within one event +0.020 [+0.010, +0.027] (40 team-champions); not carried to the next event | - |
 | `/fearless` `champions` | How do its top champions go across games 1-5 of a series? | history | per-game split adds +0.0031 [-0.0004, +0.0078] within an event (2,105 games) | - |
@@ -24,12 +26,19 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/jungle` start side | Which half does the jungler start on? | history | +1.94 points [-0.50, +4.40] | - |
 | `/maps/kills`, `/maps/deaths` | Where do they win and lose fights? | history | deaths 3x3 cell +1.38 points [+0.22, +2.70] in 2026, partly team strength | - |
 | `/maps/wards` | Where do they ward? | estimated | purchases repeat at +0.115 [+0.068, +0.160]; the inventory estimate +0.054 [0.000, +0.106]; inventory losses are missing from four early-2026 events | - |
+| `/reference` `evaluation` (`win_gate`, `draft_lists`) | How often did the lists and the win gate hold? | repeats where the gain's interval is above 0 | per row, `gain` with `gain_low`, `gain_high` | `win_gate`, `draft_lists` |
 | `/reference` `forecast`, `streak_baseline` | How far off was the old forecast? | history | mean miss 0.64 over 2,000 player-games | `forecast`, `streak_baseline` |
 
 ## Removed
 
 | Feature | When | Why | Numbers | Test |
 | -- | -- | -- | -- | -- |
+| `/matchup` `bans_aimed`, `/draft-habits` `target_bans` | 2026-12-14 | Duplicate: `/matchup` `our_bans` and `their_bans` own the bans between two teams; the bans every opponent aimed at a team are `champions[].banned_against` of its `/draft-habits`. | - | - |
+| `/matchup` `preview.their_first_picks` | 2026-12-14 | Duplicate: the opponent's first picks are `first_picks` of its own `/draft-habits`. | - | - |
+| `/matchup` `mirror_bans` | 2026-12-14 | Duplicate: `our_bans` and `their_bans` list the same bans per team. | - | - |
+| `/matchup` `head_to_head.by_game_number` | 2026-12-14 | No coach question: two or three games a cell; `side_by_game` stays for the opponent. | - | - |
+| `/draft-habits` `slots`, `phases` | 2026-12-14 | Duplicate for ban phase 1 and the first pick (`first_bans`, `first_picks`); no coach question for the other slots. | - | - |
+| `/draft-habits` `pick_order`, `blind`, `blind_champions`, `ban_phase1` | 2026-12-14 | No coach question. | - | - |
 | Head-to-head `word` | 2026-12-14 | It is the rating again: earlier meetings add nothing beyond rating and side. The record stays. | residual beyond rating 0.0000 over 344 games | research archive |
 | Jungle first scuttle (`follow_up`) | 2026-12-14 | Does not repeat for a team or a jungler. | team -0.0070 [-0.0155, +0.0016]; jungler -0.0088 [-0.0171, -0.0001] | research archive |
 | Jungle first lane visit | 2026-12-14 | Not served. The first test counted the end of the jungle clear, and with the boxes fixed nothing repeats. | team -0.0005 [-0.0022, +0.0013] | research archive |

@@ -31,7 +31,7 @@ from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-    from lol_draft.schemas.base import WindowUsed
+    from lol_draft.schemas.scope import ScopeOut
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +131,7 @@ class Catalog:
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
 
-    def filter_values(self, team: str, window: WindowUsed | None = None) -> Filters:
+    def filter_values(self, team: str, window: ScopeOut | None = None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.find(Feature.filters, team_key(team))
@@ -142,17 +142,17 @@ class Catalog:
 
     # what each filter answers in one window, read off the stored answers, so a listed value never
     # gives 404 or 422
-    def _cuts(self, team: str, window: WindowUsed) -> dict[str, object]:
-        habits = self.answers.of_window(Feature.draft_habits, team, window.value)
+    def _cuts(self, team: str, window: ScopeOut) -> dict[str, object]:
+        habits = self.answers.of_window(Feature.draft_habits, team, window.window)
         slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
-        macro = self.answers.of_window(Feature.objectives, team, window.value)
+        macro = self.answers.of_window(Feature.objectives, team, window.window)
         opponents = []
-        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.value):
+        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
             games = met["games"]["n"] if met else 0
             opponents.append(OpponentEntry(team=opponent, games=games if keep_group(games) else 0))
         return {
-            "window": window,
+            "scope": window,
             "opponents": [o for o in opponents if o.team],
             "sides": [
                 SideCount(side=s, games=slices[Part(side=s).key]["games"])

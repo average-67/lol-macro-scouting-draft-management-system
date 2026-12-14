@@ -1,8 +1,9 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import HISTORY_NOTE, Claimed, Rate
-from lol_draft.schemas.base import Out, Scoped
-from lol_draft.schemas.enums import DraftKind, Held, Role, Side
+from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.schemas.base import Out
+from lol_draft.schemas.enums import Held, Role, Side
+from lol_draft.schemas.scope import Scoped
 
 
 class Record(Out):
@@ -12,7 +13,7 @@ class Record(Out):
     blue: Rate = Field(description="x = wins on blue; n = games on blue.")
     red: Rate = Field(description="x = wins on red; n = games on red.")
     league_blue: Rate = Field(
-        description="x = blue-side wins; n = all games in scope, every team and league."
+        description="x = blue-side wins; n = every other team's blue-side games in scope."
     )
 
 
@@ -22,11 +23,11 @@ class ChampionStat(Out):
     champion: str = Field(description="Champion name.")
     picked: Rate = Field(description="x = games they picked it; n = their games.")
     league_picked: Rate = Field(
-        description="x = team-games in scope that picked it; n = team-games in scope, every team."
+        description="x = teamgames in scope that picked it; n = teamgames in scope, other teams."
     )
     lift: float = Field(
         description="picked x/n minus league_picked x/n, 4 decimals: how much more often they "
-        "pick it than the league."
+        "pick it than the other teams."
     )
     previous: Rate | None = Field(
         default=None,
@@ -58,7 +59,7 @@ class ChampionRate(Claimed):
     champion: str = Field(description="Champion name.")
     picked: Rate = Field(description="x = games they picked it; n = their games.")
     league_picked: Rate = Field(
-        description="x = team-games in scope that picked it; n = team-games in scope, every team."
+        description="x = teamgames in scope that picked it; n = teamgames in scope, other teams."
     )
     lift: float = Field(description="picked x/n minus league_picked x/n, 4 decimals; 0.15 or more.")
 
@@ -82,55 +83,19 @@ class ChampionCount(Out):
     )
 
 
-class Slot(Out):
-    """The champions the team had in one draft slot or phase, top 6."""
-
-    kind: DraftKind = Field(description="ban or pick.")
-    number: int = Field(
-        description="In slots: the team's n-th ban or pick, 1-5. In phases: the draft phase, 1-2."
-    )
-    champions: list[ChampionCount] = Field(
-        description="x = games it was there; n = their games; top 6, most first."
-    )
-
-
-class RoleOrder(Out):
-    """When the team picks one role among its five picks, beside the league."""
-
-    role: Role = Field(description="The role.")
-    team: list[Rate] = Field(
-        description="Index k-1 for their k-th pick, k = 1..5: x = games the role was their "
-        "k-th pick; n = their games with the role picked."
-    )
-    league: list[Rate] = Field(description="The same over every team-game in scope.")
-
-
-class Blind(Out):
-    """How often the team picks one role before the opposing laner, beside every other team."""
-
-    role: Role = Field(description="The role.")
-    rate: Rate = Field(
-        description="x = games they picked the role first; n = games both teams picked it."
-    )
-    league: Rate = Field(description="The same over every other team in scope.")
-    lift: float | None = Field(
-        description="rate x/n minus league x/n, 4 decimals; null under the privacy floor."
-    )
-
-
 class Combo(Claimed):
     """One way a game can start: side and pick order, team against league."""
 
     side: Side = Field(description="The team's side.")
     first_pick: bool = Field(description="True when the team picked first.")
     rate: Rate = Field(description="x = their games that started this way; n = their games.")
-    league: Rate = Field(description="The same over every team-game in the same set.")
+    league: Rate = Field(description="The same over every other team-game in the same set.")
     won: Rate = Field(
         description="x = their games that started this way and that they won; n = their games "
         "that started this way. A record: no test shows it repeats."
     )
     league_won: Rate = Field(
-        description="The same as won over every team-game in the same set that started this way."
+        description="The same as won over every other team-game that started this way."
     )
 
 
@@ -139,21 +104,15 @@ class SideChoice(Out):
 
     red: Rate = Field(description="x = such games they played on red; n = such games.")
     first_pick: Rate = Field(description="x = such games they picked first; n = such games.")
-    league_red: Rate = Field(description="The same as red over every team in scope.")
-    league_first_pick: Rate = Field(description="The same as first_pick over every team in scope.")
+    league_red: Rate = Field(description="The same as red over every other team in scope.")
+    league_first_pick: Rate = Field(
+        description="The same as first_pick over every other team in scope."
+    )
     combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
 
-class TargetBan(Claimed):
-    """A champion the team banned against the chosen opponent."""
-
-    champion: str = Field(description="Champion name.")
-    rate: Rate = Field(description="x = games they banned it against them; n = games against them.")
-    others: Rate = Field(description="The same against every other opponent.")
-
-
 class DraftHabitsOut(Scoped):
-    """How a team drafts: champions, opening, pick order, blind picks and side choice."""
+    """How a team drafts: champions, opening and side choice."""
 
     games: int = Field(description="The team's games in scope.")
     record: Record = Field(description="Win record in scope.")
@@ -172,25 +131,10 @@ class DraftHabitsOut(Scoped):
     first_picks: list[ChampionCount] = Field(
         description="Their first pick of the game: x = games; n = their games; top 6."
     )
-    slots: list[Slot] = Field(description="ban 1-5, then pick 1-5: the team's n-th ban or pick.")
-    phases: list[Slot] = Field(description="ban 1-2, then pick 1-2: the draft phase.")
-    pick_order: list[RoleOrder] = Field(description="One per role with games, top to support.")
-    blind: list[Blind] = Field(description="One per role with games, top to support.")
-    blind_champions: list[ChampionCount] = Field(
-        description="Picked before the opposing laner was known: x = games; n = their games; top 6."
-    )
     starts: list[Combo] = Field(description="The four side and pick order starts.")
     after_loss: SideChoice | None = Field(
         description="Games after losing the previous game of the series; null when none."
     )
     after_win: SideChoice | None = Field(
         description="Games after winning the previous game of the series; null when none."
-    )
-    target_bans: list[TargetBan] = Field(
-        description="Only with opponent: their 5 most frequent bans against that opponent in "
-        f"the window. {HISTORY_NOTE} Empty otherwise."
-    )
-    ban_phase1: list[ChampionCount] = Field(
-        description="League fact per champion with 15+ bans in scope: x = its bans in phase 1 "
-        "(the six before the first pick); n = all its bans, every team. By name."
     )

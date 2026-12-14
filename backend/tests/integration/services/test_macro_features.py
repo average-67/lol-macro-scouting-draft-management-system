@@ -22,16 +22,14 @@ def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
     assert (out.first_turret.took.x, out.first_turret.took.n) == (6, 6)
     assert out.first_turret.clock == 600
     top1 = out.turrets[0]
-    assert (top1.turret, top1.took.x, top1.league.x, top1.league.n) == ("top1", 6, 6, 12)
+    assert (top1.turret, top1.took.x, top1.league.x, top1.league.n) == ("top1", 6, 0, 6)
     dragon = next(f for f in out.firsts if f.first == FirstThing.dragon)
     assert (dragon.rate.x, dragon.rate.n) == (6, 6)
     assert out.blue_wins.verdict == SideVerdict.blue  # 6/6 series
     assert out.vision.games.n == 6
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragons.took.x, dragons.took.n) == (6, 6)  # c9 is blue in all six
-    sides = dragons.league_for_sides
-    assert sides is not None
-    assert (sides.blue.x, sides.blue.n, sides.red.x, sides.share) == (6, 6, 0, 1.0)
+    assert dragons.league_for_sides is None  # the other team never played blue: no baseline
 
 
 def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
@@ -86,12 +84,13 @@ def test_one_game_values_stay_under_the_floor(connect: Connect) -> None:
     one = economy.build(connect(db), "c9", "2026")
     assert one is not None
     assert [(r.gd15, r.games) for r in one.roles] == [(None, 1)] * 5
-    assert {(p.cs_min, p.league.cs_min) for p in one.players} == {(None, 8.0)}  # league: 2 rows
+    assert {(p.cs_min, p.league.cs_min) for p in one.players} == {(None, None)}  # league: 1 row
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     two = economy.build(connect(db), "c9", "2026")
     assert two is not None
     assert {r.gd15 for r in two.roles} == {1000.0}
     assert {p.cs_min for p in two.players} == {8.0}
+    assert {p.league.cs_min for p in two.players} == {8.0}
 
 
 def test_economy_counts_the_wins_from_a_2000_gold_lead_at_15(connect: Connect) -> None:
@@ -125,7 +124,7 @@ def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> 
     assert (blue_o.vision.games.n, red_o.vision.games.n, whole_o.vision.games.n) == (4, 3, 7)
     assert (blue_e.gd15.games.n, red_e.gd15.games.n, whole_e.gd15.games.n) == (4, 3, 7)
     # the league and the latest event stay the window's
-    assert (blue_o.league, blue_o.season) == (whole_o.league, whole_o.season)
+    assert (blue_o.competition, blue_o.season) == (whole_o.competition, whole_o.season)
     assert blue_o.vision.league_games == whole_o.vision.league_games
 
 

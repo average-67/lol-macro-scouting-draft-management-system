@@ -17,7 +17,7 @@ from lol_draft.schemas.objectives import (
     SidesBaseline,
     Turret,
 )
-from lol_draft.services.rows import latest_home
+from lol_draft.services.rows import latest_home, league_rows
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -72,7 +72,7 @@ class Scope:
         self.rows = measured(team_rows(conn, window))
         everything = [r for r in self.rows if r["team"] == team]
         leagues = {r["league"] for r in everything}
-        self.league = [r for r in self.rows if r["league"] in leagues]
+        self.league = league_rows([r for r in self.rows if r["league"] in leagues], team)
         # the league and the latest event stay the window's: a side slice is read against them
         self.last = latest_home(everything) if everything else None
         self.mine = [r for r in everything if part.side is None or r["side"] == part.side]
@@ -149,7 +149,7 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
                 turret=name,
                 took=Rate(x=len(took), n=len(mine), unit=Unit.games),
                 clock=_median(took),
-                league=Rate(x=len(everyone), n=len(league), unit=Unit.team_games).with_game_samples(
+                league=Rate(x=len(everyone), n=len(league), unit=Unit.teamgames).with_game_samples(
                     len({r["game"] for r in league})
                 ),
                 league_clock=_median(everyone),
@@ -168,7 +168,7 @@ def for_sides(
         theirs[side] = len(outcomes([r for r in mine if r["side"] == side]))
         found = outcomes([r for r in league if r["side"] == side])
         rates[side] = Rate(
-            x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.team_games
+            x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.teamgames
         ).with_game_samples(len(found))
     counted = sum(theirs[s] for s in Side if rates[s].n)
     if not counted:
@@ -266,7 +266,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         control_wards=line(s.mine, s.league, "control_enemy", K_CONTROL, total=total),
         vision=line(s.mine, s.league, "vision_pm", K["vision"], total=total),
         wards_cleared=line(s.mine, event, "wards_pm", K["wards"], total=total),
-        league=s.last["league"],
+        competition=s.last["league"],
         season=s.last["season"],
         firsts=firsts(cell),
         blue_wins=blue_wins(s.rows, cell),

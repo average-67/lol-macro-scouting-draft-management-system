@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.schemas.enums import CheckKey, FactCode, NoteCode, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Unit
 from lol_draft.schemas.reference import Evaluation
 from lol_draft.services import reference
 from support.build_db import BuildDb, Side
@@ -34,14 +34,18 @@ def test_gate_rows_by_season(connect: Connect) -> None:
             db.game(Side("a", A5), Side("b", B5), winner="blue" if i % 3 else "red", season=season)
             db.game(Side("c", B5), Side("b", A5), season=season)
     rows = {r.season: r for r in reference.win_gate(connect(db))}
-    assert (rows[2025].evidence, rows[2025].test) == (
+    assert (rows[2025].evidence, rows[2025].key, rows[2025].kind) == (
         Evidence.untested,
         CheckKey.win_gate,
+        EvalKind.win_gate,
     )  # no earlier season to fit on
-    assert rows[2025].record_plus_draft.n == 0
-    assert rows[2025].record_only.n > 0
+    assert rows[2025].hit.n == 0
+    assert rows[2025].gain is None
+    assert rows[2025].league
+    assert rows[2025].league.n > 0
     assert rows[2026].evidence != Evidence.untested
-    assert rows[2026].record_plus_draft.n == rows[2026].record_only.n
+    assert rows[2026].league
+    assert rows[2026].hit.n == rows[2026].league.n
 
 
 def test_reference_holds_every_fact_and_note(connect: Connect) -> None:

@@ -16,14 +16,20 @@ NOT_PER_TEAM = {Feature.reference: "no team, window or slice: written once by Ex
 NO_ROUTE_READ = {Feature.filters: "read in dao/catalog.py, served by the filters route"}
 
 
-# the features named in the first argument of every answers.read / find / of_window under `folder`
+# the features named in the first argument of every answers.read / find / of_window, and the second
+# of `served`, under `folder`
 def _read(folder: str) -> set[str]:
     found: set[str] = set()
     for path in (SRC / folder).rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
-            if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") in READS):
+            if not isinstance(node, ast.Call):
                 continue
-            arg = node.args[0] if node.args else None
+            name = getattr(node.func, "attr", "") or getattr(node.func, "id", "")
+            if name not in READS | {"served"}:
+                continue
+            # served(answers, feature, ...) is the team routes' one read
+            at = 1 if name == "served" else 0
+            arg = node.args[at] if len(node.args) > at else None
             if isinstance(arg, ast.Attribute):
                 found.add(Feature[arg.attr])
             elif isinstance(arg, ast.Call) and isinstance(name := arg.args[0], ast.JoinedStr):
@@ -51,9 +57,8 @@ def test_keys_follow_the_shape() -> None:
 
     parts = ["", *(f"game:{n}" for n in range(1, 6)), "side:blue", "side:red"]
     assert cuts(Feature.draft_habits) == [("all", "", s) for s in parts] + [
-        ("all", "b", ""),
-        ("last-5", "", ""),
-    ] + [("last-5", "", s) for s in parts[1:]]
+        ("last-5", "", s) for s in parts
+    ]
     assert cuts(Feature.matchup) == [("all", "", ""), ("all", "b", "")]
     macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
     assert macro == ["", "side:blue", "side:red"]

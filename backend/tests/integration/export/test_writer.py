@@ -219,8 +219,8 @@ def test_a_rate_over_one_game_is_stored_hidden_with_no_counts() -> None:
 
 
 def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
-    one = {"x": 1, "n": 2, "unit": "team-games", "_game_samples": 1}
-    many = {"x": 3, "n": 4, "unit": "team-games", "_game_samples": 2}
+    one = {"x": 1, "n": 2, "unit": "teamgames", "_game_samples": 1}
+    many = {"x": 3, "n": 4, "unit": "teamgames", "_game_samples": 2}
 
     kept = no_single_games({"one": one, "many": many})
 
@@ -228,13 +228,13 @@ def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
         "one": {
             "x": 0,
             "n": 0,
-            "unit": "team-games",
+            "unit": "teamgames",
             "hidden": True,
             "low": None,
             "high": None,
             "thin": True,
         },
-        "many": {"x": 3, "n": 4, "unit": "team-games"},
+        "many": {"x": 3, "n": 4, "unit": "teamgames"},
     }
 
 

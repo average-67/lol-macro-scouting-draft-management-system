@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
-from lol_draft.schemas.base import Scoped
+from lol_draft.schemas.scope import Scoped
 
 
 class BucketRow(Claimed):
@@ -13,7 +13,7 @@ class BucketRow(Claimed):
         description="Game 1..5 of a series (index 0 = game 1): x = games they picked or banned "
         "it; n = their games of that number where it was not Fearless-locked."
     )
-    league: list[Rate] = Field(description="The same over every team-game in scope.")
+    league: list[Rate] = Field(description="The same over every other team-game in scope.")
 
 
 class FearlessOut(Scoped):

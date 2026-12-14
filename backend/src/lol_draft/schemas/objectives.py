@@ -1,8 +1,9 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import FirstThing, SideVerdict, Trend
+from lol_draft.schemas.scope import Scoped
 
 
 class MacroLine(Out):
@@ -12,7 +13,7 @@ class MacroLine(Out):
         description="The team's mean over its games in scope; the league mean with under 2 games."
     )
     league: float = Field(description="Mean over the comparison set; 0 for gold at 15 (zero-sum).")
-    league_games: int = Field(description="Comparison-set team-games with a value.")
+    league_games: int = Field(description="Comparison-set teamgames with a value.")
     shrunk: float = Field(
         description="team pulled toward league with a fixed number of pseudo-games: the value "
         "to read when games are few."
@@ -33,7 +34,7 @@ class SidesBaseline(Out):
 
     share: float = Field(description="League rate weighted by the team's side mix, 0..1.")
     blue: Rate = Field(
-        description="x = league team-games on blue that took it first; n = league team-games "
+        description="x = league teamgames on blue that took it first; n = league teamgames "
         "on blue where someone did."
     )
     red: Rate = Field(description="The same on red.")
@@ -51,7 +52,7 @@ class FirstTake(Claimed):
         description="Median game clock (seconds) when they took it; null under 2 takes."
     )
     league_clock: float | None = Field(
-        description="The same for every team in the comparison set; null under 2."
+        description="The same for every other team in the comparison set; null under 2."
     )
     league_for_sides: SidesBaseline | None = Field(
         description="The league's rate weighted by the team's side mix; null with no games."
@@ -75,7 +76,7 @@ class Turret(Claimed):
     took: Rate = Field(description="x = games they destroyed it; n = their games.")
     clock: float | None = Field(description="Median clock (seconds) when they did; null under 2.")
     league: Rate = Field(
-        description="x = league team-games that destroyed it; n = league team-games."
+        description="x = league teamgames that destroyed it; n = league teamgames."
     )
     league_clock: float | None = Field(description="Median clock over those; null under 2.")
     lost: Rate = Field(description="x = games they lost their own; n = their games.")
@@ -120,7 +121,9 @@ class ObjectivesOut(Scoped):
     wards_cleared: MacroLine = Field(
         description="Wards cleared per minute, against the team's latest event."
     )
-    league: str = Field(description="The team's latest home league in scope, for the facts.")
+    competition: str = Field(
+        description="The team's latest home league (competition) in scope, for the facts."
+    )
     season: int = Field(description="The season of that league, for the facts.")
     firsts: list[FirstFact] = Field(
         description="That league and season: how often the winner had each first."

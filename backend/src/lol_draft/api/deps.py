@@ -37,14 +37,6 @@ WindowKey = Annotated[
         examples=["2026"],
     ),
 ]
-NextOpponent = Annotated[
-    str | None,
-    Query(
-        max_length=40,
-        description="Name slug of the next opponent: adds target_bans.",
-        examples=["sample-gaming"],
-    ),
-]
 GameNumber = Annotated[
     int | None,
     Query(
@@ -83,12 +75,6 @@ def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Fi
     return policy.filters(team, window, None, meta=True)
 
 
-def opponent_filters(
-    team: TeamPath, policy: Policy, window: WindowKey = None, opponent: NextOpponent = None
-) -> Filters:
-    return policy.filters(team, window, opponent, meta=True)
-
-
 def matchup_filters(
     team: TeamPath, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
@@ -106,7 +92,6 @@ def side_part(side: SideOnly = None) -> Part:
 
 
 TeamFilters = Annotated[Filters, Depends(team_filters)]
-OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]

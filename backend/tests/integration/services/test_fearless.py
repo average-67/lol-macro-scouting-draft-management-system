@@ -11,6 +11,6 @@ def test_a_champion_picked_earlier_in_the_series_is_not_open(build_db: Connectio
     rows = {r.champion: r for r in fearless.build(build_db, "c9", "2026").champions}
     vi = rows["Vi"]
     assert [(r.x, r.n) for r in vi.team[:2]] == [(8, 8), (0, 0)]  # locked in every game 2
-    assert vi.team[0].unit == Unit.games_when_open
+    assert vi.team[0].unit == Unit.chances
     ornn = rows["Ornn"]
     assert [(r.x, r.n) for r in ornn.team[:2]] == [(0, 8), (8, 8)]

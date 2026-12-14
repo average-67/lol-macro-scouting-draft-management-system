@@ -6,10 +6,10 @@ import pytest
 
 from lol_draft import jobs
 from lol_draft.cli import main
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.engine import connect
 from lol_draft.export.writer import run
-from lol_draft.schemas.enums import EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation
 
 if TYPE_CHECKING:
@@ -18,13 +18,18 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 ROW = EvalRow(
+    key=CheckKey.draft_lists,
     season=2026,
     kind=EvalKind.pick_in_list,
     phase=1,
-    scope=Scope.all,
+    lists=Scope.all,
     shown=5,
     hit=Rate(x=3, n=4, unit=Unit.steps),
     league=None,
+    gain=None,
+    gain_low=None,
+    gain_high=None,
+    evidence=Evidence.untested,
 )
 
 

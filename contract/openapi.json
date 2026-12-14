@@ -107,35 +107,46 @@
         "title": "AnswersLeft",
         "type": "object"
       },
-      "BanPair": {
-        "description": "One ban rank: the champion each team banned that often against the other.",
+      "BanAgainst": {
+        "description": "A champion one team banned against the other, beside its bans against everyone else.",
         "properties": {
-          "ours": {
-            "description": "Champion `team` banned at this rank against `opponent`.",
-            "title": "Ours",
+          "champion": {
+            "description": "Champion name.",
+            "title": "Champion",
             "type": "string"
           },
-          "ours_rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = meetings where `team` banned `ours`; n = their meetings in the window (unit: meetings)."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
-          "theirs": {
-            "description": "Champion `opponent` banned at this rank against `team`.",
-            "title": "Theirs",
-            "type": "string"
-          },
-          "theirs_rate": {
+          "others": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = meetings where `opponent` banned `theirs`; n = the same meetings (unit: meetings)."
+            "description": "The same against every other opponent."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = meetings where the team banned it; n = the team's meetings with the other in the window."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
-          "ours",
-          "ours_rate",
-          "theirs",
-          "theirs_rate"
+          "evidence",
+          "champion",
+          "rate",
+          "others"
         ],
-        "title": "BanPair",
+        "title": "BanAgainst",
         "type": "object"
       },
       "BestOf": {
@@ -145,43 +156,6 @@
           5
         ],
         "type": "integer"
-      },
-      "Blind": {
-        "description": "How often the team picks one role before the opposing laner, beside every other team.",
-        "properties": {
-          "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The same over every other team in scope."
-          },
-          "lift": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "rate x/n minus league x/n, 4 decimals; null under the privacy floor.",
-            "title": "Lift"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they picked the role first; n = games both teams picked it."
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role",
-            "description": "The role."
-          }
-        },
-        "required": [
-          "role",
-          "rate",
-          "league",
-          "lift"
-        ],
-        "title": "Blind",
-        "type": "object"
       },
       "BlueWins": {
         "description": "Blue-side wins in the team's latest league and season, judged on series count.",
@@ -347,7 +321,7 @@
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league": {
-            "description": "The same over every team-game in scope.",
+            "description": "The same over every other team-game in scope.",
             "items": {
               "$ref": "#/components/schemas/Rate"
             },
@@ -486,7 +460,7 @@
           },
           "league_picked": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = team-games in scope that picked it; n = team-games in scope, every team."
+            "description": "x = teamgames in scope that picked it; n = teamgames in scope, other teams."
           },
           "lift": {
             "description": "picked x/n minus league_picked x/n, 4 decimals; 0.15 or more.",
@@ -549,10 +523,10 @@
           },
           "league_picked": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = team-games in scope that picked it; n = team-games in scope, every team."
+            "description": "x = teamgames in scope that picked it; n = teamgames in scope, other teams."
           },
           "lift": {
-            "description": "picked x/n minus league_picked x/n, 4 decimals: how much more often they pick it than the league.",
+            "description": "picked x/n minus league_picked x/n, 4 decimals: how much more often they pick it than the other teams.",
             "title": "Lift",
             "type": "number"
           },
@@ -620,7 +594,8 @@
           "macro_cs15",
           "macro_control_wards",
           "forecast",
-          "streak_baseline"
+          "streak_baseline",
+          "draft_lists"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -639,11 +614,11 @@
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
-            "description": "The same over every team-game in the same set."
+            "description": "The same over every other team-game in the same set."
           },
           "league_won": {
             "$ref": "#/components/schemas/Rate",
-            "description": "The same as won over every team-game in the same set that started this way."
+            "description": "The same as won over every other team-game that started this way."
           },
           "rate": {
             "$ref": "#/components/schemas/Rate",
@@ -791,7 +766,7 @@
         "type": "object"
       },
       "DraftHabitsOut": {
-        "description": "How a team drafts: champions, opening, pick order, blind picks and side choice.",
+        "description": "How a team drafts: champions, opening and side choice.",
         "properties": {
           "after_loss": {
             "anyOf": [
@@ -814,30 +789,6 @@
               }
             ],
             "description": "Games after winning the previous game of the series; null when none."
-          },
-          "ban_phase1": {
-            "description": "League fact per champion with 15+ bans in scope: x = its bans in phase 1 (the six before the first pick); n = all its bans, every team. By name.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Ban Phase1",
-            "type": "array"
-          },
-          "blind": {
-            "description": "One per role with games, top to support.",
-            "items": {
-              "$ref": "#/components/schemas/Blind"
-            },
-            "title": "Blind",
-            "type": "array"
-          },
-          "blind_champions": {
-            "description": "Picked before the opposing laner was known: x = games; n = their games; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Blind Champions",
-            "type": "array"
           },
           "champions": {
             "description": "Every champion they picked, banned or faced as an opponent pick, most games first (ties by name).",
@@ -868,33 +819,13 @@
             "title": "Games",
             "type": "integer"
           },
-          "phases": {
-            "description": "ban 1-2, then pick 1-2: the draft phase.",
-            "items": {
-              "$ref": "#/components/schemas/Slot"
-            },
-            "title": "Phases",
-            "type": "array"
-          },
-          "pick_order": {
-            "description": "One per role with games, top to support.",
-            "items": {
-              "$ref": "#/components/schemas/RoleOrder"
-            },
-            "title": "Pick Order",
-            "type": "array"
-          },
           "record": {
             "$ref": "#/components/schemas/Record",
             "description": "Win record in scope."
           },
-          "slots": {
-            "description": "ban 1-5, then pick 1-5: the team's n-th ban or pick.",
-            "items": {
-              "$ref": "#/components/schemas/Slot"
-            },
-            "title": "Slots",
-            "type": "array"
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           },
           "specials": {
             "description": "Their picks with lift 0.15 or more over the league, 8+ of their games in scope and a 99.9% Wilson low above the league share, biggest lift first (ties by name).",
@@ -911,25 +842,6 @@
             },
             "title": "Starts",
             "type": "array"
-          },
-          "target_bans": {
-            "description": "Only with opponent: their 5 most frequent bans against that opponent in the window. History, never a forecast. Empty otherwise.",
-            "items": {
-              "$ref": "#/components/schemas/TargetBan"
-            },
-            "title": "Target Bans",
-            "type": "array"
-          },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -939,27 +851,13 @@
           "specials",
           "first_bans",
           "first_picks",
-          "slots",
-          "phases",
-          "pick_order",
-          "blind",
-          "blind_champions",
           "starts",
           "after_loss",
           "after_win",
-          "target_bans",
-          "ban_phase1"
+          "scope"
         ],
         "title": "DraftHabitsOut",
         "type": "object"
-      },
-      "DraftKind": {
-        "enum": [
-          "ban",
-          "pick"
-        ],
-        "title": "DraftKind",
-        "type": "string"
       },
       "EconomyOut": {
         "description": "Gold at 15, the gold curve, lane gold, creep score.",
@@ -992,16 +890,9 @@
             "title": "Roles",
             "type": "array"
           },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           }
         },
         "required": [
@@ -1009,7 +900,8 @@
           "gold",
           "closes_when_ahead",
           "roles",
-          "players"
+          "players",
+          "scope"
         ],
         "title": "EconomyOut",
         "type": "object"
@@ -1128,21 +1020,66 @@
           "ban_names_gone",
           "pick_in_list",
           "pick_first",
-          "role_first"
+          "role_first",
+          "win_gate"
         ],
         "title": "EvalKind",
         "type": "string"
       },
       "EvalRow": {
-        "description": "How often one kind of draft list held what teams really did, in one season.",
+        "description": "One held-out test with counts: how often an earlier rule named what came next.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats when the gain's 95% interval is above 0 (win_gate: record plus draft's 95% Wilson low above the record's high); history when it is not; untested: there is nothing to test."
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "hit x/n minus league x/n; null: nothing to test.",
+            "title": "Gain"
+          },
+          "gain_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the gain, high end.",
+            "title": "Gain High"
+          },
+          "gain_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of the gain, low end (resampling whole series); null: none.",
+            "title": "Gain Low"
+          },
           "hit": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = steps (or names) right; n = steps (or names) scored."
+            "description": "x = steps (or names) right; n = steps (or names) scored. win_gate: games called right by record plus draft; 0 of 0 when there is no earlier season to fit on."
+          },
+          "key": {
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "The test key a `test` value names: draft_lists for the draft lists, win_gate for the season record against record plus draft."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
-            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first."
+            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
           },
           "league": {
             "anyOf": [
@@ -1153,7 +1090,18 @@
                 "type": "null"
               }
             ],
-            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); null where there is no plain comparison."
+            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); win_gate: the better season record alone; null where there is no plain comparison."
+          },
+          "lists": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every list, or only the sure or the open ones; null for win_gate."
           },
           "phase": {
             "anyOf": [
@@ -1167,29 +1115,37 @@
             "description": "Draft phase, 1 or 2; null when not by phase.",
             "title": "Phase"
           },
-          "scope": {
-            "$ref": "#/components/schemas/Scope",
-            "description": "Every list, or only the sure or the open ones."
-          },
           "season": {
             "description": "Season (year) of the scored games.",
             "title": "Season",
             "type": "integer"
           },
           "shown": {
-            "description": "Names shown per list in this test (5, or 1 for the first).",
-            "title": "Shown",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Names shown per list in this test (5, or 1 for the first); null for win_gate.",
+            "title": "Shown"
           }
         },
         "required": [
-          "season",
+          "key",
           "kind",
+          "season",
           "phase",
-          "scope",
+          "lists",
           "shown",
           "hit",
-          "league"
+          "league",
+          "gain",
+          "gain_low",
+          "gain_high",
+          "evidence"
         ],
         "title": "EvalRow",
         "type": "object"
@@ -1230,20 +1186,14 @@
             "title": "Champions",
             "type": "array"
           },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           }
         },
         "required": [
-          "champions"
+          "champions",
+          "scope"
         ],
         "title": "FearlessOut",
         "type": "object"
@@ -1305,6 +1255,10 @@
             "title": "Patches",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
           "seasons": {
             "description": "Seasons with the team's games, newest first (by latest game).",
             "items": {
@@ -1331,17 +1285,6 @@
             "title": "Unavailable",
             "type": "array"
           },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window the lists below count: the `window` sent, else the default of the team routes. Set in every answer."
-          },
           "windows": {
             "default": [],
             "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
@@ -1355,7 +1298,8 @@
         "required": [
           "seasons",
           "events",
-          "patches"
+          "patches",
+          "scope"
         ],
         "title": "Filters",
         "type": "object"
@@ -1472,7 +1416,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same for every team in the comparison set; null under 2.",
+            "description": "The same for every other team in the comparison set; null under 2.",
             "title": "League Clock"
           },
           "league_for_sides": {
@@ -1672,48 +1616,6 @@
         "title": "GameSlot",
         "type": "object"
       },
-      "GateRow": {
-        "description": "One season's test: does the draft call winners better than the season record alone?\n\n`evidence` is repeats (test win_gate) when record_plus_draft's Wilson low is above\nrecord_only's Wilson high; untested when there is no earlier season to fit on; history\notherwise.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "record_only": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games the better season record won; n = games where both teams had a season record and the records differed."
-          },
-          "record_plus_draft": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games called right by record plus draft (champion win rates of the five picks), fitted on the season before; n = the same games; 0 of 0 when untested."
-          },
-          "season": {
-            "description": "Season (year) the games were called in.",
-            "title": "Season",
-            "type": "integer"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          }
-        },
-        "required": [
-          "evidence",
-          "season",
-          "record_only",
-          "record_plus_draft"
-        ],
-        "title": "GateRow",
-        "type": "object"
-      },
       "GoldCurve": {
         "description": "The team's mean gold lead minute by minute, overall and in wins and losses.",
         "properties": {
@@ -1803,14 +1705,6 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = games `team` won on blue; n = their games against `opponent` on blue; hidden when its count or the remainder under `games` would be one game."
           },
-          "by_game_number": {
-            "description": "`team`'s side and pick order per game number of the series, in the meetings only (n = their meetings with this number); those with 2+ games.",
-            "items": {
-              "$ref": "#/components/schemas/GameSide"
-            },
-            "title": "By Game Number",
-            "type": "array"
-          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
@@ -1867,7 +1761,6 @@
           "blue",
           "red",
           "first_pick",
-          "by_game_number",
           "our_picks",
           "their_picks"
         ],
@@ -1938,7 +1831,11 @@
           },
           "league": {
             "$ref": "#/components/schemas/BySide",
-            "description": "That split: x = team-games whose jungler started on the top half (at 95 s); n = team-games with a known start."
+            "description": "That split: x = teamgames whose jungler started on the top half (at 95 s); n = teamgames with a known start."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           },
           "split": {
             "description": "The team's latest home league split in scope.",
@@ -1960,24 +1857,14 @@
             ],
             "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
             "title": "Test"
-          },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
           "evidence",
           "split",
           "league",
-          "team"
+          "team",
+          "scope"
         ],
         "title": "JungleOut",
         "type": "object"
@@ -2275,7 +2162,7 @@
             "type": "number"
           },
           "league_games": {
-            "description": "Comparison-set team-games with a value.",
+            "description": "Comparison-set teamgames with a value.",
             "title": "League Games",
             "type": "integer"
           },
@@ -2428,6 +2315,10 @@
             "title": "Phases",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
           "team": {
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ spots only."
@@ -2443,17 +2334,6 @@
             ],
             "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
             "title": "Test"
-          },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2461,7 +2341,8 @@
           "team",
           "league",
           "games",
-          "league_games"
+          "league_games",
+          "scope"
         ],
         "title": "MapOut",
         "type": "object"
@@ -2478,14 +2359,6 @@
       "MatchupOut": {
         "description": "Two teams before a series: records, the bans they aim at each other, thin pools.",
         "properties": {
-          "bans_aimed": {
-            "description": "The 5 champions every opponent banned most against `team` in the window: x = games banned against them; n = their games.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Bans Aimed",
-            "type": "array"
-          },
           "empty_pools": {
             "description": "`opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool.",
             "items": {
@@ -2503,19 +2376,19 @@
                 "type": "null"
               }
             ],
-            "description": "Past meetings of `team` and `opponent` in the window; null under 2 games. Their bans are in `preview` and `mirror_bans`."
+            "description": "Past meetings of `team` and `opponent` in the window; null under 2 games."
           },
-          "mirror_bans": {
-            "description": "Ranks 1-3 of each side's most banned champions in their meetings, as pairs, each with its own ban rate; most banned first, ties by name; empty under the floor.",
+          "our_bans": {
+            "description": "`team`'s 5 most frequent bans against `opponent` in the window, most first (ties by name); empty under 2 meetings. History, never a forecast.",
             "items": {
-              "$ref": "#/components/schemas/BanPair"
+              "$ref": "#/components/schemas/BanAgainst"
             },
-            "title": "Mirror Bans",
+            "title": "Our Bans",
             "type": "array"
           },
-          "preview": {
-            "$ref": "#/components/schemas/MatchupPreview",
-            "description": "Head-to-head bans and the first picks to expect."
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           },
           "side_by_game": {
             "description": "`opponent`'s side and pick order per game number, 1-5, those with games.",
@@ -2529,63 +2402,24 @@
             "$ref": "#/components/schemas/Strength",
             "description": "Both season records and the word."
           },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
+          "their_bans": {
+            "description": "`opponent`'s 5 most frequent bans against `team` in the window, the same.",
+            "items": {
+              "$ref": "#/components/schemas/BanAgainst"
+            },
+            "title": "Their Bans",
+            "type": "array"
           }
         },
         "required": [
           "strength",
-          "preview",
-          "mirror_bans",
+          "our_bans",
+          "their_bans",
           "side_by_game",
-          "bans_aimed",
-          "empty_pools"
+          "empty_pools",
+          "scope"
         ],
         "title": "MatchupOut",
-        "type": "object"
-      },
-      "MatchupPreview": {
-        "description": "Before game 1: the two teams' bans against each other and the other team's first picks.",
-        "properties": {
-          "our_bans": {
-            "description": "`team`'s 5 most frequent bans against `opponent` in the window: x = games banned against them; n = games against them. Empty under 2 meetings. History, never a forecast.",
-            "items": {
-              "$ref": "#/components/schemas/TargetBan"
-            },
-            "title": "Our Bans",
-            "type": "array"
-          },
-          "their_bans_on_us": {
-            "description": "The same for `opponent`'s bans against `team`.",
-            "items": {
-              "$ref": "#/components/schemas/TargetBan"
-            },
-            "title": "Their Bans On Us",
-            "type": "array"
-          },
-          "their_first_picks": {
-            "description": "`opponent`'s first pick of the game: x = games; n = their games; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Their First Picks",
-            "type": "array"
-          }
-        },
-        "required": [
-          "our_bans",
-          "their_bans_on_us",
-          "their_first_picks"
-        ],
-        "title": "MatchupPreview",
         "type": "object"
       },
       "MinuteCount": {
@@ -2659,6 +2493,11 @@
             "$ref": "#/components/schemas/BlueWins",
             "description": "Blue-side wins in that league and season."
           },
+          "competition": {
+            "description": "The team's latest home league (competition) in scope, for the facts.",
+            "title": "Competition",
+            "type": "string"
+          },
           "control_wards": {
             "$ref": "#/components/schemas/MacroLine",
             "description": "Share of control wards placed past the halfway line between the bases."
@@ -2687,10 +2526,9 @@
             "title": "Firsts",
             "type": "array"
           },
-          "league": {
-            "description": "The team's latest home league in scope, for the facts.",
-            "title": "League",
-            "type": "string"
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
           },
           "season": {
             "description": "The season of that league, for the facts.",
@@ -2712,17 +2550,6 @@
           "wards_cleared": {
             "$ref": "#/components/schemas/MacroLine",
             "description": "Wards cleared per minute, against the team's latest event."
-          },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -2733,10 +2560,11 @@
           "control_wards",
           "vision",
           "wards_cleared",
-          "league",
+          "competition",
           "season",
           "firsts",
-          "blue_wins"
+          "blue_wins",
+          "scope"
         ],
         "title": "ObjectivesOut",
         "type": "object"
@@ -3086,21 +2914,14 @@
             "title": "Players",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
           "stale": {
             "description": "True when the league played a later event without them: confirm the lineup.",
             "title": "Stale",
             "type": "boolean"
-          },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
           }
         },
         "required": [
@@ -3108,7 +2929,8 @@
           "also_played",
           "kept",
           "event",
-          "stale"
+          "stale",
+          "scope"
         ],
         "title": "PlayersOut",
         "type": "object"
@@ -3261,7 +3083,7 @@
           },
           "league_blue": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = blue-side wins; n = all games in scope, every team and league."
+            "description": "x = blue-side wins; n = every other team's blue-side games in scope."
           },
           "red": {
             "$ref": "#/components/schemas/Rate",
@@ -3278,7 +3100,7 @@
         "type": "object"
       },
       "ReferenceOut": {
-        "description": "League-wide answers: facts, the win gate, the draft-list test and the fixed notes.",
+        "description": "League-wide answers: facts, the held-out tests and the fixed notes.",
         "properties": {
           "by_step": {
             "description": "The same test step by step over the latest season, 20 steps in draft order; empty when the export ran without it.",
@@ -3289,7 +3111,7 @@
             "type": "array"
           },
           "evaluation": {
-            "description": "The walk-forward test of the draft lists the API serves; empty when the export ran without it.",
+            "description": "The held-out tests with counts (docs/evaluation.md): the win gate, one row per season, then the walk-forward test of the draft lists the API serves, empty without it.",
             "items": {
               "$ref": "#/components/schemas/EvalRow"
             },
@@ -3319,19 +3141,10 @@
             },
             "title": "Tests",
             "type": "array"
-          },
-          "win_gate": {
-            "description": "One row per season, oldest first.",
-            "items": {
-              "$ref": "#/components/schemas/GateRow"
-            },
-            "title": "Win Gate",
-            "type": "array"
           }
         },
         "required": [
           "league_facts",
-          "win_gate",
           "evaluation",
           "by_step",
           "tests",
@@ -3406,36 +3219,27 @@
         "title": "RoleLane",
         "type": "object"
       },
-      "RoleOrder": {
-        "description": "When the team picks one role among its five picks, beside the league.",
+      "RolePriority": {
+        "description": "The champions the team picks most in one role.",
         "properties": {
-          "league": {
-            "description": "The same over every team-game in scope.",
+          "champions": {
+            "description": "The team's 5 most picked champions in this role (the role it was played in most), most first (ties by name): x = games picked; n = their games.",
             "items": {
-              "$ref": "#/components/schemas/Rate"
+              "$ref": "#/components/schemas/ChampionCount"
             },
-            "title": "League",
+            "title": "Champions",
             "type": "array"
           },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role."
-          },
-          "team": {
-            "description": "Index k-1 for their k-th pick, k = 1..5: x = games the role was their k-th pick; n = their games with the role picked.",
-            "items": {
-              "$ref": "#/components/schemas/Rate"
-            },
-            "title": "Team",
-            "type": "array"
           }
         },
         "required": [
           "role",
-          "team",
-          "league"
+          "champions"
         ],
-        "title": "RoleOrder",
+        "title": "RolePriority",
         "type": "object"
       },
       "Scope": {
@@ -3446,6 +3250,62 @@
         ],
         "title": "Scope",
         "type": "string"
+      },
+      "ScopeOut": {
+        "description": "What a team answer counted: its window, the team's games in it and the cut itself.",
+        "properties": {
+          "game_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The game of the series the answer is cut to; null: all.",
+            "title": "Game Number"
+          },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The opponent the answer is for (matchup, sheet); null: no opponent.",
+            "title": "Opponent"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the answer is cut to; null: both."
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window",
+          "games"
+        ],
+        "title": "ScopeOut",
+        "type": "object"
       },
       "SeriesState": {
         "description": "Where the series stands after the given games and steps.",
@@ -3583,14 +3443,6 @@
       "SheetOut": {
         "description": "The one-page draft sheet against one opponent, put together from stored answers only.",
         "properties": {
-          "bans_on_us": {
-            "description": "The team's 5 most frequent bans against `opponent`: x = games; n = games against them; empty under 2 meetings.",
-            "items": {
-              "$ref": "#/components/schemas/TargetBan"
-            },
-            "title": "Bans On Us",
-            "type": "array"
-          },
           "fearless_tracker": {
             "description": "Games 1 to 5 of a series.",
             "items": {
@@ -3615,6 +3467,14 @@
             "title": "First Picks",
             "type": "array"
           },
+          "our_bans": {
+            "description": "`team`'s 5 most frequent bans against `opponent`, as in /matchup.",
+            "items": {
+              "$ref": "#/components/schemas/BanAgainst"
+            },
+            "title": "Our Bans",
+            "type": "array"
+          },
           "players": {
             "description": "The lineup with pools, top to support.",
             "items": {
@@ -3624,29 +3484,24 @@
             "type": "array"
           },
           "priority_by_role": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/ChampionCount"
-              },
-              "type": "array"
-            },
-            "description": "Role -> the team's 5 most picked champions in it (the role it was played in most): x = games picked; n = their games.",
-            "propertyNames": {
-              "$ref": "#/components/schemas/Role"
+            "description": "One per role, top to support.",
+            "items": {
+              "$ref": "#/components/schemas/RolePriority"
             },
             "title": "Priority By Role",
-            "type": "object"
+            "type": "array"
           },
-          "window": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowUsed"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window this answer counted; always set in API answers (null only inside the export)."
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
+          "their_bans": {
+            "description": "`opponent`'s 5 most frequent bans against `team`, as in /matchup.",
+            "items": {
+              "$ref": "#/components/schemas/BanAgainst"
+            },
+            "title": "Their Bans",
+            "type": "array"
           }
         },
         "required": [
@@ -3654,8 +3509,10 @@
           "priority_by_role",
           "first_bans",
           "first_picks",
-          "bans_on_us",
-          "fearless_tracker"
+          "our_bans",
+          "their_bans",
+          "fearless_tracker",
+          "scope"
         ],
         "title": "SheetOut",
         "type": "object"
@@ -3685,11 +3542,11 @@
           },
           "league_first_pick": {
             "$ref": "#/components/schemas/Rate",
-            "description": "The same as first_pick over every team in scope."
+            "description": "The same as first_pick over every other team in scope."
           },
           "league_red": {
             "$ref": "#/components/schemas/Rate",
-            "description": "The same as red over every team in scope."
+            "description": "The same as red over every other team in scope."
           },
           "red": {
             "$ref": "#/components/schemas/Rate",
@@ -3740,7 +3597,7 @@
         "properties": {
           "blue": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = league team-games on blue that took it first; n = league team-games on blue where someone did."
+            "description": "x = league teamgames on blue that took it first; n = league teamgames on blue where someone did."
           },
           "red": {
             "$ref": "#/components/schemas/Rate",
@@ -3770,35 +3627,6 @@
           "their_red"
         ],
         "title": "SidesBaseline",
-        "type": "object"
-      },
-      "Slot": {
-        "description": "The champions the team had in one draft slot or phase, top 6.",
-        "properties": {
-          "champions": {
-            "description": "x = games it was there; n = their games; top 6, most first.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Champions",
-            "type": "array"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/DraftKind",
-            "description": "ban or pick."
-          },
-          "number": {
-            "description": "In slots: the team's n-th ban or pick, 1-5. In phases: the draft phase, 1-2.",
-            "title": "Number",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "kind",
-          "number",
-          "champions"
-        ],
-        "title": "Slot",
         "type": "object"
       },
       "StageSummary": {
@@ -4067,48 +3895,6 @@
         "title": "Sureness",
         "type": "string"
       },
-      "TargetBan": {
-        "description": "A champion the team banned against the chosen opponent.",
-        "properties": {
-          "champion": {
-            "description": "Champion name.",
-            "title": "Champion",
-            "type": "string"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "others": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The same against every other opponent."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they banned it against them; n = games against them."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          }
-        },
-        "required": [
-          "evidence",
-          "champion",
-          "rate",
-          "others"
-        ],
-        "title": "TargetBan",
-        "type": "object"
-      },
       "TeamEntry": {
         "description": "One team with games before the data cut: the slug every other route takes.",
         "properties": {
@@ -4225,7 +4011,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = league team-games that destroyed it; n = league team-games."
+            "description": "x = league teamgames that destroyed it; n = league teamgames."
           },
           "league_clock": {
             "anyOf": [
@@ -4293,8 +4079,8 @@
       "Unit": {
         "enum": [
           "games",
-          "team-games",
-          "player-games",
+          "teamgames",
+          "playergames",
           "bans",
           "meetings",
           "series",
@@ -4304,15 +4090,12 @@
           "objectives",
           "dragons",
           "barons",
-          "first heralds",
-          "dragon 3 takes",
-          "game-1 picks",
-          "games when open",
-          "picks new on stage",
-          "dropped bans",
-          "games won by the better record",
-          "game-5 picks",
-          "soul takes"
+          "heralds",
+          "takes",
+          "souls",
+          "picks",
+          "chances",
+          "drops"
         ],
         "title": "Unit",
         "type": "string"
@@ -4444,27 +4227,6 @@
         ],
         "title": "WindowKind",
         "type": "string"
-      },
-      "WindowUsed": {
-        "description": "The window an answer counted: the key it was read for and the team's games in it.",
-        "properties": {
-          "games": {
-            "description": "The team's games in that window, all of them: side, game_number and opponent do not cut it.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "value": {
-            "description": "The window key the answer counted, e.g. \"patches-16.12-16.15\": the one sent, the key it is another name for, or with no `window` sent the default (the `meta` window of /api/teams/{team}/filters, else the team's latest season when the team or the opponent lacks it).",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "games"
-        ],
-        "title": "WindowUsed",
-        "type": "object"
       }
     }
   },
@@ -5313,7 +5075,7 @@
     },
     "/api/teams/{team}/draft-habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the league's pick rate, first bans and picks, slots and phases, pick order by role, blind picks, side and pick order choices, beside every team in the same window. With `opponent`, `target_bans` lists past bans against that team, always over the whole window. History, never a forecast. With game_number or side, the rest is over those games only.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, beside every other team in the same window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
         "operationId": "draft_habits",
         "parameters": [
           {
@@ -5351,28 +5113,6 @@
                 "2026"
               ],
               "title": "Window"
-            }
-          },
-          {
-            "description": "Name slug of the next opponent: adds target_bans.",
-            "in": "query",
-            "name": "opponent",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Name slug of the next opponent: adds target_bans.",
-              "examples": [
-                "sample-gaming"
-              ],
-              "title": "Opponent"
             }
           },
           {
@@ -5985,7 +5725,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.",
+        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, `game_numbers` and `macro_sides` the routes answer for, with their games; a value not listed gives 404 or 422.",
         "operationId": "filters",
         "parameters": [
           {
@@ -6573,7 +6313,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (history, never a forecast), the opponent's first picks, the bans every team aimed at `team`, and the opponent's players with at most one comfort champion. No win chance.",
+        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. No win chance. The opponent's first picks are `first_picks` of its /draft-habits.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -7427,7 +7167,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk during the draft.\n\nThe lineup with pools, the most picked champions per role, first bans and picks, the team's bans against `opponent`, and its main champions by game of a Fearless series: the players, draft-habits, fearless and matchup answers of the window put on one page, nothing counted anew.",
+        "description": "Decision: what to keep on the desk during the draft.\n\nThe lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`), and the main champions by game of a Fearless series: the players, draft-habits, fearless and matchup answers of the window put on one page, nothing counted anew.",
         "operationId": "sheet",
         "parameters": [
           {

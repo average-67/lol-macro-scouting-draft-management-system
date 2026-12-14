@@ -8,12 +8,12 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.evidence import Rate
-from lol_draft.core.stats import cluster_bootstrap, x_of_n
+from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import seen
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
 from lol_draft.services.draft.counter_rows import counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
@@ -23,7 +23,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 3  # part of the cache file name in cli.py
+EVALUATION_VERSION = 4  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
@@ -44,6 +44,7 @@ class Report:
 class _Score:
     def __init__(self) -> None:
         self.events: list[tuple[Key, str, bool]] = []
+        self.base_events: list[tuple[Key, str, bool]] = []
         self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.base: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
@@ -61,6 +62,7 @@ class _Score:
             self.add_base(key, hit=base, game=game)
 
     def add_base(self, key: Key, *, hit: bool, game: str) -> None:
+        self.base_events.append((key, game, hit))
         self.base[key][0] += hit
         self.base[key][1] += 1
         self.base_games[key].add(game)
@@ -121,28 +123,59 @@ class _Score:
         ]
         return Report(spans, patches)
 
+    # the gain of each key with its 95% span, resampling the series both lists were scored in
+    def _gains(self) -> dict[Key, tuple[float, float] | None]:
+        cells: dict[Key, dict[str, list[int]]] = defaultdict(
+            lambda: defaultdict(lambda: [0, 0, 0, 0])
+        )
+        for offset, events in ((0, self.events), (2, self.base_events)):
+            for key, game, hit in events:
+                cell = cells[key][self.meta.get(game, (game, None))[0]]
+                cell[offset] += hit
+                cell[offset + 1] += 1
+        return {
+            key: cluster_gain([(c[0], c[1], c[2], c[3]) for c in by_series.values()])
+            for key, by_series in cells.items()
+            if key in self.base
+        }
+
     def rows(self) -> list[EvalRow]:
         out = []
+        spans = self._gains()
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
             unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
             b = self.base.get(key)
+            hit = Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key]))
+            league = (
+                Rate(x=b[0], n=b[1], unit=unit).with_game_samples(len(self.base_games[key]))
+                if b
+                else None
+            )
+            span = spans.get(key)
             out.append(
                 EvalRow(
-                    season=season,
+                    key=CheckKey.draft_lists,
                     kind=kind,
+                    season=season,
                     phase=phase,
-                    scope=scope,
+                    lists=scope,
                     shown=shown,
-                    hit=Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key])),
-                    league=(
-                        Rate(x=b[0], n=b[1], unit=unit).with_game_samples(len(self.base_games[key]))
-                        if b
-                        else None
-                    ),
+                    hit=hit,
+                    league=league,
+                    gain=lift(hit, league) if league else None,
+                    gain_low=round(span[0], 4) if span else None,
+                    gain_high=round(span[1], 4) if span else None,
+                    evidence=_evidence(span),
                 )
             )
         return out
+
+
+def _evidence(span: tuple[float, float] | None) -> Evidence:
+    if span is None:
+        return Evidence.untested
+    return Evidence.repeats if span[0] > 0 else Evidence.history
 
 
 def _league_list(
@@ -320,7 +353,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
 
 
 def _span(r: EvalRow, report: Report) -> str:
-    span = report.spans.get((r.season, r.kind, r.phase, r.scope, r.shown))
+    span = report.spans.get((r.season, r.kind, r.phase, r.lists, r.shown))
     return f" ({span[0]:.0%}-{span[1]:.0%})" if span else ""
 
 
@@ -346,7 +379,7 @@ def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
     for r in rows:
         base = x_of_n(r.league) if r.league else "-"
         lines.append(
-            f"| {r.season} | {r.kind} | {r.phase} | {r.scope} | {r.shown} | "
+            f"| {r.season} | {r.kind} | {r.phase} | {r.lists} | {r.shown} | "
             f"{x_of_n(r.hit)}{_span(r, report)} | {base} |"
         )
     if report.patches:

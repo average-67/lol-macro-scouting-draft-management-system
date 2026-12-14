@@ -3,10 +3,10 @@ from fastapi import APIRouter
 from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
-from lol_draft.schemas.base import WindowUsed
 from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature
 from lol_draft.schemas.reference import ReferenceOut
+from lol_draft.schemas.scope import ScopeOut
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
 
@@ -83,7 +83,7 @@ def scoped() -> APIRouter:
         "counts, and the `window` values the team routes take. `ranges` lists every patch range "
         "inside a season, an event or all games, with its count and, when it is not served, why. "
         "Windows are seasons, events and patches, never day counts. For one window (`window`, "
-        "else the default of the team routes, echoed in `window`): the `opponents`, `sides`, "
+        "else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, "
         "`game_numbers` and `macro_sides` the routes answer for, with their games; a value not "
         "listed gives 404 or 422.",
         response_description="Filter values, newest first.",
@@ -99,6 +99,6 @@ def scoped() -> APIRouter:
         team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
     ) -> Filters:
         f = policy.filters(team, window, None, meta=True)
-        return catalog.filter_values(team, WindowUsed(value=f.window, games=f.games))
+        return catalog.filter_values(team, ScopeOut(window=f.window, games=f.games))
 
     return r

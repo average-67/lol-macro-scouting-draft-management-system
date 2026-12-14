@@ -17,7 +17,6 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     [
         f"/api/teams/{A}/players?window={'x' * 101}",
         f"/api/teams/{A}/matchup?opponent={'x' * 41}",
-        f"/api/teams/{A}/draft-habits?opponent={'x' * 41}",
         f"/api/teams/{A}/preview?opponent={'x' * 41}",
         f"/api/teams/{'x' * 41}/players",
         f"/api/teams/{'x' * 41}/filters",

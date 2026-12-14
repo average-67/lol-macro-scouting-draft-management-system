@@ -2,7 +2,7 @@ import math
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, decayed_pool
+from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, comfort_pools
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
@@ -185,11 +185,8 @@ def _seen_split(t: Seen, team: str) -> set[str]:
 
 
 def _comfort(t: Seen, names: set[str]) -> dict[str, list[str]]:
-    history: dict[str, list[str]] = defaultdict(list)
-    for p in t.players:
-        if p["name"] in names and p["champion"] is not None:
-            history[p["name"]].append(p["champion"])
-    return {name: sorted(pool) for name, h in history.items() if (pool := decayed_pool(h))}
+    pools = comfort_pools((p["name"], p["champion"]) for p in t.players if p["name"] in names)
+    return {name: sorted(pool) for name, pool in pools.items()}
 
 
 def _played(t: Seen, names: set[str]) -> set[str]:

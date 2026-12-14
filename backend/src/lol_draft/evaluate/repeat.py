@@ -74,7 +74,7 @@ class Claim:
     entity: Callable[[Row], Entity] = lambda r: (r["team"],)
     peer: Callable[[Row], Peer] = lambda r: (r["league"],)  # the league the claim is read against
     scale: float = 1.0  # 100: a share, shown in points
-    players: bool = False  # read over player-games, else team-games
+    players: bool = False  # read over playergames, else teamgames
     who: str = "teams"
 
 
@@ -206,7 +206,7 @@ def _cell(row: Row) -> Hashable:
     return row["league"], row["split"], row.get("side") or row.get("role")
 
 
-def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.team_games) -> RepeatRow:
+def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
     for r in sorted(rows, key=lambda r: (r["started_at"], r["game"])):
         if claim.value(r) is not None:
@@ -281,9 +281,9 @@ def from_build(build: Engine) -> list[RepeatRow]:
         teams = team_claim_rows(team_rows(conn, ALL))
         players = player_claim_rows(player_rows(conn, ALL))
     return [
-        repeat_rows(players, c, Unit.player_games)
+        repeat_rows(players, c, Unit.playergames)
         if c.players
-        else repeat_rows(teams, c, Unit.team_games)
+        else repeat_rows(teams, c, Unit.teamgames)
         for c in CLAIMS
     ]
 

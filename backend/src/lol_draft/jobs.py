@@ -63,7 +63,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
             r.season,
             r.kind,
             r.phase,
-            r.scope,
+            r.lists,
             x_of_n(r.hit),
             r.league and x_of_n(r.league),
         )

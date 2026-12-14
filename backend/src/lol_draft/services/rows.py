@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import decayed_pool
+from lol_draft.core.draft import comfort_pools
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
@@ -48,11 +48,9 @@ class TeamGame:
         return any(champion in cs for cs in self.own.values())
 
 
-# (team, opponent) -> their games in the window: one pass for every pair's head-to-head
-@per_run
-@cache
-def pair_games(conn: Connection, window: str) -> Counter[tuple[str, str]]:
-    return Counter((r.team, r.opponent) for r in team_games(conn, window))
+# the league baseline of every draft rate: every other team, never the team itself
+def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list[T]:
+    return [r for r in rows if (r.team if isinstance(r, TeamGame) else r["team"]) != team]
 
 
 @per_run
@@ -147,8 +145,4 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
 @per_run
 @cache
 def pools_of(conn: Connection) -> dict[str, set[str]]:
-    history: dict[str, list[str]] = defaultdict(list)
-    for r in player_rows(conn, ALL):
-        if r["champion"] is not None:
-            history[r["player"]].append(r["champion"])
-    return {p: decayed_pool(h) for p, h in history.items()}
+    return comfort_pools((r["player"], r["champion"]) for r in player_rows(conn, ALL))

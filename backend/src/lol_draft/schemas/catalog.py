@@ -1,7 +1,8 @@
 from pydantic import Field
 
-from lol_draft.schemas.base import Out, WindowUsed
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
+from lol_draft.schemas.scope import Scoped
 
 
 # shared with the VALORANT app, `games` there `maps`
@@ -113,7 +114,7 @@ class GameNumberCount(Out):
     )
 
 
-class Filters(Out):
+class Filters(Scoped):
     """The windows a team can be scouted in."""
 
     seasons: list[WindowEntry] = Field(
@@ -146,11 +147,6 @@ class Filters(Out):
         "served window by one game, or with their draft answers under the privacy floor. A "
         "request for one is a 404 `window_not_found`. A range whose count would give one game "
         "back is not listed.",
-    )
-    window: WindowUsed | None = Field(
-        default=None,
-        description="The window the lists below count: the `window` sent, else the default of "
-        "the team routes. Set in every answer.",
     )
     opponents: list[OpponentEntry] = Field(
         default=[],

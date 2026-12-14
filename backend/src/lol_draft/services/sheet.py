@@ -1,9 +1,11 @@
+from collections import Counter
 from typing import TYPE_CHECKING
 
+from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.schemas.draft_habits import ChampionCount
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.sheet import GameSlot, SheetOut
+from lol_draft.schemas.sheet import GameSlot, RolePriority, SheetOut
 
 if TYPE_CHECKING:
     from lol_draft.schemas.draft_habits import DraftHabitsOut
@@ -14,17 +16,22 @@ if TYPE_CHECKING:
 PRIORITY = 5
 
 
-def priority_by_role(habits: DraftHabitsOut) -> dict[Role, list[ChampionCount]]:
-    out: dict[Role, list[ChampionCount]] = {role: [] for role in Role}
-    picked = sorted(
-        (c for c in habits.champions if c.picked.x and c.roles),
-        key=lambda c: (-c.picked.x, c.champion),
-    )
-    for c in picked:
-        role = next(iter(c.roles))
-        if len(out[role]) < PRIORITY:
-            out[role].append(ChampionCount(champion=c.champion, rate=c.picked))
-    return out
+def priority_by_role(habits: DraftHabitsOut) -> list[RolePriority]:
+    by_role: dict[Role, Counter[str]] = {role: Counter() for role in Role}
+    for c in habits.champions:
+        if c.picked.x and c.roles:
+            by_role[next(iter(c.roles))][c.champion] = c.picked.x
+    picked = {c.champion: c.picked for c in habits.champions}
+    return [
+        RolePriority(
+            role=role,
+            champions=[
+                ChampionCount(champion=name, rate=picked[name])
+                for name, _ in ranked(counts, PRIORITY)
+            ],
+        )
+        for role, counts in by_role.items()
+    ]
 
 
 def compose(
@@ -35,7 +42,8 @@ def compose(
         priority_by_role=priority_by_role(habits),
         first_bans=habits.first_bans,
         first_picks=habits.first_picks,
-        bans_on_us=matchup.preview.our_bans,
+        our_bans=matchup.our_bans,
+        their_bans=matchup.their_bans,
         fearless_tracker=[
             GameSlot(
                 game_number=k,

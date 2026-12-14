@@ -33,12 +33,12 @@ def test_champion_check_leaves_the_game_out_and_needs_enough_other_games() -> No
     r = role_accuracy(games, players)
     assert (r.champion["rule"].agree, r.champion["rule"].total) == (MIN_OTHER_GAMES, n)
     assert "Rare" not in to_markdown(r)
-    assert f"{MIN_OTHER_GAMES}/{n} player-games" in to_markdown(r)
+    assert f"{MIN_OTHER_GAMES}/{n} playergames" in to_markdown(r)
 
 
 def test_markdown_gives_every_number_with_its_sample() -> None:
     text = to_markdown(role_accuracy([_game("g1", "s", 1)], [_p("g1", "x", "Ahri", "mid", "mid")]))
-    assert "1/1 player-games" in text
+    assert "1/1 playergames" in text
     assert "0/0 pairs of games" in text
 
 

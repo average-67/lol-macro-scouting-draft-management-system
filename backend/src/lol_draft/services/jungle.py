@@ -4,7 +4,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import Side, Unit
 from lol_draft.schemas.jungle import BySide, JungleOut
-from lol_draft.services.rows import latest_home
+from lol_draft.services.rows import latest_home, league_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -17,7 +17,7 @@ def _rate(
     *,
     column: str = "jungle_top_start",
     value: object = True,
-    unit: Unit = Unit.team_games,
+    unit: Unit = Unit.teamgames,
 ) -> Rate:
     return Rate(x=sum(r[column] == value for r in rows), n=len(rows), unit=unit).with_game_samples(
         len({r["game"] for r in rows})
@@ -36,10 +36,11 @@ def build(conn: Connection, team: str, window: str) -> JungleOut | None:
     last = latest_home(mine)
     rows = _known(conn, str(last["season"]))
     split = [r for r in rows if r["split"] == last["split"]]
+    others = league_rows(split, team)
     cell = [r for r in rows if r["league"] == last["league"] and r["season"] == last["season"]]
     return JungleOut(
         split=last["split"],
-        league=BySide(**{s: _rate([r for r in split if r["side"] == s]) for s in Side}),
+        league=BySide(**{s: _rate([r for r in others if r["side"] == s]) for s in Side}),
         team=_rate([r for r in cell if r["team"] == team], unit=Unit.games),
         evidence=Evidence.history,
     )

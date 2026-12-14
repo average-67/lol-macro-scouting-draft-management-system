@@ -1,9 +1,10 @@
 from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.objectives import MacroLine
+from lol_draft.schemas.scope import Scoped
 
 
 class Ahead(Out):

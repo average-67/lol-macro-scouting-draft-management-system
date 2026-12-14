@@ -73,8 +73,8 @@ def role_accuracy(games: list[Row], players: list[Row]) -> RoleAccuracy:
         "vote": lambda p: p["role"],
     }
     return RoleAccuracy(
-        coverage=Check("coverage", covered, len(mine), str(Unit.player_games)),
-        rule_vs_vote=rule_vs_vote.check("rule_vs_vote", str(Unit.player_games)),
+        coverage=Check("coverage", covered, len(mine), str(Unit.playergames)),
+        rule_vs_vote=rule_vs_vote.check("rule_vs_vote", str(Unit.playergames)),
         series={k: _series(mine, where, pick) for k, pick in columns.items()},
         champion={k: _champion(mine, pick) for k, pick in columns.items()},
     )
@@ -107,7 +107,7 @@ def _champion(mine: list[Row], pick: Pick) -> Check:
         others[role] -= 1
         if sum(others.values()) >= MIN_OTHER_GAMES:
             count.add(agree=others[role] == max(others.values()))
-    return count.check("champion", str(Unit.player_games))
+    return count.check("champion", str(Unit.playergames))
 
 
 def to_markdown(r: RoleAccuracy) -> str:

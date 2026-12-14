@@ -315,19 +315,10 @@ class Exporter:
             return None
         return _dump(players.build(self.conn, self.ids[team], self._w(team, window), part))
 
-    # with an opponent only the target bans are stored: the route puts them into the answer
-    # without one
-    def _draft_habits(self, team: str, window: str, opponent: str, part: Part) -> object:
+    def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._dropped(team, window, part):
             return None
-        tid = self.ids[team]
-        if not opponent:
-            return _dump(draft_habits.build(self.conn, tid, self._w(team, window), part=part))
-        oid = self.ids[opponent]
-        if not keep_group(rows.pair_games(self.conn, window)[tid, oid]):
-            return None
-        games = rows.team_games(self.conn, window)
-        return [_dump(b) for b in draft_habits.target_bans(games, tid, oid)]
+        return _dump(draft_habits.build(self.conn, self.ids[team], self._w(team, window), part))
 
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
         if not opponent or window not in self.windows[opponent]:

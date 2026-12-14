@@ -4,11 +4,12 @@ from math import exp
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.stats import lift
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, FactCode, NoteCode, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Unit
 from lol_draft.schemas.reference import (
+    EvalRow,
     Evaluation,
-    GateRow,
     LeagueFact,
     Note,
     ReferenceOut,
@@ -37,27 +38,27 @@ def _fact(**fields) -> LeagueFact:  # noqa: ANN003
 LEAGUE_FACTS = (
     _fact(
         code=FactCode.lane_gold,
-        rate=_rate(3122, 4798, Unit.player_games),
-        extra={"expected": _rate(2495, 4798, Unit.player_games)},  # 52% from team strength
+        rate=_rate(3122, 4798, Unit.playergames),
+        extra={"expected": _rate(2495, 4798, Unit.playergames)},  # 52% from team strength
     ),
     _fact(code=FactCode.closing, rate=_rate(476, 554, Unit.games), extra={}),
     # 20-U U2: picks from outside the meta's top 20, game 1 against game 5
     _fact(
         code=FactCode.fearless_drain,
-        rate=_rate(3009, 6690, Unit.game_1_picks),
-        extra={"game_5": _rate(249, 300, Unit.game_5_picks)},
+        rate=_rate(3009, 6690, Unit.picks),
+        extra={"game_5": _rate(249, 300, Unit.picks)},
     ),
     _fact(
         code=FactCode.dragon_3,
-        rate=_rate(1178, 1678, Unit.dragon_3_takes),
-        extra={"soul": _rate(713, 775, Unit.soul_takes)},
+        rate=_rate(1178, 1678, Unit.takes),
+        extra={"soul": _rate(713, 775, Unit.souls)},
     ),
     _fact(
         code=FactCode.deaths_before,
         rate=_rate(2414, 3063, Unit.objectives),
         extra={"stronger_team": _rate(538, 742, Unit.objectives)},
     ),
-    _fact(code=FactCode.herald, rate=_rate(420, 1688, Unit.first_heralds), extra={}),
+    _fact(code=FactCode.herald, rate=_rate(420, 1688, Unit.heralds), extra={}),
     _fact(
         code=FactCode.ward_objective,
         rate=_rate(2353, 3062, Unit.dragons),
@@ -102,6 +103,12 @@ TESTS = (
         evidence=Evidence.history,
         values={},
         rates={"picked_or_banned": picked_or_banned, "expected": expected},
+    ),
+    TestNote(
+        key=CheckKey.draft_lists,
+        evidence=Evidence.repeats,  # 2026 held out: docs/evaluation.md
+        values={},
+        rates={},
     ),
 )
 
@@ -178,7 +185,7 @@ def evidence_of(record_only: Rate, record_plus_draft: Rate | None) -> Evidence:
     )
 
 
-def win_gate(conn: Connection) -> list[GateRow]:
+def win_gate(conn: Connection) -> list[EvalRow]:
     called = _games(conn)
     out = []
     for season in sorted({r.season for r in called}):
@@ -196,12 +203,19 @@ def win_gate(conn: Connection) -> list[GateRow]:
                 unit=Unit.games,
             )
         out.append(
-            GateRow(
+            EvalRow(
+                key=CheckKey.win_gate,
+                kind=EvalKind.win_gate,
                 season=season,
+                phase=None,
+                lists=None,
+                shown=None,
+                hit=both or Rate(x=0, n=0, unit=Unit.games),
+                league=record,
+                gain=lift(both, record) if both else None,
+                gain_low=None,
+                gain_high=None,
                 evidence=evidence_of(record, both),
-                test=CheckKey.win_gate,
-                record_only=record,
-                record_plus_draft=both or Rate(x=0, n=0, unit=Unit.games),
             )
         )
     return out
@@ -212,9 +226,8 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     latest = gate[-1].evidence if gate else Evidence.untested
     return ReferenceOut(
         league_facts=list(LEAGUE_FACTS),
-        win_gate=gate,
         tests=[TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}), *TESTS],
-        evaluation=evaluation.rows,
+        evaluation=[*gate, *evaluation.rows],
         by_step=evaluation.by_step,
         notes=list(NOTES),
     )

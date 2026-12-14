@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.floor import MIN_GAMES, keep_group, one_game
+from lol_draft.core.floor import MIN_GAMES, keep_group, one_game, without_remainder
 from lol_draft.core.part import PARTS, WHOLE, Part
 from lol_draft.core.windows import is_derived
 
@@ -70,14 +70,12 @@ def season_leaks(counts: dict[str, int]) -> list[str]:
 # the event whose answer the writer drops so its season's count is no longer one game off: the
 # smallest of the season's events of 2+ games
 def _event_to_drop(season: str, counts: dict[str, int]) -> str | None:
-    events = [
-        (w, n)
+    events = {
+        w: n
         for w, n in counts.items()
         if w != season and w.rsplit("-", 1)[-1] == season and n >= MIN_GAMES
-    ]
-    if one_game(counts[season] - sum(n for _, n in events)) and events:
-        return min(events, key=lambda event: (event[1], event[0]))[0]
-    return None
+    }
+    return next(iter(events.keys() - without_remainder(events, counts[season]).keys()), None)
 
 
 # a patch range may sit in another window or hold it: an answer count one game off the count of a
@@ -128,9 +126,7 @@ def answer_games(row: dict[str, Any]) -> int | None:
 # family of slices, `whole` of the window. The slices that stay.
 def kept_slices(games: dict[Part, int], whole: int) -> set[Part]:
     kept = {p: n for p, n in games.items() if keep_group(n)}
-    if one_game(whole - sum(kept.values())) and kept:
-        del kept[min(kept, key=lambda p: (kept[p], p.key))]
-    return set(kept)
+    return set(without_remainder(kept, whole, lambda p: p.key))
 
 
 # whether the writer drops this slice: `count` is the games of a part of the window

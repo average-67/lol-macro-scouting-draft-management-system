@@ -48,19 +48,24 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
 
 
+def test_the_scope_names_the_cut(client: TestClient) -> None:
+    url = f"/api/teams/{A}/draft-habits"
+    scope = client.get(url, params={"game_number": 2}).json()["scope"]
+    assert (scope["game_number"], scope["side"], scope["games"]) == (2, None, 24)
+    assert client.get(url, params={"side": "red"}).json()["scope"]["side"] == "red"
+
+
 def test_one_filter_at_a_time(client: TestClient) -> None:
     r = client.get(f"/api/teams/{A}/draft-habits", params={"game_number": 1, "side": "blue"})
     assert (r.status_code, r.json()["code"]) == (422, "invalid_request")
 
 
-def test_target_bans_come_with_an_opponent(client: TestClient) -> None:
-    url = f"/api/teams/{A}/draft-habits"
-    assert client.get(url).json()["target_bans"] == []
-    with_b = client.get(url, params={"opponent": B}).json()
-    assert with_b["champions"] == client.get(url).json()["champions"]
-    assert all(b["rate"]["n"] == 24 for b in with_b["target_bans"])
-    same = client.get(url, params={"opponent": A})
-    assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
+def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) -> None:
+    habits = client.get(f"/api/teams/{A}/draft-habits", params={"opponent": B}).json()
+    assert not {"target_bans", "bans_aimed", "slots", "phases", "blind"} & habits.keys()
+    out = client.get(f"/api/teams/{A}/matchup", params={"opponent": B}).json()
+    assert out["our_bans"]
+    assert not {"preview", "mirror_bans", "bans_aimed"} & out.keys()
 
 
 def test_the_ward_map_is_estimated(client: TestClient) -> None:
@@ -86,9 +91,9 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
         records = out["strength"]["records"]
         assert {k: r["n"] for k, r in records.items()} == {A: 24, B: 24}
         assert out["strength"]["word"] in {"close", "clear_edge"}
-        assert all(b["rate"]["n"] == 24 for b in out["preview"]["our_bans"])
+        assert all(b["rate"]["n"] == 24 for b in out["our_bans"])
     other = client.get(f"/api/teams/{B}/matchup", params={"opponent": A}).json()
-    assert other["preview"]["our_bans"] == out["preview"]["their_bans_on_us"]
+    assert other["our_bans"] == out["their_bans"]
 
 
 # the sheet is the stored players, draft-habits, fearless and matchup answers put together
@@ -105,15 +110,20 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         FearlessOut.model_validate(fearless),
         MatchupOut.model_validate(matchup),
     )
-    assert sheet == {**composed.model_dump(mode="json"), "window": {"value": "all", "games": 24}}
+    scope = {"window": "all", "games": 24, "side": None, "game_number": None, "opponent": B}
+    assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
+    assert sheet["our_bans"] == matchup["our_bans"]
+    assert sheet["first_bans"] == habits["first_bans"]
+    assert sheet["first_picks"] == habits["first_picks"]
 
 
 def test_reference_is_one_stored_row(client: TestClient) -> None:
     out = client.get("/api/reference").json()
-    assert [r["season"] for r in out["win_gate"]] == [2026]
-    assert out["win_gate"][0]["evidence"] == "untested"
+    gate = [r for r in out["evaluation"] if r["kind"] == "win_gate"]
+    assert [r["season"] for r in gate] == [2026]
+    assert (gate[0]["evidence"], gate[0]["key"]) == ("untested", "win_gate")
     assert {f["code"] for f in out["league_facts"]} >= {"lane_gold", "baron"}
-    assert out["evaluation"] == []  # the test world exports without the list test
+    assert len(out["evaluation"]) == 1  # the test world exports without the list test
 
 
 def _tests_named(value: object) -> set[str]:
@@ -132,7 +142,9 @@ def test_every_test_key_resolves_in_the_reference(client: TestClient) -> None:
     used: set[str] = set()
     for url in GETS:
         used |= _tests_named(client.get(url).json())
-    assert {"win_gate", "macro_cs15"} <= used
+    assert "macro_cs15" in used
+    rows = client.get("/api/reference").json()["evaluation"]
+    assert {r["key"] for r in rows} <= known
     assert used <= known, used - known
 
 

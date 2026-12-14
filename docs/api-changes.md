@@ -1,3 +1,25 @@
+# API changes: one scope echo, aligned names and units, one owner per fact (EXPORT_VERSION 31)
+
+Clean breaks; old fields are removed, not kept. The VALORANT app takes the same shapes.
+
+| Where | Old | New |
+| -- | -- | -- |
+| every team answer, `/filters` | `window: {value, games}` (`WindowUsed`) | `scope: {window, games, side, game_number, opponent}` (`ScopeOut` in `schemas/scope.py`); `games` is the team's games in the window, the cuts do not reduce it; `side` and `game_number` are the cut sent, `opponent` the opponent of `/matchup` and `/sheet` |
+| `Unit` values | `team-games`, `player-games`, `first heralds`, `dragon 3 takes`, `game-1 picks`, `game-5 picks`, `games when open`, `picks new on stage`, `dropped bans`, `soul takes`, `games won by the better record` | `teamgames`, `playergames`, `heralds`, `takes`, `picks`, `picks`, `chances`, `picks`, `drops`, `souls`; the last was unused and is gone |
+| `ErrorCode` | already had `not_found`, `method_not_allowed`, `unauthorized`, `rate_limited` | no change |
+| `/api/reference` `win_gate`, `GateRow` | one row per season | removed; `evaluation` holds one row per season with `kind` = `win_gate` (`hit` = record plus draft, `league` = the season record alone) |
+| `/api/reference` `evaluation[]` (`EvalRow`) | `season, kind, phase, scope, shown, hit, league` | `key, kind, season, phase, lists, shown, hit, league, gain, gain_low, gain_high, evidence`; `scope` is now `lists`; `gain` = hit minus league share, its 95% interval resamples whole series; `evidence` = `repeats` when the interval is above 0; `shown` and `lists` null for `win_gate` |
+| `/api/reference` `tests[]` | `win_gate`, `macro_cs15`, `macro_control_wards`, `forecast`, `streak_baseline` | adds `draft_lists` (the key of the draft-list rows) |
+| `/matchup` bans | `preview.our_bans`, `preview.their_bans_on_us`, `preview.their_first_picks`, `mirror_bans`, `bans_aimed`; `/draft-habits?opponent=` `target_bans` | `our_bans` (the team's bans against the opponent), `their_bans` (the opponent's bans against the team), flat on `MatchupOut`; `TargetBan` is `BanAgainst`; the opponent's first picks are `first_picks` of its `/draft-habits`; `/draft-habits` takes no `opponent` |
+| `/matchup` `head_to_head.by_game_number` | per game number over the meetings | removed; `side_by_game` (the opponent's) stays |
+| `/sheet` | `bans_on_us` (the team's bans against the opponent: the name said the opposite), `priority_by_role: {role: [...]}` | `our_bans`, `their_bans` as in `/matchup`; `priority_by_role: [{role, champions}]`, one entry per role in role order |
+| `/draft-habits` | `slots`, `phases`, `pick_order`, `blind`, `blind_champions`, `ban_phase1`, `target_bans` | removed ([features.md](features.md)); `first_bans`, `first_picks` are the only first-ban and first-pick lists |
+| `Filters` (`/filters`) | `window: WindowUsed` | `scope: ScopeOut`; `opponents` lists the teams `matchup` and `sheet` answer for |
+
+League baselines now exclude the team itself, one rule (`services/rows.py` `league_rows`): `/draft-habits` `champions[].league_picked` and `lift`, `record.league_blue`, `starts` and `after_loss`/`after_win` `league*`; `/fearless` `league`; `/objectives` and `/economy` comparison rows (`league`, `league_games`, `league_for_sides`, turret and first-take leagues; a side only the team played has no `league_for_sides`); `/jungle` `league`. A champion no other team picks has a larger `lift` (the team's own games no longer pull the league toward it); `specials` can list more champions. `/maps` `league` (one shared layer per league) and the league facts (`firsts`, `blue_wins`) still count every team of the cell.
+
+`ObjectivesOut.league` (a league name) is now `competition`. `MacroLine.league` (a float mean with `league_games`) keeps its name: it has no counts to be a `Rate`.
+
 # API changes: one evidence marker
 
 Every block that says what kind of statement it makes now carries two flat fields:
