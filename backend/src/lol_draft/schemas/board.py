@@ -70,7 +70,7 @@ class Board(Out):
     )
 
 
-class Preview(Out):
+class Forecast(Out):
     """Before the draft: the team's likeliest first bans and first picks."""
 
     bans: list[Option] = Field(description="Likeliest bans at the first step, best first, 5.")

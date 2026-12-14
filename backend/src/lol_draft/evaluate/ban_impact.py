@@ -1,4 +1,4 @@
-# The league line behind the draft-habits `ban_impact`: over every team-game and every champion
+# The league line behind the habits `ban_impact`: over every team-game and every champion
 # of the lineup's pool (services/pools.py), how often the team won when the opponent banned the
 # champion and when it was open. A record, not a forecast; the games are the whole data.
 

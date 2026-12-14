@@ -163,7 +163,7 @@ def test_the_ledger_answers_each_game_of_a_series(client: TestClient) -> None:
     base = {"teams": ["alpha", "beta"], "best_of": 3, "game1_holder": "alpha"}
     ledger: dict[str, Any] = {}
     for number in range(1, len(games) + 1):
-        r = client.post("/api/draft/ledger", json=base | {"games": games[:number]})
+        r = client.post("/api/draft/fearless", json=base | {"games": games[:number]})
         assert r.status_code == 200, r.text
         ledger = r.json()
         picked = {
@@ -175,17 +175,20 @@ def test_the_ledger_answers_each_game_of_a_series(client: TestClient) -> None:
 
 
 def test_lanes_by_role_and_unknown_champion(client: TestClient) -> None:
-    r = client.get("/api/champions/Top03/lanes")
+    r = client.get("/api/champions/Top03/lane-counters")
     assert r.status_code == 200, r.text
     assert r.json()["role"] == "top"
     assert (r.json()["evidence"], r.json()["test"]) == ("repeats", "lane_flag")
-    assert client.get("/api/champions/Top03/lanes", params={"role": "mid"}).json()["stronger"] == []
-    missing = client.get("/api/champions/Nobody/lanes")
+    assert (
+        client.get("/api/champions/Top03/lane-counters", params={"role": "mid"}).json()["stronger"]
+        == []
+    )
+    missing = client.get("/api/champions/Nobody/lane-counters")
     assert (missing.status_code, missing.json()) == (
         404,
         {"code": "champion_not_found", "params": {"champion": "Nobody"}},
     )
-    missing_with_role = client.get("/api/champions/Nobody/lanes", params={"role": "mid"})
+    missing_with_role = client.get("/api/champions/Nobody/lane-counters", params={"role": "mid"})
     assert (missing_with_role.status_code, missing_with_role.json()) == (
         404,
         {"code": "champion_not_found", "params": {"champion": "Nobody"}},

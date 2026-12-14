@@ -94,7 +94,7 @@ class OpponentEntry(Out):
     team: str = Field(description="The opponent's name slug: the `opponent` value to send.")
     played: int = Field(
         description="The team's games against it in the window; 0 under 2 (never met, or one "
-        "game: too few to publish). From 2, draft-habits lists the bans aimed at it."
+        "game: too few to publish). From 2, habits lists the bans aimed at it."
     )
 
 
@@ -151,17 +151,17 @@ class Filters(Scoped):
     opponents: list[OpponentEntry] = Field(
         default=[],
         description="Every team an `opponent` answers 200 for in the window (matchup, sheet, "
-        "draft-habits), by slug; empty for a last-N window. A team not listed gives 422 "
+        "habits), by slug; empty for a last-N window. A team not listed gives 422 "
         "`invalid_opponent`.",
     )
     sides: list[SideCount] = Field(
         default=[],
-        description="The sides players and draft-habits answer for in the window, blue first; "
+        description="The sides players and habits answer for in the window, blue first; "
         "one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
     )
     game_numbers: list[GameNumberCount] = Field(
         default=[],
-        description="The games of the series players and draft-habits answer for in the window, "
+        description="The games of the series players and habits answer for in the window, "
         "in order; one not listed gives 404.",
     )
     macro_sides: list[SideCount] = Field(

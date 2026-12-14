@@ -56,16 +56,16 @@ GETS = [
     "/api/teams",
     "/api/champions",
     "/api/teams/alpha-esports/players",
-    "/api/teams/alpha-esports/draft-habits?opponent=beta",
-    "/api/teams/beta/draft-habits?side=red",
+    "/api/teams/alpha-esports/habits?opponent=beta",
+    "/api/teams/beta/habits?side=red",
     "/api/teams/alpha-esports/objectives?window=lec-spring-2026",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/deaths",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
     "/api/reference",
-    "/api/champions/Aatrox/lanes",
-    "/api/teams/beta/preview?opponent=alpha-esports",
+    "/api/champions/Aatrox/lane-counters",
+    "/api/teams/beta/forecast?opponent=alpha-esports",
 ]
 
 
@@ -75,7 +75,7 @@ def test_every_route_answers_without_ids(world: tuple[TestClient, Settings]) -> 
     answers = [client.get(url) for url in GETS]
     answers += [
         client.post("/api/draft/board", json=series_body()),
-        client.post("/api/draft/ledger", json=series_body()),
+        client.post("/api/draft/fearless", json=series_body()),
     ]
     for r in answers:
         assert r.status_code == 200, (r.url, r.text)
@@ -147,7 +147,7 @@ def test_board_and_preview_carry_the_drafters_lists(
     assert all(
         set(w) >= {"code", "rate"} and "text" not in w for o in options["options"] for w in o["why"]
     )
-    pre = client.get("/api/teams/beta/preview", params={"opponent": "alpha-esports"}).json()
+    pre = client.get("/api/teams/beta/forecast", params={"opponent": "alpha-esports"}).json()
     assert pre["bans"]
     assert pre["first_picks"]
 
@@ -169,7 +169,7 @@ def test_team_routes_honour_the_window(
         "last-10",
         "last-20",
     ]
-    url = "/api/teams/beta/draft-habits"
+    url = "/api/teams/beta/habits"
     by_event = client.get(url, params={"window": keys[2]}).json()
     assert client.get(url).json() == {  # the latest season holds the same games
         **by_event,
@@ -187,7 +187,7 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
     assert {"seasons", "events", "patches", "windows", "meta", "unavailable"} <= filters.keys()
     assert all({"value", "played", "kind"} <= w.keys() for w in filters["windows"])
     assert all({"patch", "played"} <= p.keys() for p in filters["patches"])
-    url = "/api/teams/beta/draft-habits"
+    url = "/api/teams/beta/habits"
     for entry in filters["windows"]:
         assert client.get(url, params={"window": entry["value"]}).status_code == 200
     for entry in filters["unavailable"]:
@@ -198,7 +198,7 @@ def test_a_repeated_get_is_served_from_memory_and_compressed(
     world: tuple[TestClient, Settings],
 ) -> None:
     client, _ = world
-    url = "/api/teams/alpha-esports/draft-habits"
+    url = "/api/teams/alpha-esports/habits"
     first = client.get(url, headers={"Accept-Encoding": "identity"})
     again = client.get(url, headers={"Accept-Encoding": "gzip"})
     assert first.status_code == again.status_code == 200
@@ -237,7 +237,7 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
     world: tuple[TestClient, Settings],
 ) -> None:
     client, _ = world
-    url = "/api/teams/beta/preview?opponent=alpha-esports"
+    url = "/api/teams/beta/forecast?opponent=alpha-esports"
     before = client.get(url).json()
     top = before["first_picks"][0]["champion"]
     after = client.get(f"{url}&gone={top}").json()
@@ -250,7 +250,7 @@ def test_alias_keys_answer_like_their_window(world: tuple[TestClient, Settings])
     filters = client.get("/api/teams/beta/filters").json()
     pairs = [(w["value"], a) for w in filters["windows"] for a in w["also"]]
     assert pairs
-    url = "/api/teams/beta/draft-habits"
+    url = "/api/teams/beta/habits"
     for window, alias in pairs:
         same = client.get(url, params={"window": window}).json()
         assert client.get(url, params={"window": alias}).json() == same

@@ -6,7 +6,7 @@ import pytest
 from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey, Role, WhyCode
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
-from lol_draft.services.draft.board import build_board, fill_roles, preview
+from lol_draft.services.draft.board import build_board, fill_roles, forecast
 from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
@@ -147,11 +147,11 @@ def test_our_pick_names_the_lane_edge_against_their_laner(counts: CounterDao) ->
 
 
 def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao) -> None:
-    before = preview(counts, B, A)
+    before = forecast(counts, B, A)
     assert len(before.bans) == 5
     assert before.first_picks
     top = before.first_picks[0].champion
-    after = preview(counts, B, A, gone=frozenset({top}))
+    after = forecast(counts, B, A, gone=frozenset({top}))
     assert top not in {o.champion for o in [*after.first_picks, *after.bans]}
 
 

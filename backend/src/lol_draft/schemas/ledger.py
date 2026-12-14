@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.counters import LaneAnswer
+from lol_draft.schemas.counters import LaneCounter
 from lol_draft.schemas.enums import Role
 
 
@@ -84,7 +84,7 @@ class AnswersLeft(Out):
         description="Answers (expected +250 gold at 15:00) already locked, banned or picked in "
         "the series; biggest edge first."
     )
-    open: list[LaneAnswer] = Field(description="Answers still available; biggest edge first.")
+    open: list[LaneCounter] = Field(description="Answers still available; biggest edge first.")
 
 
 class NextPick(Out):

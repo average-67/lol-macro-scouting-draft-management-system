@@ -72,12 +72,12 @@ def _matchup_remainders(
 def _combo_remainders(rows: list[dict[str, Any]]) -> list[Finding]:
     groups: dict[tuple[str, str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
     for r in rows:
-        if r["feature"] == "draft_habits" and not r["opponent"] and isinstance(r["payload"], dict):
+        if r["feature"] == "habits" and not r["opponent"] and isinstance(r["payload"], dict):
             body = (str(r["slice"]), r["payload"])
             groups["won", r["team"], r["window"]].append(body)
             groups["league_won", "", r["window"]].append(body)
     return [
-        Finding("answers", f"draft_habits/{team}/{window}/{won}", "one_game_remainder")
+        Finding("answers", f"habits/{team}/{window}/{won}", "one_game_remainder")
         for (won, team, window), bodies in groups.items()
         if combo_leak(bodies, won)
     ]

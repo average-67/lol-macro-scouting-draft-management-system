@@ -2,13 +2,14 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
-# 47: `/fearless` is `fearless` in `/draft-habits`; the sheet has no `priority_by_role` or
+# 48: the habits answer is stored as feature `habits` (was `draft_habits`)
+# 47: `/fearless` is `fearless` in `/habits`; the sheet has no `priority_by_role` or
 # `fearless_tracker`
 # 46: `/jungle` is `jungle` in `/objectives`
 # 45: draft `Option` rows and `next_game` carry `evidence` beside `test`
 # 44: the league baseline of a row is `league` (`league_picked`, `league_for_sides`, `others`)
 # 43: the game count is `played` in scope, health, teams and filters
-# 42: draft-habits `champions[].ban_impact`, reference test `ban_impact`
+# 42: habits `champions[].ban_impact`, reference test `ban_impact`
 # 41: `/fearless` adds `proven_bans`, test `proven_bans`
 # 40: `/matchup` and `/draft/board` add `win` (pre-game win chance from rating and side), tests
 # `win_estimate` and `win_draft`; app tables `team_rating`, `rating_fit`
@@ -25,7 +26,7 @@ from lol_draft.schemas.enums import CheckKey
 # 32: draft lists: phase-1 bans add three counters (`team_draft` kind `against`, `team_versus`,
 # `team_recent`)
 # 31: one `scope` echo, plural single-word units, reference rows as EvalRow with the win gate,
-# bans between two teams only in matchup (`our_bans`, `their_bans`), draft-habits without
+# bans between two teams only in matchup (`our_bans`, `their_bans`), habits without
 # slots, phases, pick order, blind picks, target bans and ban_phase1, league baselines without
 # the team itself
 # 30: head-to-head `word`, jungle `follow_up` and economy `plates` removed; jungle, fearless rows,
@@ -54,7 +55,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 47
+EXPORT_VERSION = 48
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

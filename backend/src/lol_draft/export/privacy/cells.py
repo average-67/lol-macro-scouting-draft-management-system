@@ -208,7 +208,7 @@ def relations_of(
             met[r["team"], r["window"]].append(j)
     for i, r in enumerate(rows):
         children = met.get((r["team"], r["window"]))
-        if children and r["feature"] == "draft_habits" and not r["opponent"] and not r["slice"]:
+        if children and r["feature"] == "habits" and not r["opponent"] and not r["slice"]:
             out.append((i, children, [RECORD]))
     return out
 

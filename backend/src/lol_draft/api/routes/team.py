@@ -14,7 +14,7 @@ from lol_draft.api.policy import Filters, Matchup
 from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.dao.answers import AnswerDao, AnswerKey
-from lol_draft.schemas.draft_habits import DraftHabitsOut
+from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.maps import MapOut
@@ -89,7 +89,7 @@ def router() -> APIRouter:
         return served(answers, Feature.players, PlayersOut, f, part)
 
     @r.get(
-        "/draft-habits",
+        "/habits",
         summary="Show how one team drafts",
         description="Decision: which champions to ban and which picks to expect from this team.\n\n"
         "Record, champions picked, banned and faced with the lift over the other teams' pick "
@@ -99,8 +99,8 @@ def router() -> APIRouter:
         "over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
-    def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
-        return served(answers, Feature.draft_habits, DraftHabitsOut, f, part)
+    def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
+        return served(answers, Feature.habits, HabitsOut, f, part)
 
     @r.get(
         "/objectives",
@@ -169,7 +169,7 @@ def _pair_routes(r: APIRouter) -> None:
         "shared league), the bans each team aimed at the other in the window (`our_bans`, "
         "`their_bans`: history, never a forecast), their meetings, the opponent's side and pick "
         "order by game number, and the opponent's players with at most one comfort champion. "
-        "No win chance. The opponent's first picks are `first_picks` of its /draft-habits.",
+        "No win chance. The opponent's first picks are `first_picks` of its /habits.",
         response_description="The matchup.",
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
@@ -181,13 +181,13 @@ def _pair_routes(r: APIRouter) -> None:
         description="Decision: what to keep on the desk during the draft.\n\n"
         "The lineup with pools, the most picked champions per role, first bans and picks, the "
         "bans of each team against the other (`our_bans`, `their_bans`): rows of the players, "
-        "draft-habits and matchup answers of the window put on one page, nothing counted anew.",
+        "habits and matchup answers of the window put on one page, nothing counted anew.",
         response_description="The draft sheet.",
     )
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
         pair = served(answers, Feature.matchup, MatchupOut, f)
         return sheet_service.compose(
             served(answers, Feature.players, PlayersOut, f),
-            served(answers, Feature.draft_habits, DraftHabitsOut, f),
+            served(answers, Feature.habits, HabitsOut, f),
             pair,
         ).model_copy(update={"scope": pair.scope})

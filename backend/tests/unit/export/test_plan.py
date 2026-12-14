@@ -56,7 +56,7 @@ def test_keys_follow_the_shape() -> None:
         ]
 
     parts = ["", *(f"game:{n}" for n in range(1, 6)), "side:blue", "side:red"]
-    assert cuts(Feature.draft_habits) == [("all", "", s) for s in parts] + [
+    assert cuts(Feature.habits) == [("all", "", s) for s in parts] + [
         ("last-5", "", s) for s in parts
     ]
     assert cuts(Feature.matchup) == [("all", "", ""), ("all", "b", "")]

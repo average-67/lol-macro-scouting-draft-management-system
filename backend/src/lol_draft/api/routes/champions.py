@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import Counters, problem
-from lol_draft.schemas.counters import LaneAnswers
+from lol_draft.schemas.counters import LaneCounters
 from lol_draft.schemas.enums import ErrorCode, Role
 from lol_draft.services.draft.lanes import champion_lanes
 
@@ -12,7 +12,7 @@ def router() -> APIRouter:
     r = APIRouter(prefix="/api/champions", tags=["champions"])
 
     @r.get(
-        "/{champion}/lanes",
+        "/{champion}/lane-counters",
         summary="List the champions stronger in lane than one champion",
         description="Decision: which champion is stronger in lane at 15:00 than a champion "
         "already shown.\n\n"
@@ -24,7 +24,7 @@ def router() -> APIRouter:
         response_description="The asked champion, its role and the champions stronger in its lane.",
         responses=problem(404, "the champion has no games", ErrorCode.champion_not_found),
     )
-    def lanes(
+    def lane_counters(
         champion: Annotated[
             str,
             Path(
@@ -40,7 +40,7 @@ def router() -> APIRouter:
                 examples=["mid"],
             ),
         ] = None,
-    ) -> LaneAnswers:
+    ) -> LaneCounters:
         return champion_lanes(counters, champion, role)
 
     return r

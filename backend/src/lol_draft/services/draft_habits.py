@@ -12,7 +12,7 @@ from lol_draft.schemas.draft_habits import (
     ChampionRate,
     ChampionStat,
     Combo,
-    DraftHabitsOut,
+    HabitsOut,
     Record,
     SideChoice,
 )
@@ -236,13 +236,13 @@ def first_pick(r: TeamGame) -> set[str]:
 
 
 # Rival lookups need the whole window even when `part` selects one side.
-def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> DraftHabitsOut:
+def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> HabitsOut:
     everyone = team_games(conn, window)
     rows = part.of(everyone)
     mine = [r for r in rows if r.team == team]
     before = part.of(previous_games(conn, team, window))
     stats = champions(rows, team, everyone, before, ban_states(conn))
-    return DraftHabitsOut(
+    return HabitsOut(
         games=len(mine),
         record=record(rows, team),
         champions=stats,

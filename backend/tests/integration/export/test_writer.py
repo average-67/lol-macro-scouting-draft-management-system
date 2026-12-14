@@ -300,7 +300,7 @@ def _rows_of(
             exporter.features = {
                 Feature.filters: exporter.features[Feature.filters],
                 Feature.players: FeatureBuild(synthetic, Shape(windows=True)),
-                Feature.draft_habits: FeatureBuild(synthetic, Shape(windows=True)),
+                Feature.habits: FeatureBuild(synthetic, Shape(windows=True)),
             }
             return exporter.rows_of()
     finally:
@@ -424,7 +424,7 @@ def test_a_last_n_window_has_team_answers_and_none_with_an_opponent(tmp_path: Pa
     features = {
         a["feature"] for a in rows["answers"] if a["team"] == "a" and a["window"] == "last-10"
     }
-    assert {Feature.players, Feature.draft_habits, Feature.objectives, Feature.economy} <= features
+    assert {Feature.players, Feature.habits, Feature.objectives, Feature.economy} <= features
     assert Feature.matchup not in features
     assert not [a for a in rows["answers"] if a["window"].startswith("last-") and a["opponent"]]
 
@@ -435,7 +435,7 @@ def test_a_last_n_answer_counts_only_n_games(tmp_path: Path) -> None:
         a["payload"]
         for a in rows["answers"]
         if (a["feature"], a["team"], a["window"], a["opponent"], a["slice"])
-        == (Feature.draft_habits, "a", "last-10", "", "")
+        == (Feature.habits, "a", "last-10", "", "")
     )
 
     assert habits["record"]["games"]["n"] == 10

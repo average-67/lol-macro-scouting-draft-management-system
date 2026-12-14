@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.board import Board, CountsWindow, LaneMatch, Preview
+from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import Option, StepOptions, Why
 from lol_draft.schemas.enums import Role, Unit, WhyCode
 from lol_draft.services.draft.lanes import lane_edges
@@ -154,9 +154,9 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
 
 
 # `gone`: champions locked by earlier games of the series (Fearless)
-def preview(
+def forecast(
     counts: CounterDao, team: str, opponent: str, *, gone: frozenset[str] = frozenset()
-) -> Preview:
+) -> Forecast:
     lineups = {x: seats(counts, x) for x in (team, opponent)}
 
     def at(kind: Kind, phase: int, seq: int) -> Situation:
@@ -164,6 +164,6 @@ def preview(
         return Situation(team, opponent, kind, phase, seq, gone, picked, lineups)
 
     drafter = Drafter(counts)
-    return Preview(
+    return Forecast(
         bans=drafter.bans(at("ban", 1, 1)), first_picks=drafter.first_picks(at("pick", 1, 7))
     )

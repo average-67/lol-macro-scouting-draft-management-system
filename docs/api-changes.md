@@ -1,3 +1,15 @@
+# API changes: plain endpoint names (EXPORT_VERSION 48)
+
+| Old | New |
+| -- | -- |
+| `GET /api/teams/{team}/draft-habits` | `GET /api/teams/{team}/habits` (schema `DraftHabitsOut` is `HabitsOut`) |
+| `GET /api/teams/{team}/preview` | `GET /api/teams/{team}/forecast` (schema `Preview` is `Forecast`) |
+| `GET /api/champions/{champion}/lanes` | `GET /api/champions/{champion}/lane-counters` (schemas `LaneAnswers` and `LaneAnswer` are `LaneCounters` and `LaneCounter`) |
+| `POST /api/draft/ledger` | `POST /api/draft/fearless` (schemas unchanged: `LedgerIn`, `Ledger`) |
+| `GET /api/teams/{team}/fearless`, `GET /api/teams/{team}/jungle` | removed (see the two entries below) |
+
+The `feature` param of a 404 `below_privacy_floor` is `habits` for the habits route. `/habits` takes no `opponent`: the bans against one opponent are in `/matchup`.
+
 # API changes: `/fearless` is a block of the habits, the sheet is a bundle of rows (EXPORT_VERSION 47)
 
 | Where | Old | New |

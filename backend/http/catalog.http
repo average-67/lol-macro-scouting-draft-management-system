@@ -39,7 +39,7 @@ GET {{host}}/api/reference
 %}
 
 ### Champions expected to win a lane by 250+ gold at 15:00
-GET {{host}}/api/champions/Rumble/lanes?role=top
+GET {{host}}/api/champions/Rumble/lane-counters?role=top
 
 > {%
   client.test("status", () => client.assert(response.status === 200));

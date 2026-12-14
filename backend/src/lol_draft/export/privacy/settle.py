@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
 type Tables = dict[str, list[dict[str, Any]]]
 type Nesting = dict[str, set[tuple[str, str]]]
-CORE = (Feature.players, Feature.draft_habits)
+CORE = (Feature.players, Feature.habits)
 
 
 def hidden_rate(unit: str) -> dict[str, Any]:
@@ -200,7 +200,7 @@ def unlist(body: dict[str, Any], gone: set[str]) -> None:
 def settle_combo_wins(answers: list[dict[str, Any]]) -> None:
     groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for a in answers:
-        habits = a["feature"] == Feature.draft_habits and not a["opponent"]
+        habits = a["feature"] == Feature.habits and not a["opponent"]
         if habits and isinstance(a["payload"], dict):
             groups.setdefault(("won", a["team"], a["window"]), []).append(a)
             groups.setdefault(("league_won", "", a["window"]), []).append(a)

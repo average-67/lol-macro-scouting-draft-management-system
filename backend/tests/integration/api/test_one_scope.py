@@ -13,7 +13,7 @@ from support.grid import exported_app, two_team_league
 A, B = "alpha-esports", "beta"
 ROUTES = [
     "players",
-    "draft-habits",
+    "habits",
     "objectives",
     "economy",
     *(f"maps/{k}" for k in MapKind),
@@ -96,7 +96,7 @@ def test_every_listed_side_and_game_answers_and_the_rest_do_not(
     params = {"window": window} if window else {}
     body = client.get(f"/api/teams/{A}/filters", params=params).json()
     numbers = {g["game_number"]: g["played"] for g in body["game_numbers"]}
-    for route in ("players", "draft-habits"):
+    for route in ("players", "habits"):
         for s in body["sides"]:
             r = _get(client, route, side=s["side"], **params)
             assert r.status_code == 200, r.text
@@ -105,9 +105,9 @@ def test_every_listed_side_and_game_answers_and_the_rest_do_not(
             assert r.status_code == (200 if k in numbers else 404), (route, k, r.text)
             if k not in numbers:
                 assert r.json()["params"]["game_number"] == k
-    habits = _get(client, "draft-habits", **params).json()
+    habits = _get(client, "habits", **params).json()
     for s in body["sides"]:
-        assert _get(client, "draft-habits", side=s["side"], **params).json()["games"] == s["played"]
+        assert _get(client, "habits", side=s["side"], **params).json()["games"] == s["played"]
     for route in ("objectives", "economy"):
         for s in body["macro_sides"]:
             assert _get(client, route, side=s["side"], **params).status_code == 200
@@ -148,7 +148,7 @@ def test_every_team_answer_declares_its_scope() -> None:
     doc = contract()
     schemas = doc["components"]["schemas"]
     for path, item in doc["paths"].items():
-        if not path.startswith("/api/teams/{team}/") or path.endswith("/preview"):
+        if not path.startswith("/api/teams/{team}/") or path.endswith("/forecast"):
             continue
         ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
         assert "scope" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path

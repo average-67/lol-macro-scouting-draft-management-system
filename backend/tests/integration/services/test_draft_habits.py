@@ -35,7 +35,7 @@ def test_a_part_cuts_the_games_and_keeps_the_rival(build_db: Connection) -> None
     ]
 
 
-def _sequence_out(connect: Connect) -> draft_habits.DraftHabitsOut:
+def _sequence_out(connect: Connect) -> draft_habits.HabitsOut:
     db = BuildDb()
     db.game(
         Lineup("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"], bans=["Zed", "Yone"]),

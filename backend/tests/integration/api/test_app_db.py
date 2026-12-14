@@ -58,14 +58,14 @@ def test_the_export_holds_no_table_and_passes_the_scan(settings: Settings) -> No
         f"/api/teams/{A}/filters",
         f"/api/teams/{A}/matchup?opponent={B}",
         f"/api/teams/{A}/sheet?opponent={B}&window=all",
-        f"/api/teams/{A}/draft-habits?opponent={B}",
-        f"/api/teams/{A}/draft-habits?window=all",
+        f"/api/teams/{A}/habits?opponent={B}",
+        f"/api/teams/{A}/habits?window=all",
         f"/api/teams/{A}/players?window=2026",
         f"/api/teams/{A}/objectives?window=lec-spring-2026",
         f"/api/teams/{A}/maps/kills",
-        f"/api/teams/{A}/preview?opponent={B}&gone=Zed",
+        f"/api/teams/{A}/forecast?opponent={B}&gone=Zed",
         "/api/reference",
-        "/api/champions/Aatrox/lanes",
+        "/api/champions/Aatrox/lane-counters",
     ],
 )
 def test_every_read_route_answers_from_the_app_database(client: TestClient, path: str) -> None:
@@ -74,7 +74,7 @@ def test_every_read_route_answers_from_the_app_database(client: TestClient, path
 
 
 def test_the_live_routes_answer_over_the_counters(client: TestClient) -> None:
-    for path in ["/api/draft/board", "/api/draft/ledger"]:
+    for path in ["/api/draft/board", "/api/draft/fearless"]:
         r = client.post(path, json=SERIES)
         assert r.status_code == 200, r.text
     assert client.post("/api/draft/board", json=SERIES).json()["options"]["options"]
@@ -110,8 +110,8 @@ def test_errors_never_echo_the_input(client: TestClient) -> None:
     r = client.post("/api/draft/board", json=body)
     assert r.status_code == 422
     assert long not in r.text
-    assert client.get("/api/champions/Aatrox/lanes?role=bogus").status_code == 422
-    assert client.get("/api/champions/Nobody/lanes").json()["code"] == "champion_not_found"
+    assert client.get("/api/champions/Aatrox/lane-counters?role=bogus").status_code == 422
+    assert client.get("/api/champions/Nobody/lane-counters").json()["code"] == "champion_not_found"
 
 
 def test_answers_are_rate_limited(settings: Settings) -> None:

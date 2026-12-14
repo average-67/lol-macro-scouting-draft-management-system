@@ -131,7 +131,7 @@ class SideChoice(Out):
     combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
 
-class DraftHabitsOut(Scoped):
+class HabitsOut(Scoped):
     """How a team drafts: champions, opening and side choice."""
 
     games: int = Field(description="The team's games in scope.")

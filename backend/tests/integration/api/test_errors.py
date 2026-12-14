@@ -41,7 +41,7 @@ def test_unknown_team_is_code(client: TestClient) -> None:
 
 
 def test_validation_error_is_code(client: TestClient) -> None:
-    r = client.get("/api/champions/Aatrox/lanes", params={"role": "bogus"})
+    r = client.get("/api/champions/Aatrox/lane-counters", params={"role": "bogus"})
     assert r.status_code == 422
     assert r.json() == {
         "code": "invalid_request",
@@ -51,7 +51,7 @@ def test_validation_error_is_code(client: TestClient) -> None:
 
 def test_an_unknown_field_in_a_draft_body_is_invalid(client: TestClient) -> None:
     body = {"teams": ["alpha-esports", "beta"], "games": [], "extra": 1}
-    r = client.post("/api/draft/ledger", json=body)
+    r = client.post("/api/draft/fearless", json=body)
     assert r.status_code == 422
     assert r.json()["code"] == "invalid_request"
 
@@ -189,7 +189,7 @@ def test_get_on_a_post_only_path_is_405(client: TestClient) -> None:
 
 
 def test_routes_apply_the_request_policy(client: TestClient) -> None:
-    same = client.get("/api/teams/alpha-esports/preview", params={"opponent": "alpha-esports"})
+    same = client.get("/api/teams/alpha-esports/forecast", params={"opponent": "alpha-esports"})
     assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
     window = client.get("/api/teams/alpha-esports/objectives", params={"window": "nope"})
     assert (window.status_code, window.json()["code"]) == (404, "window_not_found")

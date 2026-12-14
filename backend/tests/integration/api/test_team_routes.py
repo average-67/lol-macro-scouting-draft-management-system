@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
-from lol_draft.schemas.draft_habits import DraftHabitsOut
+from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.enums import MapKind
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 A, B = "alpha-esports", "beta"
-FEATURES = ["players", "draft-habits", "objectives", "economy"]
+FEATURES = ["players", "habits", "objectives", "economy"]
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +36,7 @@ def test_every_feature_answers_in_every_window(client: TestClient, path: str) ->
 
 
 def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
-    url = f"/api/teams/{A}/draft-habits"
+    url = f"/api/teams/{A}/habits"
     assert client.get(url).json()["games"] == 24
     assert client.get(url, params={"game_number": 2}).json()["games"] == 12
     assert client.get(url, params={"side": "red"}).json()["games"] == 12
@@ -48,23 +48,23 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
 
 
 def test_the_scope_names_the_cut(client: TestClient) -> None:
-    url = f"/api/teams/{A}/draft-habits"
+    url = f"/api/teams/{A}/habits"
     scope = client.get(url, params={"game_number": 2}).json()["scope"]
     assert (scope["game_number"], scope["side"], scope["played"]) == (2, None, 24)
     assert client.get(url, params={"side": "red"}).json()["scope"]["side"] == "red"
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
-    r = client.get(f"/api/teams/{A}/draft-habits", params={"game_number": 1, "side": "blue"})
+    r = client.get(f"/api/teams/{A}/habits", params={"game_number": 1, "side": "blue"})
     assert (r.status_code, r.json()["code"]) == (422, "invalid_request")
 
 
 def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) -> None:
-    habits = client.get(f"/api/teams/{A}/draft-habits", params={"opponent": B}).json()
+    habits = client.get(f"/api/teams/{A}/habits", params={"opponent": B}).json()
     assert not {"target_bans", "bans_aimed", "slots", "phases", "blind"} & habits.keys()
     out = client.get(f"/api/teams/{A}/matchup", params={"opponent": B}).json()
     assert out["our_bans"]
-    assert not {"preview", "mirror_bans", "bans_aimed"} & out.keys()
+    assert not {"forecast", "mirror_bans", "bans_aimed"} & out.keys()
 
 
 def test_the_ward_map_is_estimated(client: TestClient) -> None:
@@ -95,16 +95,16 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
     assert other["our_bans"] == out["their_bans"]
 
 
-# the sheet is the stored players, draft-habits and matchup answers put together
+# the sheet is the stored players, habits and matchup answers put together
 def test_sheet_uses_only_answers(client: TestClient) -> None:
     params = {"opponent": B, "window": "all"}
     sheet = client.get(f"/api/teams/{A}/sheet", params=params).json()
     players = client.get(f"/api/teams/{A}/players", params={"window": "all"}).json()
-    habits = client.get(f"/api/teams/{A}/draft-habits", params={"window": "all"}).json()
+    habits = client.get(f"/api/teams/{A}/habits", params={"window": "all"}).json()
     matchup = client.get(f"/api/teams/{A}/matchup", params=params).json()
     composed = sheet_service.compose(
         PlayersOut.model_validate(players),
-        DraftHabitsOut.model_validate(habits),
+        HabitsOut.model_validate(habits),
         MatchupOut.model_validate(matchup),
     )
     scope = {"window": "all", "played": 24, "side": None, "game_number": None, "opponent": B}
@@ -156,20 +156,20 @@ def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> Non
         game(a, b, A5, B5),
     )
     one = TestClient(create_app(exported_app(grid)))
-    url = f"/api/teams/{A}/draft-habits"
+    url = f"/api/teams/{A}/habits"
     floor = one.get(url, params={"game_number": 3})
     assert (floor.status_code, floor.json()["code"]) == (404, "below_privacy_floor")
     assert floor.json()["params"] == {
         "team": A,
         "window": "patches-16.1-16.1",
-        "feature": "draft_habits",
+        "feature": "habits",
         "game_number": 3,
     }
     assert one.get(url, params={"game_number": 4}).json()["code"] == "no_games_in_window"
     assert one.get(f"/api/teams/{A}/players", params={"game_number": 3}).status_code == 404
     r2 = one.get(url, params={"game_number": 2})
     assert r2.status_code == 200, r2.text
-    gone = one.get("/api/teams/nobody/draft-habits")
+    gone = one.get("/api/teams/nobody/habits")
     assert gone.json()["code"] == "team_not_found"
 
 
@@ -184,7 +184,7 @@ def test_the_jungle_start_is_in_objectives_for_the_whole_window_only(client: Tes
 def test_the_fearless_buckets_are_in_the_habits_for_the_whole_window_only(
     client: TestClient,
 ) -> None:
-    url = f"/api/teams/{A}/draft-habits"
+    url = f"/api/teams/{A}/habits"
     whole = client.get(url).json()["fearless"]
     assert whole["proven_bans"]["evidence"] == "history"
     assert len(whole["champions"][0]["team"]) == 5

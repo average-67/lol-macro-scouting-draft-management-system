@@ -28,7 +28,7 @@ def record(total: int, blue: int, red: int) -> dict:
 
 def row(window: str, slice_: str, answer: dict) -> dict:
     return {
-        "feature": "draft_habits",
+        "feature": "habits",
         "team": "t",
         "window": window,
         "opponent": "",
@@ -168,7 +168,7 @@ def test_the_league_starts_are_checked_across_teams() -> None:
     game1["starts"][0]["league_won"] = rate(3)
     rows = [row("all", "", whole), {**row("all", "game:1", game1), "team": "u"}]
     found = [f.where for f in answer_remainders(rows) if f.where.endswith("won")]
-    assert found == ["draft_habits//all/league_won"]
+    assert found == ["habits//all/league_won"]
 
 
 def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
@@ -215,7 +215,7 @@ def test_the_league_start_against_every_team_start() -> None:
 
     rows = [row("all", "", team(None)), {**row("all", "", team(2)), "team": "u"}]
     found = [f.where for f in answer_remainders(rows) if f.where.endswith("league_won")]
-    assert found == ["draft_habits//all/league_won"]
+    assert found == ["habits//all/league_won"]
 
 
 def _pool(champion_games: dict[str, int | None]) -> dict:
@@ -244,7 +244,7 @@ def test_a_season_champion_cell_against_its_events() -> None:
         row("x-split-2025", "", _pool({"Zed": 4})),
         row("y-split-2025", "", _pool({"Zed": None})),
     ]
-    assert _cell_findings(rows) == ["draft_habits/t/2025//cells"]
+    assert _cell_findings(rows) == ["habits/t/2025//cells"]
     rows[0]["payload"]["players"][0]["champions"][0]["games"] = rate(6)
     assert not _cell_findings(rows)
 
@@ -255,7 +255,7 @@ def test_a_window_cell_against_its_side_slices() -> None:
         row("all", "side:blue", _pool({"Zed": 4})),
         row("all", "side:red", _pool({"Zed": None})),
     ]
-    assert _cell_findings(rows) == ["draft_habits/t/all//cells"]
+    assert _cell_findings(rows) == ["habits/t/all//cells"]
 
 
 def test_a_matchup_cell_against_its_events() -> None:
@@ -312,7 +312,7 @@ def test_a_season_is_checked_against_its_own_side_slices_too() -> None:
         row("2025", "side:blue", _pool({"Zed": 4})),
         row("2025", "side:red", _pool({"Zed": None})),
     ]
-    assert _cell_findings(rows) == ["draft_habits/t/2025//cells"]
+    assert _cell_findings(rows) == ["habits/t/2025//cells"]
 
 
 def test_a_flag_that_differs_by_slice_does_not_break_the_match() -> None:
@@ -321,7 +321,7 @@ def test_a_flag_that_differs_by_slice_does_not_break_the_match() -> None:
         row("all", "side:blue", _players(_item(rate(4), thin=True))),
         row("all", "side:red", _players(_item(HIDDEN, thin=True))),
     ]
-    assert _cell_findings(rows) == ["draft_habits/t/all//cells"]
+    assert _cell_findings(rows) == ["habits/t/all//cells"]
 
 
 def test_ban_pair_rates_are_matched_by_their_own_champion() -> None:
@@ -415,7 +415,7 @@ def _season_row(feature: str, team: str, opponent: str, payload: dict) -> dict:
 
 
 def _record_rows(*meetings: int, total: int) -> list[dict]:
-    rows = [_season_row("draft_habits", "a", "", record(total, total, 0))]
+    rows = [_season_row("habits", "a", "", record(total, total, 0))]
     rows += [
         _season_row("matchup", "a", f"o{i}", {"head_to_head": {"games": rate(n)}})
         for i, n in enumerate(meetings)
@@ -426,7 +426,7 @@ def _record_rows(*meetings: int, total: int) -> list[dict]:
 def test_a_team_record_against_its_head_to_head_games() -> None:
     # 3 games, 2 shown against one opponent: the third is a one-game opponent with no block
     rows = _record_rows(2, total=3)
-    assert _cell_findings(rows) == ["draft_habits/a/2025//cells"]
+    assert _cell_findings(rows) == ["habits/a/2025//cells"]
     assert not _cell_findings(_record_rows(2, 2, total=4))
     assert not _cell_findings(_record_rows(2, total=4))
 

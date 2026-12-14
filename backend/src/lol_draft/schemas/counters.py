@@ -5,7 +5,7 @@ from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
 
 
-class LaneAnswer(Out):
+class LaneCounter(Out):
     """A champion expected to be stronger in lane at 15:00 than the asked champion."""
 
     champion: str = Field(description="The champion expected to be stronger in the lane.")
@@ -23,7 +23,7 @@ class LaneAnswer(Out):
     )
 
 
-class LaneAnswers(Claimed):
+class LaneCounters(Claimed):
     """The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.
 
     `test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.
@@ -31,4 +31,4 @@ class LaneAnswers(Claimed):
 
     champion: str = Field(description="The asked champion.")
     role: Role = Field(description="The role asked, or the champion's main role.")
-    stronger: list[LaneAnswer] = Field(description="Biggest expected lead first, ties by name.")
+    stronger: list[LaneCounter] = Field(description="Biggest expected lead first, ties by name.")

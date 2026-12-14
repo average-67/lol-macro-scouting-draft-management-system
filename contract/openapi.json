@@ -75,7 +75,7 @@
           "open": {
             "description": "Answers still available; biggest edge first.",
             "items": {
-              "$ref": "#/components/schemas/LaneAnswer"
+              "$ref": "#/components/schemas/LaneCounter"
             },
             "title": "Open",
             "type": "array"
@@ -841,111 +841,6 @@
         "title": "Coverage",
         "type": "object"
       },
-      "DraftHabitsOut": {
-        "description": "How a team drafts: champions, opening and side choice.",
-        "properties": {
-          "after_loss": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SideChoice"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Games after losing the previous game of the series; null when none."
-          },
-          "after_win": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SideChoice"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Games after winning the previous game of the series; null when none."
-          },
-          "champions": {
-            "description": "Every champion they picked, banned or faced as an opponent pick, most games first (ties by name).",
-            "items": {
-              "$ref": "#/components/schemas/ChampionStat"
-            },
-            "title": "Champions",
-            "type": "array"
-          },
-          "fearless": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Fearless"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How the team's main champions hold up through a Fearless series, by game of the series (the whole window only: null with game_number or side)."
-          },
-          "first_bans": {
-            "description": "Banned in the first ban phase: x = games; n = their games; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "First Bans",
-            "type": "array"
-          },
-          "first_picks": {
-            "description": "Their first pick of the game: x = games; n = their games; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "First Picks",
-            "type": "array"
-          },
-          "games": {
-            "description": "The team's games in scope.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "record": {
-            "$ref": "#/components/schemas/Record",
-            "description": "Win record in scope."
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
-          "specials": {
-            "description": "Their picks with lift 0.15 or more over the league, 8+ of their games in scope and a 99.9% Wilson low above the league share, biggest lift first (ties by name).",
-            "items": {
-              "$ref": "#/components/schemas/ChampionRate"
-            },
-            "title": "Specials",
-            "type": "array"
-          },
-          "starts": {
-            "description": "The four side and pick order starts.",
-            "items": {
-              "$ref": "#/components/schemas/Combo"
-            },
-            "title": "Starts",
-            "type": "array"
-          }
-        },
-        "required": [
-          "games",
-          "record",
-          "champions",
-          "specials",
-          "first_bans",
-          "first_picks",
-          "starts",
-          "after_loss",
-          "after_win",
-          "scope"
-        ],
-        "title": "DraftHabitsOut",
-        "type": "object"
-      },
       "EconomyOut": {
         "description": "Gold at 15, the gold curve, lane gold, creep score.",
         "properties": {
@@ -1352,7 +1247,7 @@
           },
           "game_numbers": {
             "default": [],
-            "description": "The games of the series players and draft-habits answer for in the window, in order; one not listed gives 404.",
+            "description": "The games of the series players and habits answer for in the window, in order; one not listed gives 404.",
             "items": {
               "$ref": "#/components/schemas/GameNumberCount"
             },
@@ -1381,7 +1276,7 @@
           },
           "opponents": {
             "default": [],
-            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, draft-habits), by slug; empty for a last-N window. A team not listed gives 422 `invalid_opponent`.",
+            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, habits), by slug; empty for a last-N window. A team not listed gives 422 `invalid_opponent`.",
             "items": {
               "$ref": "#/components/schemas/OpponentEntry"
             },
@@ -1410,7 +1305,7 @@
           },
           "sides": {
             "default": [],
-            "description": "The sides players and draft-habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+            "description": "The sides players and habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
             "items": {
               "$ref": "#/components/schemas/SideCount"
             },
@@ -1608,6 +1503,33 @@
         ],
         "title": "FirstThing",
         "type": "string"
+      },
+      "Forecast": {
+        "description": "Before the draft: the team's likeliest first bans and first picks.",
+        "properties": {
+          "bans": {
+            "description": "Likeliest bans at the first step, best first, 5.",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Bans",
+            "type": "array"
+          },
+          "first_picks": {
+            "description": "Likeliest first picks over all five roles, best first, 5, each champion once.",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "First Picks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bans",
+          "first_picks"
+        ],
+        "title": "Forecast",
+        "type": "object"
       },
       "Frame": {
         "description": "Where cell numbers sit: counted on the Data Dragon map image.",
@@ -1815,6 +1737,111 @@
         "title": "GoldCurve",
         "type": "object"
       },
+      "HabitsOut": {
+        "description": "How a team drafts: champions, opening and side choice.",
+        "properties": {
+          "after_loss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SideChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games after losing the previous game of the series; null when none."
+          },
+          "after_win": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SideChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games after winning the previous game of the series; null when none."
+          },
+          "champions": {
+            "description": "Every champion they picked, banned or faced as an opponent pick, most games first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/ChampionStat"
+            },
+            "title": "Champions",
+            "type": "array"
+          },
+          "fearless": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fearless"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the team's main champions hold up through a Fearless series, by game of the series (the whole window only: null with game_number or side)."
+          },
+          "first_bans": {
+            "description": "Banned in the first ban phase: x = games; n = their games; top 6.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "First Bans",
+            "type": "array"
+          },
+          "first_picks": {
+            "description": "Their first pick of the game: x = games; n = their games; top 6.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "First Picks",
+            "type": "array"
+          },
+          "games": {
+            "description": "The team's games in scope.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "record": {
+            "$ref": "#/components/schemas/Record",
+            "description": "Win record in scope."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
+          "specials": {
+            "description": "Their picks with lift 0.15 or more over the league, 8+ of their games in scope and a 99.9% Wilson low above the league share, biggest lift first (ties by name).",
+            "items": {
+              "$ref": "#/components/schemas/ChampionRate"
+            },
+            "title": "Specials",
+            "type": "array"
+          },
+          "starts": {
+            "description": "The four side and pick order starts.",
+            "items": {
+              "$ref": "#/components/schemas/Combo"
+            },
+            "title": "Starts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "games",
+          "record",
+          "champions",
+          "specials",
+          "first_bans",
+          "first_picks",
+          "starts",
+          "after_loss",
+          "after_win",
+          "scope"
+        ],
+        "title": "HabitsOut",
+        "type": "object"
+      },
       "HeadToHead": {
         "description": "What happened when `team` met `opponent` in the window: records, starts, champions.",
         "properties": {
@@ -1988,7 +2015,7 @@
         ],
         "type": "string"
       },
-      "LaneAnswer": {
+      "LaneCounter": {
         "description": "A champion expected to be stronger in lane at 15:00 than the asked champion.",
         "properties": {
           "champion": {
@@ -2023,10 +2050,10 @@
           "own_games",
           "met"
         ],
-        "title": "LaneAnswer",
+        "title": "LaneCounter",
         "type": "object"
       },
-      "LaneAnswers": {
+      "LaneCounters": {
         "description": "The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.\n\n`test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.",
         "properties": {
           "champion": {
@@ -2045,7 +2072,7 @@
           "stronger": {
             "description": "Biggest expected lead first, ties by name.",
             "items": {
-              "$ref": "#/components/schemas/LaneAnswer"
+              "$ref": "#/components/schemas/LaneCounter"
             },
             "title": "Stronger",
             "type": "array"
@@ -2069,7 +2096,7 @@
           "role",
           "stronger"
         ],
-        "title": "LaneAnswers",
+        "title": "LaneCounters",
         "type": "object"
       },
       "LaneMatch": {
@@ -2796,7 +2823,7 @@
         "description": "A team the opponent routes answer 200 for in the window.",
         "properties": {
           "played": {
-            "description": "The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, draft-habits lists the bans aimed at it.",
+            "description": "The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, habits lists the bans aimed at it.",
             "title": "Played",
             "type": "integer"
           },
@@ -3235,33 +3262,6 @@
           "pool"
         ],
         "title": "PoolChampion",
-        "type": "object"
-      },
-      "Preview": {
-        "description": "Before the draft: the team's likeliest first bans and first picks.",
-        "properties": {
-          "bans": {
-            "description": "Likeliest bans at the first step, best first, 5.",
-            "items": {
-              "$ref": "#/components/schemas/Option"
-            },
-            "title": "Bans",
-            "type": "array"
-          },
-          "first_picks": {
-            "description": "Likeliest first picks over all five roles, best first, 5, each champion once.",
-            "items": {
-              "$ref": "#/components/schemas/Option"
-            },
-            "title": "First Picks",
-            "type": "array"
-          }
-        },
-        "required": [
-          "bans",
-          "first_picks"
-        ],
-        "title": "Preview",
         "type": "object"
       },
       "ProvenBans": {
@@ -4564,7 +4564,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route sits behind a password gate: HTTP Basic, any user\nname, the shared password; without it the answer is 401. Browser origins are allowed by CORS; each\nclient is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice under 2 games) answers 404\n`no_games_in_window`. The draft board, ledger, preview and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route sits behind a password gate: HTTP Basic, any user\nname, the shared password; without it the answer is 401. Browser origins are allowed by CORS; each\nclient is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice under 2 games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -4672,10 +4672,10 @@
         ]
       }
     },
-    "/api/champions/{champion}/lanes": {
+    "/api/champions/{champion}/lane-counters": {
       "get": {
         "description": "Decision: which champion is stronger in lane at 15:00 than a champion already shown.\n\nChampions expected to lead `champion`'s lane by 250+ gold at 15:00. The edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 pseudo-games) plus a small matchup part from their meetings, over every league before the data cut. A lane fact, not a win chance: how often the flagged champion led its lane is the `lane_flag` test of /api/reference.",
-        "operationId": "lanes",
+        "operationId": "lane_counters",
         "parameters": [
           {
             "description": "Champion name from /api/champions.",
@@ -4719,7 +4719,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LaneAnswers"
+                  "$ref": "#/components/schemas/LaneCounters"
                 }
               }
             },
@@ -4959,10 +4959,10 @@
         ]
       }
     },
-    "/api/draft/ledger": {
+    "/api/draft/fearless": {
       "post": {
         "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. League bands are fixed counts from 2025-26; the comfort count is context, not a forecast.",
-        "operationId": "ledger",
+        "operationId": "fearless",
         "requestBody": {
           "content": {
             "application/json": {
@@ -5406,244 +5406,6 @@
         ]
       }
     },
-    "/api/teams/{team}/draft-habits": {
-      "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
-        "operationId": "draft_habits",
-        "parameters": [
-          {
-            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-            "in": "path",
-            "name": "team",
-            "required": true,
-            "schema": {
-              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-              "examples": [
-                "example-esports"
-              ],
-              "maxLength": 40,
-              "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
-            "in": "query",
-            "name": "window",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
-              "examples": [
-                "2026"
-              ],
-              "title": "Window"
-            }
-          },
-          {
-            "description": "Only this game of the series, 1-5; not with side.",
-            "in": "query",
-            "name": "game_number",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maximum": 5,
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Only this game of the series, 1-5; not with side.",
-              "examples": [
-                1
-              ],
-              "title": "Game Number"
-            }
-          },
-          {
-            "description": "Only the team's games on this side; not with game_number.",
-            "in": "query",
-            "name": "side",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Side"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Only the team's games on this side; not with game_number.",
-              "title": "Side"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftHabitsOut"
-                }
-              }
-            },
-            "description": "The draft habits."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "no_games_in_window": {
-                    "value": {
-                      "code": "no_games_in_window",
-                      "params": {
-                        "game_number": 5,
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "team_not_found": {
-                    "value": {
-                      "code": "team_not_found",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  },
-                  "window_not_found": {
-                    "value": {
-                      "code": "window_not_found",
-                      "params": {
-                        "window": "2026"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "no_games_in_window",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "field": "team",
-                        "reason": "string_too_long"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Show how one team drafts",
-        "tags": [
-          "team"
-        ]
-      }
-    },
     "/api/teams/{team}/economy": {
       "get": {
         "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
@@ -6025,6 +5787,433 @@
         ]
       }
     },
+    "/api/teams/{team}/forecast": {
+      "get": {
+        "description": "Decision: which champions to ban in phase 1 against this team.\n\nBefore the draft: the team's likeliest bans at the first step and first picks over all roles, against `opponent`. Each list sums plain counted rates (the players' recent champions, the team's habits, the league's latest 60 games), each shown with its count in `why`. Champions in `gone` are left out. A ranked list from counts, not a probability.",
+        "operationId": "forecast_route",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "examples": [
+                "sample-gaming"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
+            "in": "query",
+            "name": "gone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
+              "examples": [
+                [
+                  "Ahri",
+                  "Rumble"
+                ]
+              ],
+              "title": "Gone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description": "Five bans and five first picks, best first."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, or no games in the window"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "the opponent is the team itself"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Forecast one team's first bans and first picks",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/api/teams/{team}/habits": {
+      "get": {
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
+        "operationId": "draft_habits",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "examples": [
+                "2026"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Only this game of the series, 1-5; not with side.",
+            "in": "query",
+            "name": "game_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 5,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this game of the series, 1-5; not with side.",
+              "examples": [
+                1
+              ],
+              "title": "Game Number"
+            }
+          },
+          {
+            "description": "Only the team's games on this side; not with game_number.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games on this side; not with game_number.",
+              "title": "Side"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitsOut"
+                }
+              }
+            },
+            "description": "The draft habits."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "below_privacy_floor": {
+                    "value": {
+                      "code": "below_privacy_floor",
+                      "params": {
+                        "feature": "players",
+                        "side": "red",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (300 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show how one team drafts",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
         "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
@@ -6252,7 +6441,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. No win chance. The opponent's first picks are `first_picks` of its /draft-habits.",
+        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. No win chance. The opponent's first picks are `first_picks` of its /habits.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -6915,198 +7104,9 @@
         ]
       }
     },
-    "/api/teams/{team}/preview": {
-      "get": {
-        "description": "Decision: which champions to ban in phase 1 against this team.\n\nBefore the draft: the team's likeliest bans at the first step and first picks over all roles, against `opponent`. Each list sums plain counted rates (the players' recent champions, the team's habits, the league's latest 60 games), each shown with its count in `why`. Champions in `gone` are left out. A ranked list from counts, not a probability.",
-        "operationId": "preview_route",
-        "parameters": [
-          {
-            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-            "in": "path",
-            "name": "team",
-            "required": true,
-            "schema": {
-              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-              "examples": [
-                "example-esports"
-              ],
-              "maxLength": 40,
-              "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
-            "in": "query",
-            "name": "opponent",
-            "required": true,
-            "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
-              "examples": [
-                "sample-gaming"
-              ],
-              "maxLength": 40,
-              "title": "Opponent",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
-            "in": "query",
-            "name": "gone",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
-              "examples": [
-                [
-                  "Ahri",
-                  "Rumble"
-                ]
-              ],
-              "title": "Gone"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Preview"
-                }
-              }
-            },
-            "description": "Five bans and five first picks, best first."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "no_games_in_window": {
-                    "value": {
-                      "code": "no_games_in_window",
-                      "params": {
-                        "game_number": 5,
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "team_not_found": {
-                    "value": {
-                      "code": "team_not_found",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown team, or no games in the window"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "no_games_in_window",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "the opponent is the team itself"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Forecast one team's first bans and first picks",
-        "tags": [
-          "draft"
-        ]
-      }
-    },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk during the draft.\n\nThe lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, draft-habits and matchup answers of the window put on one page, nothing counted anew.",
+        "description": "Decision: what to keep on the desk during the draft.\n\nThe lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.",
         "operationId": "sheet",
         "parameters": [
           {
@@ -7327,7 +7327,7 @@
       "name": "team"
     },
     {
-      "description": "The draft itself: preview before it, the live board and the Fearless ledger of a series in progress.",
+      "description": "The draft itself: forecast before it, the live board and the Fearless ledger of a series in progress.",
       "name": "draft"
     },
     {

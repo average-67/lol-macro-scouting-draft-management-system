@@ -116,7 +116,7 @@ class Exporter:
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
-            Feature.draft_habits: self._draft_habits,
+            Feature.habits: self._draft_habits,
             Feature.objectives: self._macro(objectives.build),
             Feature.economy: self._macro(economy.build),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
@@ -331,7 +331,7 @@ class Exporter:
         self.rows |= counter_rows.draft_rows(self.conn, {team: key for key, team in teams.items()})
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:
-        reports = [a for a in self.rows["answers"] if a["feature"] == Feature.draft_habits]
+        reports = [a for a in self.rows["answers"] if a["feature"] == Feature.habits]
         stored = {(a["team"], a["window"]) for a in reports}
         values = {
             "version": EXPORT_VERSION,

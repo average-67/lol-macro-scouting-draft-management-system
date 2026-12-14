@@ -143,7 +143,7 @@ class Catalog:
     # what each filter answers in one window, read off the stored answers, so a listed value never
     # gives 404 or 422
     def _cuts(self, team: str, window: ScopeOut) -> dict[str, object]:
-        habits = self.answers.of_window(Feature.draft_habits, team, window.window)
+        habits = self.answers.of_window(Feature.habits, team, window.window)
         slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
         macro = self.answers.of_window(Feature.objectives, team, window.window)
         opponents = []

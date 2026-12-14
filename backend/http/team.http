@@ -6,8 +6,8 @@ GET {{host}}/api/teams/{{team}}/players
   client.test("value", () => client.assert(response.body.players.length === 5));
 %}
 
-### Draft habits, with bans aimed at the opponent
-GET {{host}}/api/teams/{{team}}/draft-habits?opponent={{opponent}}
+### Habits
+GET {{host}}/api/teams/{{team}}/habits
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
@@ -70,8 +70,8 @@ GET {{host}}/api/teams/{{team}}/sheet?opponent={{opponent}}
   client.test("value", () => client.assert(response.body.fearless_tracker.length === 5));
 %}
 
-### Game 1 preview: likeliest first bans and picks
-GET {{host}}/api/teams/{{team}}/preview?opponent={{opponent}}
+### Game 1 forecast: likeliest first bans and picks
+GET {{host}}/api/teams/{{team}}/forecast?opponent={{opponent}}
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
