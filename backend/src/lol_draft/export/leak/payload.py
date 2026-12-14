@@ -51,22 +51,39 @@ def _judged(value: str, known: Known) -> str | None:
 
 # a key that is itself an ID or a date is reported at its parent, so a finding never carries it
 def payload(table: str, at: str, value: object, known: Known = NOTHING) -> list[Finding]:
-    out = []
-    if isinstance(value, dict):
-        out += [Finding(table, at, rule) for rule in _groups(value)]
-        for key, v in value.items():
-            name = str(key).split(":")[0]
-            if name in FORBIDDEN_KEYS:
-                out.append(Finding(table, at, "forbidden_column"))
-            if rule := text_verdict(name, known):
-                out.append(Finding(table, at, rule))
-            out += payload(table, at if rule else f"{at}.{key}", v, known)
-    elif isinstance(value, list):
-        for i, v in enumerate(value):
-            out += payload(table, f"{at}[{i}]", v, known)
+    out: list[Finding] = []
+    if isinstance(value, dict | list):
+        _walk(table, at, value, known, out)
     elif isinstance(value, str) and (rule := text_verdict(value, known)):
         out.append(Finding(table, at, rule))
     return out
+
+
+# The walk visits answers of a million cells: it recurses into dicts and lists only, judges a text
+# where it sits and builds a path only for a child that holds something. Numbers and flags cost
+# nothing.
+def _walk(table: str, at: str, value: dict | list, known: Known, out: list[Finding]) -> None:
+    if isinstance(value, list):
+        for i, v in enumerate(value):
+            kind = type(v)
+            if kind is dict or kind is list:
+                _walk(table, f"{at}[{i}]", v, known, out)
+            elif kind is str and (rule := text_verdict(v, known)):
+                out.append(Finding(table, f"{at}[{i}]", rule))
+        return
+    out += [Finding(table, at, rule) for rule in _groups(value)]
+    for key, v in value.items():
+        name = key.split(":")[0] if ":" in key else key
+        if name in FORBIDDEN_KEYS:
+            out.append(Finding(table, at, "forbidden_column"))
+        named = text_verdict(name, known)
+        if named:
+            out.append(Finding(table, at, named))
+        kind = type(v)
+        if kind is dict or kind is list:
+            _walk(table, at if named else f"{at}.{key}", v, known, out)
+        elif kind is str and (rule := text_verdict(v, known)):
+            out.append(Finding(table, at if named else f"{at}.{key}", rule))
 
 
 def _hidden_with_counts(v: dict) -> bool:
@@ -80,18 +97,22 @@ def _small_games(v: dict) -> bool:
     )
 
 
+GOLD_SPLIT = frozenset({"lead", "wins", "losses"})
+MAP_LAYER = frozenset({"rows", "grid"})
+
+
 def _gold_split_unpaired(v: dict) -> bool:
-    return {"lead", "wins", "losses"} <= v.keys() and [w is None for w in v["wins"]] != [
+    return v.keys() >= GOLD_SPLIT and [w is None for w in v["wins"]] != [
         loss is None for loss in v["losses"]
     ]
 
 
 def _fine_grid(v: dict) -> bool:
-    return {"rows", "grid"} <= v.keys() and v["grid"] > GRID
+    return v.keys() >= MAP_LAYER and v["grid"] > GRID
 
 
 def _thin_cell(v: dict) -> bool:
-    return {"rows", "grid"} <= v.keys() and any(
+    return v.keys() >= MAP_LAYER and any(
         not keep_cell(r[-1]) for r in [*v["rows"], *v.get("league", [])]
     )
 

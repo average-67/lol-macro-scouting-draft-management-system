@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.windows import ALL, slug
-from lol_draft.dao.build_reads import player_rows, window_games
+from lol_draft.core.windows import ALL
+from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
@@ -102,6 +102,16 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
     return out
 
 
+# the window's player rows by team and by league, in row order: a team's answers read only theirs
+@per_run
+@cache
+def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in player_rows(conn, window):
+        out[r[column]].append(r)
+    return out
+
+
 # the team's games in the window before this one: the season before for a season, the event before
 # for an event (by first game); none for "all" or the first one
 def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
@@ -109,7 +119,8 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
     if window.isdigit():
         return [r for r in everyone if r.team == team and r.season == int(window) - 1]
     events = list(dict.fromkeys(r.event for r in everyone if r.team == team))
-    now = [i for i, e in enumerate(events) if slug(e) == window]
+    keys = event_window_keys(conn)
+    now = [i for i, e in enumerate(events) if keys.get(e) == window]
     if not now or now[0] == 0:
         return []
     return [r for r in everyone if r.team == team and r.event == events[now[0] - 1]]

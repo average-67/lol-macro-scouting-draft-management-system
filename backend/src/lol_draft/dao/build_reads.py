@@ -6,17 +6,17 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from sqlalchemy import Integer, and_, case, cast, func, or_, select, true
+from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
 from lol_draft.core.windows import (
     ALL,
     LAST,
+    event_keys,
     last_n,
     patch_range,
     patch_version,
-    slug,
     split_scope,
     split_team_last,
 )
@@ -28,12 +28,20 @@ from lol_draft.schemas.enums import MapKind, MapPhase, Side
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, Connection, Row, Subquery, Table
+    from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery, Table
 
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
+
+
+# the rows of a query as dicts; the big reads come through here, and fetching all of them at once
+# costs less than a Python call per row
+def _dicts(conn: Connection, query: Executable) -> list[dict[str, Any]]:
+    result = conn.execute(query)
+    keys = list(result.keys())
+    return [dict(zip(keys, row, strict=True)) for row in result.fetchall()]
 
 
 # a window key: "all", a season year, a patch range or an event slug (as in /api/filters), or
@@ -53,8 +61,17 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
         return games.c.patch.in_(
             [p for p in found if p is not None and span[0] <= patch_version(p) <= span[1]]
         )
-    events = conn.execute(select(games.c.event).distinct()).scalars()
-    return games.c.event.in_([e for e in events if e is not None and slug(e) == window])
+    return games.c.event.in_([e for e, key in event_window_keys(conn).items() if key == window])
+
+
+# event name -> window key, over every event of the build
+def event_window_keys(conn: Connection) -> dict[str, str]:
+    # fetched at once: DuckDB gives one open result per connection
+    events = conn.execute(select(games.c.event).distinct()).scalars().all()
+    seasons = conn.execute(select(games.c.season).distinct()).scalars().all()
+    return event_keys(
+        [e for e in events if e is not None], {ALL, *(str(s) for s in seasons if s is not None)}
+    )
 
 
 # "last-10@<team id>": the team's latest games, and the other games of the latest season they
@@ -105,7 +122,7 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
         .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES)
         .order_by(teams.c.started_at, teams.c.game, teams.c.team)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -119,7 +136,7 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
         .where(in_window(conn, window))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -131,7 +148,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
         .where(games.c.winner.is_not(None), games.c.league.is_not(None))
         .order_by(games.c.started_at, games.c.game_number, games.c.game)
     )
-    return [dict(r) for r in conn.execute(query).mappings()]
+    return _dicts(conn, query)
 
 
 @per_run
@@ -158,7 +175,7 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
         cut = true() if as_of is None else table.c.started_at < as_of
         columns = [c for c in table.c if c.name != "source"]
         query = select(*columns).where(cut).order_by(*order)
-        return [dict(r) for r in conn.execute(query).mappings()]
+        return _dicts(conn, query)
 
     # inside a game the players keep the roster file's order (ingest writes them so): two players
     # of a team can share a voted role, and the later one fills it
@@ -271,13 +288,17 @@ def _phase(t: ColumnElement[int]) -> ColumnElement[str]:
     return case(*ends, else_=MapPhase.late.value)
 
 
+def _side(spots: Subquery) -> ColumnElement[int]:
+    return case((spots.c.side == Side.red, 1), else_=0).label("side")
+
+
 # one team's spots, or every team of `leagues` (then `team` is None)
 def spot_counts(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
     spots, x, y, where = _spots(conn, window, kind, team, leagues)
     cell = cell_index(x, y).label("cell")
-    side = case((spots.c.side == Side.red, 1), else_=0).label("side")
+    side = _side(spots)
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
     query = (
         select(phase, cell, side, func.count())
@@ -288,19 +309,43 @@ def spot_counts(
     return {(MapPhase(p), c, sd): n for p, c, sd, n in conn.execute(query)}
 
 
-# (minute, spots, games) per minute of the game, and (phase, games) per phase
-def spot_minutes(
-    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
-) -> tuple[list[Row], list[Row]]:
-    spots, _, _, where = _spots(conn, window, kind, team, leagues)
+class TeamSpots(NamedTuple):
+    counts: SpotCounts  # spots per (phase, cell, side)
+    per_minute: list[tuple[int, int, int]]  # (minute of the game, spots, games)
+    per_phase: list[tuple[str, int]]  # (phase, games)
+
+
+# `grouping(phase, cell, side, minute)` of each grouping set: the columns it leaves out are 1 bits
+BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
+
+
+# One team's spots in one pass over its games: the counts per phase, cell and side, per minute
+# (with its games) and the games per phase.
+def team_spots(conn: Connection, window: str, kind: MapKind, team: str) -> TeamSpots:
+    spots, x, y, where = _spots(conn, window, kind, team, None)
     t = func.struct_extract(spots.c.s, "t")
+    phase, cell, side = _phase(t).label("phase"), cell_index(x, y).label("cell"), _side(spots)
     minute = cast(func.floor(t / 60), Integer()).label("minute")
-    per_minute = (
-        select(minute, func.count(), func.count(spots.c.game.distinct()))
+    query = (
+        select(
+            phase,
+            cell,
+            side,
+            minute,
+            func.count(),
+            func.count(spots.c.game.distinct()),
+            func.grouping(phase, cell, side, minute),
+        )
         .where(*where)
-        .group_by(minute)
-        .order_by(minute)
+        .group_by(func.grouping_sets(tuple_(phase, cell, side), minute, phase))
+        .order_by(phase, cell, side, minute)
     )
-    phase = _phase(t).label("phase")
-    per_phase = select(phase, func.count(spots.c.game.distinct())).where(*where).group_by(phase)
-    return list(conn.execute(per_minute)), list(conn.execute(per_phase))
+    out = TeamSpots({}, [], [])
+    for p, c, sd, m, spots_n, played, sets in conn.execute(query):
+        if sets == BY_CELL:
+            out.counts[MapPhase(p), c, sd] = spots_n
+        elif sets == BY_MINUTE:
+            out.per_minute.append((m, spots_n, played))
+        elif sets == BY_PHASE:
+            out.per_phase.append((p, played))
+    return out

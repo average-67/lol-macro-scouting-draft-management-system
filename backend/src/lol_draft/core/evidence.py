@@ -1,9 +1,9 @@
 # Change this alongside the League of Legends app's evidence rules.
 
 import math
-from typing import Self
+from typing import ClassVar, Self
 
-from pydantic import ConfigDict, Field, PrivateAttr, computed_field, model_serializer
+from pydantic import ConfigDict, Field, computed_field, model_serializer
 
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Unit
@@ -14,6 +14,11 @@ THIN = 8  # fewer chances than this is a thin sample: a lead, not a pattern
 
 class Rate(Out):
     """x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8."""
+
+    # not a PrivateAttr: pydantic reads one through a Python __getattr__ and sets it up on every
+    # construction, and the export builds millions of rates; this is a class default that an
+    # instance overrides in its __dict__
+    _game_samples: ClassVar[int | None] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -33,7 +38,6 @@ class Rate(Out):
     x: int = Field(description="Events counted: the numerator, 0 <= x <= n.")
     n: int = Field(description="Chances: the denominator and sample size; 0 when there was none.")
     unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
-    _game_samples: int | None = PrivateAttr(default=None)
     hidden: bool = Field(
         default=False,
         description="True when the privacy floor removed this count: there was data, too little "
@@ -41,7 +45,7 @@ class Rate(Out):
     )
 
     def with_game_samples(self, games: int) -> Self:
-        self._game_samples = games
+        self.__dict__["_game_samples"] = games
         return self
 
     @property
@@ -53,7 +57,7 @@ class Rate(Out):
     @model_serializer(mode="wrap")
     def _with_samples(self, handler, info):  # noqa: ANN001, ANN202 (no annotation: the schema stays the model's)
         out = handler(self)
-        if info.context and info.context.get("samples") and self._game_samples is not None:
+        if self._game_samples is not None and info.context and info.context.get("samples"):
             out["_game_samples"] = self._game_samples
         return out
 

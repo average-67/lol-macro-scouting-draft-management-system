@@ -1,4 +1,3 @@
-import re
 from collections import Counter
 from enum import StrEnum
 from functools import cache
@@ -16,10 +15,15 @@ from lol_draft.core.windows import (
     patch_range,
     patch_version,
     range_key,
-    slug,
     window_scope,
 )
-from lol_draft.dao.build_reads import game_count, game_events, latest_event, team_game_rows
+from lol_draft.dao.build_reads import (
+    event_window_keys,
+    game_count,
+    game_events,
+    latest_event,
+    team_game_rows,
+)
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
 from lol_draft.schemas.enums import WindowKind
@@ -82,10 +86,7 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
 
     season_entries = [(v, n) for v, n in counted("season")]
     events = counted("event")
-    keys = event_slugs(
-        [WindowEntry(value=v, games=n, kind=WindowKind.event) for v, n in events],
-        {ALL, *(v for v, _ in season_entries)},
-    )
+    keys = event_window_keys(conn)
     seasons_out = [WindowEntry(value=v, games=n, kind=WindowKind.season) for v, n in season_entries]
     events_out = [WindowEntry(value=v, games=n, kind=WindowKind.event) for v, n in events]
     windows = [WindowEntry(value=ALL, games=len(mine), kind=WindowKind.all), *seasons_out]
@@ -102,10 +103,10 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     meta = _meta(mine, team, cuts)
     served: Served = dict(scopes)
     if meta:
-        served[meta.value] = _members(mine, meta.value)
+        served[meta.value] = _members(mine, meta.value, keys)
         for part in _parts(mine, team):
             cuts.add(served[meta.value] & part)
-    lister = _Ranges(conn, mine, team, scopes)
+    lister = _Ranges(conn, mine, team, scopes, keys)
     ranges = lister.entries(served, cuts)
     last = _last_windows(mine, team, served, cuts)
     taken = {w.value for w in windows} | {meta.value if meta else ""}
@@ -116,7 +117,9 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     windows = [_also(w, lister.aliases) for w in windows]
     named = _also(meta, lister.aliases) if meta else None
     patches = Counter(r.patch for r in mine if r.patch)
-    patch_seasons, patch_events = _patch_scopes(mine, season_entries, keys)
+    patch_seasons, patch_events = _patch_scopes(
+        mine, season_entries, {v: keys[v] for v, _ in events}
+    )
     return (
         Filters(
             seasons=seasons_out,
@@ -207,14 +210,14 @@ def _kind(r: RangeEntry) -> WindowKind:
     return WindowKind.season_range if scope.isdigit() else WindowKind.event_range
 
 
-def _members(mine: list[Row], key: str) -> frozenset[str]:
+def _members(mine: list[Row], key: str, keys: dict[str, str]) -> frozenset[str]:
     span = patch_range(key)
     scope = window_scope(key)
     return frozenset(
         r.game
         for r in mine
         if (span is None or (r.patch and span[0] <= patch_version(r.patch) <= span[1]))
-        and (scope == ALL or scope in (str(r.season), slug(r.event)))
+        and (scope == ALL or scope in (str(r.season), keys.get(r.event)))
     )
 
 
@@ -226,8 +229,9 @@ class _Ranges:
         mine: list[Row],
         team: str,
         scopes: list[tuple[str, frozenset[str]]],
+        keys: dict[str, str],
     ) -> None:
-        self.mine, self.scopes = mine, scopes
+        self.mine, self.scopes, self.keys = mine, scopes, keys
         self.parts = _parts(mine, team)
         self.league = league(conn)
         self.seen: dict[frozenset[str], RangeEntry | str] = {}
@@ -240,7 +244,7 @@ class _Ranges:
             self.shown.add(whole)
         out = []
         for cand in sorted(self._candidates()):
-            whole = _members(self.mine, range_key(*cand[5:]))
+            whole = _members(self.mine, range_key(*cand[5:]), self.keys)
             if len(whole) >= MIN_GAMES:  # one game or none: not a window to list
                 out.append((cand[2:5], self._entry(cand, whole, (served, cuts))))
         return [e for _, e in sorted(out, key=lambda x: x[0])]
@@ -309,9 +313,9 @@ class _Ranges:
 
 # every team's ranges ask for the league games of the same keys: each key is counted once
 class League:
-    def __init__(self, rows: list[Row]) -> None:
+    def __init__(self, rows: list[Row], keys: dict[str, str]) -> None:
         self.rows = [
-            (r.game, r.patch and patch_version(r.patch), str(r.season), slug(r.event or ""))
+            (r.game, r.patch and patch_version(r.patch), str(r.season), keys.get(r.event, ""))
             for r in rows
         ]
         self.found: dict[str, frozenset[str]] = {}
@@ -331,7 +335,7 @@ class League:
 @per_run
 @cache
 def league(conn: Connection) -> League:
-    return League(game_events(conn))
+    return League(game_events(conn), event_window_keys(conn))
 
 
 # a window's games as its answers cut them: whole, by side, by game of the series and by opponent
@@ -360,24 +364,3 @@ def _meta(mine: list[Row], team: str, cuts: Cuts) -> WindowEntry | None:
                 value=patch_key(first, newest[0]), games=len(window_games), kind=WindowKind.meta
             )
     return None
-
-
-def event_slugs(events: list[WindowEntry], reserved: set[str] | None = None) -> dict[str, str]:
-    used = set(reserved or ())
-    out = {}
-    for event in sorted(events, key=lambda e: e.value):
-        base = slug(event.value)
-        # the number goes before a trailing season year: the leak relations read the season from
-        # the key's last part
-        head, _, year = base.rpartition("-")
-        key, suffix = base, 2
-        while key in used:
-            key = (
-                f"{head}-{suffix}-{year}".strip("-")
-                if re.fullmatch(r"20\d\d", year)
-                else f"{base}-{suffix}"
-            )
-            suffix += 1
-        out[event.value] = key
-        used.add(key)
-    return out

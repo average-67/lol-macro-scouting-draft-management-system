@@ -22,6 +22,9 @@ def one_game(n: int) -> bool:
     return n > 0 and not keep_group(n)
 
 
+RATE_KEYS = frozenset({"x", "n", "unit"})
+
+
 # the shape of a published Rate, read from a dict
 def is_rate(d: dict) -> bool:
-    return {"x", "n", "unit"} <= d.keys()
+    return d.keys() >= RATE_KEYS

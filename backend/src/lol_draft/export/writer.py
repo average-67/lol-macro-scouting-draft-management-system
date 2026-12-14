@@ -1,10 +1,13 @@
 # Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
 # (docs/decisions.md, core/floor.py).
 
+import logging
 import os
 import tempfile
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Generator
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -47,6 +50,19 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
     from lol_draft.schemas.catalog import Filters, TeamEntry
+
+
+log = logging.getLogger("lol_draft.export")
+
+
+# one INFO line per export phase with its wall seconds
+@contextmanager
+def phase(name: str) -> Generator[None]:
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        log.info("phase %s %.1f s", name, time.perf_counter() - start)
 
 
 def _dump(model: BaseModel | None) -> object:
@@ -98,6 +114,7 @@ class Exporter:
         self.nesting: dict[str, set[tuple[str, str]]] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
+        self.team_window_rows: dict[tuple[str, str, bool], list[Any]] = {}
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
@@ -122,21 +139,25 @@ class Exporter:
         return found
 
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
-        ids = counters.team_ids(self.conn)
-        entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
-        self.ids = {e.slug: ids[e.slug] for e in entries}
-        teams = [e.slug for e in entries]
-        self.windows = windows = {team: self._windows(team) for team in teams}
-        self._league(entries)
-        self._draft(self.ids)
-        by_team = self._by_team(teams, workers)
+        with phase("catalog"):
+            ids = counters.team_ids(self.conn)
+            entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
+            self.ids = {e.slug: ids[e.slug] for e in entries}
+            teams = [e.slug for e in entries]
+            self.windows = windows = {team: self._windows(team) for team in teams}
+            self._league(entries)
+        with phase("draft counters"):
+            self._draft(self.ids)
+        with phase("teams"):
+            by_team = self._by_team(teams, workers)
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
                 answers, suppressed = by_team[team][feature]
                 self.rows["answers"] += answers
                 self.rows["suppressed"] += suppressed
         core = [f for f in CORE if f in self.features]
-        self.windows = settle(self.rows, self.windows, self.nesting, core)
+        with phase("settle"):
+            self.windows = settle(self.rows, self.windows, self.nesting, core)
         self._manifest(windows)
         return self.rows
 
@@ -146,14 +167,29 @@ class Exporter:
     def _by_team(self, teams: list[str], workers: int) -> dict[str, TeamRows]:
         path = self.conn.engine.url.database
         if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
-            return {team: self.team_rows(team) for team in teams}
+            return {team: self._timed(team) for team in teams}
         rows = self.rows
         plan = Plan(self.ids, self.windows, self.filters, rows["lineups"], rows["team_champions"])
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
             min(workers, len(teams)), initializer=_open_worker, initargs=(path, plan)
         ) as pool:
-            return dict(zip(costliest, pool.map(_team_rows, costliest), strict=True))
+            found = {}
+            for team, (rows_, seconds) in zip(
+                costliest, pool.map(_team_rows, costliest), strict=True
+            ):
+                self._log_job(team, seconds)
+                found[team] = rows_
+            return found
+
+    def _log_job(self, team: str, seconds: float) -> None:
+        log.info("job %s cost %d: %.1f s", team, len(self.windows[team]), seconds)
+
+    def _timed(self, team: str) -> TeamRows:
+        start = time.perf_counter()
+        out = self.team_rows(team)
+        self._log_job(team, time.perf_counter() - start)
+        return out
 
     # every feature's answers and suppressed markers of one team
     def team_rows(self, team: str) -> TeamRows:
@@ -255,16 +291,21 @@ class Exporter:
             self.part_games[key] = self._count_part_games(team, window, part, macro=macro)
         return self.part_games[key]
 
+    # a part is counted over the team's own rows, read once per window: the window holds every
+    # team's rows and each team asks for up to seven parts of it
     def _count_part_games(self, team: str, window: str, part: Part, *, macro: bool) -> int:
-        if macro:
-            return sum(
-                r["team"] == self.ids[team] and (part.side is None or r["side"] == part.side)
-                for r in team_rows(self.conn, self._w(team, window))
+        key = (team, window, macro)
+        if key not in self.team_window_rows:
+            tid, w = self.ids[team], self._w(team, window)
+            self.team_window_rows[key] = (
+                [r for r in team_rows(self.conn, w) if r["team"] == tid]
+                if macro
+                else [r for r in rows.team_games(self.conn, w) if r.team == tid]
             )
-        return sum(
-            r.team == self.ids[team]
-            for r in part.of(rows.team_games(self.conn, self._w(team, window)))
-        )
+        mine = self.team_window_rows[key]
+        if macro:
+            return sum(part.side is None or r["side"] == part.side for r in mine)
+        return len(part.of(mine))
 
     def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
         return dropped(part, lambda p: self._part_games(team, window, p, macro=macro))
@@ -326,8 +367,10 @@ def _open_worker(path: str, plan: Plan) -> None:
     _WORKER["exporter"] = Exporter.with_plan(connect(Path(path), read_only=True).connect(), plan)
 
 
-def _team_rows(team: str) -> TeamRows:
-    return _WORKER["exporter"].team_rows(team)
+def _team_rows(team: str) -> tuple[TeamRows, float]:
+    start = time.perf_counter()
+    out = _WORKER["exporter"].team_rows(team)
+    return out, time.perf_counter() - start
 
 
 # written beside `out` and moved into place only when the leak scan finds nothing, so a leaking
@@ -345,16 +388,18 @@ def run(
     try:
         tmp.unlink()  # DuckDB creates its own database file.
         known = Known(*known_ids(build))
-        with build.connect() as conn:
+        with phase("rows"), build.connect() as conn:
             try:
                 found = Exporter(conn, evaluation)
                 answers = found.rows_of(workers)
             finally:
                 run_cache.clear()
-        counts = write(answers, tmp, app_schema.metadata)
+        with phase("write"):
+            counts = write(answers, tmp, app_schema.metadata)
         app = connect(tmp, read_only=True)
         try:
-            issues = scan(app, known, workers)
+            with phase("scan"):
+                issues = scan(app, known, workers)
         finally:
             app.dispose()
         if not issues:

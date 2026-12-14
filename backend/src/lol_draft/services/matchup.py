@@ -7,7 +7,7 @@ from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
-from lol_draft.dao.build_reads import player_rows, results
+from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
@@ -22,7 +22,7 @@ from lol_draft.schemas.matchup import (
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted, first_pick, target_bans
-from lol_draft.services.rows import team_games
+from lol_draft.services.rows import player_rows_by, team_games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -212,7 +212,7 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
 def empty_pools(
     conn: Connection, window: str, opponent: str, comfort: dict[str, list[str]]
 ) -> list[EmptyPool]:
-    mine = [r for r in player_rows(conn, window) if r["team"] == opponent]
+    mine = player_rows_by(conn, window, "team").get(opponent, [])
     out = []
     for p in comfort_left(comfort, set()):
         if p.left > THIN_POOL:

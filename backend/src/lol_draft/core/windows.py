@@ -1,5 +1,9 @@
 import re
 import unicodedata
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def slug(name: str) -> str:
@@ -91,3 +95,25 @@ def team_last_key(window: str, team: str) -> str:
 def split_team_last(key: str) -> tuple[str, str]:
     window, _, team = key.partition(TEAM_SEP)
     return window, team
+
+
+# one key per distinct event of the build, the same for every team and the league baseline: its
+# slug, numbered when two events share one (the number goes before a trailing season year: the
+# leak relations read the season from the key's last part); never a reserved key
+def event_keys(events: Iterable[str], reserved: Iterable[str]) -> dict[str, str]:
+    used = set(reserved)
+    out = {}
+    for event in sorted(set(events)):
+        base = slug(event)
+        head, _, year = base.rpartition("-")
+        key, suffix = base, 2
+        while key in used:
+            key = (
+                f"{head}-{suffix}-{year}".strip("-")
+                if re.fullmatch(r"20\d\d", year)
+                else f"{base}-{suffix}"
+            )
+            suffix += 1
+        out[event] = key
+        used.add(key)
+    return out

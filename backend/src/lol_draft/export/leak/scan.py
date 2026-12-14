@@ -1,3 +1,5 @@
+import logging
+import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,6 +24,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Engine
 
+log = logging.getLogger("lol_draft.export")
 JSON_TABLES = {answers.name: "payload", manifest.name: "value"}
 TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time (TIMESTAMP too)
 # the counter group that must reach 2 games: its key columns and the column that counts; a
@@ -66,18 +69,32 @@ def scan(app: Engine, known: Known = NOTHING, workers: int = 1) -> list[Finding]
     out = _column_types(dao.types())
     path = app.url.database
     if workers < 2 or not path:  # noqa: PLR2004
+        start = time.perf_counter()
         stored = dict(dao.tables())
-        return [*out, *_rows(stored, known), *_rest(app, stored)]
+        found = _rows(stored, known)
+        log.info("scan rows %.1f s", time.perf_counter() - start)
+        start = time.perf_counter()
+        rest = _rest(app, stored)
+        log.info("scan rest %.1f s", time.perf_counter() - start)
+        return [*out, *found, *rest]
     with ProcessPoolExecutor(workers) as pool:
         shares = [pool.submit(_share, path, known, (k, workers)) for k in range(workers)]
+        start = time.perf_counter()
         rest = _rest(app, dict(dao.tables(REMAINDER_TABLES)))
-        return [*out, *(f for share in shares for f in share.result()), *rest]
+        log.info("scan rest %.1f s", time.perf_counter() - start)
+        found = []
+        for k, share in enumerate(shares):
+            share_found, seconds = share.result()
+            log.info("scan share %d of %d: %.1f s", k, workers, seconds)
+            found += share_found
+        return [*out, *found, *rest]
 
 
-def _share(path: str, known: Known, share: tuple[int, int]) -> list[Finding]:
+def _share(path: str, known: Known, share: tuple[int, int]) -> tuple[list[Finding], float]:
+    start = time.perf_counter()
     app = connect(Path(path), read_only=True)
     try:
-        return _rows(dict(AppDao(app).tables(share=share)), known)
+        return _rows(dict(AppDao(app).tables(share=share)), known), time.perf_counter() - start
     finally:
         app.dispose()
 

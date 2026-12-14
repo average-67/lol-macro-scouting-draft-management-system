@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.floor import is_rate
+from lol_draft.core.floor import RATE_KEYS
 from lol_draft.core.part import parse_slice
 from lol_draft.export.privacy.relations import SEASON, remainder, season_of
 
@@ -120,39 +120,74 @@ def _team_sums(bodies: list[tuple[str, dict[str, Any]]]) -> Iterator[tuple[int, 
 type Cell = tuple[Any, Any]  # the container and the key that holds the rate
 IDENTITY_FLAGS = {"first_pick"}
 IDENTITY_NUMBERS = {"game_number", "number"}
+IDENTITY_KEYS = IDENTITY_FLAGS | IDENTITY_NUMBERS
 
 
 def _identity(item: dict[str, Any]) -> tuple[object, ...]:
     owned = {k.removesuffix("_rate") for k in item if k.endswith("_rate")}
-    return tuple(
-        (k, v)
-        for k, v in item.items()
-        if k not in owned
-        and (
-            isinstance(v, str)
-            or (k in IDENTITY_FLAGS | IDENTITY_NUMBERS and not isinstance(v, dict))
-        )
-    )
+    out = []
+    for k, v in item.items():
+        if k not in owned and (isinstance(v, str) or (k in IDENTITY_KEYS and type(v) is not dict)):
+            out.append((k, v))
+    return tuple(out)
 
 
 def _cells(
     node: dict | list, path: tuple[object, ...] = ()
-) -> Iterator[tuple[tuple[object, ...], Cell]]:
-    if isinstance(node, list) and not (node and isinstance(node[0], dict)):
+) -> list[tuple[tuple[object, ...], Cell]]:
+    found: list[tuple[tuple[object, ...], Cell]] = []
+    _collect(node, path, found)
+    return found
+
+
+# Walks the whole payload of every answer, so it appends to one list instead of chaining
+# generators, tests the rate shape inline and looks at the name of a child only when it is a rate
+# or holds one.
+def _collect(
+    node: dict | list, path: tuple[object, ...], found: list[tuple[tuple[object, ...], Cell]]
+) -> None:
+    if isinstance(node, list):
+        _collect_list(node, path, found)
+    else:
+        _collect_dict(node, path, found)
+
+
+def _collect_list(
+    node: list, path: tuple[object, ...], found: list[tuple[tuple[object, ...], Cell]]
+) -> None:
+    if not (node and type(node[0]) is dict):
         return  # lists of numbers (map rows, curves) hold no rate: skip them whole
-    for key, v in node.items() if isinstance(node, dict) else enumerate(node):
+    for key, v in enumerate(node):
+        kind = type(v)
+        if kind is dict:
+            if v.keys() >= RATE_KEYS:
+                found.append(((*path, key), (node, key)))
+            else:
+                _collect(v, (*path, _identity(v)), found)
+        elif kind is list:
+            _collect(v, (*path, key), found)
+
+
+def _collect_dict(
+    node: dict, path: tuple[object, ...], found: list[tuple[tuple[object, ...], Cell]]
+) -> None:
+    for key, v in node.items():
         if key == "previous":
             continue
-        rate = isinstance(v, dict) and is_rate(v)
+        kind = type(v)
+        if kind is dict:
+            rate = v.keys() >= RATE_KEYS
+        elif kind is list:
+            rate = False
+        else:
+            continue
         name: object = key
-        if isinstance(node, list) and isinstance(v, dict) and not rate:
-            name = _identity(v)
-        elif isinstance(node, dict) and isinstance(key, str) and key.endswith("_rate"):
+        if isinstance(key, str) and key.endswith("_rate"):
             name = (key, node.get(key.removesuffix("_rate")))
         if rate:
-            yield (*path, name), (node, key)
-        elif isinstance(v, dict | list):
-            yield from _cells(v, (*path, name))
+            found.append(((*path, name), (node, key)))
+        else:
+            _collect(v, (*path, name), found)
 
 
 # a team's record games, compared with its head-to-head games against each opponent (one window)

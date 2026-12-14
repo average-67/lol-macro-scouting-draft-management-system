@@ -1,6 +1,10 @@
 from typing import TYPE_CHECKING
 
+from sqlalchemy import select
+
 from lol_draft.core.windows import MAX_SPAN
+from lol_draft.dao.build_reads import in_window
+from lol_draft.dao.build_schema import games
 from lol_draft.export import answers
 from lol_draft.export.answers import filters, windows_of
 from support.build_db import BuildDb, Side
@@ -256,3 +260,38 @@ def test_last_n_one_game_off_a_published_window_is_unavailable(tmp_path: Path) -
 
     assert "last-5" not in {w.value for w in found.windows}
     assert ("last-5", 5) in {(u.value, u.games) for u in found.unavailable}
+
+
+def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_league(
+    tmp_path: Path,
+) -> None:
+    db = BuildDb()
+    alpha = Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    gamma = Side("c", ["Camille", "Lee Sin", "Azir", "Ashe", "Lulu"])
+    for event, blue, red in [
+        ("LEC - Spring 2026", alpha, beta),
+        ("LEC - Spring 2026", alpha, beta),
+        ("LEC Spring-2026", alpha, beta),
+        ("LEC Spring-2026", alpha, beta),
+        ("LEC Spring-2026", beta, gamma),
+        ("LEC Spring-2026", beta, gamma),
+    ]:
+        db.game(blue, red, event=event, season=2026)
+    engine = db.write(tmp_path / "build.duckdb")
+    try:
+        with engine.connect() as conn:
+            keys = {t: [w.value for w in filters(conn, t).windows] for t in "abc"}
+            first = {g["game"] for g in db.games if g["event"] == "LEC - Spring 2026"}
+            second = {g["game"] for g in db.games} - first
+            found = {
+                k: set(conn.execute(select(games.c.game).where(in_window(conn, k))).scalars())
+                for k in ("lec-spring-2026", "lec-spring-2-2026")
+            }
+    finally:
+        engine.dispose()
+
+    assert found == {"lec-spring-2026": first, "lec-spring-2-2026": second}
+    assert keys["a"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]  # newest first
+    assert keys["b"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]
+    assert keys["c"] == ["all", "2026", "lec-spring-2-2026"]
