@@ -2,7 +2,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import THIN, Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 
 type Row = dict[str, Any]
 
-THIN_GAMES = 10  # 11 R3: the pool curve has no break; 10 is a convention
 CORE_MIN_GAMES = 5
 ALSO_PLAYED_GAMES = 5
 # 17-D2 E1: players in their first 15 pro games won 338/869 (38.9%), 7.2 points below their
@@ -40,7 +39,7 @@ def _player(
         name=name,
         role=Role(role) if role else None,
         games=Rate(x=len(mine), n=team_games, unit=Unit.games),
-        thin=len(mine) < THIN_GAMES,
+        thin=len(mine) < THIN,
         champions=[
             PoolChampion(
                 champion=c,

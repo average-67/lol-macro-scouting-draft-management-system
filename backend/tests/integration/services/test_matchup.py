@@ -72,11 +72,12 @@ def test_head_to_head_bans_and_their_first_picks(build_db: Connection) -> None:
     assert out.empty_pools[1].pool == []
 
 
-def test_no_head_to_head_under_two_meetings(connect: Connect) -> None:
+def test_one_meeting_has_its_bans(connect: Connect) -> None:
     db = BuildDb()
     db.game(Side("a", P1, bans=["Zed"]), Side("b", P2, bans=["Zeri"]))
     out = matchup.build(connect(db), "all", SLUGS, {})
-    assert (out.preview.our_bans, out.preview.their_bans_on_us) == ([], [])
+    assert [b.champion for b in out.preview.our_bans] == ["Zed"]
+    assert [b.champion for b in out.preview.their_bans_on_us] == ["Zeri"]
 
 
 def test_mirror_bans_pair_each_rank_with_its_own_ban_rate(build_db: Connection) -> None:
@@ -87,10 +88,11 @@ def test_mirror_bans_pair_each_rank_with_its_own_ban_rate(build_db: Connection) 
     assert (pair.theirs_rate.x, pair.theirs_rate.n) == (8, 8)
 
 
-def test_no_mirror_bans_under_the_floor(connect: Connect) -> None:
+def test_one_meeting_has_its_mirror_bans(connect: Connect) -> None:
     db = BuildDb()
     db.game(Side("a", P1, bans=["Zed"]), Side("b", P2, bans=["Zeri"]))
-    assert matchup.build(connect(db), "all", SLUGS, {}).mirror_bans == []
+    pair = matchup.build(connect(db), "all", SLUGS, {}).mirror_bans[0]
+    assert (pair.ours, pair.theirs) == ("Zed", "Zeri")
 
 
 def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> None:
@@ -101,7 +103,7 @@ def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> N
     ]
 
 
-def test_side_by_game_drops_the_smallest_group_after_a_one_game_remainder(
+def test_side_by_game_keeps_a_game_number_with_one_game(
     connect: Connect,
 ) -> None:
     db = BuildDb()
@@ -109,7 +111,7 @@ def test_side_by_game_drops_the_smallest_group_after_a_one_game_remainder(
         db.game(Side("a", P1), Side("b", P2), number=number, series=f"series-{i}")
     out = matchup.build(connect(db), "all", SLUGS, {})
 
-    assert out.side_by_game == []
+    assert [(g.game_number, g.side.n) for g in out.side_by_game] == [(1, 2), (2, 1)]
 
 
 def meetings(*games: tuple[str, str]) -> BuildDb:
@@ -137,8 +139,10 @@ def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> Non
     assert all(c.rate.n == 8 for c in h2h.our_picks + h2h.their_picks)
 
 
-def test_head_to_head_needs_two_meetings(connect: Connect) -> None:
-    assert matchup.build(connect(meetings(("a", "blue"))), "all", SLUGS, {}).head_to_head is None
+def test_one_meeting_has_a_head_to_head(connect: Connect) -> None:
+    h2h = matchup.build(connect(meetings(("a", "blue"))), "all", SLUGS, {}).head_to_head
+    assert h2h is not None
+    assert (h2h.games.x, h2h.games.n) == (1, 1)
 
 
 def test_two_meetings_have_no_clear_pattern(connect: Connect) -> None:
@@ -149,21 +153,20 @@ def test_two_meetings_have_no_clear_pattern(connect: Connect) -> None:
     assert h2h.word == HeadToHeadWord.no_clear_pattern
 
 
-def test_one_series_is_hidden(connect: Connect) -> None:
+def test_one_series_has_its_record(connect: Connect) -> None:
     db = BuildDb()
     for number in (1, 2):
         db.game(Side("a", P1), Side("b", P2), series="s", number=number)
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert (h2h.games.n, h2h.series_won.hidden, h2h.series_won.n) == (2, True, 0)
+    assert (h2h.games.n, h2h.series_won.x, h2h.series_won.n) == (2, 1, 1)
 
 
-def test_a_side_left_as_one_game_hides_both_sides(connect: Connect) -> None:
-    # blue 2 games, red 1: showing blue would give the red game back by subtraction
+def test_a_side_with_one_game_is_shown(connect: Connect) -> None:
     db = meetings(("a", "blue"), ("a", "red"), ("b", "blue"))
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert (h2h.games.n, h2h.blue.hidden, h2h.red.hidden) == (3, True, True)
+    assert [(r.x, r.n) for r in (h2h.blue, h2h.red)] == [(1, 2), (0, 1)]
 
 
 def test_two_and_two_sides_are_shown(connect: Connect) -> None:

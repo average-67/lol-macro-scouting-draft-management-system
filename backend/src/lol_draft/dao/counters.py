@@ -3,11 +3,11 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import TYPE_CHECKING, Self
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, select
 
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
 from lol_draft.core.evidence import Rate
-from lol_draft.dao.app_schema import COUNTERS, lineups, metadata, team_champions
+from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions
 from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:
@@ -134,20 +134,6 @@ class CounterDao:
                 add(tuple(map(row.__getitem__, names)))
         out.__dict__["_c"] = loaded
         return out
-
-    # the groups of `keys` whose count is under `least`: summed over the group when the count is
-    # `k` (one row per champion), else its largest (one row per pair); what the leak scan reads
-    def small_groups(self, name: str, keys: list[str], column: str, least: int) -> int:
-        table = metadata.tables[name]
-        count = func.sum if column == "k" else func.max
-        groups = (
-            select(*(table.c[k] for k in keys))
-            .group_by(*(table.c[k] for k in keys))
-            .having(count(table.c[column]) < least)
-            .subquery()
-        )
-        with self.engine.connect() as db:
-            return db.execute(select(func.count()).select_from(groups)).scalar_one()
 
     @cached_property
     def _c(self) -> _Loaded:

@@ -154,16 +154,9 @@
             "description": "The same over every other team in scope."
           },
           "lift": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "rate x/n minus league x/n, 4 decimals; null under the privacy floor.",
-            "title": "Lift"
+            "description": "rate x/n minus league x/n, 4 decimals.",
+            "title": "Lift",
+            "type": "number"
           },
           "rate": {
             "$ref": "#/components/schemas/Rate",
@@ -1018,7 +1011,6 @@
           "team_not_found",
           "window_not_found",
           "no_games_in_window",
-          "below_privacy_floor",
           "champion_not_found",
           "invalid_opponent",
           "invalid_request",
@@ -1028,6 +1020,7 @@
           "wrong_turn",
           "wrong_teams",
           "same_team",
+          "last_window",
           "too_many_actions",
           "invalid_winner",
           "series_over",
@@ -1253,7 +1246,7 @@
           },
           "sides": {
             "default": [],
-            "description": "The sides players and draft-habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window` or `below_privacy_floor`).",
+            "description": "The sides players and draft-habits answer for in the window, blue first; one not listed gives 404 (`no_games_in_window`).",
             "items": {
               "$ref": "#/components/schemas/SideCount"
             },
@@ -1262,7 +1255,7 @@
           },
           "unavailable": {
             "default": [],
-            "description": "Patch ranges between two patches the team played that are not served: under 10 games, over 3 of the team's patches, held back because they would differ from a served window by one game, or with their draft answers under the privacy floor. A request for one is a 404 `window_not_found`. A range whose count would give one game back is not listed.",
+            "description": "Patch ranges between two patches the team played that are not served: under 10 games or over 3 of the team's patches. A request for one is a 404 `window_not_found`.",
             "items": {
               "$ref": "#/components/schemas/WindowEntry"
             },
@@ -1704,7 +1697,7 @@
         "properties": {
           "blue": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = games `team` won on blue; n = their games against `opponent` on blue; hidden when its count or the remainder under `games` would be one game."
+            "description": "x = games `team` won on blue; n = their games against `opponent` on blue; 0 of 0 when `team` never played `opponent` on blue."
           },
           "by_game_number": {
             "description": "`team`'s side and pick order per game number of the series, in the meetings only (n = their meetings with this number); those with 2+ games.",
@@ -3082,12 +3075,6 @@
           }
         ],
         "properties": {
-          "hidden": {
-            "default": false,
-            "description": "True when the privacy floor removed this count: there was data, too little to publish. x and n are then 0.",
-            "title": "Hidden",
-            "type": "boolean"
-          },
           "high": {
             "anyOf": [
               {
@@ -4386,7 +4373,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "List every champion seen in a draft",
@@ -4532,7 +4519,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "List the champions that win one champion's lane",
@@ -4673,7 +4660,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show the live draft board for a series",
@@ -4814,7 +4801,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Track what each team has left in a Fearless series",
@@ -4912,7 +4899,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Check that the data is loaded",
@@ -5018,7 +5005,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show the league-wide reference: facts, win gate, list test, notes",
@@ -5120,7 +5107,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "List the teams that can be scouted",
@@ -5268,17 +5255,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5311,7 +5287,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -5380,7 +5356,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show how one team drafts",
@@ -5483,17 +5459,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5526,7 +5491,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -5595,7 +5560,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show one team's gold and lanes",
@@ -5680,17 +5645,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -5723,7 +5677,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -5792,7 +5746,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show how one team's main champions hold up in a Fearless series",
@@ -5958,7 +5912,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "List the windows one team can be scouted in",
@@ -6043,17 +5997,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -6086,7 +6029,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -6155,7 +6098,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show where one team's jungler starts, against the league",
@@ -6268,17 +6211,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -6311,7 +6243,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -6380,7 +6312,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show where one team's wards, kills or deaths fall",
@@ -6480,17 +6412,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -6523,7 +6444,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -6592,7 +6513,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Compare one team with its next opponent before the series",
@@ -6695,17 +6616,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -6738,7 +6648,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -6807,7 +6717,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show one team's turrets, dragons and vision",
@@ -6933,17 +6843,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -6976,7 +6875,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -7045,7 +6944,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Show one team's lineup and champion pools",
@@ -7234,7 +7133,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Forecast one team's first bans and first picks",
@@ -7334,17 +7233,6 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "below_privacy_floor": {
-                    "value": {
-                      "code": "below_privacy_floor",
-                      "params": {
-                        "feature": "players",
-                        "side": "red",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
                   "no_games_in_window": {
                     "value": {
                       "code": "no_games_in_window",
@@ -7377,7 +7265,7 @@
                 }
               }
             },
-            "description": "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` when sent."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
           },
           "413": {
             "content": {
@@ -7446,7 +7334,7 @@
                 }
               }
             },
-            "description": "more than the rate limit (300 requests a minute by default) from one client"
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
         "summary": "Print the one-page draft sheet against one opponent",

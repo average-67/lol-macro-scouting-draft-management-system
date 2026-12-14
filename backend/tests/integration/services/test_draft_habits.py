@@ -23,7 +23,7 @@ def test_lift_is_the_team_rate_minus_the_league_rate(build_db: Connection) -> No
     assert vi.roles == {Role.jungle: 16}
 
 
-def test_one_game_blind_pick_has_no_lift(connect: Connect) -> None:
+def test_one_game_blind_pick_has_its_lift(connect: Connect) -> None:
     db = BuildDb()
     db.game(
         Lineup("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
@@ -34,7 +34,7 @@ def test_one_game_blind_pick_has_no_lift(connect: Connect) -> None:
 
     assert (top.rate.x, top.rate.n) == (1, 1)
     assert (top.league.x, top.league.n) == (0, 1)
-    assert top.lift is None
+    assert top.lift == 1.0
 
 
 def test_a_part_cuts_the_games_and_keeps_the_rival(build_db: Connection) -> None:
