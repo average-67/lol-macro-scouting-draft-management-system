@@ -22,8 +22,8 @@ class EvalRow(Out):
     key: CheckKey = Field(
         description="The test key a `test` value names: draft_lists for the draft lists, "
         "draft_team_list for the same against the team's last 15 games, next_game for the "
-        "ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season "
-        "record against record plus draft."
+        "ledger's next-game shortlist, instead for its `instead` picks, comfort_left for its "
+        "`left` count, win_gate for the season record against record plus draft."
     )
     kind: EvalKind = Field(
         description="ban_in_list: the real ban was in the lists shown; ban_names_gone: names "
@@ -31,7 +31,8 @@ class EvalRow(Out):
         "for its role; pick_first: it was the first shown; role_first: the role picked was the "
         "one shown first; next_game_in_list: the real pick was among the 10 shown for its role "
         "by the ledger's next-game shortlist; instead_in_list: the real pick of a player with "
-        "a pool champion gone was among the 3 shown instead; win_gate: the better season "
+        "a pool champion gone was among the 3 shown instead; off_pool_when_short: the pick of a "
+        "player with 1 or no open pool champion was outside his pool; win_gate: the better season "
         "record, or record plus draft fitted on the season before, called the winner."
     )
     season: int = Field(description="Season (year) of the scored games.")
@@ -50,6 +51,8 @@ class EvalRow(Out):
         description="The same for the league's plain list of the same length (most picked or "
         "banned in the last 60 games); next_game_in_list: the player's 10 most-played champions "
         "still open; instead_in_list: the league's 3 most picked open champions in the role; "
+        "off_pool_when_short: the same for every pick by a player of 10+ games; "
+        "off_pool_when_short: the same for every pick by a player of 10+ games; "
         "win_gate: the better season record alone; null where "
         "there is no plain comparison."
     )

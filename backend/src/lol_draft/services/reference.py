@@ -243,7 +243,10 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
         tests=[
             TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}),
             *TESTS,
-            *(_pick_test(key, evaluation) for key in (CheckKey.next_game, CheckKey.instead)),
+            *(
+                _pick_test(key, evaluation)
+                for key in (CheckKey.next_game, CheckKey.instead, CheckKey.comfort_left)
+            ),
         ],
         evaluation=[*gate, *evaluation.rows],
         by_step=evaluation.by_step,

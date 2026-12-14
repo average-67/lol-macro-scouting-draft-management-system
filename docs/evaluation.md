@@ -16,6 +16,7 @@ instead_in_list scores the ledger's 3 `instead` picks: each pick by a player wit
 | 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names | 2581/8820 names |
 | 2025 | instead_in_list | - | all | 3 | 2720/3990 picks (67%-70%) | 2601/3990 picks | - |
 | 2025 | next_game_in_list | - | all | 10 | 2571/2877 picks (88%-91%) | 2235/2877 picks | - |
+| 2025 | off_pool_when_short | - | all | 1 | 166/183 picks (87%-94%) | 1732/4182 picks | - |
 | 2025 | pick_first | 1 | all | 1 | 1108/2644 steps (40%-44%) | 918/2644 steps | 770/2644 steps |
 | 2025 | pick_first | 2 | all | 1 | 542/1764 steps (28%-33%) | 498/1764 steps | 425/1764 steps |
 | 2025 | pick_in_list | 1 | all | 5 | 2355/2644 steps (88%-90%) | 2202/2644 steps | 2047/2644 steps |
@@ -32,6 +33,7 @@ instead_in_list scores the ledger's 3 `instead` picks: each pick by a player wit
 | 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names | 2067/8860 names |
 | 2026 | instead_in_list | - | all | 3 | 2365/3792 picks (61%-64%) | 2214/3792 picks | - |
 | 2026 | next_game_in_list | - | all | 10 | 2014/2410 picks (82%-85%) | 1748/2410 picks | - |
+| 2026 | off_pool_when_short | - | all | 1 | 97/114 picks (79%-91%) | 1721/4026 picks | - |
 | 2026 | pick_first | 1 | all | 1 | 1053/2658 steps (38%-42%) | 785/2658 steps | 698/2658 steps |
 | 2026 | pick_first | 2 | all | 1 | 457/1772 steps (24%-28%) | 380/1772 steps | 373/1772 steps |
 | 2026 | pick_in_list | 1 | all | 5 | 2272/2658 steps (84%-87%) | 2147/2658 steps | 1974/2658 steps |

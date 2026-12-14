@@ -190,6 +190,7 @@ class CheckKey(StrEnum):
     draft_team_list = "draft_team_list"
     next_game = "next_game"
     instead = "instead"
+    comfort_left = "comfort_left"
 
 
 class EvalKind(StrEnum):
@@ -200,6 +201,7 @@ class EvalKind(StrEnum):
     role_first = "role_first"
     next_game_in_list = "next_game_in_list"
     instead_in_list = "instead_in_list"
+    off_pool_when_short = "off_pool_when_short"
     win_gate = "win_gate"
 
 

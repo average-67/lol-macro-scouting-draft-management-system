@@ -58,9 +58,8 @@ def full_game(first: str, second: str, number: int, ban: str, winner: str) -> Ga
 def test_cover_uses_each_champion_once() -> None:
     short = cover({"A": {"x", "y"}, "B": {"x"}}, 2)
     assert (short.filled, short.total) == (2, 4)
-    assert short.short == ["A", "B"]
     full = cover({"A": {"x", "y"}, "B": {"z", "w"}}, 2)
-    assert (full.filled, full.total, full.short) == (4, 4, [])
+    assert (full.filled, full.total) == (4, 4)
 
 
 def test_streak_ended_after_two_bans(counts: CounterDao) -> None:

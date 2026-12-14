@@ -14,7 +14,10 @@ class ComfortLeft(Out):
         description="Pool champions (decayed score of the player's games, half-life 20, at least "
         "1.5) not yet locked, sorted by name."
     )
-    left: int = Field(description="How many of them are open.")
+    left: int = Field(
+        description="How many of them are open: the count to read, with its league `band`; "
+        "the fewer, the likelier a pick new to the player."
+    )
     band: Rate | None = Field(
         description="League band for this count: x = picks new to the player; n = picks by "
         "players with this many pool champions left (2025-26), 5 for 5 or more."
@@ -35,12 +38,10 @@ class Coverage(Out):
 
     filled: int = Field(
         description="Player x remaining-game slots matched to an open comfort champion, each "
-        "champion used once across the team."
+        "champion used once across the team. How many open picks each player has is "
+        "`comfort_left[].left`, with its league band."
     )
     total: int = Field(description="All such slots: players x games left; 0 once the series ends.")
-    short: list[str] = Field(
-        description="Players with fewer matched slots than games left, sorted by name."
-    )
 
 
 class StreakEnded(Out):

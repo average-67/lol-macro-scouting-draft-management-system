@@ -1,3 +1,7 @@
+# API changes: coverage without the flag (EXPORT_VERSION 36)
+
+`POST /api/draft/ledger` `coverage{team}` (`Coverage`) loses `short` (the list of players with fewer matched slots than games left); `filled` and `total` stay. The count of open comfort picks per player is `comfort_left[].left`, with its league `band`. `/api/reference` `evaluation[]` adds rows of `kind` `off_pool_when_short` (`key` `comfort_left`, `phase` null, `shown` 1, `league` = every pick by a player of 10+ games) and `tests[]` adds `comfort_left`. `CheckKey` and `EvalKind` have the new values.
+
 # API changes: picks instead (EXPORT_VERSION 35)
 
 `POST /api/draft/ledger` `comfort_left[]` (`ComfortLeft`) adds `denied` (pool champions locked, banned or picked so far, sorted by name) and `instead` (the 3 open champions the player is likeliest to pick in his role, the same pick rate as `next_game`; empty when `denied` is empty). `champions` and `left` are unchanged: they leave out locked champions only. `/api/reference` `evaluation[]` adds rows of `kind` `instead_in_list` (`key` `instead`, `phase` null, `shown` 3, `league` = the league's 3 most picked open champions in the role) and `tests[]` adds `instead`. `CheckKey` and `EvalKind` have the new values.

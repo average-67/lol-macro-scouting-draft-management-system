@@ -1,4 +1,3 @@
-from collections import Counter
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
@@ -61,9 +60,7 @@ def cover(pools: dict[str, set[str]], games_left: int) -> Coverage:
         return False
 
     filled = sum(place(i, set()) for i in range(len(slots)))
-    used = Counter(slots[i] for i in owner.values())
-    short = [p for p in players if used[p] < games_left]
-    return Coverage(filled=filled, total=len(slots), short=short)
+    return Coverage(filled=filled, total=len(slots))
 
 
 def _complete(g: GameIn) -> bool:
