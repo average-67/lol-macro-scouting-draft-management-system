@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 58: a test note over players counts its hit in `players` (new `Unit.players`), not `teams`.
 # 57: no hard-coded research numbers: `/reference` loses `league_facts` and the `forecast` and
 # `streak_baseline` tests; ledger loses `comfort_left[].band`, `streak_ended[].baseline`,
 # `new_on_stage[].league`; matchup `empty_pools[].band` gone; `gd15`, `dragon_share`, `vision`,
@@ -72,7 +73,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 57
+EXPORT_VERSION = 58
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

@@ -326,7 +326,11 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
                 value=round(r.adjusted, 4) if shown else None,
                 low=round(r.adjusted_span[0], 4) if shown else None,
                 high=round(r.adjusted_span[1], 4) if shown else None,
-                hit=Rate(x=r.teams[0], n=r.teams[1], unit=Unit.teams),
+                hit=Rate(
+                    x=r.teams[0],
+                    n=r.teams[1],
+                    unit=Unit.players if r.who == "players" else Unit.teams,
+                ),
                 games=r.games,
                 clusters=r.series,
             )

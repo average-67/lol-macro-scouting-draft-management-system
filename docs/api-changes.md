@@ -1,3 +1,9 @@
+# API changes: per-player test hits counted in players (EXPORT_VERSION 58)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/reference` `tests[].hit.unit` for player claims (`macro_cs15`) | `teams` | `players` (new `Unit.players`) |
+
 # API changes: no hard-coded research numbers, evidence per claim (EXPORT_VERSION 57)
 
 | Where | Old | New |

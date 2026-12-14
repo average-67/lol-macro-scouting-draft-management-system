@@ -49,6 +49,7 @@ class Unit(StrEnum):
     meetings = "meetings"
     series = "series"
     teams = "teams"
+    players = "players"
     times = "times"
     steps = "steps"
     names = "names"
