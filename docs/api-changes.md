@@ -1,3 +1,21 @@
+# API changes: no hard-coded research numbers, evidence per claim (EXPORT_VERSION 57)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/reference` `league_facts`, `LeagueFact`, `FactCode` | nine league facts measured once | removed: none is recomputed by `lol-draft evaluate` |
+| `/reference` `tests[]` keys `forecast`, `streak_baseline` | constants (mean miss 0.64 over 2000; 584/728 against 490/728) | removed |
+| `/reference` `tests[]` keys `macro_cs15`, `macro_gd15`, `macro_dragon_share`, `macro_vision`, `macro_wards_cleared` | `macro_cs15` was a constant (r 0.43, 387 pairs) | new or recomputed: the repeat rows of `evaluate`, judged like `macro_control_wards`; `draft_team_list` is read from the rows' `team_gain` |
+| `/economy` `players[].evidence` | `repeats` when 0.5+ off the league | what `macro_cs15` found: `untested` (the gated claim has too few later games), else `history` |
+| `/economy` `gd15`, `/objectives` `dragon_share`, `vision`, `wards_cleared` | `MacroLine` | `TestedLine`: the same fields plus `evidence`, `test` (`macro_gd15`, `macro_dragon_share`, `macro_vision`, `macro_wards_cleared`) |
+| `/draft/fearless` `comfort_left[].band`, `streak_ended[].baseline`, `new_on_stage[].league`; `/matchup` `empty_pools[].band` | league counts typed in the code | removed |
+| `/matchup`, `/sheet` `our_bans[]`, `their_bans[]` `league` | the team's own bans against its other opponents, named `league` | `elsewhere` (same count); `league` means every other team everywhere else |
+| `scope` | `window`, `played`, `side`, `game_number`, `opponent` | adds `player`, `role`, `champion` (null unless the cut was sent; `/players`, `/economy`) |
+| `PoolChampion.pool` (`/players`, `/matchup` `empty_pools[].pool`; the field is new on this branch) | described as of the player's earlier games | described as of the data cut, on any team, not the window's end |
+| `SuggestionAction` | `ban`, `pick` | `ban` (`pick` was never served); `DraftKind` removed |
+| `/matchup` description | ended "No win chance." | states `win` and `draft_adds` |
+
+Export: a database whose evaluation lacks a served test, or says other evidence than the answers do, is refused with the test named. `team_recent.share` (app table, not served) is rounded to two decimals so the exact decayed share does not give a game's ban order.
+
 # API changes: a cut page has no uncut number (EXPORT_VERSION 56)
 
 | Where | Old | New |

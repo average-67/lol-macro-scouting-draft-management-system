@@ -3,7 +3,7 @@ from typing import Any
 from pydantic import ConfigDict, Field
 
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Side
+from lol_draft.schemas.enums import Role, Side
 
 
 class ScopeOut(Out):
@@ -26,6 +26,15 @@ class ScopeOut(Out):
     opponent: str | None = Field(
         default=None,
         description="The opponent the answer is for (matchup, sheet); null: no opponent.",
+    )
+    player: str | None = Field(
+        default=None, description="The player the rows are cut to (players, economy); null: all."
+    )
+    role: Role | None = Field(
+        default=None, description="The role the rows are cut to (players, economy); null: all."
+    )
+    champion: str | None = Field(
+        default=None, description="The champion the pool rows are cut to (players); null: all."
     )
 
 

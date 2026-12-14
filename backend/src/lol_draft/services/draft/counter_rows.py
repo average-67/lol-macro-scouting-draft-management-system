@@ -78,8 +78,9 @@ def counter_rows(
             for (ph, ch), k in shot.items()
         ]
         total = c.recent_games.get(team, 0.0)
+        # two decimals: the exact decayed share would let a reader solve which games a ban was in
         out["team_recent"] += [
-            {"team": key, "phase": ph, "champion": ch, "share": w / total}
+            {"team": key, "phase": ph, "champion": ch, "share": round(w / total, 2)}
             for (ph, ch), w in c.recent.get(team, {}).items()
         ]
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)

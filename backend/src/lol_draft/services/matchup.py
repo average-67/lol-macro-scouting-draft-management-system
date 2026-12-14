@@ -144,7 +144,7 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
             action=SuggestionAction.ban,
             why=WhyCode.banned_against_opponent,
             rate=Rate(x=x, n=len(met), unit=Unit.games),
-            league=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
+            elsewhere=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
         )
         for c, x in ranked(counts, TARGET_BANS)
     ]

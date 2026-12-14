@@ -2,6 +2,11 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 57: no hard-coded research numbers: `/reference` loses `league_facts` and the `forecast` and
+# `streak_baseline` tests; ledger loses `comfort_left[].band`, `streak_ended[].baseline`,
+# `new_on_stage[].league`; matchup `empty_pools[].band` gone; `gd15`, `dragon_share`, `vision`,
+# `wards_cleared` carry `evidence` and `test`; `Suggestion.league` is `elsewhere`; `scope`
+# echoes `player`, `role`, `champion`; `team_recent.share` rounded to 2 decimals
 # 56: answers held as shared objects, no output change (memory)
 # 55: a combo record the cell pass left one game short is hidden again (two 2025 league windows)
 # 54: filters list sides, slices, players, champions, roles as {value, played}; players and
@@ -67,11 +72,16 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 56
+EXPORT_VERSION = 57
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
 SERVED = {
+    CheckKey.macro_cs15: Evidence.untested,  # the gated claim: too few later games to judge
+    CheckKey.macro_gd15: Evidence.repeats,
+    CheckKey.macro_dragon_share: Evidence.repeats,
+    CheckKey.macro_vision: Evidence.repeats,
+    CheckKey.macro_wards_cleared: Evidence.repeats,
     CheckKey.macro_outer_plates: Evidence.history,
     CheckKey.champion_shrink: Evidence.estimated,  # shrunk, not read
     CheckKey.macro_control_wards: Evidence.estimated,  # read off item events
@@ -91,7 +101,9 @@ DRAFT_LISTS = {
     CheckKey.instead: Evidence.repeats,
 }
 
-# held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts
+# the evidence of the draft lists against the team's own last 15 games (`team_gain` of the rows)
+TEAM_LIST = Evidence.repeats
+
 # pseudo-games of the league's pick share pulled into a team's share (`shrunk`): chosen on the
 # 2025 games, scored on 2026 by `lol-draft evaluate` (test `champion_shrink`)
 SHRINK_K = 80

@@ -6,7 +6,7 @@ GET {{host}}/api/teams/{{team}}/players
   client.test("value", () => client.assert(response.body.players.length === 5));
 %}
 
-### Habits
+### Habits, with the Fearless split by game of the series
 GET {{host}}/api/teams/{{team}}/habits
 
 > {%
@@ -14,20 +14,13 @@ GET {{host}}/api/teams/{{team}}/habits
   client.test("value", () => client.assert(response.body.games > 0));
 %}
 
-### Fearless: most present champions by game of the series
-GET {{host}}/api/teams/{{team}}/fearless
-
-> {%
-  client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.champions.length > 0));
-%}
-
-### Turrets, first turret, dragons and vision
+### Turrets, first turret, dragons, vision and the jungle start side
 GET {{host}}/api/teams/{{team}}/objectives
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
   client.test("value", () => client.assert(response.body.turrets.length === 9));
+  client.test("jungle", () => client.assert(response.body.jungle.team.n > 0));
 %}
 
 ### Gold, lane gold, creep score and plates
@@ -46,14 +39,6 @@ GET {{host}}/api/teams/{{team}}/maps/{{map}}
   client.test("value", () => client.assert(response.body.team.grid > 0));
 %}
 
-### Jungle start side against the league
-GET {{host}}/api/teams/{{team}}/jungle
-
-> {%
-  client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.team.n > 0));
-%}
-
 ### Matchup: strength word, bans aimed at each other
 GET {{host}}/api/teams/{{team}}/matchup?opponent={{opponent}}
 
@@ -67,7 +52,7 @@ GET {{host}}/api/teams/{{team}}/sheet?opponent={{opponent}}
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.fearless_tracker.length === 5));
+  client.test("value", () => client.assert(response.body.players.length === 5));
 %}
 
 ### Game 1 forecast: likeliest first bans and picks

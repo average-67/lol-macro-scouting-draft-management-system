@@ -107,7 +107,16 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         HabitsOut.model_validate(habits),
         MatchupOut.model_validate(matchup),
     )
-    scope = {"window": "all", "played": 24, "side": None, "game_number": None, "opponent": B}
+    scope = {
+        "window": "all",
+        "played": 24,
+        "side": None,
+        "game_number": None,
+        "opponent": B,
+        "player": None,
+        "role": None,
+        "champion": None,
+    }
     assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
@@ -119,7 +128,7 @@ def test_reference_is_one_stored_row(client: TestClient) -> None:
     gate = [r for r in out["evaluation"] if r["kind"] == "win_gate"]
     assert [r["season"] for r in gate] == [2026]
     assert (gate[0]["evidence"], gate[0]["key"]) == ("untested", "win_gate")
-    assert {f["code"] for f in out["league_facts"]} >= {"lane_gold", "baron"}
+    assert "league_facts" not in out
     assert len(out["evaluation"]) == 1  # the test world exports without the list test
 
 

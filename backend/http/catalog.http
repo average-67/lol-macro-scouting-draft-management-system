@@ -30,12 +30,12 @@ GET {{host}}/api/champions
   client.test("value", () => client.assert(response.body.length > 0));
 %}
 
-### League facts, notes, win gate and list test
+### Tests, notes, win gate and list test
 GET {{host}}/api/reference
 
 > {%
   client.test("status", () => client.assert(response.status === 200));
-  client.test("value", () => client.assert(response.body.league_facts.length > 0));
+  client.test("value", () => client.assert(response.body.tests.length > 0));
 %}
 
 ### Champions expected to win a lane by 250+ gold at 15:00

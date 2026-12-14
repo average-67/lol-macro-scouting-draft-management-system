@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Claimed
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.counters import LaneCounter
 from lol_draft.schemas.enums import Role
@@ -15,12 +15,8 @@ class ComfortLeft(Out):
         "1.5) not yet locked, sorted by name."
     )
     left: int = Field(
-        description="How many of them are open: the count to read, with its league `band`; "
+        description="How many of them are open: the count to read; "
         "the fewer, the likelier a pick new to the player."
-    )
-    band: Rate | None = Field(
-        description="League band for this count: x = picks new to the player; n = picks by "
-        "players with this many pool champions left (2025-26), 5 for 5 or more."
     )
     denied: list[str] = Field(
         description="Pool champions gone for this game: locked, banned or picked so far; "
@@ -39,7 +35,7 @@ class Coverage(Out):
     filled: int = Field(
         description="Player x remaining-game slots matched to an open comfort champion, each "
         "champion used once across the team. How many open picks each player has is "
-        "`comfort_left[].left`, with its league band."
+        "`comfort_left[].left`."
     )
     total: int = Field(description="All such slots: players x games left; 0 once the series ends.")
 
@@ -49,11 +45,6 @@ class StreakEnded(Out):
 
     team: str = Field(description="Slug of the team that dropped the ban.")
     champion: str = Field(description="Champion name.")
-    baseline: tuple[Rate, Rate] = Field(
-        description="League context (11 F2, games 3+, 2025-26): first, x = dropped two-game "
-        "ban streaks whose champion was picked or banned in that game, n = such streaks; "
-        "second, the x expected from those champions' meta presence over the same n."
-    )
 
 
 class StageSummary(Out):
@@ -66,10 +57,6 @@ class StageSummary(Out):
     )
     picks: int = Field(description="The team's picks in the game (5 when complete).")
     new: list[str] = Field(description="Picks no current player had played before, draft order.")
-    league: Rate = Field(
-        description="League context for this game number: x = picks new on stage; n = picks "
-        "(2025-26, players with 10+ games; games 5+ use game 5)."
-    )
 
 
 class AnswersLeft(Out):

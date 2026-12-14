@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.objectives import MacroLine
+from lol_draft.schemas.objectives import MacroLine, TestedLine
 from lol_draft.schemas.scope import Scoped
 
 
@@ -66,8 +66,8 @@ class OuterPlates(Claimed):
 class PlayerLine(Claimed):
     """The team's main player in one role, against the league's players in that role.
 
-    `evidence` is repeats (test macro_cs15) when the shrunk line is 0.5+ off the league, else
-    history.
+    `evidence` is what the test macro_cs15 found (untested: too few later games) when the shrunk
+    line is 0.5+ off the league, else history.
     """
 
     role: Role = Field(description="The role.")
@@ -83,7 +83,7 @@ class PlayerLine(Claimed):
 class EconomyOut(Scoped):
     """Gold at 15, the gold curve, lane gold, creep score."""
 
-    gd15: MacroLine | None = Field(
+    gd15: TestedLine | None = Field(
         description="Team gold lead at 15:00 against the opponent."
         " Null with `player` or `role`: the cut cannot narrow it."
     )

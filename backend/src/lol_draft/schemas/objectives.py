@@ -43,6 +43,10 @@ class SidesBaseline(Out):
     their_red: int = Field(description="The team's counted games on red.")
 
 
+class TestedLine(MacroLine, Claimed):
+    """A line whose claim a held-out repeat test recomputes: `test` names it in /api/reference."""
+
+
 class ControlWards(MacroLine, Claimed):
     """The share of control wards placed past the halfway line, estimated from the item events.
 
@@ -127,12 +131,12 @@ class ObjectivesOut(Scoped):
         description="Herald, dragon and grubs: their first-take rate beside the league's for "
         "their side mix."
     )
-    dragon_share: MacroLine = Field(description="Share of the game's dragons they took, 0..1.")
+    dragon_share: TestedLine = Field(description="Share of the game's dragons they took, 0..1.")
     control_wards: ControlWards = Field(
         description="Share of control wards placed past the halfway line between the bases."
     )
-    vision: MacroLine = Field(description="Vision score per minute.")
-    wards_cleared: MacroLine = Field(
+    vision: TestedLine = Field(description="Vision score per minute.")
+    wards_cleared: TestedLine = Field(
         description="Wards cleared per minute, against the team's latest event."
     )
     competition: str = Field(

@@ -17,6 +17,7 @@ from lol_draft.schemas.objectives import (
     MacroLine,
     ObjectivesOut,
     SidesBaseline,
+    TestedLine,
     Turret,
 )
 from lol_draft.services import jungle
@@ -267,6 +268,10 @@ def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
     )
 
 
+def tested(base: MacroLine, key: CheckKey) -> TestedLine:
+    return TestedLine(**dict(base), evidence=SERVED[key], test=key)
+
+
 def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWards:
     base = line(mine, league, "control_enemy", K_CONTROL, total=total)
     return ControlWards(
@@ -295,10 +300,17 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         turrets=turrets(mine, league),
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
-        dragon_share=line(s.mine, s.league, "dragon_share", K["dragon"], total=total),
+        dragon_share=tested(
+            line(s.mine, s.league, "dragon_share", K["dragon"], total=total),
+            CheckKey.macro_dragon_share,
+        ),
         control_wards=control_wards(s.mine, s.league, total),
-        vision=line(s.mine, s.league, "vision_pm", K["vision"], total=total),
-        wards_cleared=line(s.mine, event, "wards_pm", K["wards"], total=total),
+        vision=tested(
+            line(s.mine, s.league, "vision_pm", K["vision"], total=total), CheckKey.macro_vision
+        ),
+        wards_cleared=tested(
+            line(s.mine, event, "wards_pm", K["wards"], total=total), CheckKey.macro_wards_cleared
+        ),
         competition=s.last["league"],
         season=s.last["season"],
         firsts=firsts(cell),

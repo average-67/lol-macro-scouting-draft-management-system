@@ -19,7 +19,7 @@ from lol_draft.schemas.economy import (
     RoleLane,
 )
 from lol_draft.schemas.enums import CheckKey, Role, Trend, Unit
-from lol_draft.services.objectives import K, Scope, line
+from lol_draft.services.objectives import K, Scope, line, tested
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -30,7 +30,6 @@ type Row = dict[str, Any]
 
 GD15_WORD_GOLD = 500
 GD15_WORD_GAMES = 10
-# 2026-12-04 macro test: CS at 15 repeats from one tournament to the next (r 0.43, 387 pairs)
 K_CS = 17
 CS_OFF = 0.5  # macro test: a player's CS line is shown 0.5+ off the role's league
 
@@ -148,7 +147,7 @@ def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
                 cs_min=_cs(own),
                 league=RoleAverage(cs_min=_cs(base)),
                 line=cs,
-                evidence=Evidence.repeats
+                evidence=SERVED[CheckKey.macro_cs15]
                 if abs(cs.shrunk - cs.league) >= CS_OFF
                 else Evidence.history,
                 test=CheckKey.macro_cs15,
@@ -163,7 +162,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         return None
     seats = player_rows(conn, window)
     return EconomyOut(
-        gd15=gd15(s.mine, s.league),
+        gd15=tested(gd15(s.mine, s.league), CheckKey.macro_gd15),
         gold=gold(s.mine),
         closes_when_ahead=closes_when_ahead(s.mine),
         outer_plates=OuterPlates(

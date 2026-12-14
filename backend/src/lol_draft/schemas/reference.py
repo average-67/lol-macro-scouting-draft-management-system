@@ -1,26 +1,14 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Evidence, Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import (
     CheckKey,
     EvalKind,
-    FactCode,
     NoteCode,
     Scope,
     TestStatistic,
 )
-
-
-class LeagueFact(Claimed):
-    """A league fact measured once on 2025-26: context beside a team's numbers."""
-
-    code: FactCode = Field(description="Which fact; the client words it.")
-    rate: Rate = Field(description="The count behind it.")
-    extra: dict[str, Rate] = Field(
-        description="Further counts the fact names, by key (e.g. expected, baron); x from a "
-        "stated share of n where the source gave a share."
-    )
 
 
 class EvalBase(Out):
@@ -179,9 +167,8 @@ class Note(Out):
 
 
 class ReferenceOut(Out):
-    """League-wide answers: facts, the held-out tests and the fixed notes."""
+    """League-wide answers: the held-out tests and the fixed notes."""
 
-    league_facts: list[LeagueFact] = Field(description="League facts, fixed order.")
     evaluation: list[EvalRow] = Field(
         description="The held-out tests with counts (docs/evaluation.md): the win gate, one row "
         "per season, then the walk-forward test of the draft lists the API serves, empty "

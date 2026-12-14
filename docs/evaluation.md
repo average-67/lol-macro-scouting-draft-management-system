@@ -10,9 +10,9 @@ instead_in_list scores the ledger's 3 `instead` picks: each pick by a player wit
 
 | Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |
 | -- | -- | -- | -- | -- | -- | -- | -- |
-| 2025 | ban_in_list | 1 | all | 5 | 1760/2646 steps (65%-68%) | 1505/2646 steps | 1413/2646 steps |
+| 2025 | ban_in_list | 1 | all | 5 | 1762/2646 steps (65%-68%) | 1505/2646 steps | 1413/2646 steps |
 | 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps (50%-56%) | 591/1759 steps | 555/1759 steps |
-| 2025 | ban_names_gone | 1 | all | 5 | 9641/13230 names (71%-74%) | 9564/13230 names | 8242/13230 names |
+| 2025 | ban_names_gone | 1 | all | 5 | 9642/13230 names (71%-74%) | 9564/13230 names | 8242/13230 names |
 | 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names | 2581/8820 names |
 | 2025 | instead_in_list | - | all | 3 | 2720/3990 picks (67%-70%) | 2601/3990 picks | - |
 | 2025 | next_game_in_list | - | all | 10 | 2571/2877 picks (88%-91%) | 2235/2877 picks | - |
@@ -26,9 +26,9 @@ instead_in_list scores the ledger's 3 `instead` picks: each pick by a player wit
 | 2025 | pick_in_list | 2 | sure | 5 | 289/341 steps (81%-88%) | - | - |
 | 2025 | role_first | 1 | all | 1 | 1310/2644 steps (47%-52%) | - | - |
 | 2025 | role_first | 2 | all | 1 | 1567/1764 steps (88%-90%) | - | - |
-| 2026 | ban_in_list | 1 | all | 5 | 1692/2658 steps (61%-66%) | 1405/2658 steps | 1377/2658 steps |
+| 2026 | ban_in_list | 1 | all | 5 | 1693/2658 steps (61%-66%) | 1405/2658 steps | 1377/2658 steps |
 | 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps (45%-50%) | 447/1771 steps | 419/1771 steps |
-| 2026 | ban_names_gone | 1 | all | 5 | 9969/13290 names (74%-76%) | 9638/13290 names | 8341/13290 names |
+| 2026 | ban_names_gone | 1 | all | 5 | 9973/13290 names (74%-76%) | 9638/13290 names | 8341/13290 names |
 | 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names | 2067/8860 names |
 | 2026 | instead_in_list | - | all | 3 | 2365/3792 picks (61%-64%) | 2214/3792 picks | - |
 | 2026 | next_game_in_list | - | all | 10 | 2014/2410 picks (82%-85%) | 1748/2410 picks | - |
@@ -49,14 +49,14 @@ All-lists rows, steps hit out of steps scored, patch by patch (oldest first), an
 
 | Patch | ban_in_list 1 | ban_in_list 2 | pick_first 1 | pick_first 2 | pick_in_list 1 | pick_in_list 2 | role_first 1 | role_first 2 |
 | -- | -- | -- | -- | -- | -- | -- | -- | -- |
-| 15.14 | 222/384 | 133/256 | 145/383 | 64/256 | 331/383 | 195/256 | 203/383 | 226/256 |
-| 15.15 | 464/672 | 250/445 | 273/672 | 155/448 | 598/672 | 369/448 | 357/672 | 390/448 |
+| 15.14 | 221/384 | 133/256 | 145/383 | 64/256 | 331/383 | 195/256 | 203/383 | 226/256 |
+| 15.15 | 465/672 | 250/445 | 273/672 | 155/448 | 598/672 | 369/448 | 357/672 | 390/448 |
 | 15.16 | 425/612 | 230/406 | 271/612 | 137/408 | 560/612 | 341/408 | 316/612 | 364/408 |
 | 15.17 | 523/780 | 260/520 | 341/779 | 151/520 | 693/779 | 399/520 | 333/779 | 469/520 |
-| 15.18 | 126/198 | 63/132 | 78/198 | 35/132 | 173/198 | 98/132 | 101/198 | 118/132 |
+| 15.18 | 128/198 | 63/132 | 78/198 | 35/132 | 173/198 | 98/132 | 101/198 | 118/132 |
 | 16.1 | 33/108 | 35/72 | 34/108 | 24/72 | 90/108 | 56/72 | 53/108 | 64/72 |
 | 16.2 | 167/318 | 93/212 | 127/318 | 62/212 | 275/318 | 152/212 | 161/318 | 188/212 |
-| 16.3 | 239/378 | 116/252 | 179/378 | 70/252 | 322/378 | 185/252 | 164/378 | 214/252 |
+| 16.3 | 240/378 | 116/252 | 179/378 | 70/252 | 322/378 | 185/252 | 164/378 | 214/252 |
 | 16.4 | 81/126 | 34/84 | 58/126 | 22/84 | 112/126 | 57/84 | 49/126 | 70/84 |
 | 16.6 | 61/96 | 35/64 | 39/96 | 18/64 | 81/96 | 49/64 | 35/96 | 54/64 |
 | 16.7 | 219/324 | 107/215 | 129/324 | 60/216 | 287/324 | 146/216 | 125/324 | 188/216 |
@@ -68,7 +68,7 @@ All-lists rows, steps hit out of steps scored, patch by patch (oldest first), an
 | 16.15 | 17/36 | 7/24 | 9/36 | 2/24 | 25/36 | 12/24 | 12/36 | 20/24 |
 | 16.16 | 4/12 | 3/8 | 2/12 | 1/8 | 9/12 | 4/8 | 7/12 | 7/8 |
 | 16.17 | 179/270 | 84/180 | 96/270 | 40/180 | 226/270 | 126/180 | 121/270 | 161/180 |
-| All | 3452/5304 | 1777/3530 | 2161/5302 | 999/3536 | 4627/5302 | 2648/3536 | 2478/5302 | 3117/3536 |
+| All | 3455/5304 | 1777/3530 | 2161/5302 | 999/3536 | 4627/5302 | 2648/3536 | 2478/5302 | 3117/3536 |
 
 ## What repeats: the macro claims
 
@@ -98,9 +98,14 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | Test | Evidence | Numbers | Counts |
 | -- | -- | -- | -- |
 | lane_flag | repeats | share 0.6571 [0.5854, 0.7277] | hit 138/210 meetings |
+| macro_gd15 | repeats | gain 415.22 [127.952, 711.084] | hit 10/44 teams, games 458, clusters 165 |
+| macro_dragon_share | repeats | gain 0.0272 [0.0083, 0.0469] | hit 37/44 teams, games 1629, clusters 362 |
 | macro_control_wards | estimated | gain 0.0134 [0.0013, 0.0258] | hit 38/44 teams, games 1664, clusters 368 |
+| macro_vision | repeats | gain 0.062 [0.0014, 0.1286] | hit 38/44 teams, games 1664, clusters 368 |
+| macro_wards_cleared | repeats | gain 0.0607 [0.0405, 0.082] | hit 38/44 teams, games 1664, clusters 368 |
 | macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44 teams, games 1664, clusters 368 |
 | proven_bans | history | gain 0.0036 [-0.013, 0.0208] | hit 38/44 teams, games 1664, clusters 368 |
+| macro_cs15 | untested | - | hit 1/328 teams, games 13, clusters 8 |
 | win_estimate | estimated | brier_gain 0.0256 [0.0118, 0.0391] | hit 260/393 games |
 | win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | - |
 | ban_impact | history | gain 0.0049 [-0.0031, 0.0125] | hit 4556/8724 chances, league 25546/49382 chances |

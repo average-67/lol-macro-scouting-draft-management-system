@@ -72,8 +72,6 @@ def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
     ended = [(e.team, e.champion) for e in ledger.streak_ended]
     assert (A, "Zed") in ended
     assert all(c != "Lux" for _, c in ended)  # banned once only
-    picked, expected = ledger.streak_ended[0].baseline
-    assert (x_of_n(picked), x_of_n(expected)) == ("584/728 drops", "490/728 drops")
 
 
 def test_comfort_is_the_decayed_pool_across_seasons(counts: CounterDao) -> None:
@@ -82,8 +80,6 @@ def test_comfort_is_the_decayed_pool_across_seasons(counts: CounterDao) -> None:
     # Azir: three games last season, still recent for the player; Orianna and Taliyah: two each
     assert mid.champions == ["Ahri", "Azir", "Orianna", "Taliyah"]
     assert mid.left == 4
-    assert mid.band is not None
-    assert x_of_n(mid.band) == "372/2411 picks"
 
     g1 = full_game(A, B, 1, "Zed", winner=B)
     g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
@@ -151,7 +147,6 @@ def test_answers_left_and_new_on_stage(counts: CounterDao) -> None:
     assert "Jayce" in [c.champion for c in renekton.open]
     stage = next(x for x in ledger.new_on_stage if x.team == A)
     assert (stage.game_number, stage.expected, stage.picks) == (1, 1, 5)
-    assert x_of_n(stage.league) == "736/5638 picks"
     assert "safe" not in ledger.model_dump_json().lower()
 
 

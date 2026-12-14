@@ -90,11 +90,6 @@ class Role(StrEnum):
     support = "support"
 
 
-class DraftKind(StrEnum):
-    ban = "ban"
-    pick = "pick"
-
-
 class Held(StrEnum):
     held = "held"
     new = "new"
@@ -165,7 +160,6 @@ class WhyCode(StrEnum):
 # what a suggestion row says to do about its subject
 class SuggestionAction(StrEnum):
     ban = "ban"
-    pick = "pick"
 
 
 class Sureness(StrEnum):
@@ -189,9 +183,11 @@ class StrengthReason(StrEnum):
 class CheckKey(StrEnum):
     win_gate = "win_gate"
     macro_cs15 = "macro_cs15"
+    macro_gd15 = "macro_gd15"
+    macro_dragon_share = "macro_dragon_share"
+    macro_vision = "macro_vision"
+    macro_wards_cleared = "macro_wards_cleared"
     macro_control_wards = "macro_control_wards"
-    forecast = "forecast"
-    streak_baseline = "streak_baseline"
     draft_lists = "draft_lists"
     draft_team_list = "draft_team_list"
     next_game = "next_game"
@@ -230,19 +226,6 @@ class Scope(StrEnum):
     all = "all"
     sure = "sure"
     open = "open"
-
-
-# league facts measured once on 2025-26, context beside a team's numbers
-class FactCode(StrEnum):
-    lane_gold = "lane_gold"
-    closing = "closing"
-    fearless_drain = "fearless_drain"
-    dragon_3 = "dragon_3"
-    deaths_before = "deaths_before"
-    herald = "herald"
-    ward_objective = "ward_objective"
-    baron = "baron"
-    signature_bans = "signature_bans"
 
 
 # The client words these fixed notes.

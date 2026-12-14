@@ -203,7 +203,7 @@ class Drafter:
             )
         return out
 
-    # held out 2026: 1699 of 2658 phase-1 bans in the top 5 against 1588 without these terms
+    # held out 2026: 1693 of 2658 phase-1 bans in the top 5, docs/evaluation.md
     def _phase_one_bans(self, s: Situation, tally: _Tally) -> None:
         shot, n = self.c.bans_against(s.opponent, 1)
         for champion, k in shot.items():

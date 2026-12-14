@@ -42,10 +42,6 @@ class EmptyPool(Out):
         "1.5), sorted by name."
     )
     left: int = Field(description="How many of them are open: 0 or 1.")
-    band: Rate | None = Field(
-        description="League band for this count: x = picks new to the player; n = picks by "
-        "players with this many pool champions left (2025-26); null when none."
-    )
 
     pool: list[PoolChampion] = Field(
         description="Every comfort champion of the player, open or not, with the player's games "

@@ -13,8 +13,8 @@ class PoolChampion(Out):
     games: Rate = Field(description="x = the player's games on it; n = the player's games.")
     won: Rate = Field(description="x = wins on it; n = games on it.")
     pool: bool = Field(
-        description="True when the champion is in the player's pool: decayed score of their "
-        "earlier games (half-life 20 games) at least 1.5."
+        description="True when the champion is in the player's pool as of the data cut, not the "
+        "window's end: decayed score of their games (half-life 20) at least 1.5."
     )
 
 

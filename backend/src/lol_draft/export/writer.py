@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.rules import EXPORT_VERSION, SERVED
 from lol_draft.core.share import shared
 from lol_draft.core.windows import is_derived, is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
@@ -33,7 +33,7 @@ from lol_draft.export.plan import SHAPES, Plan, Shape, keys
 from lol_draft.export.privacy.relations import dropped
 from lol_draft.export.privacy.settle import CORE, no_single_games, settle
 from lol_draft.schemas.enums import Feature, MapKind
-from lol_draft.schemas.reference import Evaluation
+from lol_draft.schemas.reference import Evaluation, TestNote
 from lol_draft.services import (
     draft_habits,
     economy,
@@ -107,7 +107,12 @@ def same_output(build: Path, out: Path) -> bool:
 class Exporter:
     def __init__(self, conn: Connection, evaluation: Evaluation | None = None) -> None:
         self.conn = conn
-        self.evaluation = evaluation or Evaluation(rows=[], by_step=[])
+        # without an evaluation (tests only) each served test says what the answers state
+        self.evaluation = evaluation or Evaluation(
+            rows=[],
+            by_step=[],
+            tests=[TestNote(key=k, evidence=e) for k, e in SERVED.items()],
+        )
         self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}

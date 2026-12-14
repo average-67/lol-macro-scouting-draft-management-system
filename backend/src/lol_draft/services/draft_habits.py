@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Connection
 
-BAN_PHASE_MIN = 15  # 20-U U1: no phase-1 share below 15 bans
+
 TARGET_BANS = 5
 OPENING = 6  # champions listed for first bans and first picks
 

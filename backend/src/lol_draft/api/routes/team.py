@@ -7,6 +7,7 @@ from lol_draft.api.deps import (
     MatchupFilters,
     PartFilter,
     RoleCutFilter,
+    RowCut,
     RowCutFilter,
     SidePartFilter,
     TeamFilters,
@@ -48,13 +49,16 @@ ERRORS = problem(
 )
 
 
-def scope(f: Filters | Matchup, part: Part = WHOLE) -> ScopeOut:
+def scope(f: Filters | Matchup, part: Part = WHOLE, cuts: RowCut | None = None) -> ScopeOut:
     return ScopeOut(
         window=f.window,
         played=f.games,
         side=part.side,
         game_number=part.game_number,
         opponent=f.opponent,
+        player=cuts.player if cuts else None,
+        role=cuts.role if cuts else None,
+        champion=cuts.champion if cuts else None,
     )
 
 
@@ -98,7 +102,8 @@ def router() -> APIRouter:
         cuts: RowCutFilter,
     ) -> PlayersOut:
         out = served(answers, Feature.players, PlayersOut, f, part)
-        return players_service.cut(out, cuts.player, cuts.role, cuts.champion)
+        cut = players_service.cut(out, cuts.player, cuts.role, cuts.champion)
+        return cut.model_copy(update={"scope": scope(f, part, cuts)})
 
     @r.get(
         "/habits",
@@ -147,7 +152,8 @@ def router() -> APIRouter:
         cuts: RoleCutFilter,
     ) -> EconomyOut:
         out = served(answers, Feature.economy, EconomyOut, f, part)
-        return economy_service.cut(out, cuts.player, cuts.role)
+        cut = economy_service.cut(out, cuts.player, cuts.role)
+        return cut.model_copy(update={"scope": scope(f, part, cuts)})
 
     @r.get(
         "/maps/{kind}",
@@ -189,7 +195,8 @@ def _pair_routes(r: APIRouter) -> None:
         "shared league), the bans each team aimed at the other in the window (`our_bans`, "
         "`their_bans`: history, never a forecast), their meetings, the opponent's side and pick "
         "order by game number, and the opponent's players with at most one comfort champion. "
-        "No win chance. The opponent's first picks are `first_picks` of its /habits.",
+        "`win` is the rating-and-side chance before the draft; the draft adds nothing "
+        "(`draft_adds`). The opponent's first picks are `first_picks` of its /habits.",
         response_description="The matchup.",
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:

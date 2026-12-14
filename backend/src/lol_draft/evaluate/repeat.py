@@ -297,6 +297,11 @@ INFERRED = {"control_wards"}
 
 # the claims served with a test key of their own: held out when the adjusted interval is above 0
 TESTED = {
+    "cs_15": CheckKey.macro_cs15,
+    "gd15": CheckKey.macro_gd15,
+    "dragon_share": CheckKey.macro_dragon_share,
+    "vision": CheckKey.macro_vision,
+    "wards_cleared": CheckKey.macro_wards_cleared,
     "control_wards": CheckKey.macro_control_wards,
     "outer_plates": CheckKey.macro_outer_plates,
     "proven_bans": CheckKey.proven_bans,

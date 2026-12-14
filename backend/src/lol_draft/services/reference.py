@@ -4,19 +4,17 @@ from math import exp
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.rules import DRAFT_LISTS, SERVED
+from lol_draft.core.rules import DRAFT_LISTS, SERVED, TEAM_LIST
 from lol_draft.core.stats import lift
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, NoteCode, TestStatistic, Unit
 from lol_draft.schemas.reference import (
     EvalRow,
     Evaluation,
-    LeagueFact,
     Note,
     ReferenceOut,
     TestNote,
 )
-from lol_draft.services.draft.ledger import STREAK_BASELINE
 from lol_draft.services.matchup import SeasonRecords
 
 if TYPE_CHECKING:
@@ -26,49 +24,6 @@ K_CHAMPION = 67  # pseudo-games at 50% on a champion's win rate
 NEWTON_STEPS = 25
 
 
-def _rate(x: int, n: int, unit: Unit) -> Rate:
-    return Rate(x=x, n=n, unit=unit)
-
-
-# measured once on 2025-26 (research note 17, outside the repo); where the source gave a share of
-# n, x is that share of n, rounded. Comparisons the source gave without n are left out.
-def _fact(**fields) -> LeagueFact:  # noqa: ANN003
-    return LeagueFact(evidence=Evidence.history, **fields)
-
-
-LEAGUE_FACTS = (
-    _fact(
-        code=FactCode.lane_gold,
-        rate=_rate(3122, 4798, Unit.playergames),
-        extra={"expected": _rate(2495, 4798, Unit.playergames)},  # 52% from team strength
-    ),
-    _fact(code=FactCode.closing, rate=_rate(476, 554, Unit.games), extra={}),
-    # 20-U U2: picks from outside the meta's top 20, game 1 against game 5
-    _fact(
-        code=FactCode.fearless_drain,
-        rate=_rate(3009, 6690, Unit.picks),
-        extra={"game_5": _rate(249, 300, Unit.picks)},
-    ),
-    _fact(
-        code=FactCode.dragon_3,
-        rate=_rate(1178, 1678, Unit.takes),
-        extra={"soul": _rate(713, 775, Unit.souls)},
-    ),
-    _fact(
-        code=FactCode.deaths_before,
-        rate=_rate(2414, 3063, Unit.objectives),
-        extra={"stronger_team": _rate(538, 742, Unit.objectives)},
-    ),
-    _fact(code=FactCode.herald, rate=_rate(420, 1688, Unit.heralds), extra={}),
-    _fact(
-        code=FactCode.ward_objective,
-        rate=_rate(2353, 3062, Unit.dragons),
-        extra={"baron": _rate(623, 744, Unit.barons)},
-    ),
-    _fact(code=FactCode.baron, rate=_rate(1453, 2055, Unit.barons), extra={}),
-    _fact(code=FactCode.signature_bans, rate=_rate(456, 1900, Unit.games), extra={}),
-)
-picked_or_banned, expected = STREAK_BASELINE
 NOTES = (
     Note(code=NoteCode.context, values={"first_season": 2025, "last_season": 2026}),
     Note(code=NoteCode.vision),
@@ -79,39 +34,9 @@ NOTES = (
 )
 
 
-# the tests behind the `test` fields; the win gate is added from its rows
-TESTS = (
-    TestNote(
-        key=CheckKey.macro_cs15,
-        evidence=Evidence.repeats,
-        statistic=TestStatistic.correlation,
-        value=0.43,
-        pairs=387,  # player pairs, event to event
-    ),
-    TestNote(
-        key=CheckKey.forecast,
-        evidence=Evidence.history,
-        statistic=TestStatistic.mean_miss,
-        value=0.64,
-        games=2000,  # player games
-        season=2026,
-    ),
-    TestNote(
-        key=CheckKey.streak_baseline,
-        evidence=Evidence.history,
-        statistic=TestStatistic.share_gain,
-        hit=picked_or_banned,
-        league=expected,
-    ),
-    TestNote(
-        key=CheckKey.draft_lists,
-        evidence=Evidence.repeats,  # 2026 held out: docs/evaluation.md
-    ),
-    TestNote(
-        key=CheckKey.draft_team_list,
-        evidence=Evidence.repeats,  # the lists beat the team's last 15 games: `team_gain`
-    ),
-)
+# the tests behind the `test` fields that no evaluation row recomputes: the win gate is added from
+# its rows, the draft-list tests from the evaluation
+TESTS = (TestNote(key=CheckKey.draft_lists, evidence=Evidence.repeats),)
 
 
 @dataclass
@@ -255,11 +180,28 @@ def served_lists(key: CheckKey, evaluation: Evaluation) -> None:
 # an answer states the evidence of its test: a database whose evaluation says otherwise is stale
 def _served(evaluation: Evaluation) -> list[TestNote]:
     found = {t.key: t for t in evaluation.tests}
+    if missing := [key for key in SERVED if key not in found]:
+        msg = f"the evaluation has no test {', '.join(missing)}: run `lol-draft evaluate`"
+        raise ValueError(msg)
     for key, evidence in SERVED.items():
-        if key in found and found[key].evidence != evidence:
+        if found[key].evidence != evidence:
             msg = f"{key} is {found[key].evidence} in the evaluation, {evidence} served"
             raise ValueError(msg)
-    return [found.get(key, TestNote(key=key, evidence=Evidence.untested)) for key in SERVED]
+    return [found[key] for key in SERVED]
+
+
+# the team-list test: the latest season's rows that have a team list, each with its interval above 0
+def team_test(evaluation: Evaluation) -> TestNote:
+    rows = [r for r in evaluation.rows if r.team_gain is not None]
+    if not rows:
+        return TestNote(key=CheckKey.draft_team_list, evidence=Evidence.untested)
+    latest = [r for r in rows if r.season == rows[-1].season]
+    held = all(r.team_gain_low is not None and r.team_gain_low > 0 for r in latest)
+    evidence = Evidence.repeats if held else Evidence.history
+    if evidence != TEAM_LIST:
+        msg = f"{CheckKey.draft_team_list} is {evidence} in the evaluation, {TEAM_LIST} served"
+        raise ValueError(msg)
+    return TestNote(key=CheckKey.draft_team_list, evidence=evidence, season=latest[0].season)
 
 
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
@@ -268,10 +210,10 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     gate = win_gate(conn)
     latest = gate[-1].evidence if gate else Evidence.untested
     return ReferenceOut(
-        league_facts=list(LEAGUE_FACTS),
         tests=[
             TestNote(key=CheckKey.win_gate, evidence=latest),
             *TESTS,
+            team_test(evaluation),
             *(_pick_test(key, evaluation) for key in (CheckKey.next_game, CheckKey.instead)),
             *_served(evaluation),
         ],

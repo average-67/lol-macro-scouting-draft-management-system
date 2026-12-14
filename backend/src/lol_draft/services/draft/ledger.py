@@ -1,9 +1,8 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.evidence import Rate
 from lol_draft.core.rules import DRAFT_LISTS
-from lol_draft.schemas.enums import CheckKey, Role, Unit
+from lol_draft.schemas.enums import CheckKey, Role
 from lol_draft.schemas.ledger import (
     AnswersLeft,
     ComfortLeft,
@@ -24,24 +23,6 @@ if TYPE_CHECKING:
     from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState
 
 STREAK_GAMES = 2
-# 11 F2: dropped two-game ban streaks (games 3+, 2025-26) were picked or banned in that game in
-# 584/728, against 67.3% (490/728) expected from those champions' meta presence
-STREAK_BASELINE = (
-    Rate(x=584, n=728, unit=Unit.drops),
-    Rate(x=490, n=728, unit=Unit.drops),
-)
-# picks new to the player by decayed-pool champions still open (2025-26 player-games, rookies out)
-COMFORT_BANDS = {
-    0: (601, 962),
-    1: (423, 990),
-    2: (465, 1542),
-    3: (440, 2017),
-    4: (372, 2411),
-    5: (590, 6795),
-}
-# 11-fearless §1: picks new to the player by game number (2025-26, players 10+ games)
-STAGE_RATES = {1: (736, 5638), 2: (723, 4793), 3: (526, 2683), 4: (175, 731), 5: (90, 291)}
-NEW_UNIT = Unit.picks
 
 
 # Kuhn matching of player x remaining-game slots to open comfort champions, each once
@@ -68,14 +49,6 @@ def _complete(g: GameIn) -> bool:
     return len(g.actions) == len(ORDER) and g.winner is not None
 
 
-def _band(left: int) -> Rate | None:
-    key = min(left, max(COMFORT_BANDS))
-    if key not in COMFORT_BANDS:
-        return None
-    x, n = COMFORT_BANDS[key]
-    return Rate(x=x, n=n, unit=NEW_UNIT)
-
-
 def _comfort(counts: CounterDao, team: str) -> dict[str, list[str]]:
     found = counts.team_champions(team, "comfort")
     return {p: found.get(p, []) for p in counts.lineup(team).values()}
@@ -96,7 +69,6 @@ def comfort_left(
                 player=player,
                 champions=open_,
                 left=len(open_),
-                band=_band(len(open_)),
                 denied=denied,
                 instead=instead(player) if instead and denied else [],
             )
@@ -120,7 +92,7 @@ def _streaks(s: SeriesIn, done: list[GameIn], state: SeriesState) -> list[Streak
             for g in done[-STREAK_GAMES:]
         ]
         kept = set.intersection(*bans) - set(state.locked) - set(state.banned_now)
-        out += [StreakEnded(team=team, champion=c, baseline=STREAK_BASELINE) for c in sorted(kept)]
+        out += [StreakEnded(team=team, champion=c) for c in sorted(kept)]
     return out
 
 
@@ -128,8 +100,6 @@ def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[S
     played = {team: set(counts.team_champions(team, "played").get("", [])) for team in s.teams}
     out = []
     for number, g in enumerate(done, start=1):
-        x, n = STAGE_RATES[min(number, max(STAGE_RATES))]
-        league = Rate(x=x, n=n, unit=NEW_UNIT)
         for team in s.teams:
             picks = [a.champion for a in g.actions if a.kind == "pick" and a.team == team]
             new = [c for c in picks if c and c not in played[team]]
@@ -140,7 +110,6 @@ def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[S
                     expected=len(picks) - len(new),
                     picks=len(picks),
                     new=new,
-                    league=league,
                 )
             )
     return out
