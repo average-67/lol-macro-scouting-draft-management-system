@@ -49,12 +49,13 @@ Errors have one shape: `{"code": "...", "params": {...}}` (`ErrorOut`) for every
 
 ### Deploy
 
-CI has no GRID data, so the deploy runs from a machine that has it:
+CI has no GRID data: the code deploys from GitHub Actions, the data from a machine that has it:
 
-1. `uv run lol-draft ingest` and `uv run lol-draft export`; the export fails if its leak scan finds anything.
+1. `uv run lol-draft ingest` and `uv run lol-draft export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run lol-draft serve` (it reads `backend/data/app.duckdb`).
-1. The Vercel project root is `backend/`: run `vercel deploy` there. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/` and keeps tests, HTTP files and `.cache` out. `[tool.vercel]` in `backend/pyproject.toml` points at `src.lol_draft.api.vercel:app`.
-1. In the Vercel project settings set `LOL_DRAFT_PASSWORD` and `LOL_DRAFT_CORS_ORIGINS` (the frontend's origin). The in-process rate limit counts per instance; add a WAF rule for a hard limit. Check `/api/health` after the first deploy.
+1. Railway, once per app: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `draftbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `LOL_DRAFT_PASSWORD`. In GitHub: the secret `RAILWAY_TOKEN` (a project token of the production environment) and the variables `RAILWAY_SERVICE` (`draftbook`) and `RAILWAY_URL` (the domain, with `https://`).
+1. Code (`.github/workflows/deploy.yml`): a pull request that touches the image builds it; when `ci` passes on `main`, the workflow runs `railway up`, waits for `/api/health` and writes the URL and the health answer to the run summary. It also runs by hand (`workflow_dispatch`). A change to `.railway/` is planned on its pull request and applied on merge (`.github/workflows/railway-config.yml`).
+1. Data: `deploy/railway-data.sh draftbook` uploads `backend/data/app.duckdb` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`LOL_DRAFT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/app.duckdb` never goes into git.
 

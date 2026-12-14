@@ -36,16 +36,8 @@ def test_no_demo_without_a_folder(tmp_path: Path) -> None:
     assert TestClient(create_app(replace(settings, demo_dir=None))).get("/").status_code == 404
 
 
-def test_no_demo_on_vercel(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("VERCEL", raising=False)
-    assert Settings.from_env().demo_dir is not None
-    monkeypatch.setenv("VERCEL", "1")
-    assert Settings.from_env().demo_dir is None
-
-
 def test_demo_folder_does_not_depend_on_the_cwd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("VERCEL", raising=False)
     monkeypatch.chdir(tmp_path)
     assert Settings.from_env().demo_dir is not None

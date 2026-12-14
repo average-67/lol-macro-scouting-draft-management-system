@@ -127,8 +127,8 @@ def test_settings_only_place_reading_env() -> None:
 
 
 def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("LOL_DRAFT_PASSWORD", "pw")
+    monkeypatch.setenv("LOL_DRAFT_CLIENT_IP_HEADER", "X-Real-IP")
     monkeypatch.setenv("LOL_DRAFT_CORS_ORIGINS", "https://a.example, https://b.example")
     monkeypatch.setenv("LOL_DRAFT_RATE_LIMIT", "7")
     s = Settings.from_env()
@@ -137,12 +137,9 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         ("https://a.example", "https://b.example"),
         7,
     )
-    assert s.vercel
-    assert s.demo_dir is None
-    monkeypatch.delenv("VERCEL", raising=False)
-    local = Settings.from_env()
-    assert not local.vercel
-    assert local.demo_dir is not None
+    assert s.client_ip_header == "x-real-ip"
+    monkeypatch.delenv("LOL_DRAFT_CLIENT_IP_HEADER")
+    assert Settings.from_env().client_ip_header is None
 
 
 def test_a_range_inside_a_season_or_event_is_a_window(policy: RequestPolicy) -> None:
