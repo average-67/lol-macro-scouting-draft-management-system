@@ -188,6 +188,7 @@ class CheckKey(StrEnum):
     streak_baseline = "streak_baseline"
     draft_lists = "draft_lists"
     draft_team_list = "draft_team_list"
+    next_game = "next_game"
 
 
 class EvalKind(StrEnum):
@@ -196,6 +197,7 @@ class EvalKind(StrEnum):
     pick_in_list = "pick_in_list"
     pick_first = "pick_first"
     role_first = "role_first"
+    next_game_in_list = "next_game_in_list"
     win_gate = "win_gate"
 
 

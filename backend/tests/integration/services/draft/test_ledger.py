@@ -175,3 +175,23 @@ def test_an_answer_picked_this_game_is_gone(counts: CounterDao) -> None:
     aatrox = build_ledger(counts, s).answers_left[0]
     assert aatrox.gone == ["Jayce"]
     assert [c.champion for c in aatrox.open] == ["Gnar"]
+
+
+def test_next_game_lists_open_champions_per_seat_of_the_latest_lineup(counts: CounterDao) -> None:
+    assert build_ledger(counts, LedgerIn(teams=(A, B))).next_game.teams == {}
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Aatrox")
+    live = GameIn(
+        blue=A, red=B, first_pick=A, actions=[ActionIn(kind="ban", team=A, champion="Gnar")]
+    )
+    ledger = build_ledger(
+        counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    )
+    shown = ledger.next_game.teams[A]
+    assert [p.role for p in shown] == ["top", "jungle", "mid", "bot", "support"]
+    assert [p.player for p in shown] == ["Alptop", "Alpjungle", "Alpmid", "Alpbot", "Alpsupport"]
+    top = shown[0].champions
+    assert "Aatrox" not in top  # locked by game 1
+    assert "Gnar" in top  # banned now, open next game
+    assert 0 < len(top) <= 10
+    assert ledger.next_game.test == "next_game"

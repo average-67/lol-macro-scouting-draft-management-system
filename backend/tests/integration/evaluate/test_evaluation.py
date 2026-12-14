@@ -303,3 +303,24 @@ def test_markdown_shows_the_span_and_the_patch_table() -> None:
     assert "8/10 steps (50%-90%)" in text
     assert "| 16.1 |" in text
     assert "8/10" in text.split("per patch", 1)[1]
+
+
+def test_the_next_game_shortlist_is_scored_from_game_two_of_a_series(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(4):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    # Fearless: game 2 of the series uses the champions the first did not
+    grid.add(
+        "LEC - Spring 2026",
+        START + timedelta(days=10),
+        game(a, b, A5, B5),
+        game(a, b, ["Camille", *A5[1:]], ["Gnar", *B5[1:]]),
+    )
+    result = evaluate(build_of(grid), start=START + timedelta(days=10))
+    row = next(r for r in result.rows if r.kind == EvalKind.next_game_in_list)
+    assert row.key == CheckKey.next_game
+    assert (row.phase, row.shown, row.hit.unit) == (None, 10, Unit.picks)
+    assert row.hit.n == 10  # game 2 only, five picks a team
+    assert row.league is not None
+    assert row.league.n == 10

@@ -17,13 +17,14 @@ from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
 from lol_draft.services.draft.counter_rows import counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
+from lol_draft.services.draft.next_game import SHORTLIST, next_game
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 6  # part of the cache file name in cli.py
+EVALUATION_VERSION = 7  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
@@ -123,7 +124,7 @@ class _Score:
             cell[0] += hit
             cell[1] += 1
             _, kind, phase, scope, _ = key
-            if patch and scope == Scope.all and kind != EvalKind.ban_names_gone:
+            if patch and scope == Scope.all and phase and kind != EvalKind.ban_names_gone:
                 patch_games[patch].add(game)
                 by_patch[patch, kind, phase][0] += hit
                 by_patch[patch, kind, phase][1] += 1
@@ -163,15 +164,19 @@ class _Score:
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
             unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
+            if kind == EvalKind.next_game_in_list:
+                unit = Unit.picks
             hit = Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key]))
             league, team = self.league.rate(key, unit), self.team.rate(key, unit)
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(
-                    key=CheckKey.draft_lists,
+                    key=CheckKey.next_game
+                    if kind == EvalKind.next_game_in_list
+                    else CheckKey.draft_lists,
                     kind=kind,
                     season=season,
-                    phase=phase,
+                    phase=phase or None,
                     lists=scope,
                     shown=shown,
                     hit=hit,
@@ -246,6 +251,7 @@ def evaluate(
     game_of = {g["game"]: g for g in t.games}
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
+    last: dict[str, tuple[str, dict[str, str]]] = {}  # team -> series, role -> player of its game
     score = _Score()
     ordered = games_in_order(t)
     for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
@@ -264,13 +270,18 @@ def evaluate(
                     bans,
                     series,
                     game["season"],
+                    _previous(counts, handles, last, series),
                 )
                 _score_game(drafter, played, score)
+            seats_now: dict[str, dict[str, str]] = {}
             for a in draft:
                 if a["champion"] and a["kind"] == "pick":
                     locks[series].add(a["champion"])
+                    if a["role"] and (p := lineup.get((a["team"], a["champion"]))):
+                        seats_now.setdefault(a["team"], {})[a["role"]] = p
                 elif a["champion"]:
                     bans[(series, a["team"])].add(a["champion"])
+            last |= {team: (series, seats) for team, seats in seats_now.items()}
         for draft, lineup, played in batch:
             counts.add(draft, lineup, played)
     if report is not None:
@@ -286,6 +297,13 @@ def _in_order(draft: list[dict]) -> bool:
     )
 
 
+# a seat of the previous game of the series: the player's name and his champions, oldest first
+@dataclass(frozen=True)
+class Past:
+    handle: str
+    history: tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class Played:
     draft: list[dict]
@@ -294,6 +312,24 @@ class Played:
     bans: dict[tuple[str, str], set[str]]
     series: str
     season: int
+    previous: dict[str, dict[str, Past]] = field(default_factory=dict)  # team -> role -> seat
+
+
+# the teams' lineups from their last game, when it was in this series
+def _previous(
+    counts: Counts,
+    handles: dict[str, str],
+    last: dict[str, tuple[str, dict[str, str]]],
+    series: str,
+) -> dict[str, dict[str, Past]]:
+    return {
+        team: {
+            role: Past(handles.get(p, p), tuple(counts.player.get(p, ())))
+            for role, p in seats.items()
+        }
+        for team, (of, seats) in last.items()
+        if of == series
+    }
 
 
 # lineup is (team, champion) -> player; the drafter wants team -> role -> player
@@ -308,12 +344,40 @@ def _seats(
     return seats
 
 
+# game 2 on: each pick of a team against the 10 shown for its role from the previous game's
+# lineup, and against that player's 10 most-played champions still open
+def _score_next_game(drafter: Drafter, played: Played, score: _Score) -> None:
+    game = played.draft[0]["game"]
+    key = (played.season, EvalKind.next_game_in_list, 0, Scope.all, SHORTLIST)
+    for team, seats in played.previous.items():
+        if not played.locked:
+            return
+        shown = {
+            p.role: p.champions
+            for p in next_game(drafter.c, {r: s.handle for r, s in seats.items()}, played.locked)
+        }
+        usual = {}
+        for role, seat in seats.items():
+            plays = Counter(seat.history)
+            open_ = [c for c in plays if c not in played.locked]
+            usual[role] = sorted(open_, key=lambda c: (-plays[c], c))[:SHORTLIST]
+        for a in played.draft:
+            if a["team"] == team and a["kind"] == "pick" and a["role"] in shown:
+                score.add(
+                    key,
+                    hit=a["champion"] in shown[a["role"]],
+                    game=game,
+                    base=a["champion"] in usual[a["role"]],
+                )
+
+
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
     series, season = played.series, played.season
     teams = list(dict.fromkeys(a["team"] for a in draft))
     seats = _seats(draft, lineup, teams)
+    _score_next_game(drafter, played, score)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
     for i, (a, step) in enumerate(zip(draft, ORDER, strict=True)):
@@ -400,7 +464,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
 
 
 def _span(r: EvalRow, report: Report) -> str:
-    span = report.spans.get((r.season, r.kind, r.phase, r.lists, r.shown))
+    span = report.spans.get((r.season, r.kind, r.phase or 0, r.lists, r.shown))
     return f" ({span[0]:.0%}-{span[1]:.0%})" if span else ""
 
 
@@ -420,6 +484,12 @@ def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
             "(seed 0), because games of one series are not independent."
         ),
         "",
+        (
+            "next_game_in_list scores the Fearless shortlist of the ledger: from game 2 of a "
+            "series, each pick against the 10 shown for its role from the previous game's "
+            "lineup; its second column is that player's 10 most-played champions still open."
+        ),
+        "",
         "| Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |",
         "| -- | -- | -- | -- | -- | -- | -- | -- |",
     ]
@@ -427,7 +497,7 @@ def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
         base = x_of_n(r.league) if r.league else "-"
         team = x_of_n(r.team) if r.team else "-"
         lines.append(
-            f"| {r.season} | {r.kind} | {r.phase} | {r.lists} | {r.shown} | "
+            f"| {r.season} | {r.kind} | {r.phase or '-'} | {r.lists} | {r.shown} | "
             f"{x_of_n(r.hit)}{_span(r, report)} | {base} | {team} |"
         )
     if report.patches:

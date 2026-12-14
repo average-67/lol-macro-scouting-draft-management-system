@@ -230,9 +230,19 @@ def win_gate(conn: Connection) -> list[EvalRow]:
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     gate = win_gate(conn)
     latest = gate[-1].evidence if gate else Evidence.untested
+    shortlist = [r for r in evaluation.rows if r.key == CheckKey.next_game]
     return ReferenceOut(
         league_facts=list(LEAGUE_FACTS),
-        tests=[TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}), *TESTS],
+        tests=[
+            TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}),
+            *TESTS,
+            TestNote(
+                key=CheckKey.next_game,
+                evidence=shortlist[-1].evidence if shortlist else Evidence.untested,
+                values={},
+                rates={} if not shortlist else {"hit": shortlist[-1].hit},
+            ),
+        ],
         evaluation=[*gate, *evaluation.rows],
         by_step=evaluation.by_step,
         notes=list(NOTES),

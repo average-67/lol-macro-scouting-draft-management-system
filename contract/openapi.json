@@ -596,7 +596,8 @@
           "forecast",
           "streak_baseline",
           "draft_lists",
-          "draft_team_list"
+          "draft_team_list",
+          "next_game"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1022,6 +1023,7 @@
           "pick_in_list",
           "pick_first",
           "role_first",
+          "next_game_in_list",
           "win_gate"
         ],
         "title": "EvalKind",
@@ -1076,11 +1078,11 @@
           },
           "key": {
             "$ref": "#/components/schemas/CheckKey",
-            "description": "The test key a `test` value names: draft_lists for the draft lists, win_gate for the season record against record plus draft."
+            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, win_gate for the season record against record plus draft."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
-            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
+            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
           },
           "league": {
             "anyOf": [
@@ -1091,7 +1093,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); win_gate: the better season record alone; null where there is no plain comparison."
+            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; win_gate: the better season record alone; null where there is no plain comparison."
           },
           "lists": {
             "anyOf": [
@@ -2124,6 +2126,10 @@
             "title": "New On Stage",
             "type": "array"
           },
+          "next_game": {
+            "$ref": "#/components/schemas/NextGame",
+            "description": "The 10 likeliest open champions per seat, next game."
+          },
           "streak_ended": {
             "description": "Two-game ban streaks dropped now; empty before game 3 or once the series ends.",
             "items": {
@@ -2136,6 +2142,7 @@
         "required": [
           "locked",
           "banned",
+          "next_game",
           "comfort_left",
           "coverage",
           "streak_ended",
@@ -2489,6 +2496,61 @@
           "spots"
         ],
         "title": "MinuteCount",
+        "type": "object"
+      },
+      "NextGame": {
+        "description": "Each team's shortlist for the next game of a Fearless series.",
+        "properties": {
+          "teams": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/NextPick"
+              },
+              "type": "array"
+            },
+            "description": "Team slug -> one entry per seat of the team's latest lineup, top to support; the lineup is assumed to stay. Empty before game 1 and once the series ends.",
+            "title": "Teams",
+            "type": "object"
+          },
+          "test": {
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "Key of the held-out test in /api/reference `tests[]` and `evaluation[]` (hits x/n against the player's most-played open champions): the evidence and the count live there."
+          }
+        },
+        "required": [
+          "test",
+          "teams"
+        ],
+        "title": "NextGame",
+        "type": "object"
+      },
+      "NextPick": {
+        "description": "One player's shortlist for the next game: open champions in his role, likeliest first.",
+        "properties": {
+          "champions": {
+            "description": "The 10 open champions (not locked, not picked in the game in progress) the player is likeliest to pick in the role, likeliest first: the league's picks in the role over the last 60 games plus the player's own recent games, half-life 10.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Champions",
+            "type": "array"
+          },
+          "player": {
+            "description": "Player name: the one in this seat in the team's latest game.",
+            "title": "Player",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The role of the seat."
+          }
+        },
+        "required": [
+          "role",
+          "player",
+          "champions"
+        ],
+        "title": "NextPick",
         "type": "object"
       },
       "Note": {

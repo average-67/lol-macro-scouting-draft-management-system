@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.counters import LaneAnswer
-from lol_draft.schemas.enums import Role
+from lol_draft.schemas.enums import CheckKey, Role
 
 
 class ComfortLeft(Out):
@@ -77,6 +77,32 @@ class AnswersLeft(Out):
     open: list[LaneAnswer] = Field(description="Answers still available; biggest edge first.")
 
 
+class NextPick(Out):
+    """One player's shortlist for the next game: open champions in his role, likeliest first."""
+
+    role: Role = Field(description="The role of the seat.")
+    player: str = Field(description="Player name: the one in this seat in the team's latest game.")
+    champions: list[str] = Field(
+        description="The 10 open champions (not locked, not picked in the game in progress) "
+        "the player is likeliest to pick in the role, likeliest first: the league's picks in "
+        "the role over the last 60 games plus the player's own recent games, half-life 10."
+    )
+
+
+class NextGame(Out):
+    """Each team's shortlist for the next game of a Fearless series."""
+
+    test: CheckKey = Field(
+        description="Key of the held-out test in /api/reference `tests[]` and `evaluation[]` "
+        "(hits x/n against the player's most-played open champions): the evidence and the "
+        "count live there."
+    )
+    teams: dict[str, list[NextPick]] = Field(
+        description="Team slug -> one entry per seat of the team's latest lineup, top to "
+        "support; the lineup is assumed to stay. Empty before game 1 and once the series ends."
+    )
+
+
 class Ledger(Out):
     """The Fearless ledger of a series: what is locked and what each team has left."""
 
@@ -88,6 +114,7 @@ class Ledger(Out):
         description="Champions banned in the game in progress: gone for this game only, open "
         "again in the next; draft order."
     )
+    next_game: NextGame = Field(description="The 10 likeliest open champions per seat, next game.")
     comfort_left: dict[str, list[ComfortLeft]] = Field(
         description="Team slug -> one entry per current player, top to support."
     )

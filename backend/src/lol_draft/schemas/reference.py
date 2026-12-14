@@ -21,14 +21,16 @@ class EvalRow(Out):
 
     key: CheckKey = Field(
         description="The test key a `test` value names: draft_lists for the draft lists, "
-        "win_gate for the season record against record plus draft."
+        "draft_team_list for the same against the team's last 15 games, next_game for the "
+        "ledger's next-game shortlist, win_gate for the season record against record plus draft."
     )
     kind: EvalKind = Field(
         description="ban_in_list: the real ban was in the lists shown; ban_names_gone: names "
         "shown were gone by the end of the draft; pick_in_list: the real pick was in the list "
         "for its role; pick_first: it was the first shown; role_first: the role picked was the "
-        "one shown first; win_gate: the better season record, or record plus draft fitted on "
-        "the season before, called the winner."
+        "one shown first; next_game_in_list: the real pick was among the 10 shown for its role "
+        "by the ledger's next-game shortlist; win_gate: the better season record, or record "
+        "plus draft fitted on the season before, called the winner."
     )
     season: int = Field(description="Season (year) of the scored games.")
     phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
@@ -44,7 +46,8 @@ class EvalRow(Out):
     )
     league: Rate | None = Field(
         description="The same for the league's plain list of the same length (most picked or "
-        "banned in the last 60 games); win_gate: the better season record alone; null where "
+        "banned in the last 60 games); next_game_in_list: the player's 10 most-played champions "
+        "still open; win_gate: the better season record alone; null where "
         "there is no plain comparison."
     )
     gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")

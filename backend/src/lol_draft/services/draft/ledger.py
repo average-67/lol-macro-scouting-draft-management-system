@@ -3,16 +3,18 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.enums import Role, Unit
+from lol_draft.schemas.enums import CheckKey, Role, Unit
 from lol_draft.schemas.ledger import (
     AnswersLeft,
     ComfortLeft,
     Coverage,
     Ledger,
+    NextGame,
     StageSummary,
     StreakEnded,
 )
 from lol_draft.services.draft.lanes import lane_answers
+from lol_draft.services.draft.next_game import next_game
 from lol_draft.services.rules import series_state
 
 if TYPE_CHECKING:
@@ -147,6 +149,16 @@ def _answers(counts: CounterDao, current: GameIn, state: SeriesState) -> list[An
     return out
 
 
+def _next_game(counts: CounterDao, s: SeriesIn, state: SeriesState) -> NextGame:
+    if not s.games or state.over:
+        return NextGame(test=CheckKey.next_game, teams={})
+    taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
+    return NextGame(
+        test=CheckKey.next_game,
+        teams={team: next_game(counts, counts.lineup(team), taken) for team in s.teams},
+    )
+
+
 def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     state = series_state(s)
     done = [g for g in s.games if _complete(g)]
@@ -157,6 +169,7 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     return Ledger(
         locked=state.locked,
         banned=state.banned_now,
+        next_game=_next_game(counts, s, state),
         comfort_left={team: comfort_left(c, locked) for team, c in comfort.items()},
         coverage={
             team: cover({p: set(cs) - locked for p, cs in c.items()}, games_left)

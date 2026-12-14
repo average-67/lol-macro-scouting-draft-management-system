@@ -1,3 +1,7 @@
+# API changes: next-game shortlist (EXPORT_VERSION 34)
+
+`POST /api/draft/ledger` adds `next_game` (`NextGame`): `test` (`next_game`, the key in `/api/reference` `tests[]` and `evaluation[]`, where the evidence and the held-out count live) and `teams`, team slug -> `NextPick[]` (`role`, `player`, `champions`: the 10 open champions the player is likeliest to pick in that role, likeliest first). Empty before game 1 and once the series ends. The lineup is the team's latest in the data, taken to be next game's; champions locked in completed games or picked in the game in progress are left out. `/api/reference` `evaluation[]` adds rows of `kind` `next_game_in_list` (`key` `next_game`, `phase` null, `shown` 10, `league` = the player's 10 most-played champions still open) and `tests[]` adds `next_game`. `CheckKey` and `EvalKind` have the new values.
+
 # API changes: team's own list as a second baseline (EXPORT_VERSION 33)
 
 `/api/reference` `evaluation[]` (`EvalRow`) adds `team` (the same test scored for a list of the team's own picks in the role or bans in the phase over its last 15 games, ties by the league list), `team_gain`, `team_gain_low`, `team_gain_high` (as `gain`); all null for `win_gate`. `tests[]` adds `draft_team_list`. `CheckKey` has the new value.
