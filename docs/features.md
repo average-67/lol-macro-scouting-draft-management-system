@@ -22,6 +22,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/draft-habits` `starts`, `after_loss`, `after_win` | Which side and pick order does it choose? | history | no repeat claimed | - |
 | `/draft-habits` `specials` | Which champions is it playing far more than the league this split? | history | within one event +0.020 [+0.010, +0.027] (40 team-champions); not carried to the next event | - |
 | `/fearless` `champions` | How do its top champions go across games 1-5 of a series? | history | per-game split adds +0.0031 [-0.0004, +0.0078] within an event (2,105 games) | - |
+| `/fearless` `proven_bans` | How much of its ban budget goes on the opponent's proven champions? | history | a plain count (bans on champions in the opponent lineup's decayed pool, x/n bans, against the league's); the share does not repeat: later half of each team's games, adjusted for earlier win share, +0.36 points [-1.30, +2.08] (1,664 team-games, 38/44 teams flagged) | `proven_bans` |
 | `/economy` `gd15` | Are they ahead at 15:00? | repeats | +626 gold [+440, +834] | - |
 | `/economy` `players` | Whose creep score stands out? | repeats when 0.5+ off the league, else history | r 0.43 over 387 player pairs | `macro_cs15` |
 | `/economy` `outer_plates` | Do they take outer-turret plates early? | history | per game before 14:00, later half of each team's games against the league, adjusted for earlier win share: +0.06 plates [-0.01, +0.14] (1,664 team-games, 38/44 teams flagged, 368 series); the interval holds 0, so no forecast claim | `macro_outer_plates` |

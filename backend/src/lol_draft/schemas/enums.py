@@ -195,6 +195,7 @@ class CheckKey(StrEnum):
     lane_flag = "lane_flag"
     win_estimate = "win_estimate"
     win_draft = "win_draft"
+    proven_bans = "proven_bans"
 
 
 class EvalKind(StrEnum):

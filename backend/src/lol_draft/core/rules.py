@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 41: `/fearless` adds `proven_bans`, test `proven_bans`
 # 40: `/matchup` and `/draft/board` add `win` (pre-game win chance from rating and side), tests
 # `win_estimate` and `win_draft`; app tables `team_rating`, `rating_fit`
 # 39: `/champions/{champion}/lanes` is a `Claimed` block (`evidence`, `test` = `lane_flag`)
@@ -46,7 +47,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 40
+EXPORT_VERSION = 41
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
@@ -55,6 +56,7 @@ SERVED = {
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
     CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
+    CheckKey.proven_bans: Evidence.history,
 }
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts

@@ -15,6 +15,7 @@ from lol_draft.schemas.enums import CheckKey, Trend, Unit
 from lol_draft.schemas.reference import TestNote
 from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
+from lol_draft.services.pools import proven_bans
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -135,6 +136,7 @@ CLAIMS = (
         _column("outer_plates"),
         lines("outer_plates", K["plates"]),
     ),
+    _share("proven_bans", "fearless.proven_bans, team against league", "proven_bans", 0),
     Claim(
         "cs_15",
         "economy.players off (CS at 15:00, 0.5 or more off the role)",
@@ -255,11 +257,19 @@ def _pooled(clusters: Mapping[str, list[float]]) -> float | None:
     return sum(c[0] for c in clusters.values()) / n if n else None
 
 
-def team_claim_rows(rows: list[Row]) -> list[Row]:
+def _share_of_bans(proven: dict[tuple[str, str], tuple[int, int]], r: Row) -> float | None:
+    x, n = proven.get((r["game"], r["team"]), (0, 0))
+    return x / n if n else None
+
+
+def team_claim_rows(
+    rows: list[Row], proven: dict[tuple[str, str], tuple[int, int]] | None = None
+) -> list[Row]:
     return [
         r
         | {
             "top_start": None if r["jungle_top_start"] is None else float(r["jungle_top_start"]),
+            "proven_bans": _share_of_bans(proven or {}, r),
         }
         for r in with_opponent(measured(rows), measured(rows))
     ]
@@ -271,7 +281,7 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
 
 def from_build(build: Engine) -> list[RepeatRow]:
     with build.connect() as conn:
-        teams = team_claim_rows(team_rows(conn, ALL))
+        teams = team_claim_rows(team_rows(conn, ALL), proven_bans(conn))
         players = player_claim_rows(player_rows(conn, ALL))
     return [
         repeat_rows(players, c, Unit.playergames)
@@ -282,7 +292,10 @@ def from_build(build: Engine) -> list[RepeatRow]:
 
 
 # the claims served with a test key of their own: held out when the adjusted interval is above 0
-TESTED = {"outer_plates": CheckKey.macro_outer_plates}
+TESTED = {
+    "outer_plates": CheckKey.macro_outer_plates,
+    "proven_bans": CheckKey.proven_bans,
+}
 
 
 def served_tests(rows: list[RepeatRow]) -> list[TestNote]:

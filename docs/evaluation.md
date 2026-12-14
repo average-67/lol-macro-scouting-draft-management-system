@@ -87,6 +87,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 teamgames | 368 | +1.73 points of share | -1.10 to +4.63 | +2.35 | -1.02 to +5.79 | no repeat shown |
 | first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 teamgames | 368 | -0.06 points of share | -2.65 to +2.46 | +1.72 | -1.47 to +4.90 | no repeat shown |
 | outer_plates | economy.outer_plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.06 plates per game | +0.00 to +0.12 | +0.06 | -0.01 to +0.14 | repeats, follows win share |
+| proven_bans | fearless.proven_bans, team against league | 38/44 teams | 1664 teamgames | 368 | +0.43 points of share | -0.99 to +1.87 | +0.36 | -1.30 to +2.08 | no repeat shown |
 | cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
 | cs_15_line | economy.players line, no gate | 227/328 players | 7108 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
 
@@ -98,6 +99,7 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | -- | -- | -- | -- |
 | lane_flag | repeats | low 0.5854, high 0.7277 | led_2025 120/177 meetings, led_2026 138/210 meetings |
 | macro_outer_plates | history | games 1664, series 368, effect 0.0634, low -0.0076, high 0.138 | flagged 38/44 teams |
+| proven_bans | history | games 1664, series 368, effect 0.0036, low -0.013, high 0.0208 | flagged 38/44 teams |
 | win_estimate | estimated | season 2026, brier 0.223, brier_coin 0.25, brier_side 0.2486, gain_low 0.0118, gain_high 0.0391 | band_0_30 31/99 teamgames, band_30_40 32/127 teamgames, band_40_50 70/167 teamgames, band_50_60 97/167 teamgames, band_60_70 95/127 teamgames, band_70_100 68/99 teamgames, favourite 260/393 games |
 | win_draft | history | season 2026, weight 0.836, k_champion 67, brier_rating 0.223, brier_with_draft 0.2223, gain_low -0.001, gain_high 0.0023 | - |
 

@@ -16,9 +16,23 @@ class BucketRow(Claimed):
     league: list[Rate] = Field(description="The same over every other team-game in scope.")
 
 
+class ProvenBans(Claimed):
+    """The share of the team's bans spent on champions the opponent's lineup has proven."""
+
+    team: Rate = Field(
+        description="x = bans on a champion in the decayed pool (half-life 20 games) of the "
+        "opponent's lineup that game, from the games before it; n = the team's bans in scope."
+    )
+    league: Rate = Field(description="The same over every other team's bans in scope.")
+
+
 class FearlessOut(Scoped):
     """How the team's most present champions hold up through a Fearless series."""
 
+    proven_bans: ProvenBans = Field(
+        description="Bans on the opponent's proven champions: a count, test proven_bans says "
+        "whether the share repeats."
+    )
     champions: list[BucketRow] = Field(
         description="The 8 champions they picked or banned most, most first (ties by name)."
     )

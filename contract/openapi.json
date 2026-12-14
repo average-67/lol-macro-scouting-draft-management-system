@@ -613,7 +613,8 @@
           "macro_outer_plates",
           "lane_flag",
           "win_estimate",
-          "win_draft"
+          "win_draft",
+          "proven_bans"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1267,12 +1268,17 @@
             "title": "Champions",
             "type": "array"
           },
+          "proven_bans": {
+            "$ref": "#/components/schemas/ProvenBans",
+            "description": "Bans on the opponent's proven champions: a count, test proven_bans says whether the share repeats."
+          },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
             "description": "What this answer counted; the header and summary print it."
           }
         },
         "required": [
+          "proven_bans",
           "champions",
           "scope"
         ],
@@ -3191,6 +3197,42 @@
           "first_picks"
         ],
         "title": "Preview",
+        "type": "object"
+      },
+      "ProvenBans": {
+        "description": "The share of the team's bans spent on champions the opponent's lineup has proven.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same over every other team's bans in scope."
+          },
+          "team": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = bans on a champion in the decayed pool (half-life 20 games) of the opponent's lineup that game, from the games before it; n = the team's bans in scope."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "team",
+          "league"
+        ],
+        "title": "ProvenBans",
         "type": "object"
       },
       "Rate": {
