@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Rate
+from lol_draft.core.rules import DRAFT_LISTS
 from lol_draft.schemas.drafter import Option, Why
-from lol_draft.schemas.enums import Role, Sureness, Unit, WhyCode
+from lol_draft.schemas.enums import CheckKey, Role, Sureness, Unit, WhyCode
 
 if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
@@ -93,6 +94,8 @@ class Drafter:
                 (
                     round(score[c], 4),
                     Option(
+                        evidence=DRAFT_LISTS[CheckKey.draft_lists],
+                        test=CheckKey.draft_lists,
                         champion=c,
                         role=Role(role),
                         sure=sure,
@@ -190,6 +193,8 @@ class Drafter:
             role = tally.role.get(c)
             out.append(
                 Option(
+                    evidence=DRAFT_LISTS[CheckKey.draft_lists],
+                    test=CheckKey.draft_lists,
                     champion=c,
                     role=Role(role) if role else None,
                     why=why,

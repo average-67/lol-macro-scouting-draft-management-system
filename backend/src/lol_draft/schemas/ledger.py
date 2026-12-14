@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.counters import LaneAnswer
-from lol_draft.schemas.enums import CheckKey, Role
+from lol_draft.schemas.enums import Role
 
 
 class ComfortLeft(Out):
@@ -99,14 +99,13 @@ class NextPick(Out):
     )
 
 
-class NextGame(Out):
-    """Each team's shortlist for the next game of a Fearless series."""
+class NextGame(Claimed):
+    """Each team's shortlist for the next game of a Fearless series.
 
-    test: CheckKey = Field(
-        description="Key of the held-out test in /api/reference `tests[]` and `evaluation[]` "
-        "(hits x/n against the player's most-played open champions): the evidence and the "
-        "count live there."
-    )
+    `test` is next_game: hits x/n against the player's most-played open champions, in
+    /api/reference `evaluation[]`.
+    """
+
     teams: dict[str, list[NextPick]] = Field(
         description="Team slug -> one entry per seat of the team's latest lineup, top to "
         "support; the lineup is assumed to stay. Empty before game 1 and once the series ends."

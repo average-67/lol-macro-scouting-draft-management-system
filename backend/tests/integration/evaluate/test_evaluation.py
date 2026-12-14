@@ -111,7 +111,11 @@ def test_ban_names_gone_scores_the_shown_list_when_league_list_is_short(
     monkeypatch.setattr(
         Drafter,
         "bans",
-        lambda *_: [Option(champion="Shown", role=None, why=[])],
+        lambda *_: [
+            Option(
+                evidence=Evidence.repeats, test="draft_lists", champion="Shown", role=None, why=[]
+            )
+        ],
     )
     drafter = Drafter(Counts())
     draft = [

@@ -4,7 +4,7 @@ from math import exp
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.rules import SERVED
+from lol_draft.core.rules import DRAFT_LISTS, SERVED
 from lol_draft.core.stats import lift
 from lol_draft.dao.build_reads import picks, results
 from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Unit
@@ -231,9 +231,20 @@ def win_gate(conn: Connection) -> list[EvalRow]:
 # the held-out test of a served pick list: the latest season's row of the evaluation
 def _pick_test(key: CheckKey, evaluation: Evaluation) -> TestNote:
     rows = [r for r in evaluation.rows if r.key == key]
+    served_lists(key, evaluation)
     if not rows:
         return TestNote(key=key, evidence=Evidence.untested, values={}, rates={})
     return TestNote(key=key, evidence=rows[-1].evidence, values={}, rates={"hit": rows[-1].hit})
+
+
+# the lists served say `DRAFT_LISTS` evidence: every latest-season row with a plain list to beat
+# must agree, else the evaluation is stale
+def served_lists(key: CheckKey, evaluation: Evaluation) -> None:
+    rows = [r for r in evaluation.rows if r.key == key]
+    latest = [r for r in rows if r.season == rows[-1].season and r.gain is not None] if rows else []
+    if wrong := [r for r in latest if r.evidence != DRAFT_LISTS[key]]:
+        msg = f"{key} is {wrong[0].evidence} for {wrong[0].kind}, {DRAFT_LISTS[key]} served"
+        raise ValueError(msg)
 
 
 # an answer states the evidence of its test: a database whose evaluation says otherwise is stale
@@ -250,6 +261,8 @@ def _served(evaluation: Evaluation) -> list[TestNote]:
 
 
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
+    for key in DRAFT_LISTS:
+        served_lists(key, evaluation)
     gate = win_gate(conn)
     latest = gate[-1].evidence if gate else Evidence.untested
     return ReferenceOut(

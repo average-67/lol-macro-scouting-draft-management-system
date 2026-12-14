@@ -1,3 +1,12 @@
+# API changes: evidence on each row (EXPORT_VERSION 45)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/draft/board` `options.options[]`, `/preview` `bans[]`, `first_picks[]` (`Option`) | no evidence, no test | `evidence` (`repeats`) and `test` (`draft_lists`) on each row |
+| `/draft/ledger` `next_game` | `test` (a `CheckKey`) only | `evidence` (`repeats`) and `test` (`next_game`); `test` is a plain string like every other `test` |
+
+`export` refuses an evaluation whose latest season does not repeat for `draft_lists`, `next_game` or `instead` (`DRAFT_LISTS` in `core/rules.py`). No block repeats the evidence of its rows.
+
 # API changes: the league baseline is `league` (EXPORT_VERSION 44)
 
 | Where | Old | New |

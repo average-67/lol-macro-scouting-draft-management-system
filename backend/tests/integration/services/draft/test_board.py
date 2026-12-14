@@ -71,6 +71,7 @@ def test_board_gives_the_acting_teams_options(counts: CounterDao) -> None:
     shown = [o.champion for o in board.options.options]
     assert "Sejuani" in shown  # Beta's jungler played it in all 6 games
     assert all(o.why for o in board.options.options)
+    assert {(o.evidence, o.test) for o in board.options.options} == {("repeats", "draft_lists")}
     assert board.window is not None
     assert board.window.league_games == 12  # every fake game, all before the data cut
     assert board.window.patches == {"16.1": 12}

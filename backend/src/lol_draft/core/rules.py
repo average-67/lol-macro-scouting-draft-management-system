@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 45: draft `Option` rows and `next_game` carry `evidence` beside `test`
 # 44: the league baseline of a row is `league` (`league_picked`, `league_for_sides`, `others`)
 # 43: the game count is `played` in scope, health, teams and filters
 # 42: draft-habits `champions[].ban_impact`, reference test `ban_impact`
@@ -50,7 +51,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 44
+EXPORT_VERSION = 45
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
@@ -61,6 +62,15 @@ SERVED = {
     CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
     CheckKey.proven_bans: Evidence.history,
     CheckKey.ban_impact: Evidence.history,
+}
+
+# The evidence of the draft lists, from the latest season of the evaluation: each row that has a
+# plain list to beat is above it with a 95% interval over 0. The reference build refuses an
+# evaluation that says otherwise.
+DRAFT_LISTS = {
+    CheckKey.draft_lists: Evidence.repeats,
+    CheckKey.next_game: Evidence.repeats,
+    CheckKey.instead: Evidence.repeats,
 }
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts

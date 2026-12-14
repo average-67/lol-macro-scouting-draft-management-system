@@ -2612,8 +2612,12 @@
         "type": "object"
       },
       "NextGame": {
-        "description": "Each team's shortlist for the next game of a Fearless series.",
+        "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits x/n against the player's most-played open champions, in\n/api/reference `evaluation[]`.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "teams": {
             "additionalProperties": {
               "items": {
@@ -2626,12 +2630,20 @@
             "type": "object"
           },
           "test": {
-            "$ref": "#/components/schemas/CheckKey",
-            "description": "Key of the held-out test in /api/reference `tests[]` and `evaluation[]` (hits x/n against the player's most-played open champions): the evidence and the count live there."
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
-          "test",
+          "evidence",
           "teams"
         ],
         "title": "NextGame",
@@ -2814,12 +2826,16 @@
         "type": "object"
       },
       "Option": {
-        "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.",
+        "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\n`test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.",
         "properties": {
           "champion": {
             "description": "Champion name.",
             "title": "Champion",
             "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "flex": {
             "default": [],
@@ -2852,6 +2868,18 @@
             ],
             "description": "Picks: \"sure\" when the top 5 of its role list hold 74%+ of the list's score, \"open\" under 60%; null in between and for bans."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "why": {
             "description": "The reasons behind it (player, lane answer, teammate pair, team habit, league), each with its count; no ordering by strength.",
             "items": {
@@ -2862,6 +2890,7 @@
           }
         },
         "required": [
+          "evidence",
           "champion",
           "role",
           "why"
