@@ -20,19 +20,14 @@ class EvalBase(Out):
         "for its role; pick_first: it was the first shown; role_first: the role picked was the "
         "one shown first; next_game_in_list: the real pick was among the 10 shown for its role "
         "by the ledger's next-game shortlist; instead_in_list: the real pick of a player with "
-        "a pool champion gone was among the 3 shown instead; win_gate: the better season "
-        "record, or record plus draft fitted on the season before, called the winner."
+        "a pool champion gone was among the 3 shown instead."
     )
-    hit: Rate = Field(
-        description="x = steps (or names) right; n = steps (or names) scored. win_gate: games "
-        "called right by record plus draft; 0 of 0 when there is no earlier season to fit on."
-    )
+    hit: Rate = Field(description="x = steps (or names) right; n = steps (or names) scored.")
     league: Rate | None = Field(
         description="The same for the league's plain list of the same length (most picked or "
         "banned in the last 60 games); next_game_in_list: the player's 10 most-played champions "
         "still open; instead_in_list: the league's 3 most picked open champions in the role; "
-        "win_gate: the better season record alone; null where "
-        "there is no plain comparison."
+        "null where there is no plain comparison."
     )
     gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
     gain_low: float | None = Field(
@@ -40,9 +35,8 @@ class EvalBase(Out):
     )
     gain_high: float | None = Field(description="95% interval of the gain, high end.")
     evidence: Evidence = Field(
-        description="repeats when the gain's 95% interval is above 0 (win_gate: record plus "
-        "draft's 95% Wilson low above the record's high); history when it is not; untested: "
-        "there is nothing to test."
+        description="repeats when the gain's 95% interval is above 0; history when it is not; "
+        "untested: there is nothing to test."
     )
 
 
@@ -52,21 +46,20 @@ class EvalRow(EvalBase):
     key: CheckKey = Field(
         description="The test key a `test` value names: draft_lists for the draft lists, "
         "draft_team_list for the same against the team's last 15 games, next_game for the "
-        "ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season "
-        "record against record plus draft."
+        "ledger's next-game shortlist, instead for its `instead` picks."
     )
     season: int = Field(description="Season (year) of the scored games.")
     phase: int | None = Field(description="Draft phase, 1 or 2; null when not by phase.")
     lists: Scope | None = Field(
-        description="Every list, or only the sure or the open ones; null for win_gate."
+        description="Every list, or only the sure or the open ones; null when not by list."
     )
     shown: int | None = Field(
-        description="Names shown per list in this test (5, or 1 for the first); null for win_gate."
+        description="Names shown per list in this test (5, or 1 for the first)."
     )
     team: Rate | None = Field(
         default=None,
         description="The same for the list of the team's own last 15 games (test draft_team_list; "
-        "picks in the role or bans in the phase, ties by the league list); null for win_gate.",
+        "picks in the role or bans in the phase, ties by the league list);",
     )
     team_gain: float | None = Field(
         default=None, description="hit x/n minus team x/n; null where team is null."
@@ -103,7 +96,7 @@ class TestNote(Out):
 
     key: CheckKey = Field(description="What `test` fields in the answers name.")
     evidence: Evidence = Field(
-        description="repeats: it passed (win_gate: in the latest season); history: it did not; "
+        description="repeats: it passed (in the latest season); history: it did not; "
         "untested: it could not run."
     )
     statistic: TestStatistic | None = Field(

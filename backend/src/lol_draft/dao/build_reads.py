@@ -1,7 +1,7 @@
 # Every read of the build database: module functions over a connection; `@per_run @cache`
 # callers key on it. Callers add the logic; no SQL lives outside dao/.
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -269,9 +269,17 @@ def cell_index(x: ColumnElement[float], y: ColumnElement[float]) -> ColumnElemen
 def _spots(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> tuple[Subquery, ColumnElement[float], ColumnElement[float], list[ColumnElement[bool]]]:
-    which = teams.c.team == team if leagues is None else games.c.league.in_(leagues)
+    which = (
+        true()
+        if team is None and leagues is None
+        else teams.c.team == team
+        if leagues is None
+        else games.c.league.in_(leagues)
+    )
     spots = (
-        select(teams.c.game, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s"))
+        select(
+            teams.c.game, teams.c.team, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s")
+        )
         .join_from(teams, games, teams.c.game == games.c.game)
         .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES, which)
         .subquery()
@@ -307,6 +315,24 @@ def spot_counts(
         .order_by(phase, cell, side)
     )
     return {(MapPhase(p), c, sd): n for p, c, sd, n in conn.execute(query)}
+
+
+# every team-game's spots per (cell, side) over all windows, the evaluation's read of the maps
+def game_spot_counts(
+    conn: Connection, kind: MapKind
+) -> dict[tuple[str, str], Counter[tuple[int, int]]]:
+    spots, x, y, where = _spots(conn, ALL, kind, None, None)
+    cell, side = cell_index(x, y).label("cell"), _side(spots)
+    query = (
+        select(spots.c.game, spots.c.team, cell, side, func.count())
+        .where(*where)
+        .group_by(spots.c.game, spots.c.team, cell, side)
+        .order_by(spots.c.game, spots.c.team, cell, side)
+    )
+    out: dict[tuple[str, str], Counter[tuple[int, int]]] = defaultdict(Counter)
+    for game, team, c, sd, n in conn.execute(query):
+        out[game, team][c, sd] = n
+    return out
 
 
 class TeamSpots(NamedTuple):

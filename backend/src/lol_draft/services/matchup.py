@@ -8,10 +8,12 @@ from lol_draft.core.floor import keep_group, one_game, without_remainder
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.core.rating import Ratings, rated
+from lol_draft.core.rules import SERVED
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.enums import (
+    CheckKey,
     StrengthReason,
     StrengthWord,
     SuggestionAction,
@@ -97,6 +99,7 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
     season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
     if season is None:
         return Strength(
+            evidence=Evidence.history,
             season=None,
             word=StrengthWord.none,
             reason=StrengthReason.too_few_games,
@@ -106,6 +109,8 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
     seen = records(conn)
     word, favourite, reason = seen.call(season, team, opponent)
     return Strength(
+        evidence=SERVED[CheckKey.win_gate] if word == StrengthWord.clear_edge else Evidence.history,
+        test=CheckKey.win_gate,
         season=season,
         word=word,
         reason=reason,

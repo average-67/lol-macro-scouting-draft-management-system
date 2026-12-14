@@ -37,6 +37,7 @@ def test_clear_edge(connect: Connect) -> None:
     )
     assert (out.records["alpha"].x, out.records["alpha"].n) == (12, 12)
     assert (out.records["beta"].x, out.records["beta"].n) == (6, 12)
+    assert (out.evidence, out.test) == (Evidence.repeats, CheckKey.win_gate)
 
 
 def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
@@ -46,7 +47,8 @@ def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
 
 
 def test_close(connect: Connect) -> None:
-    assert matchup.strength(connect(season(7, 6)), "all", SLUGS).word == StrengthWord.close
+    out = matchup.strength(connect(season(7, 6)), "all", SLUGS)
+    assert (out.word, out.evidence) == (StrengthWord.close, Evidence.history)
 
 
 def test_too_few_games(connect: Connect) -> None:

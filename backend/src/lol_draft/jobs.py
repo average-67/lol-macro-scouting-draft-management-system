@@ -17,12 +17,15 @@ from lol_draft.evaluate.evaluation import (
     served_markdown,
     to_markdown,
 )
+from lol_draft.evaluate.maps_wards import maps_wards_test
 from lol_draft.evaluate.repeat import RepeatRow, served_tests
 from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import from_build
 from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
 from lol_draft.evaluate.shrink import shrink_test
+from lol_draft.evaluate.side_after_win import after_win_red_test
+from lol_draft.evaluate.strength import strength_test
 from lol_draft.evaluate.win_estimate import win_tests
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
@@ -59,6 +62,9 @@ def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluatio
                 *win_tests(build),
                 ban_impact_test(build),
                 shrink_test(build),
+                strength_test(build),
+                after_win_red_test(build),
+                maps_wards_test(build),
             ]
         }
     ), repeats

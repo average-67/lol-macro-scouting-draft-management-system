@@ -1,3 +1,16 @@
+# API changes: three held-out passes served as evidence (EXPORT_VERSION 64)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/matchup`, `/sheet` `strength` | `Out`: no evidence | `Claimed`: `evidence` is `repeats` for `clear_edge`, `history` for `close` and `none`; `test` is `win_gate` |
+| `/habits`, `/sheet` `after_win`, `after_loss` (`SideChoice`) | `Out`: no evidence | `Claimed`: `evidence` is for `red` alone: `repeats` after a win (`test` `after_win_red`), `history` after a loss; `first_pick` and the `combos` stay `history` |
+| `/maps/wards` | `evidence` estimated, `test` null | `test` is `maps_wards` (evidence stays `estimated`) |
+| `/reference` `tests[]` | `win_gate` computed at export from the evaluation rows | `win_gate` is recomputed by `lol-draft evaluate` (walk-forward, favourite against blue side); new keys `after_win_red` (Brier gain over the league rate) and `maps_wards` (correlation of a team's ward-map departure across consecutive events, in `value` with `pairs` and `teams`) |
+| `/reference` `evaluation[]` | held `win_gate` rows | no `win_gate` rows; `EvalKind.win_gate` removed |
+| `TestStatistic.correlation` | rank correlation | correlation |
+
+The export refuses an evaluation whose three tests say other evidence than the answers do. Evaluation cache version 19.
+
 # API changes: per-player test hits counted in players (EXPORT_VERSION 58)
 
 | Where | Old | New |

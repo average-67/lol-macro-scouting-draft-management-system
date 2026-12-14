@@ -110,6 +110,9 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | games 393, clusters 172 |
 | ban_impact | history | gain 0.0049 [-0.0031, 0.0125] | hit 4556/8724 chances, league 25546/49382 chances |
 | champion_shrink | estimated | brier_gain 0.00258 [0.00213, 0.00309] | games 40100, clusters 140 |
+| win_gate | repeats | gain 0.2194 [0.125, 0.3087] | hit 113/155 games, league 79/155 games, games 155, clusters 69 |
+| after_win_red | repeats | brier_gain 0.0272 [0.0137, 0.04217] | games 205, clusters 123 |
+| maps_wards | estimated | correlation 0.1103 [0.0364, 0.1818] | - |
 
 ## Role accuracy: how well the inferred roles hold
 

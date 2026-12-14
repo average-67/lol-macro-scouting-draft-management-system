@@ -10,8 +10,11 @@ from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.scope import Scoped
 
 
-class Strength(Out):
-    """Two teams' season records in one word: no probability, no rating."""
+class Strength(Claimed):
+    """Two teams' season records in one word: no probability, no rating.
+
+    `evidence` is repeats for the clear_edge word (test win_gate), history for close and none.
+    """
 
     season: int | None = Field(
         description="The season the records count: the latest season of `team`'s games in the "

@@ -2,6 +2,9 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 64: `/matchup` `strength` and `/habits` `after_win`/`after_loss` are `Claimed` blocks (`evidence`,
+# `test`: `win_gate`, `after_win_red`); `/maps/wards` names its test `maps_wards`; the win-gate
+# evaluation rows are gone (`win_gate` is a test note); `EvalKind.win_gate` removed
 # 63: the win-draft Brier test carries its scored-game and series counts
 # 62: role economy rows with one game are withheld like player rows
 # 61: rating forecasts at the same timestamp use only results from earlier timestamps
@@ -78,7 +81,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 63
+EXPORT_VERSION = 64
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
@@ -96,6 +99,9 @@ SERVED = {
     CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
     CheckKey.proven_bans: Evidence.history,
     CheckKey.ban_impact: Evidence.history,
+    CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
+    CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
+    CheckKey.maps_wards: Evidence.estimated,  # inferred wards; the test says the map repeats
 }
 
 # The evidence of the draft lists, from the latest season of the evaluation: each row that has a

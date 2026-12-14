@@ -69,7 +69,7 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
 
 def test_the_ward_map_is_estimated(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
-    assert wards["evidence"] == "estimated"
+    assert (wards["evidence"], wards["test"]) == ("estimated", "maps_wards")
     assert wards["team"]["columns"] == ["cell", "side", "count"]
     assert client.get(f"/api/teams/{A}/maps/kills").json()["evidence"] == "history"
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
@@ -125,11 +125,9 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
 
 def test_reference_is_one_stored_row(client: TestClient) -> None:
     out = client.get("/api/reference").json()
-    gate = [r for r in out["evaluation"] if r["kind"] == "win_gate"]
-    assert [r["season"] for r in gate] == [2026]
-    assert (gate[0]["evidence"], gate[0]["key"]) == ("untested", "win_gate")
     assert "league_facts" not in out
-    assert len(out["evaluation"]) == 1  # the test world exports without the list test
+    assert out["evaluation"] == []  # the test world exports without the list test
+    assert {"win_gate", "after_win_red", "maps_wards"} <= {t["key"] for t in out["tests"]}
 
 
 def _tests_named(value: object) -> set[str]:

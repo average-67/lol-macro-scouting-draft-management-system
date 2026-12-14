@@ -124,8 +124,12 @@ class Combo(Claimed):
     )
 
 
-class SideChoice(Out):
-    """Side and pick order chosen in games after winning or losing the previous game."""
+class SideChoice(Claimed):
+    """Side and pick order chosen in games after winning or losing the previous game.
+
+    `evidence` is for `red` alone: repeats after a win (test after_win_red), history after a loss.
+    `first_pick` and the combos stay history.
+    """
 
     red: Rate = Field(description="x = such games they played on red; n = such games.")
     first_pick: Rate = Field(description="x = such games they picked first; n = such games.")

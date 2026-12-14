@@ -59,6 +59,8 @@ def test_after_a_loss_they_take_red(build_db: Connection) -> None:
     assert out.after_loss is None  # c9 won every game 1
     assert out.after_win is not None
     assert (out.after_win.red.x, out.after_win.red.n) == (8, 8)
+    assert (out.after_win.evidence, out.after_win.test) == ("repeats", "after_win_red")
+    assert out.starts[0].evidence == "history"  # only red after a win repeats
 
 
 def _split_db(connect: Connect) -> Connection:

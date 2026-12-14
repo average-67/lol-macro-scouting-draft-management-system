@@ -629,7 +629,9 @@
           "win_draft",
           "proven_bans",
           "ban_impact",
-          "champion_shrink"
+          "champion_shrink",
+          "after_win_red",
+          "maps_wards"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1051,8 +1053,7 @@
           "pick_first",
           "role_first",
           "next_game_in_list",
-          "instead_in_list",
-          "win_gate"
+          "instead_in_list"
         ],
         "title": "EvalKind",
         "type": "string"
@@ -1062,7 +1063,7 @@
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
-            "description": "repeats when the gain's 95% interval is above 0 (win_gate: record plus draft's 95% Wilson low above the record's high); history when it is not; untested: there is nothing to test."
+            "description": "repeats when the gain's 95% interval is above 0; history when it is not; untested: there is nothing to test."
           },
           "gain": {
             "anyOf": [
@@ -1102,15 +1103,15 @@
           },
           "hit": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = steps (or names) right; n = steps (or names) scored. win_gate: games called right by record plus draft; 0 of 0 when there is no earlier season to fit on."
+            "description": "x = steps (or names) right; n = steps (or names) scored."
           },
           "key": {
             "$ref": "#/components/schemas/CheckKey",
-            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season record against record plus draft."
+            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, instead for its `instead` picks."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
-            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; instead_in_list: the real pick of a player with a pool champion gone was among the 3 shown instead; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
+            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; instead_in_list: the real pick of a player with a pool champion gone was among the 3 shown instead."
           },
           "league": {
             "anyOf": [
@@ -1121,7 +1122,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; instead_in_list: the league's 3 most picked open champions in the role; win_gate: the better season record alone; null where there is no plain comparison."
+            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; instead_in_list: the league's 3 most picked open champions in the role; null where there is no plain comparison."
           },
           "lists": {
             "anyOf": [
@@ -1132,7 +1133,7 @@
                 "type": "null"
               }
             ],
-            "description": "Every list, or only the sure or the open ones; null for win_gate."
+            "description": "Every list, or only the sure or the open ones; null when not by list."
           },
           "phase": {
             "anyOf": [
@@ -1160,7 +1161,7 @@
                 "type": "null"
               }
             ],
-            "description": "Names shown per list in this test (5, or 1 for the first); null for win_gate.",
+            "description": "Names shown per list in this test (5, or 1 for the first).",
             "title": "Shown"
           },
           "team": {
@@ -1172,7 +1173,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same for the list of the team's own last 15 games (test draft_team_list; picks in the role or bans in the phase, ties by the league list); null for win_gate."
+            "description": "The same for the list of the team's own last 15 games (test draft_team_list; picks in the role or bans in the phase, ties by the league list);"
           },
           "team_gain": {
             "anyOf": [
@@ -3811,7 +3812,7 @@
         "type": "string"
       },
       "SideChoice": {
-        "description": "Side and pick order chosen in games after winning or losing the previous game.",
+        "description": "Side and pick order chosen in games after winning or losing the previous game.\n\n`evidence` is for `red` alone: repeats after a win (test after_win_red), history after a loss.\n`first_pick` and the combos stay history.",
         "properties": {
           "combos": {
             "description": "Side and pick order together, the four starts.",
@@ -3820,6 +3821,10 @@
             },
             "title": "Combos",
             "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "first_pick": {
             "$ref": "#/components/schemas/Rate",
@@ -3836,9 +3841,22 @@
           "red": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = such games they played on red; n = such games."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "red",
           "first_pick",
           "league_red",
@@ -4095,8 +4113,12 @@
         "type": "object"
       },
       "Strength": {
-        "description": "Two teams' season records in one word: no probability, no rating.",
+        "description": "Two teams' season records in one word: no probability, no rating.\n\n`evidence` is repeats for the clear_edge word (test win_gate), history for close and none.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "favourite": {
             "anyOf": [
               {
@@ -4140,12 +4162,25 @@
             "description": "The season the records count: the latest season of `team`'s games in the window; null when it has none.",
             "title": "Season"
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "word": {
             "$ref": "#/components/schemas/StrengthWord",
             "description": "clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
           }
         },
         "required": [
+          "evidence",
           "season",
           "word",
           "reason",
@@ -4369,7 +4404,7 @@
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: it passed (win_gate: in the latest season); history: it did not; untested: it could not run."
+            "description": "repeats: it passed (in the latest season); history: it did not; untested: it could not run."
           },
           "games": {
             "anyOf": [

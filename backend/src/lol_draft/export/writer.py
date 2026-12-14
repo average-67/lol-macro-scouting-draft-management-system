@@ -227,7 +227,7 @@ class Exporter:
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
-        self._answer(Feature.reference, _dump(reference.build(self.conn, self.evaluation)))
+        self._answer(Feature.reference, _dump(reference.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event of
     # 2+ games and each patch range the filters serve; a parent minus its published children must

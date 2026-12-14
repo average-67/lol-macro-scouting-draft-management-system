@@ -200,11 +200,13 @@ class CheckKey(StrEnum):
     proven_bans = "proven_bans"
     ban_impact = "ban_impact"
     champion_shrink = "champion_shrink"
+    after_win_red = "after_win_red"
+    maps_wards = "maps_wards"
 
 
 # what the `value` of a served test is
 class TestStatistic(StrEnum):
-    correlation = "correlation"  # rank correlation of one season's values with the next's
+    correlation = "correlation"  # correlation of one season's values with the next's
     mean_miss = "mean_miss"  # mean absolute miss of a forecast
     share = "share"  # a share of units, with the interval of the share
     share_gain = "share_gain"  # hit share minus the plain list's share
@@ -220,7 +222,6 @@ class EvalKind(StrEnum):
     role_first = "role_first"
     next_game_in_list = "next_game_in_list"
     instead_in_list = "instead_in_list"
-    win_gate = "win_gate"
 
 
 class Scope(StrEnum):

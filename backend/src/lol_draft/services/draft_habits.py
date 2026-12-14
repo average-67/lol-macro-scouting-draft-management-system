@@ -99,6 +99,8 @@ def side_choice(rows: list[TeamGame], team: str, *, won: bool) -> SideChoice | N
         return None
     after = league_rows(after, team)
     return SideChoice(
+        evidence=SERVED[CheckKey.after_win_red] if won else Evidence.history,
+        test=CheckKey.after_win_red if won else None,
         red=_games(mine, lambda r: r.red),
         first_pick=_games(mine, lambda r: r.first_pick),
         league_red=_games(after, lambda r: r.red),
