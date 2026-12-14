@@ -1,4 +1,16 @@
-from lol_draft.evaluate.repeat import MIN_EARLIER, Claim, lines, number, repeat_rows, to_markdown
+from lol_draft.core.evidence import Evidence
+from lol_draft.evaluate.repeat import (
+    MIN_EARLIER,
+    MIN_SHOWN,
+    Claim,
+    RepeatRow,
+    lines,
+    number,
+    repeat_rows,
+    served_tests,
+    to_markdown,
+)
+from lol_draft.schemas.enums import CheckKey, Unit
 
 # a gate keeps the league's own wobble (one team pulls the mean) from reading as a claim
 DRAGON = Claim(
@@ -88,3 +100,26 @@ def test_the_baseline_leaves_out_every_entity_of_the_flagged_team() -> None:
     out = repeat_rows(league + _rows("star", 0.9, 0.9, n=4 * MIN_EARLIER), by_player)
     assert out.effect is not None
     assert round(out.effect, 3) == 0.4
+
+
+def _outer(games: int, span: tuple[float, float] | None) -> RepeatRow:
+    return RepeatRow(
+        "outer_plates", "says", "plates per game", (3, 20), "teams", games, 40, 0.1, span,
+        0.1, span, 1.0, Unit.teamgames,
+    )  # fmt: skip
+
+
+def test_a_served_claim_repeats_only_when_the_adjusted_interval_is_above_zero() -> None:
+    held, crossing, few = (
+        served_tests([_outer(500, (0.05, 0.2))]),
+        served_tests([_outer(500, (-0.02, 0.2))]),
+        served_tests([_outer(MIN_SHOWN - 1, (0.05, 0.2))]),
+    )
+    assert [t.evidence for t in (*held, *crossing, *few)] == [
+        Evidence.repeats,
+        Evidence.history,
+        Evidence.untested,
+    ]
+    assert held[0].key == CheckKey.macro_outer_plates
+    assert held[0].rates["flagged"].x == 3
+    assert held[0].values["low"] == 0.05

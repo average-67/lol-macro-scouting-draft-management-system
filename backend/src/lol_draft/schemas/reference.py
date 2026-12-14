@@ -91,13 +91,6 @@ class StepHit(Out):
     )
 
 
-class Evaluation(Out):
-    """The draft-list test as the export keeps it: rows by season and test, hits by step."""
-
-    rows: list[EvalRow] = Field(description="One row per season and test.")
-    by_step: list[StepHit] = Field(description="One per draft step, 1-20; empty without a test.")
-
-
 class TestNote(Out):
     """A test by key: what `test` in the answers names, with the numbers it measured."""
 
@@ -108,6 +101,18 @@ class TestNote(Out):
     )
     values: dict[str, float] = Field(description="Bare numbers the test measured (r, pairs, ...).")
     rates: dict[str, Rate] = Field(description="Counts the test quotes, by key.")
+
+
+class Evaluation(Out):
+    """The draft-list test as the export keeps it: rows by season and test, hits by step."""
+
+    rows: list[EvalRow] = Field(description="One row per season and test.")
+    by_step: list[StepHit] = Field(description="One per draft step, 1-20; empty without a test.")
+    tests: list[TestNote] = Field(
+        default=[],
+        description="The repeat and calibration tests of the served macro and win-estimate "
+        "fields, recomputed by `lol-draft evaluate`.",
+    )
 
 
 class Note(Out):

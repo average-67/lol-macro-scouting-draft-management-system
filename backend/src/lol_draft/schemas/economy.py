@@ -54,6 +54,15 @@ class RoleAverage(Out):
     )
 
 
+class OuterPlates(Claimed):
+    """Plates the team took from outer turrets before 14:00, per game, against the league."""
+
+    line: MacroLine = Field(
+        description="Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, "
+        "bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
+    )
+
+
 class PlayerLine(Claimed):
     """The team's main player in one role, against the league's players in that role.
 
@@ -79,6 +88,10 @@ class EconomyOut(Scoped):
     closes_when_ahead: Rate = Field(
         description="x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the "
         "league fact `closing` is the same count for every team)."
+    )
+    outer_plates: OuterPlates = Field(
+        description="Outer-turret plates before 14:00 per game: a weak tendency or a record, "
+        "see evidence."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")

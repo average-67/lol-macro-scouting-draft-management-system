@@ -598,7 +598,8 @@
           "draft_lists",
           "draft_team_list",
           "next_game",
-          "instead"
+          "instead",
+          "macro_outer_plates"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -886,6 +887,10 @@
             "$ref": "#/components/schemas/GoldCurve",
             "description": "Gold lead by minute."
           },
+          "outer_plates": {
+            "$ref": "#/components/schemas/OuterPlates",
+            "description": "Outer-turret plates before 14:00 per game: a weak tendency or a record, see evidence."
+          },
           "players": {
             "description": "One per role with games, top to support.",
             "items": {
@@ -911,6 +916,7 @@
           "gd15",
           "gold",
           "closes_when_ahead",
+          "outer_plates",
           "roles",
           "players",
           "scope"
@@ -2767,6 +2773,37 @@
         "title": "Option",
         "type": "object"
       },
+      "OuterPlates": {
+        "description": "Plates the team took from outer turrets before 14:00, per game, against the league.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "line": {
+            "$ref": "#/components/schemas/MacroLine",
+            "description": "Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "line"
+        ],
+        "title": "OuterPlates",
+        "type": "object"
+      },
       "PatchEntry": {
         "description": "One patch the team played, with its games.",
         "properties": {
@@ -4205,6 +4242,7 @@
           "bans",
           "meetings",
           "series",
+          "teams",
           "times",
           "steps",
           "names",

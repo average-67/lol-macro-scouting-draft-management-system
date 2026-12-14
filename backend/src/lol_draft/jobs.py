@@ -10,6 +10,7 @@ from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.engine import connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION, Report, evaluate, to_markdown
+from lol_draft.evaluate.repeat import RepeatRow, served_tests
 from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import from_build
@@ -37,6 +38,13 @@ def run_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+# the draft lists and the macro tests in one Evaluation, with the repeat rows for the markdown
+def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluation, list[RepeatRow]]:
+    evaluation = evaluate(build) if report is None else evaluate(build, report=report)
+    repeats = repeat_from_build(build)
+    return evaluation.model_copy(update={"tests": served_tests(repeats)}), repeats
+
+
 def run_evaluate(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
@@ -44,8 +52,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True)
     try:
         report = Report()
-        evaluation = evaluate(build, report=report)
-        repeats = repeat_from_build(build)
+        evaluation, repeats = evaluate_all(build, report)
         roles = from_build(build)
     finally:
         build.dispose()
@@ -80,7 +87,7 @@ def cached_evaluation(path: Path, newest: float, build: Engine) -> Evaluation:
     if path.exists() and path.stat().st_mtime >= newest:
         with contextlib.suppress(ValidationError):  # a cache from an older shape is redone
             return Evaluation.model_validate_json(path.read_text())
-    evaluation = evaluate(build)
+    evaluation, _ = evaluate_all(build)
     try:
         path.write_text(evaluation.model_dump_json())
     except OSError as error:

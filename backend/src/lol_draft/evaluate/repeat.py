@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from math import isnan
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows, team_rows
-from lol_draft.schemas.enums import Trend, Unit
+from lol_draft.schemas.enums import CheckKey, Trend, Unit
+from lol_draft.schemas.reference import TestNote
 from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
 
@@ -127,18 +129,11 @@ CLAIMS = (
     _share("first_dragon", "objectives.first_takes dragon", "first_dragon", 0),
     _share("first_grubs", "objectives.first_takes grubs", "first_grubs", 0),
     Claim(
-        "plates",
-        "economy.plates, team against league",
+        "outer_plates",
+        "economy.outer_plates, team against league",
         "plates per game",
-        _column("plates_n"),
-        lines("plates_n", 0),
-    ),
-    Claim(
-        "plates_lost",
-        "economy.plates_lost, team against league",
-        "plates per game",
-        _column("plates_lost_n"),
-        lines("plates_lost_n", 0),
+        _column("outer_plates"),
+        lines("outer_plates", K["plates"]),
     ),
     Claim(
         "cs_15",
@@ -265,8 +260,6 @@ def team_claim_rows(rows: list[Row]) -> list[Row]:
         r
         | {
             "top_start": None if r["jungle_top_start"] is None else float(r["jungle_top_start"]),
-            "plates_n": len(r["plates"] or []),
-            "plates_lost_n": len(r["their_plates"] or []),
         }
         for r in with_opponent(measured(rows), measured(rows))
     ]
@@ -286,6 +279,33 @@ def from_build(build: Engine) -> list[RepeatRow]:
         else repeat_rows(teams, c, Unit.teamgames)
         for c in CLAIMS
     ]
+
+
+# the claims served with a test key of their own: held out when the adjusted interval is above 0
+TESTED = {"outer_plates": CheckKey.macro_outer_plates}
+
+
+def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
+    out = []
+    for r in rows:
+        if r.name not in TESTED:
+            continue
+        evidence = Evidence.untested
+        values = {"games": float(r.games), "series": float(r.series)}
+        if r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN:
+            evidence = Evidence.repeats if r.adjusted_span[0] > 0 else Evidence.history
+            values |= {
+                "effect": round(r.adjusted, 4),
+                "low": round(r.adjusted_span[0], 4),
+                "high": round(r.adjusted_span[1], 4),
+            }
+        flagged = Rate(x=r.teams[0], n=r.teams[1], unit=Unit.teams)
+        out.append(
+            TestNote(
+                key=TESTED[r.name], evidence=evidence, values=values, rates={"flagged": flagged}
+            )
+        )
+    return out
 
 
 def _points(value: float | None, scale: float) -> str:

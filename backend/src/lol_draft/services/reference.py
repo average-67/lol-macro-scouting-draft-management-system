@@ -4,6 +4,7 @@ from math import exp
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.rules import SERVED
 from lol_draft.core.stats import lift
 from lol_draft.dao.build_reads import picks, results
 from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Unit
@@ -235,6 +236,19 @@ def _pick_test(key: CheckKey, evaluation: Evaluation) -> TestNote:
     return TestNote(key=key, evidence=rows[-1].evidence, values={}, rates={"hit": rows[-1].hit})
 
 
+# an answer states the evidence of its test: a database whose evaluation says otherwise is stale
+def _served(evaluation: Evaluation) -> list[TestNote]:
+    found = {t.key: t for t in evaluation.tests}
+    for key, evidence in SERVED.items():
+        if key in found and found[key].evidence != evidence:
+            msg = f"{key} is {found[key].evidence} in the evaluation, {evidence} served"
+            raise ValueError(msg)
+    return [
+        found.get(key, TestNote(key=key, evidence=Evidence.untested, values={}, rates={}))
+        for key in SERVED
+    ]
+
+
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     gate = win_gate(conn)
     latest = gate[-1].evidence if gate else Evidence.untested
@@ -244,6 +258,7 @@ def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
             TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}),
             *TESTS,
             *(_pick_test(key, evaluation) for key in (CheckKey.next_game, CheckKey.instead)),
+            *_served(evaluation),
         ],
         evaluation=[*gate, *evaluation.rows],
         by_step=evaluation.by_step,

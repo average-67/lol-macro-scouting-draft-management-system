@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 # 11 M2-M4, 14-wards: pseudo-games of the league x split mean
-K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19}
+K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19, "plates": 20}
 # 2026-12-04 macro test, all 745 feeds, team x tournament cells of 10+ games
 K_CONTROL = 11
 EVEN = 0.5
@@ -40,6 +40,22 @@ FIRSTS = {
     FirstThing.blood: "first_blood",
     FirstThing.grubs: "first_grubs",
 }
+
+
+PLATE_FALL = 840  # plates fall at 14:00
+OUTER = {
+    "top",
+    "mid",
+    "bot",
+    "top1",
+    "mid1",
+    "bot1",
+}  # 2025 feeds name the outer turret's plates by lane alone, 2026 feeds by lane and tier
+
+
+# entries "lane:clock"; inner-turret plates (tiers 2 and 3, 2026 feeds only) are another scale
+def outer_plates(plates: list[str] | None) -> int:
+    return sum(e.split(":")[0] in OUTER and int(e.split(":")[1]) < PLATE_FALL for e in plates or [])
 
 
 def _ratio(top: float | None, bottom: float | None) -> float | None:
@@ -62,6 +78,7 @@ def measured(rows: list[Row]) -> list[Row]:
                 "vision_pm": _ratio(r["vision_score"], r["minutes"]),
                 "wards_pm": _ratio(r["wards_cleared"], r["minutes"]),
                 "control_enemy": _ratio(r["control_wards_enemy"], r["control_wards"]),
+                "outer_plates": outer_plates(r["plates"]),
             }
         )
     return out
@@ -102,7 +119,6 @@ def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
         | {
             "their_objectives": o["objectives"],
             "their_towers": o["towers"],
-            "their_plates": o["plates"],
         }
         for r in rows
         for o in by_game[r["game"]]

@@ -48,6 +48,7 @@ class Unit(StrEnum):
     bans = "bans"
     meetings = "meetings"
     series = "series"
+    teams = "teams"
     times = "times"
     steps = "steps"
     names = "names"
@@ -190,6 +191,7 @@ class CheckKey(StrEnum):
     draft_team_list = "draft_team_list"
     next_game = "next_game"
     instead = "instead"
+    macro_outer_plates = "macro_outer_plates"
 
 
 class EvalKind(StrEnum):

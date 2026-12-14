@@ -43,6 +43,7 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
         return Evaluation(rows=[ROW], by_step=[])
 
     monkeypatch.setattr(jobs, "evaluate", evaluate)
+    monkeypatch.setattr(jobs, "repeat_from_build", lambda _: [])
     table = tmp_path / "build.duckdb"
     table.write_bytes(b"")
     cache = jobs.evaluation_path(table)

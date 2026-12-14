@@ -86,8 +86,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | first_herald | objectives.first_takes herald | 37/44 teams | 1616 teamgames | 367 | +4.24 points of share | +1.38 to +7.11 | +3.80 | +0.41 to +7.09 | repeats beyond win share |
 | first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 teamgames | 368 | +1.73 points of share | -1.10 to +4.63 | +2.35 | -1.02 to +5.79 | no repeat shown |
 | first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 teamgames | 368 | -0.06 points of share | -2.65 to +2.46 | +1.72 | -1.47 to +4.90 | no repeat shown |
-| plates | economy.plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.03 plates per game | -0.15 to +0.20 | +0.08 | -0.14 to +0.30 | no repeat shown |
-| plates_lost | economy.plates_lost, team against league | 38/44 teams | 1664 teamgames | 368 | +0.35 plates per game | +0.15 to +0.54 | +0.17 | -0.05 to +0.40 | repeats, follows win share |
+| outer_plates | economy.outer_plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.06 plates per game | +0.00 to +0.12 | +0.06 | -0.01 to +0.14 | repeats, follows win share |
 | cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
 | cs_15_line | economy.players line, no gate | 227/328 players | 7108 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
 

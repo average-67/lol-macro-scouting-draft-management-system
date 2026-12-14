@@ -6,12 +6,14 @@ from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.rules import SERVED
 from lol_draft.core.stats import shrink_mean
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.economy import (
     Ahead,
     EconomyOut,
     GoldCurve,
+    OuterPlates,
     PlayerLine,
     RoleAverage,
     RoleLane,
@@ -164,6 +166,11 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         gd15=gd15(s.mine, s.league),
         gold=gold(s.mine),
         closes_when_ahead=closes_when_ahead(s.mine),
+        outer_plates=OuterPlates(
+            evidence=SERVED[CheckKey.macro_outer_plates],
+            test=CheckKey.macro_outer_plates,
+            line=line(s.mine, s.league, "outer_plates", K["plates"], total=len(s.mine)),
+        ),
         roles=lanes(_in(seats, s.rows), s.mine, team),
         players=players(_in(seats, s.mine), _in(seats, s.league), team),
     )

@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import Part
-from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, SideVerdict, Trend
+from lol_draft.core.rules import SERVED
+from lol_draft.schemas.enums import CheckKey, FirstThing, MapKind, MapPhase, SideVerdict, Trend
 from lol_draft.schemas.enums import Side as SideCode
 from lol_draft.services import economy, maps, objectives
 from support.build_db import BuildDb, Side
@@ -155,3 +156,21 @@ def test_map_phases_split_the_spots_by_game_clock(connect: Connect) -> None:
     }
     assert [(m.minute, m.spots) for m in out[None].minutes] == [(1, 9)]  # minute 33: one game
     assert all(o.phases == out[None].phases for o in out.values())
+
+
+def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    for _ in range(6):
+        plates = ["top1:300", "top2:300", "mid:900", "bot3:500"]  # one outer plate before 14:00
+        db.game(
+            Side("c9", list("ABCDE"), extra={"plates": plates}),
+            Side("tl", list("FGHIJ"), extra={"plates": [*plates, "bot:700", "mid1:100"]}),
+        )
+    out = economy.build(connect(db), "c9", "2026")
+    assert out is not None
+    assert out.outer_plates.test == CheckKey.macro_outer_plates
+    assert out.outer_plates.evidence == SERVED[CheckKey.macro_outer_plates]
+    line = out.outer_plates.line
+    assert (line.team, line.league, line.games.x, line.games.n) == (1.0, 3.0, 6, 6)

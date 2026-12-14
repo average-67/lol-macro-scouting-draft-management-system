@@ -1,3 +1,7 @@
+# API changes: outer plates before 14:00 (EXPORT_VERSION 38)
+
+`GET /api/teams/{team}/economy` adds `outer_plates` (`OuterPlates`: `evidence` = history, `test` = `macro_outer_plates`, `line` a `MacroLine`): the plates the team took from outer turrets (top1, mid1, bot1; 2025 feeds name them top, mid, bot) before 14:00, per game, with the league's mean and the shrunk team mean (20 pseudo-games). Inner-turret plates (tiers 2 and 3, present only in 2026 feeds, 11.3 plates per team-game against 1.7 in 2025) are not counted: the old count mixed the two scales. `/api/reference` `tests[]` adds `macro_outer_plates` (`values`: `effect`, `low`, `high`, `games`, `series`; `rates.flagged` = teams flagged out of teams tested, unit `teams`), recomputed by `lol-draft evaluate`; `Evaluation.tests` carries it. `Unit.teams`, `CheckKey.macro_outer_plates` are new.
+
 # API changes: the comfort_left test is dropped (EXPORT_VERSION 37)
 
 `/api/reference` `evaluation[]` loses the rows of `kind` `off_pool_when_short` and `tests[]` loses `comfort_left`; `CheckKey.comfort_left` and `EvalKind.off_pool_when_short` no longer exist. A player with no open pool champion must pick outside the pool, so the check could not fail. `comfort_left[].left` stays a plain count, `evidence` of it is not claimed.

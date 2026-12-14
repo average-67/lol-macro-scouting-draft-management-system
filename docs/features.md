@@ -22,6 +22,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/fearless` `champions` | How do its top champions go across games 1-5 of a series? | history | per-game split adds +0.0031 [-0.0004, +0.0078] within an event (2,105 games) | - |
 | `/economy` `gd15` | Are they ahead at 15:00? | repeats | +626 gold [+440, +834] | - |
 | `/economy` `players` | Whose creep score stands out? | repeats when 0.5+ off the league, else history | r 0.43 over 387 player pairs | `macro_cs15` |
+| `/economy` `outer_plates` | Do they take outer-turret plates early? | history | per game before 14:00, later half of each team's games against the league, adjusted for earlier win share: +0.06 plates [-0.01, +0.14] (1,664 team-games, 38/44 teams flagged, 368 series); the interval holds 0, so no forecast claim | `macro_outer_plates` |
 | `/objectives` `dragon_share` | Who takes the dragons? | repeats | +5.33 [+3.81, +6.78] | - |
 | `/objectives` `control_wards` | Do they ward the far half? | repeats | r 0.54 over 91 team pairs | `macro_control_wards` |
 | `/objectives` `first_takes`, `first_turret`, `turrets`, `firsts` | Who gets first herald, grubs, dragon, first turret? | history | first dragon reverses in 2026: -0.0074 [-0.0135, -0.0014] | - |
@@ -44,7 +45,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | Head-to-head `word` | 2026-12-14 | It is the rating again: earlier meetings add nothing beyond rating and side. The record stays. | residual beyond rating 0.0000 over 344 games | research archive |
 | Jungle first scuttle (`follow_up`) | 2026-12-14 | Does not repeat for a team or a jungler. | team -0.0070 [-0.0155, +0.0016]; jungler -0.0088 [-0.0171, -0.0001] | research archive |
 | Jungle first lane visit | 2026-12-14 | Not served. The first test counted the end of the jungle clear, and with the boxes fixed nothing repeats. | team -0.0005 [-0.0022, +0.0013] | research archive |
-| Turret plates by lane (`plates`, `plates_lost`) | 2026-12-14 | Null in every framing; the 2026 feeds name plates on every tier. | -0.0008 to +0.0001 | research archive |
+| Turret plates by lane (`plates`, `plates_lost`) | 2026-12-14 | Null in every framing; the 2026 feeds name plates on every tier. The outer-turret plates before 14:00 are served as one history line, `/economy` `outer_plates`. | -0.0008 to +0.0001 | research archive |
 
 ## Not built
 
