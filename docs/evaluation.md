@@ -105,11 +105,11 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | macro_wards_cleared | repeats | gain 0.0607 [0.0405, 0.082] | hit 38/44 teams, games 1664, clusters 368 |
 | macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44 teams, games 1664, clusters 368 |
 | proven_bans | history | gain 0.0036 [-0.013, 0.0208] | hit 38/44 teams, games 1664, clusters 368 |
-| macro_cs15 | untested | - | hit 1/328 teams, games 13, clusters 8 |
+| macro_cs15 | untested | - | hit 1/328 players, games 13, clusters 8 |
 | win_estimate | estimated | brier_gain 0.0256 [0.0118, 0.0391] | hit 260/393 games |
-| win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | - |
+| win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | games 393, clusters 172 |
 | ban_impact | history | gain 0.0049 [-0.0031, 0.0125] | hit 4556/8724 chances, league 25546/49382 chances |
-| champion_shrink | estimated | brier_gain 0.00256 [0.00211, 0.00307] | games 40101, clusters 140 |
+| champion_shrink | estimated | brier_gain 0.00258 [0.00213, 0.00309] | games 40100, clusters 140 |
 
 ## Role accuracy: how well the inferred roles hold
 
