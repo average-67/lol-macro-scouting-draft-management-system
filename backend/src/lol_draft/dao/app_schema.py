@@ -136,7 +136,7 @@ lineups = Table(
     Column("player", String),
 )
 # per team, kind seen_split (picked or banned in its latest league split), played (by its current
-# players, ever) or comfort (3+ games by `player` in its latest league season; player "" otherwise)
+# players, ever) or comfort (decayed pool of `player`, any team; player "" otherwise)
 team_champions = Table(
     "team_champions",
     metadata,

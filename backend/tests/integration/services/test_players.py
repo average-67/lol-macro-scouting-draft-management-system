@@ -51,3 +51,14 @@ def test_a_player_new_this_split_is_tagged(connect: Connect) -> None:
     # one event only: nobody is new
     spring = players.build(connect(db), "c9", "lcs-2026-spring")
     assert all(PlayerTag.new_this_split not in p.tags for p in spring.players)
+
+
+def test_a_champion_is_in_the_pool_by_decayed_score_not_by_count(connect: Connect) -> None:
+    db = BuildDb()
+    bot = ["Vi", "Ahri", "Jinx", "Nami"]
+    rivals = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+    for champion in ["Aatrox"] * 3 + ["Ornn"]:
+        db.game(Side("c9", [champion, *bot]), Side("tl", rivals))
+    top = players.build(connect(db), "c9", "all").players[0]
+    flags = {c.champion: (c.pool, c.games.x) for c in top.champions}
+    assert flags == {"Aatrox": (True, 3), "Ornn": (False, 1)}

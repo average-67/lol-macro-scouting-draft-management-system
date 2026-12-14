@@ -11,14 +11,13 @@ class ComfortLeft(Out):
 
     player: str = Field(description="Player name.")
     champions: list[str] = Field(
-        description="Comfort champions (3+ games by the player in the team's latest league and "
-        "season) not yet locked, sorted by name."
+        description="Pool champions (decayed score of the player's games, half-life 20, at least "
+        "1.5) not yet locked, sorted by name."
     )
     left: int = Field(description="How many of them are open.")
     band: Rate | None = Field(
-        description="League band for this count: x = picks new on stage in games 3-5; n = "
-        "picks by players with this many comfort picks left (2025-26). Only for 0, 1 and 5+ "
-        "left; null otherwise."
+        description="League band for this count: x = picks new to the player; n = picks by "
+        "players with this many pool champions left (2025-26), 5 for 5 or more."
     )
 
 

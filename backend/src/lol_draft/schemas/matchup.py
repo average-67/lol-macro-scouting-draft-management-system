@@ -51,13 +51,13 @@ class EmptyPool(Out):
 
     player: str = Field(description="Player name.")
     champions: list[str] = Field(
-        description="Comfort champions (3+ games by the player in the team's latest league and "
-        "season), sorted by name."
+        description="Pool champions (decayed score of the player's games, half-life 20, at least "
+        "1.5), sorted by name."
     )
     left: int = Field(description="How many of them are open: 0 or 1.")
     band: Rate | None = Field(
-        description="League band for this count: x = picks new on stage in games 3-5; n = "
-        "picks by players with this many comfort picks left (2025-26); null when none."
+        description="League band for this count: x = picks new to the player; n = picks by "
+        "players with this many pool champions left (2025-26); null when none."
     )
 
     pool: list[PoolChampion] = Field(
@@ -143,6 +143,6 @@ class MatchupOut(Scoped):
         "x = games banned against them; n = their games."
     )
     empty_pools: list[EmptyPool] = Field(
-        description="`opponent`'s current players with at most one comfort champion (3+ games "
-        "in the latest league season), top to support: a ban or two empties their pool."
+        description="`opponent`'s current players with at most one pool champion (decayed score "
+        "of their games), top to support: a ban or two empties their pool."
     )

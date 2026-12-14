@@ -2,7 +2,7 @@ import math
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts
+from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, decayed_pool
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
@@ -16,7 +16,6 @@ if TYPE_CHECKING:
 
 type Rows = dict[str, list[dict[str, Any]]]
 
-COMFORT_GAMES = 3
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
 
 
@@ -142,7 +141,7 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
         sets = {
             "seen_split": {"": sorted(_seen_split(t, team))},
             "played": {"": sorted(_played(t, current))},
-            "comfort": _comfort(t, team, current),
+            "comfort": _comfort(t, current),
         }
         out["team_champions"] += [
             {"team": key, "kind": kind, "player": p, "champion": ch}
@@ -185,25 +184,12 @@ def _seen_split(t: Seen, team: str) -> set[str]:
     return {a["champion"] for a in t.draft if a["game"] in games and a["champion"] is not None}
 
 
-def _comfort(t: Seen, team: str, names: set[str]) -> dict[str, list[str]]:
-    game = {g["game"]: g for g in t.games}
-    mine = [game[p["game"]] for p in t.players if p["team"] == team]
-    if not mine:
-        return {}
-    last = latest_home(mine)
-    counts = Counter(
-        (p["name"], p["champion"])
-        for p in t.players
-        if p["name"] in names
-        and p["champion"] is not None
-        and (game[p["game"]]["league"], game[p["game"]]["season"])
-        == (last["league"], last["season"])
-    )
-    out: dict[str, list[str]] = defaultdict(list)
-    for (name, champion), n in sorted(counts.items()):
-        if n >= COMFORT_GAMES:
-            out[name].append(champion)
-    return out
+def _comfort(t: Seen, names: set[str]) -> dict[str, list[str]]:
+    history: dict[str, list[str]] = defaultdict(list)
+    for p in t.players:
+        if p["name"] in names and p["champion"] is not None:
+            history[p["name"]].append(p["champion"])
+    return {name: sorted(pool) for name, h in history.items() if (pool := decayed_pool(h))}
 
 
 def _played(t: Seen, names: set[str]) -> set[str]:

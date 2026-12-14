@@ -225,6 +225,7 @@ def empty_pools(
                 champion=c,
                 games=Rate(x=played[c], n=len(theirs), unit=Unit.games),
                 won=Rate(x=won[c], n=played[c], unit=Unit.games),
+                pool=True,
             )
             for c, _ in ranked(Counter({c: played[c] for c in comfort[p.player] if played[c]}))
         ]

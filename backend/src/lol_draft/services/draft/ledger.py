@@ -26,8 +26,15 @@ STREAK_BASELINE = (
     Rate(x=584, n=728, unit=Unit.dropped_bans),
     Rate(x=490, n=728, unit=Unit.dropped_bans),
 )
-# 11 F5: picks new on stage before games 3-5 by comfort picks left (2025-26, players 10+ games)
-COMFORT_BANDS = {0: (190, 446), 1: (176, 569), 5: (122, 1059)}
+# picks new to the player by decayed-pool champions still open (2025-26 player-games, rookies out)
+COMFORT_BANDS = {
+    0: (601, 962),
+    1: (423, 990),
+    2: (465, 1542),
+    3: (440, 2017),
+    4: (372, 2411),
+    5: (590, 6795),
+}
 # 11-fearless §1: picks new to the player by game number (2025-26, players 10+ games)
 STAGE_RATES = {1: (736, 5638), 2: (723, 4793), 3: (526, 2683), 4: (175, 731), 5: (90, 291)}
 NEW_UNIT = Unit.picks_new_on_stage

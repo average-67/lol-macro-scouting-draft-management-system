@@ -632,10 +632,10 @@
                 "type": "null"
               }
             ],
-            "description": "League band for this count: x = picks new on stage in games 3-5; n = picks by players with this many comfort picks left (2025-26). Only for 0, 1 and 5+ left; null otherwise."
+            "description": "League band for this count: x = picks new to the player; n = picks by players with this many pool champions left (2025-26), 5 for 5 or more."
           },
           "champions": {
-            "description": "Comfort champions (3+ games by the player in the team's latest league and season) not yet locked, sorted by name.",
+            "description": "Pool champions (decayed score of the player's games, half-life 20, at least 1.5) not yet locked, sorted by name.",
             "items": {
               "type": "string"
             },
@@ -974,10 +974,10 @@
                 "type": "null"
               }
             ],
-            "description": "League band for this count: x = picks new on stage in games 3-5; n = picks by players with this many comfort picks left (2025-26); null when none."
+            "description": "League band for this count: x = picks new to the player; n = picks by players with this many pool champions left (2025-26); null when none."
           },
           "champions": {
-            "description": "Comfort champions (3+ games by the player in the team's latest league and season), sorted by name.",
+            "description": "Pool champions (decayed score of the player's games, half-life 20, at least 1.5), sorted by name.",
             "items": {
               "type": "string"
             },
@@ -2347,7 +2347,7 @@
             "type": "array"
           },
           "empty_pools": {
-            "description": "`opponent`'s current players with at most one comfort champion (3+ games in the latest league season), top to support: a ban or two empties their pool.",
+            "description": "`opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool.",
             "items": {
               "$ref": "#/components/schemas/EmptyPool"
             },
@@ -3029,6 +3029,11 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = the player's games on it; n = the player's games."
           },
+          "pool": {
+            "description": "True when the champion is in the player's pool: decayed score of their earlier games (half-life 20 games) at least 1.5.",
+            "title": "Pool",
+            "type": "boolean"
+          },
           "won": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = wins on it; n = games on it."
@@ -3037,7 +3042,8 @@
         "required": [
           "champion",
           "games",
-          "won"
+          "won",
+          "pool"
         ],
         "title": "PoolChampion",
         "type": "object"
@@ -4684,7 +4690,7 @@
     },
     "/api/draft/ledger": {
       "post": {
-        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's comfort picks still open (3+ games in the latest league season) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. League bands are fixed counts from 2025-26; the comfort count is context, not a forecast.",
+        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. League bands are fixed counts from 2025-26; the comfort count is context, not a forecast.",
         "operationId": "ledger",
         "requestBody": {
           "content": {

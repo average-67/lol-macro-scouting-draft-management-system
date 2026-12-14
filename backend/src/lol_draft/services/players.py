@@ -8,7 +8,7 @@ from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
-from lol_draft.services.rows import careers, player_rows_by
+from lol_draft.services.rows import careers, player_rows_by, pools_of
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -26,13 +26,14 @@ ROOKIE_GAMES = 15
 # the record on each champion, for the prep sheet: shown as wins/games, never as a strength alone
 def _player(
     mine: list[Row],
-    name: str,
-    role: str | None,
+    who: tuple[str, str | None],  # name, role
     team_games: int,
     career: tuple[int, bool] | None,
+    pool: set[str],
 ) -> Player:
     played = Counter(r["champion"] for r in mine if r["champion"] is not None)
     wins = Counter(r["champion"] for r in mine if r["champion"] is not None and r["win"])
+    name, role = who
     games, seen_start = career or (None, False)
     rookie = seen_start and games is not None and games < ROOKIE_GAMES
     tags = [PlayerTag.new_to_pro] if rookie else []
@@ -46,6 +47,7 @@ def _player(
                 champion=c,
                 games=Rate(x=n, n=len(mine), unit=Unit.games),
                 won=Rate(x=wins[c], n=n, unit=Unit.games),
+                pool=c in pool,
             )
             for c, n in ranked(played)
         ],
@@ -117,13 +119,14 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     team_games = len({r["game"] for r in sliced})
     everything = player_rows_by(conn, ALL, "team").get(team, [])
     known = careers(conn)
+    pools = pools_of(conn)
     handle = {r["player"]: r["name"] for r in rows}  # the latest name in the window
     event = rows[-1]["event"] if rows else ""
     new = newcomers([r for r in everything if not r["placeholder"]], event)
 
     def player(p: str, role: str | None) -> Player:
         mine = [r for r in sliced if r["player"] == p]
-        out = _player(mine, handle[p], role, team_games, known.get(p))
+        out = _player(mine, (handle[p], role), team_games, known.get(p), pools.get(p, set()))
         if p in new:
             return out.model_copy(update={"tags": [*out.tags, PlayerTag.new_this_split]})
         return out

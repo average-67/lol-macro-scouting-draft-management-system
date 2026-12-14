@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+from lol_draft.core.rules import POOL_HALF_LIFE, POOL_SCORE
+
 type Kind = Literal["pick", "ban"]
 type Slot = Literal["A", "B"]
 
@@ -20,6 +22,16 @@ PRESENCE_WEIGHT = 0.4
 # game ages (newest 0) the stored player pool is counted in; an exact half-life weight per game
 # would give back each game's position
 RECENCY = ((0, 10), (10, SHOWN_GAMES), (SHOWN_GAMES, 40), (40, PLAYER_GAMES))
+
+
+# champions of a player's games (oldest first) with a decayed score of POOL_SCORE or more; the
+# caller hands in only games before the day asked about
+def decayed_pool(champions: Sequence[str]) -> set[str]:
+    score: defaultdict[str, float] = defaultdict(float)
+    last = len(champions) - 1
+    for i, c in enumerate(champions):
+        score[c] += 0.5 ** ((last - i) / POOL_HALF_LIFE)
+    return {c for c, v in score.items() if v >= POOL_SCORE - 1e-9}
 
 
 # a champion's league ban rate, credited to its main role

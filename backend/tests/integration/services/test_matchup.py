@@ -70,6 +70,7 @@ def test_head_to_head_bans_and_their_first_picks(build_db: Connection) -> None:
     jungle = out.empty_pools[0]
     assert [(c.champion, c.games.x, c.games.n) for c in jungle.pool] == [("Sejuani", 12, 12)]
     assert out.empty_pools[1].pool == []
+    assert all(c.pool for c in jungle.pool)
 
 
 def test_no_head_to_head_under_two_meetings(connect: Connect) -> None:

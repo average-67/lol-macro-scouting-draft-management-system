@@ -77,21 +77,21 @@ def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
     assert (x_of_n(picked), x_of_n(expected)) == ("584/728 dropped bans", "490/728 dropped bans")
 
 
-def test_comfort_is_three_games_this_league_season(counts: CounterDao) -> None:
+def test_comfort_is_the_decayed_pool_across_seasons(counts: CounterDao) -> None:
     s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
     mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
-    assert mid.champions == ["Ahri"]  # Azir: last season; Orianna: 2 games
-    assert mid.left == 1
+    # Azir: three games last season, still recent for the player; Orianna and Taliyah: two each
+    assert mid.champions == ["Ahri", "Azir", "Orianna", "Taliyah"]
+    assert mid.left == 4
     assert mid.band is not None
-    assert x_of_n(mid.band) == "176/569 picks new on stage"
+    assert x_of_n(mid.band) == "372/2411 picks new on stage"
 
     g1 = full_game(A, B, 1, "Zed", winner=B)
     g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
     s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])
     mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
-    assert mid.left == 0
-    assert mid.band is not None
-    assert x_of_n(mid.band) == "190/446 picks new on stage"
+    assert mid.left == 3
+    assert "Ahri" not in mid.champions
 
 
 def test_ledger_banned_vs_locked(counts: CounterDao) -> None:

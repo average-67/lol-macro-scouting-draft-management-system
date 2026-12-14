@@ -82,8 +82,8 @@ def router() -> APIRouter:
         description="Decision: which champions to save or deny for the later games of a "
         "Fearless series.\n\n"
         "Send the series so far. Returns the champions locked for both teams and those banned "
-        "in the game in progress, each player's comfort picks still open (3+ games in the "
-        "latest league season) with how far they cover the games left, ban streaks dropped, "
+        "in the game in progress, each player's pool picks still open (decayed score of their "
+        "games, half-life 20) with how far they cover the games left, ban streaks dropped, "
         "picks new on stage per game, and the lane answers still open for each pick of the "
         "game in progress. League bands are fixed counts from 2025-26; the comfort count is "
         "context, not a forecast.",
