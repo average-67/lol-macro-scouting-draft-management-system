@@ -9,7 +9,13 @@ from pydantic import ValidationError
 from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.engine import connect
-from lol_draft.evaluate.evaluation import EVALUATION_VERSION, Report, evaluate, to_markdown
+from lol_draft.evaluate.evaluation import (
+    EVALUATION_VERSION,
+    Report,
+    evaluate,
+    served_markdown,
+    to_markdown,
+)
 from lol_draft.evaluate.repeat import RepeatRow, served_tests
 from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
@@ -42,7 +48,9 @@ def run_ingest(args: argparse.Namespace) -> int:
 def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluation, list[RepeatRow]]:
     evaluation = evaluate(build) if report is None else evaluate(build, report=report)
     repeats = repeat_from_build(build)
-    return evaluation.model_copy(update={"tests": served_tests(repeats)}), repeats
+    return evaluation.model_copy(
+        update={"tests": [*evaluation.tests, *served_tests(repeats)]}
+    ), repeats
 
 
 def run_evaluate(args: argparse.Namespace) -> int:
@@ -61,6 +69,8 @@ def run_evaluate(args: argparse.Namespace) -> int:
         to_markdown(evaluation.rows, report)
         + "\n"
         + repeat_markdown(repeats)
+        + "\n"
+        + served_markdown(evaluation.tests)
         + "\n"
         + roles_markdown(roles)
     )

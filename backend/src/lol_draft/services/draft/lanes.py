@@ -1,14 +1,15 @@
 # 17-D1 (C1): lane strength dominates matchup; shrink champions with 40 games at 0 and pairs
-# with 160, covering pairs that never met. Fitted on 2025, the +250 rule led at 15 in 452/672
-# (67%) of 2026 games, versus 409/655 (62%) for the old 5-meeting raw rule.
+# with 160, covering pairs that never met. `lol-draft evaluate` scores the +250 flag walk-forward
+# (test `lane_flag`): the flagged champion's share of leads at 15:00, per season.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import Rate
+from lol_draft.core.rules import SERVED
 from lol_draft.schemas.counters import LaneAnswer, LaneAnswers
-from lol_draft.schemas.enums import ErrorCode, Role, Unit
+from lol_draft.schemas.enums import CheckKey, ErrorCode, Role, Unit
 
 if TYPE_CHECKING:
     from lol_draft.dao.counters import CounterDao
@@ -64,5 +65,9 @@ def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneA
         raise NotFound(ErrorCode.champion_not_found, champion=champion)
     role = role or main_role
     return LaneAnswers(
-        champion=champion, role=Role(role), leaders=lane_answers(counts, role, champion)
+        evidence=SERVED[CheckKey.lane_flag],
+        test=CheckKey.lane_flag,
+        champion=champion,
+        role=Role(role),
+        stronger=lane_answers(counts, role, champion),
     )

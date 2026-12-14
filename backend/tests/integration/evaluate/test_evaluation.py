@@ -11,12 +11,13 @@ from lol_draft.evaluate.evaluation import (
     _score_game,
     _team_list,
     evaluate,
+    served_markdown,
     to_markdown,
 )
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
-from lol_draft.schemas.reference import EvalRow
+from lol_draft.schemas.reference import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from support.drafts import US, counts
@@ -344,3 +345,31 @@ def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(tmp_path: 
     assert (row.phase, row.shown, row.hit.unit) == (None, 3, Unit.picks)
     assert 0 < row.hit.n <= 10
     assert row.league is not None
+
+
+def test_a_lane_flag_is_scored_against_who_led_the_lane_at_15(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    ahead = {"Alptop": 9000.0, "Bettop": 6000.0}
+    behind = {"Alptop": 6000.0, "Bettop": 9000.0}
+    for i in range(12):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5, gold_15=ahead))
+    # Aatrox led Gnar in all 12 meetings: 12 meetings earlier flag it in both scored games
+    for day, gold in ((20, ahead), (21, behind)):
+        grid.add("LEC - Spring 2026", START + timedelta(days=day), game(a, b, A5, B5, gold_15=gold))
+    result = evaluate(build_of(grid), start=START + timedelta(days=20))
+    note = next(t for t in result.tests if t.key == CheckKey.lane_flag)
+    led = note.rates["led_2026"]
+    assert (led.x, led.n, led.unit) == (1, 2, Unit.meetings)
+    assert note.evidence == Evidence.untested  # two series give no interval
+
+
+def test_the_served_tests_are_listed_with_their_counts() -> None:
+    note = TestNote(
+        key=CheckKey.lane_flag,
+        evidence=Evidence.repeats,
+        values={"low": 0.5854},
+        rates={"led_2026": Rate(x=138, n=210, unit=Unit.meetings)},
+    )
+    text = served_markdown([note])
+    assert "| lane_flag | repeats | low 0.5854 | led_2026 138/210 meetings |" in text

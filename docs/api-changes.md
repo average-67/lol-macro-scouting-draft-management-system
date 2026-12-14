@@ -1,3 +1,7 @@
+# API changes: the lane flag says stronger in lane (EXPORT_VERSION 39)
+
+`GET /api/champions/{champion}/lanes`: `LaneAnswers.leaders` is renamed `stronger` (the champions expected to be stronger in lane at 15:00, by 250+ gold) and `LaneAnswers` is a `Claimed` block: `evidence` = repeats, `test` = `lane_flag`. `/api/reference` `tests[]` adds `lane_flag` (`rates`: `led_<season>` = meetings the flagged champion led its lane at 15:00 out of flagged meetings, unit `meetings`; `values`: `low`, `high` = 95% range of the latest season over series), recomputed by `lol-draft evaluate` walk-forward (the lane model refit on the games before each scored game).
+
 # API changes: outer plates before 14:00 (EXPORT_VERSION 38)
 
 `GET /api/teams/{team}/economy` adds `outer_plates` (`OuterPlates`: `evidence` = history, `test` = `macro_outer_plates`, `line` a `MacroLine`): the plates the team took from outer turrets (top1, mid1, bot1; 2025 feeds name them top, mid, bot) before 14:00, per game, with the league's mean and the shrunk team mean (20 pseudo-games). Inner-turret plates (tiers 2 and 3, present only in 2026 feeds, 11.3 plates per team-game against 1.7 in 2025) are not counted: the old count mixed the two scales. `/api/reference` `tests[]` adds `macro_outer_plates` (`values`: `effect`, `low`, `high`, `games`, `series`; `rates.flagged` = teams flagged out of teams tested, unit `teams`), recomputed by `lol-draft evaluate`; `Evaluation.tests` carries it. `Unit.teams`, `CheckKey.macro_outer_plates` are new.

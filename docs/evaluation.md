@@ -90,6 +90,15 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
 | cs_15_line | economy.players line, no gate | 227/328 players | 7108 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
 
+## Served tests
+
+Recomputed on every run from the rule the API serves; the counts are `x/n`.
+
+| Test | Evidence | Numbers | Counts |
+| -- | -- | -- | -- |
+| lane_flag | repeats | low 0.5854, high 0.7277 | led_2025 120/177 meetings, led_2026 138/210 meetings |
+| macro_outer_plates | history | games 1664, series 368, effect 0.0634, low -0.0076, high 0.138 | flagged 38/44 teams |
+
 ## Role accuracy: how well the inferred roles hold
 
 GRID has no player roles. Each game's role comes from a rule over the first ten minutes (the rule), and the app uses the role a player's event games vote for (the vote). Neither is checked against a true label, because there is none. The two checks below are agreement with things the data does have, so a miss may be a real role swap or an off-meta pick, not only a wrong guess. The champion check is partly circular for the rule, since the usual role is itself made of rule roles, and the vote keeps a player's role by design, so its series agreement is high by construction.

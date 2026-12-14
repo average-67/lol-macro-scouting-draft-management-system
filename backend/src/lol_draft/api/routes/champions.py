@@ -13,15 +13,15 @@ def router() -> APIRouter:
 
     @r.get(
         "/{champion}/lanes",
-        summary="List the champions that win one champion's lane",
-        description="Decision: which counter-pick wins the lane against a champion already "
-        "shown.\n\n"
+        summary="List the champions stronger in lane than one champion",
+        description="Decision: which champion is stronger in lane at 15:00 than a champion "
+        "already shown.\n\n"
         "Champions expected to lead `champion`'s lane by 250+ gold at 15:00. The "
         "edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 "
         "pseudo-games) plus a small matchup part from their meetings, over every league "
-        "before the data cut. A lane fact, not a win chance: the +250 flag led its lane in "
-        "about two games of three.",
-        response_description="The asked champion, its role and the lane leaders.",
+        "before the data cut. A lane fact, not a win chance: how often the flagged "
+        "champion led its lane is the `lane_flag` test of /api/reference.",
+        response_description="The asked champion, its role and the champions stronger in its lane.",
         responses=problem(404, "the champion has no games", ErrorCode.champion_not_found),
     )
     def lanes(

@@ -599,7 +599,8 @@
           "draft_team_list",
           "next_game",
           "instead",
-          "macro_outer_plates"
+          "macro_outer_plates",
+          "lane_flag"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1944,10 +1945,10 @@
         "type": "string"
       },
       "LaneAnswer": {
-        "description": "A champion expected to lead the asked champion's lane by 250+ gold at 15:00.",
+        "description": "A champion expected to be stronger in lane at 15:00 than the asked champion.",
         "properties": {
           "champion": {
-            "description": "The champion expected to lead the lane.",
+            "description": "The champion expected to be stronger in the lane.",
             "title": "Champion",
             "type": "string"
           },
@@ -1982,30 +1983,47 @@
         "type": "object"
       },
       "LaneAnswers": {
-        "description": "The champions expected to win one champion's lane by 250+ gold at 15:00.",
+        "description": "The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.\n\n`test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.",
         "properties": {
           "champion": {
             "description": "The asked champion.",
             "title": "Champion",
             "type": "string"
           },
-          "leaders": {
-            "description": "Biggest expected lead first, ties by name.",
-            "items": {
-              "$ref": "#/components/schemas/LaneAnswer"
-            },
-            "title": "Leaders",
-            "type": "array"
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role asked, or the champion's main role."
+          },
+          "stronger": {
+            "description": "Biggest expected lead first, ties by name.",
+            "items": {
+              "$ref": "#/components/schemas/LaneAnswer"
+            },
+            "title": "Stronger",
+            "type": "array"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "champion",
           "role",
-          "leaders"
+          "stronger"
         ],
         "title": "LaneAnswers",
         "type": "object"
@@ -4502,7 +4520,7 @@
     },
     "/api/champions/{champion}/lanes": {
       "get": {
-        "description": "Decision: which counter-pick wins the lane against a champion already shown.\n\nChampions expected to lead `champion`'s lane by 250+ gold at 15:00. The edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 pseudo-games) plus a small matchup part from their meetings, over every league before the data cut. A lane fact, not a win chance: the +250 flag led its lane in about two games of three.",
+        "description": "Decision: which champion is stronger in lane at 15:00 than a champion already shown.\n\nChampions expected to lead `champion`'s lane by 250+ gold at 15:00. The edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 pseudo-games) plus a small matchup part from their meetings, over every league before the data cut. A lane fact, not a win chance: how often the flagged champion led its lane is the `lane_flag` test of /api/reference.",
         "operationId": "lanes",
         "parameters": [
           {
@@ -4551,7 +4569,7 @@
                 }
               }
             },
-            "description": "The asked champion, its role and the lane leaders."
+            "description": "The asked champion, its role and the champions stronger in its lane."
           },
           "401": {
             "content": {
@@ -4640,7 +4658,7 @@
             "description": "more than the rate limit (300 requests a minute by default) from one client"
           }
         },
-        "summary": "List the champions that win one champion's lane",
+        "summary": "List the champions stronger in lane than one champion",
         "tags": [
           "champions"
         ]

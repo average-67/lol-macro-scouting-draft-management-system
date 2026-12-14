@@ -1,22 +1,24 @@
 # A coach knows the starting five before the draft. Settings were chosen on 2025 H2, except the
 # list length and the presence weight, chosen on 2026 games (services/draft/scoring.py).
 
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ORDER, decayed_pool
+from lol_draft.core.draft import ORDER, ROLES, decayed_pool
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
-from lol_draft.dao.build_reads import seen
+from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
-from lol_draft.services.draft.counter_rows import counter_rows
+from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit, TestNote
+from lol_draft.services.draft.counter_rows import counter_rows, lane_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
+from lol_draft.services.draft.lanes import EDGE_GOLD, lane_edges
 from lol_draft.services.draft.next_game import INSTEAD, SHORTLIST, next_game, open_picks
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation
@@ -78,6 +80,32 @@ class _Score:
         self.ours_games: dict[Key, set[str]] = defaultdict(set)
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
         self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
+        self.lanes: dict[int, dict[str, list[int]]] = defaultdict(
+            lambda: defaultdict(lambda: [0, 0])
+        )
+
+    def lane(self, season: int, series: str, *, led: bool) -> None:
+        cell = self.lanes[season][series]
+        cell[0] += led
+        cell[1] += 1
+
+    # the flagged champion led its lane at 15:00 (a coin: 0.5), by season; the latest season's
+    # series-cluster interval gives the evidence
+    def lane_test(self) -> list[TestNote]:
+        if not self.lanes:
+            return []
+        rates = {
+            f"led_{season}": Rate(
+                x=sum(c[0] for c in cells.values()),
+                n=sum(c[1] for c in cells.values()),
+                unit=Unit.meetings,
+            ).with_game_samples(len(cells))
+            for season, cells in sorted(self.lanes.items())
+        }
+        span = cluster_bootstrap([(x, n) for x, n in self.lanes[max(self.lanes)].values()])
+        values = {} if span is None else {"low": round(span[0], 4), "high": round(span[1], 4)}
+        evidence = Evidence.untested if span is None else _evidence((span[0] - 0.5, span[1] - 0.5))
+        return [TestNote(key=CheckKey.lane_flag, evidence=evidence, values=values, rates=rates)]
 
     def add(
         self, key: Key, *, hit: bool, game: str, base: bool | None = None, team: bool | None = None
@@ -256,6 +284,7 @@ def evaluate(
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
     last: dict[str, tuple[str, dict[str, str]]] = {}  # team -> series, role -> player of its game
+    lanes = _lane_gold(t.players)
     score = _Score()
     ordered = games_in_order(t)
     for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
@@ -276,6 +305,8 @@ def evaluate(
                     game["season"],
                     _previous(counts, handles, last, series),
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
+                    lanes.get(game["game"], {}),
+                    _lane_counts(t.players, game["started_at"]),
                 )
                 _score_game(drafter, played, score)
             seats_now: dict[str, dict[str, str]] = {}
@@ -292,7 +323,7 @@ def evaluate(
     if report is not None:
         done = score.report()
         report.spans, report.patches = done.spans, done.patches
-    return Evaluation(rows=score.rows(), by_step=score.by_step())
+    return Evaluation(rows=score.rows(), by_step=score.by_step(), tests=score.lane_test())
 
 
 def _in_order(draft: list[dict]) -> bool:
@@ -319,6 +350,8 @@ class Played:
     season: int
     previous: dict[str, dict[str, Past]] = field(default_factory=dict)  # team -> role -> seat
     history: dict[str, tuple[str, ...]] = field(default_factory=dict)  # player -> champions
+    lanes: dict[tuple[str, str], tuple[str, float]] = field(default_factory=dict)
+    lane_counts: CounterDao | None = None  # the lane model fitted on the games before this one
 
 
 # the teams' lineups from their last game, when it was in this series
@@ -396,6 +429,33 @@ def _score_instead(
             gone.add(a["champion"])
 
 
+# each lane whose flag the app would raise (one champion 250+ gold ahead of the other at 15:00 by
+# `lane_edges`, from the games before this one): did the flagged champion lead at 15:00
+def _lane_gold(players: list[dict]) -> dict[str, dict[tuple[str, str], tuple[str, float]]]:
+    out: dict[str, dict[tuple[str, str], tuple[str, float]]] = defaultdict(dict)
+    for p in players:
+        if p["role"] and p["champion"] and p["gold_15"] is not None:
+            out[p["game"]][p["team"], p["role"]] = (p["champion"], p["gold_15"])
+    return out
+
+
+def _lane_counts(players: list[dict], before: datetime) -> CounterDao:
+    cut = bisect_left(players, before, key=lambda p: p["started_at"])
+    return CounterDao.from_rows(lane_rows(Seen(games=[], draft=[], players=players[:cut])))
+
+
+def _score_lanes(played: Played, teams: list[str], score: _Score) -> None:
+    if played.lane_counts is None:
+        return
+    for role in ROLES:
+        seats = [played.lanes[team, role] for team in teams if (team, role) in played.lanes]
+        for champion, gold in seats:
+            for other, theirs in seats:
+                edges = lane_edges(played.lane_counts, role, other) if other != champion else {}
+                if (edge := edges.get(champion)) and edge.edge >= EDGE_GOLD and gold != theirs:
+                    score.lane(played.season, played.series, led=gold > theirs)
+
+
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
@@ -403,6 +463,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     teams = list(dict.fromkeys(a["team"] for a in draft))
     seats = _seats(draft, lineup, teams)
     _score_next_game(drafter, played, score)
+    _score_lanes(played, teams, score)
     _score_instead(drafter, played, seats, score)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
@@ -566,3 +627,20 @@ def _patch_table(report: Report) -> list[str]:
         lines.append(f"| {patch} | " + " | ".join(row) + " |")
     lines.append("| All | " + " | ".join(f"{x}/{n}" for x, n in pooled.values()) + " |")
     return lines
+
+
+# the tests with their own key: evidence, the numbers they measured and their counts
+def served_markdown(tests: list[TestNote]) -> str:
+    lines = [
+        "## Served tests",
+        "",
+        "Recomputed on every run from the rule the API serves; the counts are `x/n`.",
+        "",
+        "| Test | Evidence | Numbers | Counts |",
+        "| -- | -- | -- | -- |",
+    ]
+    for t in tests:
+        numbers = ", ".join(f"{k} {v:g}" for k, v in t.values.items()) or "-"
+        counts = ", ".join(f"{k} {x_of_n(r)}" for k, r in t.rates.items()) or "-"
+        lines.append(f"| {t.key} | {t.evidence} | {numbers} | {counts} |")
+    return "\n".join(lines) + "\n"

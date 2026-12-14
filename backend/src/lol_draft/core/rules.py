@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 39: `/champions/{champion}/lanes` is a `Claimed` block (`evidence`, `test` = `lane_flag`)
 # 38: economy `outer_plates` (plates from outer turrets before 14:00), test `macro_outer_plates`
 # 37: reference tests and evaluation rows lose the `comfort_left` test (it was close to a tautology:
 # a player with no open pool champion must pick outside the pool); `left` stays a plain count
@@ -43,11 +44,14 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 38
+EXPORT_VERSION = 39
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
-SERVED = {CheckKey.macro_outer_plates: Evidence.history}
+SERVED = {
+    CheckKey.macro_outer_plates: Evidence.history,
+    CheckKey.lane_flag: Evidence.repeats,
+}
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts
 POOL_HALF_LIFE = 20.0  # games of the player

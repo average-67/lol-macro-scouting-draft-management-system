@@ -192,6 +192,7 @@ class CheckKey(StrEnum):
     next_game = "next_game"
     instead = "instead"
     macro_outer_plates = "macro_outer_plates"
+    lane_flag = "lane_flag"
 
 
 class EvalKind(StrEnum):

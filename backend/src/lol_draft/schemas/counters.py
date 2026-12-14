@@ -1,14 +1,14 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
 
 
 class LaneAnswer(Out):
-    """A champion expected to lead the asked champion's lane by 250+ gold at 15:00."""
+    """A champion expected to be stronger in lane at 15:00 than the asked champion."""
 
-    champion: str = Field(description="The champion expected to lead the lane.")
+    champion: str = Field(description="The champion expected to be stronger in the lane.")
     edge_gold: int = Field(
         description="Expected lane gold lead at 15:00 over the asked champion, 250 or more: "
         "mostly the two champions' own lane strength, shrunk toward 0, plus a small matchup part."
@@ -23,9 +23,12 @@ class LaneAnswer(Out):
     )
 
 
-class LaneAnswers(Out):
-    """The champions expected to win one champion's lane by 250+ gold at 15:00."""
+class LaneAnswers(Claimed):
+    """The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.
+
+    `test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.
+    """
 
     champion: str = Field(description="The asked champion.")
     role: Role = Field(description="The role asked, or the champion's main role.")
-    leaders: list[LaneAnswer] = Field(description="Biggest expected lead first, ties by name.")
+    stronger: list[LaneAnswer] = Field(description="Biggest expected lead first, ties by name.")
