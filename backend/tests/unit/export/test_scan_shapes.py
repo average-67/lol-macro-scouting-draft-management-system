@@ -16,8 +16,8 @@ READ: dict[type[BaseModel], set[str]] = {
     Rate: {"x", "n", "unit", "hidden"},
     GoldCurve: {"lead", "games", "wins", "losses"},
     MapLayer: {"rows", "grid"},
-    WindowEntry: {"value", "games"},
-    ServedWindow: {"value", "games"},
+    WindowEntry: {"value", "played"},
+    ServedWindow: {"value", "played"},
 }
 RULES = {"one_game_group", "hidden_with_counts", "unpaired_gold_split", "fine_grid", "thin_cell"}
 
@@ -44,7 +44,7 @@ def _rate(**kw: object) -> dict:
     [
         ("rate", _rate(n=1)),
         ("hidden_rate", _rate(n=3, hidden=True)),
-        ("games_count", {"value": "2026", "games": 1}),
+        ("games_count", {"value": "2026", "played": 1}),
         ("gold_curve", {"lead": [1.0], "games": [1], "wins": [None], "losses": [None]}),
         ("gold_split", {"lead": [1.0], "games": [4], "wins": [1.0], "losses": [None]}),
         ("map_grid", {"rows": [[1, 8]], "grid": 40}),
@@ -53,9 +53,9 @@ def _rate(**kw: object) -> dict:
 )
 def test_each_planted_leak_is_reported_where_it_sits(name: str, planted: dict) -> None:
     rule = next(r for n, _, r in GROUPS if n == name)
-    tree = {"players": [{"champions": [{"games": planted}]}]}
+    tree = {"players": [{"champions": [{"played": planted}]}]}
     assert [(f.where, f.rule) for f in payload("answers", "a", tree) if f.rule == rule] == [
-        ("a.players[0].champions[0].games", rule)
+        ("a.players[0].champions[0].played", rule)
     ]
 
 

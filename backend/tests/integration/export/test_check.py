@@ -46,7 +46,7 @@ def test_scan_catches_a_filter_value_below_the_floor(
     tmp_app_db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(leak_payload, "MIN_GAMES", 3)
-    insert_answer(tmp_app_db, {"seasons": [{"value": "2025", "games": 2}]})
+    insert_answer(tmp_app_db, {"seasons": [{"value": "2025", "played": 2}]})
     assert [f.rule for f in scan(tmp_app_db)] == ["one_game_group"]
 
 
@@ -68,7 +68,7 @@ def test_a_finding_never_carries_the_value(tmp_app_db: Engine) -> None:
 
 
 def test_scan_catches_a_forbidden_key_and_a_one_game_cut(tmp_app_db: Engine) -> None:
-    insert_answer(tmp_app_db, {"game_id": "a", "by_game": {"5": {"games": 1}}})
+    insert_answer(tmp_app_db, {"game_id": "a", "by_game": {"5": {"played": 1}}})
     assert {f.rule for f in scan(tmp_app_db)} == {"forbidden_column", "one_game_group"}
 
 

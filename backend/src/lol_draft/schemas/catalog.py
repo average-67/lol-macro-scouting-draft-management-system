@@ -5,7 +5,7 @@ from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
 from lol_draft.schemas.scope import Scoped
 
 
-# shared with the VALORANT app, `games` there `maps`
+# shared with the VALORANT app: the count is `played` in both
 class HealthOut(Out):
     """Whether the API has data, up to which event, over how much, from which export."""
 
@@ -17,7 +17,7 @@ class HealthOut(Out):
         'every answer counts games up to it; "" with no data.'
     )
     teams: int = Field(description="Teams available to scout, as listed by /api/teams.")
-    games: int = Field(description="Valid games in the data, all leagues.")
+    played: int = Field(description="Valid games in the data, all leagues.")
     export_version: str = Field(
         description="Version of the app database's layout, written by `lol-draft export`."
     )
@@ -36,7 +36,7 @@ class TeamEntry(Out):
         description="Events (tournaments) the team played in that season, in date order, "
         "latest last."
     )
-    games: int = Field(description="The team's games in that season.")
+    played: int = Field(description="The team's games in that season.")
 
 
 class ChampionEntry(Out):
@@ -56,7 +56,7 @@ class WindowEntry(Out):
         description='The value to send back as `window` (a season "2026", an event slug, a patch '
         'range "patches-16.12-16.15" or "2026~patches-16.12-16.15").'
     )
-    games: int = Field(
+    played: int = Field(
         description="The team's games in the window, before the data cut: 2 or more."
     )
     kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
@@ -77,7 +77,7 @@ class PatchEntry(Out):
     """One patch the team played, with its games."""
 
     patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
-    games: int = Field(description="The team's games on this patch: 2 or more.")
+    played: int = Field(description="The team's games on this patch: 2 or more.")
     seasons: list[str] = Field(
         description="Sorted, unique season window keys for listed seasons with the team's games "
         "on this patch."
@@ -92,7 +92,7 @@ class OpponentEntry(Out):
     """A team the opponent routes answer 200 for in the window."""
 
     team: str = Field(description="The opponent's name slug: the `opponent` value to send.")
-    games: int = Field(
+    played: int = Field(
         description="The team's games against it in the window; 0 under 2 (never met, or one "
         "game: too few to publish). From 2, draft-habits lists the bans aimed at it."
     )
@@ -102,14 +102,14 @@ class SideCount(Out):
     """One side the side filter answers for in the window, with the games it counts."""
 
     side: Side = Field(description="The `side` value to send.")
-    games: int = Field(description="The team's games on that side in the window: 2 or more.")
+    played: int = Field(description="The team's games on that side in the window: 2 or more.")
 
 
 class GameNumberCount(Out):
     """One game of the series the game_number filter answers for, with the games it counts."""
 
     game_number: int = Field(description="The `game_number` value to send, 1-5.")
-    games: int = Field(
+    played: int = Field(
         description="The team's games at that place in a series in the window: 2 or more."
     )
 

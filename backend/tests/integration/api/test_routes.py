@@ -159,7 +159,7 @@ def test_team_routes_honour_the_window(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters["events"] == [{"value": "LEC - Spring 2026", "games": 24, "kind": "event"}]
+    assert filters["events"] == [{"value": "LEC - Spring 2026", "played": 24, "kind": "event"}]
     assert "cells" not in filters  # no dates
     keys = [w["value"] for w in filters["windows"]]
     assert keys == [
@@ -187,8 +187,8 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
     assert {"seasons", "events", "patches", "windows", "meta", "unavailable"} <= filters.keys()
-    assert all({"value", "games", "kind"} <= w.keys() for w in filters["windows"])
-    assert all({"patch", "games"} <= p.keys() for p in filters["patches"])
+    assert all({"value", "played", "kind"} <= w.keys() for w in filters["windows"])
+    assert all({"patch", "played"} <= p.keys() for p in filters["patches"])
     url = "/api/teams/beta/draft-habits"
     for entry in filters["windows"]:
         assert client.get(url, params={"window": entry["value"]}).status_code == 200

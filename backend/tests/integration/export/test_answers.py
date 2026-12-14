@@ -34,10 +34,10 @@ def test_filters_drop_patch_event_and_season_with_one_game(tmp_path: Path) -> No
     finally:
         engine.dispose()
 
-    assert [(entry.value, entry.games) for entry in found.seasons] == [("2026", 2)]
-    assert [(entry.value, entry.games) for entry in found.events] == [("Common Event", 2)]
-    assert [(entry.patch, entry.games) for entry in found.patches] == [("16.2", 2)]
-    assert [(entry.value, entry.games) for entry in found.windows] == [
+    assert [(entry.value, entry.played) for entry in found.seasons] == [("2026", 2)]
+    assert [(entry.value, entry.played) for entry in found.events] == [("Common Event", 2)]
+    assert [(entry.patch, entry.played) for entry in found.patches] == [("16.2", 2)]
+    assert [(entry.value, entry.played) for entry in found.windows] == [
         ("all", 3),
         ("2026", 2),
         ("common-event", 2),
@@ -64,9 +64,9 @@ def test_filters_use_the_privacy_floor_for_every_value(
     finally:
         engine.dispose()
 
-    assert [(entry.value, entry.games) for entry in found.seasons] == [("2026", 3)]
-    assert [(entry.value, entry.games) for entry in found.events] == [("At Floor", 3)]
-    assert [(entry.patch, entry.games) for entry in found.patches] == [("16.2", 3)]
+    assert [(entry.value, entry.played) for entry in found.seasons] == [("2026", 3)]
+    assert [(entry.value, entry.played) for entry in found.events] == [("At Floor", 3)]
+    assert [(entry.patch, entry.played) for entry in found.patches] == [("16.2", 3)]
 
 
 def _patched(db: BuildDb, patches: list[tuple[str, str, int]]) -> None:
@@ -93,13 +93,13 @@ def test_meta_window_takes_the_latest_patches_until_ten_games(tmp_path: Path) ->
     found = _filters_of(tmp_path, [("16.1", "Cup", 3), ("16.2", "Cup", 8), ("16.10", "Final", 4)])
 
     assert found.meta == found.windows[0]
-    assert (found.windows[0].value, found.windows[0].games) == ("patches-16.2-16.10", 12)
+    assert (found.windows[0].value, found.windows[0].played) == ("patches-16.2-16.10", 12)
 
 
 def test_meta_window_never_leaves_one_game_of_a_window_it_sits_in(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 1), ("16.2", "Cup", 10)])
 
-    assert (found.windows[0].value, found.windows[0].games) == ("patches-16.1-16.2", 11)
+    assert (found.windows[0].value, found.windows[0].played) == ("patches-16.1-16.2", 11)
 
 
 def test_no_meta_window_under_ten_games(tmp_path: Path) -> None:
@@ -136,7 +136,7 @@ def test_meta_window_never_leaves_one_game_of_a_side_slice(tmp_path: Path) -> No
     )
 
     assert found is not None
-    assert (found.value, found.games) == ("patches-16.1-16.2", 14)
+    assert (found.value, found.played) == ("patches-16.1-16.2", 14)
 
 
 # Junie review: head-to-head games against one opponent
@@ -152,18 +152,18 @@ def test_meta_window_never_leaves_one_game_against_an_opponent(tmp_path: Path) -
     )
 
     assert found is not None
-    assert (found.value, found.games) == ("patches-16.1-16.2", 15)
+    assert (found.value, found.played) == ("patches-16.1-16.2", 15)
 
 
 def _where(tmp_path: Path, patches: list[tuple[str, str, int]]) -> tuple[set[str], dict[str, int]]:
     found = _filters_of(tmp_path, patches)
-    return {w.value for w in found.windows}, {u.value: u.games for u in found.unavailable}
+    return {w.value for w in found.windows}, {u.value: u.played for u in found.unavailable}
 
 
 def test_served_ranges_are_windows_with_their_kind_and_games(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
 
-    kinds = {w.value: (w.kind, w.games) for w in found.windows}
+    kinds = {w.value: (w.kind, w.played) for w in found.windows}
     assert kinds["2026~patches-16.1-16.2"] == ("season_range", 24)
     assert kinds["2026~patches-16.2-16.3"] == ("season_range", 24)
     # all three patches are every game: the same window as "all", not a second key
@@ -242,7 +242,7 @@ def test_an_unavailable_count_one_off_a_published_side_cut_is_not_listed(tmp_pat
 def test_last_n_windows_are_listed_with_kind_last(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12)])
 
-    last = {w.value: (w.games, w.kind) for w in found.windows if w.kind == "last"}
+    last = {w.value: (w.played, w.kind) for w in found.windows if w.kind == "last"}
     assert last == {"last-5": (5, "last"), "last-10": (10, "last"), "last-20": (20, "last")}
 
 
@@ -259,7 +259,7 @@ def test_last_n_one_game_off_a_published_window_is_unavailable(tmp_path: Path) -
     found = _filters_of(tmp_path, [("16.1", "Cup", 6)])
 
     assert "last-5" not in {w.value for w in found.windows}
-    assert ("last-5", 5) in {(u.value, u.games) for u in found.unavailable}
+    assert ("last-5", 5) in {(u.value, u.played) for u in found.unavailable}
 
 
 def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_league(

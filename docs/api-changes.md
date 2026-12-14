@@ -1,3 +1,15 @@
+# API changes: one name for the game count (EXPORT_VERSION 43)
+
+The count of games behind a row is `played` in both apps (the VALORANT app's `maps` is `played` there too). Rows with `Rate` fields named `games` (`/players`, `record`, `head_to_head`, a map layer's `games`, gold curve `games`) are unchanged: they are rates or lists of games, not the header count.
+
+| Where | Old | New |
+| -- | -- | -- |
+| `scope.games` (every team answer, `/filters`) | `games` | `played` |
+| `/api/health` | `games` | `played` |
+| `/api/teams` `TeamEntry` | `games` | `played` |
+| `/filters` `windows[]`, `seasons[]`, `events[]`, `unavailable[]`, `meta` | `games` | `played` |
+| `/filters` `patches[]`, `opponents[]`, `sides[]`, `game_numbers[]`, `macro_sides[]` | `games` | `played` |
+
 # API changes: ban impact, one history line (EXPORT_VERSION 42)
 
 `GET /api/teams/{team}/draft-habits` `champions[]` adds `ban_impact` (`BanImpact`: `evidence` = history, `test` = `ban_impact`, `banned` and `open` as `Rate`, unit `games`; null when the champion was never in the team's pool in scope): the team's wins in games where the champion was in its lineup's decayed pool and the opponent banned it (`banned`), beside games where it was in the pool and banned by neither team and not locked (`open`). `/api/reference` `tests[]` adds `ban_impact`, the league line over all team-games (`rates.banned`, `rates.open`, unit `chances`; `values.gain`, `low`, `high`). The team's own bans and Fearless-locked champions are in neither arm. `CheckKey.ban_impact` is new.

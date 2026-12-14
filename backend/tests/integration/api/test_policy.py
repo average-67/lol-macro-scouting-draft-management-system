@@ -33,7 +33,7 @@ GAMES = {
 def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
     out = tmp_path_factory.mktemp("policy") / "app.duckdb"
     teams = [
-        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "games": ws["all"]}
+        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "played": ws["all"]}
         for t, ws in GAMES.items()
     ]
     windows = [
@@ -168,9 +168,9 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
     ]
     filters = [{"feature": "filters", "team": "c9", "window": "", "opponent": "", "slice": ""}]
     body = {"seasons": [], "events": [], "patches": [], "windows": [], "unavailable": []}
-    for meta in ({"value": "patches-16.3-16.3", "games": 12, "kind": "meta"}, None):
+    for meta in ({"value": "patches-16.3-16.3", "played": 12, "kind": "meta"}, None):
         out = tmp_path / f"{meta is None}.duckdb"
-        teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "games": 12}]
+        teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "played": 12}]
         manifest = [{"key": "version", "value": EXPORT_VERSION}]
         answers = [{**filters[0], "payload": {**body, "meta": meta}}]
         write(

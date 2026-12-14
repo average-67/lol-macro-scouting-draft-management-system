@@ -33,7 +33,7 @@ def test_health_carries_counts_and_the_export_version_never_a_date(client: TestC
         "status": "ok",
         "data_cut": "LEC - Spring 2026",
         "teams": 2,
-        "games": 24,
+        "played": 24,
         "export_version": str(EXPORT_VERSION),
     }
 
@@ -59,7 +59,7 @@ def test_app_refuses_a_stale_export(tmp_path: Path) -> None:
 
 def test_an_export_without_games_says_no_data(tmp_path: Path) -> None:
     health = TestClient(create_app(exported_app(FakeGrid(tmp_path)))).get("/api/health").json()
-    assert (health["status"], health["games"]) == ("no_data", 0)
+    assert (health["status"], health["played"]) == ("no_data", 0)
 
 
 def synthetic_client(db: BuildDb, tmp_path: Path) -> TestClient:

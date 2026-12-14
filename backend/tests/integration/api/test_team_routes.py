@@ -51,7 +51,7 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
 def test_the_scope_names_the_cut(client: TestClient) -> None:
     url = f"/api/teams/{A}/draft-habits"
     scope = client.get(url, params={"game_number": 2}).json()["scope"]
-    assert (scope["game_number"], scope["side"], scope["games"]) == (2, None, 24)
+    assert (scope["game_number"], scope["side"], scope["played"]) == (2, None, 24)
     assert client.get(url, params={"side": "red"}).json()["scope"]["side"] == "red"
 
 
@@ -110,7 +110,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         FearlessOut.model_validate(fearless),
         MatchupOut.model_validate(matchup),
     )
-    scope = {"window": "all", "games": 24, "side": None, "game_number": None, "opponent": B}
+    scope = {"window": "all", "played": 24, "side": None, "game_number": None, "opponent": B}
     assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]

@@ -212,7 +212,7 @@ catalog_teams = Table(
     Column("name", String),
     Column("season", Integer),
     Column("events", ARRAY(String)),
-    Column("games", BigInteger),
+    Column("played", BigInteger),
 )
 catalog_windows = Table(
     "catalog_windows",

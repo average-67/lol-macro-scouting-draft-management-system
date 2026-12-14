@@ -54,7 +54,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
                 name=shown[team],
                 season=season,
                 events=list(dict.fromkeys(now)),
-                games=len(now),
+                played=len(now),
             )
         )
     return sorted(out, key=lambda e: e.name.lower())

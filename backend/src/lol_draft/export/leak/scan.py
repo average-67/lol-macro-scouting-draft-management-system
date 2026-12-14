@@ -55,7 +55,7 @@ def _columns(
         for v in value if isinstance(value, list) else [value]:
             if isinstance(v, str) and (rule := text_verdict(v, known)):
                 yield Finding(table, c, rule)
-        if c == "games" and is_one_game(value):
+        if c in {"games", "played"} and is_one_game(value):
             yield Finding(table, c, "one_game_group")
 
 

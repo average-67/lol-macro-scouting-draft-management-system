@@ -14,7 +14,7 @@ from lol_draft.schemas.enums import ErrorCode
 def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
     out = tmp_path_factory.mktemp("policy-last") / "app.duckdb"
     teams = [
-        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "games": 10}
+        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "played": 10}
         for t in ("c9", "fnc")
     ]
     windows = [

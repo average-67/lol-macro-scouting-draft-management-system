@@ -13,7 +13,7 @@ from lol_draft.schemas.enums import ErrorCode
 @pytest.fixture(scope="module")
 def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
     out = tmp_path_factory.mktemp("alias") / "app.duckdb"
-    teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "games": 22}]
+    teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "played": 22}]
     windows = [{"team": "c9", "window": w, "games": 22} for w in ("2026", "patches-16.17-16.17")]
     aliases = [{"team": "c9", "alias": "2026~patches-16.17-16.17", "window": "patches-16.17-16.17"}]
     manifest = [{"key": "version", "value": EXPORT_VERSION}]

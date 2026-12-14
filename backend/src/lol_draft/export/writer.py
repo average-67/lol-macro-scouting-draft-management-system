@@ -141,7 +141,7 @@ class Exporter:
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         with phase("catalog"):
             ids = counters.team_ids(self.conn)
-            entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.games)]
+            entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.played)]
             self.ids = {e.slug: ids[e.slug] for e in entries}
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}

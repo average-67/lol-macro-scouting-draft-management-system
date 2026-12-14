@@ -93,9 +93,9 @@ def _hidden_with_counts(v: dict) -> bool:
 
 
 def _small_games(v: dict) -> bool:
-    games = v.get("games")
-    return is_one_game(games) or (
-        isinstance(v.get("value"), str) and isinstance(games, int) and games < MIN_GAMES
+    played = v.get("played")
+    return is_one_game(played) or (
+        isinstance(v.get("value"), str) and isinstance(played, int) and played < MIN_GAMES
     )
 
 

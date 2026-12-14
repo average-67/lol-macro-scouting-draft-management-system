@@ -49,7 +49,7 @@ ERRORS = problem(
 def scope(f: Filters | Matchup, part: Part = WHOLE) -> ScopeOut:
     return ScopeOut(
         window=f.window,
-        games=f.games,
+        played=f.games,
         side=part.side,
         game_number=part.game_number,
         opponent=f.opponent,

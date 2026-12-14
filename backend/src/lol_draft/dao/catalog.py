@@ -60,14 +60,14 @@ class Catalog:
         version = self.answers.manifest("version")
         if version is None:
             return HealthOut(
-                status=HealthStatus.no_data, data_cut="", teams=0, games=0, export_version=""
+                status=HealthStatus.no_data, data_cut="", teams=0, played=0, export_version=""
             )
         games = int(str(self.answers.manifest("games")))
         return HealthOut(
             status=HealthStatus.ok if games else HealthStatus.no_data,
             data_cut=str(self.answers.manifest("data_cut")),
             teams=int(str(self.answers.manifest("teams"))),
-            games=games,
+            played=games,
             export_version=str(version),
         )
 
@@ -150,22 +150,22 @@ class Catalog:
         for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
             games = met["games"]["n"] if met else 0
-            opponents.append(OpponentEntry(team=opponent, games=games if keep_group(games) else 0))
+            opponents.append(OpponentEntry(team=opponent, played=games if keep_group(games) else 0))
         return {
             "scope": window,
             "opponents": [o for o in opponents if o.team],
             "sides": [
-                SideCount(side=s, games=slices[Part(side=s).key]["games"])
+                SideCount(side=s, played=slices[Part(side=s).key]["games"])
                 for s in Side
                 if Part(side=s).key in slices
             ],
             "game_numbers": [
-                GameNumberCount(game_number=k, games=slices[Part(game_number=k).key]["games"])
+                GameNumberCount(game_number=k, played=slices[Part(game_number=k).key]["games"])
                 for k in range(1, 6)
                 if Part(game_number=k).key in slices
             ],
             "macro_sides": [
-                SideCount(side=s, games=p["vision"]["games"]["n"])
+                SideCount(side=s, played=p["vision"]["games"]["n"])
                 for s in Side
                 for o, k, p in macro
                 if not o and k == Part(side=s).key and isinstance(p, dict)

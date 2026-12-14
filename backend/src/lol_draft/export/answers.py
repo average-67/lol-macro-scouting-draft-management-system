@@ -87,9 +87,11 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     season_entries = [(v, n) for v, n in counted("season")]
     events = counted("event")
     keys = event_window_keys(conn)
-    seasons_out = [WindowEntry(value=v, games=n, kind=WindowKind.season) for v, n in season_entries]
-    events_out = [WindowEntry(value=v, games=n, kind=WindowKind.event) for v, n in events]
-    windows = [WindowEntry(value=ALL, games=len(mine), kind=WindowKind.all), *seasons_out]
+    seasons_out = [
+        WindowEntry(value=v, played=n, kind=WindowKind.season) for v, n in season_entries
+    ]
+    events_out = [WindowEntry(value=v, played=n, kind=WindowKind.event) for v, n in events]
+    windows = [WindowEntry(value=ALL, played=len(mine), kind=WindowKind.all), *seasons_out]
     windows += [e.model_copy(update={"value": keys[e.value]}) for e in events_out]
     scopes = [(ALL, frozenset(r.game for r in mine))]
     scopes += [
@@ -127,7 +129,7 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
             patches=[
                 PatchEntry(
                     patch=p,
-                    games=n,
+                    played=n,
                     seasons=sorted(patch_seasons.get(p, set())),
                     events=sorted(patch_events.get(p, set())),
                 )
@@ -173,7 +175,7 @@ def _last_windows(
         whole = frozenset(r.game for r in mine[:n])
         own = [whole & part for part in parts if len(whole & part) >= MIN_GAMES]
         held = any(cuts.leaks(c) for c in own)
-        entry = WindowEntry(value=f"{LAST}{n}", games=n, kind=WindowKind.last)
+        entry = WindowEntry(value=f"{LAST}{n}", played=n, kind=WindowKind.last)
         out[held].append(entry)
         if not held:
             served[entry.value] = whole
@@ -190,17 +192,17 @@ def _listed(
     for r in ranges:
         if r.available and r.value not in taken:
             taken.add(r.value)
-            windows.append(WindowEntry(value=r.value, games=len(served[r.value]), kind=_kind(r)))
+            windows.append(WindowEntry(value=r.value, played=len(served[r.value]), kind=_kind(r)))
     for r in ranges:
         if not r.available and r.games is not None and r.value not in taken:
             taken.add(r.value)
-            unavailable.append(WindowEntry(value=r.value, games=r.games, kind=_kind(r)))
+            unavailable.append(WindowEntry(value=r.value, played=r.games, kind=_kind(r)))
     return windows, unavailable
 
 
 def _also(w: WindowEntry, aliases: dict[str, set[str]]) -> ServedWindow:
     also = sorted(aliases.get(w.value, set()) - {w.value})
-    return ServedWindow(value=w.value, games=w.games, kind=w.kind, also=also)
+    return ServedWindow(value=w.value, played=w.played, kind=w.kind, also=also)
 
 
 def _kind(r: RangeEntry) -> WindowKind:
@@ -361,6 +363,6 @@ def _meta(mine: list[Row], team: str, cuts: Cuts) -> WindowEntry | None:
         own = [c for part in _parts(mine, team) if len(c := window_games & part) >= MIN_GAMES]
         if len(window_games) >= META_GAMES and not any(cuts.leaks(c) for c in own):
             return WindowEntry(
-                value=patch_key(first, newest[0]), games=len(window_games), kind=WindowKind.meta
+                value=patch_key(first, newest[0]), played=len(window_games), kind=WindowKind.meta
             )
     return None

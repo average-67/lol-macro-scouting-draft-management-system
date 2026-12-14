@@ -44,7 +44,7 @@ def test_every_route_defaults_to_the_meta_window_and_echoes_it(
     r = _get(client, route)
     assert r.status_code == 200, r.text
     scope = r.json()["scope"]
-    assert (scope["window"], scope["games"]) == (meta["value"], meta["games"])
+    assert (scope["window"], scope["played"]) == (meta["value"], meta["played"])
     assert (scope["side"], scope["game_number"]) == (None, None)
     assert scope["opponent"] == (B if "opponent" in route else None)
     assert _get(client, route, window="all").json()["scope"]["window"] == "all"
@@ -53,9 +53,9 @@ def test_every_route_defaults_to_the_meta_window_and_echoes_it(
 def test_filters_echo_the_window_they_count(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters").json()
     scope = body["scope"]
-    assert (scope["window"], scope["games"]) == (body["meta"]["value"], body["meta"]["games"])
+    assert (scope["window"], scope["played"]) == (body["meta"]["value"], body["meta"]["played"])
     scope = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()["scope"]
-    assert (scope["window"], scope["games"]) == ("all", 24)
+    assert (scope["window"], scope["played"]) == ("all", 24)
     missing = client.get(f"/api/teams/{A}/filters", params={"window": "nowhere"})
     assert (missing.status_code, missing.json()["code"]) == (404, "window_not_found")
 
@@ -63,7 +63,7 @@ def test_filters_echo_the_window_they_count(client: TestClient) -> None:
 @pytest.mark.parametrize("window", ["all", "2026", "patches-16.1-16.1"])
 def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
     body = client.get(f"/api/teams/{A}/filters", params={"window": window}).json()
-    assert body["opponents"] == [{"team": B, "games": 24}]
+    assert body["opponents"] == [{"team": B, "played": 24}]
     for o in body["opponents"]:
         for route in ("matchup", "sheet"):
             r = _get(client, route, window=window, opponent=o["team"])
@@ -97,7 +97,7 @@ def test_every_listed_side_and_game_answers_and_the_rest_do_not(
 ) -> None:
     params = {"window": window} if window else {}
     body = client.get(f"/api/teams/{A}/filters", params=params).json()
-    numbers = {g["game_number"]: g["games"] for g in body["game_numbers"]}
+    numbers = {g["game_number"]: g["played"] for g in body["game_numbers"]}
     for route in ("players", "draft-habits"):
         for s in body["sides"]:
             r = _get(client, route, side=s["side"], **params)
@@ -109,19 +109,19 @@ def test_every_listed_side_and_game_answers_and_the_rest_do_not(
                 assert r.json()["params"]["game_number"] == k
     habits = _get(client, "draft-habits", **params).json()
     for s in body["sides"]:
-        assert _get(client, "draft-habits", side=s["side"], **params).json()["games"] == s["games"]
+        assert _get(client, "draft-habits", side=s["side"], **params).json()["games"] == s["played"]
     for route in ("objectives", "economy"):
         for s in body["macro_sides"]:
             assert _get(client, route, side=s["side"], **params).status_code == 200
-    assert sum(s["games"] for s in body["sides"]) == habits["games"]
+    assert sum(s["played"] for s in body["sides"]) == habits["games"]
 
 
 def test_the_filters_count_both_sides_and_two_games_of_the_series(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()
-    assert body["sides"] == [{"side": "blue", "games": 12}, {"side": "red", "games": 12}]
+    assert body["sides"] == [{"side": "blue", "played": 12}, {"side": "red", "played": 12}]
     assert body["game_numbers"] == [
-        {"game_number": 1, "games": 12},
-        {"game_number": 2, "games": 12},
+        {"game_number": 1, "played": 12},
+        {"game_number": 2, "played": 12},
     ]
     assert body["macro_sides"] == body["sides"]
 

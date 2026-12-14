@@ -1689,15 +1689,15 @@
             "title": "Game Number",
             "type": "integer"
           },
-          "games": {
+          "played": {
             "description": "The team's games at that place in a series in the window: 2 or more.",
-            "title": "Games",
+            "title": "Played",
             "type": "integer"
           }
         },
         "required": [
           "game_number",
-          "games"
+          "played"
         ],
         "title": "GameNumberCount",
         "type": "object"
@@ -1915,9 +1915,9 @@
             "title": "Export Version",
             "type": "string"
           },
-          "games": {
+          "played": {
             "description": "Valid games in the data, all leagues.",
-            "title": "Games",
+            "title": "Played",
             "type": "integer"
           },
           "status": {
@@ -1934,7 +1934,7 @@
           "status",
           "data_cut",
           "teams",
-          "games",
+          "played",
           "export_version"
         ],
         "title": "HealthOut",
@@ -2795,9 +2795,9 @@
       "OpponentEntry": {
         "description": "A team the opponent routes answer 200 for in the window.",
         "properties": {
-          "games": {
+          "played": {
             "description": "The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, draft-habits lists the bans aimed at it.",
-            "title": "Games",
+            "title": "Played",
             "type": "integer"
           },
           "team": {
@@ -2808,7 +2808,7 @@
         },
         "required": [
           "team",
-          "games"
+          "played"
         ],
         "title": "OpponentEntry",
         "type": "object"
@@ -2911,15 +2911,15 @@
             "title": "Events",
             "type": "array"
           },
-          "games": {
-            "description": "The team's games on this patch: 2 or more.",
-            "title": "Games",
-            "type": "integer"
-          },
           "patch": {
             "description": "The patch, e.g. \"16.14\": a start or end of a patch range.",
             "title": "Patch",
             "type": "string"
+          },
+          "played": {
+            "description": "The team's games on this patch: 2 or more.",
+            "title": "Played",
+            "type": "integer"
           },
           "seasons": {
             "description": "Sorted, unique season window keys for listed seasons with the team's games on this patch.",
@@ -2932,7 +2932,7 @@
         },
         "required": [
           "patch",
-          "games",
+          "played",
           "seasons",
           "events"
         ],
@@ -3556,11 +3556,6 @@
             "description": "The game of the series the answer is cut to; null: all.",
             "title": "Game Number"
           },
-          "games": {
-            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
-            "title": "Games",
-            "type": "integer"
-          },
           "opponent": {
             "anyOf": [
               {
@@ -3572,6 +3567,11 @@
             ],
             "description": "The opponent the answer is for (matchup, sheet); null: no opponent.",
             "title": "Opponent"
+          },
+          "played": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Played",
+            "type": "integer"
           },
           "side": {
             "anyOf": [
@@ -3592,7 +3592,7 @@
         },
         "required": [
           "window",
-          "games"
+          "played"
         ],
         "title": "ScopeOut",
         "type": "object"
@@ -3707,14 +3707,14 @@
             "title": "Also",
             "type": "array"
           },
-          "games": {
-            "description": "The team's games in the window, before the data cut: 2 or more.",
-            "title": "Games",
-            "type": "integer"
-          },
           "kind": {
             "$ref": "#/components/schemas/WindowKind",
             "description": "What the window is; `meta` is the default patch range."
+          },
+          "played": {
+            "description": "The team's games in the window, before the data cut: 2 or more.",
+            "title": "Played",
+            "type": "integer"
           },
           "value": {
             "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
@@ -3724,7 +3724,7 @@
         },
         "required": [
           "value",
-          "games",
+          "played",
           "kind"
         ],
         "title": "ServedWindow",
@@ -3856,9 +3856,9 @@
       "SideCount": {
         "description": "One side the side filter answers for in the window, with the games it counts.",
         "properties": {
-          "games": {
+          "played": {
             "description": "The team's games on that side in the window: 2 or more.",
-            "title": "Games",
+            "title": "Played",
             "type": "integer"
           },
           "side": {
@@ -3868,7 +3868,7 @@
         },
         "required": [
           "side",
-          "games"
+          "played"
         ],
         "title": "SideCount",
         "type": "object"
@@ -4196,15 +4196,15 @@
             "title": "Events",
             "type": "array"
           },
-          "games": {
-            "description": "The team's games in that season.",
-            "title": "Games",
-            "type": "integer"
-          },
           "name": {
             "description": "Display name.",
             "title": "Name",
             "type": "string"
+          },
+          "played": {
+            "description": "The team's games in that season.",
+            "title": "Played",
+            "type": "integer"
           },
           "season": {
             "anyOf": [
@@ -4229,7 +4229,7 @@
           "name",
           "season",
           "events",
-          "games"
+          "played"
         ],
         "title": "TeamEntry",
         "type": "object"
@@ -4548,14 +4548,14 @@
       "WindowEntry": {
         "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",
         "properties": {
-          "games": {
-            "description": "The team's games in the window, before the data cut: 2 or more.",
-            "title": "Games",
-            "type": "integer"
-          },
           "kind": {
             "$ref": "#/components/schemas/WindowKind",
             "description": "What the window is; `meta` is the default patch range."
+          },
+          "played": {
+            "description": "The team's games in the window, before the data cut: 2 or more.",
+            "title": "Played",
+            "type": "integer"
           },
           "value": {
             "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
@@ -4565,7 +4565,7 @@
         },
         "required": [
           "value",
-          "games",
+          "played",
           "kind"
         ],
         "title": "WindowEntry",
