@@ -4183,6 +4183,8 @@
           "league_bans_phase",
           "team_bans_phase",
           "team_banned_series",
+          "banned_against_opponent",
+          "team_banned_versus",
           "lane_edge"
         ],
         "title": "WhyCode",

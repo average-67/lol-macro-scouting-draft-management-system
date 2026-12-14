@@ -35,7 +35,11 @@ def _names(t: Seen) -> dict[str, str]:
     return {p["player"]: p["name"] for p in t.players}
 
 
-def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> Rows:
+# `season`: the season whose meetings of two teams are counted (default: the last game's)
+def counter_rows(
+    c: Counts, teams: dict[str, str], handles: dict[str, str], season: int | None = None
+) -> Rows:
+    season = c.season if season is None else season
     meta = [("pick", r, ch, k) for r, cs in c.role_meta().items() for ch, k in cs.items()]
     meta += [("banned", "", ch, k) for ch, k in c.banned().items()]
     meta += [("ban", str(ph), ch, k) for ph in (1, 2) for ch, k in c.league_bans(ph).items()]
@@ -46,6 +50,8 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
         ],
         "player_pool": _pool(c, handles),
         "team_draft": [],
+        "team_versus": [],
+        "team_recent": [],
         "role_slots": [],
     }
     for team, games in c.team_picks.items():
@@ -63,6 +69,17 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
             dict(zip(TEAM_DRAFT, (key, "ban", ph, None, ch, k, len(done)), strict=True))
             for (ph, ch), k in bans.items()
         ]
+        against = c.against.get(team, ())
+        shot = Counter((ph, ch) for g in against for ch, ph in g)
+        out["team_draft"] += [
+            dict(zip(TEAM_DRAFT, (key, "against", ph, None, ch, k, len(against)), strict=True))
+            for (ph, ch), k in shot.items()
+        ]
+        total = c.recent_games.get(team, 0.0)
+        out["team_recent"] += [
+            {"team": key, "phase": ph, "champion": ch, "share": w / total}
+            for (ph, ch), w in c.recent.get(team, {}).items()
+        ]
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)
         games_at = Counter()
         for (at, _), k in slots.items():
@@ -72,6 +89,20 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
             for (at, r), k in slots.items()
             if games_at[at] >= MIN_GAMES
         ]
+    for (team, opponent), games in c.versus.get(season, {}).items():
+        if len(games) >= MIN_GAMES and team in teams and opponent in teams:
+            held = Counter((ph, ch) for g in games for ch, ph in g)
+            out["team_versus"] += [
+                {
+                    "team": teams[team],
+                    "opponent": teams[opponent],
+                    "phase": ph,
+                    "champion": ch,
+                    "k": k,
+                    "games": len(games),
+                }
+                for (ph, ch), k in held.items()
+            ]
     out["role_answers"] = [
         {"role": r, "enemy": e, "champion": ch, "k": k}
         for (r, e), cs in c.answered.items()

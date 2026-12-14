@@ -1,3 +1,7 @@
+# API changes: phase-1 ban list terms (EXPORT_VERSION 32)
+
+`/draft/board` and `/preview`: phase-1 ban options can carry two new `why` codes, `banned_against_opponent` (`rate`: games of the opponent's last 15 in which other teams banned the champion) and `team_banned_versus` (`rate`: games this season against this opponent in which the team banned it). `WhyCode` has the two values; no field changed. The app database has `team_versus` and `team_recent` and `team_draft` rows of kind `against`.
+
 # API changes: one scope echo, aligned names and units, one owner per fact (EXPORT_VERSION 31)
 
 Clean breaks; old fields are removed, not kept. The VALORANT app takes the same shapes.

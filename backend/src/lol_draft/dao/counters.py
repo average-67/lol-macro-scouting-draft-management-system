@@ -41,6 +41,13 @@ class _Loaded:
     pool: dict[str, tuple[int, dict[str, list[int]]]] = field(default_factory=dict)
     picks: dict[str, tuple[int, Counter[tuple[int, str, str | None]]]] = field(default_factory=dict)
     bans_by: dict[str, tuple[int, Counter[tuple[int, str]]]] = field(default_factory=dict)
+    against: dict[str, tuple[int, Counter[tuple[int, str]]]] = field(default_factory=dict)
+    versus: dict[tuple[str, str], tuple[int, Counter[tuple[int, str]]]] = field(
+        default_factory=dict
+    )
+    recent: dict[str, dict[tuple[int, str], float]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
     slots: dict[str, Counter[tuple[int, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -83,8 +90,19 @@ class _Loaded:
         team, kind, phase, role, champion, k, games = row
         if kind == "pick":
             _held(self.picks, team, games)[(phase, champion, role)] = k
+        elif kind == "against":
+            _held(self.against, team, games)[(phase, champion)] = k
         else:
             _held(self.bans_by, team, games)[(phase, champion)] = k
+
+    def _team_versus(self, row: tuple) -> None:
+        team, opponent, phase, champion, k, games = row
+        found = self.versus.setdefault((team, opponent), (games, Counter()))
+        found[1][(phase, champion)] = k
+
+    def _team_recent(self, row: tuple) -> None:
+        team, phase, champion, share = row
+        self.recent[team][(phase, champion)] = share
 
     def _role_slots(self, row: tuple) -> None:
         team, seq, role, k = row
@@ -196,6 +214,17 @@ class CounterDao:
     def team_bans_in(self, team: str, phase: int) -> tuple[Counter[str], int]:
         n, counts = self._c.bans_by.get(team, (0, Counter()))
         return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def bans_against(self, team: str, phase: int) -> tuple[Counter[str], int]:
+        n, counts = self._c.against.get(team, (0, Counter()))
+        return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def versus_bans(self, team: str, opponent: str, phase: int) -> tuple[Counter[str], int]:
+        n, counts = self._c.versus.get((team, opponent), (0, Counter()))
+        return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def recent_bans(self, team: str, phase: int) -> dict[str, float]:
+        return {c: w for (ph, c), w in self._c.recent.get(team, {}).items() if ph == phase}
 
     def slots_at(self, team: str, seq: int) -> Counter[str | None]:
         found = self._c.slots.get(team, Counter())

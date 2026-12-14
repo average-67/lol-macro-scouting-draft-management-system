@@ -85,6 +85,24 @@ team_draft = Table(
     Column("k", BigInteger),
     Column("games", BigInteger),
 )
+team_versus = Table(
+    "team_versus",
+    metadata,
+    Column("team", String),
+    Column("opponent", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
+team_recent = Table(
+    "team_recent",
+    metadata,
+    Column("team", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("share", Double),
+)
 role_slots = Table(
     "role_slots",
     metadata,
@@ -158,6 +176,8 @@ COUNTERS = (
     draft_meta,
     player_pool,
     team_draft,
+    team_versus,
+    team_recent,
     role_slots,
     role_answers,
     pairs,

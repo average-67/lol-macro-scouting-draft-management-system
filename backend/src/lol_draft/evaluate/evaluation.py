@@ -23,7 +23,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 4  # part of the cache file name in cli.py
+EVALUATION_VERSION = 5  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
@@ -207,8 +207,9 @@ def evaluate(
     ordered = games_in_order(t)
     for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
         batch = list(tied)
-        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, teams, handles)))
-        for draft, lineup in batch:
+        season = game_of[batch[0][0][0]["game"]]["season"]
+        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, teams, handles, season)))
+        for draft, lineup, _ in batch:
             game = game_of[draft[0]["game"]]
             series = game["series"]
             score.meta[game["game"]] = (series, game["patch"])
@@ -227,8 +228,8 @@ def evaluate(
                     locks[series].add(a["champion"])
                 elif a["champion"]:
                     bans[(series, a["team"])].add(a["champion"])
-        for draft, lineup in batch:
-            counts.add(draft, lineup)
+        for draft, lineup, played in batch:
+            counts.add(draft, lineup, played)
     if report is not None:
         done = score.report()
         report.spans, report.patches = done.spans, done.patches

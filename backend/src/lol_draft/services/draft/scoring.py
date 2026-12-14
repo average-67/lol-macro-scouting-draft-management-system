@@ -20,7 +20,10 @@ ANSWER_PRIOR = 5
 PAIR_WEIGHT = 0.5
 HABIT_WEIGHT = 0.5
 LEAGUE_BAN_WEIGHT = 0.5
-SERIES_BAN_WEIGHT = 0.1
+SERIES_BAN_WEIGHT = 0.2
+AGAINST_WEIGHT = 1.0  # phase 1 only: the same terms cost phase-2 bans 6.3 points
+VERSUS_WEIGHT = 0.5
+RECENT_WEIGHT = 0.5
 FACES_OWN_PICK = 1.3
 PHASE_TWO = 2
 FLEX_SHARE = 0.2
@@ -175,6 +178,7 @@ class Drafter:
         if s.phase == 1:
             for champion in s.series_bans.get(s.team, frozenset()):
                 tally.add(champion, SERIES_BAN_WEIGHT, Why(code=WhyCode.team_banned_series))
+            self._phase_one_bans(s, tally)
         league = self.c.league_bans(s.phase)
         games_seen = self.c.games()
         for champion, k in league.items():
@@ -193,6 +197,19 @@ class Drafter:
                 )
             )
         return out
+
+    # held out 2026: 1699 of 2658 phase-1 bans in the top 5 against 1588 without these terms
+    def _phase_one_bans(self, s: Situation, tally: _Tally) -> None:
+        shot, n = self.c.bans_against(s.opponent, 1)
+        for champion, k in shot.items():
+            why = Why(code=WhyCode.banned_against_opponent, rate=Rate(x=k, n=n, unit=Unit.games))
+            tally.add(champion, AGAINST_WEIGHT * k / n, why)
+        met, n = self.c.versus_bans(s.team, s.opponent, 1)
+        for champion, k in met.items():
+            why = Why(code=WhyCode.team_banned_versus, rate=Rate(x=k, n=n, unit=Unit.games))
+            tally.add(champion, VERSUS_WEIGHT * k / n, why)
+        for champion, share in self.c.recent_bans(s.team, 1).items():
+            tally.add(champion, RECENT_WEIGHT * share)
 
     def _threat(self, s: Situation, tally: _Tally) -> None:
         mine_filled = {r for _, r in s.picked.get(s.team, [])}

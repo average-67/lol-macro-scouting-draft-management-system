@@ -157,6 +157,8 @@ class WhyCode(StrEnum):
     league_bans_phase = "league_bans_phase"
     team_bans_phase = "team_bans_phase"
     team_banned_series = "team_banned_series"
+    banned_against_opponent = "banned_against_opponent"
+    team_banned_versus = "team_banned_versus"
     lane_edge = "lane_edge"
 
 

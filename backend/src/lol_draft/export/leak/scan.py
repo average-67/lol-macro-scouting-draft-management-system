@@ -31,6 +31,7 @@ TEMPORAL = ("DATE", "TIME", "INTERVAL")  # DuckDB types of a date or time (TIMES
 # `games` column is checked on every row of every table
 SPANS = {
     "role_slots": (["team", "seq"], "k"),
+    "team_versus": (["team", "opponent"], "games"),
     "role_answers": (["role", "enemy"], "k"),
     "pairs": (["mate", "role"], "k"),
     "lane_pairs": (["role", "champion", "opponent"], "n"),

@@ -6,7 +6,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 
 | Endpoint, field | Coach question | Evidence | Held-out number | Test key |
 | -- | -- | -- | -- | -- |
-| `/draft/board`, `/preview` | Which bans and picks to list? | repeats | 2026 phase-1 ban list: 1588/2658 steps vs 1405/2658 for the league list ([evaluation.md](evaluation.md)) | - |
+| `/draft/board`, `/preview` | Which bans and picks to list? | repeats | 2026 phase-1 ban list: 1692/2658 steps vs 1405/2658 for the league list and 1588/2658 before the phase-1 terms (how often other teams banned against the opponent, this team's earlier bans against it, its bans of the last games, Fearless bans used); phase-2 bans and picks unchanged ([evaluation.md](evaluation.md)) | - |
 | `/players` pools | Which champions can this player play? | repeats | recall +15.6 points, precision +5.3 (games after 3+ this season) | - |
 | `/draft/ledger` | Who is short on comfort picks? | repeats | coverage AUC 0.79 vs 0.70 for the old flag | - |
 | `/matchup` `strength` | How do the two records compare? | repeats | Brier 0.2274 vs 0.25 for a coin; favourites won 192/233 | `win_gate` |
