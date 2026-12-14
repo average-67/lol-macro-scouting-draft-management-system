@@ -22,6 +22,7 @@ from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import from_build
 from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
+from lol_draft.evaluate.shrink import shrink_test
 from lol_draft.evaluate.win_estimate import win_tests
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
@@ -57,6 +58,7 @@ def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluatio
                 *served_tests(repeats),
                 *win_tests(build),
                 ban_impact_test(build),
+                shrink_test(build),
             ]
         }
     ), repeats

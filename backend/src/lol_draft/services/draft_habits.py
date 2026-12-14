@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import THIN, Evidence, Rate, wilson
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import LIFT_GATE, SERVED, Z999
-from lol_draft.core.stats import lift, share_of
+from lol_draft.core.rules import LIFT_GATE, SERVED, SHRINK_K, Z999
+from lol_draft.core.stats import lift, share_of, shrink_mean
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
@@ -127,6 +127,11 @@ def _impact(
     )
 
 
+def _shrunk(rate: Rate, base: Rate) -> float:
+    own = rate.x / rate.n if rate.n else 0.0
+    return round(shrink_mean(own, rate.n, base.x / base.n if base.n else 0.0, SHRINK_K), 4)
+
+
 def champions(
     rows: list[TeamGame],
     team: str,
@@ -170,6 +175,7 @@ def champions(
                 held=verdict,
                 league=base,
                 lift=lift(rate, base),
+                shrunk=_shrunk(rate, base),
                 won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
                 ban_impact=_impact(mine, states or {}, c),
                 banned=Rate(x=banned[c], n=len(mine), unit=Unit.games),
@@ -184,8 +190,9 @@ def champions(
                 },
             )
         )
-    # furthest from the league first: a team scouting itself reads its biggest departures on top
-    return sorted(out, key=lambda c: -abs(c.lift))
+    # furthest from the league first (the shrunk share, so few games do not lead): a team scouting
+    # itself reads its biggest departures on top
+    return sorted(out, key=lambda c: -abs(c.shrunk - c.league.x / (c.league.n or 1)))
 
 
 # Tested on the real windows: lift 0.15 and 8 games alone gave 0.35 "specials" per league-average

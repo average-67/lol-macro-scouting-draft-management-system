@@ -2,6 +2,8 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 53: `/habits` `champions[]` carry `shrunk` and are ordered by it; reference test
+# `champion_shrink`
 # 52: `/objectives` `control_wards` is a `Claimed` block (`evidence` estimated, `test`
 # `macro_control_wards`) with `placed` (x/n wards past the halfway line)
 # 51: habits `champions[]` come furthest from the league first (was most games first)
@@ -61,12 +63,13 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 52
+EXPORT_VERSION = 53
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
 SERVED = {
     CheckKey.macro_outer_plates: Evidence.history,
+    CheckKey.champion_shrink: Evidence.estimated,  # shrunk, not read
     CheckKey.macro_control_wards: Evidence.estimated,  # read off item events
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
@@ -85,6 +88,10 @@ DRAFT_LISTS = {
 }
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts
+# pseudo-games of the league's pick share pulled into a team's share (`shrunk`): chosen on the
+# 2025 games, scored on 2026 by `lol-draft evaluate` (test `champion_shrink`)
+SHRINK_K = 80
+
 POOL_HALF_LIFE = 20.0  # games of the player
 POOL_SCORE = 1.5
 

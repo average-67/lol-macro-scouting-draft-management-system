@@ -202,6 +202,7 @@ class CheckKey(StrEnum):
     win_draft = "win_draft"
     proven_bans = "proven_bans"
     ban_impact = "ban_impact"
+    champion_shrink = "champion_shrink"
 
 
 # what the `value` of a served test is

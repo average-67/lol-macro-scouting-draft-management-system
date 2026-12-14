@@ -144,7 +144,9 @@ class TestNote(Out):
     )
     teams: int | None = Field(default=None, description="Teams in the test.")
     pairs: int | None = Field(default=None, description="Pairs of values in the correlation.")
-    games: int | None = Field(default=None, description="Games or player-games in the test.")
+    games: int | None = Field(
+        default=None, description="Games, player-games or forecasts the test counts."
+    )
     clusters: int | None = Field(
         default=None, description="Series the interval resamples (`series` is a scan key)."
     )

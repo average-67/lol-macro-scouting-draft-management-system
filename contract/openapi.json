@@ -584,6 +584,11 @@
             "title": "Roles",
             "type": "object"
           },
+          "shrunk": {
+            "description": "The picked share pulled toward the league's share with 80 pseudo-games, 0..1: the figure the list is ordered by, so a share over few games does not lead. An estimate (test champion_shrink in /api/reference); `picked` stays the count.",
+            "title": "Shrunk",
+            "type": "number"
+          },
           "won": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they won with it; n = games they picked it."
@@ -594,6 +599,7 @@
           "picked",
           "league",
           "lift",
+          "shrunk",
           "won",
           "banned",
           "banned_against",
@@ -620,7 +626,8 @@
           "win_estimate",
           "win_draft",
           "proven_bans",
-          "ban_impact"
+          "ban_impact",
+          "champion_shrink"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1792,7 +1799,7 @@
             "description": "Games after winning the previous game of the series; null when none."
           },
           "champions": {
-            "description": "Every champion they picked, banned or faced as an opponent pick, furthest from the league first: the size of `lift`, either way (ties: most games, then name).",
+            "description": "Every champion they picked, banned or faced as an opponent pick, furthest from the league first: the size of `shrunk` minus the league's share, either way (ties: most games, then name).",
             "items": {
               "$ref": "#/components/schemas/ChampionStat"
             },
@@ -4391,7 +4398,7 @@
                 "type": "null"
               }
             ],
-            "description": "Games or player-games in the test.",
+            "description": "Games, player-games or forecasts the test counts.",
             "title": "Games"
           },
           "high": {

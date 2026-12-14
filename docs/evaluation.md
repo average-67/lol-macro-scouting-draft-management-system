@@ -97,12 +97,14 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 
 | Test | Evidence | Numbers | Counts |
 | -- | -- | -- | -- |
-| lane_flag | repeats | low 0.5854, high 0.7277 | led_2025 120/177 meetings, led_2026 138/210 meetings |
-| macro_outer_plates | history | games 1664, series 368, effect 0.0634, low -0.0076, high 0.138 | flagged 38/44 teams |
-| proven_bans | history | games 1664, series 368, effect 0.0036, low -0.013, high 0.0208 | flagged 38/44 teams |
-| win_estimate | estimated | season 2026, brier 0.223, brier_coin 0.25, brier_side 0.2486, gain_low 0.0118, gain_high 0.0391 | band_0_30 31/99 teamgames, band_30_40 32/127 teamgames, band_40_50 70/167 teamgames, band_50_60 97/167 teamgames, band_60_70 95/127 teamgames, band_70_100 68/99 teamgames, favourite 260/393 games |
-| win_draft | history | season 2026, weight 0.836, k_champion 67, brier_rating 0.223, brier_with_draft 0.2223, gain_low -0.001, gain_high 0.0023 | - |
-| ban_impact | history | low -0.0031, high 0.0125, gain 0.0049 | banned 4556/8724 chances, open 25546/49382 chances |
+| lane_flag | repeats | share 0.6571 [0.5854, 0.7277] | hit 138/210 meetings |
+| macro_control_wards | estimated | gain 0.0134 [0.0013, 0.0258] | hit 38/44 teams |
+| macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44 teams |
+| proven_bans | history | gain 0.0036 [-0.013, 0.0208] | hit 38/44 teams |
+| win_estimate | estimated | brier_gain 0.0256 [0.0118, 0.0391] | hit 260/393 games |
+| win_draft | history | brier_gain 0.0007 [-0.001, 0.0023] | - |
+| ban_impact | history | gain 0.0049 [-0.0031, 0.0125] | hit 4556/8724 chances, league 25546/49382 chances |
+| champion_shrink | estimated | brier_gain 0.00256 [0.00211, 0.00307] | - |
 
 ## Role accuracy: how well the inferred roles hold
 

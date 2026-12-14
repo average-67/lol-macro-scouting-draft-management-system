@@ -16,6 +16,7 @@ from lol_draft.evaluate.evaluation import (
     served_markdown,
     to_markdown,
 )
+from lol_draft.evaluate.shrink import shrink_test
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
@@ -428,3 +429,21 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Pat
     assert (note.hit.x, note.hit.n) == (0, 1)
     assert note.league.n == 9  # only the third game has pools: a 5 open, b 4
     assert note.evidence == Evidence.untested  # one series gives no interval
+
+
+def test_the_shrink_test_needs_a_season_to_choose_on_and_one_to_score(tmp_path: Path) -> None:
+    one = BuildDb()
+    for _ in range(12):
+        one.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+    note = shrink_test(one.write(tmp_path / "one.duckdb"))
+    assert (note.key, note.evidence) == (CheckKey.champion_shrink, Evidence.untested)
+    two = BuildDb()
+    for season in (2025, 2026):
+        for _ in range(12):
+            two.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")), season=season)
+    note = shrink_test(two.write(tmp_path / "two.duckdb"))
+    assert (note.statistic, note.season) == (TestStatistic.brier_gain, 2026)
+    assert note.baseline is not None
+    assert note.score is not None
+    assert note.games
+    assert note.clusters

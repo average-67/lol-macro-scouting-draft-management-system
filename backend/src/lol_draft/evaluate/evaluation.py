@@ -26,7 +26,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 11  # part of the cache file name in cli.py
+EVALUATION_VERSION = 12  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
@@ -652,11 +652,8 @@ def served_markdown(tests: list[TestNote]) -> str:
     for t in tests:
         low_high = "" if t.low is None or t.high is None else f" [{t.low:g}, {t.high:g}]"
         numbers = f"{t.statistic} {t.value:g}{low_high}" if t.value is not None else "-"
-        counts = (
-            ", ".join(
-                f"{name} {x_of_n(r)}" for name, r in (("hit", t.hit), ("league", t.league)) if r
-            )
-            or "-"
-        )
+        found = [f"{name} {x_of_n(r)}" for name, r in (("hit", t.hit), ("league", t.league)) if r]
+        found += [f"{name} {v}" for name, v in (("games", t.games), ("clusters", t.clusters)) if v]
+        counts = ", ".join(found) or "-"
         lines.append(f"| {t.key} | {t.evidence} | {numbers} | {counts} |")
     return "\n".join(lines) + "\n"

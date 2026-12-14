@@ -43,6 +43,11 @@ class ChampionStat(Out):
         description="picked x/n minus league x/n, 4 decimals: how much more often they "
         "pick it than the other teams."
     )
+    shrunk: float = Field(
+        description="The picked share pulled toward the league's share with 80 pseudo-games, 0..1: "
+        "the figure the list is ordered by, so a share over few games does not lead. An "
+        "estimate (test champion_shrink in /api/reference); `picked` stays the count."
+    )
     previous: Rate | None = Field(
         default=None,
         description="The same count in the team's previous window (the season before for a "
@@ -138,7 +143,8 @@ class HabitsOut(Scoped):
     record: Record = Field(description="Win record in scope.")
     champions: list[ChampionStat] = Field(
         description="Every champion they picked, banned or faced as an opponent pick, furthest "
-        "from the league first: the size of `lift`, either way (ties: most games, then name)."
+        "from the league first: the size of `shrunk` minus the league's share, either way (ties: "
+        "most games, then name)."
     )
     specials: list[ChampionRate] = Field(
         description="Their picks with lift 0.15 or more over the league, 8+ of their games in "

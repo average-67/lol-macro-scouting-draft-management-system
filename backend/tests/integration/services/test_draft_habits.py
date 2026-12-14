@@ -161,6 +161,6 @@ def test_each_start_carries_its_won_record_and_the_league_one(build_db: Connecti
 
 def test_champions_come_furthest_from_the_league_first(build_db: Connection) -> None:
     out = draft_habits.build(build_db, "c9", "2026")
-    gaps = [abs(c.lift) for c in out.champions]
+    gaps = [abs(c.shrunk - c.league.x / c.league.n) for c in out.champions]
     assert gaps == sorted(gaps, reverse=True)
-    assert out.champions[0].lift != 0
+    assert out.champions[0].shrunk != out.champions[0].league.x / out.champions[0].league.n

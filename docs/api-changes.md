@@ -1,3 +1,13 @@
+# API changes: shrunk champion shares (EXPORT_VERSION 53)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/habits` `champions[]` | `picked`, `league`, `lift`, ... | adds `shrunk`: the picked share pulled toward the league's share with 80 pseudo-games (an estimate, test `champion_shrink`); `picked` stays the count, `lift` stays |
+| `/habits` `champions[]` order | furthest `lift` first | furthest `shrunk` minus the league's share first (a share over few games does not lead) |
+| `/api/reference` `tests[]` | no key | `champion_shrink` (`statistic` `brier_gain`, `value`, `low`, `high`, `baseline` raw Brier, `score` shrunk Brier, `games` forecasts, `clusters` series, `season`); `evidence` `estimated` when the interval is above 0 |
+
+Held out: k = 80 chosen on the 2025 games, scored on 2026 (walk-forward inside each season, a champion's pick in a team's next game): Brier 0.0692 raw against 0.0666 shrunk, gain +0.00256 [+0.00211, +0.00307] over 140 series. Not built: shrunk `Combo`, `SideChoice` and `first_bans` shares (the same rule was not scored on them).
+
 # API changes: control wards are an estimate with a test (EXPORT_VERSION 52)
 
 | Where | Old | New |
