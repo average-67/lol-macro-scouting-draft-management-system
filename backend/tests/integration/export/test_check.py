@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -6,12 +7,11 @@ from sqlalchemy import insert, text
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
 from lol_draft.dao.engine import connect
-from lol_draft.export import check
-from lol_draft.export.check import scan
+from lol_draft.export.leak import payload as leak_payload
+from lol_draft.export.leak import remainders
+from lol_draft.export.leak.scan import scan
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from sqlalchemy import Engine
 
 
@@ -45,7 +45,7 @@ def test_scan_catches_one_game_group(tmp_app_db: Engine) -> None:
 def test_scan_catches_a_filter_value_below_the_floor(
     tmp_app_db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(check, "MIN_GAMES", 3)
+    monkeypatch.setattr(leak_payload, "MIN_GAMES", 3)
     insert_answer(tmp_app_db, {"seasons": [{"value": "2025", "games": 2}]})
     assert [f.rule for f in scan(tmp_app_db)] == ["one_game_group"]
 
@@ -94,6 +94,13 @@ def test_scan_reads_a_table_outside_the_schema(tmp_app_db: Engine) -> None:
     assert found == {("extra", "grid_id"), ("extra", "forbidden_column")}
 
 
+def test_scan_reads_a_packed_column_outside_the_schema_as_text(tmp_app_db: Engine) -> None:
+    with tmp_app_db.begin() as db:
+        db.execute(text("CREATE TABLE extra (body BLOB)"))
+        db.execute(text("INSERT INTO extra VALUES (:b)"), {"b": app_schema.pack("2843071")})
+    assert {(f.table, f.rule) for f in scan(tmp_app_db)} == {("extra", "grid_id")}
+
+
 def test_scan_accepts_a_hidden_rate_only_without_counts(tmp_app_db: Engine) -> None:
     insert_answer(tmp_app_db, payload={"rate": {"x": 0, "n": 0, "unit": "games", "hidden": True}})
     assert scan(tmp_app_db) == []
@@ -126,8 +133,46 @@ def test_scan_flags_a_meta_answer_one_game_off_another_window() -> None:
             "payload": {"record": record},
         }
 
-    found = check.answer_remainders([row("2026", 12), row("patches-16.1-16.2", 11)])
+    found = remainders.answer_remainders([row("2026", 12), row("patches-16.1-16.2", 11)])
 
     assert [(f.where, f.rule) for f in found] == [
         ("objectives/a//patches-16.1-16.2/", "one_game_remainder")
+    ]
+
+
+def test_workers_find_what_one_process_finds(tmp_app_db: Engine) -> None:
+    rows = [
+        {
+            "feature": "x",
+            "team": f"t{n}",
+            "payload": {"rate": {"x": 1, "n": n % 3, "unit": "games"}},
+        }
+        for n in range(7)
+    ]
+    with tmp_app_db.begin() as db:
+        db.execute(insert(app_schema.answers), rows)
+        db.execute(text("CREATE TABLE extra (note VARCHAR)"))
+        db.execute(text("INSERT INTO extra VALUES ('2843071'), ('ok'), ('2026-01-02')"))
+    path = tmp_app_db.url.database
+    tmp_app_db.dispose()
+    app = connect(Path(str(path)), read_only=True)
+    try:
+        alone = scan(app)
+        pooled = scan(app, workers=3)
+    finally:
+        app.dispose()
+
+    assert len(alone) == 4
+    assert sorted(pooled, key=repr) == sorted(alone, key=repr)
+
+
+def test_scan_catches_a_season_one_game_over_its_events(tmp_app_db: Engine) -> None:
+    rows = [
+        {"team": "a", "window": w, "games": n}
+        for w, n in (("all", 10), ("2026", 10), ("x-2026", 9))
+    ]
+    with tmp_app_db.begin() as db:
+        db.execute(insert(app_schema.catalog_windows), rows)
+    assert [(f.table, f.where, f.rule) for f in scan(tmp_app_db)] == [
+        ("catalog_windows", "a/2026", "one_game_remainder")
     ]

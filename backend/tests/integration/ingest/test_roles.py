@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
-from lol_draft.ingest.game import PlayerFeed
 from lol_draft.ingest.roles import game_roles, vote
+from lol_draft.ingest.rows import PlayerFeed
 
 
 def _p(pid: str, minions: float, neutral: float, centre: float = 0.0) -> PlayerFeed:

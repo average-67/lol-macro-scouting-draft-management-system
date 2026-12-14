@@ -9,7 +9,8 @@ from sqlalchemy import inspect
 from lol_draft.api.app import create_app
 from lol_draft.dao.build_store import known_ids
 from lol_draft.dao.engine import connect
-from lol_draft.export.check import Known, scan
+from lol_draft.export.leak.payload import Known
+from lol_draft.export.leak.scan import scan
 from support.grid import exported_app, two_team_league
 
 if TYPE_CHECKING:

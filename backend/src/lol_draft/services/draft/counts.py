@@ -19,7 +19,7 @@ from lol_draft.schemas.enums import Unit
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from lol_draft.services.rows import Seen
+    from lol_draft.dao.build_reads import Seen
 
 
 class DraftCounts(Protocol):

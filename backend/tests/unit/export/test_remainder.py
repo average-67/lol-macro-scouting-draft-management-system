@@ -1,21 +1,23 @@
 import time
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import pytest
 
-from lol_draft.export.build import Exporter, _no_single_games
-from lol_draft.export.check import (
-    answer_remainders,
-    cell_leaks,
-    combo_leak,
-    payload,
-    range_one_off,
+from lol_draft.export.answers import event_slugs
+from lol_draft.export.leak.payload import payload
+from lol_draft.export.leak.remainders import answer_remainders, window_remainders
+from lol_draft.export.privacy.cells import cell_leaks, combo_leak
+from lol_draft.export.privacy.relations import range_one_off, season_leaks, window_leaks
+from lol_draft.export.privacy.settle import (
+    drop_remainder_answers,
+    hide_cell_leaks,
+    no_single_games,
+    settle,
     settle_cells,
-    window_remainders,
+    settle_combo_wins,
 )
-
-if TYPE_CHECKING:
-    from sqlalchemy import Connection
+from lol_draft.schemas.catalog import WindowEntry
+from lol_draft.schemas.enums import WindowKind
 
 
 def rate(n: int) -> dict:
@@ -93,7 +95,7 @@ def test_blue_and_red_against_their_total() -> None:
 
 
 def test_the_writer_hides_the_side_parts_of_a_record_that_leaves_one_game() -> None:
-    out = cast("dict", _no_single_games(record(5, 4, 1)))["record"]
+    out = cast("dict", no_single_games(record(5, 4, 1)))["record"]
     assert out["blue"]["hidden"]
     assert out["red"]["hidden"]
     assert out["games"]["n"] == 5
@@ -172,20 +174,18 @@ def test_the_league_starts_are_checked_across_teams() -> None:
 
 
 def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
-    exporter = Exporter(cast("Connection", None))
     clean = habits(6, {("blue", True): 6})
     leak = habits(5, {("blue", True): 4, ("red", True): None})
-    exporter.rows["answers"] = [
+    answers = [
         row("all", "", clean),
         row("all", "game:1", habits(5, {("blue", True): 5})),
         row("2026", "", leak),
         row("2026", "game:1", habits(4, {("blue", True): 4})),
         row("2026", "game:2", habits(1, {("red", True): None})),
     ]
-    exporter.settle_combo_wins()
+    settle_combo_wins(answers)
     shown = [
-        (a["window"], a["slice"], not a["payload"]["starts"][0]["won"]["hidden"])
-        for a in exporter.rows["answers"]
+        (a["window"], a["slice"], not a["payload"]["starts"][0]["won"]["hidden"]) for a in answers
     ]
     assert shown == [
         ("all", "", True),
@@ -194,7 +194,7 @@ def test_the_writer_hides_the_game_slices_first_then_the_window() -> None:
         ("2026", "game:1", False),
         ("2026", "game:2", False),
     ]
-    assert not _combo_findings(exporter.rows["answers"])
+    assert not _combo_findings(answers)
 
 
 def _combo_findings(rows: list[dict]) -> list[str]:
@@ -272,19 +272,18 @@ def test_a_matchup_cell_against_its_events() -> None:
 
 
 def test_the_writer_hides_the_smallest_shown_part_a_subtraction_would_expose() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = [
+    answers = [
         row("2025", "", _pool({"Zed": 5, "Ahri": 6})),
         row("x-split-2025", "", _pool({"Zed": 4, "Ahri": 6})),
         row("y-split-2025", "", _pool({"Zed": None})),
     ]
-    exporter.hide_cell_leaks()
-    season, event, _ = (a["payload"]["players"][0]["champions"] for a in exporter.rows["answers"])
+    hide_cell_leaks(answers)
+    season, event, _ = (a["payload"]["players"][0]["champions"] for a in answers)
     assert not season[0]["games"]["hidden"]  # the parent stays
     assert event[0]["games"]["hidden"]  # the shown part goes
     assert not season[1]["games"]["hidden"]
     assert not event[1]["games"]["hidden"]
-    assert not _cell_findings(exporter.rows["answers"])
+    assert not _cell_findings(answers)
 
 
 def test_a_head_to_head_game_number_cell_against_its_events() -> None:
@@ -393,17 +392,16 @@ def test_cell_checks_scale_over_a_realistic_export() -> None:
 
 
 def test_the_writer_hides_the_smallest_of_several_shown_parts() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = [
+    answers = [
         row("2025", "", _pool({"Zed": 5})),
         row("x-split-2025", "", _pool({"Zed": 3})),
         row("y-split-2025", "", _pool({"Zed": 1})),
         row("z-split-2025", "", _pool({"Zed": None})),
     ]
-    exporter.hide_cell_leaks()
-    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in exporter.rows["answers"]]
+    hide_cell_leaks(answers)
+    zed = [a["payload"]["players"][0]["champions"][0]["games"] for a in answers]
     assert [c["hidden"] for c in zed] == [False, False, True, True]
-    assert not _cell_findings(exporter.rows["answers"])
+    assert not _cell_findings(answers)
 
 
 def test_a_team_record_leaves_wins_but_games_are_many() -> None:
@@ -436,21 +434,19 @@ def test_a_team_record_against_its_head_to_head_games() -> None:
 
 
 def test_the_writer_hides_the_smallest_head_to_head_part_of_a_team_record() -> None:
-    exporter = Exporter(cast("Connection", None))
-    exporter.rows["answers"] = _record_rows(2, total=3)
-    exporter.hide_cell_leaks()
-    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
-    assert not _cell_findings(exporter.rows["answers"])
+    answers = _record_rows(2, total=3)
+    hide_cell_leaks(answers)
+    assert answers[1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert not _cell_findings(answers)
 
 
 def test_the_writer_hides_the_mirror_matchup_answer_too() -> None:
-    exporter = Exporter(cast("Connection", None))
     rows = _record_rows(2, total=3)
     rows.append(_season_row("matchup", "o0", "a", {"head_to_head": {"games": rate(2)}}))
-    exporter.rows["answers"] = rows
-    exporter.hide_cell_leaks()
-    assert exporter.rows["answers"][1]["payload"]["head_to_head"]["games"]["hidden"]
-    assert exporter.rows["answers"][2]["payload"]["head_to_head"]["games"]["hidden"]
+    answers = rows
+    hide_cell_leaks(answers)
+    assert answers[1]["payload"]["head_to_head"]["games"]["hidden"]
+    assert answers[2]["payload"]["head_to_head"]["games"]["hidden"]
 
 
 def test_a_range_one_game_off_a_window_it_is_nested_with_is_flagged() -> None:
@@ -478,3 +474,91 @@ def test_the_scan_compares_only_nested_windows() -> None:
     assert answer_remainders(answers, [], []) == []
     nested = [{"team": "t", "inner": "patches-16.1-16.1", "outer": "old-cup-2025"}]
     assert [f.rule for f in answer_remainders(answers, [], nested)] == ["one_game_remainder"]
+
+
+def test_a_catalog_missing_a_one_game_event_still_leaves_the_season_remainder() -> None:
+    # 2025 has 4 games, its only served event 3: the unserved 1-game event is the remainder
+    flagged = window_leaks(windows(all=4, **{"2025": 4, "x-split-2025": 3}))
+    assert flagged == [("t", "2025")]
+
+
+def test_two_separate_one_game_seasons_are_no_finding() -> None:
+    # by design: neither season is served, so nothing is published to subtract from (the old
+    # writer-side check reported them; the scan never did)
+    assert window_leaks(windows(all=2)) == []
+
+
+def _players_row(window: str, n: int, zed: int) -> dict:
+    body = {
+        "record": {"games": rate(n), "blue": HIDDEN, "red": HIDDEN},
+        "players": [{"games": rate(n), "champions": []}],
+    }
+    body["players"][0]["champions"] = [{"champion": "Zed", "games": rate(zed)}]
+    return {**row(window, "", body), "feature": "players"}
+
+
+def test_settle_runs_the_passes_in_order() -> None:
+    rng = "patches-16.1-16.1"
+    answers = [
+        _players_row("2026", 5, 5),
+        _players_row("a-2026", 2, 2),  # tie with b: the smaller window goes (pass 1)
+        _players_row("b-2026", 2, 2),
+        _players_row(rng, 4, 4),  # one game off 2026, nested with it: dropped by pass 1 ...
+        row("all", "", habits(6, {("blue", True): 6})),  # ... which pass 2 needs to withhold it
+        row("all", "game:1", habits(5, {("blue", True): 5})),
+        row("2026", "", habits(5, {("blue", True): 4, ("red", True): None})),
+        row("2026", "game:1", habits(4, {("blue", True): 4})),
+    ]
+    tables = {
+        "answers": answers,
+        "suppressed": [],
+        "catalog_windows": [{"team": "t", "window": w, "games": 4} for w in ("2026", rng)],
+        "window_aliases": [],
+        "window_nesting": [{"team": "t", "inner": rng, "outer": "2026"}],
+    }
+    served = settle(
+        tables,
+        {"t": ["2026", "a-2026", "b-2026", rng]},
+        {"t": {(rng, "2026")}},
+        core=["players"],
+    )
+    assert served == {"t": ["2026", "a-2026", "b-2026"]}
+    assert [(a["feature"], a["window"], a["slice"]) for a in tables["answers"]][:2] == [
+        ("players", "2026", ""),
+        ("players", "b-2026", ""),
+    ]
+    assert [m["window"] for m in tables["suppressed"]] == ["a-2026"]  # the range marker is gone
+    assert [w["window"] for w in tables["catalog_windows"]] == ["2026"]
+    assert tables["window_nesting"] == []
+    wins = [a["payload"]["starts"][0]["won"]["hidden"] for a in tables["answers"][2:]]
+    assert wins == [
+        False,
+        True,
+        True,
+        True,
+    ]  # "all" stays, the leaking game slices and 2026 go  # pass 3 ran on the draft habits
+    assert not _combo_findings(tables["answers"])
+
+
+def test_pass_one_drops_the_smaller_window_of_two_equal_events() -> None:
+    tables = {
+        "answers": [_players_row(w, n, n) for w, n in (("2026", 5), ("b-2026", 2), ("a-2026", 2))],
+        "suppressed": [],
+    }
+    drop_remainder_answers(tables, {})
+    assert [a["window"] for a in tables["answers"]] == ["2026", "b-2026"]
+
+
+def test_a_collided_event_slug_keeps_its_season() -> None:
+    names = ["LEC - Spring 2026", "LEC Spring-2026"]
+    keys = event_slugs(
+        [WindowEntry(value=n, games=3, kind=WindowKind.event) for n in names], {"all", "2026"}
+    )
+    first, second = sorted(keys.values())
+    assert first != second
+    # writer: the season over its events leaves one game when the suffixed event is counted
+    rows = windows(all=7, **{"2026": 7, first: 3, second: 3})
+    assert window_leaks(rows) == [("t", "2026")]
+    assert season_leaks({"2026": 7, first: 3, second: 3}) == ["2026"]
+    # scan: the same relation read from stored rows
+    assert [f.where for f in window_remainders(rows)] == ["t/2026"]

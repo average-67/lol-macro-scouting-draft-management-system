@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.part import Part
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.services import players
-from lol_draft.services.rows import Part
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:

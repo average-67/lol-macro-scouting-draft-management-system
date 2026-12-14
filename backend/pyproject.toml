@@ -11,17 +11,15 @@ maintainers = [
   { name = "bury7" },
 ]
 dependencies = [
-  "fastapi>=0.165.0",
+  "fastapi>=0.168.0",
   "starlette>=1.10.0",
+  "uvicorn[standard]>=0.56.0",
   "tzdata; sys_platform == 'win32'",  # zoneinfo needs it on Windows (UTC datetimes)
-  "pydantic>=2.12",
-  "duckdb>=2.0",
-  "sqlalchemy>=2.0",
-  "duckdb-engine>=0.17",
+  "pydantic>=2.14.4",
+  "duckdb>=2.0.1",
+  "sqlalchemy>=2.1.10",
+  "duckdb-engine>=0.17.0",
 ]
-
-[project.optional-dependencies]
-local = ["uvicorn>=0.54.0"]  # `lol-draft serve`; not needed on Vercel
 
 [project.urls]
 Repository = "https://github.com/average-67/lol-macro-scouting-draft-management-system"

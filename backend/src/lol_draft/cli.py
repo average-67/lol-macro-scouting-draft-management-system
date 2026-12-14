@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from lol_draft.api.app import contract, create_app
+from lol_draft.api.app import contract, create_app, warm
 from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
@@ -17,7 +17,7 @@ log = logging.getLogger("lol_draft")
 type Command = Callable[[argparse.Namespace], int]
 
 
-# Load jobs lazily because they need the `local` extra.
+# jobs load only when one runs: `serve` and `openapi` import no ingest or export code
 def _job(name: str) -> Command:
     def run(args: argparse.Namespace) -> int:
         command: Command = getattr(importlib.import_module("lol_draft.jobs"), name)
@@ -52,10 +52,18 @@ def run_serve(args: argparse.Namespace) -> int:
         return 1
     finally:
         engine.dispose()
-    import uvicorn  # the optional `local` extra: not installed on Vercel
+    import uvicorn  # only `serve` needs it: the other commands start without it
 
-    uvicorn.run(create_app(settings), host=args.host, port=args.port)
+    app = create_app(settings)
+    warm(app)
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
+
+
+# worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
+# each, swap on a 16 GB machine
+WORKERS = 4
+WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
 def parser() -> argparse.ArgumentParser:
@@ -65,7 +73,7 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ingest", help="read the GRID data into the build database")
     p.add_argument("--data", type=Path, default=settings.data_dir)
     p.add_argument("--out", type=Path, default=settings.build_db)
-    p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     p.set_defaults(run=_job("run_ingest"))
     f = sub.add_parser(
         "evaluate", help="score the draft lists for the export's reference and docs/evaluation.md"
@@ -80,6 +88,7 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("export", help="write the aggregate-only app database, then leak-scan it")
     x.add_argument("--build", type=Path, default=settings.build_db)
     x.add_argument("--out", type=Path, default=settings.app_db)
+    x.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     x.set_defaults(run=_job("run_export"))
     v = sub.add_parser("serve", help="serve the API over the app database")
     v.add_argument(

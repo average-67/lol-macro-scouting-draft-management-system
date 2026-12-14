@@ -1,8 +1,4 @@
-# The repeat tests behind the macro claims (docs/evaluation.md). Each entity's games are put in
-# time order: the first half is earlier, the rest later. A claim is read on the earlier half only,
-# by the same rule the service uses, and checked on the later half against the league's later games.
-# The effect is the mean excess over that league baseline, signed by the claim's direction, so above
-# 0 means the claim held; the 95% interval resamples whole series (core/stats.py).
+# The repeat tests behind the macro claims (docs/evaluation.md; method in docs/backend-guide.md).
 
 from bisect import bisect
 from collections import defaultdict
@@ -12,10 +8,11 @@ from math import isnan
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.stats import cluster_bootstrap
+from lol_draft.core.windows import ALL
+from lol_draft.dao.build_reads import player_rows, team_rows
 from lol_draft.schemas.enums import Trend, Unit
 from lol_draft.services import economy
 from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
-from lol_draft.services.rows import ALL, player_rows, team_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine

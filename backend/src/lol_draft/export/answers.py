@@ -1,11 +1,12 @@
+import re
 from collections import Counter
 from enum import StrEnum
+from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
-
-from sqlalchemy import func, or_, select
 
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.windows import (
+    ALL,
     LAST,
     LAST_SIZES,
     MAX_SPAN,
@@ -18,44 +19,17 @@ from lol_draft.core.windows import (
     slug,
     window_scope,
 )
-from lol_draft.dao.build_schema import games
+from lol_draft.dao.build_reads import game_count, game_events, latest_event, team_game_rows
+from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
 from lol_draft.schemas.enums import WindowKind
-from lol_draft.services.rows import ALL
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
 
 
 def health_facts(conn: Connection) -> dict[str, object]:
-    count = conn.execute(select(func.count()).select_from(games)).scalar_one()
-    latest = select(games.c.event).order_by(games.c.started_at.desc(), games.c.game).limit(1)
-    return {
-        "data_cut": conn.execute(latest).scalar_one_or_none() or "",
-        "games": count,
-    }
-
-
-def seasons(conn: Connection) -> list[int]:
-    query = select(games.c.season).distinct().where(games.c.season.is_not(None))
-    return sorted(conn.execute(query).scalars())
-
-
-def _games(conn: Connection, team: str) -> list[Row]:
-    query = (
-        select(
-            games.c.game,
-            games.c.season,
-            games.c.event,
-            games.c.patch,
-            games.c.blue,
-            games.c.red,
-            games.c.game_number,
-        )
-        .where(or_(games.c.blue == team, games.c.red == team))
-        .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
-    )
-    return list(conn.execute(query))
+    return {"data_cut": latest_event(conn) or "", "games": game_count(conn)}
 
 
 # Published game sets: a new set may not differ from one of them by exactly one game.
@@ -100,7 +74,7 @@ def filters(conn: Connection, team: str) -> Filters:
 
 # every list newest first: values in the order of their latest game
 def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
-    mine = _games(conn, team)
+    mine = team_game_rows(conn, team)
 
     def counted(column: str) -> list[tuple[str, int]]:
         counts = Counter(str(getattr(r, column)) for r in mine)
@@ -244,11 +218,7 @@ def _members(mine: list[Row], key: str) -> frozenset[str]:
     )
 
 
-# every range of the team's played patches inside the scopes (all, each season, each event): in
-# order of length, then newest scope and latest patches first, a range is served when it has
-# MIN_RANGE_GAMES games, is at most MAX_SPAN played patches long and differs by no game from a
-# published set; it is added to `served` and its cuts to `cuts`. A range with the league games of
-# an earlier window takes that window's key, answer and status (docs/decisions.md, 9).
+# the patch ranges served for a team: see docs/decisions.md, 9
 class _Ranges:
     def __init__(
         self,
@@ -259,16 +229,14 @@ class _Ranges:
     ) -> None:
         self.mine, self.scopes = mine, scopes
         self.parts = _parts(mine, team)
-        self.league = list(
-            conn.execute(select(games.c.game, games.c.season, games.c.event, games.c.patch))
-        )
+        self.league = league(conn)
         self.seen: dict[frozenset[str], RangeEntry | str] = {}
         self.shown = Cuts()  # the sets whose count is listed
         self.aliases: dict[str, set[str]] = {}  # a window's key -> the other keys for its games
 
     def entries(self, served: Served, cuts: Cuts) -> list[RangeEntry]:
         for key, whole in served.items():
-            self.seen.setdefault(_league(self.league, key), key)
+            self.seen.setdefault(self.league.games(key), key)
             self.shown.add(whole)
         out = []
         for cand in sorted(self._candidates()):
@@ -305,7 +273,7 @@ class _Ranges:
         entry = RangeEntry(
             scope=scope, first=first, last=last, value=key, games=len(whole), available=False
         )
-        league = _league(self.league, key)
+        league = self.league.games(key)
         if (canonical := self.seen.get(league)) is not None:
             same = canonical if isinstance(canonical, str) else canonical.value
             if key not in published[0]:  # a key that is a window of its own keeps its answers
@@ -339,15 +307,31 @@ class _Ranges:
         return None
 
 
-def _league(league: list[Row], key: str) -> frozenset[str]:
-    span = patch_range(key)
-    scope = window_scope(key)
-    return frozenset(
-        r.game
-        for r in league
-        if (span is None or (r.patch and span[0] <= patch_version(r.patch) <= span[1]))
-        and (scope == ALL or scope in (str(r.season), slug(r.event or "")))
-    )
+# every team's ranges ask for the league games of the same keys: each key is counted once
+class League:
+    def __init__(self, rows: list[Row]) -> None:
+        self.rows = [
+            (r.game, r.patch and patch_version(r.patch), str(r.season), slug(r.event or ""))
+            for r in rows
+        ]
+        self.found: dict[str, frozenset[str]] = {}
+
+    def games(self, key: str) -> frozenset[str]:
+        if key not in self.found:
+            span, scope = patch_range(key), window_scope(key)
+            self.found[key] = frozenset(
+                game
+                for game, version, season, event in self.rows
+                if (span is None or (version and span[0] <= version <= span[1]))
+                and (scope == ALL or scope in (season, event))
+            )
+        return self.found[key]
+
+
+@per_run
+@cache
+def league(conn: Connection) -> League:
+    return League(game_events(conn))
 
 
 # a window's games as its answers cut them: whole, by side, by game of the series and by opponent
@@ -383,14 +367,17 @@ def event_slugs(events: list[WindowEntry], reserved: set[str] | None = None) -> 
     out = {}
     for event in sorted(events, key=lambda e: e.value):
         base = slug(event.value)
+        # the number goes before a trailing season year: the leak relations read the season from
+        # the key's last part
+        head, _, year = base.rpartition("-")
         key, suffix = base, 2
         while key in used:
-            key = f"{base}-{suffix}"
+            key = (
+                f"{head}-{suffix}-{year}".strip("-")
+                if re.fullmatch(r"20\d\d", year)
+                else f"{base}-{suffix}"
+            )
             suffix += 1
         out[event.value] = key
         used.add(key)
     return out
-
-
-def event_games(conn: Connection, team: str) -> Counter[tuple[str, str]]:
-    return Counter((str(r.season), r.event) for r in _games(conn, team))

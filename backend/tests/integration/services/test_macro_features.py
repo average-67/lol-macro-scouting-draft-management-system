@@ -1,10 +1,10 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.floor import GRID
+from lol_draft.core.part import Part
 from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, SideVerdict, Trend
 from lol_draft.schemas.enums import Side as SideCode
 from lol_draft.services import economy, maps, objectives
-from lol_draft.services.rows import Part
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:

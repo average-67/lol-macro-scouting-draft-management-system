@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.dao.build_reads import seen
 from lol_draft.schemas.enums import Unit
-from lol_draft.services.rows import seen
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,7 +29,7 @@ class Check:
     total: int
     unit: str
 
-    def text(self) -> str:
+    def render(self) -> str:
         return f"{self.agree}/{self.total} {self.unit}"
 
 
@@ -127,7 +127,7 @@ def to_markdown(r: RoleAccuracy) -> str:
             ),
             "",
             (
-                f"Player-games with a rule role: {r.coverage.text()}. The rest are teams without "
+                f"Player-games with a rule role: {r.coverage.render()}. The rest are teams without "
                 "five distinct players."
             ),
             "",
@@ -135,14 +135,14 @@ def to_markdown(r: RoleAccuracy) -> str:
             "| -- | -- | -- |",
             (
                 "| Same player, same role as in the previous game of the series "
-                f"| {r.series['rule'].text()} | {r.series['vote'].text()} |"
+                f"| {r.series['rule'].render()} | {r.series['vote'].render()} |"
             ),
             (
                 f"| The champion's most common role in all other games (at least {MIN_OTHER_GAMES} "
-                f"other games) | {r.champion['rule'].text()} | {r.champion['vote'].text()} |"
+                f"other games) | {r.champion['rule'].render()} | {r.champion['vote'].render()} |"
             ),
             "",
-            f"The vote equals the rule of the same game in {r.rule_vs_vote.text()}.",
+            f"The vote equals the rule of the same game in {r.rule_vs_vote.render()}.",
             "",
         ]
     )

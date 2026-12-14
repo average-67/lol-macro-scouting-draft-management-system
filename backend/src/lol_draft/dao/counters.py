@@ -158,6 +158,10 @@ class CounterDao:
                     out.add(table.name, tuple(row))
         return out
 
+    # the counter tables read now: the first draft request otherwise loads them (115 ms)
+    def warm(self) -> None:
+        _ = self._presence
+
     @cached_property
     def _presence(self) -> dict[str, dict[str, float]]:
         return presence_of(self._c.meta, self._c.banned, self._c.meta_games)

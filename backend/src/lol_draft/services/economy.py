@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Rate
 from lol_draft.core.floor import MIN_GAMES
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import shrink_mean
+from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.economy import (
     Ahead,
     EconomyOut,
@@ -18,7 +20,6 @@ from lol_draft.schemas.economy import (
 )
 from lol_draft.schemas.enums import Role, Trend, Unit
 from lol_draft.services.objectives import LANES, K, Scope, line, with_opponent
-from lol_draft.services.rows import WHOLE, Part, player_rows
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection

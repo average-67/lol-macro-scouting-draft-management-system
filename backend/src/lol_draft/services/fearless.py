@@ -3,9 +3,10 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Rate
 from lol_draft.core.order import ranked
+from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.schemas.enums import Unit
 from lol_draft.schemas.fearless import BucketRow, FearlessOut
-from lol_draft.services.rows import GAME_NUMBERS, TeamGame, team_games
+from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
