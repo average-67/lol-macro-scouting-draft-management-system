@@ -18,12 +18,13 @@ from pydantic import BaseModel
 from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.share import shared
 from lol_draft.core.windows import is_derived, is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.build_reads import seasons, team_rows
 from lol_draft.dao.build_store import known_ids, write
-from lol_draft.dao.engine import connect
+from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.export import answers as catalog
 from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
@@ -68,7 +69,7 @@ def phase(name: str) -> Generator[None]:
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return no_single_games(model.model_dump(mode="json", context={"samples": True}))
+    return shared(no_single_games(model.model_dump(mode="json", context={"samples": True})))
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -177,7 +178,7 @@ class Exporter:
                 costliest, pool.map(_team_rows, costliest), strict=True
             ):
                 self._log_job(team, seconds)
-                found[team] = rows_
+                found[team] = {f: (shared(a), m) for f, (a, m) in rows_.items()}
             return found
 
     def _log_job(self, team: str, seconds: float) -> None:
@@ -353,7 +354,9 @@ _WORKER: dict[str, Exporter] = {}
 
 
 def _open_worker(path: str, plan: Plan) -> None:
-    _WORKER["exporter"] = Exporter.with_plan(connect(Path(path), read_only=True).connect(), plan)
+    _WORKER["exporter"] = Exporter.with_plan(
+        connect(Path(path), read_only=True, limit=BUILD_LIMIT).connect(), plan
+    )
 
 
 def _team_rows(team: str) -> tuple[TeamRows, float]:
@@ -385,6 +388,7 @@ def run(
                 run_cache.clear()
         with phase("write"):
             counts = write(answers, tmp, app_schema.metadata)
+        answers.clear()  # the scan reads the written file; the rows would stay held beside it
         app = connect(tmp, read_only=True)
         try:
             with phase("scan"):

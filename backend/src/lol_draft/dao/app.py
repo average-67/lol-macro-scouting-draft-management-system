@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import column, literal_column, select, table, text
 
+from lol_draft.core.share import shared
 from lol_draft.dao.app_schema import metadata, unpack
 
 if TYPE_CHECKING:
@@ -12,6 +13,9 @@ if TYPE_CHECKING:
 
 
 # every table the app database holds, whether the schema knows it or not: what the leak scan reads
+CHUNK = 2000
+
+
 class AppDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -45,7 +49,11 @@ class AppDao:
                     query = query.where(literal_column("rowid") % n == k)
                 result = db.execute(query)
                 keys = list(result.keys())
-                found = [dict(zip(keys, row, strict=True)) for row in result.fetchall()]
+                # rows come in chunks and equal rates are one object: the whole table as plain
+                # dicts is over 2 GB
+                found = []
+                while chunk := result.fetchmany(CHUNK):
+                    found += [shared(dict(zip(keys, row, strict=True))) for row in chunk]
                 # a packed column of a table the schema does not know is scanned as its text
                 if known is None and (packed := [c for c, t in columns.items() if t == "BLOB"]):
                     found = [r | {c: unpack(r[c]) for c in packed} for r in found]
