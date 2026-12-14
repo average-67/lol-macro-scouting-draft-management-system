@@ -187,6 +187,7 @@ class CheckKey(StrEnum):
     forecast = "forecast"
     streak_baseline = "streak_baseline"
     draft_lists = "draft_lists"
+    draft_team_list = "draft_team_list"
 
 
 class EvalKind(StrEnum):

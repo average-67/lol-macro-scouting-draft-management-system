@@ -26,7 +26,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/jungle` start side | Which half does the jungler start on? | history | +1.94 points [-0.50, +4.40] | - |
 | `/maps/kills`, `/maps/deaths` | Where do they win and lose fights? | history | deaths 3x3 cell +1.38 points [+0.22, +2.70] in 2026, partly team strength | - |
 | `/maps/wards` | Where do they ward? | estimated | purchases repeat at +0.115 [+0.068, +0.160]; the inventory estimate +0.054 [0.000, +0.106]; inventory losses are missing from four early-2026 events | - |
-| `/reference` `evaluation` (`win_gate`, `draft_lists`) | How often did the lists and the win gate hold? | repeats where the gain's interval is above 0 | per row, `gain` with `gain_low`, `gain_high` | `win_gate`, `draft_lists` |
+| `/reference` `evaluation` (`win_gate`, `draft_lists`) | How often did the lists and the win gate hold? | repeats where the gain's interval is above 0 | per row, `gain` with `gain_low`, `gain_high` over the league list and `team_gain` over the team's own last 15 games: 2026 lists beat it by +4.8 to +23.8 points, every interval above 0 (phase-1 bans +11.9 [+9.7, +13.9], phase-1 picks +11.2 [+9.7, +12.9]) | `win_gate`, `draft_lists`, `draft_team_list` |
 | `/reference` `forecast`, `streak_baseline` | How far off was the old forecast? | history | mean miss 0.64 over 2,000 player-games | `forecast`, `streak_baseline` |
 
 ## Removed

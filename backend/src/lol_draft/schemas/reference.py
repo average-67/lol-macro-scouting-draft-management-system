@@ -57,6 +57,20 @@ class EvalRow(Out):
         "draft's 95% Wilson low above the record's high); history when it is not; untested: "
         "there is nothing to test."
     )
+    team: Rate | None = Field(
+        default=None,
+        description="The same for the list of the team's own last 15 games (test draft_team_list; "
+        "picks in the role or bans in the phase, ties by the league list); null for win_gate.",
+    )
+    team_gain: float | None = Field(
+        default=None, description="hit x/n minus team x/n; null where team is null."
+    )
+    team_gain_low: float | None = Field(
+        default=None, description="95% interval of team_gain, low end (resampling whole series)."
+    )
+    team_gain_high: float | None = Field(
+        default=None, description="95% interval of team_gain, high end."
+    )
 
 
 class StepHit(Out):

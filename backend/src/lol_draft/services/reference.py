@@ -110,6 +110,12 @@ TESTS = (
         values={},
         rates={},
     ),
+    TestNote(
+        key=CheckKey.draft_team_list,
+        evidence=Evidence.repeats,  # the lists beat the team's last 15 games: `team_gain`
+        values={},
+        rates={},
+    ),
 )
 
 

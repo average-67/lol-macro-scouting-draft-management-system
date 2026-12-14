@@ -4,36 +4,36 @@ Settings chosen on 2025, July to December, except two chosen on 2026 games: the 
 
 The span after each count is a 95% range from resampling whole series 2000 times (seed 0), because games of one series are not independent.
 
-| Season | Test | Phase | Lists | Shown | Ours | League list |
-| -- | -- | -- | -- | -- | -- | -- |
-| 2025 | ban_in_list | 1 | all | 5 | 1760/2646 steps (65%-68%) | 1505/2646 steps |
-| 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps (50%-56%) | 591/1759 steps |
-| 2025 | ban_names_gone | 1 | all | 5 | 9641/13230 names (71%-74%) | 9564/13230 names |
-| 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names |
-| 2025 | pick_first | 1 | all | 1 | 1108/2644 steps (40%-44%) | 918/2644 steps |
-| 2025 | pick_first | 2 | all | 1 | 542/1764 steps (28%-33%) | 498/1764 steps |
-| 2025 | pick_in_list | 1 | all | 5 | 2355/2644 steps (88%-90%) | 2202/2644 steps |
-| 2025 | pick_in_list | 1 | open | 5 | 348/430 steps (77%-85%) | - |
-| 2025 | pick_in_list | 1 | sure | 5 | 618/652 steps (93%-96%) | - |
-| 2025 | pick_in_list | 2 | all | 5 | 1402/1764 steps (77%-81%) | 1332/1764 steps |
-| 2025 | pick_in_list | 2 | open | 5 | 245/359 steps (64%-73%) | - |
-| 2025 | pick_in_list | 2 | sure | 5 | 289/341 steps (81%-88%) | - |
-| 2025 | role_first | 1 | all | 1 | 1310/2644 steps (47%-52%) | - |
-| 2025 | role_first | 2 | all | 1 | 1567/1764 steps (88%-90%) | - |
-| 2026 | ban_in_list | 1 | all | 5 | 1692/2658 steps (61%-66%) | 1405/2658 steps |
-| 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps (45%-50%) | 447/1771 steps |
-| 2026 | ban_names_gone | 1 | all | 5 | 9969/13290 names (74%-76%) | 9638/13290 names |
-| 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names |
-| 2026 | pick_first | 1 | all | 1 | 1053/2658 steps (38%-42%) | 785/2658 steps |
-| 2026 | pick_first | 2 | all | 1 | 457/1772 steps (24%-28%) | 380/1772 steps |
-| 2026 | pick_in_list | 1 | all | 5 | 2272/2658 steps (84%-87%) | 2147/2658 steps |
-| 2026 | pick_in_list | 1 | open | 5 | 524/681 steps (74%-80%) | - |
-| 2026 | pick_in_list | 1 | sure | 5 | 501/539 steps (91%-95%) | - |
-| 2026 | pick_in_list | 2 | all | 5 | 1246/1772 steps (68%-72%) | 1150/1772 steps |
-| 2026 | pick_in_list | 2 | open | 5 | 567/892 steps (61%-67%) | - |
-| 2026 | pick_in_list | 2 | sure | 5 | 102/120 steps (79%-91%) | - |
-| 2026 | role_first | 1 | all | 1 | 1168/2658 steps (42%-46%) | - |
-| 2026 | role_first | 2 | all | 1 | 1550/1772 steps (86%-89%) | - |
+| Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |
+| -- | -- | -- | -- | -- | -- | -- | -- |
+| 2025 | ban_in_list | 1 | all | 5 | 1760/2646 steps (65%-68%) | 1505/2646 steps | 1413/2646 steps |
+| 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps (50%-56%) | 591/1759 steps | 555/1759 steps |
+| 2025 | ban_names_gone | 1 | all | 5 | 9641/13230 names (71%-74%) | 9564/13230 names | 8242/13230 names |
+| 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names | 2581/8820 names |
+| 2025 | pick_first | 1 | all | 1 | 1108/2644 steps (40%-44%) | 918/2644 steps | 770/2644 steps |
+| 2025 | pick_first | 2 | all | 1 | 542/1764 steps (28%-33%) | 498/1764 steps | 425/1764 steps |
+| 2025 | pick_in_list | 1 | all | 5 | 2355/2644 steps (88%-90%) | 2202/2644 steps | 2047/2644 steps |
+| 2025 | pick_in_list | 1 | open | 5 | 348/430 steps (77%-85%) | - | - |
+| 2025 | pick_in_list | 1 | sure | 5 | 618/652 steps (93%-96%) | - | - |
+| 2025 | pick_in_list | 2 | all | 5 | 1402/1764 steps (77%-81%) | 1332/1764 steps | 1237/1764 steps |
+| 2025 | pick_in_list | 2 | open | 5 | 245/359 steps (64%-73%) | - | - |
+| 2025 | pick_in_list | 2 | sure | 5 | 289/341 steps (81%-88%) | - | - |
+| 2025 | role_first | 1 | all | 1 | 1310/2644 steps (47%-52%) | - | - |
+| 2025 | role_first | 2 | all | 1 | 1567/1764 steps (88%-90%) | - | - |
+| 2026 | ban_in_list | 1 | all | 5 | 1692/2658 steps (61%-66%) | 1405/2658 steps | 1377/2658 steps |
+| 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps (45%-50%) | 447/1771 steps | 419/1771 steps |
+| 2026 | ban_names_gone | 1 | all | 5 | 9969/13290 names (74%-76%) | 9638/13290 names | 8341/13290 names |
+| 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names | 2067/8860 names |
+| 2026 | pick_first | 1 | all | 1 | 1053/2658 steps (38%-42%) | 785/2658 steps | 698/2658 steps |
+| 2026 | pick_first | 2 | all | 1 | 457/1772 steps (24%-28%) | 380/1772 steps | 373/1772 steps |
+| 2026 | pick_in_list | 1 | all | 5 | 2272/2658 steps (84%-87%) | 2147/2658 steps | 1974/2658 steps |
+| 2026 | pick_in_list | 1 | open | 5 | 524/681 steps (74%-80%) | - | - |
+| 2026 | pick_in_list | 1 | sure | 5 | 501/539 steps (91%-95%) | - | - |
+| 2026 | pick_in_list | 2 | all | 5 | 1246/1772 steps (68%-72%) | 1150/1772 steps | 1112/1772 steps |
+| 2026 | pick_in_list | 2 | open | 5 | 567/892 steps (61%-67%) | - | - |
+| 2026 | pick_in_list | 2 | sure | 5 | 102/120 steps (79%-91%) | - | - |
+| 2026 | role_first | 1 | all | 1 | 1168/2658 steps (42%-46%) | - | - |
+| 2026 | role_first | 2 | all | 1 | 1550/1772 steps (86%-89%) | - | - |
 
 ## Hits per patch
 

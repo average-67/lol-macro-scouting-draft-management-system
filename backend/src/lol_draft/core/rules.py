@@ -1,4 +1,5 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 33: reference evaluation rows carry the team's last-15-games list (`team`, `team_gain`)
 # 32: draft lists: phase-1 bans add three counters (`team_draft` kind `against`, `team_versus`,
 # `team_recent`)
 # 31: one `scope` echo, plural single-word units, reference rows as EvalRow with the win gate,
@@ -31,7 +32,7 @@
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 32
+EXPORT_VERSION = 33
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts
 POOL_HALF_LIFE = 20.0  # games of the player

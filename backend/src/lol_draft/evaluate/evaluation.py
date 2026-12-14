@@ -23,7 +23,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 5  # part of the cache file name in cli.py
+EVALUATION_VERSION = 6  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
@@ -41,39 +41,56 @@ class Report:
     patches: list[tuple[str, EvalKind, int, int, int]] = field(default_factory=list)
 
 
+# one baseline list's hits, in the shape of ours
+class _Base:
+    def __init__(self) -> None:
+        self.events: list[tuple[Key, str, bool]] = []
+        self.hits: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
+        self.games: dict[Key, set[str]] = defaultdict(set)
+
+    def add(self, key: Key, *, hit: bool, game: str) -> None:
+        self.events.append((key, game, hit))
+        self.hits[key][0] += hit
+        self.hits[key][1] += 1
+        self.games[key].add(game)
+
+    def rate(self, key: Key, unit: Unit) -> Rate | None:
+        found = self.hits.get(key)
+        if not found:
+            return None
+        return Rate(x=found[0], n=found[1], unit=unit).with_game_samples(len(self.games[key]))
+
+
 class _Score:
     def __init__(self) -> None:
         self.events: list[tuple[Key, str, bool]] = []
-        self.base_events: list[tuple[Key, str, bool]] = []
+        self.league = _Base()
+        self.team = _Base()
         self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
-        self.base: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.ours_games: dict[Key, set[str]] = defaultdict(set)
-        self.base_games: dict[Key, set[str]] = defaultdict(set)
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
         self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
 
-    def add(self, key: Key, *, hit: bool, game: str, base: bool | None = None) -> None:
+    def add(
+        self, key: Key, *, hit: bool, game: str, base: bool | None = None, team: bool | None = None
+    ) -> None:
         self.events.append((key, game, hit))
         self.ours[key][0] += hit
         self.ours[key][1] += 1
         self.ours_games[key].add(game)
         if base is not None:
-            self.add_base(key, hit=base, game=game)
+            self.league.add(key, hit=base, game=game)
+        if team is not None:
+            self.team.add(key, hit=team, game=game)
 
-    def add_base(self, key: Key, *, hit: bool, game: str) -> None:
-        self.base_events.append((key, game, hit))
-        self.base[key][0] += hit
-        self.base[key][1] += 1
-        self.base_games[key].add(game)
-
-    def add_ban_names(
-        self, key: Key, shown: list[str], base: list[str], later: set[str], game: str
-    ) -> None:
-        for champion in shown:
+    def add_ban_names(self, key: Key, lists: Lists, later: set[str], game: str) -> None:
+        for champion in lists.ours:
             self.add(key, hit=champion in later, game=game)
-        for champion in base:
-            self.add_base(key, hit=champion in later, game=game)
+        for champion in lists.league:
+            self.league.add(key, hit=champion in later, game=game)
+        for champion in lists.team:
+            self.team.add(key, hit=champion in later, game=game)
 
     def step(self, season: int, seq: int, *, game: str, hit: bool) -> None:
         self.steps[season, seq][0] += hit
@@ -123,12 +140,13 @@ class _Score:
         ]
         return Report(spans, patches)
 
-    # the gain of each key with its 95% span, resampling the series both lists were scored in
-    def _gains(self) -> dict[Key, tuple[float, float] | None]:
+    # the gain of each key over a baseline with its 95% span, resampling the series both lists
+    # were scored in
+    def _gains(self, base: _Base) -> dict[Key, tuple[float, float] | None]:
         cells: dict[Key, dict[str, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0, 0, 0])
         )
-        for offset, events in ((0, self.events), (2, self.base_events)):
+        for offset, events in ((0, self.events), (2, base.events)):
             for key, game, hit in events:
                 cell = cells[key][self.meta.get(game, (game, None))[0]]
                 cell[offset] += hit
@@ -136,23 +154,18 @@ class _Score:
         return {
             key: cluster_gain([(c[0], c[1], c[2], c[3]) for c in by_series.values()])
             for key, by_series in cells.items()
-            if key in self.base
+            if key in base.hits
         }
 
     def rows(self) -> list[EvalRow]:
         out = []
-        spans = self._gains()
+        spans, team_spans = self._gains(self.league), self._gains(self.team)
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
             unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
-            b = self.base.get(key)
             hit = Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key]))
-            league = (
-                Rate(x=b[0], n=b[1], unit=unit).with_game_samples(len(self.base_games[key]))
-                if b
-                else None
-            )
-            span = spans.get(key)
+            league, team = self.league.rate(key, unit), self.team.rate(key, unit)
+            span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(
                     key=CheckKey.draft_lists,
@@ -167,6 +180,10 @@ class _Score:
                     gain_low=round(span[0], 4) if span else None,
                     gain_high=round(span[1], 4) if span else None,
                     evidence=_evidence(span),
+                    team=team,
+                    team_gain=lift(hit, team) if team else None,
+                    team_gain_low=round(team_span[0], 4) if team_span else None,
+                    team_gain_high=round(team_span[1], 4) if team_span else None,
                 )
             )
         return out
@@ -176,6 +193,32 @@ def _evidence(span: tuple[float, float] | None) -> Evidence:
     if span is None:
         return Evidence.untested
     return Evidence.repeats if span[0] > 0 else Evidence.history
+
+
+# the lists of one step: ours, the league's most picked or banned, the team's own last 15 games
+@dataclass(frozen=True)
+class Lists:
+    ours: list[str]
+    league: list[str]
+    team: list[str]
+
+
+# the team's picks in the role (bans in the phase when no role) over its last 15 games, ties by the
+# league's count
+def _team_list(
+    counts: DraftCounts, team: str, phase: int, role: str | None, gone: set[str]
+) -> list[str]:
+    if role:
+        own: Counter[str] = Counter()
+        for ph in (1, 2):
+            found, _ = counts.team_picks_in(team, ph)
+            own.update({c: k for (c, r), k in found.items() if r == role})
+        league = counts.role_meta().get(role, Counter())
+    else:
+        own, _ = counts.team_bans_in(team, phase)
+        league = counts.league_bans(phase)
+    names = {*own, *league} - gone
+    return sorted(names, key=lambda c: (-own[c], -league[c], c))[:SHOWN]
 
 
 def _league_list(
@@ -290,22 +333,22 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
         actual = a["champion"]
         later = {x["champion"] for x in draft[i:] if x["champion"]}
         if step.kind == "ban":
-            shown = [o.champion for o in drafter.bans(s)]
-            base = _league_list(drafter.c, "ban", step.phase, None, gone)
+            names = Lists(
+                [o.champion for o in drafter.bans(s)],
+                _league_list(drafter.c, "ban", step.phase, None, gone),
+                _team_list(drafter.c, team, step.phase, None, gone),
+            )
             if actual:
                 score.add(
                     (season, EvalKind.ban_in_list, step.phase, Scope.all, SHOWN),
-                    hit=actual in shown,
+                    hit=actual in names.ours,
                     game=game,
-                    base=actual in base,
+                    base=actual in names.league,
+                    team=actual in names.team,
                 )
-                score.step(season, step.seq, game=game, hit=actual in shown)
+                score.step(season, step.seq, game=game, hit=actual in names.ours)
             score.add_ban_names(
-                (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN),
-                shown,
-                base,
-                later,
-                game,
+                (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN), names, later, game
             )
         else:
             role = a["role"]
@@ -313,11 +356,13 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
             if role in lists:
                 mine = [o.champion for o in lists[role]]
                 base = _league_list(drafter.c, "pick", step.phase, role, gone)
+                own = _team_list(drafter.c, team, step.phase, role, gone)
                 score.add(
                     (season, EvalKind.pick_in_list, step.phase, Scope.all, SHOWN),
                     hit=actual in mine,
                     game=game,
                     base=actual in base,
+                    team=actual in own,
                 )
                 score.step(season, step.seq, game=game, hit=actual in mine)
                 if band := sureness(shares[role]):
@@ -331,6 +376,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     hit=actual in mine[:1],
                     game=game,
                     base=actual in base[:1],
+                    team=actual in own[:1],
                 )
             order = drafter.role_order(s, list(lists))
             if order and role:
@@ -374,14 +420,15 @@ def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
             "(seed 0), because games of one series are not independent."
         ),
         "",
-        "| Season | Test | Phase | Lists | Shown | Ours | League list |",
-        "| -- | -- | -- | -- | -- | -- | -- |",
+        "| Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |",
+        "| -- | -- | -- | -- | -- | -- | -- | -- |",
     ]
     for r in rows:
         base = x_of_n(r.league) if r.league else "-"
+        team = x_of_n(r.team) if r.team else "-"
         lines.append(
             f"| {r.season} | {r.kind} | {r.phase} | {r.lists} | {r.shown} | "
-            f"{x_of_n(r.hit)}{_span(r, report)} | {base} |"
+            f"{x_of_n(r.hit)}{_span(r, report)} | {base} | {team} |"
         )
     if report.patches:
         lines += _patch_table(report)

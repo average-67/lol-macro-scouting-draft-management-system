@@ -6,8 +6,10 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.evaluate.evaluation import (
     Played,
     Report,
+    _league_list,
     _Score,
     _score_game,
+    _team_list,
     evaluate,
     to_markdown,
 )
@@ -17,6 +19,7 @@ from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
+from support.drafts import US, counts
 from support.grid import FakeGrid, FakeTeam, build_of, game
 
 if TYPE_CHECKING:
@@ -47,6 +50,11 @@ def test_evaluation_scores_every_step_against_the_league_list(
     assert picks.hit.n > 0
     assert picks.hit.x == picks.hit.n  # the same five every game
     assert picks.league is not None
+    assert picks.team is not None
+    assert picks.team.x == picks.team.n  # the team picked the same five in its last games
+    assert picks.team_gain == 0.0
+    bans = next(r for r in rows if r.kind == EvalKind.ban_in_list and r.phase == 1)
+    assert bans.team is not None
     assert [h.step for h in result.by_step] == list(range(1, 21))
     assert all(h.hit.n > 0 for h in result.by_step)
 
@@ -260,6 +268,16 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
     assert hits["16.1", EvalKind.pick_in_list, 1][1] == 2 * 6
     assert hits["16.2", EvalKind.pick_in_list, 1][1] == 2 * 6
     assert "16.3" not in {p for p, *_ in report.patches}  # one game
+
+
+def test_the_team_list_keeps_the_teams_own_picks_ahead_of_the_leagues() -> None:
+    c = counts()
+    own = _team_list(c, US, 1, "top", set())
+    assert own[0] == "Aatrox"
+    assert _team_list(c, US, 1, "top", {"Aatrox"})[0] != "Aatrox"
+    assert _team_list(c, US, 1, None, set())[:2] == ["Kayn", "Yone"]
+    unknown = _team_list(c, "nobody", 1, None, set())
+    assert set(unknown) == set(_league_list(c, "ban", 1, None, set()))
 
 
 def test_markdown_shows_the_span_and_the_patch_table() -> None:

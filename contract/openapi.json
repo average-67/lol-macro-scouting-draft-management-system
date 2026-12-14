@@ -595,7 +595,8 @@
           "macro_control_wards",
           "forecast",
           "streak_baseline",
-          "draft_lists"
+          "draft_lists",
+          "draft_team_list"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -1131,6 +1132,53 @@
             ],
             "description": "Names shown per list in this test (5, or 1 for the first); null for win_gate.",
             "title": "Shown"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same for the list of the team's own last 15 games (test draft_team_list; picks in the role or bans in the phase, ties by the league list); null for win_gate."
+          },
+          "team_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "hit x/n minus team x/n; null where team is null.",
+            "title": "Team Gain"
+          },
+          "team_gain_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of team_gain, high end.",
+            "title": "Team Gain High"
+          },
+          "team_gain_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval of team_gain, low end (resampling whole series).",
+            "title": "Team Gain Low"
           }
         },
         "required": [
