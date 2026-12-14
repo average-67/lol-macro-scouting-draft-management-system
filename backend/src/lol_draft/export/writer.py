@@ -3,6 +3,7 @@
 
 import logging
 import os
+import resource
 import tempfile
 import time
 from collections.abc import Callable, Generator
@@ -53,14 +54,15 @@ if TYPE_CHECKING:
 log = logging.getLogger("lol_draft.export")
 
 
-# one INFO line per export phase with its wall seconds
+# one INFO line per export phase with its wall seconds and the process's peak memory so far
 @contextmanager
 def phase(name: str) -> Generator[None]:
     start = time.perf_counter()
     try:
         yield
     finally:
-        log.info("phase %s %.1f s", name, time.perf_counter() - start)
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+        log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 def _dump(model: BaseModel | None) -> object:

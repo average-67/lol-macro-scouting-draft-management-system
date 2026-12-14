@@ -114,6 +114,8 @@ def settle(
     windows = withhold_ranges(tables, windows, core)
     settle_combo_wins(tables["answers"])
     hide_cell_leaks(tables["answers"])
+    # a cell hidden by pass 4 can leave a combo record that pass 3 had cleared one game short
+    settle_combo_wins(tables["answers"])
     return windows
 
 

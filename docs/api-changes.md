@@ -1,3 +1,7 @@
+# API changes: combo records settle again after the cell pass (EXPORT_VERSION 55)
+
+No field changes. The export hides the `league_won` record of the combos in two 2025 league windows (`lck-split-2-2025`, `lta-south-split-1-2025`) whose parts left one game after the cell pass; the leak scan flagged them. Export log lines now show the peak memory per phase.
+
 # API changes: filters in one shape, row cuts (EXPORT_VERSION 54)
 
 | Where | Old | New |
