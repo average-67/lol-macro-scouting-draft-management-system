@@ -136,7 +136,7 @@ def router() -> APIRouter:
         summary="Show one team's gold and lanes",
         description="Decision: which lanes to play for and when this team gets ahead.\n\n"
         "Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per "
-        "role, each role's main player's creep score against the league, and turret plates. "
+        "role, each role's main player's creep score against the league. "
         "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
         "rows count only its games on that side; the leagues stay whole.",
         response_description="The economy.",

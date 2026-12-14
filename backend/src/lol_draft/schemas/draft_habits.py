@@ -52,7 +52,7 @@ class ChampionStat(Out):
     )
 
 
-class ChampionRate(Out):
+class ChampionRate(Claimed):
     """A champion the team picks far more often than the league does."""
 
     champion: str = Field(description="Champion name.")

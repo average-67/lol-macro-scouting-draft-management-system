@@ -342,6 +342,10 @@
             "title": "Champion",
             "type": "string"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "league": {
             "description": "The same over every team-game in scope.",
             "items": {
@@ -358,6 +362,18 @@
             "title": "Team",
             "type": "array"
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "total": {
             "description": "Games they picked or banned it in scope: the sort order.",
             "title": "Total",
@@ -365,6 +381,7 @@
           }
         },
         "required": [
+          "evidence",
           "champion",
           "total",
           "team",
@@ -463,6 +480,10 @@
             "title": "Champion",
             "type": "string"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "league_picked": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = team-games in scope that picked it; n = team-games in scope, every team."
@@ -475,9 +496,22 @@
           "picked": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they picked it; n = their games."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "champion",
           "picked",
           "league_picked",
@@ -928,7 +962,7 @@
         "type": "string"
       },
       "EconomyOut": {
-        "description": "Gold at 15, the gold curve, lane gold, creep score and turret plates.",
+        "description": "Gold at 15, the gold curve, lane gold, creep score.",
         "properties": {
           "closes_when_ahead": {
             "$ref": "#/components/schemas/Rate",
@@ -941,14 +975,6 @@
           "gold": {
             "$ref": "#/components/schemas/GoldCurve",
             "description": "Gold lead by minute."
-          },
-          "plates": {
-            "$ref": "#/components/schemas/Plates",
-            "description": "Plates they took per game."
-          },
-          "plates_lost": {
-            "$ref": "#/components/schemas/Plates",
-            "description": "Plates they lost per game."
           },
           "players": {
             "description": "One per role with games, top to support.",
@@ -983,9 +1009,7 @@
           "gold",
           "closes_when_ahead",
           "roles",
-          "players",
-          "plates",
-          "plates_lost"
+          "players"
         ],
         "title": "EconomyOut",
         "type": "object"
@@ -1339,6 +1363,10 @@
       "FirstFact": {
         "description": "A league fact: how often the game's winner had one first.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
             "description": "The first: tower, herald, dragon, blood or grubs."
@@ -1346,9 +1374,22 @@
           "rate": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games the winner had it; n = games someone had it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "first",
           "rate"
         ],
@@ -1358,6 +1399,10 @@
       "FirstSide": {
         "description": "How often the team took one first, against the league's rate for the team's side mix.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
             "description": "herald, dragon or grubs."
@@ -1373,12 +1418,25 @@
             ],
             "description": "The league's rate weighted by their blue and red games; null with no games."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "took": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they took it first; n = their games in scope."
           }
         },
         "required": [
+          "evidence",
           "first",
           "took",
           "league_for_sides"
@@ -1400,6 +1458,10 @@
             ],
             "description": "Median game clock (seconds) when they took it; null under 2 takes.",
             "title": "Clock"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league_clock": {
             "anyOf": [
@@ -1424,12 +1486,25 @@
             ],
             "description": "The league's rate weighted by the team's side mix; null with no games."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "took": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they took the game's first turret; n = games where someone did."
           }
         },
         "required": [
+          "evidence",
           "took",
           "clock",
           "league_clock",
@@ -1448,25 +1523,6 @@
         ],
         "title": "FirstThing",
         "type": "string"
-      },
-      "FollowUp": {
-        "description": "Where the league's junglers took their first scuttle after each start.",
-        "properties": {
-          "bottom_start": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = first scuttles on the top side; n = bottom-half starts with a scuttle."
-          },
-          "top_start": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = first scuttles on the bottom side; n = top-half starts with a scuttle."
-          }
-        },
-        "required": [
-          "top_start",
-          "bottom_start"
-        ],
-        "title": "FollowUp",
-        "type": "object"
       },
       "Frame": {
         "description": "Where cell numbers sit: counted on the Data Dragon map image.",
@@ -1802,17 +1858,12 @@
             },
             "title": "Their Picks",
             "type": "array"
-          },
-          "word": {
-            "$ref": "#/components/schemas/HeadToHeadWord",
-            "description": "team_ahead or opponent_ahead: 8+ games and the 95% Wilson range of `team`'s game win share lies on one side of 50%; no_clear_pattern: under 8 games (thin), or the range spans 50%."
           }
         },
         "required": [
           "evidence",
           "games",
           "series_won",
-          "word",
           "blue",
           "red",
           "first_pick",
@@ -1822,15 +1873,6 @@
         ],
         "title": "HeadToHead",
         "type": "object"
-      },
-      "HeadToHeadWord": {
-        "enum": [
-          "no_clear_pattern",
-          "team_ahead",
-          "opponent_ahead"
-        ],
-        "title": "HeadToHeadWord",
-        "type": "string"
       },
       "HealthOut": {
         "description": "Whether the API has data, up to which event, over how much, from which export.",
@@ -1890,9 +1932,9 @@
       "JungleOut": {
         "description": "Where the team's jungler starts, read against the league: league context first.",
         "properties": {
-          "follow_up": {
-            "$ref": "#/components/schemas/FollowUp",
-            "description": "That league and season: start side to first scuttle."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league": {
             "$ref": "#/components/schemas/BySide",
@@ -1907,6 +1949,18 @@
             "$ref": "#/components/schemas/Rate",
             "description": "The team's season in scope: x = top-half starts; n = games with a known start."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "window": {
             "anyOf": [
               {
@@ -1920,10 +1974,10 @@
           }
         },
         "required": [
+          "evidence",
           "split",
           "league",
-          "team",
-          "follow_up"
+          "team"
         ],
         "title": "JungleOut",
         "type": "object"
@@ -2803,33 +2857,6 @@
         "title": "PatchEntry",
         "type": "object"
       },
-      "PerGame": {
-        "description": "A per-game average beside the league's, with the team's game count.",
-        "properties": {
-          "games": {
-            "description": "The team's games behind team.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "league": {
-            "description": "The league's count per team-game in the comparison set.",
-            "title": "League",
-            "type": "number"
-          },
-          "team": {
-            "description": "The team's count per game.",
-            "title": "Team",
-            "type": "number"
-          }
-        },
-        "required": [
-          "team",
-          "league",
-          "games"
-        ],
-        "title": "PerGame",
-        "type": "object"
-      },
       "PhaseEntry": {
         "description": "One part of the game the map can show alone, with what the team has in it.",
         "properties": {
@@ -2872,30 +2899,6 @@
           "cells_kept"
         ],
         "title": "PhaseEntry",
-        "type": "object"
-      },
-      "Plates": {
-        "description": "Turret plates per game by lane.",
-        "properties": {
-          "bot": {
-            "$ref": "#/components/schemas/PerGame",
-            "description": "Bot lane."
-          },
-          "mid": {
-            "$ref": "#/components/schemas/PerGame",
-            "description": "Mid lane."
-          },
-          "top": {
-            "$ref": "#/components/schemas/PerGame",
-            "description": "Top lane."
-          }
-        },
-        "required": [
-          "top",
-          "mid",
-          "bot"
-        ],
-        "title": "Plates",
         "type": "object"
       },
       "Player": {
@@ -4216,6 +4219,10 @@
             "description": "Median clock (seconds) when they did; null under 2.",
             "title": "Clock"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "league": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = league team-games that destroyed it; n = league team-games."
@@ -4248,6 +4255,18 @@
             "description": "Median clock when they lost it; null under 2.",
             "title": "Lost Clock"
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "took": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they destroyed it; n = their games."
@@ -4259,6 +4278,7 @@
           }
         },
         "required": [
+          "evidence",
           "turret",
           "took",
           "clock",
@@ -5553,7 +5573,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league, and turret plates. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "economy",
         "parameters": [
           {

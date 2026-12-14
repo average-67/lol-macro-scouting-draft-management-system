@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.schemas.enums import Unit
@@ -28,6 +28,7 @@ def build(conn: Connection, team: str, window: str) -> FearlessOut:
     return FearlessOut(
         champions=[
             BucketRow(
+                evidence=Evidence.history,
                 champion=c,
                 total=n,
                 team=[_open(mine, c, k) for k in GAME_NUMBERS],

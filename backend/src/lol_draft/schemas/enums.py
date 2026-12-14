@@ -65,12 +65,6 @@ class Unit(StrEnum):
     soul_takes = "soul takes"
 
 
-class HeadToHeadWord(StrEnum):
-    no_clear_pattern = "no_clear_pattern"
-    team_ahead = "team_ahead"
-    opponent_ahead = "opponent_ahead"
-
-
 class Feature(StrEnum):
     players = "players"
     draft_habits = "draft_habits"

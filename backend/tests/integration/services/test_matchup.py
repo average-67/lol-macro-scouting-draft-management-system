@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
 from lol_draft.services import matchup
 from support.build_db import BuildDb, Side
 
@@ -133,7 +133,6 @@ def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> Non
     ]
     assert (h2h.first_pick.x, h2h.first_pick.n) == (8, 8)
     assert [(g.game_number, g.side.n) for g in h2h.by_game_number] == [(1, 4), (2, 4)]
-    assert h2h.word == HeadToHeadWord.team_ahead
     assert {c.champion for c in h2h.our_picks} >= {"Jinx"}
     assert all(c.rate.n == 8 for c in h2h.our_picks + h2h.their_picks)
 
@@ -142,12 +141,11 @@ def test_head_to_head_needs_two_meetings(connect: Connect) -> None:
     assert matchup.build(connect(meetings(("a", "blue"))), "all", SLUGS, {}).head_to_head is None
 
 
-def test_two_meetings_have_no_clear_pattern(connect: Connect) -> None:
+def test_two_meetings_keep_their_record(connect: Connect) -> None:
     db = meetings(("a", "blue"), ("a", "blue"))
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
     assert (h2h.games.x, h2h.games.n) == (2, 2)
-    assert h2h.word == HeadToHeadWord.no_clear_pattern
 
 
 def test_one_series_is_hidden(connect: Connect) -> None:

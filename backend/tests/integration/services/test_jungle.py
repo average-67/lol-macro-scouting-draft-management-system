@@ -13,7 +13,7 @@ def test_jungle_reads_the_team_and_its_league(build_db: Connection) -> None:
     out = jungle.build(build_db, "c9", "2026")
     assert out is not None
     assert (out.league.blue.x, out.league.blue.n) == (20, 20)
-    assert (out.follow_up.top_start.x, out.follow_up.top_start.n) == (40, 40)
+    assert out.evidence == "history"
 
 
 # an event window still reads the whole season of its latest split

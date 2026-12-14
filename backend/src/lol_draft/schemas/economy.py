@@ -70,24 +70,8 @@ class PlayerLine(Claimed):
     )
 
 
-class PerGame(Out):
-    """A per-game average beside the league's, with the team's game count."""
-
-    team: float = Field(description="The team's count per game.")
-    league: float = Field(description="The league's count per team-game in the comparison set.")
-    games: int = Field(description="The team's games behind team.")
-
-
-class Plates(Out):
-    """Turret plates per game by lane."""
-
-    top: PerGame = Field(description="Top lane.")
-    mid: PerGame = Field(description="Mid lane.")
-    bot: PerGame = Field(description="Bot lane.")
-
-
 class EconomyOut(Scoped):
-    """Gold at 15, the gold curve, lane gold, creep score and turret plates."""
+    """Gold at 15, the gold curve, lane gold, creep score."""
 
     gd15: MacroLine = Field(description="Team gold lead at 15:00 against the opponent.")
     gold: GoldCurve = Field(description="Gold lead by minute.")
@@ -97,5 +81,3 @@ class EconomyOut(Scoped):
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")
-    plates: Plates = Field(description="Plates they took per game.")
-    plates_lost: Plates = Field(description="Plates they lost per game.")

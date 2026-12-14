@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import HISTORY_NOTE, Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.draft_habits import ChampionCount, TargetBan
-from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord
+from lol_draft.schemas.enums import StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
 
 
@@ -98,11 +98,6 @@ class HeadToHead(Claimed):
     series_won: Rate = Field(
         description="x = series `team` won (more games won than lost); n = series met; hidden "
         "with one series."
-    )
-    word: HeadToHeadWord = Field(
-        description="team_ahead or opponent_ahead: 8+ games and the 95% Wilson range of `team`'s "
-        "game win share lies on one side of 50%; no_clear_pattern: under 8 games (thin), or the "
-        "range spans 50%."
     )
     blue: Rate = Field(
         description="x = games `team` won on blue; n = their games against `opponent` on blue; "

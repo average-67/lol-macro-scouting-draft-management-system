@@ -1,10 +1,10 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.schemas.base import Scoped
 
 
-class BucketRow(Out):
+class BucketRow(Claimed):
     """One of the team's most present champions, by game of the series, beside the league."""
 
     champion: str = Field(description="Champion name.")

@@ -1,0 +1,45 @@
+# Features
+
+What the API serves, what it dropped and what it never built. Numbers are held out: a rule is set on earlier games (2025) and scored on later ones (2026). "Interval" is a 95% range from resampling whole series. Evidence codes are in [api-changes.md](api-changes.md): `repeats` (a held-out test passed), `history` (counted from the record, never a forecast), `estimated` (inferred, not read). The test key is the `tests[].key` in `/api/reference`; "-" means none.
+
+## Served
+
+| Endpoint, field | Coach question | Evidence | Held-out number | Test key |
+| -- | -- | -- | -- | -- |
+| `/draft/board`, `/preview` | Which bans and picks to list? | repeats | 2026 phase-1 ban list: 1588/2658 steps vs 1405/2658 for the league list ([evaluation.md](evaluation.md)) | - |
+| `/players` pools | Which champions can this player play? | repeats | recall +15.6 points, precision +5.3 (games after 3+ this season) | - |
+| `/draft/ledger` | Who is short on comfort picks? | repeats | coverage AUC 0.79 vs 0.70 for the old flag | - |
+| `/matchup` `strength` | How do the two records compare? | repeats | Brier 0.2274 vs 0.25 for a coin; favourites won 192/233 | `win_gate` |
+| `/matchup` `head_to_head` (record, sides, picks) | What happened when they met? | history | no number: a record, not a forecast | - |
+| `/matchup` `preview`, `mirror_bans`, `bans_aimed` | Which bans did each aim at the other? | history | vs the team's season list: -2.7 points [-4.8, -0.8], 569/2869 vs 646/2869 | - |
+| `/draft-habits` `target_bans` | Which bans does the team use against this opponent? | history | same as above | - |
+| `/draft-habits` `starts`, `after_loss`, `after_win` | Which side and pick order does it choose? | history | no repeat claimed | - |
+| `/draft-habits` `specials` | Which champions is it playing far more than the league this split? | history | within one event +0.020 [+0.010, +0.027] (40 team-champions); not carried to the next event | - |
+| `/fearless` `champions` | How do its top champions go across games 1-5 of a series? | history | per-game split adds +0.0031 [-0.0004, +0.0078] within an event (2,105 games) | - |
+| `/economy` `gd15` | Are they ahead at 15:00? | repeats | +626 gold [+440, +834] | - |
+| `/economy` `players` | Whose creep score stands out? | repeats when 0.5+ off the league, else history | r 0.43 over 387 player pairs | `macro_cs15` |
+| `/objectives` `dragon_share` | Who takes the dragons? | repeats | +5.33 [+3.81, +6.78] | - |
+| `/objectives` `control_wards` | Do they ward the far half? | repeats | r 0.54 over 91 team pairs | `macro_control_wards` |
+| `/objectives` `first_takes`, `first_turret`, `turrets`, `firsts` | Who gets first herald, grubs, dragon, first turret? | history | first dragon reverses in 2026: -0.0074 [-0.0135, -0.0014] | - |
+| `/jungle` start side | Which half does the jungler start on? | history | +1.94 points [-0.50, +4.40] | - |
+| `/maps/kills`, `/maps/deaths` | Where do they win and lose fights? | history | deaths 3x3 cell +1.38 points [+0.22, +2.70] in 2026, partly team strength | - |
+| `/maps/wards` | Where do they ward? | estimated | purchases repeat at +0.115 [+0.068, +0.160]; the inventory estimate +0.054 [0.000, +0.106]; inventory losses are missing from four early-2026 events | - |
+| `/reference` `forecast`, `streak_baseline` | How far off was the old forecast? | history | mean miss 0.64 over 2,000 player-games | `forecast`, `streak_baseline` |
+
+## Removed
+
+| Feature | When | Why | Numbers | Test |
+| -- | -- | -- | -- | -- |
+| Head-to-head `word` | 2026-12-14 | It is the rating again: earlier meetings add nothing beyond rating and side. The record stays. | residual beyond rating 0.0000 over 344 games | research archive |
+| Jungle first scuttle (`follow_up`) | 2026-12-14 | Does not repeat for a team or a jungler. | team -0.0070 [-0.0155, +0.0016]; jungler -0.0088 [-0.0171, -0.0001] | research archive |
+| Jungle first lane visit | 2026-12-14 | Not served. The first test counted the end of the jungle clear, and with the boxes fixed nothing repeats. | team -0.0005 [-0.0022, +0.0013] | research archive |
+| Turret plates by lane (`plates`, `plates_lost`) | 2026-12-14 | Null in every framing; the 2026 feeds name plates on every tier. | -0.0008 to +0.0001 | research archive |
+
+## Not built
+
+| Idea | Why not | Numbers | Test |
+| -- | -- | -- | -- |
+| Draft win % | A draft adds nothing to rating plus side. | gain over rating -0.0001 [-0.0003, +0.0000] | research archive |
+| Comfort-left predictor | Worse than rating alone. | Brier 0.2230 vs 0.2193 (232 games) | research archive |
+| Ban impact as a forecast | Wrong sign, and not visible even in the player's own lane. | win +1.6 points [-0.1, +3.4]; lane gold +10 [-6, +25] | research archive |
+| Jungle paths (first visit, first gank lane) | Nothing repeats in any unit once the camp boxes are fixed. | no measure passes the multiple-test correction | research archive |

@@ -9,7 +9,7 @@ from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord, Unit
+from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
 from lol_draft.schemas.matchup import (
     BanPair,
     EmptyPool,
@@ -189,18 +189,11 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
         return None
     theirs = [r for r in rows if r.team == opponent and r.opponent == team]
     games = Rate(x=sum(r.won for r in met), n=len(met), unit=Unit.games)
-    word = HeadToHeadWord.no_clear_pattern
-    if not games.thin and games.low is not None and games.high is not None:
-        if games.low > 0.5:  # noqa: PLR2004
-            word = HeadToHeadWord.team_ahead
-        elif games.high < 0.5:  # noqa: PLR2004
-            word = HeadToHeadWord.opponent_ahead
     blue, red = _sides_won(met)
     return HeadToHead(
         evidence=Evidence.history,
         games=games,
         series_won=_series_won(met),
-        word=word,
         blue=blue,
         red=red,
         first_pick=Rate(x=sum(r.first_pick for r in met), n=len(met), unit=Unit.games),

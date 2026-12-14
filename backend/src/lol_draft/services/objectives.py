@@ -1,7 +1,7 @@
 from statistics import fmean, median
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.evidence import Rate, wilson
+from lol_draft.core.evidence import Evidence, Rate, wilson
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import share_of, shrink_mean
@@ -145,6 +145,7 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
         everyone = _clocks(league, "towers", name)
         out.append(
             Turret(
+                evidence=Evidence.history,
                 turret=name,
                 took=Rate(x=len(took), n=len(mine), unit=Unit.games),
                 clock=_median(took),
@@ -188,6 +189,7 @@ def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     took = took_first(mine)
     own = [clock for won, clock in took if won]
     return FirstTake(
+        evidence=Evidence.history,
         took=Rate(x=len(own), n=len(took), unit=Unit.games),
         clock=_median(own),
         league_clock=_median([clock for won, clock in took_first(league) if won]),
@@ -207,6 +209,7 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
 
         out.append(
             FirstSide(
+                evidence=Evidence.history,
                 first=first,
                 took=Rate(
                     x=len(outcomes([r for r in mine if r[column]])), n=len(mine), unit=Unit.games
@@ -222,7 +225,7 @@ def firsts(cell: list[Row]) -> list[FirstFact]:
     for first, column in FIRSTS.items():
         had = [r for r in cell if r[column]]
         rate = Rate(x=sum(bool(r["win"]) for r in had), n=len(had), unit=Unit.games)
-        out.append(FirstFact(first=first, rate=rate))
+        out.append(FirstFact(evidence=Evidence.history, first=first, rate=rate))
     return out
 
 

@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import FirstThing, SideVerdict, Trend
 
@@ -41,7 +41,7 @@ class SidesBaseline(Out):
     their_red: int = Field(description="The team's counted games on red.")
 
 
-class FirstTake(Out):
+class FirstTake(Claimed):
     """Who took the game's first turret, and when."""
 
     took: Rate = Field(
@@ -58,7 +58,7 @@ class FirstTake(Out):
     )
 
 
-class FirstSide(Out):
+class FirstSide(Claimed):
     """How often the team took one first, against the league's rate for the team's side mix."""
 
     first: FirstThing = Field(description="herald, dragon or grubs.")
@@ -68,7 +68,7 @@ class FirstSide(Out):
     )
 
 
-class Turret(Out):
+class Turret(Claimed):
     """One lane turret: how often and when they took it, and lost their own."""
 
     turret: str = Field(description='Lane and tier, top1..bot3; "top1" is the outer top turret.')
@@ -82,7 +82,7 @@ class Turret(Out):
     lost_clock: float | None = Field(description="Median clock when they lost it; null under 2.")
 
 
-class FirstFact(Out):
+class FirstFact(Claimed):
     """A league fact: how often the game's winner had one first."""
 
     first: FirstThing = Field(description="The first: tower, herald, dragon, blood or grubs.")

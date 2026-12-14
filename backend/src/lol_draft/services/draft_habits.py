@@ -250,7 +250,11 @@ def specials(stats: list[ChampionStat]) -> list[ChampionRate]:
     picks = [c for c in stats if special(c.picked, c.league_picked, c.lift)]
     return [
         ChampionRate(
-            champion=c.champion, picked=c.picked, league_picked=c.league_picked, lift=c.lift
+            evidence=Evidence.history,
+            champion=c.champion,
+            picked=c.picked,
+            league_picked=c.league_picked,
+            lift=c.lift,
         )
         for c in sorted(picks, key=lambda c: (-c.lift, c.champion))
     ]

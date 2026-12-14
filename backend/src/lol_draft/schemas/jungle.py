@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 
 
@@ -11,18 +11,7 @@ class BySide(Out):
     red: Rate = Field(description="On red side.")
 
 
-class FollowUp(Out):
-    """Where the league's junglers took their first scuttle after each start."""
-
-    top_start: Rate = Field(
-        description="x = first scuttles on the bottom side; n = top-half starts with a scuttle."
-    )
-    bottom_start: Rate = Field(
-        description="x = first scuttles on the top side; n = bottom-half starts with a scuttle."
-    )
-
-
-class JungleOut(Scoped):
+class JungleOut(Scoped, Claimed):
     """Where the team's jungler starts, read against the league: league context first."""
 
     split: str = Field(description="The team's latest home league split in scope.")
@@ -33,4 +22,3 @@ class JungleOut(Scoped):
     team: Rate = Field(
         description="The team's season in scope: x = top-half starts; n = games with a known start."
     )
-    follow_up: FollowUp = Field(description="That league and season: start side to first scuttle.")
