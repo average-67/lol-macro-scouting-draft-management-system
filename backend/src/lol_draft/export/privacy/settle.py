@@ -92,9 +92,9 @@ def _copied(value: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-# a player's line over one game (an int count, no rate to hide) is left out
+# a role or player's line over one game (an int count, no rate to hide) is left out
 def one_game_line(item: object) -> bool:
-    if not isinstance(item, dict) or not {"role", "name"} <= item.keys():
+    if not isinstance(item, dict) or not {"role", "games"} <= item.keys():
         return False
     games = item.get("games")
     return isinstance(games, int) and one_game(games)

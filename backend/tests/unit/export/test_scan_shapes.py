@@ -5,7 +5,7 @@ import pytest
 from lol_draft.core.evidence import Rate
 from lol_draft.export.leak.payload import GROUPS, payload
 from lol_draft.schemas.catalog import ServedWindow, WindowEntry
-from lol_draft.schemas.economy import GoldCurve
+from lol_draft.schemas.economy import GoldCurve, RoleLane
 from lol_draft.schemas.maps import MapLayer
 
 if TYPE_CHECKING:
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 READ: dict[type[BaseModel], set[str]] = {
     Rate: {"x", "n", "unit", "hidden"},
     GoldCurve: {"lead", "games", "wins", "losses"},
+    RoleLane: {"role", "gd15", "games"},
     MapLayer: {"rows", "grid"},
     WindowEntry: {"value", "played"},
     ServedWindow: {"value", "played"},
@@ -57,6 +58,12 @@ def test_each_planted_leak_is_reported_where_it_sits(name: str, planted: dict) -
     assert [(f.where, f.rule) for f in payload("answers", "a", tree) if f.rule == rule] == [
         ("a.players[0].champions[0].played", rule)
     ]
+
+
+def test_a_one_game_role_lane_is_reported_even_when_its_value_is_null() -> None:
+    found = payload("answers", "a", {"roles": [{"role": "top", "gd15": None, "games": 1}]})
+
+    assert [(f.where, f.rule) for f in found] == [("a.roles[0]", "one_game_group")]
 
 
 def test_a_forbidden_key_is_reported() -> None:

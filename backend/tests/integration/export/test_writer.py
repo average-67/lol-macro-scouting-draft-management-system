@@ -238,6 +238,12 @@ def test_a_non_game_rate_from_one_game_is_stored_hidden() -> None:
     }
 
 
+def test_a_one_game_role_lane_is_omitted_from_settled_payload() -> None:
+    one = {"role": "mid", "gd15": None, "games": 1}
+
+    assert no_single_games({"roles": [one]}) == {"roles": []}
+
+
 def test_exporter_drops_a_meta_answer_one_game_off_another_window(tmp_path: Path) -> None:
     db = BuildDb()
     for i in range(11):
