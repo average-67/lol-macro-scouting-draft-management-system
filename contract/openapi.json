@@ -597,7 +597,8 @@
           "streak_baseline",
           "draft_lists",
           "draft_team_list",
-          "next_game"
+          "next_game",
+          "instead"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -681,6 +682,22 @@
             "title": "Champions",
             "type": "array"
           },
+          "denied": {
+            "description": "Pool champions gone for this game: locked, banned or picked so far; sorted by name.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Denied",
+            "type": "array"
+          },
+          "instead": {
+            "description": "The 3 open champions the player is likeliest to pick in his role (the draft board's pick rate), likeliest first; empty when no pool champion is denied. Held out: /api/reference `evaluation[]` key `instead`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Instead",
+            "type": "array"
+          },
           "left": {
             "description": "How many of them are open.",
             "title": "Left",
@@ -696,7 +713,9 @@
           "player",
           "champions",
           "left",
-          "band"
+          "band",
+          "denied",
+          "instead"
         ],
         "title": "ComfortLeft",
         "type": "object"
@@ -1024,6 +1043,7 @@
           "pick_first",
           "role_first",
           "next_game_in_list",
+          "instead_in_list",
           "win_gate"
         ],
         "title": "EvalKind",
@@ -1078,11 +1098,11 @@
           },
           "key": {
             "$ref": "#/components/schemas/CheckKey",
-            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, win_gate for the season record against record plus draft."
+            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, instead for its `instead` picks, win_gate for the season record against record plus draft."
           },
           "kind": {
             "$ref": "#/components/schemas/EvalKind",
-            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
+            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; instead_in_list: the real pick of a player with a pool champion gone was among the 3 shown instead; win_gate: the better season record, or record plus draft fitted on the season before, called the winner."
           },
           "league": {
             "anyOf": [
@@ -1093,7 +1113,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; win_gate: the better season record alone; null where there is no plain comparison."
+            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; instead_in_list: the league's 3 most picked open champions in the role; win_gate: the better season record alone; null where there is no plain comparison."
           },
           "lists": {
             "anyOf": [

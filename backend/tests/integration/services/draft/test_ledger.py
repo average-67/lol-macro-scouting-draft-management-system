@@ -195,3 +195,23 @@ def test_next_game_lists_open_champions_per_seat_of_the_latest_lineup(counts: Co
     assert "Gnar" in top  # banned now, open next game
     assert 0 < len(top) <= 10
     assert ledger.next_game.test == "next_game"
+
+
+def test_instead_names_three_open_picks_once_a_pool_champion_is_gone(counts: CounterDao) -> None:
+    mid = {c.player: c for c in build_ledger(counts, LedgerIn(teams=(A, B))).comfort_left[A]}
+    assert (mid["Alpmid"].denied, mid["Alpmid"].instead) == ([], [])  # nothing gone yet
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    live = GameIn(
+        blue=A, red=B, first_pick=A, actions=[ActionIn(kind="ban", team=A, champion="Orianna")]
+    )
+    ledger = build_ledger(
+        counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    )
+    mid = {c.player: c for c in ledger.comfort_left[A]}["Alpmid"]
+    assert mid.denied == ["Ahri", "Orianna"]  # locked by game 1, banned now
+    assert mid.left == 3  # a ban does not leave `champions`
+    assert 0 < len(mid.instead) <= 3
+    assert not set(mid.instead) & {"Ahri", "Orianna"}
+    top = {c.player: c for c in ledger.comfort_left[A]}["Alptop"]
+    assert (top.denied, top.instead) == ([], [])

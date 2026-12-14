@@ -227,21 +227,23 @@ def win_gate(conn: Connection) -> list[EvalRow]:
     return out
 
 
+# the held-out test of a served pick list: the latest season's row of the evaluation
+def _pick_test(key: CheckKey, evaluation: Evaluation) -> TestNote:
+    rows = [r for r in evaluation.rows if r.key == key]
+    if not rows:
+        return TestNote(key=key, evidence=Evidence.untested, values={}, rates={})
+    return TestNote(key=key, evidence=rows[-1].evidence, values={}, rates={"hit": rows[-1].hit})
+
+
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
     gate = win_gate(conn)
     latest = gate[-1].evidence if gate else Evidence.untested
-    shortlist = [r for r in evaluation.rows if r.key == CheckKey.next_game]
     return ReferenceOut(
         league_facts=list(LEAGUE_FACTS),
         tests=[
             TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}),
             *TESTS,
-            TestNote(
-                key=CheckKey.next_game,
-                evidence=shortlist[-1].evidence if shortlist else Evidence.untested,
-                values={},
-                rates={} if not shortlist else {"hit": shortlist[-1].hit},
-            ),
+            *(_pick_test(key, evaluation) for key in (CheckKey.next_game, CheckKey.instead)),
         ],
         evaluation=[*gate, *evaluation.rows],
         by_step=evaluation.by_step,

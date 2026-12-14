@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
 
 SHORTLIST = 10
+INSTEAD = 3  # picks named when a champion of the player's pool is gone
 
 
 # the champions a player is likeliest to pick in a role among those still open: the draft board's

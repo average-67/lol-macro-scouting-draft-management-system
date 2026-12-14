@@ -1,3 +1,7 @@
+# API changes: picks instead (EXPORT_VERSION 35)
+
+`POST /api/draft/ledger` `comfort_left[]` (`ComfortLeft`) adds `denied` (pool champions locked, banned or picked so far, sorted by name) and `instead` (the 3 open champions the player is likeliest to pick in his role, the same pick rate as `next_game`; empty when `denied` is empty). `champions` and `left` are unchanged: they leave out locked champions only. `/api/reference` `evaluation[]` adds rows of `kind` `instead_in_list` (`key` `instead`, `phase` null, `shown` 3, `league` = the league's 3 most picked open champions in the role) and `tests[]` adds `instead`. `CheckKey` and `EvalKind` have the new values.
+
 # API changes: next-game shortlist (EXPORT_VERSION 34)
 
 `POST /api/draft/ledger` adds `next_game` (`NextGame`): `test` (`next_game`, the key in `/api/reference` `tests[]` and `evaluation[]`, where the evidence and the held-out count live) and `teams`, team slug -> `NextPick[]` (`role`, `player`, `champions`: the 10 open champions the player is likeliest to pick in that role, likeliest first). Empty before game 1 and once the series ends. The lineup is the team's latest in the data, taken to be next game's; champions locked in completed games or picked in the game in progress are left out. `/api/reference` `evaluation[]` adds rows of `kind` `next_game_in_list` (`key` `next_game`, `phase` null, `shown` 10, `league` = the player's 10 most-played champions still open) and `tests[]` adds `next_game`. `CheckKey` and `EvalKind` have the new values.

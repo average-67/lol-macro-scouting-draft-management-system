@@ -324,3 +324,23 @@ def test_the_next_game_shortlist_is_scored_from_game_two_of_a_series(tmp_path: P
     assert row.hit.n == 10  # game 2 only, five picks a team
     assert row.league is not None
     assert row.league.n == 10
+
+
+def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(4):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    # game 2 of a series: Alpha's top left Aatrox in game 1, so it is gone and the pool is short
+    grid.add(
+        "LEC - Spring 2026",
+        START + timedelta(days=10),
+        game(a, b, A5, B5),
+        game(a, b, ["Camille", *A5[1:]], B5),
+    )
+    result = evaluate(build_of(grid), start=START + timedelta(days=10))
+    row = next(r for r in result.rows if r.kind == EvalKind.instead_in_list)
+    assert row.key == CheckKey.instead
+    assert (row.phase, row.shown, row.hit.unit) == (None, 3, Unit.picks)
+    assert 0 < row.hit.n <= 10
+    assert row.league is not None

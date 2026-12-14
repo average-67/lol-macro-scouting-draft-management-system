@@ -6,12 +6,15 @@ The span after each count is a 95% range from resampling whole series 2000 times
 
 next_game_in_list scores the Fearless shortlist of the ledger: from game 2 of a series, each pick against the 10 shown for its role from the previous game's lineup; its second column is that player's 10 most-played champions still open.
 
+instead_in_list scores the ledger's 3 `instead` picks: each pick by a player with a pool champion already locked, banned or picked at that step; its second column is the league's 3 most picked open champions in the role.
+
 | Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |
 | -- | -- | -- | -- | -- | -- | -- | -- |
 | 2025 | ban_in_list | 1 | all | 5 | 1760/2646 steps (65%-68%) | 1505/2646 steps | 1413/2646 steps |
 | 2025 | ban_in_list | 2 | all | 5 | 936/1759 steps (50%-56%) | 591/1759 steps | 555/1759 steps |
 | 2025 | ban_names_gone | 1 | all | 5 | 9641/13230 names (71%-74%) | 9564/13230 names | 8242/13230 names |
 | 2025 | ban_names_gone | 2 | all | 5 | 4266/8820 names (47%-50%) | 3184/8820 names | 2581/8820 names |
+| 2025 | instead_in_list | - | all | 3 | 2720/3990 picks (67%-70%) | 2601/3990 picks | - |
 | 2025 | next_game_in_list | - | all | 10 | 2571/2877 picks (88%-91%) | 2235/2877 picks | - |
 | 2025 | pick_first | 1 | all | 1 | 1108/2644 steps (40%-44%) | 918/2644 steps | 770/2644 steps |
 | 2025 | pick_first | 2 | all | 1 | 542/1764 steps (28%-33%) | 498/1764 steps | 425/1764 steps |
@@ -27,6 +30,7 @@ next_game_in_list scores the Fearless shortlist of the ledger: from game 2 of a 
 | 2026 | ban_in_list | 2 | all | 5 | 841/1771 steps (45%-50%) | 447/1771 steps | 419/1771 steps |
 | 2026 | ban_names_gone | 1 | all | 5 | 9969/13290 names (74%-76%) | 9638/13290 names | 8341/13290 names |
 | 2026 | ban_names_gone | 2 | all | 5 | 3824/8860 names (42%-45%) | 2526/8860 names | 2067/8860 names |
+| 2026 | instead_in_list | - | all | 3 | 2365/3792 picks (61%-64%) | 2214/3792 picks | - |
 | 2026 | next_game_in_list | - | all | 10 | 2014/2410 picks (82%-85%) | 1748/2410 picks | - |
 | 2026 | pick_first | 1 | all | 1 | 1053/2658 steps (38%-42%) | 785/2658 steps | 698/2658 steps |
 | 2026 | pick_first | 2 | all | 1 | 457/1772 steps (24%-28%) | 380/1772 steps | 373/1772 steps |

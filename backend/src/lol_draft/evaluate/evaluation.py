@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ORDER
+from lol_draft.core.draft import ORDER, decayed_pool
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
@@ -17,18 +17,24 @@ from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit
 from lol_draft.services.draft.counter_rows import counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
-from lol_draft.services.draft.next_game import SHORTLIST, next_game
+from lol_draft.services.draft.next_game import INSTEAD, SHORTLIST, next_game, open_picks
 from lol_draft.services.draft.scoring import SHOWN, Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 7  # part of the cache file name in cli.py
+EVALUATION_VERSION = 8  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
 
+
+# the kinds with a test key of their own, scored in picks and not by phase
+CHECKS = {
+    EvalKind.next_game_in_list: CheckKey.next_game,
+    EvalKind.instead_in_list: CheckKey.instead,
+}
 
 # (season, kind, phase, scope, shown) -> [hits, scored]
 type Key = tuple[int, EvalKind, int, Scope, int]
@@ -164,16 +170,14 @@ class _Score:
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
             unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
-            if kind == EvalKind.next_game_in_list:
+            if kind in CHECKS:
                 unit = Unit.picks
             hit = Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key]))
             league, team = self.league.rate(key, unit), self.team.rate(key, unit)
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(
-                    key=CheckKey.next_game
-                    if kind == EvalKind.next_game_in_list
-                    else CheckKey.draft_lists,
+                    key=CHECKS.get(kind, CheckKey.draft_lists),
                     kind=kind,
                     season=season,
                     phase=phase or None,
@@ -271,6 +275,7 @@ def evaluate(
                     series,
                     game["season"],
                     _previous(counts, handles, last, series),
+                    {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
                 )
                 _score_game(drafter, played, score)
             seats_now: dict[str, dict[str, str]] = {}
@@ -313,6 +318,7 @@ class Played:
     series: str
     season: int
     previous: dict[str, dict[str, Past]] = field(default_factory=dict)  # team -> role -> seat
+    history: dict[str, tuple[str, ...]] = field(default_factory=dict)  # player -> champions
 
 
 # the teams' lineups from their last game, when it was in this series
@@ -371,6 +377,25 @@ def _score_next_game(drafter: Drafter, played: Played, score: _Score) -> None:
                 )
 
 
+# each pick by a player with a pool champion already locked, banned or picked at that step,
+# against the 3 shown for the player and against the league's 3 most picked open in the role
+def _score_instead(
+    drafter: Drafter, played: Played, seats: dict[str, dict[str, Seat]], score: _Score
+) -> None:
+    gone = set(played.locked)
+    key = (played.season, EvalKind.instead_in_list, 0, Scope.all, INSTEAD)
+    for a in played.draft:
+        seat = seats.get(a["team"], {}).get(a["role"] or "")
+        pool = decayed_pool(played.history.get(seat.player, ())) if seat else set()
+        if seat and a["kind"] == "pick" and a["champion"] and a["role"] and gone & pool:
+            shown = open_picks(drafter.c, seat.player, a["role"], gone, INSTEAD)
+            meta = drafter.c.role_meta().get(a["role"], Counter())
+            league = [c for c, _ in meta.most_common() if c not in gone][:INSTEAD]
+            score.add(key, hit=a["champion"] in shown, game=a["game"], base=a["champion"] in league)
+        if a["champion"]:
+            gone.add(a["champion"])
+
+
 def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     draft, lineup, locked, bans = played.draft, played.lineup, played.locked, played.bans
     game = draft[0]["game"]
@@ -378,6 +403,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
     teams = list(dict.fromkeys(a["team"] for a in draft))
     seats = _seats(draft, lineup, teams)
     _score_next_game(drafter, played, score)
+    _score_instead(drafter, played, seats, score)
     gone = set(locked)
     picked: dict[str, list[tuple[str, str | None]]] = {team: [] for team in teams}
     for i, (a, step) in enumerate(zip(draft, ORDER, strict=True)):
@@ -488,6 +514,12 @@ def to_markdown(rows: list[EvalRow], report: Report | None = None) -> str:
             "next_game_in_list scores the Fearless shortlist of the ledger: from game 2 of a "
             "series, each pick against the 10 shown for its role from the previous game's "
             "lineup; its second column is that player's 10 most-played champions still open."
+        ),
+        "",
+        (
+            "instead_in_list scores the ledger's 3 `instead` picks: each pick by a player with a "
+            "pool champion already locked, banned or picked at that step; its second column is "
+            "the league's 3 most picked open champions in the role."
         ),
         "",
         "| Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |",

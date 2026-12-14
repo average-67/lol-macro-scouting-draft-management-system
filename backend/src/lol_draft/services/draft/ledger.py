@@ -14,10 +14,12 @@ from lol_draft.schemas.ledger import (
     StreakEnded,
 )
 from lol_draft.services.draft.lanes import lane_answers
-from lol_draft.services.draft.next_game import next_game
+from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
 from lol_draft.services.rules import series_state
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from lol_draft.dao.counters import CounterDao
     from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState
 
@@ -81,14 +83,33 @@ def _comfort(counts: CounterDao, team: str) -> dict[str, list[str]]:
     return {p: found.get(p, []) for p in counts.lineup(team).values()}
 
 
-def comfort_left(comfort: dict[str, list[str]], locked: set[str]) -> list[ComfortLeft]:
+def comfort_left(
+    comfort: dict[str, list[str]],
+    locked: set[str],
+    gone: set[str] | None = None,
+    instead: Callable[[str], list[str]] | None = None,
+) -> list[ComfortLeft]:
     out = []
     for player, champions in comfort.items():
         open_ = [c for c in champions if c not in locked]
+        denied = [c for c in champions if c in (locked if gone is None else gone)]
         out.append(
-            ComfortLeft(player=player, champions=open_, left=len(open_), band=_band(len(open_)))
+            ComfortLeft(
+                player=player,
+                champions=open_,
+                left=len(open_),
+                band=_band(len(open_)),
+                denied=denied,
+                instead=instead(player) if instead and denied else [],
+            )
         )
     return out
+
+
+# the open picks of a seat's player, by the rule `lol-draft evaluate` scores as `instead`
+def _instead(counts: CounterDao, team: str, gone: set[str]) -> Callable[[str], list[str]]:
+    roles = {player: role for role, player in counts.lineup(team).items()}
+    return lambda player: open_picks(counts, player, roles[player], gone, INSTEAD)
 
 
 def _streaks(s: SeriesIn, done: list[GameIn], state: SeriesState) -> list[StreakEnded]:
@@ -164,13 +185,17 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     done = [g for g in s.games if _complete(g)]
     current = s.games[-1] if s.games and not _complete(s.games[-1]) else None
     locked = set(state.locked)
+    gone = {*locked, *state.banned_now, *(c for picks in state.picked_now.values() for c in picks)}
     comfort = {team: _comfort(counts, team) for team in s.teams}
     games_left = 0 if state.over else s.best_of - len(done)
     return Ledger(
         locked=state.locked,
         banned=state.banned_now,
         next_game=_next_game(counts, s, state),
-        comfort_left={team: comfort_left(c, locked) for team, c in comfort.items()},
+        comfort_left={
+            team: comfort_left(c, locked, gone, _instead(counts, team, gone))
+            for team, c in comfort.items()
+        },
         coverage={
             team: cover({p: set(cs) - locked for p, cs in c.items()}, games_left)
             for team, c in comfort.items()

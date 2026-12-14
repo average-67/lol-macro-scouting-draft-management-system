@@ -19,6 +19,15 @@ class ComfortLeft(Out):
         description="League band for this count: x = picks new to the player; n = picks by "
         "players with this many pool champions left (2025-26), 5 for 5 or more."
     )
+    denied: list[str] = Field(
+        description="Pool champions gone for this game: locked, banned or picked so far; "
+        "sorted by name."
+    )
+    instead: list[str] = Field(
+        description="The 3 open champions the player is likeliest to pick in his role (the "
+        "draft board's pick rate), likeliest first; empty when no pool champion is denied. "
+        "Held out: /api/reference `evaluation[]` key `instead`."
+    )
 
 
 class Coverage(Out):
