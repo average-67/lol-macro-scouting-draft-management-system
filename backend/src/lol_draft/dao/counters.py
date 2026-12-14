@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
 from lol_draft.core.evidence import Rate
+from lol_draft.core.rating import Fit, Ratings
 from lol_draft.dao.app_schema import COUNTERS, lineups, metadata, team_champions
 from lol_draft.schemas.enums import Unit
 
@@ -61,6 +62,8 @@ class _Loaded:
     champions: dict[tuple[str, str], dict[str, list[str]]] = field(default_factory=dict)
     usual: dict[str, str] = field(default_factory=dict)
     main: dict[str, str] = field(default_factory=dict)
+    ratings: list[tuple[str, float, int, int]] = field(default_factory=list)
+    fit: Fit = field(default_factory=Fit)
     strength: dict[str, dict[str, tuple[int, float]]] = field(
         default_factory=lambda: defaultdict(dict)
     )
@@ -127,6 +130,12 @@ class _Loaded:
     def _champion_roles(self, row: tuple) -> None:
         champion, usual, main = row
         self.usual[champion], self.main[champion] = usual, main
+
+    def _team_rating(self, row: tuple) -> None:
+        self.ratings.append(row)
+
+    def _rating_fit(self, row: tuple) -> None:
+        self.fit = Fit(*row)
 
     def _lane_strength(self, row: tuple) -> None:
         role, champion, games, strength = row
@@ -252,6 +261,9 @@ class CounterDao:
 
     def main_role(self, champion: str) -> str | None:
         return self._c.main.get(champion)
+
+    def team_ratings(self) -> Ratings:
+        return Ratings.stored(self._c.ratings, self._c.fit)
 
     def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
         return self._c.strength.get(role, {})

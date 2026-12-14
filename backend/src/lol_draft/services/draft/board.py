@@ -8,6 +8,7 @@ from lol_draft.schemas.enums import Role, Unit, WhyCode
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
+from lol_draft.services.rating import estimate
 from lol_draft.services.rules import series_state
 
 if TYPE_CHECKING:
@@ -116,6 +117,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         "lineups": {t: {Role(r): p for r, p in lineup.items()} for t, lineup in lineups.items()},
         "seen_this_split": seen,
         "lanes": lane_matches(counts, s.teams, picked),
+        "win": estimate(counts.team_ratings(), *s.teams, {t: t for t in s.teams}),
     }
     step, team = state.next, state.next_team
     if step is None or team is None:

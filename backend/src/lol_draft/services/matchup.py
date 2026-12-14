@@ -7,6 +7,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.floor import keep_group, one_game, without_remainder
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
+from lol_draft.core.rating import Ratings, rated
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import StrengthReason, StrengthWord, Unit
@@ -17,10 +18,12 @@ from lol_draft.schemas.matchup import (
     HeadToHead,
     MatchupOut,
     Strength,
+    WinEstimate,
 )
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted
+from lol_draft.services.rating import estimate
 from lol_draft.services.rows import player_rows_by, team_games
 
 if TYPE_CHECKING:
@@ -103,6 +106,19 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
         records={slugs[t]: seen.rate(season, t) for t in (team, opponent)},
         favourite=slugs.get(favourite or ""),
     )
+
+
+@per_run
+@cache
+def ratings(conn: Connection, season: int) -> Ratings:
+    return rated(results(conn), season)
+
+
+# `team`'s chance on either side from the ratings after its latest season in the window
+def win_estimate(conn: Connection, window: str, slugs: dict[str, str]) -> WinEstimate | None:
+    team, opponent = slugs
+    season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
+    return None if season is None else estimate(ratings(conn, season), team, opponent, slugs)
 
 
 def _bans(r: TeamGame) -> set[str]:
@@ -221,6 +237,7 @@ def build(
     met_twice = keep_group(sum(r.team == team and r.opponent == opponent for r in rows))
     return MatchupOut(
         strength=strength(conn, window, slugs),
+        win=win_estimate(conn, window, slugs),
         our_bans=bans_against(rows, team, opponent) if met_twice else [],
         their_bans=bans_against(rows, opponent, team) if met_twice else [],
         head_to_head=head_to_head(rows, team, opponent),

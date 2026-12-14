@@ -237,6 +237,17 @@
             "$ref": "#/components/schemas/SeriesState",
             "description": "Where the series and the current game stand."
           },
+          "win": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has under 10 rated games or it is not calibrated."
+          },
           "window": {
             "anyOf": [
               {
@@ -600,7 +611,9 @@
           "next_game",
           "instead",
           "macro_outer_plates",
-          "lane_flag"
+          "lane_flag",
+          "win_estimate",
+          "win_draft"
         ],
         "title": "CheckKey",
         "type": "string"
@@ -2499,6 +2512,17 @@
             },
             "title": "Their Bans",
             "type": "array"
+          },
+          "win": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/reference test win_estimate)."
           }
         },
         "required": [
@@ -4366,6 +4390,70 @@
         ],
         "title": "WhyCode",
         "type": "string"
+      },
+      "WinEstimate": {
+        "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\n`test` is win_estimate: in /api/reference its `rates` give, per band, how often a team in that\nband won (`band_<low>_<high>`) and how often the favourite won. The draft adds nothing to it.",
+        "properties": {
+          "as_blue": {
+            "description": "`team`'s chance of winning a game on blue, 0..1.",
+            "title": "As Blue",
+            "type": "number"
+          },
+          "as_red": {
+            "description": "`team`'s chance of winning a game on red, 0..1.",
+            "title": "As Red",
+            "type": "number"
+          },
+          "band_as_blue": {
+            "description": "The band of as_blue: the key of the test's `rates` is `band_` plus this.",
+            "title": "Band As Blue",
+            "type": "string"
+          },
+          "band_as_red": {
+            "description": "The band of as_red, the same.",
+            "title": "Band As Red",
+            "type": "string"
+          },
+          "draft_adds": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "Whether champion picks add to rating and side (test win_draft): history = no gain shown, so the chance is the same before and after the draft; repeats = they add. The draft terms are not in as_blue and as_red."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: x = games won; n = games played.",
+            "title": "Records",
+            "type": "object"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "as_blue",
+          "as_red",
+          "band_as_blue",
+          "band_as_red",
+          "draft_adds",
+          "records"
+        ],
+        "title": "WinEstimate",
+        "type": "object"
       },
       "WindowEntry": {
         "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",

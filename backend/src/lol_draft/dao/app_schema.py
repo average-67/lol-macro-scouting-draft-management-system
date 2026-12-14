@@ -145,6 +145,21 @@ lane_pairs = Table(
     Column("behind", BigInteger),
     Column("total", Double),
 )
+# the rating of each team with 10+ games after the latest game, and the one fitted scale and side
+team_rating = Table(
+    "team_rating",
+    metadata,
+    Column("team", String),
+    Column("rating", Double),
+    Column("games", BigInteger),
+    Column("wins", BigInteger),
+)
+rating_fit = Table(
+    "rating_fit",
+    metadata,
+    Column("scale", Double),
+    Column("side", Double),
+)
 # per team: the player of its latest game in each role
 lineups = Table(
     "lineups",
@@ -183,6 +198,8 @@ COUNTERS = (
     pairs,
     lane_strength,
     lane_pairs,
+    team_rating,
+    rating_fit,
     lineups,
     team_champions,
     champion_roles,

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, comfort_pools
 from lol_draft.core.floor import MIN_GAMES
+from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
@@ -27,6 +28,7 @@ def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None =
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, slugs)
     out |= lane_rows(t)
+    out |= rating_rows(t, slugs)
     return out
 
 
@@ -276,3 +278,20 @@ def lane_rows(t: Seen) -> Rows:
         if n >= MIN_GAMES
     ]
     return {"lane_pairs": pairs, "lane_strength": strength}
+
+
+# each team's rating after the latest game and the fitted scale and side, as the matchup and the
+# board serve them; a team under READY games has none (a rating of a few games is not read)
+def rating_rows(t: Seen, slugs: dict[str, str]) -> Rows:
+    played = [g for g in t.games if g["winner"] is not None and g["league"] is not None]
+    if not played:
+        return {"team_rating": [], "rating_fit": []}
+    now = rated(played, max(g["season"] for g in played))
+    return {
+        "team_rating": [
+            {"team": slugs[team], "rating": now.rating[team], "games": n, "wins": now.wins[team]}
+            for team, n in sorted(now.games.items())
+            if team in slugs and n >= READY
+        ],
+        "rating_fit": [{"scale": now.fit.scale, "side": now.fit.side}],
+    }

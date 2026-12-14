@@ -5,6 +5,7 @@ from lol_draft.schemas.base import Out
 from lol_draft.schemas.draft_habits import ChampionCount
 from lol_draft.schemas.enums import StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
+from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.scope import Scoped
 
 
@@ -97,6 +98,11 @@ class MatchupOut(Scoped):
     """Two teams before a series: records, the bans they aim at each other, thin pools."""
 
     strength: Strength = Field(description="Both season records and the word.")
+    win: WinEstimate | None = Field(
+        default=None,
+        description="Win chance from rating and side; null when either team has under 10 rated "
+        "games or the estimate is not calibrated (see /api/reference test win_estimate).",
+    )
     our_bans: list[BanAgainst] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "
         f"first (ties by name); empty under 2 meetings. {HISTORY_NOTE}"

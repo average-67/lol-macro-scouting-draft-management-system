@@ -21,6 +21,7 @@ from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import from_build
 from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
+from lol_draft.evaluate.win_estimate import win_tests
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
 from lol_draft.schemas.reference import Evaluation
@@ -49,7 +50,7 @@ def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluatio
     evaluation = evaluate(build) if report is None else evaluate(build, report=report)
     repeats = repeat_from_build(build)
     return evaluation.model_copy(
-        update={"tests": [*evaluation.tests, *served_tests(repeats)]}
+        update={"tests": [*evaluation.tests, *served_tests(repeats), *win_tests(build)]}
     ), repeats
 
 

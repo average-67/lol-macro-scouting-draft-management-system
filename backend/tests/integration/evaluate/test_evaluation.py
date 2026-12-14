@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.rating import READY
 from lol_draft.evaluate.evaluation import (
     Played,
     Report,
@@ -14,12 +15,14 @@ from lol_draft.evaluate.evaluation import (
     served_markdown,
     to_markdown,
 )
+from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
+from support.build_db import BuildDb, Side
 from support.drafts import US, counts
 from support.grid import FakeGrid, FakeTeam, build_of, game
 
@@ -373,3 +376,29 @@ def test_the_served_tests_are_listed_with_their_counts() -> None:
     )
     text = served_markdown([note])
     assert "| lane_flag | repeats | low 0.5854 | led_2026 138/210 meetings |" in text
+
+
+def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(40):
+        blue, red = ("a", "b") if i % 2 else ("b", "a")
+        winner = "blue" if i % 2 else "red"
+        db.game(Side(blue, list("ABCDE")), Side(red, list("FGHIJ")), winner=winner)
+    note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
+    assert note.key == CheckKey.win_estimate
+    # team a always wins: every game after the first READY ones is called, none from its own result
+    assert note.rates["favourite"].n == 40 - READY
+    assert note.rates["favourite"].x == note.rates["favourite"].n
+    assert sum(r.n for k, r in note.rates.items() if k.startswith("band_")) == 2 * (40 - READY)
+    assert note.values["brier"] < note.values["brier_side"]
+    assert note.evidence == Evidence.estimated
+
+
+def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
+    tmp_path: Path,
+) -> None:
+    db = BuildDb()
+    for _ in range(30):
+        db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")), winner="blue")
+    note = win_draft_test(db.write(tmp_path / "build.duckdb"))
+    assert (note.key, note.evidence) == (CheckKey.win_draft, Evidence.untested)

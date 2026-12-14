@@ -98,6 +98,8 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | -- | -- | -- | -- |
 | lane_flag | repeats | low 0.5854, high 0.7277 | led_2025 120/177 meetings, led_2026 138/210 meetings |
 | macro_outer_plates | history | games 1664, series 368, effect 0.0634, low -0.0076, high 0.138 | flagged 38/44 teams |
+| win_estimate | estimated | season 2026, brier 0.223, brier_coin 0.25, brier_side 0.2486, gain_low 0.0118, gain_high 0.0391 | band_0_30 31/99 teamgames, band_30_40 32/127 teamgames, band_40_50 70/167 teamgames, band_50_60 97/167 teamgames, band_60_70 95/127 teamgames, band_70_100 68/99 teamgames, favourite 260/393 games |
+| win_draft | history | season 2026, weight 0.836, k_champion 67, brier_rating 0.223, brier_with_draft 0.2223, gain_low -0.001, gain_high 0.0023 | - |
 
 ## Role accuracy: how well the inferred roles hold
 

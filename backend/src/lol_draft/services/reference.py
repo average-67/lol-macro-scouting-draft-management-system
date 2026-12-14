@@ -128,7 +128,7 @@ class _Called:
     blue_won: bool
 
 
-def _strength(champ: dict[str, list[int]], drafted: list[str]) -> float:
+def draft_strength(champ: dict[str, list[int]], drafted: list[str]) -> float:
     return sum((champ[c][0] + K_CHAMPION / 2) / (champ[c][1] + K_CHAMPION) for c in drafted)
 
 
@@ -147,8 +147,8 @@ def _games(conn: Connection) -> list[_Called]:
                 _Called(
                     season=season,
                     record=rb.x / rb.n - rr.x / rr.n,
-                    draft=_strength(champ, drafted.get(blue, []))
-                    - _strength(champ, drafted.get(red, [])),
+                    draft=draft_strength(champ, drafted.get(blue, []))
+                    - draft_strength(champ, drafted.get(red, [])),
                     blue_won=winner == blue,
                 )
             )

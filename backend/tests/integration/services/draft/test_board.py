@@ -3,12 +3,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.schemas.enums import Role, WhyCode
+from lol_draft.core.evidence import Evidence
+from lol_draft.schemas.enums import CheckKey, Role, WhyCode
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, preview
 from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from lol_draft.dao.counters import CounterDao
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
@@ -149,3 +152,18 @@ def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao
     top = before.first_picks[0].champion
     after = preview(counts, B, A, gone=frozenset({top}))
     assert top not in {o.champion for o in [*after.first_picks, *after.bans]}
+
+
+def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
+    counts: CounterDao, tmp_path: Path
+) -> None:
+    assert build_board(counts, series([])).win is None  # six games each: not rated yet
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(12):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    win = build_board(counters_of(grid), series([])).win
+    assert win is not None
+    assert (win.test, win.draft_adds) == (CheckKey.win_estimate, Evidence.history)
+    assert 0.5 < win.as_red <= win.as_blue < 1
+    assert (win.records[A].x, win.records[A].n) == (12, 12)

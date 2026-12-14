@@ -1,10 +1,13 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.schemas.enums import StrengthReason, StrengthWord
+from lol_draft.core.evidence import Evidence
+from lol_draft.core.rules import SERVED
+from lol_draft.schemas.enums import CheckKey, StrengthReason, StrengthWord
 from lol_draft.services import matchup
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
+    import pytest
     from sqlalchemy import Connection
 
     from support.build_db import Connect
@@ -151,3 +154,23 @@ def test_two_and_two_sides_are_shown(connect: Connect) -> None:
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
     assert [(r.x, r.n) for r in (h2h.blue, h2h.red)] == [(1, 2), (1, 2)]
+
+
+def test_the_win_chance_comes_from_both_ratings_and_the_side(connect: Connect) -> None:
+    out = matchup.win_estimate(connect(season(12, 6)), "all", SLUGS)
+    assert out is not None
+    assert (out.test, out.evidence) == (CheckKey.win_estimate, Evidence.estimated)
+    assert 0.5 < out.as_red <= out.as_blue < 1  # alpha is the better team; no side edge yet
+    assert out.band_as_blue == "70_100"
+    assert (out.records["alpha"].x, out.records["alpha"].n) == (12, 12)
+
+
+def test_no_win_chance_until_both_teams_are_rated(connect: Connect) -> None:
+    assert matchup.win_estimate(connect(season(5, 5, games=6)), "all", SLUGS) is None
+
+
+def test_no_win_chance_unless_the_evaluation_found_it_calibrated(
+    connect: Connect, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(SERVED, CheckKey.win_estimate, Evidence.history)
+    assert matchup.win_estimate(connect(season(12, 6)), "all", SLUGS) is None
