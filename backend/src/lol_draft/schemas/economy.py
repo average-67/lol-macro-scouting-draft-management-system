@@ -83,15 +83,21 @@ class PlayerLine(Claimed):
 class EconomyOut(Scoped):
     """Gold at 15, the gold curve, lane gold, creep score."""
 
-    gd15: MacroLine = Field(description="Team gold lead at 15:00 against the opponent.")
-    gold: GoldCurve = Field(description="Gold lead by minute.")
-    closes_when_ahead: Rate = Field(
+    gd15: MacroLine | None = Field(
+        description="Team gold lead at 15:00 against the opponent."
+        " Null with `player` or `role`: the cut cannot narrow it."
+    )
+    gold: GoldCurve | None = Field(
+        description="Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
+    )
+    closes_when_ahead: Rate | None = Field(
         description="x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the "
         "league fact `closing` is the same count for every team)."
+        " Null with `player` or `role`: the cut cannot narrow it."
     )
-    outer_plates: OuterPlates = Field(
+    outer_plates: OuterPlates | None = Field(
         description="Outer-turret plates before 14:00 per game: a weak tendency or a record, "
-        "see evidence."
+        "see evidence. Null with `player` or `role`: the cut cannot narrow it."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")

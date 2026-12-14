@@ -1,3 +1,12 @@
+# API changes: a cut page has no uncut number (EXPORT_VERSION 56)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/players` with `player`, `role` or `champion` | `kept`, `event`, `stale` as the team's | `kept: null`, `event: null`, `stale: null` (`event` and `stale` are nullable) |
+| `/economy` with `player` or `role` | `gd15`, `gold`, `closes_when_ahead`, `outer_plates` whole | all four `null` (nullable); `roles` and `players` are the cut rows |
+
+Without a cut the fields are as before. Export: equal rates and names are one object while the answers are held, the answer rows are freed after the write, and DuckDB connections of the export workers, `export` and `evaluate` are capped at 1 GB; no stored answer changes.
+
 # API changes: combo records settle again after the cell pass (EXPORT_VERSION 55)
 
 No field changes. The export hides the `league_won` record of the combos in two 2025 league windows (`lck-split-2-2025`, `lta-south-split-1-2025`) whose parts left one game after the cell pass; the leak scan flagged them. Export log lines now show the peak memory per phase.

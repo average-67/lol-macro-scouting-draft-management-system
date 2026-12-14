@@ -42,6 +42,8 @@ def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
         db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
+    assert out.gd15 is not None
+    assert out.gold is not None
     assert out.gd15.trend == Trend.ahead  # 10,000 a game, 10 games
     assert [r.gd15 for r in out.roles] == [1000.0] * 5
     assert out.gold.ahead.at_15.x == 10
@@ -50,6 +52,7 @@ def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
         db2.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     nine = economy.build(connect(db2), "c9", "2026")
     assert nine is not None
+    assert nine.gd15 is not None
     assert nine.gd15.trend == Trend.even
 
 
@@ -105,6 +108,7 @@ def test_economy_counts_the_wins_from_a_2000_gold_lead_at_15(connect: Connect) -
     db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))  # +100: not ahead enough
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
+    assert out.closes_when_ahead is not None
     assert (out.closes_when_ahead.x, out.closes_when_ahead.n) == (3, 4)
 
 
@@ -126,6 +130,9 @@ def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> 
     assert blue_e is not None
     assert red_e is not None
     assert (blue_o.vision.games.n, red_o.vision.games.n, whole_o.vision.games.n) == (4, 3, 7)
+    assert blue_e.gd15 is not None
+    assert red_e.gd15 is not None
+    assert whole_e.gd15 is not None
     assert (blue_e.gd15.games.n, red_e.gd15.games.n, whole_e.gd15.games.n) == (4, 3, 7)
     # the league and the latest event stay the window's
     assert (blue_o.competition, blue_o.season) == (whole_o.competition, whole_o.season)
@@ -173,6 +180,7 @@ def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
         )
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
+    assert out.outer_plates is not None
     assert out.outer_plates.test == CheckKey.macro_outer_plates
     assert out.outer_plates.evidence == SERVED[CheckKey.macro_outer_plates]
     line = out.outer_plates.line

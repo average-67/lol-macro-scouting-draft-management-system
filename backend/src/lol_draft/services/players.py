@@ -148,7 +148,8 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     )
 
 
-# a row-subset of the stored answer: the rows keep their own numbers; team-level fields stay whole
+# a row-subset of the stored answer: the rows keep their own numbers; `kept`, `event` and `stale`
+# are the team's, a cut cannot narrow them, so they come back null
 def cut(out: PlayersOut, player: str | None, role: Role | None, champion: str | None) -> PlayersOut:
     def keep(p: Player) -> Player | None:
         if (player and p.name != player) or (role and p.role != role):
@@ -161,6 +162,14 @@ def cut(out: PlayersOut, player: str | None, role: Role | None, champion: str | 
     def rows(ps: list[Player]) -> list[Player]:
         return [q for p in ps if (q := keep(p))]
 
+    if not (player or role or champion):
+        return out
     return out.model_copy(
-        update={"players": rows(out.players), "also_played": rows(out.also_played)}
+        update={
+            "players": rows(out.players),
+            "also_played": rows(out.also_played),
+            "kept": None,
+            "event": None,
+            "stale": None,
+        }
     )

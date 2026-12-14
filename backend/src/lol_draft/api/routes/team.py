@@ -87,8 +87,8 @@ def router() -> APIRouter:
         "games and wins, career games and the rookie flag; players of the last five games "
         "outside the lineup; how much of the previous event's core is left. With game_number "
         "or side the pools count only those games. With `player`, `role` or `champion` only those "
-        "rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` stay "
-        "the team's.",
+        "rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` "
+        "are then null.",
         response_description="The lineup and pools.",
     )
     def players(
@@ -137,7 +137,7 @@ def router() -> APIRouter:
         "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
         "rows count only its games on that side; the leagues stay whole. With `player` or `role` "
         "only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` "
-        "and `outer_plates` are the team's and stay whole.",
+        "and `outer_plates` are then null.",
         response_description="The economy.",
     )
     def economy(

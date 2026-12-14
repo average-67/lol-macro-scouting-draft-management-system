@@ -177,14 +177,25 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
 
 
 # a row-subset of the stored answer: `roles` and `players` are cut; the team's gold lead, curve,
-# closing record and outer plates stay team-level and whole
+# closing record and outer plates cannot be, so they come back null
 def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
     lines = [
         p for p in out.players if (not player or p.name == player) and (not role or p.role == role)
     ]
+    if not (player or role):
+        return out
     if player:
         kept = {p.role for p in lines}
         roles = [r for r in out.roles if r.role in kept]
     else:
         roles = [r for r in out.roles if not role or r.role == role]
-    return out.model_copy(update={"players": lines, "roles": roles})
+    return out.model_copy(
+        update={
+            "players": lines,
+            "roles": roles,
+            "gd15": None,
+            "gold": None,
+            "closes_when_ahead": None,
+            "outer_plates": None,
+        }
+    )

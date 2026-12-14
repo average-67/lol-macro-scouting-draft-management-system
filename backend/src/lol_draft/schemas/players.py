@@ -46,9 +46,14 @@ class PlayersOut(Scoped):
     )
     kept: int | None = Field(
         description="Players of the previous event's core five (5+ games) still in the latest "
-        "event's core five, 0 to 5; null with no earlier event."
+        "event's core five, 0 to 5; null with no earlier event, and with `player`, `role` or "
+        "`champion`."
     )
-    event: str = Field(description="The event of the team's latest game in scope.")
-    stale: bool = Field(
-        description="True when the league played a later event without them: confirm the lineup."
+    event: str | None = Field(
+        description="The event of the team's latest game in scope. Null with `player`, `role` or "
+        "`champion`: the cut cannot narrow it."
+    )
+    stale: bool | None = Field(
+        description="True when the league played a later event without them: confirm the lineup. "
+        "Null with `player`, `role` or `champion`: the cut cannot narrow it."
     )

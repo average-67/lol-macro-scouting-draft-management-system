@@ -881,20 +881,48 @@
         "description": "Gold at 15, the gold curve, lane gold, creep score.",
         "properties": {
           "closes_when_ahead": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team)."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team). Null with `player` or `role`: the cut cannot narrow it."
           },
           "gd15": {
-            "$ref": "#/components/schemas/MacroLine",
-            "description": "Team gold lead at 15:00 against the opponent."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MacroLine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Team gold lead at 15:00 against the opponent. Null with `player` or `role`: the cut cannot narrow it."
           },
           "gold": {
-            "$ref": "#/components/schemas/GoldCurve",
-            "description": "Gold lead by minute."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoldCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
           },
           "outer_plates": {
-            "$ref": "#/components/schemas/OuterPlates",
-            "description": "Outer-turret plates before 14:00 per game: a weak tendency or a record, see evidence."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OuterPlates"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Outer-turret plates before 14:00 per game: a weak tendency or a record, see evidence. Null with `player` or `role`: the cut cannot narrow it."
           },
           "players": {
             "description": "One per role with games, top to support.",
@@ -3221,9 +3249,16 @@
             "type": "array"
           },
           "event": {
-            "description": "The event of the team's latest game in scope.",
-            "title": "Event",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The event of the team's latest game in scope. Null with `player`, `role` or `champion`: the cut cannot narrow it.",
+            "title": "Event"
           },
           "kept": {
             "anyOf": [
@@ -3234,7 +3269,7 @@
                 "type": "null"
               }
             ],
-            "description": "Players of the previous event's core five (5+ games) still in the latest event's core five, 0 to 5; null with no earlier event.",
+            "description": "Players of the previous event's core five (5+ games) still in the latest event's core five, 0 to 5; null with no earlier event, and with `player`, `role` or `champion`.",
             "title": "Kept"
           },
           "players": {
@@ -3250,9 +3285,16 @@
             "description": "What this answer counted; the header and summary print it."
           },
           "stale": {
-            "description": "True when the league played a later event without them: confirm the lineup.",
-            "title": "Stale",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the league played a later event without them: confirm the lineup. Null with `player`, `role` or `champion`: the cut cannot narrow it.",
+            "title": "Stale"
           }
         },
         "required": [
@@ -5743,7 +5785,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are the team's and stay whole.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.",
         "operationId": "economy",
         "parameters": [
           {
@@ -7240,7 +7282,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` stay the team's.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.",
         "operationId": "players",
         "parameters": [
           {
