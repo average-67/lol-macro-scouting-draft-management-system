@@ -184,7 +184,8 @@ def champions(
                 },
             )
         )
-    return out
+    # furthest from the league first: a team scouting itself reads its biggest departures on top
+    return sorted(out, key=lambda c: -abs(c.lift))
 
 
 # Tested on the real windows: lift 0.15 and 8 games alone gave 0.35 "specials" per league-average

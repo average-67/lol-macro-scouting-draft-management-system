@@ -1,3 +1,9 @@
+# API changes: habits furthest from the league first (EXPORT_VERSION 51)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/habits` `champions[]` order | most games first (ties by name) | furthest from the league first: the size of `lift` (picked share minus `league` share), either way; ties keep most games, then name. A team scouting itself (Cloud9 as `team`) reads its biggest departures from the league on top. `specials[]` is unchanged (biggest positive lift first) |
+
 # API changes: typed test notes, shared test row base (EXPORT_VERSION 50)
 
 `/api/reference` `tests[]` (`TestNote`) has no `values{}` and `rates{}` bags: the fields are typed, the same names as in the VALORANT app where both have them (`key`, `evidence`, `statistic`, `value`, `low`, `high`, `baseline`, `hit`, `league`, `teams`). `statistic` (`TestStatistic`): `correlation`, `mean_miss`, `share`, `share_gain`, `gain`, `brier_gain`. `evaluation[]` (`EvalRow`) extends `EvalBase` (`kind`, `hit`, `league`, `gain`, `gain_low`, `gain_high`, `evidence`: the seven fields both apps share) with `key`, `season`, `phase`, `lists`, `shown`, `team`, `team_gain*`. No VALORANT-only field (`strength`, `maps`) is in the League's `TestNote`; the League's own (`pairs`, `games`, `clusters`, `season`, `score`, `bands`) are null where they do not apply.

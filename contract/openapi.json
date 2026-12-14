@@ -1721,7 +1721,7 @@
             "description": "Games after winning the previous game of the series; null when none."
           },
           "champions": {
-            "description": "Every champion they picked, banned or faced as an opponent pick, most games first (ties by name).",
+            "description": "Every champion they picked, banned or faced as an opponent pick, furthest from the league first: the size of `lift`, either way (ties: most games, then name).",
             "items": {
               "$ref": "#/components/schemas/ChampionStat"
             },

@@ -137,8 +137,8 @@ class HabitsOut(Scoped):
     games: int = Field(description="The team's games in scope.")
     record: Record = Field(description="Win record in scope.")
     champions: list[ChampionStat] = Field(
-        description="Every champion they picked, banned or faced as an opponent pick, most "
-        "games first (ties by name)."
+        description="Every champion they picked, banned or faced as an opponent pick, furthest "
+        "from the league first: the size of `lift`, either way (ties: most games, then name)."
     )
     specials: list[ChampionRate] = Field(
         description="Their picks with lift 0.15 or more over the league, 8+ of their games in "

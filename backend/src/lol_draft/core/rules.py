@@ -2,6 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 51: habits `champions[]` come furthest from the league first (was most games first)
 # 50: reference tests are typed (`statistic`, `value`, `low`, `high`, `hit`, `league`, ...), no
 # `values` or `rates` bags; `EvalRow` extends `EvalBase`
 # 49: matchup and sheet `our_bans`, `their_bans` are `Suggestion` rows
@@ -58,7 +59,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 50
+EXPORT_VERSION = 51
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
