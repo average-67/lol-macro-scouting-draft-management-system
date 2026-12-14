@@ -23,18 +23,20 @@ def ban_impact_test(build: Engine) -> TestNote:
     cells: dict[str, list[int]] = defaultdict(
         lambda: [0, 0, 0, 0]
     )  # series: banned x, n, open x, n
+    games: dict[str, list[set[str]]] = defaultdict(lambda: [set(), set()])
     for r in rows:
         for state in states.get((r.game, r.team), {}).values():
             cell = cells[r.series]
             offset = 0 if state == BANNED else 2
             cell[offset] += r.won
             cell[offset + 1] += 1
+            games[r.series][offset // 2].add(r.game)
     banned = Rate(
         x=sum(c[0] for c in cells.values()), n=sum(c[1] for c in cells.values()), unit=Unit.chances
-    )
+    ).with_game_samples(sum(len(c[0]) for c in games.values()))
     open_ = Rate(
         x=sum(c[2] for c in cells.values()), n=sum(c[3] for c in cells.values()), unit=Unit.chances
-    )
+    ).with_game_samples(sum(len(c[1]) for c in games.values()))
     span = cluster_gain([(c[0], c[1], c[2], c[3]) for c in cells.values()])
     gain = round(banned.x / banned.n - open_.x / open_.n, 4) if banned.n and open_.n else None
     # a ban that hurts the team would show as a gain range below 0

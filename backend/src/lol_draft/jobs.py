@@ -75,7 +75,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
         roles = from_build(build)
     finally:
         build.dispose()
-    evaluation_path(args.build).write_text(evaluation.model_dump_json())
+    evaluation_path(args.build).write_text(evaluation.model_dump_json(context={"samples": True}))
     args.markdown.write_text(
         to_markdown(evaluation.rows, report)
         + "\n"
@@ -110,7 +110,7 @@ def cached_evaluation(path: Path, newest: float, build: Engine) -> Evaluation:
             return Evaluation.model_validate_json(path.read_text())
     evaluation, _ = evaluate_all(build)
     try:
-        path.write_text(evaluation.model_dump_json())
+        path.write_text(evaluation.model_dump_json(context={"samples": True}))
     except OSError as error:
         log.warning("evaluation cache not written to %s: %s", path, error)
     return evaluation

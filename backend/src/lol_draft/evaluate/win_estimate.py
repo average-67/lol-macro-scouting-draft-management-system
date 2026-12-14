@@ -43,11 +43,14 @@ def win_estimate_test(build: Engine) -> TestNote:
     span = cluster_bootstrap([(x, int(k)) for x, k in by_series.values()])
     # both teams of a game are read: the chance of the named team, won or lost
     bands: dict[str, list[int]] = {key: [0, 0] for key in BAND_KEYS}
+    band_games: dict[str, set[str]] = {key: set() for key in BAND_KEYS}
     for c in scored:
         for p, won in ((c.p_blue, c.blue_won), (1 - c.p_blue, not c.blue_won)):
-            cell = bands[band_of(p)]
+            key = band_of(p)
+            cell = bands[key]
             cell[0] += won
             cell[1] += 1
+            band_games[key].add(c.game)
     favourite = Rate(x=sum((c.p_blue > EVEN) == c.blue_won for c in scored), n=n, unit=Unit.games)
     score, baseline = round(sum(miss) / n, 4), round(sum(side) / n, 4)
     calibrated = span is not None and span[0] > 0
@@ -63,7 +66,10 @@ def win_estimate_test(build: Engine) -> TestNote:
         hit=favourite,
         season=latest,
         bands=[
-            TestBand(band=key, rate=Rate(x=x, n=k, unit=Unit.teamgames))
+            TestBand(
+                band=key,
+                rate=Rate(x=x, n=k, unit=Unit.teamgames).with_game_samples(len(band_games[key])),
+            )
             for key, (x, k) in bands.items()
             if k
         ],

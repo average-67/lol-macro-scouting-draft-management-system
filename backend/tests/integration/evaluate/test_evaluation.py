@@ -407,6 +407,20 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     assert note.evidence == Evidence.estimated
 
 
+def test_a_win_estimate_band_counts_distinct_games_for_privacy(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(10):
+        db.game(Side("a", list("ABCDE")), Side(f"c{i}", list("FGHIJ")))
+        db.game(Side("b", list("ABCDE")), Side(f"d{i}", list("FGHIJ")))
+    db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+
+    note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
+
+    band = next(b for b in note.bands if b.band == "50_60")
+    assert band.rate.n == 2
+    assert band.rate.game_samples == 1
+
+
 def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
     tmp_path: Path,
 ) -> None:
@@ -427,7 +441,9 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Pat
     assert note.hit is not None
     assert note.league is not None
     assert (note.hit.x, note.hit.n) == (0, 1)
+    assert note.hit.game_samples == 1
     assert note.league.n == 9  # only the third game has pools: a 5 open, b 4
+    assert note.league.game_samples == 1
     assert note.evidence == Evidence.untested  # one series gives no interval
 
 
