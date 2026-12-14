@@ -2,7 +2,7 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import THIN, Rate, wilson
+from lol_draft.core.evidence import THIN, Evidence, Rate, wilson
 from lol_draft.core.floor import one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
@@ -87,6 +87,7 @@ def starts(mine: list[TeamGame], league: list[TeamGame]) -> list[Combo]:
 
     return [
         Combo(
+            evidence=Evidence.history,
             side=Side.red if red else Side.blue,
             first_pick=first,
             rate=combo(mine, red=red, first=first),
@@ -121,6 +122,7 @@ def target_bans(rows: list[TeamGame], team: str, opponent: str) -> list[TargetBa
     counts = Counter(c for r in met for c in _of(r, "ban"))
     return [
         TargetBan(
+            evidence=Evidence.history,
             champion=c,
             rate=Rate(x=x, n=len(met), unit=Unit.games),
             others=_games(others, lambda r, c=c: c in _of(r, "ban")),

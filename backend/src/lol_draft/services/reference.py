@@ -3,10 +3,17 @@ from dataclasses import dataclass
 from math import exp
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import FactCode, GateVerdict, NoteCode, Unit
-from lol_draft.schemas.reference import Evaluation, GateRow, LeagueFact, Note, ReferenceOut
+from lol_draft.schemas.enums import CheckKey, FactCode, NoteCode, Unit
+from lol_draft.schemas.reference import (
+    Evaluation,
+    GateRow,
+    LeagueFact,
+    Note,
+    ReferenceOut,
+    TestNote,
+)
 from lol_draft.services.draft.ledger import STREAK_BASELINE
 from lol_draft.services.matchup import SeasonRecords
 
@@ -23,56 +30,79 @@ def _rate(x: int, n: int, unit: Unit) -> Rate:
 
 # measured once on 2025-26 (research note 17, outside the repo); where the source gave a share of
 # n, x is that share of n, rounded. Comparisons the source gave without n are left out.
+def _fact(**fields) -> LeagueFact:  # noqa: ANN003
+    return LeagueFact(evidence=Evidence.history, **fields)
+
+
 LEAGUE_FACTS = (
-    LeagueFact(
+    _fact(
         code=FactCode.lane_gold,
         rate=_rate(3122, 4798, Unit.player_games),
         extra={"expected": _rate(2495, 4798, Unit.player_games)},  # 52% from team strength
     ),
-    LeagueFact(code=FactCode.closing, rate=_rate(476, 554, Unit.games), extra={}),
+    _fact(code=FactCode.closing, rate=_rate(476, 554, Unit.games), extra={}),
     # 20-U U2: picks from outside the meta's top 20, game 1 against game 5
-    LeagueFact(
+    _fact(
         code=FactCode.fearless_drain,
         rate=_rate(3009, 6690, Unit.game_1_picks),
         extra={"game_5": _rate(249, 300, Unit.game_5_picks)},
     ),
-    LeagueFact(
+    _fact(
         code=FactCode.dragon_3,
         rate=_rate(1178, 1678, Unit.dragon_3_takes),
         extra={"soul": _rate(713, 775, Unit.soul_takes)},
     ),
-    LeagueFact(
+    _fact(
         code=FactCode.deaths_before,
         rate=_rate(2414, 3063, Unit.objectives),
         extra={"stronger_team": _rate(538, 742, Unit.objectives)},
     ),
-    LeagueFact(code=FactCode.herald, rate=_rate(420, 1688, Unit.first_heralds), extra={}),
-    LeagueFact(
+    _fact(code=FactCode.herald, rate=_rate(420, 1688, Unit.first_heralds), extra={}),
+    _fact(
         code=FactCode.ward_objective,
         rate=_rate(2353, 3062, Unit.dragons),
         extra={"baron": _rate(623, 744, Unit.barons)},
     ),
-    LeagueFact(code=FactCode.baron, rate=_rate(1453, 2055, Unit.barons), extra={}),
-    LeagueFact(code=FactCode.signature_bans, rate=_rate(456, 1900, Unit.games), extra={}),
+    _fact(code=FactCode.baron, rate=_rate(1453, 2055, Unit.barons), extra={}),
+    _fact(code=FactCode.signature_bans, rate=_rate(456, 1900, Unit.games), extra={}),
 )
 picked_or_banned, expected = STREAK_BASELINE
 NOTES = (
     Note(code=NoteCode.context, values={"first_season": 2025, "last_season": 2026}),
-    Note(code=NoteCode.cs, values={"r": 0.43, "pairs": 387}),  # player pairs, event to event
     Note(code=NoteCode.vision),
-    Note(code=NoteCode.control_wards, values={"r": 0.54, "pairs": 91}),  # team pairs
     Note(code=NoteCode.strength, values={"r_below": 0.1}),  # docs/decisions.md section 5
     Note(code=NoteCode.wards_cleared),
-    Note(
-        code=NoteCode.forecast,
-        values={"mean_miss": 0.64, "player_games": 2000, "season": 2026},
-    ),
-    Note(
-        code=NoteCode.streak_baseline,
-        rates={"picked_or_banned": picked_or_banned, "expected": expected},
-    ),
     # the draft-list settings were chosen on these games; later games are the honest test
     Note(code=NoteCode.lists_chosen, values={"season": 2025, "from_month": 7, "to_month": 12}),
+)
+
+
+# the tests behind the `test` fields; the win gate is added from its rows
+TESTS = (
+    TestNote(
+        key=CheckKey.macro_cs15,
+        evidence=Evidence.repeats,
+        values={"r": 0.43, "pairs": 387},  # player pairs, event to event
+        rates={},
+    ),
+    TestNote(
+        key=CheckKey.macro_control_wards,
+        evidence=Evidence.repeats,
+        values={"r": 0.54, "pairs": 91},  # team pairs
+        rates={},
+    ),
+    TestNote(
+        key=CheckKey.forecast,
+        evidence=Evidence.history,
+        values={"mean_miss": 0.64, "player_games": 2000, "season": 2026},
+        rates={},
+    ),
+    TestNote(
+        key=CheckKey.streak_baseline,
+        evidence=Evidence.history,
+        values={},
+        rates={"picked_or_banned": picked_or_banned, "expected": expected},
+    ),
 )
 
 
@@ -137,14 +167,14 @@ def fit(rows: list[_Called]) -> tuple[float, float]:
     return a, b
 
 
-def verdict(record_only: Rate, record_plus_draft: Rate | None) -> GateVerdict:
+def evidence_of(record_only: Rate, record_plus_draft: Rate | None) -> Evidence:
     if record_plus_draft is None:
-        return GateVerdict.untested
+        return Evidence.untested
     low, high = record_plus_draft.low, record_only.high
     return (
-        GateVerdict.edge
+        Evidence.repeats
         if low is not None and high is not None and low > high
-        else GateVerdict.nothing
+        else Evidence.history
     )
 
 
@@ -168,7 +198,8 @@ def win_gate(conn: Connection) -> list[GateRow]:
         out.append(
             GateRow(
                 season=season,
-                verdict=verdict(record, both),
+                evidence=evidence_of(record, both),
+                test=CheckKey.win_gate,
                 record_only=record,
                 record_plus_draft=both or Rate(x=0, n=0, unit=Unit.games),
             )
@@ -177,9 +208,12 @@ def win_gate(conn: Connection) -> list[GateRow]:
 
 
 def build(conn: Connection, evaluation: Evaluation) -> ReferenceOut:
+    gate = win_gate(conn)
+    latest = gate[-1].evidence if gate else Evidence.untested
     return ReferenceOut(
         league_facts=list(LEAGUE_FACTS),
-        win_gate=win_gate(conn),
+        win_gate=gate,
+        tests=[TestNote(key=CheckKey.win_gate, evidence=latest, values={}, rates={}), *TESTS],
         evaluation=evaluation.rows,
         by_step=evaluation.by_step,
         notes=list(NOTES),

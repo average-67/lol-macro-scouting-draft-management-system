@@ -2,6 +2,7 @@ from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING
 
+from lol_draft.core.evidence import Evidence
 from lol_draft.core.floor import GRID, MIN_CELL, keep_cell, keep_group
 from lol_draft.core.maps import PHASES
 from lol_draft.dao.build_reads import SpotCounts, TeamSpots, spot_counts, team_rows, team_spots
@@ -106,7 +107,7 @@ def build_phases(
             league=league[p],
             games=sum(r["team"] == team for r in rows),
             league_games=sum(r["league"] in leagues for r in rows),
-            estimated=kind == MapKind.wards,
+            evidence=Evidence.estimated if kind == MapKind.wards else Evidence.history,
             phases=phases,
             minutes=minutes,
         )

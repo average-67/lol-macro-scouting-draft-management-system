@@ -12,6 +12,7 @@ from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
 from support.grid import A5, B5, START, exported_app, game, two_team_league
+from support.urls import GETS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -64,9 +65,9 @@ def test_target_bans_come_with_an_opponent(client: TestClient) -> None:
 
 def test_the_ward_map_is_estimated(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
-    assert wards["estimated"] is True
+    assert wards["evidence"] == "estimated"
     assert wards["team"]["columns"] == ["cell", "side", "count"]
-    assert client.get(f"/api/teams/{A}/maps/kills").json()["estimated"] is False
+    assert client.get(f"/api/teams/{A}/maps/kills").json()["evidence"] == "history"
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
 
 
@@ -110,9 +111,29 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
 def test_reference_is_one_stored_row(client: TestClient) -> None:
     out = client.get("/api/reference").json()
     assert [r["season"] for r in out["win_gate"]] == [2026]
-    assert out["win_gate"][0]["verdict"] == "untested"
+    assert out["win_gate"][0]["evidence"] == "untested"
     assert {f["code"] for f in out["league_facts"]} >= {"lane_gold", "baron"}
     assert out["evaluation"] == []  # the test world exports without the list test
+
+
+def _tests_named(value: object) -> set[str]:
+    if isinstance(value, dict):
+        named = value.get("test")
+        found = {named} if isinstance(named, str) and "evidence" in value else set()
+        return found.union(*(_tests_named(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_tests_named(v) for v in value))
+    return set()
+
+
+# every `test` an answer names is a key of /api/reference `tests`
+def test_every_test_key_resolves_in_the_reference(client: TestClient) -> None:
+    known = {t["key"] for t in client.get("/api/reference").json()["tests"]}
+    used: set[str] = set()
+    for url in GETS:
+        used |= _tests_named(client.get(url).json())
+    assert {"win_gate", "macro_cs15"} <= used
+    assert used <= known, used - known
 
 
 def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> None:

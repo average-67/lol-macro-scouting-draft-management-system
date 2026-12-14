@@ -1,4 +1,5 @@
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 29: one evidence marker (`evidence`, `test`) replaces the gate verdict, `off`, `estimated`
 # 28: player pools by decayed score (half-life 20 games), ledger bands refit
 # 27: collided event slugs keep their season
 # 26: an answer stored as one zstd frame per row (`Packed`)
@@ -22,7 +23,7 @@
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 28
+EXPORT_VERSION = 29
 
 # held out (tuned 2025, tested 2026): vs 3+ games this season, recall +15.6 pts, precision +5.3 pts
 POOL_HALF_LIFE = 20.0  # games of the player

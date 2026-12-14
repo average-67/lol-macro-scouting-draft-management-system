@@ -3,7 +3,7 @@ from fractions import Fraction
 from functools import cache
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.floor import keep_group, one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
@@ -197,6 +197,7 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
             word = HeadToHeadWord.opponent_ahead
     blue, red = _sides_won(met)
     return HeadToHead(
+        evidence=Evidence.history,
         games=games,
         series_won=_series_won(met),
         word=word,

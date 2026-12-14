@@ -186,10 +186,13 @@ class StrengthReason(StrEnum):
     no_shared_league = "no_shared_league"
 
 
-class GateVerdict(StrEnum):
-    edge = "edge"
-    nothing = "nothing"
-    untested = "untested"
+# the tests a `test` field names, in /api/reference `tests`
+class CheckKey(StrEnum):
+    win_gate = "win_gate"
+    macro_cs15 = "macro_cs15"
+    macro_control_wards = "macro_control_wards"
+    forecast = "forecast"
+    streak_baseline = "streak_baseline"
 
 
 class EvalKind(StrEnum):
@@ -222,11 +225,7 @@ class FactCode(StrEnum):
 # The client words these fixed notes.
 class NoteCode(StrEnum):
     context = "context"
-    cs = "cs"
     vision = "vision"
-    control_wards = "control_wards"
     strength = "strength"
     wards_cleared = "wards_cleared"
-    forecast = "forecast"
-    streak_baseline = "streak_baseline"
     lists_chosen = "lists_chosen"

@@ -1,6 +1,8 @@
-# Change this alongside the League of Legends app's evidence rules.
+# The same text in both apps but the package name: change both together.
 
 import math
+from enum import StrEnum
+from functools import lru_cache
 from typing import ClassVar, Self
 
 from pydantic import ConfigDict, Field, computed_field, model_serializer
@@ -10,6 +12,31 @@ from lol_draft.schemas.enums import Unit
 
 Z95 = 1.959964
 THIN = 8  # fewer chances than this is a thin sample: a lead, not a pattern
+
+# the sentences every answer's descriptions share, so they are never retyped
+HISTORY_NOTE = "History, never a forecast."
+
+
+class Evidence(StrEnum):
+    repeats = "repeats"
+    history = "history"
+    estimated = "estimated"
+    untested = "untested"
+
+
+class Claimed(Out):
+    """A block that says what kind of statement it makes and the test behind it."""
+
+    evidence: Evidence = Field(
+        description="repeats: a held-out test passed, a tendency; history: counted from the "
+        f"record, no test passed. {HISTORY_NOTE} estimated: inferred or shrunk, not read; "
+        "untested: a test exists but could not run."
+    )
+    test: str | None = Field(
+        default=None,
+        description="Key of the test behind `evidence` in /api/reference `tests[].key`; null "
+        "when none was run.",
+    )
 
 
 class Rate(Out):
@@ -83,6 +110,8 @@ class Rate(Out):
         return self.n < THIN
 
 
+# `low` and `high` both ask, and the same (x, n) pairs repeat across the export's millions of rates
+@lru_cache(maxsize=1 << 16)
 def wilson(x: int, n: int, z: float = Z95) -> tuple[float | None, float | None]:
     if n <= 0:
         return None, None

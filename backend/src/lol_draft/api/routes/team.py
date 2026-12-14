@@ -13,6 +13,7 @@ from lol_draft.api.deps import (
     problem,
 )
 from lol_draft.api.policy import Filters, Matchup
+from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.dao.answers import AnswerKey
 from lol_draft.schemas.base import Scoped, WindowUsed
 from lol_draft.schemas.draft_habits import DraftHabitsOut, TargetBan
@@ -79,8 +80,8 @@ def router() -> APIRouter:
         "Record, champions picked, banned and faced with the lift over the league's pick "
         "rate, first bans and picks, slots and phases, pick order by role, blind picks, side "
         "and pick order choices, beside every team in the same window. With `opponent`, "
-        "`target_bans` lists past bans against that team: history, never a forecast, always over "
-        "the whole window. With game_number or side, the rest is over those games only.",
+        "`target_bans` lists past bans against that team, always over the whole window. "
+        f"{HISTORY_NOTE} With game_number or side, the rest is over those games only.",
         response_description="The draft habits.",
     )
     def draft_habits(f: OpponentFilters, part: PartFilter, answers: Answers) -> DraftHabitsOut:
@@ -154,8 +155,8 @@ def router() -> APIRouter:
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
         "Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside "
-        "every team-game of the same leagues in the window. Ward spots are estimated. With "
-        "`phase` the cells count only the spots of that part of the game; `phases` and "
+        "every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). "
+        "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase.",
         response_description="The map layer.",
     )

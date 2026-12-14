@@ -3,7 +3,7 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import shrink_mean
@@ -18,7 +18,7 @@ from lol_draft.schemas.economy import (
     RoleAverage,
     RoleLane,
 )
-from lol_draft.schemas.enums import Role, Trend, Unit
+from lol_draft.schemas.enums import CheckKey, Role, Trend, Unit
 from lol_draft.services.objectives import LANES, K, Scope, line, with_opponent
 
 if TYPE_CHECKING:
@@ -148,7 +148,10 @@ def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
                 cs_min=_cs(own),
                 league=RoleAverage(cs_min=_cs(base)),
                 line=cs,
-                off=abs(cs.shrunk - cs.league) >= CS_OFF,
+                evidence=Evidence.repeats
+                if abs(cs.shrunk - cs.league) >= CS_OFF
+                else Evidence.history,
+                test=CheckKey.macro_cs15,
             )
         )
     return out

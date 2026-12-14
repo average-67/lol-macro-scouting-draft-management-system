@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import HISTORY_NOTE, Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import DraftKind, Held, Role, Side
 
@@ -118,7 +118,7 @@ class Blind(Out):
     )
 
 
-class Combo(Out):
+class Combo(Claimed):
     """One way a game can start: side and pick order, team against league."""
 
     side: Side = Field(description="The team's side.")
@@ -127,7 +127,7 @@ class Combo(Out):
     league: Rate = Field(description="The same over every team-game in the same set.")
     won: Rate = Field(
         description="x = their games that started this way and that they won; n = their games "
-        "that started this way. A record, never a verdict: no test shows it repeats."
+        "that started this way. A record: no test shows it repeats."
     )
     league_won: Rate = Field(
         description="The same as won over every team-game in the same set that started this way."
@@ -144,7 +144,7 @@ class SideChoice(Out):
     combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
 
-class TargetBan(Out):
+class TargetBan(Claimed):
     """A champion the team banned against the chosen opponent."""
 
     champion: str = Field(description="Champion name.")
@@ -188,7 +188,7 @@ class DraftHabitsOut(Scoped):
     )
     target_bans: list[TargetBan] = Field(
         description="Only with opponent: their 5 most frequent bans against that opponent in "
-        "the window. History, never a forecast. Empty otherwise."
+        f"the window. {HISTORY_NOTE} Empty otherwise."
     )
     ban_phase1: list[ChampionCount] = Field(
         description="League fact per champion with 15+ bans in scope: x = its bans in phase 1 "

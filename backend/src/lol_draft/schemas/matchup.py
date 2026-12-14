@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import HISTORY_NOTE, Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.draft_habits import ChampionCount, TargetBan
 from lol_draft.schemas.enums import HeadToHeadWord, StrengthReason, StrengthWord
@@ -35,8 +35,7 @@ class MatchupPreview(Out):
 
     our_bans: list[TargetBan] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window: x = games "
-        "banned against them; n = games against them. Empty under 2 meetings. History, never a "
-        "forecast."
+        f"banned against them; n = games against them. Empty under 2 meetings. {HISTORY_NOTE}"
     )
     their_bans_on_us: list[TargetBan] = Field(
         description="The same for `opponent`'s bans against `team`."
@@ -92,7 +91,7 @@ class GameSide(Out):
     )
 
 
-class HeadToHead(Out):
+class HeadToHead(Claimed):
     """What happened when `team` met `opponent` in the window: records, starts, champions."""
 
     games: Rate = Field(description="x = games `team` won; n = games against `opponent`.")

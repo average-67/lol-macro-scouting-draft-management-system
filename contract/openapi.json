@@ -580,9 +580,24 @@
         "title": "ChampionStat",
         "type": "object"
       },
+      "CheckKey": {
+        "enum": [
+          "win_gate",
+          "macro_cs15",
+          "macro_control_wards",
+          "forecast",
+          "streak_baseline"
+        ],
+        "title": "CheckKey",
+        "type": "string"
+      },
       "Combo": {
         "description": "One way a game can start: side and pick order, team against league.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "first_pick": {
             "description": "True when the team picked first.",
             "title": "First Pick",
@@ -604,12 +619,25 @@
             "$ref": "#/components/schemas/Side",
             "description": "The team's side."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "won": {
             "$ref": "#/components/schemas/Rate",
-            "description": "x = their games that started this way and that they won; n = their games that started this way. A record, never a verdict: no test shows it repeats."
+            "description": "x = their games that started this way and that they won; n = their games that started this way. A record: no test shows it repeats."
           }
         },
         "required": [
+          "evidence",
           "side",
           "first_pick",
           "rate",
@@ -1142,6 +1170,16 @@
         "title": "EvalRow",
         "type": "object"
       },
+      "Evidence": {
+        "enum": [
+          "repeats",
+          "history",
+          "estimated",
+          "untested"
+        ],
+        "title": "Evidence",
+        "type": "string"
+      },
       "FactCode": {
         "enum": [
           "lane_gold",
@@ -1579,8 +1617,12 @@
         "type": "object"
       },
       "GateRow": {
-        "description": "One season's test: does the draft call winners better than the season record alone?",
+        "description": "One season's test: does the draft call winners better than the season record alone?\n\n`evidence` is repeats (test win_gate) when record_plus_draft's Wilson low is above\nrecord_only's Wilson high; untested when there is no earlier season to fit on; history\notherwise.",
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "record_only": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games the better season record won; n = games where both teams had a season record and the records differed."
@@ -1594,28 +1636,27 @@
             "title": "Season",
             "type": "integer"
           },
-          "verdict": {
-            "$ref": "#/components/schemas/GateVerdict",
-            "description": "edge: record_plus_draft's Wilson low is above record_only's Wilson high; untested: no earlier season to fit on; nothing otherwise."
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "season",
-          "verdict",
           "record_only",
           "record_plus_draft"
         ],
         "title": "GateRow",
         "type": "object"
-      },
-      "GateVerdict": {
-        "enum": [
-          "edge",
-          "nothing",
-          "untested"
-        ],
-        "title": "GateVerdict",
-        "type": "string"
       },
       "GoldCurve": {
         "description": "The team's mean gold lead minute by minute, overall and in wins and losses.",
@@ -1714,6 +1755,10 @@
             "title": "By Game Number",
             "type": "array"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "first_pick": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games `team` picked first; n = games against them."
@@ -1738,6 +1783,18 @@
             "$ref": "#/components/schemas/Rate",
             "description": "x = series `team` won (more games won than lost); n = series met; hidden with one series."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "their_picks": {
             "description": "The same for `opponent`'s picks.",
             "items": {
@@ -1752,6 +1809,7 @@
           }
         },
         "required": [
+          "evidence",
           "games",
           "series_won",
           "word",
@@ -1979,11 +2037,15 @@
         "type": "object"
       },
       "LeagueFact": {
-        "description": "A league fact measured once on 2025-26: context beside a team's numbers, never a verdict.",
+        "description": "A league fact measured once on 2025-26: context beside a team's numbers.",
         "properties": {
           "code": {
             "$ref": "#/components/schemas/FactCode",
             "description": "Which fact; the client words it."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "extra": {
             "additionalProperties": {
@@ -1996,9 +2058,22 @@
           "rate": {
             "$ref": "#/components/schemas/Rate",
             "description": "The count behind it."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "code",
           "rate",
           "extra"
@@ -2261,12 +2336,11 @@
         "type": "object"
       },
       "MapOut": {
-        "description": "One kind of spot on the map: the team's cells beside the league's.",
+        "description": "One kind of spot on the map: the team's cells beside the league's.\n\n`evidence` is estimated for wards (placements inferred from control wards leaving the\ninventory, not read from the data), history for the other kinds.",
         "properties": {
-          "estimated": {
-            "description": "True for wards: placements are inferred from control wards leaving the inventory, not read from the data.",
-            "title": "Estimated",
-            "type": "boolean"
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "games": {
             "description": "The team's games: divide counts by it per game.",
@@ -2304,6 +2378,18 @@
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ spots only."
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "window": {
             "anyOf": [
               {
@@ -2317,11 +2403,11 @@
           }
         },
         "required": [
+          "evidence",
           "team",
           "league",
           "games",
-          "league_games",
-          "estimated"
+          "league_games"
         ],
         "title": "MapOut",
         "type": "object"
@@ -2504,13 +2590,9 @@
       "NoteCode": {
         "enum": [
           "context",
-          "cs",
           "vision",
-          "control_wards",
           "strength",
           "wards_cleared",
-          "forecast",
-          "streak_baseline",
           "lists_chosen"
         ],
         "title": "NoteCode",
@@ -2892,7 +2974,7 @@
         "type": "object"
       },
       "PlayerLine": {
-        "description": "The team's main player in one role, against the league's players in that role.",
+        "description": "The team's main player in one role, against the league's players in that role.\n\n`evidence` is repeats (test macro_cs15) when the shrunk line is 0.5+ off the league, else\nhistory.",
         "properties": {
           "cs_min": {
             "anyOf": [
@@ -2905,6 +2987,10 @@
             ],
             "description": "Their CS per minute at 15:00; null under 2 games.",
             "title": "Cs Min"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "games": {
             "description": "That player's games in the role in scope.",
@@ -2924,24 +3010,31 @@
             "title": "Name",
             "type": "string"
           },
-          "off": {
-            "description": "True when the shrunk value is 0.5+ off the league (the macro test's gate).",
-            "title": "Off",
-            "type": "boolean"
-          },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "role",
           "name",
           "games",
           "cs_min",
           "league",
-          "line",
-          "off"
+          "line"
         ],
         "title": "PlayerLine",
         "type": "object"
@@ -3216,6 +3309,14 @@
             "title": "Notes",
             "type": "array"
           },
+          "tests": {
+            "description": "The tests behind the `test` fields of the answers, fixed order.",
+            "items": {
+              "$ref": "#/components/schemas/TestNote"
+            },
+            "title": "Tests",
+            "type": "array"
+          },
           "win_gate": {
             "description": "One row per season, oldest first.",
             "items": {
@@ -3230,6 +3331,7 @@
           "win_gate",
           "evaluation",
           "by_step",
+          "tests",
           "notes"
         ],
         "title": "ReferenceOut",
@@ -3970,6 +4072,10 @@
             "title": "Champion",
             "type": "string"
           },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
           "others": {
             "$ref": "#/components/schemas/Rate",
             "description": "The same against every other opponent."
@@ -3977,9 +4083,22 @@
           "rate": {
             "$ref": "#/components/schemas/Rate",
             "description": "x = games they banned it against them; n = games against them."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
           }
         },
         "required": [
+          "evidence",
           "champion",
           "rate",
           "others"
@@ -4034,6 +4153,43 @@
           "games"
         ],
         "title": "TeamEntry",
+        "type": "object"
+      },
+      "TestNote": {
+        "description": "A test by key: what `test` in the answers names, with the numbers it measured.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: it passed (win_gate: in the latest season); history: it did not; untested: it could not run."
+          },
+          "key": {
+            "$ref": "#/components/schemas/CheckKey",
+            "description": "What `test` fields in the answers name."
+          },
+          "rates": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Counts the test quotes, by key.",
+            "title": "Rates",
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Bare numbers the test measured (r, pairs, ...).",
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "evidence",
+          "values",
+          "rates"
+        ],
+        "title": "TestNote",
         "type": "object"
       },
       "Trend": {
@@ -4929,7 +5085,7 @@
     },
     "/api/reference": {
       "get": {
-        "description": "Decision: how far to trust the draft lists and how much weight to give the draft against the teams' form.\n\nLeague facts measured once on 2025-26, each a code with its counts; the win gate per season (does record plus draft call winners better than the record alone; `edge` only when the two 95% ranges do not overlap); the walk-forward test of the draft lists the API serves, every step scored with only the games before it, against the league's plain list; and the fixed notes as codes with their numbers. The client words them.",
+        "description": "Decision: how far to trust the draft lists and how much weight to give the draft against the teams' form.\n\nLeague facts measured once on 2025-26, each a code with its counts; the win gate per season (does record plus draft call winners better than the record alone; `evidence` repeats only when the two 95% ranges do not overlap); `tests`, keyed by `key`, the value of every `test` field in the answers; the walk-forward test of the draft lists the API serves, every step scored with only the games before it, against the league's plain list; and the fixed notes as codes with their numbers. The client words them.",
         "operationId": "reference",
         "responses": {
           "200": {
@@ -5137,7 +5293,7 @@
     },
     "/api/teams/{team}/draft-habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the league's pick rate, first bans and picks, slots and phases, pick order by role, blind picks, side and pick order choices, beside every team in the same window. With `opponent`, `target_bans` lists past bans against that team: history, never a forecast, always over the whole window. With game_number or side, the rest is over those games only.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the league's pick rate, first bans and picks, slots and phases, pick order by role, blind picks, side and pick order choices, beside every team in the same window. With `opponent`, `target_bans` lists past bans against that team, always over the whole window. History, never a forecast. With game_number or side, the rest is over those games only.",
         "operationId": "draft_habits",
         "parameters": [
           {
@@ -6172,7 +6328,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
         "operationId": "maps",
         "parameters": [
           {

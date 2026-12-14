@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out, Scoped
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.objectives import MacroLine
@@ -53,8 +53,12 @@ class RoleAverage(Out):
     )
 
 
-class PlayerLine(Out):
-    """The team's main player in one role, against the league's players in that role."""
+class PlayerLine(Claimed):
+    """The team's main player in one role, against the league's players in that role.
+
+    `evidence` is repeats (test macro_cs15) when the shrunk line is 0.5+ off the league, else
+    history.
+    """
 
     role: Role = Field(description="The role.")
     name: str = Field(description="The player with most games in the role in scope.")
@@ -63,9 +67,6 @@ class PlayerLine(Out):
     league: RoleAverage = Field(description="The league's players in the role, comparison set.")
     line: MacroLine = Field(
         description="The same CS per minute shrunk toward the role's league (17 pseudo-games)."
-    )
-    off: bool = Field(
-        description="True when the shrunk value is 0.5+ off the league (the macro test's gate)."
     )
 
 

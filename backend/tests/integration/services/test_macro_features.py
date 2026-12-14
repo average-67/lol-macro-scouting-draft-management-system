@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.evidence import Evidence
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import Part
 from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, SideVerdict, Trend
@@ -73,10 +74,10 @@ def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
     assert out.team.columns == ["cell", "side", "count"]
     assert [r[1:] for r in out.team.rows] == [[0, 9]]  # the lone spot falls under 8
     assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
-    assert not out.estimated
+    assert out.evidence == Evidence.history
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
     assert wards is not None
-    assert wards.estimated
+    assert wards.evidence == Evidence.estimated
 
 
 def test_one_game_values_stay_under_the_floor(connect: Connect) -> None:

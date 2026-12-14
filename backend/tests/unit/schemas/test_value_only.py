@@ -20,7 +20,7 @@ PROSE = {"text", "label", "word", "note", "why", "verdict_text"}
 # what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id"}
 # a raw position or moment: the map views carry cells only
-RAW = {"y", "t", "round", "evidence"}  # x is also a Rate count
+RAW = {"y", "t", "round"}  # x is also a Rate count; `evidence` is the marker
 
 
 def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> set[str]:

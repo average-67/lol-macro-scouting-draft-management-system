@@ -55,8 +55,9 @@ def router() -> APIRouter:
         description="Decision: how far to trust the draft lists and how much weight to give "
         "the draft against the teams' form.\n\n"
         "League facts measured once on 2025-26, each a code with its counts; the win gate per "
-        "season (does record plus draft call winners better than the record alone; `edge` "
-        "only when the two 95% ranges do not overlap); the walk-forward test of the draft lists "
+        "season (does record plus draft call winners better than the record alone; `evidence` "
+        "repeats only when the two 95% ranges do not overlap); `tests`, keyed by `key`, the "
+        "value of every `test` field in the answers; the walk-forward test of the draft lists "
         "the API serves, every step scored with only the games before it, against the league's "
         "plain list; and the fixed notes as codes with their numbers. The client words them.",
         response_description="The reference.",

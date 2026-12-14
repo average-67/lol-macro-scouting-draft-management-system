@@ -1,12 +1,12 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Evidence, Rate
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import EvalKind, FactCode, GateVerdict, NoteCode, Scope
+from lol_draft.schemas.enums import CheckKey, EvalKind, FactCode, NoteCode, Scope
 
 
-class LeagueFact(Out):
-    """A league fact measured once on 2025-26: context beside a team's numbers, never a verdict."""
+class LeagueFact(Claimed):
+    """A league fact measured once on 2025-26: context beside a team's numbers."""
 
     code: FactCode = Field(description="Which fact; the client words it.")
     rate: Rate = Field(description="The count behind it.")
@@ -17,14 +17,15 @@ class LeagueFact(Out):
 
 
 # walk-forward: features use only earlier games; the fit uses only the season before
-class GateRow(Out):
-    """One season's test: does the draft call winners better than the season record alone?"""
+class GateRow(Claimed):
+    """One season's test: does the draft call winners better than the season record alone?
+
+    `evidence` is repeats (test win_gate) when record_plus_draft's Wilson low is above
+    record_only's Wilson high; untested when there is no earlier season to fit on; history
+    otherwise.
+    """
 
     season: int = Field(description="Season (year) the games were called in.")
-    verdict: GateVerdict = Field(
-        description="edge: record_plus_draft's Wilson low is above record_only's Wilson high; "
-        "untested: no earlier season to fit on; nothing otherwise."
-    )
     record_only: Rate = Field(
         description="x = games the better season record won; n = games where both teams had "
         "a season record and the records differed."
@@ -74,6 +75,18 @@ class Evaluation(Out):
     by_step: list[StepHit] = Field(description="One per draft step, 1-20; empty without a test.")
 
 
+class TestNote(Out):
+    """A test by key: what `test` in the answers names, with the numbers it measured."""
+
+    key: CheckKey = Field(description="What `test` fields in the answers name.")
+    evidence: Evidence = Field(
+        description="repeats: it passed (win_gate: in the latest season); history: it did not; "
+        "untested: it could not run."
+    )
+    values: dict[str, float] = Field(description="Bare numbers the test measured (r, pairs, ...).")
+    rates: dict[str, Rate] = Field(description="Counts the test quotes, by key.")
+
+
 class Note(Out):
     """A fixed note: its code and the numbers it quotes."""
 
@@ -96,5 +109,8 @@ class ReferenceOut(Out):
     by_step: list[StepHit] = Field(
         description="The same test step by step over the latest season, 20 steps in draft order; "
         "empty when the export ran without it."
+    )
+    tests: list[TestNote] = Field(
+        description="The tests behind the `test` fields of the answers, fixed order."
     )
     notes: list[Note] = Field(description="The fixed notes, fixed order.")
