@@ -39,12 +39,14 @@ class Packed(TypeDecorator[Any]):
     impl = LargeBinary
     cache_ok = True
 
-    def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401, ARG002
+    def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401
+        del dialect  # the hook signature is fixed by SQLAlchemy
         if isinstance(value, bytes):  # already one frame: the export workers pack theirs
             return value
         return None if value is None else pack(json.dumps(value))
 
-    def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401, ARG002
+    def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401
+        del dialect  # the hook signature is fixed by SQLAlchemy
         return None if value is None else json.loads(unpack(value))
 
 
