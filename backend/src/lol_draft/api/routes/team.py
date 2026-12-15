@@ -32,14 +32,11 @@ from lol_draft.services import sheet as sheet_service
 
 ERRORS = problem(
     404,
-    "unknown team or window; nothing stored for it (`no_games_in_window`) or too few games "
-    "to publish (`below_privacy_floor`: a slice of one game; params team, window, feature). "
-    "Both name the cut that emptied the answer: `side`, `game_number`, `opponent` or `phase` "
-    "when sent.",
+    "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that "
+    "emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent).",
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
-    ErrorCode.below_privacy_floor,
 ) | problem(
     422,
     "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and "

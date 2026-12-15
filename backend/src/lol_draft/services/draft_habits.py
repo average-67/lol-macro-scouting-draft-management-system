@@ -162,12 +162,11 @@ def champions(
         banned.update(bans[r.game])
         banned_against.update(against[r.game])
         picked_against.update(against_pick[r.game])
-    games = len({r.game for r in others})
     out = []
     for c, _ in ranked(seen):
         picked = picked_in[c]
         rate = Rate(x=len(picked), n=len(mine), unit=Unit.games)
-        base = Rate(x=league[c], n=len(others), unit=Unit.teamgames).with_game_samples(games)
+        base = Rate(x=league[c], n=len(others), unit=Unit.teamgames)
         prior, verdict = _prior(rate, then[c], before)
         out.append(
             ChampionStat(

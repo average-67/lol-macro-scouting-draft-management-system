@@ -2,10 +2,9 @@ from statistics import fmean, median
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Evidence, Rate, wilson
-from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import SERVED
-from lol_draft.core.stats import share_of, shrink_mean
+from lol_draft.core.stats import MIN_MEAN, share_of, shrink_mean
 from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import CheckKey, FirstThing, Side, SideVerdict, Unit
 from lol_draft.schemas.objectives import (
@@ -104,7 +103,7 @@ def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: in
     values = [r[column] for r in mine if r[column] is not None]
     base = [r[column] for r in league if r[column] is not None]
     prior = fmean(base) if base else 0.0
-    mean = fmean(values) if len(values) >= MIN_GAMES else prior
+    mean = fmean(values) if len(values) >= MIN_MEAN else prior
     return MacroLine(
         team=round(mean, 4),
         league=round(prior, 4),
@@ -151,7 +150,7 @@ def took_first(games: list[Row]) -> list[tuple[bool, int]]:
 
 
 def _median(values: list[int]) -> float | None:
-    return median(values) if len(values) >= MIN_GAMES else None
+    return median(values) if len(values) >= MIN_MEAN else None
 
 
 def _clocks(games: list[Row], column: str, name: str) -> list[int]:
@@ -169,9 +168,7 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
                 turret=name,
                 took=Rate(x=len(took), n=len(mine), unit=Unit.games),
                 clock=_median(took),
-                league=Rate(x=len(everyone), n=len(league), unit=Unit.teamgames).with_game_samples(
-                    len({r["game"] for r in league})
-                ),
+                league=Rate(x=len(everyone), n=len(league), unit=Unit.teamgames),
                 league_clock=_median(everyone),
                 lost=Rate(x=len(lost), n=len(mine), unit=Unit.games),
                 lost_clock=_median(lost),
@@ -187,9 +184,7 @@ def for_sides(
     for side in Side:
         theirs[side] = len(outcomes([r for r in mine if r["side"] == side]))
         found = outcomes([r for r in league if r["side"] == side])
-        rates[side] = Rate(
-            x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.teamgames
-        ).with_game_samples(len(found))
+        rates[side] = Rate(x=sum(1 for r in found if r[0]), n=len(found), unit=Unit.teamgames)
     counted = sum(theirs[s] for s in Side if rates[s].n)
     if not counted:
         return None
@@ -282,7 +277,7 @@ def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWard
             x=sum(r["control_wards_enemy"] for r in mine),
             n=sum(r["control_wards"] for r in mine),
             unit=Unit.wards,
-        ).with_game_samples(len(mine)),
+        ),
     )
 
 

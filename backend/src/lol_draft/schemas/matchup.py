@@ -68,12 +68,11 @@ class HeadToHead(Claimed):
 
     games: Rate = Field(description="x = games `team` won; n = games against `opponent`.")
     series_won: Rate = Field(
-        description="x = series `team` won (more games won than lost); n = series met; hidden "
-        "with one series."
+        description="x = series `team` won (more games won than lost); n = series met."
     )
     blue: Rate = Field(
         description="x = games `team` won on blue; n = their games against `opponent` on blue; "
-        "hidden when its count or the remainder under `games` would be one game."
+        "0 of 0 when `team` never played `opponent` on blue."
     )
     red: Rate = Field(description="The same on red.")
     first_pick: Rate = Field(description="x = games `team` picked first; n = games against them.")

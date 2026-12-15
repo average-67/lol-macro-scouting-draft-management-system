@@ -68,7 +68,7 @@ def test_macro_line_reports_its_league_sample_count() -> None:
     assert out.league_games == 3
 
 
-def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
+def test_a_cell_with_one_spot_is_kept(connect: Connect) -> None:
     db = BuildDb()
     for i in range(4):
         spots = [(0.5, 0.5)] * 3 if i < 3 else [(0.1, 0.9)]
@@ -77,7 +77,7 @@ def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
     assert out is not None
     assert out.team.grid == GRID
     assert out.team.columns == ["cell", "side", "count"]
-    assert [r[1:] for r in out.team.rows] == [[0, 9]]  # the lone spot falls under 8
+    assert sorted(r[2] for r in out.team.rows) == [1, 9]  # the lone spot stays
     assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
     assert out.evidence == Evidence.history
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
@@ -85,7 +85,7 @@ def test_map_cells_under_the_floor_are_dropped(connect: Connect) -> None:
     assert wards.evidence == Evidence.estimated
 
 
-def test_one_game_values_stay_under_the_floor(connect: Connect) -> None:
+def test_a_mean_over_one_game_waits_for_a_second_game(connect: Connect) -> None:
     db = BuildDb()
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     one = economy.build(connect(db), "c9", "2026")
@@ -155,16 +155,15 @@ def test_map_phases_split_the_spots_by_game_clock(connect: Connect) -> None:
     out = maps.build_phases(connect(db), "c9", "2026", MapKind.kills)
     assert out is not None
     assert [r[1:] for r in out[None].team.rows] == [[0, 18]]
-    # laning keeps its 9; late is one game, so it shows nothing, and 18 - 9 leaves 9
     assert [r[1:] for r in out[MapPhase.laning].team.rows] == [[0, 9]]
-    assert out[MapPhase.late].team.rows == []
+    assert [r[1:] for r in out[MapPhase.late].team.rows] == [[0, 9]]
     phases = {p.phase: (p.spots, p.cells_kept) for p in out[None].phases}
     assert phases == {
         MapPhase.laning: (9, 1),
         MapPhase.mid: (0, 0),
-        MapPhase.late: (0, 0),
+        MapPhase.late: (9, 1),
     }
-    assert [(m.minute, m.spots) for m in out[None].minutes] == [(1, 9)]  # minute 33: one game
+    assert [(m.minute, m.spots) for m in out[None].minutes] == [(1, 9), (33, 9)]
     assert all(o.phases == out[None].phases for o in out.values())
 
 

@@ -1,3 +1,15 @@
+# API changes: privacy-only data rules dropped (EXPORT_VERSION 65)
+
+| Where | Old | New |
+| -- | -- | -- |
+| every `Rate` | `hidden` flag, game samples | `hidden` removed; a one-game record is served with the thin mark |
+| one-game rule, remainders, `suppressed` table, `below_privacy_floor`, map `MIN_CELL`, held-back last-N windows | applied at export | removed; groups are served at any size, statistical floors stay (`MIN_COUNT`, `MIN_MEAN`, `MIN_RANGE_GAMES`, `THIN_GAMES` 8) |
+| `/matchup` `strength` | null under 2 games | null only when the teams never met |
+| count fields named `games` in catalog and windows | `games` | `played` |
+| leak scan | one-game, remainder and per-game checks | forbidden columns, IDs and UUIDs, grid 20; `Evidence` exemption for served rows |
+
+Merged from main at version 28 into the feature branch at 65. Evaluation cache version 20.
+
 # API changes: three held-out passes served as evidence (EXPORT_VERSION 64)
 
 | Where | Old | New |

@@ -1,6 +1,6 @@
 # The export holds every answer as dicts until it is written: 35k answers, over 4 GB when each
 # rate and each name is its own object. Equal rates and equal strings are one object here. Safe
-# because the passes replace a rate (`container[key] = hidden_rate(...)`), never edit one.
+# because nothing edits a stored rate.
 
 from typing import Any
 

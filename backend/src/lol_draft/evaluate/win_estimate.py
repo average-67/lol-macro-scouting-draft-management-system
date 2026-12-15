@@ -68,7 +68,7 @@ def win_estimate_test(build: Engine) -> TestNote:
         bands=[
             TestBand(
                 band=key,
-                rate=Rate(x=x, n=k, unit=Unit.teamgames).with_game_samples(len(band_games[key])),
+                rate=Rate(x=x, n=k, unit=Unit.teamgames),
             )
             for key, (x, k) in bands.items()
             if k

@@ -18,9 +18,7 @@ BUCKET_CHAMPIONS = 8
 
 def _open(group: list[TeamGame], champion: str, number: int) -> Rate:
     chances = [r for r in group if r.number == number and champion not in r.locked]
-    return Rate(
-        x=sum(r.present(champion) for r in chances), n=len(chances), unit=Unit.chances
-    ).with_game_samples(len(chances))
+    return Rate(x=sum(r.present(champion) for r in chances), n=len(chances), unit=Unit.chances)
 
 
 def _proven(conn: Connection, rows: list[TeamGame]) -> Rate:

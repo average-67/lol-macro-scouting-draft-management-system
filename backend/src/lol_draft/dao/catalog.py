@@ -7,7 +7,6 @@ from sqlalchemy import func, select
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.errors import NotFound
-from lol_draft.core.floor import keep_group
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
@@ -155,7 +154,7 @@ class Catalog:
         for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
             games = met["games"]["n"] if met else 0
-            opponents.append(OpponentEntry(team=opponent, played=games if keep_group(games) else 0))
+            opponents.append(OpponentEntry(team=opponent, played=games))
         return {
             "scope": window,
             "opponents": [o for o in opponents if o.team],

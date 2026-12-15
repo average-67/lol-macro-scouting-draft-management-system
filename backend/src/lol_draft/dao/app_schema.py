@@ -16,7 +16,7 @@ from sqlalchemy import (
     TypeDecorator,
 )
 
-# Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
+# Results and statistics, no GRID files or IDs (core/floor.py). Absent key parts are "", not null.
 # A slice is "game:<n>" (game of the series), "side:blue" / "side:red" or "phase:<phase>" (maps).
 metadata = MetaData()
 
@@ -40,6 +40,8 @@ class Packed(TypeDecorator[Any]):
     cache_ok = True
 
     def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401, ARG002
+        if isinstance(value, bytes):  # already one frame: the export workers pack theirs
+            return value
         return None if value is None else pack(json.dumps(value))
 
     def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401, ARG002
@@ -50,9 +52,6 @@ ANSWER_KEY = ("feature", "team", "window", "opponent", "slice")
 answers = Table(
     "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", Packed, nullable=False)
 )
-
-# keys the export left out because of the privacy floor (a slice of one game): no counts
-suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
 
 # Kinds: pick (key role), banned, ban (key phase), patch (key patch, champion "").
 draft_meta = Table(
@@ -220,15 +219,6 @@ catalog_windows = Table(
     Column("team", String, primary_key=True),
     Column("window", String, primary_key=True),
     Column("games", BigInteger),
-)
-# which served window sits inside another one of the same team (a game of the inner is a game of the
-# outer), as far as a patch range is one of the two: the leak scan reads it to compare their answers
-window_nesting = Table(
-    "window_nesting",
-    metadata,
-    Column("team", String, primary_key=True),
-    Column("inner", String, primary_key=True),
-    Column("outer", String, primary_key=True),
 )
 # another key for the games of a served window (`also` in the filters): the routes answer with the
 # window's answer

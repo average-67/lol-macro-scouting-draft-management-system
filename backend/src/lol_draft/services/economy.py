@@ -4,10 +4,9 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.floor import MIN_GAMES
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import SERVED
-from lol_draft.core.stats import shrink_mean
+from lol_draft.core.stats import MIN_MEAN, shrink_mean
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.economy import (
     Ahead,
@@ -51,16 +50,13 @@ def gold(mine: list[Row]) -> GoldCurve:
     def at(m: int, *, keep: bool | None = None) -> list[float]:
         return [g[m] for g, w in games if len(g) > m and (keep is None or w == keep)]
 
-    width = next((m for m in range(width) if len(at(m)) < MIN_GAMES), width)
     wins, losses, win_games, loss_games = [], [], [], []
     for m in range(width):
         won, lost = at(m, keep=True), at(m, keep=False)
-        # The overall mean and either split would reveal the other by subtraction.
-        show = min(len(won), len(lost)) >= MIN_GAMES
         win_games.append(len(won))
         loss_games.append(len(lost))
-        wins.append(round(fmean(won), 1) if show else None)
-        losses.append(round(fmean(lost), 1) if show else None)
+        wins.append(round(fmean(won), 1) if won else None)
+        losses.append(round(fmean(lost), 1) if lost else None)
 
     # lead[m - 1] is minute m (the feed starts at minute 1)
     def ahead(minute: int) -> Rate:
@@ -118,14 +114,14 @@ def lanes(seats: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
             and p["gold_15"] is not None
             and o["gold_15"] is not None
         ]
-        gd = round(fmean(diffs), 1) if len(diffs) >= MIN_GAMES else None
+        gd = round(fmean(diffs), 1) if len(diffs) >= MIN_MEAN else None
         out.append(RoleLane(role=Role(role), gd15=gd, games=len(diffs)))
     return out
 
 
 def _cs(rows: list[Row]) -> float | None:
     values = [r["cs_15"] for r in rows if r["cs_15"] is not None and r["cs_15"] == r["cs_15"]]
-    return round(fmean(values), 2) if len(values) >= MIN_GAMES else None
+    return round(fmean(values), 2) if len(values) >= MIN_MEAN else None
 
 
 def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:

@@ -25,6 +25,7 @@ def lift(rate: Rate, league: Rate) -> float:
 
 
 MIN_CLUSTERS = 5  # fewer series cannot show how much a rate moves from one series to the next
+MIN_MEAN = 2  # a mean or a median of one value is that value: a line needs two to be one
 
 
 # 95% span of a pooled rate, resampling whole series (games of one series are not independent)

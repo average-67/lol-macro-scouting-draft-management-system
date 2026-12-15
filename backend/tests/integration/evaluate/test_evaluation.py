@@ -20,7 +20,6 @@ from lol_draft.evaluate.evaluation import (
 )
 from lol_draft.evaluate.shrink import _season, shrink_test
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
-from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
 from lol_draft.schemas.reference import EvalRow, TestNote
@@ -182,21 +181,6 @@ def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.Monk
     assert [sum(v[0] for v in hits), sum(v[1] for v in hits)] == [2, 10]
 
 
-def test_evaluation_hides_multiple_names_from_one_game() -> None:
-    score = _Score()
-    key = (2026, EvalKind.ban_names_gone, 1, Scope.all, 5)
-    score.add(key, hit=True, game="g1")
-    score.add(key, hit=False, game="g1")
-
-    row = score.rows()[0]
-
-    assert row.hit.n == 2
-    assert row.hit.game_samples == 1
-    dumped = _dump(row)
-    assert isinstance(dumped, dict)
-    assert dumped["hit"]["hidden"]
-
-
 def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(Drafter, "bans", lambda *_: [])
     monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
@@ -274,11 +258,11 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
     )
     low, high = report.spans[row.season, row.kind, 1, Scope.all, 5]
     assert low <= high <= 1
-    assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2"]
+    assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2", "16.3"]
     hits = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
     assert hits["16.1", EvalKind.pick_in_list, 1][1] == 2 * 6
     assert hits["16.2", EvalKind.pick_in_list, 1][1] == 2 * 6
-    assert "16.3" not in {p for p, *_ in report.patches}  # one game
+    assert hits["16.3", EvalKind.pick_in_list, 1][1] == 6  # one game: listed
 
 
 def test_the_team_list_keeps_the_teams_own_picks_ahead_of_the_leagues() -> None:
@@ -408,20 +392,6 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     assert note.evidence == Evidence.estimated
 
 
-def test_a_win_estimate_band_counts_distinct_games_for_privacy(tmp_path: Path) -> None:
-    db = BuildDb()
-    for i in range(10):
-        db.game(Side("a", list("ABCDE")), Side(f"c{i}", list("FGHIJ")))
-        db.game(Side("b", list("ABCDE")), Side(f"d{i}", list("FGHIJ")))
-    db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
-
-    note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
-
-    band = next(b for b in note.bands if b.band == "50_60")
-    assert band.rate.n == 2
-    assert band.rate.game_samples == 1
-
-
 def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
     tmp_path: Path,
 ) -> None:
@@ -459,9 +429,7 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Pat
     assert note.hit is not None
     assert note.league is not None
     assert (note.hit.x, note.hit.n) == (0, 1)
-    assert note.hit.game_samples == 1
     assert note.league.n == 9  # only the third game has pools: a 5 open, b 4
-    assert note.league.game_samples == 1
     assert note.evidence == Evidence.untested  # one series gives no interval
 
 

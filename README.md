@@ -5,7 +5,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the ID leak scan; the app database shape; which privacy rules were dropped and which stay; what repeats.
 - [docs/features.md](docs/features.md): every feature the API serves with its evidence and held-out number, the removed ones and the ideas not built.
 - [docs/evaluation.md](docs/evaluation.md): how often the draft lists held (generated).
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
@@ -21,7 +21,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
-uv run lol-draft export        # the aggregate-only app database backend/data/app.duckdb, leak-scanned
+uv run lol-draft export        # the app database backend/data/app.duckdb, leak-scanned
 uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
 uv run lol-draft openapi       # regenerate contract/openapi.json after API changes (--check to verify)
 uv run pytest                  # unit and integration
@@ -40,11 +40,11 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
 | `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the demo |
 | `LOL_DRAFT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `LOL_DRAFT_RATE_LIMIT` | 300 | Requests per minute per client; kept in the process |
+| `LOL_DRAFT_RATE_LIMIT` | 1200 | Requests per minute per client; kept in the process |
 
 ## Hosted demo
 
-One data path: the API reads only `backend/data/app.duckdb`, written by `lol-draft export` and checked by its leak scan (no GRID IDs, dates or per-game lists; any group, cut, mean or curve point over one game dropped; map cells of at least 8 spots). Why DuckDB, the measured bundle and the limits: [docs/decisions.md](docs/decisions.md). Teams are slugs.
+One data path: the API reads only `backend/data/app.duckdb`, written by `lol-draft export` and checked by its leak scan (no GRID files, raw events or GRID IDs; map grids no finer than 20; thin marks under 8 games). Why DuckDB, the measured bundle and the limits: [docs/decisions.md](docs/decisions.md). Teams are slugs.
 
 Errors have one shape: `{"code": "...", "params": {...}}` (`ErrorOut`) for every 404, 422, 401 and 429; the client words the message. The input is never echoed in full (params are clipped).
 
@@ -61,7 +61,7 @@ CI has no GRID data, so the deploy runs from a machine that has it:
 
 ## Data rule
 
-GRID data is licensed for this hackathon only. Never commit or upload it, or anything built from it: `.cache/`, CSV and `.zst` files are git-ignored. Only the aggregate app database may ship.
+GRID data is licensed for this hackathon only. Never commit or upload the GRID files or raw events: `.cache/`, CSV and `.zst` files are git-ignored. Results, statistics, drafts, single-game counts and match history may ship in the app database.
 
 ## Riot legal notice
 

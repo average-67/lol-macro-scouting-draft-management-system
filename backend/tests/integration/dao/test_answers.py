@@ -34,15 +34,6 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
                 },
                 {**KEY, "feature": Feature.reference, "payload": []},
             ],
-            "suppressed": [
-                {
-                    **KEY,
-                    "feature": Feature.economy,
-                    "team": "a",
-                    "window": "all",
-                    "slice": "game:3",
-                },
-            ],
             "manifest": [{"key": "version", "value": EXPORT_VERSION}],
         },
         out,
@@ -55,8 +46,6 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
     assert dao.find(Feature.economy, key._replace(slice="game:2")) == 2
     assert dao.find(Feature.economy, key._replace(slice="side:red")) is None
     assert dao.find(Feature.reference, WHOLE_KEY) == []
-    assert dao.below_floor(Feature.economy, key._replace(slice="game:3"))
-    assert not dao.below_floor(Feature.economy, key._replace(slice="game:2"))
     assert dao.manifest("version") == EXPORT_VERSION
     assert dao.manifest("nope") is None
 
@@ -87,16 +76,8 @@ VALUE = {"opponent": "b", "phase": "mid", "side": "red", "game": 3}
 @pytest.mark.parametrize("name", list(CUT))
 def test_a_miss_names_its_cut(name: str, tmp_path: Path) -> None:
     out = tmp_path / "app.duckdb"
-    marked = [{**KEY, "feature": Feature.economy, **k._asdict()} for k in _keys().values()]
-    write({"answers": [], "suppressed": marked}, out, app_schema.metadata)
-    floor = AnswerDao(connect(out, read_only=True))
-    write({"answers": [], "suppressed": []}, out.with_name("b.duckdb"), app_schema.metadata)
-    none = AnswerDao(connect(out.with_name("b.duckdb"), read_only=True))
+    write({"answers": []}, out, app_schema.metadata)
+    none = AnswerDao(connect(out, read_only=True))
     cut = [(CUT[name], VALUE[name])]
     base = [("team", "a"), ("window", "all")]
-    key = _keys()[name]
-    assert _params(floor, key) == (
-        ErrorCode.below_privacy_floor,
-        [*base, ("feature", Feature.economy), *cut],
-    )
-    assert _params(none, key) == (ErrorCode.no_games_in_window, [*base, *cut])
+    assert _params(none, _keys()[name]) == (ErrorCode.no_games_in_window, [*base, *cut])

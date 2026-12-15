@@ -2,6 +2,10 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 65: main merged in: the one-game rule, the remainder rules, `Rate.hidden`, the `suppressed` and
+# `window_nesting` tables, the map cell minimum and the `below_privacy_floor` error are gone
+# (licence 4(b)); every last-N and every filter value is served; the player pool's thin mark is
+# the shared 8
 # 64: `/matchup` `strength` and `/habits` `after_win`/`after_loss` are `Claimed` blocks (`evidence`,
 # `test`: `win_gate`, `after_win_red`); `/maps/wards` names its test `maps_wards`; the win-gate
 # evaluation rows are gone (`win_gate` is a test note); `EvalKind.win_gate` removed
@@ -59,6 +63,10 @@ from lol_draft.schemas.enums import CheckKey
 # specials, turrets, firsts carry `evidence` = history
 # 29: one evidence marker (`evidence`, `test`) replaces the gate verdict, `off`, `estimated`
 # 28: player pools by decayed score (half-life 20 games), ledger bands refit
+# 28 on main: the one-game rule, the remainder rules and the map cell minimum are gone:
+# no `Rate.hidden`, no `suppressed` or `window_nesting` table, no `below_privacy_floor` error;
+# every last-N and every filter value is served; the player pool's thin mark is the shared 8,
+# not 10
 # 27: collided event slugs keep their season
 # 26: an answer stored as one zstd frame per row (`Packed`)
 # 25: map answers per game phase (phases, minutes), answers echo their window
@@ -81,7 +89,7 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 64
+EXPORT_VERSION = 65
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

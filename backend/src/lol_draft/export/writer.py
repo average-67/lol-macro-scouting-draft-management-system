@@ -1,6 +1,6 @@
-# Only aggregates may ship; the privacy floor forbids dates, one-game rates and fine map cells
-# (docs/decisions.md, core/floor.py).
+# Only aggregates may ship: no GRID files, IDs or fine map cells (docs/decisions.md).
 
+import json
 import logging
 import os
 import resource
@@ -15,13 +15,14 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from lol_draft.core.floor import GRID, MIN_CELL, MIN_GAMES, keep_group
+from lol_draft.core.floor import GRID
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION, SERVED
 from lol_draft.core.share import shared
-from lol_draft.core.windows import is_derived, is_last, team_last_key
+from lol_draft.core.windows import is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
+from lol_draft.dao.app_schema import pack
 from lol_draft.dao.build_reads import seasons, team_rows
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import BUILD_LIMIT, connect
@@ -30,8 +31,6 @@ from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
 from lol_draft.export.plan import SHAPES, Plan, Shape, keys
-from lol_draft.export.privacy.relations import dropped
-from lol_draft.export.privacy.settle import CORE, no_single_games, settle
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation, TestNote
 from lol_draft.services import (
@@ -69,7 +68,7 @@ def phase(name: str) -> Generator[None]:
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return shared(no_single_games(model.model_dump(mode="json", context={"samples": True})))
+    return shared(model.model_dump(mode="json"))
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -83,8 +82,8 @@ class FeatureBuild:
     shape: Shape
 
 
-# feature -> (answers, suppressed markers) of one team
-type TeamRows = dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]]]]
+# feature -> the answers of one team
+type TeamRows = dict[str, list[dict[str, Any]]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +116,6 @@ class Exporter:
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}
         self.filters: dict[str, Filters] = {}
-        self.nesting: dict[str, set[tuple[str, str]]] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
         self.team_window_rows: dict[tuple[str, str, bool], list[Any]] = {}
@@ -145,7 +143,7 @@ class Exporter:
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         with phase("catalog"):
             ids = counters.team_ids(self.conn)
-            entries = [e for e in counters.team_entries(self.conn, ids) if keep_group(e.played)]
+            entries = counters.team_entries(self.conn, ids)
             self.ids = {e.slug: ids[e.slug] for e in entries}
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}
@@ -156,12 +154,7 @@ class Exporter:
             by_team = self._by_team(teams, workers)
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
-                answers, suppressed = by_team[team][feature]
-                self.rows["answers"] += answers
-                self.rows["suppressed"] += suppressed
-        core = [f for f in CORE if f in self.features]
-        with phase("settle"):
-            self.windows = settle(self.rows, self.windows, self.nesting, core)
+                self.rows["answers"] += by_team[team][feature]
         self._manifest(windows)
         return self.rows
 
@@ -183,7 +176,7 @@ class Exporter:
                 costliest, pool.map(_team_rows, costliest), strict=True
             ):
                 self._log_job(team, seconds)
-                found[team] = {f: (shared(a), m) for f, (a, m) in rows_.items()}
+                found[team] = rows_
             return found
 
     def _log_job(self, team: str, seconds: float) -> None:
@@ -195,27 +188,21 @@ class Exporter:
         self._log_job(team, time.perf_counter() - start)
         return out
 
-    # every feature's answers and suppressed markers of one team
+    # every feature's answers of one team
     def team_rows(self, team: str) -> TeamRows:
-        written = self.rows["answers"], self.rows["suppressed"]
+        written = self.rows["answers"]
         out: TeamRows = {}
         try:
             for feature, f in self.features.items():
-                self.rows["answers"], self.rows["suppressed"] = [], []
+                self.rows["answers"] = []
                 for key, part in keys(f.shape, team, self.windows[team], list(self.windows)):
                     payload = f.build(team, key.window, key.opponent, part)
                     if payload is not None:
                         self._answer(feature, payload, key)
-                    elif (
-                        part != WHOLE
-                        and self._part_games(team, key.window, part, macro=f.shape.macro) > 0
-                    ):
-                        # a one-game slice is kept out by the floor: a marker row tells the API
-                        # "too few games" from "no games"
-                        self.rows["suppressed"].append({"feature": feature, **key._asdict()})
-                out[feature] = (self.rows["answers"], self.rows["suppressed"])
+                out[feature] = self.rows["answers"]
         finally:
-            self.rows["answers"], self.rows["suppressed"] = written
+            self.rows["answers"] = written
+            run_cache.clear()  # one team's reads are not the next's: kept, they grew
         return out
 
     # key: team, window, opponent and slice, "" where the answer has none
@@ -223,15 +210,14 @@ class Exporter:
         self.rows["answers"].append({"feature": feature, **key._asdict(), "payload": payload})
 
     def _league(self, entries: list[TeamEntry]) -> None:
-        # names, slugs, icons and game counts: no rate to floor
+        # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
         self._answer(Feature.reference, _dump(reference.build(self.evaluation)))
 
-    # the windows a team's answers are stored for: the meta window, all, each season or event of
-    # 2+ games and each patch range the filters serve; a parent minus its published children must
-    # not leave one game
+    # the windows a team's answers are stored for: the meta window, all, each season or event and
+    # each patch range and last-N the filters serve
     def _windows(self, team: str) -> list[str]:
         self.filters[team], served = catalog.windows_of(self.conn, self.ids[team])
         self.rows["catalog_windows"] += [
@@ -241,15 +227,6 @@ class Exporter:
             {"team": team, "alias": a, "window": w.value}
             for w in self.filters[team].windows
             for a in w.also
-        ]
-        self.nesting[team] = {
-            (inner, outer)
-            for inner, a in served.items()
-            for outer, b in served.items()
-            if inner != outer and a <= b and (is_derived(inner) or is_derived(outer))
-        }
-        self.rows["window_nesting"] += [
-            {"team": team, "inner": i, "outer": o} for i, o in sorted(self.nesting[team])
         ]
         return list(served)
 
@@ -268,7 +245,7 @@ class Exporter:
 
     def _macro(self, build: Callable[..., BaseModel | None]) -> Builder:
         def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
-            if part != WHOLE and self._dropped(team, window, part, macro=True):
+            if part != WHOLE and self._empty(team, window, part, macro=True):
                 return None
             return _dump(build(self.conn, self.ids[team], self._w(team, window), part))
 
@@ -311,16 +288,16 @@ class Exporter:
             return sum(part.side is None or r["side"] == part.side for r in mine)
         return len(part.of(mine))
 
-    def _dropped(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
-        return dropped(part, lambda p: self._part_games(team, window, p, macro=macro))
+    def _empty(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
+        return self._part_games(team, window, part, macro=macro) == 0
 
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
-        if part != WHOLE and self._dropped(team, window, part):
+        if part != WHOLE and self._empty(team, window, part):
             return None
         return _dump(players.build(self.conn, self.ids[team], self._w(team, window), part))
 
     def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
-        if part != WHOLE and self._dropped(team, window, part):
+        if part != WHOLE and self._empty(team, window, part):
             return None
         return _dump(draft_habits.build(self.conn, self.ids[team], self._w(team, window), part))
 
@@ -347,7 +324,7 @@ class Exporter:
             "teams": len(self.rows["catalog_teams"]),
             "seasons": seasons(self.conn),
             "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
-            "rules": {"min_games": MIN_GAMES, "grid": GRID, "min_cell": MIN_CELL},
+            "rules": {"grid": GRID},
             "rows": {t: len(table_rows) for t, table_rows in self.rows.items() if t != "manifest"},
             "answers": len(self.rows["answers"]),
         }
@@ -367,6 +344,10 @@ def _open_worker(path: str, plan: Plan) -> None:
 def _team_rows(team: str) -> tuple[TeamRows, float]:
     start = time.perf_counter()
     out = _WORKER["exporter"].team_rows(team)
+    # the parent holds every team's answers until the write; frames are far smaller than dicts
+    for team_answers in out.values():
+        for row in team_answers:
+            row["payload"] = pack(json.dumps(row["payload"]))
     return out, time.perf_counter() - start
 
 

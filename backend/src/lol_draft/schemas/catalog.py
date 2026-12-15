@@ -150,10 +150,8 @@ class Filters(Scoped):
     unavailable: list[WindowEntry] = Field(
         default=[],
         description="Patch ranges between two patches the team played that are not served: under "
-        "10 games, over 3 of the team's patches, held back because they would differ from a "
-        "served window by one game, or with their draft answers under the privacy floor. A "
-        "request for one is a 404 `window_not_found`. A range whose count would give one game "
-        "back is not listed.",
+        "10 games or over 3 of the team's patches. A request for one is a 404 "
+        "`window_not_found`.",
     )
     opponents: list[OpponentEntry] = Field(
         default=[],

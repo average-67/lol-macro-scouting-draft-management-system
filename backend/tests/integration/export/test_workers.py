@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.export.writer import Exporter
-from support.grid import build_of, two_team_league
+from support.grid import build_of, two_team_league, unpacked
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,4 +17,4 @@ def test_workers_write_the_same_rows_in_the_same_order(tmp_path: Path) -> None:
     finally:
         engine.dispose()
     assert one["answers"]
-    assert one == two
+    assert one == unpacked(two)

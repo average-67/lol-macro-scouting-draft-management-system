@@ -8,7 +8,6 @@ from lol_draft import jobs
 from lol_draft.cli import main
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.engine import connect
-from lol_draft.export.privacy.settle import no_single_games
 from lol_draft.export.writer import run
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, TestNote
@@ -66,34 +65,6 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     os.utime(table, (later, later))
     cached()
     assert len(runs) == 2
-
-
-def test_export_cache_preserves_game_samples_for_the_privacy_floor(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    note = TestNote(
-        key=CheckKey.win_estimate,
-        evidence=Evidence.history,
-        hit=Rate(x=1, n=2, unit=Unit.teamgames).with_game_samples(1),
-    )
-    evaluation = Evaluation(rows=[], by_step=[], tests=[note])
-    monkeypatch.setattr(jobs, "evaluate_all", lambda _: (evaluation, []))
-    table = tmp_path / "build.duckdb"
-    table.write_bytes(b"")
-    cache = jobs.evaluation_path(table)
-    build = connect(table, read_only=True)
-
-    jobs.cached_evaluation(cache, table.stat().st_mtime, build)
-    loaded = jobs.cached_evaluation(cache, table.stat().st_mtime, build)
-
-    loaded_note = loaded.tests[0]
-    assert loaded_note.hit is not None
-    assert loaded_note.hit.game_samples == 1
-    payload = loaded_note.model_dump(mode="json", context={"samples": True})
-    privacy_checked = no_single_games(payload)
-    assert isinstance(privacy_checked, dict)
-    assert isinstance(privacy_checked["hit"], dict)
-    assert privacy_checked["hit"]["hidden"]
 
 
 def test_ingest_refuses_the_deployable_folder(

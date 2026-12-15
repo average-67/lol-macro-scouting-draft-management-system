@@ -26,10 +26,9 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 19  # part of the cache file name in cli.py
+EVALUATION_VERSION = 20  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
-MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
 
 
 # the kinds with a test key of their own, scored in picks and not by phase
@@ -55,19 +54,17 @@ class _Base:
     def __init__(self) -> None:
         self.events: list[tuple[Key, str, bool]] = []
         self.hits: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
-        self.games: dict[Key, set[str]] = defaultdict(set)
 
     def add(self, key: Key, *, hit: bool, game: str) -> None:
         self.events.append((key, game, hit))
         self.hits[key][0] += hit
         self.hits[key][1] += 1
-        self.games[key].add(game)
 
     def rate(self, key: Key, unit: Unit) -> Rate | None:
         found = self.hits.get(key)
         if not found:
             return None
-        return Rate(x=found[0], n=found[1], unit=unit).with_game_samples(len(self.games[key]))
+        return Rate(x=found[0], n=found[1], unit=unit)
 
 
 class _Score:
@@ -77,9 +74,7 @@ class _Score:
         self.team = _Base()
         self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
-        self.ours_games: dict[Key, set[str]] = defaultdict(set)
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
-        self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
         self.lanes: dict[int, dict[str, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0])
         )
@@ -100,7 +95,7 @@ class _Score:
             x=sum(c[0] for c in cells.values()),
             n=sum(c[1] for c in cells.values()),
             unit=Unit.meetings,
-        ).with_game_samples(len(cells))
+        )
         span = cluster_bootstrap([(x, n) for x, n in cells.values()])
         evidence = Evidence.untested if span is None else _evidence((span[0] - 0.5, span[1] - 0.5))
         return [
@@ -123,7 +118,6 @@ class _Score:
         self.events.append((key, game, hit))
         self.ours[key][0] += hit
         self.ours[key][1] += 1
-        self.ours_games[key].add(game)
         if base is not None:
             self.league.add(key, hit=base, game=game)
         if team is not None:
@@ -137,10 +131,9 @@ class _Score:
         for champion in lists.team:
             self.team.add(key, hit=champion in later, game=game)
 
-    def step(self, season: int, seq: int, *, game: str, hit: bool) -> None:
+    def step(self, season: int, seq: int, *, hit: bool) -> None:
         self.steps[season, seq][0] += hit
         self.steps[season, seq][1] += 1
-        self.step_games[season, seq].add(game)
 
     # the latest season only: the earlier ones include the games the settings were chosen on
     def by_step(self) -> list[StepHit]:
@@ -148,9 +141,7 @@ class _Score:
         return [
             StepHit(
                 step=seq,
-                hit=Rate(x=x, n=n, unit=Unit.steps).with_game_samples(
-                    len(self.step_games[season, seq])
-                ),
+                hit=Rate(x=x, n=n, unit=Unit.steps),
             )
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
@@ -161,7 +152,6 @@ class _Score:
             lambda: defaultdict(lambda: [0, 0])
         )
         by_patch: dict[tuple[str, EvalKind, int], list[int]] = defaultdict(lambda: [0, 0])
-        patch_games: dict[str, set[str]] = defaultdict(set)
         for key, game, hit in self.events:
             series, patch = self.meta.get(game, (game, None))
             cell = by_series[key][series]
@@ -169,7 +159,6 @@ class _Score:
             cell[1] += 1
             _, kind, phase, scope, _ = key
             if patch and scope == Scope.all and phase and kind != EvalKind.ban_names_gone:
-                patch_games[patch].add(game)
                 by_patch[patch, kind, phase][0] += hit
                 by_patch[patch, kind, phase][1] += 1
         spans = {}
@@ -181,7 +170,6 @@ class _Score:
             for (patch, kind, phase), (x, n) in sorted(
                 by_patch.items(), key=lambda i: (patch_version(i[0][0]), i[0][1], i[0][2])
             )
-            if len(patch_games[patch]) >= MIN_PATCH_GAMES
         ]
         return Report(spans, patches)
 
@@ -210,7 +198,7 @@ class _Score:
             unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
             if kind in CHECKS:
                 unit = Unit.picks
-            hit = Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key]))
+            hit = Rate(x=x, n=n, unit=unit)
             league, team = self.league.rate(key, unit), self.team.rate(key, unit)
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
@@ -507,7 +495,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     base=actual in names.league,
                     team=actual in names.team,
                 )
-                score.step(season, step.seq, game=game, hit=actual in names.ours)
+                score.step(season, step.seq, hit=actual in names.ours)
             score.add_ban_names(
                 (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN), names, later, game
             )
@@ -525,7 +513,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     base=actual in base,
                     team=actual in own,
                 )
-                score.step(season, step.seq, game=game, hit=actual in mine)
+                score.step(season, step.seq, hit=actual in mine)
                 if band := sureness(shares[role]):
                     score.add(
                         (season, EvalKind.pick_in_list, step.phase, Scope(band), SHOWN),
