@@ -1,9 +1,8 @@
-# Every read of the build database: module functions over a connection; `@per_run @cache`
+# Every read of the build database: module functions over a connection; `@per_run`
 # callers key on it. Callers add the logic; no SQL lives outside dao/.
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
@@ -65,6 +64,7 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 
 
 # event name -> window key, over every event of the build
+@per_run
 def event_window_keys(conn: Connection) -> dict[str, str]:
     # fetched at once: DuckDB gives one open result per connection
     events = conn.execute(select(games.c.event).distinct()).scalars().all()
@@ -113,7 +113,6 @@ def window_games(conn: Connection, window: str) -> WindowGames:
 
 # Maps read the omitted spot lists in SQL.
 @per_run
-@cache
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
     query = (
@@ -126,7 +125,6 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
     red = (games.c.red == players.c.team).label("red")
@@ -140,7 +138,6 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def results(conn: Connection) -> list[dict[str, Any]]:
     columns = ("started_at", "game", "series", "season", "league", "blue", "red", "winner")
     query = (
@@ -152,7 +149,6 @@ def results(conn: Connection) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     query = select(draft.c.game, draft.c.team, draft.c.champion).where(

@@ -1,6 +1,5 @@
 from collections import Counter
 from enum import StrEnum
-from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from lol_draft.core.windows import (
@@ -282,7 +281,6 @@ class League:
 
 
 @per_run
-@cache
 def league(conn: Connection) -> League:
     return League(game_events(conn), event_window_keys(conn))
 
