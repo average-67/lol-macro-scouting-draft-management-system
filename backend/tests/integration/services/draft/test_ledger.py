@@ -8,6 +8,7 @@ from lol_draft.core.stats import x_of_n
 from lol_draft.schemas.rules import ActionIn, GameIn, LedgerIn
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.ledger import build_ledger, cover
+from lol_draft.services.draft.plan import pressure
 from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
@@ -209,3 +210,25 @@ def test_instead_names_three_open_picks_once_a_pool_champion_is_gone(counts: Cou
     assert not set(mid.instead) & {"Ahri", "Orianna"}
     top = {c.player: c for c in ledger.comfort_left[A]}["Alptop"]
     assert (top.denied, top.instead) == ([], [])
+
+
+def test_plan_card_is_built_for_the_next_game_only(counts: CounterDao) -> None:
+    fresh = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
+    assert build_ledger(counts, fresh).plan == {}
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    plan = build_ledger(counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])).plan
+    card = plan[A]
+    assert set(plan) == {A, B}
+    assert card.game_number == 2
+    assert card.pressure is None  # before game 3
+    assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
+    assert all(r.test == "instead" and r.top not in r.cover for r in card.stress)
+    assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
+
+
+def test_pressure_names_the_alone_fewest_open_pool() -> None:
+    found = pressure({"a": (1, 4), "b": (3, 4), "c": (2, 5)})
+    assert found is not None
+    assert (found.player, found.open.x, found.open.n) == ("a", 1, 4)
+    assert pressure({"a": (1, 4), "b": (1, 4), "c": (2, 5)}) is None
+    assert pressure({"a": (1, 4), "b": (3, 4)}) is None

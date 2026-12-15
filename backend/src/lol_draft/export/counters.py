@@ -1,17 +1,19 @@
-# Only aggregates may ship; groups under two games are dropped.
+# Only aggregates may ship: counts over a team's games, never a game.
 
 import re
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.windows import slug
+from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
     champion_names,
     team_names,
     team_names_by_activity,
+    team_rows,
     team_seasons,
 )
 from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
+from lol_draft.schemas.enums import FirstThing
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -58,6 +60,27 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
             )
         )
     return sorted(out, key=lambda e: e.name.lower())
+
+
+GOALS = {
+    FirstThing.herald: "first_herald",
+    FirstThing.grubs: "first_grubs",
+    FirstThing.dragon: "first_dragon",
+}
+GOAL_GAMES = 10  # the team's latest games the early goals are counted over
+
+
+# the early goals a team took first in its latest games: herald, grubs and dragon
+def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | int]]:
+    games: dict[str, list[dict]] = defaultdict(list)
+    for r in team_rows(conn, ALL):
+        games[r["team"]].append(r)
+    return [
+        {"team": key, "goal": goal, "x": sum(bool(r[column]) for r in recent), "n": len(recent)}
+        for team, key in slugs.items()
+        if (recent := games[team][-GOAL_GAMES:])
+        for goal, column in GOALS.items()
+    ]
 
 
 def champions(conn: Connection) -> list[ChampionEntry]:

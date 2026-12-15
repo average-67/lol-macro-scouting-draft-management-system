@@ -14,7 +14,7 @@ from lol_draft.dao.build_reads import player_rows, team_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
 from lol_draft.schemas.reference import TestNote
 from lol_draft.services import economy
-from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
+from lol_draft.services.objectives import K, line, measured, with_opponent
 from lol_draft.services.pools import proven_bans
 
 if TYPE_CHECKING:
@@ -105,11 +105,12 @@ CLAIMS = (
     _share(
         "dragon_share", "objectives.dragon_share, team against league", "dragon_share", K["dragon"]
     ),
-    _share(
+    Claim(
         "control_wards",
-        "objectives.control_wards, team against league",
-        "control_enemy",
-        K_CONTROL,
+        "objectives.control_wards, purchases per minute, team against league",
+        "wards per minute",
+        _column("bought_pm"),
+        lines("bought_pm", K["bought"]),
     ),
     Claim(
         "vision",
@@ -291,15 +292,10 @@ def from_build(build: Engine) -> list[RepeatRow]:
     ]
 
 
-# claims read from inferred events: a passing test makes them estimated, not a tendency
-INFERRED = {"control_wards"}
-
-
 # the claims served with a test key of their own: held out when the adjusted interval is above 0
 TESTED = {
     "cs_15_line": CheckKey.macro_cs15,  # the gated cs_15 flag is untestable (1/328 players)
     "gd15": CheckKey.macro_gd15,
-    "dragon_share": CheckKey.macro_dragon_share,
     "vision": CheckKey.macro_vision,
     "wards_cleared": CheckKey.macro_wards_cleared,
     "control_wards": CheckKey.macro_control_wards,
@@ -316,8 +312,7 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
         evidence = Evidence.untested
         shown = r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN
         if shown:
-            held = Evidence.estimated if r.name in INFERRED else Evidence.repeats
-            evidence = held if r.adjusted_span[0] > 0 else Evidence.history
+            evidence = Evidence.repeats if r.adjusted_span[0] > 0 else Evidence.history
         out.append(
             TestNote(
                 key=TESTED[r.name],

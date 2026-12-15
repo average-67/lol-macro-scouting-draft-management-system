@@ -8,7 +8,7 @@ from sqlalchemy import case, select
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
 from lol_draft.core.evidence import Rate
 from lol_draft.core.rating import Fit, Ratings
-from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions
+from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions, team_goals
 from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 # the tables whose row order the readers keep: lineups top to support, champion lists by name
 ORDER = {
     lineups.name: (lineups.c.team, case({r: i for i, r in enumerate(ROLES)}, value=lineups.c.role)),
+    team_goals.name: (team_goals.c.team, team_goals.c.goal),
     team_champions.name: (
         team_champions.c.team,
         team_champions.c.kind,
@@ -49,6 +50,7 @@ class _Loaded:
     recent: dict[str, dict[tuple[int, str], float]] = field(
         default_factory=lambda: defaultdict(dict)
     )
+    goals: dict[str, dict[str, tuple[int, int]]] = field(default_factory=lambda: defaultdict(dict))
     slots: dict[str, Counter[tuple[int, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -106,6 +108,10 @@ class _Loaded:
     def _team_recent(self, row: tuple) -> None:
         team, phase, champion, share = row
         self.recent[team][(phase, champion)] = share
+
+    def _team_goals(self, row: tuple) -> None:
+        team, goal, x, n = row
+        self.goals[team][goal] = (x, n)
 
     def _role_slots(self, row: tuple) -> None:
         team, seq, role, k = row
@@ -220,6 +226,10 @@ class CounterDao:
 
     def recent_bans(self, team: str, phase: int) -> dict[str, float]:
         return {c: w for (ph, c), w in self._c.recent.get(team, {}).items() if ph == phase}
+
+    # goal -> (games they took it first, their latest games counted)
+    def goals(self, team: str) -> dict[str, tuple[int, int]]:
+        return self._c.goals.get(team, {})
 
     def slots_at(self, team: str, seq: int) -> Counter[str | None]:
         found = self._c.slots.get(team, Counter())

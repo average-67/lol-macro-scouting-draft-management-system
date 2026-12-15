@@ -17,6 +17,11 @@ class Suggestion(Claimed):
         description="The same count over the team's games against every other opponent, in the "
         "same unit (not the league's); null where no baseline is stored for it.",
     )
+    league: Rate | None = Field(
+        default=None,
+        description="The same count over every other team's games in the window, in the same "
+        "unit; null where the row has no league count.",
+    )
     side: Side | None = Field(
         default=None, description="The side the habit is on; null when it has none."
     )

@@ -44,6 +44,10 @@ class TeamGame:
     order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
 
+    # the champions of one kind ("pick" or "ban") the team took, in any phase
+    def named(self, kind: str) -> set[str]:
+        return {c for (k, _), cs in self.own.items() if k == kind for c in cs}
+
     def present(self, champion: str) -> bool:
         return any(champion in cs for cs in self.own.values())
 

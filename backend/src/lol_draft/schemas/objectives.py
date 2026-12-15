@@ -48,15 +48,16 @@ class TestedLine(MacroLine, Claimed):
 
 
 class ControlWards(MacroLine, Claimed):
-    """The share of control wards placed past the halfway line, estimated from the item events.
+    """Control Wards bought per minute, read off the purchase events; where they were placed is
+    inferred.
 
-    The data has no ward events: a ward counts when a Control Ward leaves a player's inventory,
-    where it was. `test` is macro_control_wards.
+    The line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.
     """
 
     placed: Rate = Field(
         description="x = control wards placed past the halfway line; n = control wards placed, "
-        "in the team's games in scope (unit wards)."
+        "in the team's games in scope (unit wards). The data has no ward events: a ward counts "
+        "when a Control Ward leaves a player's inventory, where it was. History."
     )
 
 
@@ -122,6 +123,22 @@ class BlueWins(Out):
     pooled: Rate = Field(description="x = blue wins; n = games, every league in scope.")
 
 
+class LateStyle(Claimed):
+    """How the team plays the late game: grouped or split, read from where its players stand.
+
+    From 20:00 on a position is read every 15 s: the players outside their base (more than
+    3,500 units from their start; at least four) are grouped when they form one chain with no
+    gap over 4,500 units, else split. Descriptive (`evidence` history): a style, not a forecast.
+    """
+
+    grouped: Rate = Field(
+        description="x = snapshots with the players outside base grouped; n = snapshots with "
+        "four or more players outside base (unit snapshots)."
+    )
+    league: Rate = Field(description="The same over every other team's games in the window.")
+    games: int = Field(description="The team's games the snapshots come from.")
+
+
 class ObjectivesOut(Scoped):
     """Turrets, the first turret, dragons, vision and the league's firsts."""
 
@@ -133,7 +150,8 @@ class ObjectivesOut(Scoped):
     )
     dragon_share: TestedLine = Field(description="Share of the game's dragons they took, 0..1.")
     control_wards: ControlWards = Field(
-        description="Share of control wards placed past the halfway line between the bases."
+        description="Control Wards bought per minute (the line), and the share placed past the "
+        "halfway line between the bases (`placed`)."
     )
     vision: TestedLine = Field(description="Vision score per minute.")
     wards_cleared: TestedLine = Field(
@@ -147,6 +165,10 @@ class ObjectivesOut(Scoped):
         description="That league and season: how often the winner had each first."
     )
     blue_wins: BlueWins = Field(description="Blue-side wins in that league and season.")
+    late_game: LateStyle | None = Field(
+        default=None,
+        description="Grouped or split late game; null when no game has a late-game snapshot.",
+    )
     jungle: Jungle | None = Field(
         default=None,
         description="Where the jungler starts, against the league (the whole window: null with "

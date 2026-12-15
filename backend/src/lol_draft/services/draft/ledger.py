@@ -9,11 +9,13 @@ from lol_draft.schemas.ledger import (
     Coverage,
     Ledger,
     NextGame,
+    PlanCard,
     StageSummary,
     StreakEnded,
 )
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
+from lol_draft.services.draft.plan import build_plan
 from lol_draft.services.rules import series_state
 
 if TYPE_CHECKING:
@@ -148,6 +150,22 @@ def _next_game(counts: CounterDao, s: SeriesIn, state: SeriesState) -> NextGame:
     )
 
 
+def _plan(
+    counts: CounterDao,
+    s: SeriesIn,
+    state: SeriesState,
+    comfort: dict[str, dict[str, list[str]]],
+) -> dict[str, PlanCard]:
+    if not s.games or state.over:
+        return {}
+    taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
+    open_ = {
+        team: {p: (len([c for c in cs if c not in state.locked]), len(cs)) for p, cs in c.items()}
+        for team, c in comfort.items()
+    }
+    return build_plan(counts, list(s.teams), len(s.games) + 1, taken, open_)
+
+
 def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     state = series_state(s)
     done = [g for g in s.games if _complete(g)]
@@ -171,4 +189,5 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
         streak_ended=_streaks(s, done, state),
         new_on_stage=_new_on_stage(counts, s, done),
         answers_left=[] if current is None else _answers(counts, current, state),
+        plan=_plan(counts, s, state, comfort),
     )

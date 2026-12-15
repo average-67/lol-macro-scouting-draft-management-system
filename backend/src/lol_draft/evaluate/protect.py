@@ -1,0 +1,83 @@
+# Do opponents ban a team's most played picks more than the league does? Walk-forward over every
+# game 1 of a series: the team's top three picks of its last 30 games (3 picks or more, 8+ games
+# of history) against the same champion's ban rate over the league's last 150 games. Scored on
+# the latest season with whole series resampled; nothing is tuned (the counts are the rule's).
+
+from collections import Counter, deque
+from typing import TYPE_CHECKING
+
+from lol_draft.core.counters import (
+    PROTECT_LEAGUE_GAMES,
+    PROTECT_MIN_PICKS,
+    PROTECT_RECENT,
+    PROTECT_TOP,
+)
+from lol_draft.core.evidence import THIN, Evidence, Rate
+from lol_draft.core.order import ranked
+from lol_draft.core.stats import cluster_gain
+from lol_draft.core.windows import ALL
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.reference import TestNote
+from lol_draft.services.rows import TeamGame, team_games
+
+if TYPE_CHECKING:
+    from sqlalchemy import Engine
+
+type Cells = dict[str, list[float]]  # series -> [banned, lists, league rate summed, lists]
+
+
+def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
+    by_game: dict[str, list[TeamGame]] = {}
+    for r in rows:
+        by_game.setdefault(r.game, []).append(r)
+    history: dict[str, list[TeamGame]] = {}
+    league: deque[list[TeamGame]] = deque(maxlen=PROTECT_LEAGUE_GAMES)
+    out: dict[int, Cells] = {}
+    for sides in by_game.values():
+        bans = {r.team: r.named("ban") for r in sides}
+        recent = Counter(c for g in league for r in g for c in r.named("ban"))
+        sides_seen = sum(len(g) for g in league) or 1
+        for r in sides:
+            past = history.get(r.team, [])
+            if r.number != 1 or len(past) < THIN:
+                continue
+            counts = Counter(c for p in past[-PROTECT_RECENT:] for c in p.picks.values())
+            top = [c for c, k in ranked(counts)[:PROTECT_TOP] if k >= PROTECT_MIN_PICKS]
+            for c in top:
+                cell = out.setdefault(r.season, {}).setdefault(r.series, [0.0, 0, 0.0, 0])
+                cell[0] += c in bans[r.opponent]
+                cell[1] += 1
+                cell[2] += recent[c] / sides_seen
+                cell[3] += 1
+        for r in sides:
+            history.setdefault(r.team, []).append(r)
+        league.append(sides)
+    return out
+
+
+def protect_test(build: Engine) -> TestNote:
+    with build.connect() as conn:
+        rows = team_games(conn, ALL)
+    cells = protect_cells(rows)
+    if not cells:
+        return TestNote(key=CheckKey.protect, evidence=Evidence.untested)
+    season = max(cells)
+    clusters = [(c[0], int(c[1]), c[2], int(c[3])) for c in cells[season].values()]
+    banned, lists = sum(c[0] for c in clusters), sum(c[1] for c in clusters)
+    expected = sum(c[2] for c in clusters)
+    span = cluster_gain(clusters)
+    if span is None or not lists:
+        return TestNote(key=CheckKey.protect, evidence=Evidence.untested, season=season)
+    return TestNote(
+        key=CheckKey.protect,
+        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        statistic=TestStatistic.gain,
+        value=round(banned / lists - expected / lists, 4),
+        low=round(span[0], 4),
+        high=round(span[1], 4),
+        baseline=round(expected / lists, 4),
+        hit=Rate(x=int(banned), n=lists, unit=Unit.picks),
+        games=lists,
+        clusters=len(clusters),
+        season=season,
+    )

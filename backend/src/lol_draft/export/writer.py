@@ -34,6 +34,9 @@ from lol_draft.export.plan import SHAPES, Plan, Shape, keys
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.reference import Evaluation, TestNote
 from lol_draft.services import (
+    counters as counters_service,
+)
+from lol_draft.services import (
     draft_habits,
     economy,
     maps,
@@ -123,6 +126,8 @@ class Exporter:
             Feature.filters: self._filters,
             Feature.players: self._players,
             Feature.habits: self._draft_habits,
+            Feature.flags: self._team(counters_service.build_flags),
+            Feature.protect: self._team(counters_service.build_protect),
             Feature.objectives: self._macro(objectives.build),
             Feature.economy: self._macro(economy.build),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
@@ -315,7 +320,9 @@ class Exporter:
         return _dump(matchup.build(self.conn, window, slugs, comfort))
 
     def _draft(self, teams: dict[str, str]) -> None:
-        self.rows |= counter_rows.draft_rows(self.conn, {team: key for key, team in teams.items()})
+        by_id = {team: key for key, team in teams.items()}
+        self.rows |= counter_rows.draft_rows(self.conn, by_id)
+        self.rows["team_goals"] = counters.goal_rows(self.conn, by_id)
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:
         reports = [a for a in self.rows["answers"] if a["feature"] == Feature.habits]

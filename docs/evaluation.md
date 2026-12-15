@@ -79,7 +79,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | jungle_start_share | jungle.team share, no verdict | 54/72 team-seasons | 1631 teamgames | 328 | +1.94 points of share | -0.50 to +4.40 | +4.57 | +1.58 to +7.48 | no repeat shown |
 | gd15 | economy.gd15 trend ahead, behind | 10/44 teams | 458 teamgames | 165 | +626.59 gold at 15:00 | +439.86 to +834.21 | +415.22 | +127.95 to +711.08 | repeats beyond win share |
 | dragon_share | objectives.dragon_share, team against league | 37/44 teams | 1629 teamgames | 362 | +5.33 points of share | +3.81 to +6.78 | +2.72 | +0.83 to +4.69 | repeats beyond win share |
-| control_wards | objectives.control_wards, team against league | 38/44 teams | 1664 teamgames | 368 | +2.65 points of share | +1.71 to +3.60 | +1.34 | +0.13 to +2.58 | repeats beyond win share |
+| control_wards | objectives.control_wards, purchases per minute, team against league | 38/44 teams | 1664 teamgames | 368 | +0.03 wards per minute | +0.02 to +0.05 | -0.00 | -0.02 to +0.01 | repeats, follows win share |
 | vision | objectives.vision, team against league | 38/44 teams | 1664 teamgames | 368 | +0.13 score per minute | +0.08 to +0.18 | +0.06 | +0.00 to +0.13 | repeats beyond win share |
 | wards_cleared | objectives.wards_cleared, team against league | 38/44 teams | 1664 teamgames | 368 | +0.07 wards per minute | +0.05 to +0.08 | +0.06 | +0.04 to +0.08 | repeats beyond win share |
 | first_turret | objectives.first_turret took | 38/44 teams | 1664 teamgames | 368 | +6.09 points of share | +3.64 to +8.37 | +2.76 | -0.12 to +5.78 | repeats, follows win share |
@@ -99,8 +99,7 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | -- | -- | -- | -- |
 | lane_flag | repeats | share 0.6571 [0.5854, 0.7277] | hit 138/210 meetings |
 | macro_gd15 | repeats | gain 415.22 [127.952, 711.084] | hit 10/44 teams, games 458, clusters 165 |
-| macro_dragon_share | repeats | gain 0.0272 [0.0083, 0.0469] | hit 37/44 teams, games 1629, clusters 362 |
-| macro_control_wards | estimated | gain 0.0134 [0.0013, 0.0258] | hit 38/44 teams, games 1664, clusters 368 |
+| macro_control_wards | history | gain -0.0038 [-0.0194, 0.0116] | hit 38/44 teams, games 1664, clusters 368 |
 | macro_vision | repeats | gain 0.062 [0.0014, 0.1286] | hit 38/44 teams, games 1664, clusters 368 |
 | macro_wards_cleared | repeats | gain 0.0607 [0.0405, 0.082] | hit 38/44 teams, games 1664, clusters 368 |
 | macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44 teams, games 1664, clusters 368 |
@@ -113,6 +112,22 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | win_gate | repeats | gain 0.2194 [0.125, 0.3087] | hit 113/155 games, league 79/155 games, games 155, clusters 69 |
 | after_win_red | repeats | brier_gain 0.0272 [0.0137, 0.04217] | games 205, clusters 123 |
 | maps_wards | estimated | correlation 0.1103 [0.0364, 0.1818] | pairs 44, teams 18 |
+| macro_dragon_share | history | gain -5.3e-05 [-0.000805, 0.000714] | games 813, clusters 198, teams 38 |
+| protect | repeats | gain 0.0537 [0.0335, 0.0738] | hit 168/1122 picks, games 1122, clusters 198 |
+| ban_flags | repeats | gain 0.0519 [0.0285, 0.0774] | hit 191/1103 bans, games 1103, clusters 184, teams 38 |
+| trait_vision_per_min | repeats | correlation 0.6617 [0.5274, 0.7438] | pairs 171 |
+| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4346, 0.6939] | pairs 171 |
+| trait_damage_share | repeats | correlation 0.4551 [0.2579, 0.5961] | pairs 171 |
+| trait_cs_per_min_15 | repeats | correlation 0.3891 [0.1964, 0.5575] | pairs 137 |
+| trait_cs_diff_10 | repeats | correlation 0.4085 [0.2177, 0.5741] | pairs 149 |
+| trait_cs_diff_15 | repeats | correlation 0.2858 [0.112, 0.4424] | pairs 151 |
+| trait_cs_diff_20 | repeats | correlation 0.3519 [0.1615, 0.4921] | pairs 169 |
+| trait_xp_diff_10 | repeats | correlation 0.3044 [0.1559, 0.4328] | pairs 171 |
+| trait_xp_diff_15 | repeats | correlation 0.2949 [0.1044, 0.4326] | pairs 171 |
+| trait_xp_diff_20 | repeats | correlation 0.2833 [0.0965, 0.4238] | pairs 171 |
+| trait_gold_diff_10 | repeats | correlation 0.279 [0.1012, 0.4201] | pairs 171 |
+| trait_gold_diff_15 | repeats | correlation 0.2474 [0.0792, 0.3794] | pairs 171 |
+| trait_gold_diff_20 | repeats | correlation 0.2522 [0.0879, 0.3924] | pairs 171 |
 
 ## Role accuracy: how well the inferred roles hold
 

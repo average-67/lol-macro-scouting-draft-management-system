@@ -2,7 +2,7 @@ import random
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from lol_draft.core.evidence import Rate
 
@@ -61,3 +61,25 @@ def cluster_gain(
         return None
     gains.sort()
     return gains[round(0.025 * (len(gains) - 1))], gains[round(0.975 * (len(gains) - 1))]
+
+
+# 95% span of a statistic over items in clusters, resampling whole clusters, with the one-sided
+# share of draws at or below 0 (add-one) for a Benjamini-Hochberg pass
+def cluster_statistic[T](
+    clusters: Sequence[Sequence[T]],
+    statistic: Callable[[list[T]], float | None],
+    draws: int = 500,
+    seed: int = 0,
+) -> tuple[float, float, float] | None:
+    rng = random.Random(seed)
+    found = []
+    for _ in range(draws):
+        picked = [item for c in rng.choices(clusters, k=len(clusters)) for item in c]
+        if (value := statistic(picked)) is not None:
+            found.append(value)
+    if not found:
+        return None
+    found.sort()
+    below = sum(v <= 0 for v in found)
+    last = len(found) - 1
+    return found[round(0.025 * last)], found[round(0.975 * last)], (below + 1) / (len(found) + 1)

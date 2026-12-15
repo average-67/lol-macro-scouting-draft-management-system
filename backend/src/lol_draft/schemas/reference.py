@@ -125,6 +125,7 @@ class TestNote(Out):
     )
     teams: int | None = Field(default=None, description="Teams in the test.")
     pairs: int | None = Field(default=None, description="Pairs of values in the correlation.")
+    players: int | None = Field(default=None, description="Players in the test.")
     games: int | None = Field(
         default=None, description="Games, player-games or forecasts the test counts."
     )

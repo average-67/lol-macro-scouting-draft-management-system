@@ -1,15 +1,14 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import THIN, Evidence, Rate, wilson
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import LIFT_GATE, SERVED, SHRINK_K, Z999
+from lol_draft.core.rules import LIFT_GATE, SERVED, SHRINK_K
 from lol_draft.core.stats import lift, share_of, shrink_mean
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
-    ChampionRate,
     ChampionStat,
     Combo,
     HabitsOut,
@@ -18,6 +17,7 @@ from lol_draft.schemas.draft_habits import (
 )
 from lol_draft.schemas.enums import CheckKey, Held, Role, Side, Unit
 from lol_draft.services import fearless
+from lol_draft.services.counters import ban_rate, pick_rate
 from lol_draft.services.pools import BANNED, OPEN, ban_states
 from lol_draft.services.rows import TeamGame, league_rows, previous_games, team_games
 
@@ -153,14 +153,16 @@ def champions(
     league = Counter(c for r in others for c in _of(r, "pick"))
     seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against_pick[r.game])
     picked_in: dict[str, list[TeamGame]] = defaultdict(list)
-    banned: Counter[str] = Counter()
-    banned_against: Counter[str] = Counter()
+    banned: dict[str, list[TeamGame]] = defaultdict(list)
+    banned_against: dict[str, list[TeamGame]] = defaultdict(list)
     picked_against: Counter[str] = Counter()
     for r in mine:
         for c in picks[r.game]:
             picked_in[c].append(r)
-        banned.update(bans[r.game])
-        banned_against.update(against[r.game])
+        for c in bans[r.game]:
+            banned[c].append(r)
+        for c in against[r.game]:
+            banned_against[c].append(r)
         picked_against.update(against_pick[r.game])
     out = []
     for c, _ in ranked(seen):
@@ -179,8 +181,8 @@ def champions(
                 shrunk=_shrunk(rate, base),
                 won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
                 ban_impact=_impact(mine, states or {}, c),
-                banned=Rate(x=banned[c], n=len(mine), unit=Unit.games),
-                banned_against=Rate(x=banned_against[c], n=len(mine), unit=Unit.games),
+                banned=ban_rate(banned[c], len(mine)),
+                banned_against=ban_rate(banned_against[c], len(mine)),
                 picked_against=Rate(x=picked_against[c], n=len(mine), unit=Unit.games),
                 played_by=dict(ranked(Counter(r.player_of[c] for r in picked if c in r.player_of))),
                 roles={
@@ -196,44 +198,22 @@ def champions(
     return sorted(out, key=lambda c: -abs(c.shrunk - c.league.x / (c.league.n or 1)))
 
 
-# Tested on the real windows: lift 0.15 and 8 games alone gave 0.35 "specials" per league-average
-# team-season (0.76 real, 46% chance); the 99.9% Wilson low above the league share cuts that to
-# 0.08 (0.39 real, 20%), as about 100 champions per team are tested at once
-def special(picked: Rate, league: Rate, lift_: float) -> bool:
-    low = wilson(picked.x, picked.n, Z999)[0]
-    return (
-        picked.n >= THIN
-        and lift_ >= LIFT_GATE
-        and low is not None
-        and low > (share_of(league) or 0)
-    )
-
-
-def specials(stats: list[ChampionStat]) -> list[ChampionRate]:
-    picks = [c for c in stats if special(c.picked, c.league, c.lift)]
-    return [
-        ChampionRate(
-            evidence=Evidence.history,
-            champion=c.champion,
-            picked=c.picked,
-            league=c.league,
-            lift=c.lift,
-        )
-        for c in sorted(picks, key=lambda c: (-c.lift, c.champion))
-    ]
-
-
 def counted(
     mine: list[TeamGame],
     choose: Callable[[TeamGame], set[str]],
     k: int = OPENING,
     before: list[TeamGame] | None = None,
+    *,
+    bans: bool = False,
 ) -> list[ChampionCount]:
-    counts = Counter(c for r in mine for c in choose(r))
+    taken: dict[str, list[TeamGame]] = defaultdict(list)
+    for r in mine:
+        for c in choose(r):
+            taken[c].append(r)
     then = Counter(c for r in before or [] for c in choose(r))
     out = []
-    for c, x in ranked(counts, k):
-        rate = Rate(x=x, n=len(mine), unit=Unit.games)
+    for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), k):
+        rate = (ban_rate if bans else pick_rate)(taken[c], len(mine))
         prior, verdict = _prior(rate, then[c], before)
         out.append(ChampionCount(champion=c, rate=rate, previous=prior, held=verdict))
     return out
@@ -255,8 +235,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Habit
         games=len(mine),
         record=record(rows, team),
         champions=stats,
-        specials=specials(stats),
-        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set()), before=before),
+        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set()), before=before, bans=True),
         first_picks=counted(mine, first_pick, before=before),
         starts=starts(mine, league_rows(rows, team)),
         after_loss=side_choice(rows, team, won=False),

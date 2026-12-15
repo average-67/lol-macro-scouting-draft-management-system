@@ -78,17 +78,6 @@ class ChampionStat(Out):
     )
 
 
-class ChampionRate(Claimed):
-    """A champion the team picks far more often than the league does."""
-
-    champion: str = Field(description="Champion name.")
-    picked: Rate = Field(description="x = games they picked it; n = their games.")
-    league: Rate = Field(
-        description="x = teamgames in scope that picked it; n = teamgames in scope, other teams."
-    )
-    lift: float = Field(description="picked x/n minus league x/n, 4 decimals; 0.15 or more.")
-
-
 class ChampionCount(Out):
     """A champion with its count."""
 
@@ -149,11 +138,6 @@ class HabitsOut(Scoped):
         description="Every champion they picked, banned or faced as an opponent pick, furthest "
         "from the league first: the size of `shrunk` minus the league's share, either way (ties: "
         "most games, then name)."
-    )
-    specials: list[ChampionRate] = Field(
-        description="Their picks with lift 0.15 or more over the league, 8+ of their games in "
-        "scope and a 99.9% Wilson low above the league share, biggest lift first (ties by "
-        "name)."
     )
     first_bans: list[ChampionCount] = Field(
         description="Banned in the first ban phase: x = games; n = their games; top 6."

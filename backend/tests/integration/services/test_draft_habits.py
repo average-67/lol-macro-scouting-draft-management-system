@@ -93,14 +93,6 @@ def test_held_compares_previous_split(connect: Connect) -> None:
     assert all(c.held is None and c.previous is None for c in spring.champions)
 
 
-def test_specials_are_picks_well_above_the_league(build_db: Connection) -> None:
-    out = draft_habits.build(build_db, "c9", "2026")
-    assert ("Vi", 1.0) in [(s.champion, s.lift) for s in out.specials]
-    assert [s.lift for s in out.specials] == sorted((s.lift for s in out.specials), reverse=True)
-    assert all(s.lift >= 0.15 and s.picked.n >= 8 for s in out.specials)
-    assert {s.champion for s in out.specials} <= {c.champion for c in out.champions}
-
-
 def _games(x: int, n: int) -> Rate:
     return Rate(x=x, n=n, unit=Unit.games)
 
@@ -114,14 +106,6 @@ def test_held_needs_ranges_apart_and_8_games_each_side() -> None:
     assert draft_habits.held(_games(0, 8), _games(0, 8)) == Held.held
     assert draft_habits.held(_games(0, 7), _games(8, 8)) is None  # now under 8 games
     assert draft_habits.held(_games(8, 8), _games(2, 7)) is None  # before under 8 games
-
-
-def test_specials_need_the_99_9_percent_low_above_the_league() -> None:
-    league = _games(16, 40)  # 0.4
-    assert draft_habits.special(_games(16, 16), league, 0.6)
-    assert not draft_habits.special(_games(7, 8), league, 0.475)  # lift and n pass: chance
-    assert not draft_habits.special(_games(6, 8), league, 0.35)  # under the 99.9% bar
-    assert not draft_habits.special(_games(5, 7), _games(1, 40), 0.7)  # under 8 games
 
 
 def test_held_reads_the_season_before_for_a_season_window(connect: Connect) -> None:

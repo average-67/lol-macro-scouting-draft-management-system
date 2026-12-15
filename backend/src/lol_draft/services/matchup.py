@@ -28,6 +28,7 @@ from lol_draft.schemas.matchup import (
     WinEstimate,
 )
 from lol_draft.schemas.players import PoolChampion
+from lol_draft.services.counters import ban_rate
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted
 from lol_draft.services.rating import estimate
@@ -140,17 +141,20 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
     mine = [r for r in rows if r.team == team]
     met = [r for r in mine if r.opponent == opponent]
     others = [r for r in mine if r.opponent != opponent]
-    counts = Counter(c for r in met for c in _bans(r))
+    taken: dict[str, list[TeamGame]] = defaultdict(list)
+    for r in met:
+        for c in _bans(r):
+            taken[c].append(r)
     return [
         Suggestion(
             evidence=Evidence.history,
             subject=c,
             action=SuggestionAction.ban,
             why=WhyCode.banned_against_opponent,
-            rate=Rate(x=x, n=len(met), unit=Unit.games),
+            rate=ban_rate(taken[c], len(met)),
             elsewhere=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
         )
-        for c, x in ranked(counts, TARGET_BANS)
+        for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), TARGET_BANS)
     ]
 
 

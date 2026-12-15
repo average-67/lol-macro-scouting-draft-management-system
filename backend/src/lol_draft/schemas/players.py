@@ -1,8 +1,8 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import PlayerTag, Role
+from lol_draft.schemas.enums import PlayerTag, Role, TraitKey
 from lol_draft.schemas.scope import Scoped
 
 
@@ -18,6 +18,34 @@ class PoolChampion(Out):
     )
 
 
+class Trait(Claimed):
+    """One measure of the player over his games in scope, beside the league in his role."""
+
+    trait: TraitKey = Field(
+        description="vision_per_min: vision score per minute; wards_cleared_per_min: wards "
+        "cleared per minute; damage_share: share of the team's damage to champions (0 to 1); "
+        "cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, "
+        "experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is "
+        "trait_<trait> in /api/reference: it repeats when the player's value in one event "
+        "ranks the same at his next event beyond his win share."
+    )
+    value: float = Field(
+        description="The player's mean over `played.x` games in scope, 3 decimals."
+    )
+    league: float = Field(
+        description="The mean over the window's players in the same role on other teams "
+        "(their games with the measure), 3 decimals."
+    )
+    rank: int = Field(
+        description="1 = highest value among the window's players in the role with 8+ games of "
+        "the measure; the player's own value is placed among them."
+    )
+    ranked: int = Field(description="Players in the role with 8+ games of the measure.")
+    played: Rate = Field(
+        description="x = the player's games with the measure; n = the player's games in scope."
+    )
+
+
 class Player(Out):
     """One player of the team, with their champion pool in scope."""
 
@@ -29,6 +57,11 @@ class Player(Out):
     career: int | None = Field(description="Pro games in the data, any team; null when unknown.")
     rookie: bool = Field(
         description="True in their first 15 pro games, and not only cut off by the data start."
+    )
+    traits: list[Trait] = Field(
+        default=[],
+        description="The player's measures, in the order of `trait`; empty for players outside "
+        "the lineup or without a role, and a measure with no game is left out.",
     )
     tags: list[PlayerTag] = Field(
         default=[],

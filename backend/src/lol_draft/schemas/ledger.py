@@ -1,9 +1,10 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.board import Forecast
 from lol_draft.schemas.counters import LaneCounter
-from lol_draft.schemas.enums import Role
+from lol_draft.schemas.enums import FirstThing, Role
 
 
 class ComfortLeft(Out):
@@ -99,6 +100,63 @@ class NextGame(Claimed):
     )
 
 
+class PlanGoal(Out):
+    """One early goal: how often the team took it first in its latest games."""
+
+    first: FirstThing = Field(description="herald, grubs or dragon.")
+    rate: Rate = Field(
+        description="x = games they took it first; n = their latest 10 games with the data."
+    )
+
+
+class PressurePoint(Claimed):
+    """The player with the fewest open comfort picks, from the third game of the series on.
+
+    `evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as
+    well); the locks add a few points.
+    """
+
+    player: str = Field(description="Player name: the only one with the fewest open picks.")
+    open: Rate = Field(
+        description="x = his open comfort picks; n = his comfort picks (unit picks)."
+    )
+
+
+class StressRow(Claimed):
+    """What covers a player if his likeliest open pick is banned.
+
+    `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in
+    /api/reference `evaluation[]`.
+    """
+
+    player: str = Field(description="Player name.")
+    role: Role = Field(description="The role of the seat.")
+    top: str = Field(description="His likeliest open pick in the role.")
+    cover: list[str] = Field(
+        description="The 3 open champions he is likeliest to pick in the role without `top`, "
+        "likeliest first."
+    )
+
+
+class PlanCard(Out):
+    """One team's card for the next game of the series: lists, goals, the pressure and the cover."""
+
+    game_number: int = Field(description="The next game of the series.")
+    forecast: Forecast = Field(
+        description="Its likeliest bans and first picks with the champions locked so far taken "
+        "out: the same lists as /api/teams/{team}/forecast with `gone`."
+    )
+    goals: list[PlanGoal] = Field(
+        description="Early goals in the order herald, grubs, dragon: history, never a forecast; "
+        "empty when the team has no game with the data."
+    )
+    pressure: PressurePoint | None = Field(
+        description="Null before the third game, with fewer than 3 players with a pool, or when "
+        "two players share the fewest open picks."
+    )
+    stress: list[StressRow] = Field(description="One per seat, top to support.")
+
+
 class Ledger(Out):
     """The Fearless ledger of a series: what is locked and what each team has left."""
 
@@ -125,4 +183,8 @@ class Ledger(Out):
     )
     answers_left: list[AnswersLeft] = Field(
         description="Per pick of the game in progress, in draft order; empty between games."
+    )
+    plan: dict[str, PlanCard] = Field(
+        description="Team slug -> its plan card for the next game; empty before game 1 and once "
+        "the series ends."
     )

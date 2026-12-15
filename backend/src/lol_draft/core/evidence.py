@@ -59,6 +59,12 @@ class Rate(Out):
     x: int = Field(description="Events counted: the numerator, 0 <= x <= n.")
     n: int = Field(description="Chances: the denominator and sample size; 0 when there was none.")
     unit: Unit = Field(description="What x and n count, plural, e.g. rounds or maps.")
+    series_count: int | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Bans only: the distinct series the x games fall in (x games can repeat a "
+        "ban inside one series; a pick cannot under Fearless); left out when not counted.",
+    )
 
     @computed_field(
         description="Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0."

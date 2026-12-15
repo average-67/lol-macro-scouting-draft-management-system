@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
-from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
+from lol_draft.core.maps import BASE, EDGE, GRIDS, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
 from lol_draft.core.windows import (
     ALL,
     LAST,
@@ -131,7 +131,9 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
     red = (games.c.red == players.c.team).label("red")
     query = (
-        select(*columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, red)
+        select(
+            *columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, games.c.minutes, red
+        )
         .join_from(players, games, players.c.game == games.c.game)
         .where(in_window(conn, window))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
@@ -254,15 +256,19 @@ def champion_names(conn: Connection) -> list[str]:
     return sorted(conn.execute(query).scalars())
 
 
-def _index(view: ColumnElement[float], image: tuple[float, float]) -> ColumnElement[float]:
+def _index(
+    view: ColumnElement[float], image: tuple[float, float], grid: int
+) -> ColumnElement[float]:
     on_image = func.least(func.greatest(view * image[1] + image[0], 0.0), EDGE)
-    return func.floor(on_image * GRID)
+    return func.floor(on_image * grid)
 
 
-# row 0 is the top of the image (y runs up in the game), column 0 the left: cell = row * GRID + col
-def cell_index(x: ColumnElement[float], y: ColumnElement[float]) -> ColumnElement[int]:
-    row = GRID - 1 - _index(y, IMAGE_Y)
-    return cast(row * GRID + _index(x, IMAGE_X), Integer)
+# row 0 is the top of the image (y runs up in the game), column 0 the left: cell = row * grid + col
+def cell_index(
+    x: ColumnElement[float], y: ColumnElement[float], grid: int = GRID
+) -> ColumnElement[int]:
+    row = grid - 1 - _index(y, IMAGE_Y, grid)
+    return cast(row * grid + _index(x, IMAGE_X, grid), Integer)
 
 
 # the spots of the window's games of 10:00 or longer, x, y, and the filters every count applies
@@ -305,7 +311,7 @@ def spot_counts(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
     spots, x, y, where = _spots(conn, window, kind, team, leagues)
-    cell = cell_index(x, y).label("cell")
+    cell = cell_index(x, y, GRIDS[kind]).label("cell")
     side = _side(spots)
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
     query = (
@@ -322,7 +328,7 @@ def game_spot_counts(
     conn: Connection, kind: MapKind
 ) -> dict[tuple[str, str], Counter[tuple[int, int]]]:
     spots, x, y, where = _spots(conn, ALL, kind, None, None)
-    cell, side = cell_index(x, y).label("cell"), _side(spots)
+    cell, side = cell_index(x, y, GRIDS[kind]).label("cell"), _side(spots)
     query = (
         select(spots.c.game, spots.c.team, cell, side, func.count())
         .where(*where)
@@ -350,7 +356,8 @@ BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
 def team_spots(conn: Connection, window: str, kind: MapKind, team: str) -> TeamSpots:
     spots, x, y, where = _spots(conn, window, kind, team, None)
     t = func.struct_extract(spots.c.s, "t")
-    phase, cell, side = _phase(t).label("phase"), cell_index(x, y).label("cell"), _side(spots)
+    phase, cell = _phase(t).label("phase"), cell_index(x, y, GRIDS[kind]).label("cell")
+    side = _side(spots)
     minute = cast(func.floor(t / 60), Integer()).label("minute")
     query = (
         select(

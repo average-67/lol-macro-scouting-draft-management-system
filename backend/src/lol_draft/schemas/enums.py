@@ -63,6 +63,7 @@ class Unit(StrEnum):
     chances = "chances"  # games where the champion was still open
     drops = "drops"  # bans dropped
     wards = "wards"
+    snapshots = "snapshots"  # a late-game position read, one per 15 s
 
 
 class Feature(StrEnum):
@@ -73,6 +74,8 @@ class Feature(StrEnum):
     maps_wards = "maps_wards"
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
+    flags = "flags"
+    protect = "protect"
     matchup = "matchup"
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
     reference = "reference"  # the one league-wide answer, keyed by nothing else
@@ -156,6 +159,30 @@ class WhyCode(StrEnum):
     banned_against_opponent = "banned_against_opponent"
     team_banned_versus = "team_banned_versus"
     lane_edge = "lane_edge"
+    most_played = "most_played"  # a protect row: one of the team's most played picks
+
+
+# what a player trait measures; each has its own test, `trait_<key>` in CheckKey
+class TraitKey(StrEnum):
+    vision_per_min = "vision_per_min"
+    wards_cleared_per_min = "wards_cleared_per_min"
+    damage_share = "damage_share"
+    cs_per_min_15 = "cs_per_min_15"
+    cs_diff_10 = "cs_diff_10"
+    cs_diff_15 = "cs_diff_15"
+    cs_diff_20 = "cs_diff_20"
+    xp_diff_10 = "xp_diff_10"
+    xp_diff_15 = "xp_diff_15"
+    xp_diff_20 = "xp_diff_20"
+    gold_diff_10 = "gold_diff_10"
+    gold_diff_15 = "gold_diff_15"
+    gold_diff_20 = "gold_diff_20"
+
+
+# the rule that fired a flag row
+class FlagRule(StrEnum):
+    ban_line = "ban_line"  # the team bans it in a large share of its games
+    pick_line = "pick_line"  # the team picks it in a large share of its games
 
 
 # what a suggestion row says to do about its subject
@@ -202,6 +229,21 @@ class CheckKey(StrEnum):
     champion_shrink = "champion_shrink"
     after_win_red = "after_win_red"
     maps_wards = "maps_wards"
+    protect = "protect"
+    ban_flags = "ban_flags"
+    trait_vision_per_min = "trait_vision_per_min"
+    trait_wards_cleared_per_min = "trait_wards_cleared_per_min"
+    trait_damage_share = "trait_damage_share"
+    trait_cs_per_min_15 = "trait_cs_per_min_15"
+    trait_cs_diff_10 = "trait_cs_diff_10"
+    trait_cs_diff_15 = "trait_cs_diff_15"
+    trait_cs_diff_20 = "trait_cs_diff_20"
+    trait_xp_diff_10 = "trait_xp_diff_10"
+    trait_xp_diff_15 = "trait_xp_diff_15"
+    trait_xp_diff_20 = "trait_xp_diff_20"
+    trait_gold_diff_10 = "trait_gold_diff_10"
+    trait_gold_diff_15 = "trait_gold_diff_15"
+    trait_gold_diff_20 = "trait_gold_diff_20"
 
 
 # what the `value` of a served test is

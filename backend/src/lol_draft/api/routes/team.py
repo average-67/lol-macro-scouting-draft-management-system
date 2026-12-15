@@ -20,10 +20,12 @@ from lol_draft.dao.answers import AnswerDao, AnswerKey
 from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
+from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
+from lol_draft.schemas.protect import ProtectOut
 from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import economy as economy_service
@@ -115,6 +117,35 @@ def router() -> APIRouter:
     )
     def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
         return served(answers, Feature.habits, HabitsOut, f, part)
+
+    @r.get(
+        "/flags",
+        summary="Show the lines one team repeats in its bans and picks",
+        description="Decision: which champions to ban or expect because this team takes them in "
+        "a large share of its games.\n\n"
+        "Champions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its "
+        "games, with 8 or more games in the window, beside the same count over the other teams "
+        "of the window. A ban line repeats at the team's next event (`evidence`, `test` "
+        "`ban_flags` in /api/reference); a pick line is history, never a forecast. Bans carry "
+        "`series_count`: the series those games fall in.",
+        response_description="The flags, largest share first.",
+    )
+    def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
+        return served(answers, Feature.flags, FlagsOut, f)
+
+    @r.get(
+        "/protect",
+        summary="Show which of one team's picks opponents ban",
+        description="Decision: which comfort picks to protect, or to save for a later game of "
+        "the series.\n\n"
+        "The team's three most played picks of its latest 30 games (3 or more picks each), with "
+        "how often opponents banned each in the team's games of the window, beside the same "
+        "champion's ban count in games without the team. Opponents ban these picks more than "
+        "the league does (`evidence`, `test` `protect` in /api/reference).",
+        response_description="The protect list, most played first.",
+    )
+    def protect(f: TeamFilters, answers: Answers) -> ProtectOut:
+        return served(answers, Feature.protect, ProtectOut, f)
 
     @r.get(
         "/objectives",

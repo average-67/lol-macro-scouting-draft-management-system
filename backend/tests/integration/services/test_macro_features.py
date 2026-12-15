@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.floor import GRID
+from lol_draft.core.maps import GRIDS
 from lol_draft.core.part import Part
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.enums import CheckKey, FirstThing, MapKind, MapPhase, SideVerdict, Trend
@@ -30,7 +30,7 @@ def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
     assert out.vision.games.n == 6
     wards = out.control_wards
     assert (wards.placed.x, wards.placed.n, wards.placed.unit) == (6, 24, "wards")  # 1 of 4, x6
-    assert (wards.evidence, wards.test) == ("estimated", "macro_control_wards")
+    assert (wards.evidence, wards.test) == ("history", "macro_control_wards")
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragons.took.x, dragons.took.n) == (6, 6)  # c9 is blue in all six
     assert dragons.league is None  # the other team never played blue: no baseline
@@ -75,7 +75,7 @@ def test_a_cell_with_one_spot_is_kept(connect: Connect) -> None:
         db.game(Side("c9", list("ABCDE"), kills=spots), Side("tl", list("FGHIJ")))
     out = maps.build(connect(db), "c9", "2026", MapKind.kills)
     assert out is not None
-    assert out.team.grid == GRID
+    assert out.team.grid == GRIDS[MapKind.kills] == 5
     assert out.team.columns == ["cell", "side", "count"]
     assert sorted(r[2] for r in out.team.rows) == [1, 9]  # the lone spot stays
     assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
@@ -83,6 +83,7 @@ def test_a_cell_with_one_spot_is_kept(connect: Connect) -> None:
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
     assert wards is not None
     assert wards.evidence == Evidence.estimated
+    assert wards.team.grid == GRIDS[MapKind.wards] == 10
 
 
 def test_a_mean_over_one_game_waits_for_a_second_game(connect: Connect) -> None:
@@ -184,3 +185,24 @@ def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
     assert out.outer_plates.evidence == SERVED[CheckKey.macro_outer_plates]
     line = out.outer_plates.line
     assert (line.team, line.league, line.games.x, line.games.n) == (1.0, 3.0, 6, 6)
+
+
+def test_the_late_game_style_counts_snapshots_against_the_league(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(
+            Side("c9", list("ABCDE"), extra={"late_grouped": 30, "late_snapshots": 50}),
+            Side("tl", list("FGHIJ"), extra={"late_grouped": 10, "late_snapshots": 40}),
+        )
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    style = out.late_game
+    assert style is not None
+    assert (style.grouped.x, style.grouped.n, style.grouped.unit) == (90, 150, "snapshots")
+    assert (style.league.x, style.league.n) == (30, 120)
+    assert (style.games, style.evidence, style.test) == (3, Evidence.history, None)
+    bare = BuildDb()
+    bare.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
+    one = objectives.build(connect(bare), "c9", "2026")
+    assert one is not None
+    assert one.late_game is None

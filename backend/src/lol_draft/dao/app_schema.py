@@ -104,6 +104,14 @@ team_recent = Table(
     Column("champion", String),
     Column("share", Double),
 )
+team_goals = Table(
+    "team_goals",
+    metadata,
+    Column("team", String),
+    Column("goal", String),
+    Column("x", BigInteger),
+    Column("n", BigInteger),
+)
 role_slots = Table(
     "role_slots",
     metadata,
@@ -194,6 +202,7 @@ COUNTERS = (
     team_draft,
     team_versus,
     team_recent,
+    team_goals,
     role_slots,
     role_answers,
     pairs,

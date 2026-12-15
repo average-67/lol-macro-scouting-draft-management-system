@@ -13,6 +13,7 @@ from lol_draft.schemas.objectives import (
     FirstFact,
     FirstSide,
     FirstTake,
+    LateStyle,
     MacroLine,
     ObjectivesOut,
     SidesBaseline,
@@ -30,9 +31,9 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 # 11 M2-M4, 14-wards: pseudo-games of the league x split mean
-K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19, "plates": 20}
+# bought: a per-minute count of the same support habit as vision, so its constant
+K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19, "plates": 20, "bought": 22}
 # 2026-12-04 macro test, all 745 feeds, team x tournament cells of 10+ games
-K_CONTROL = 11
 EVEN = 0.5
 LANES = ("top", "mid", "bot")
 TURRETS = tuple(f"{lane}{tier}" for lane in LANES for tier in (1, 2, 3))
@@ -80,7 +81,7 @@ def measured(rows: list[Row]) -> list[Row]:
                 "dragon_share": _ratio(r["dragons"], r["dragons_total"]),
                 "vision_pm": _ratio(r["vision_score"], r["minutes"]),
                 "wards_pm": _ratio(r["wards_cleared"], r["minutes"]),
-                "control_enemy": _ratio(r["control_wards_enemy"], r["control_wards"]),
+                "bought_pm": _ratio(r["wards_bought"], r["minutes"]),
                 "outer_plates": outer_plates(r["plates"]),
             }
         )
@@ -268,7 +269,7 @@ def tested(base: MacroLine, key: CheckKey) -> TestedLine:
 
 
 def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWards:
-    base = line(mine, league, "control_enemy", K_CONTROL, total=total)
+    base = line(mine, league, "bought_pm", K["bought"], total=total)
     return ControlWards(
         **dict(base),
         evidence=SERVED[CheckKey.macro_control_wards],
@@ -278,6 +279,22 @@ def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWard
             n=sum(r["control_wards"] for r in mine),
             unit=Unit.wards,
         ),
+    )
+
+
+def late_game(mine: list[Row], league: list[Row]) -> LateStyle | None:
+    snapshots = sum(r["late_snapshots"] or 0 for r in mine)
+    if not snapshots:
+        return None
+    return LateStyle(
+        evidence=Evidence.history,
+        grouped=Rate(x=sum(r["late_grouped"] or 0 for r in mine), n=snapshots, unit=Unit.snapshots),
+        league=Rate(
+            x=sum(r["late_grouped"] or 0 for r in league),
+            n=sum(r["late_snapshots"] or 0 for r in league),
+            unit=Unit.snapshots,
+        ),
+        games=sum(bool(r["late_snapshots"]) for r in mine),
     )
 
 
@@ -306,6 +323,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         wards_cleared=tested(
             line(s.mine, event, "wards_pm", K["wards"], total=total), CheckKey.macro_wards_cleared
         ),
+        late_game=late_game(s.mine, s.league),
         competition=s.last["league"],
         season=s.last["season"],
         firsts=firsts(cell),

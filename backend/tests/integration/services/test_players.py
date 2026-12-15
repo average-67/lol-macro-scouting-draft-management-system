@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.part import Part
-from lol_draft.schemas.enums import PlayerTag, Role, Unit
+from lol_draft.schemas.enums import CheckKey, PlayerTag, Role, TraitKey, Unit
 from lol_draft.services import players
 from support.build_db import BuildDb, Side
 
@@ -62,3 +62,26 @@ def test_a_champion_is_in_the_pool_by_decayed_score_not_by_count(connect: Connec
     top = players.build(connect(db), "c9", "all").players[0]
     flags = {c.champion: (c.pool, c.games.x) for c in top.champions}
     assert flags == {"Aatrox": (True, 3), "Ornn": (False, 1)}
+
+
+def test_traits_are_means_against_the_role_and_the_lane_opponent(connect: Connect) -> None:
+    db = BuildDb()
+    rivals = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+    for i in range(10):
+        db.game(
+            Side(
+                "c9", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"], stats={"top": {"cs_at_15": 130.0}}
+            ),
+            Side("tl", rivals),
+            series=f"s{i}",
+        )
+    top = players.build(connect(db), "c9", "all").players[0]
+    traits = {t.trait: t for t in top.traits}
+    lead = traits[TraitKey.cs_diff_15]
+    assert (lead.value, lead.league) == (20.0, -20.0)  # tl's top is 20 behind; no other team
+    assert (lead.rank, lead.ranked) == (1, 2)
+    assert (lead.played.x, lead.played.n) == (10, 10)
+    assert traits[TraitKey.damage_share].value == 0.2
+    assert traits[TraitKey.vision_per_min].value == 1.0  # 30 over 30 minutes
+    assert traits[TraitKey.gold_diff_15].value == 0.0
+    assert lead.test == CheckKey.trait_cs_diff_15

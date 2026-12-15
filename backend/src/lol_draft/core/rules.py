@@ -1,7 +1,11 @@
 from lol_draft.core.evidence import Evidence
-from lol_draft.schemas.enums import CheckKey
+from lol_draft.schemas.enums import CheckKey, TraitKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 67: new `/flags` and `/protect` (features `flags`, `protect`), `/habits` loses `specials`, a ban
+# `Rate` carries `series_count`, `/players` players carry `traits` (13 measures, a test each),
+# `/objectives` `control_wards` is purchases per minute, map layers use a grid of their own
+# (wards 10, kills and deaths 5), the dragon share test runs across events
 # 66: `/economy` `players[].evidence` follows the ungated cs_15 line test (repeats, was untested)
 # 65: main merged in: the one-game rule, the remainder rules, `Rate.hidden`, the `suppressed` and
 # `window_nesting` tables, the map cell minimum and the `below_privacy_floor` error are gone
@@ -90,19 +94,19 @@ from lol_draft.schemas.enums import CheckKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 66
+EXPORT_VERSION = 67
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
 SERVED = {
     CheckKey.macro_cs15: Evidence.repeats,  # the ungated line (the gated flag: too few games)
     CheckKey.macro_gd15: Evidence.repeats,
-    CheckKey.macro_dragon_share: Evidence.repeats,
+    CheckKey.macro_dragon_share: Evidence.history,  # holds in an event's halves, not across events
     CheckKey.macro_vision: Evidence.repeats,
     CheckKey.macro_wards_cleared: Evidence.repeats,
     CheckKey.macro_outer_plates: Evidence.history,
     CheckKey.champion_shrink: Evidence.estimated,  # shrunk, not read
-    CheckKey.macro_control_wards: Evidence.estimated,  # read off item events
+    CheckKey.macro_control_wards: Evidence.history,  # purchases per minute: no repeat beyond wins
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
     CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
@@ -111,6 +115,9 @@ SERVED = {
     CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
     CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
     CheckKey.maps_wards: Evidence.estimated,  # inferred wards; the test says the map repeats
+    CheckKey.protect: Evidence.repeats,
+    CheckKey.ban_flags: Evidence.repeats,
+    **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
 
 # The evidence of the draft lists, from the latest season of the evaluation: each row that has a

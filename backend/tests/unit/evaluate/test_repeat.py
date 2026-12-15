@@ -133,7 +133,7 @@ def test_the_proven_ban_share_of_a_team_game_is_none_without_bans() -> None:
     assert _share_of_bans(proven, {"game": "g", "team": "u"}) is None
 
 
-def test_the_control_ward_claim_that_repeats_is_estimated_never_a_tendency() -> None:
+def test_the_control_ward_purchase_claim_that_repeats_is_a_tendency() -> None:
     def wards(span: tuple[float, float]) -> RepeatRow:
         return RepeatRow(
             "control_wards", "says", "share", (3, 20), "teams", 500, 40, 0.1, span,
@@ -142,5 +142,5 @@ def test_the_control_ward_claim_that_repeats_is_estimated_never_a_tendency() -> 
 
     [held] = served_tests([wards((0.05, 0.2))])
     [crossing] = served_tests([wards((-0.02, 0.2))])
-    assert (held.key, held.evidence) == (CheckKey.macro_control_wards, Evidence.estimated)
+    assert (held.key, held.evidence) == (CheckKey.macro_control_wards, Evidence.repeats)
     assert crossing.evidence == Evidence.history

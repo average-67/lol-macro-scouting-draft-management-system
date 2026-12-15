@@ -8,6 +8,7 @@ from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import PlayerTag, Role, Unit
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
+from lol_draft.services import traits
 from lol_draft.services.rows import careers, player_rows_by, pools_of
 
 if TYPE_CHECKING:
@@ -123,15 +124,21 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     event = rows[-1]["event"] if rows else ""
     new = newcomers([r for r in everything if not r["placeholder"]], event)
 
-    def player(p: str, role: str | None) -> Player:
+    found = traits.table(conn, window)
+
+    def player(p: str, role: str | None, *, lined: bool = False) -> Player:
         mine = [r for r in sliced if r["player"] == p]
         out = _player(mine, (handle[p], role), team_games, known.get(p), pools.get(p, set()))
+        if lined and role:
+            out = out.model_copy(
+                update={"traits": traits.of_player(mine, role, team, found, len(mine))}
+            )
         if p in new:
             return out.model_copy(update={"tags": [*out.tags, PlayerTag.new_this_split]})
         return out
 
     picks = lineup(rows)
-    players = [player(p, r) for p, r in picks]
+    players = [player(p, r, lined=True) for p, r in picks]
     recent = list(dict.fromkeys(r["game"] for r in rows))[-ALSO_PLAYED_GAMES:]
     names = {p for p, _ in picks}
     others = sorted({r["player"] for r in rows if r["game"] in recent and r["player"] not in names})
