@@ -155,12 +155,16 @@ Measured on the real data, `--workers 1`, one command at a time, 44 teams. Answe
 
 | Command (LoL) | Before | After |
 | -- | -- | -- |
-| export, wall | 1088 s | 544 s |
-| export, phase teams | 901 s | 408 s |
-| export, phase write | 41 s | 8 s |
-| export, phase scan | 137 s | 120 s (run before the scan streamed its rows) |
-| export, peak memory (scope) | 4307 MB | 4301 MB (scan phase; 2123 MB before it, from 4122 MB) |
-| ingest, cold, one feed set | about 8 min | not re-measured end to end; 60 feeds 16.7 s to 14.2 s, same rows |
-| evaluate | 153 s, 360 MB | not re-measured |
+| ingest, cold, all feeds | about 8 min | 318 s, 1.5 GB |
+| export, wall | 1088 s | 465 s |
+| export, phase teams | 901 s | 370 s |
+| export, phase write | 41 s | 10 s |
+| export, phase scan | 137 s | 79 s |
+| export, peak memory (scope) | 4307 MB | 2.1 GB, leak scan clean |
+| evaluate | 153 s, 360 MB | 72 s, 367 MB (138 s before the lane change, same run conditions) |
+
+All rows: `--workers 1` inside `systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G`, peak read from the scope's journal line. `docs/evaluation.md` is byte for byte the same after the evaluate change.
 
 What changed: each answer is packed to its zstd frame when built (the `shared` dedup is gone); window reads stay cached across teams, only a team's own last-N reads are dropped (`dao/run_cache.py`); the scan reads the app database in chunks; ingest skips `inventory` and `abilities` when merging states.
+
+The evaluate walk adds each game to the lane model once (`LaneBook`) and builds the draft counters of a batch for the teams playing in it, instead of reading the whole past again at every game.
