@@ -47,8 +47,8 @@ def gold(mine: list[Row]) -> GoldCurve:
     games = [(g, w) for r in mine if (g := r["gold_lead"]) for w in [r["win"]]]
     width = max((len(g) for g, _ in games), default=0)
 
-    def at(m: int, *, keep: bool | None = None) -> list[float]:
-        return [g[m] for g, w in games if len(g) > m and (keep is None or w == keep)]
+    def at(minute: int, *, keep: bool | None = None) -> list[float]:
+        return [g[minute] for g, w in games if len(g) > minute and (keep is None or w == keep)]
 
     wins, losses, win_games, loss_games = [], [], [], []
     for m in range(width):

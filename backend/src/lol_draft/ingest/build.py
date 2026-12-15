@@ -63,7 +63,7 @@ class FeedJob(NamedTuple):
     # name in different folders would share a cache file, never its games)
     def key(self) -> tuple:
         found = self.feed.stat()
-        return (self.code, str(self.feed), found.st_size, found.st_mtime_ns)
+        return self.code, str(self.feed), found.st_size, found.st_mtime_ns
 
 
 # A feed's games depend only on its job's key, so a rerun reads them back from the cache; the

@@ -165,8 +165,10 @@ class Exporter:
         path = self.conn.engine.url.database
         if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
             return {team: self._timed(team) for team in teams}
-        rows = self.rows
-        plan = Plan(self.ids, self.windows, self.filters, rows["lineups"], rows["team_champions"])
+        tables = self.rows
+        plan = Plan(
+            self.ids, self.windows, self.filters, tables["lineups"], tables["team_champions"]
+        )
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
             min(workers, len(teams)), initializer=_open_worker, initargs=(path, plan)
@@ -207,7 +209,7 @@ class Exporter:
 
     # key: team, window, opponent and slice, "" where the answer has none
     def _answer(self, feature: str, payload: object, key: AnswerKey = WHOLE_KEY) -> None:
-        self.rows["answers"].append({"feature": feature, **key._asdict(), "payload": payload})
+        self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": payload})
 
     def _league(self, entries: list[TeamEntry]) -> None:
         # names, slugs, icons and game counts
@@ -258,9 +260,9 @@ class Exporter:
             found = maps.build_phases(self.conn, self.ids[team], self._w(team, window), kind)
             if found is None:
                 return None
-            for phase, out in found.items():
-                if phase is not None:
-                    key = AnswerKey.of(team, window, phase=phase)
+            for stage, out in found.items():
+                if stage is not None:
+                    key = AnswerKey.of(team, window, phase=stage)
                     self._answer(Feature(f"maps_{kind}"), _dump(out), key)
             return _dump(found[None])
 

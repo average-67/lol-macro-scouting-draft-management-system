@@ -231,6 +231,8 @@ def test_the_demo_password_guards_every_page(world: tuple[TestClient, Settings])
     assert client.get("/docs").headers["www-authenticate"].startswith("Basic")
     assert client.get("/api/teams", auth=("coach", "wrong")).status_code == 401
     assert client.get("/api/teams", auth=("coach", "sky")).status_code == 200
+    assert client.get("/api/health").status_code == 200  # the host's healthcheck has no password
+    assert client.get("/api/health/").status_code == 401
 
 
 def test_preview_leaves_out_champions_locked_earlier_in_the_series(

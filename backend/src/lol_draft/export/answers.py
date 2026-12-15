@@ -1,7 +1,7 @@
 from collections import Counter
 from enum import StrEnum
 from functools import cache
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.windows import (
     ALL,
@@ -48,6 +48,9 @@ class RangeEntry(NamedTuple):
     games: int
     available: bool
     reason: RangeReason | None = None
+
+    def update(self, **changes: Any) -> RangeEntry:  # noqa: ANN401
+        return self._replace(**changes)
 
 
 type Served = dict[str, frozenset[str]]  # window key -> the team's games in it
@@ -236,23 +239,24 @@ class _Ranges:
         entry = RangeEntry(
             scope=scope, first=first, last=last, value=key, games=len(whole), available=False
         )
-        league = self.league.games(key)
-        if (canonical := self.seen.get(league)) is not None:
+        counted = self.league.games(key)
+        if (canonical := self.seen.get(counted)) is not None:
             same = canonical if isinstance(canonical, str) else canonical.value
             if key not in served:  # a key that is a window of its own keeps its answers
                 self.aliases.setdefault(same, set()).add(key)
             if isinstance(canonical, str):
-                return entry._replace(value=canonical, available=True)
-            return canonical._replace(scope=scope, first=first, last=last)
+                return entry.update(value=canonical, available=True)
+            return canonical.update(scope=scope, first=first, last=last)
         if (reason := self._reason(span, whole)) is None:
             served[key] = whole
-            entry = entry._replace(available=True)
+            entry = entry.update(available=True)
         else:
-            entry = entry._replace(reason=reason)
-        self.seen[league] = entry
+            entry = entry.update(reason=reason)
+        self.seen[counted] = entry
         return entry
 
-    def _reason(self, span: int, whole: frozenset[str]) -> RangeReason | None:
+    @staticmethod
+    def _reason(span: int, whole: frozenset[str]) -> RangeReason | None:
         if span > MAX_SPAN:
             return RangeReason.too_long
         if len(whole) < MIN_RANGE_GAMES:

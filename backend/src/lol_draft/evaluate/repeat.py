@@ -205,7 +205,7 @@ def _cell(row: Row) -> Hashable:
 
 def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
-    for r in sorted(rows, key=lambda r: (r["started_at"], r["game"])):
+    for r in sorted(rows, key=lambda x: (x["started_at"], x["game"])):
         if claim.value(r) is not None:
             by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r)})
     halves = {e: (rs[: len(rs) // 2], rs[len(rs) // 2 :]) for e, rs in by_entity.items() if rs[1:]}
