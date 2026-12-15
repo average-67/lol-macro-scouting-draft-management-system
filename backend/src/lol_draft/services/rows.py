@@ -4,7 +4,6 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import comfort_pools
@@ -60,7 +59,6 @@ def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list
 
 
 @per_run
-@cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
     rows, actions, played = window_games(conn, window)
     winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
@@ -111,7 +109,6 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
 
 # the window's player rows by team and by league, in row order: a team's answers read only theirs
 @per_run
-@cache
 def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
     out: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in player_rows(conn, window):
@@ -136,7 +133,6 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
 # whether a player's first game came after their league's first event in the data (else earlier
 # games are simply missing)
 @per_run
-@cache
 def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
     rows = player_rows(conn, ALL)
     opening: dict[str, str] = {}
@@ -151,6 +147,5 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
 
 # each player's decayed pool over every game in the data, on any team
 @per_run
-@cache
 def pools_of(conn: Connection) -> dict[str, set[str]]:
     return comfort_pools((r["player"], r["champion"]) for r in player_rows(conn, ALL))

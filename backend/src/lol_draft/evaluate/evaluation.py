@@ -12,11 +12,11 @@ from lol_draft.core.draft import ORDER, ROLES, Step, decayed_pool
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
-from lol_draft.dao.build_reads import Seen, seen
+from lol_draft.dao.build_reads import seen
 from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
 from lol_draft.schemas.reference import EvalRow, Evaluation, ReplayRecord, StepHit, TestNote
-from lol_draft.services.draft.counter_rows import counter_rows, lane_rows
+from lol_draft.services.draft.counter_rows import LaneBook, counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
 from lol_draft.services.draft.lanes import EDGE_GOLD, lane_edges
 from lol_draft.services.draft.next_game import INSTEAD, SHORTLIST, next_game, open_picks
@@ -295,19 +295,21 @@ def evaluate(
     with build.connect() as conn:
         t = seen(conn)
     counts = Counts()
-    teams = {a["team"]: a["team"] for a in t.draft}
     handles = {p["player"]: p["name"] for p in t.players}
     game_of = {g["game"]: g for g in t.games}
     locks: dict[str, set[str]] = defaultdict(set)
     bans: dict[tuple[str, str], set[str]] = defaultdict(set)
     last: dict[str, tuple[str, dict[str, str]]] = {}  # team -> series, role -> player of its game
     lanes = _lane_gold(t.players)
+    lane_cuts = _LaneCuts(t.players)
     score = _Score()
     ordered = games_in_order(t)
     for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
-        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, teams, handles, season)))
+        # the lists of this batch read only the teams that play in it
+        playing = {a["team"]: a["team"] for draft, _, _ in batch for a in draft}
+        drafter = Drafter(CounterDao.from_rows(counter_rows(counts, playing, handles, season)))
         for draft, lineup, _ in batch:
             game = game_of[draft[0]["game"]]
             series = game["series"]
@@ -323,7 +325,7 @@ def evaluate(
                     _previous(counts, handles, last, series),
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
                     lanes.get(game["game"], {}),
-                    _lane_counts(t.players, game["started_at"]),
+                    lane_cuts.before(game["started_at"]),
                     game["game_number"],
                 )
                 _score_game(drafter, played, score)
@@ -460,9 +462,19 @@ def _lane_gold(players: list[dict]) -> dict[str, dict[tuple[str, str], tuple[str
     return out
 
 
-def _lane_counts(players: list[dict], before: datetime) -> CounterDao:
-    cut = bisect_left(players, before, key=lambda p: p["started_at"])
-    return CounterDao.from_rows(lane_rows(Seen(games=[], draft=[], players=players[:cut])))
+# the lane model of the players before a time; the times only grow, so each player is added once
+class _LaneCuts:
+    def __init__(self, players: list[dict]) -> None:
+        self.players, self.at, self.book = players, 0, LaneBook()
+        self.kept: tuple[datetime, CounterDao] | None = None
+
+    def before(self, when: datetime) -> CounterDao:
+        if self.kept is None or self.kept[0] != when:
+            cut = bisect_left(self.players, when, key=lambda p: p["started_at"])
+            self.book.add(self.players[self.at : cut])
+            self.at = cut
+            self.kept = (when, CounterDao.from_rows(self.book.rows()))
+        return self.kept[1]
 
 
 def _score_lanes(played: Played, teams: list[str], score: _Score) -> None:

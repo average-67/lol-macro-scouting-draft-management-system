@@ -1,5 +1,4 @@
 from collections import defaultdict
-from functools import cache
 from itertools import groupby
 from typing import TYPE_CHECKING
 
@@ -19,7 +18,6 @@ OPEN = "open"
 
 # the champions in the decayed pool of a team's lineup in each game, from the games before it
 @per_run
-@cache
 def lineup_pools(conn: Connection) -> dict[tuple[str, str], set[str]]:
     history: dict[str, list[str]] = defaultdict(list)
     out: dict[tuple[str, str], set[str]] = {}
@@ -45,7 +43,6 @@ def bans_of(r: TeamGame) -> set[str]:
 # nobody and not locked by an earlier game of the series); the rest (the team's own ban, a locked
 # champion) says nothing about a ban
 @per_run
-@cache
 def ban_states(conn: Connection) -> dict[tuple[str, str], dict[str, str]]:
     rows = team_games(conn, ALL)
     by_game = {(r.game, r.team): r for r in rows}
@@ -67,7 +64,6 @@ def ban_states(conn: Connection) -> dict[tuple[str, str], dict[str, str]]:
 
 # bans of a team-game on champions in the opponent's pool: (those, all bans)
 @per_run
-@cache
 def proven_bans(conn: Connection) -> dict[tuple[str, str], tuple[int, int]]:
     pools = lineup_pools(conn)
     return {

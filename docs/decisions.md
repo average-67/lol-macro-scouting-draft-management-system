@@ -148,3 +148,19 @@ When a champion of a player's pool (decayed score 1.5 or more) is locked, banned
 ## 15. The pre-game win chance (2026-12-14, export version 40)
 
 Elo over game results (step 32, 25% of the distance to 1500 kept into a new season; both fixed, the step set on 2025) read before each game is updated, plus a logistic with a rating-gap scale and a blue-side term refit by Newton on the games before the scored one, never on it (`core/rating.py`; one code for `lol-draft evaluate`, the matchup answer and the board, whose app tables `team_rating` and `rating_fit` the export writes). Served only when both teams have 10 rated games and `lol-draft evaluate` finds the gain over the side-only chance above 0 over series (`SERVED` in `core/rules.py`; the export refuses a database whose test evidence differs). The weight of a draft term (the gap of two drafts' shrunk champion win rates, fitted on 2025) adds nothing in 2026, so the answer says so and no draft win % exists.
+
+## 16. Pipeline speed (2026-12-15)
+
+Measured on the real data, `--workers 1`, one command at a time, 44 teams. Answers identical: the app database tables hash the same before and after (answers unpacked), and the golden test is unchanged.
+
+| Command (LoL) | Before | After |
+| -- | -- | -- |
+| export, wall | 1088 s | 544 s |
+| export, phase teams | 901 s | 408 s |
+| export, phase write | 41 s | 8 s |
+| export, phase scan | 137 s | 120 s (run before the scan streamed its rows) |
+| export, peak memory (scope) | 4307 MB | 4301 MB (scan phase; 2123 MB before it, from 4122 MB) |
+| ingest, cold, one feed set | about 8 min | not re-measured end to end; 60 feeds 16.7 s to 14.2 s, same rows |
+| evaluate | 153 s, 360 MB | not re-measured |
+
+What changed: each answer is packed to its zstd frame when built (the `shared` dedup is gone); window reads stay cached across teams, only a team's own last-N reads are dropped (`dao/run_cache.py`); the scan reads the app database in chunks; ingest skips `inventory` and `abilities` when merging states.

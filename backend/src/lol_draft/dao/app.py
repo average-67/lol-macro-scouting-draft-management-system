@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import column, literal_column, select, table, text
 
-from lol_draft.core.share import shared
 from lol_draft.dao.app_schema import metadata, unpack
 
 if TYPE_CHECKING:
@@ -31,10 +30,10 @@ class AppDao:
                 out[name][col] = kind
         return dict(out)
 
-    # rows as dicts; a table outside the schema comes back with its JSON as text. `names` reads
-    # only those tables; `share` (k, n) only the rows whose rowid is k modulo n, so n readers
-    # split every table between them.
-    def tables(
+    # rows as dicts, a chunk at a time; a table outside the schema comes back with its JSON as
+    # text. `names` reads only those tables; `share` (k, n) only the rows whose rowid is k modulo
+    # n, so n readers split every table between them.
+    def chunks(
         self, names: Collection[str] | None = None, share: tuple[int, int] = (0, 1)
     ) -> Iterator[tuple[str, list[dict[str, object]]]]:
         k, n = share
@@ -49,12 +48,20 @@ class AppDao:
                     query = query.where(literal_column("rowid") % n == k)
                 result = db.execute(query)
                 keys = list(result.keys())
-                # rows come in chunks and equal rates are one object: the whole table as plain
-                # dicts is over 2 GB
-                found = []
-                while chunk := result.fetchmany(CHUNK):
-                    found += [shared(dict(zip(keys, row, strict=True))) for row in chunk]
                 # a packed column of a table the schema does not know is scanned as its text
-                if known is None and (packed := [c for c, t in columns.items() if t == "BLOB"]):
-                    found = [r | {c: unpack(r[c]) for c in packed} for r in found]
-                yield name, found
+                packed = [c for c, t in columns.items() if t == "BLOB"] if known is None else []
+                while chunk := result.fetchmany(CHUNK):
+                    rows = [dict(zip(keys, row, strict=True)) for row in chunk]
+                    yield (
+                        name,
+                        [r | {c: unpack(r[c]) for c in packed} for r in rows] if packed else rows,
+                    )
+
+    # the same rows, a table at a time
+    def tables(
+        self, names: Collection[str] | None = None, share: tuple[int, int] = (0, 1)
+    ) -> Iterator[tuple[str, list[dict[str, object]]]]:
+        out: dict[str, list[dict[str, object]]] = {}
+        for name, rows in self.chunks(names, share):
+            out.setdefault(name, []).extend(rows)
+        yield from out.items()

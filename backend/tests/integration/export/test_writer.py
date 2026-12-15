@@ -190,7 +190,7 @@ def _league_rows(tmp_path: Path) -> dict[str, list[dict]]:
     engine = db.write(tmp_path / "build.duckdb")
     try:
         with engine.connect() as conn:
-            return Exporter(conn).rows_of()
+            return unpacked(Exporter(conn).rows_of())
     finally:
         engine.dispose()
 
@@ -239,5 +239,5 @@ def test_workers_write_the_rows_one_process_writes(tmp_path: Path) -> None:
     finally:
         engine.dispose()
 
-    assert unpacked(pooled) == alone
+    assert unpacked(pooled) == unpacked(alone)
     assert alone["answers"]

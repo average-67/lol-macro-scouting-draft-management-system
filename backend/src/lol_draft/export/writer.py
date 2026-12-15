@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION, SERVED
-from lol_draft.core.share import shared
 from lol_draft.core.windows import is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
@@ -73,7 +72,7 @@ def phase(name: str) -> Generator[None]:
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return shared(model.model_dump(mode="json"))
+    return model.model_dump(mode="json")
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -227,12 +226,14 @@ class Exporter:
                 out[feature] = self.rows["answers"]
         finally:
             self.rows["answers"] = written
-            run_cache.clear()  # one team's reads are not the next's: kept, they grew
+            run_cache.end_team()  # window reads stay for the next team; its own last-N reads go
         return out
 
     # key: team, window, opponent and slice, "" where the answer has none
     def _answer(self, feature: str, payload: object, key: AnswerKey = WHOLE_KEY) -> None:
-        self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": payload})
+        # one zstd frame at once: the answers of 44 teams as dicts are over 4 GB
+        frame = pack(json.dumps(payload))
+        self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": frame})
 
     def _league(self, entries: list[TeamEntry]) -> None:
         # names, slugs, icons and game counts
@@ -387,10 +388,6 @@ def _open_worker(path: str, plan: Plan) -> None:
 def _team_rows(team: str) -> tuple[TeamRows, float]:
     start = time.perf_counter()
     out = _WORKER["exporter"].team_rows(team)
-    # the parent holds every team's answers until the write; frames are far smaller than dicts
-    for team_answers in out.values():
-        for row in team_answers:
-            row["payload"] = pack(json.dumps(row["payload"]))
     return out, time.perf_counter() - start
 
 
