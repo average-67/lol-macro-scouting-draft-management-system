@@ -100,6 +100,52 @@ def matchup_filters(
     return policy.matchup(team, opponent, window, meta=True)
 
 
+HistoryPatch = Annotated[
+    str | None,
+    Query(max_length=20, description='Only games on this patch, e.g. "16.14".', examples=["16.14"]),
+]
+HistoryChampion = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only games where this champion was picked or banned by either team.",
+        examples=["Ahri"],
+    ),
+]
+HistoryOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only series against this team, a slug from /api/teams. Unknown: 404; the "
+        "team itself: 422 (`same_team`). With no games against it: an empty list.",
+        examples=["sample-gaming"],
+    ),
+]
+
+
+class HistoryCut(NamedTuple):
+    opponent: str | None
+    champion: str | None
+    patch: str | None
+
+
+# the window defaults to every game: the meetings a coach looks for are not in the meta window
+def history_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+    return policy.filters(team, window or "all", None)
+
+
+def history_cut(
+    team: TeamPath,
+    policy: Policy,
+    opponent: HistoryOpponent = None,
+    champion: HistoryChampion = None,
+    patch: HistoryPatch = None,
+) -> HistoryCut:
+    if opponent is not None:
+        policy.pair(team, opponent)
+    return HistoryCut(opponent, champion, patch)
+
+
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
     if game_number is not None and side is not None:
         raise InvalidInput(ErrorCode.invalid_request, reason="game_number_and_side")
@@ -130,6 +176,8 @@ RowCutFilter = Annotated[RowCut, Depends(row_cut)]
 RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+HistoryFilters = Annotated[Filters, Depends(history_filters)]
+HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]
 

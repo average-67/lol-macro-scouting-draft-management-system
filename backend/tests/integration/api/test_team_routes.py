@@ -116,6 +116,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         "player": None,
         "role": None,
         "champion": None,
+        "patch": None,
     }
     assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
     assert sheet["our_bans"] == matchup["our_bans"]

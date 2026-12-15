@@ -43,6 +43,8 @@ class TeamGame:
     picks: dict[str, str] = field(default_factory=dict)  # role -> champion
     order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
+    day: str = ""  # the game's start date, YYYY-MM-DD
+    patch: str | None = None
 
     # the champions of one kind ("pick" or "ban") the team took, in any phase
     def named(self, kind: str) -> set[str]:
@@ -89,6 +91,8 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 locked=set(picked[g["series"]]),
                 series=g["series"],
                 player_of=names.get((g["game"], team), {}),
+                day=g["started_at"].date().isoformat() if g["started_at"] else "",
+                patch=g["patch"],
             )
             for r in actions:
                 if r["champion"] is not None:

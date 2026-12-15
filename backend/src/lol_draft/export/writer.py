@@ -39,6 +39,7 @@ from lol_draft.services import (
 from lol_draft.services import (
     draft_habits,
     economy,
+    history,
     maps,
     matchup,
     objectives,
@@ -118,6 +119,8 @@ class Exporter:
         self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}
+        self.series: dict[str, str] = {}  # series (GRID id) -> its `date-team-team` key
+        self.replayed: frozenset[str] = frozenset()
         self.filters: dict[str, Filters] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
@@ -132,6 +135,7 @@ class Exporter:
             Feature.economy: self._macro(economy.build),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
+            Feature.history: self._history,
         }
         self.features: dict[Feature, FeatureBuild] = {
             f: FeatureBuild(builders[f], s) for f, s in SHAPES.items()
@@ -142,6 +146,7 @@ class Exporter:
     def with_plan(cls, conn: Connection, plan: Plan) -> Exporter:
         found = cls(conn)
         found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
+        found.series = plan.series
         found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
         return found
 
@@ -153,6 +158,7 @@ class Exporter:
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}
             self._league(entries)
+            self.series = history.series_keys(self.conn, {t: s for s, t in self.ids.items()})
         with phase("draft counters"):
             self._draft(self.ids)
         with phase("teams"):
@@ -172,7 +178,12 @@ class Exporter:
             return {team: self._timed(team) for team in teams}
         tables = self.rows
         plan = Plan(
-            self.ids, self.windows, self.filters, tables["lineups"], tables["team_champions"]
+            self.ids,
+            self.windows,
+            self.filters,
+            tables["lineups"],
+            tables["team_champions"],
+            self.series,
         )
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
@@ -318,6 +329,10 @@ class Exporter:
                 comfort[r["player"]].append(r["champion"])
         slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
         return _dump(matchup.build(self.conn, window, slugs, comfort))
+
+    def _history(self, team: str, window: str, _opponent: str, _part: Part) -> object:
+        names = history.Names({t: s for s, t in self.ids.items()}, self.series, self.replayed)
+        return _dump(history.build(self.conn, self.ids[team], self._w(team, window), names))
 
     def _draft(self, teams: dict[str, str]) -> None:
         by_id = {team: key for key, team in teams.items()}

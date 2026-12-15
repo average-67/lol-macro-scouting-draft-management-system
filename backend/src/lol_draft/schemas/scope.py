@@ -34,7 +34,11 @@ class ScopeOut(Out):
         default=None, description="The role the rows are cut to (players, economy); null: all."
     )
     champion: str | None = Field(
-        default=None, description="The champion the pool rows are cut to (players); null: all."
+        default=None,
+        description="The champion the rows are cut to (players pools, history games); null: all.",
+    )
+    patch: str | None = Field(
+        default=None, description="The patch the games are cut to (history); null: all."
     )
 
 

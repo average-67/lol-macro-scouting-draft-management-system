@@ -2034,6 +2034,202 @@
         "title": "Held",
         "type": "string"
       },
+      "HistoryGame": {
+        "description": "One game of a series: how it went and what each team picked and banned.",
+        "properties": {
+          "bans": {
+            "description": "The team's bans in draft order; empty bans left out.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bans",
+            "type": "array"
+          },
+          "date": {
+            "description": "Date of the game, YYYY-MM-DD.",
+            "title": "Date",
+            "type": "string"
+          },
+          "first_pick": {
+            "description": "True when the team had first selection.",
+            "title": "First Pick",
+            "type": "boolean"
+          },
+          "number": {
+            "description": "Place in the series, 1-5.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Patch of the game, e.g. \"16.14\"; null when unknown.",
+            "title": "Patch"
+          },
+          "picks": {
+            "description": "The team's picks, top to support; unpicked seats left out.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Picks",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the team played."
+          },
+          "their_bans": {
+            "description": "The opponent's bans in draft order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Their Bans",
+            "type": "array"
+          },
+          "their_picks": {
+            "description": "The opponent's picks, top to support.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Their Picks",
+            "type": "array"
+          },
+          "won": {
+            "description": "True when the team won the game.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "date",
+          "patch",
+          "side",
+          "won",
+          "first_pick",
+          "picks",
+          "bans",
+          "their_picks",
+          "their_bans"
+        ],
+        "title": "HistoryGame",
+        "type": "object"
+      },
+      "HistoryOut": {
+        "description": "A team's series and games in the window, newest series first.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "matches": {
+            "description": "Newest series first (ties by key); empty when the cuts leave none.",
+            "items": {
+              "$ref": "#/components/schemas/HistorySeries"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "record": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = listed games the team won; n = listed games. After `opponent`, `champion` and `patch` it counts the games they leave."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut",
+            "description": "What this answer counted; the header and summary print it."
+          },
+          "series_record": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = listed series the team won; n = listed series (those with a game left)."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "record",
+          "series_record",
+          "matches",
+          "scope"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
+      "HistorySeries": {
+        "description": "One series of the team in the window, its games in play order.",
+        "properties": {
+          "date": {
+            "description": "Date of the series' first game in the window, YYYY-MM-DD.",
+            "title": "Date",
+            "type": "string"
+          },
+          "event": {
+            "description": "The event the series belongs to.",
+            "title": "Event",
+            "type": "string"
+          },
+          "games": {
+            "description": "The games in play order; with `champion` or `patch` only those that match.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "key": {
+            "description": "The series, `date-team-team`: the date of its first game and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `series` of /replay.",
+            "title": "Key",
+            "type": "string"
+          },
+          "opponent": {
+            "description": "The opponent's team slug.",
+            "title": "Opponent",
+            "type": "string"
+          },
+          "replay": {
+            "description": "True when /replay has this series: the draft lists were scored on it.",
+            "title": "Replay",
+            "type": "boolean"
+          },
+          "score": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games the team won; n = its games of this series in the window (whatever `champion` or `patch` cut from `games`)."
+          },
+          "won": {
+            "description": "True when the team won more games than it lost.",
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "date",
+          "event",
+          "opponent",
+          "score",
+          "won",
+          "replay",
+          "games"
+        ],
+        "title": "HistorySeries",
+        "type": "object"
+      },
       "Jungle": {
         "description": "Where the team's jungler starts, read against the league: league context first.",
         "properties": {
@@ -3790,7 +3986,7 @@
                 "type": "null"
               }
             ],
-            "description": "The champion the pool rows are cut to (players); null: all.",
+            "description": "The champion the rows are cut to (players pools, history games); null: all.",
             "title": "Champion"
           },
           "game_number": {
@@ -3816,6 +4012,18 @@
             ],
             "description": "The opponent the answer is for (matchup, sheet); null: no opponent.",
             "title": "Opponent"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The patch the games are cut to (history); null: all.",
+            "title": "Patch"
           },
           "played": {
             "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
@@ -3979,9 +4187,33 @@
             "title": "Also",
             "type": "array"
           },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date (YYYY-MM-DD) of the team's earliest game in the window; null when no game of it has a start time.",
+            "title": "First"
+          },
           "kind": {
             "$ref": "#/components/schemas/WindowKind",
             "description": "What the window is; `meta` is the default patch range."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`.",
+            "title": "Last"
           },
           "played": {
             "description": "The team's games in the window, before the data cut: 2 or more.",
@@ -3997,7 +4229,9 @@
         "required": [
           "value",
           "played",
-          "kind"
+          "kind",
+          "first",
+          "last"
         ],
         "title": "ServedWindow",
         "type": "object"
@@ -5339,9 +5573,33 @@
       "WindowEntry": {
         "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",
         "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date (YYYY-MM-DD) of the team's earliest game in the window; null when no game of it has a start time.",
+            "title": "First"
+          },
           "kind": {
             "$ref": "#/components/schemas/WindowKind",
             "description": "What the window is; `meta` is the default patch range."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`.",
+            "title": "Last"
           },
           "played": {
             "description": "The team's games in the window, before the data cut: 2 or more.",
@@ -5357,7 +5615,9 @@
         "required": [
           "value",
           "played",
-          "kind"
+          "kind",
+          "first",
+          "last"
         ],
         "title": "WindowEntry",
         "type": "object"
@@ -7225,6 +7485,258 @@
           }
         },
         "summary": "Show how one team drafts",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/history": {
+      "get": {
+        "description": "Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team) and `patch` keep only the games that match; `record` and `series_record` count what is listed. History, never a forecast.",
+        "operationId": "history",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "examples": [
+                "2026"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Only series against this team, a slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`). With no games against it: an empty list.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only series against this team, a slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`). With no games against it: an empty list.",
+              "examples": [
+                "sample-gaming"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
+            "description": "Only games where this champion was picked or banned by either team.",
+            "in": "query",
+            "name": "champion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games where this champion was picked or banned by either team.",
+              "examples": [
+                "Ahri"
+              ],
+              "title": "Champion"
+            }
+          },
+          {
+            "description": "Only games on this patch, e.g. \"16.14\".",
+            "in": "query",
+            "name": "patch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games on this patch, e.g. \"16.14\".",
+              "examples": [
+                "16.14"
+              ],
+              "title": "Patch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryOut"
+                }
+              }
+            },
+            "description": "The series, newest first."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List one team's series and games with their drafts",
         "tags": [
           "team"
         ]

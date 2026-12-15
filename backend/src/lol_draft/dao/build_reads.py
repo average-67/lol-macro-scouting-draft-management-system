@@ -212,6 +212,7 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
             games.c.blue,
             games.c.red,
             games.c.game_number,
+            games.c.started_at,
         )
         .where(or_(games.c.blue == team, games.c.red == team))
         .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)

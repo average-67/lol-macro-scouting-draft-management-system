@@ -157,8 +157,16 @@ def test_team_routes_honour_the_window(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters["events"] == [{"value": "LEC - Spring 2026", "played": 24, "kind": "event"}]
-    assert "cells" not in filters  # no dates
+    assert filters["events"] == [
+        {
+            "value": "LEC - Spring 2026",
+            "played": 24,
+            "kind": "event",
+            "first": "2026-03-01",
+            "last": "2026-03-12",
+        }
+    ]
+    assert "cells" not in filters
     keys = [w["value"] for w in filters["windows"]]
     assert keys == [
         "patches-16.1-16.1",

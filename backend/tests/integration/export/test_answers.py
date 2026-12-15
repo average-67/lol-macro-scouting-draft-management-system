@@ -192,3 +192,14 @@ def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_leagu
     assert keys["a"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]  # newest first
     assert keys["b"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]
     assert keys["c"] == ["all", "2026", "lec-spring-2-2026"]
+
+
+# the games are one hour apart from 2026-01-10 00:00 UTC: 30 games end on 2026-01-11 05:00
+def test_every_window_entry_carries_its_first_and_last_date(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 15), ("16.2", "Cup", 15)])
+
+    dates = {w.value: (w.first, w.last) for w in [*found.windows, *found.unavailable]}
+    assert dates["all"] == ("2026-01-10", "2026-01-11")
+    assert dates["last-5"] == ("2026-01-11", "2026-01-11")
+    assert all(first and last and first <= last for first, last in dates.values())
+    assert dates["2026"] == dates["all"]

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
-from lol_draft.core.windows import is_last
+from lol_draft.core.windows import ALL, is_last
 from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
@@ -59,6 +59,18 @@ class RequestPolicy:
                 ErrorCode.invalid_opponent, team=opponent, window=chosen, reason=reason
             )
         return Filters(team, chosen, opponent, games)
+
+    # an opponent the history cut may name: a known team other than `team`
+    def pair(self, team: str, opponent: str) -> str:
+        self.team(opponent)
+        if opponent == team:
+            raise InvalidInput(
+                ErrorCode.invalid_opponent,
+                team=opponent,
+                window=self.catalog.resolve(team, ALL),
+                reason=OpponentReason.same_team,
+            )
+        return opponent
 
     def _unpaired(self, team: str, opponent: str, window: str) -> str | None:
         if opponent == team:

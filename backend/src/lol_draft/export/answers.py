@@ -60,6 +60,27 @@ def filters(conn: Connection, team: str) -> Filters:
     return windows_of(conn, team)[0]
 
 
+# a window entry with the dates of its first and last game
+class _Dates:
+    def __init__(self, mine: list[Row], keys: dict[str, str]) -> None:
+        self.mine, self.keys = mine, keys
+        self.day = {r.game: r.started_at.date().isoformat() for r in mine if r.started_at}
+
+    def entry(self, value: str, kind: WindowKind, games: frozenset[str]) -> WindowEntry:
+        days = sorted(self.day[g] for g in games if g in self.day)
+        return WindowEntry(
+            value=value,
+            played=len(games),
+            kind=kind,
+            first=days[0] if days else None,
+            last=days[-1] if days else None,
+        )
+
+    # the games of a key the team has no stored answers for
+    def of_key(self, value: str, kind: WindowKind) -> WindowEntry:
+        return self.entry(value, kind, _members(self.mine, value, self.keys))
+
+
 # every list newest first: values in the order of their latest game
 def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     mine = team_game_rows(conn, team)
@@ -71,26 +92,27 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     season_entries = [(v, n) for v, n in counted("season")]
     events = counted("event")
     keys = event_window_keys(conn)
-    seasons_out = [
-        WindowEntry(value=v, played=n, kind=WindowKind.season) for v, n in season_entries
-    ]
-    events_out = [WindowEntry(value=v, played=n, kind=WindowKind.event) for v, n in events]
-    windows = [WindowEntry(value=ALL, played=len(mine), kind=WindowKind.all), *seasons_out]
+    dates = _Dates(mine, keys)
+    in_season = {
+        v: frozenset(r.game for r in mine if str(r.season) == v) for v, _ in season_entries
+    }
+    in_event = {v: frozenset(r.game for r in mine if r.event == v) for v, _ in events}
+    seasons_out = [dates.entry(v, WindowKind.season, in_season[v]) for v, _ in season_entries]
+    events_out = [dates.entry(v, WindowKind.event, in_event[v]) for v, _ in events]
+    windows = [dates.entry(ALL, WindowKind.all, frozenset(r.game for r in mine)), *seasons_out]
     windows += [e.model_copy(update={"value": keys[e.value]}) for e in events_out]
     scopes = [(ALL, frozenset(r.game for r in mine))]
-    scopes += [
-        (v, frozenset(r.game for r in mine if str(r.season) == v)) for v, _ in season_entries
-    ]
-    scopes += [(keys[v], frozenset(r.game for r in mine if r.event == v)) for v, _ in events]
-    meta = _meta(mine)
+    scopes += [(v, in_season[v]) for v, _ in season_entries]
+    scopes += [(keys[v], in_event[v]) for v, _ in events]
+    meta = _meta(mine, dates)
     served: Served = dict(scopes)
     if meta:
         served[meta.value] = _members(mine, meta.value, keys)
     lister = _Ranges(conn, mine, scopes, keys)
     ranges = lister.entries(served)
-    last = _last_windows(mine, served)
+    last = _last_windows(mine, served, dates)
     taken = {w.value for w in windows} | {meta.value if meta else ""}
-    listed, unavailable = _listed(ranges, served, taken)
+    listed, unavailable = _listed(ranges, served, taken, dates)
     windows += listed
     windows += last
     windows = [_also(w, lister.aliases) for w in windows]
@@ -138,35 +160,35 @@ def _patch_scopes(
 
 
 # last-5, -10 and -20: the team's latest games; with no more games than N the window would be "all"
-def _last_windows(mine: list[Row], served: Served) -> list[WindowEntry]:
+def _last_windows(mine: list[Row], served: Served, dates: _Dates) -> list[WindowEntry]:
     out = []
     for n in LAST_SIZES:
         if len(mine) > n:
-            entry = WindowEntry(value=f"{LAST}{n}", played=n, kind=WindowKind.last)
-            served[entry.value] = frozenset(r.game for r in mine[:n])
-            out.append(entry)
+            key = f"{LAST}{n}"
+            served[key] = frozenset(r.game for r in mine[:n])
+            out.append(dates.entry(key, WindowKind.last, served[key]))
     return out
 
 
 # the served ranges not yet a window of their own, and the ranges that are not served
 def _listed(
-    ranges: list[RangeEntry], served: Served, taken: set[str]
+    ranges: list[RangeEntry], served: Served, taken: set[str], dates: _Dates
 ) -> tuple[list[WindowEntry], list[WindowEntry]]:
     windows, unavailable = [], []
     for r in ranges:
         if r.available and r.value not in taken:
             taken.add(r.value)
-            windows.append(WindowEntry(value=r.value, played=len(served[r.value]), kind=_kind(r)))
+            windows.append(dates.entry(r.value, _kind(r), served[r.value]))
     for r in ranges:
         if not r.available and r.value not in taken:
             taken.add(r.value)
-            unavailable.append(WindowEntry(value=r.value, played=r.games, kind=_kind(r)))
+            unavailable.append(dates.of_key(r.value, _kind(r)))
     return windows, unavailable
 
 
 def _also(w: WindowEntry, aliases: dict[str, set[str]]) -> ServedWindow:
     also = sorted(aliases.get(w.value, set()) - {w.value})
-    return ServedWindow(value=w.value, played=w.played, kind=w.kind, also=also)
+    return ServedWindow(**w.model_dump(), also=also)
 
 
 def _kind(r: RangeEntry) -> WindowKind:
@@ -292,14 +314,12 @@ def league(conn: Connection) -> League:
 
 
 # the team's latest patches until META_GAMES games
-def _meta(mine: list[Row]) -> WindowEntry | None:
+def _meta(mine: list[Row], dates: _Dates) -> WindowEntry | None:
     played = [r for r in mine if r.patch]
     newest = sorted({r.patch for r in played}, key=patch_version, reverse=True)
     for first in newest:
         low, high = patch_version(first), patch_version(newest[0])
         window_games = frozenset(r.game for r in played if low <= patch_version(r.patch) <= high)
         if len(window_games) >= META_GAMES:
-            return WindowEntry(
-                value=patch_key(first, newest[0]), played=len(window_games), kind=WindowKind.meta
-            )
+            return dates.entry(patch_key(first, newest[0]), WindowKind.meta, window_games)
     return None

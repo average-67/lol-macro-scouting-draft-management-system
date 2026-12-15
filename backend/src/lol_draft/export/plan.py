@@ -36,6 +36,7 @@ SHAPES: dict[Feature, Shape] = {
     Feature.economy: Shape(windows=True, parts=True, macro=True),
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},
     Feature.matchup: Shape(windows=True, opponents=True, last=False),
+    Feature.history: Shape(windows=True),
 }
 
 
@@ -64,3 +65,4 @@ class Plan:
     filters: dict[str, Filters]
     lineups: list[dict[str, Any]]
     champions: list[dict[str, Any]]
+    series: dict[str, str]

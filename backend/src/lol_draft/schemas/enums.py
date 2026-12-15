@@ -77,6 +77,7 @@ class Feature(StrEnum):
     flags = "flags"
     protect = "protect"
     matchup = "matchup"
+    history = "history"
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
     reference = "reference"  # the one league-wide answer, keyed by nothing else
 

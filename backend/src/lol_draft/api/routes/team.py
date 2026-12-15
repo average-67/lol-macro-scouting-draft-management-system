@@ -4,6 +4,8 @@ from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import (
     Answers,
+    HistoryCutFilter,
+    HistoryFilters,
     MatchupFilters,
     PartFilter,
     RoleCutFilter,
@@ -21,6 +23,7 @@ from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.flags import FlagsOut
+from lol_draft.schemas.history import HistoryOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
@@ -29,6 +32,7 @@ from lol_draft.schemas.protect import ProtectOut
 from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import economy as economy_service
+from lol_draft.services import history as history_service
 from lol_draft.services import players as players_service
 from lol_draft.services import sheet as sheet_service
 
@@ -207,6 +211,33 @@ def router() -> APIRouter:
         ] = None,
     ) -> MapOut:
         return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
+
+    @r.get(
+        "/history",
+        summary="List one team's series and games with their drafts",
+        description="Decision: what this team played and drafted, game by game; with `opponent` "
+        "the meetings of two teams.\n\n"
+        "Series newest first, each with its date, opponent, score and games: side, result, "
+        "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
+        "(picked or banned by either team) and `patch` keep only the games that match; "
+        "`record` and `series_record` count what is listed. "
+        f"{HISTORY_NOTE}",
+        response_description="The series, newest first.",
+    )
+    def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
+        out = served(answers, Feature.history, HistoryOut, f)
+        shown = history_service.cut(out, found.opponent, found.champion, found.patch)
+        return shown.model_copy(
+            update={
+                "scope": ScopeOut(
+                    window=f.window,
+                    played=f.games,
+                    opponent=found.opponent,
+                    champion=found.champion,
+                    patch=found.patch,
+                )
+            }
+        )
 
     _pair_routes(r)
     return r

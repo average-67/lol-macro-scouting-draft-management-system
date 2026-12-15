@@ -60,6 +60,13 @@ class WindowEntry(Out):
         description="The team's games in the window, before the data cut: 2 or more."
     )
     kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
+    first: str | None = Field(
+        description="Date (YYYY-MM-DD) of the team's earliest game in the window; null when no "
+        "game of it has a start time."
+    )
+    last: str | None = Field(
+        description="Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`."
+    )
 
 
 class ServedWindow(WindowEntry):
