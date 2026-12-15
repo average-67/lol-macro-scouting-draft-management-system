@@ -4,7 +4,7 @@ from pathlib import Path
 from lol_draft import core
 
 SRC = Path(core.__file__).parent.parent
-COMMANDS = {"ingest", "export", "evaluate", "api"}
+COMMANDS = {"ingest", "export", "evaluate", "api", "mcp"}
 SHARED = {"core", "dao", "schemas", "services"}
 # (importing module, imported package): the reason is the one line beside it
 ALLOWED: set[tuple[str, str]] = set()

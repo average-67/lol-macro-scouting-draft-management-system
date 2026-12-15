@@ -13,6 +13,8 @@ GETS = [
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/kills",
     "/api/teams/alpha-esports/forecast?opponent=beta",
+    "/api/teams/alpha-esports/history?opponent=beta",
+    "/api/teams/alpha-esports/replay",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
     "/api/reference",

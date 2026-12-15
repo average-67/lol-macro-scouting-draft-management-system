@@ -60,6 +60,12 @@ def run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_mcp(args: argparse.Namespace) -> int:
+    from lol_draft.mcp.server import run  # only `mcp` needs it
+
+    return run(args.api)
+
+
 # worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
 # each, swap on a 16 GB machine
 WORKERS = 4
@@ -100,6 +106,13 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8100)
     v.set_defaults(run=run_serve)
+    m = sub.add_parser(
+        "mcp", help="serve the read endpoints as MCP tools over stdio, for a running `serve`"
+    )
+    m.add_argument(
+        "--api", default=None, help="the API address (default: LOL_DRAFT_API, else :8100)"
+    )
+    m.set_defaults(run=run_mcp)
     return root
 
 
