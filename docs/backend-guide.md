@@ -65,7 +65,7 @@ All from the repo root with `uv run lol-draft ...` ([cli.py](../backend/src/lol_
 | `ingest [--data DIR] [--out FILE] [--workers N]` | Read the GRID data into the build database `.cache/build.duckdb` (defaults: `STL_DATA_DIR` or `../stl-hackathon-2026-grid-starter`). |
 | `evaluate [--build FILE] [--markdown FILE]` | Walk-forward evaluation, writes `docs/evaluation.md`: each hit rate with a 95% span from resampling whole series (2000 draws, seed 0, `core/stats.py` `cluster_bootstrap`) and a table of hits per patch with the pooled result. The settings are fixed, not re-chosen per patch; every patch is scored from earlier games only. The span and the patch table are in the markdown only, not in the export. It then appends the repeat tests of the macro claims (`evaluate/repeat.py`, markdown only, not in the export): each team's games in time order, the claim read on the earlier half with the service's own rule (`economy.gd15`, `objectives.line`), checked on the later half against the league's later games (same league, split and side, the team left out), signed so that above 0 means the claim held, with a 95% interval from `cluster_bootstrap` over series and a second column that holds out win share. It also appends the role accuracy check (`evaluate/role_accuracy.py`: the inferred roles against the same player's previous game of the series and the champion's usual role, x/n, no true label). |
 | `export [--build FILE] [--out FILE] [--workers N]` | Write the app database (`LOL_DRAFT_APP_DB` or `backend/data/app.duckdb`) and leak-scan it; exit 1 on findings. Each team's answers are built in one of `N` worker processes (default 4; 1 runs in one process), each with its own read-only build connection, and put back in the one-process order, so the database is the same with any `N`. A worker gets the `Plan` (`export/plan.py`: shapes, ids, windows, filters, lineups, champion rows) once, in its initializer. The leak scan splits every table's rows between `N` processes by rowid while this one checks the column names and the payloads. |
-| `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/` unless `VERCEL` is set. |
+| `serve [--data FILE] [--host H] [--port P]` | Serve the API over the app database (defaults 127.0.0.1:8100); refuses to start without the file. The repo `demo/` page, if present, is served at `/`. |
 | `openapi [--out FILE] [--check]` | Write `contract/openapi.json`; `--check` fails if out of date (CI). |
 
 The ingest report includes `check:draft_<status>` counters and `check:fearless_repeats`; see [decisions section 7](decisions.md#7-data-checks-on-every-ingest) for the checks and their real-data results.
@@ -76,13 +76,14 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
 - `LOL_DRAFT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
-- `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests; CORS preflights are handled separately.
+- `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests but `/api/health` (the host's health check); CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
+- `LOL_DRAFT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
-### 4.3 Vercel ([backend/vercel.json](../backend/vercel.json))
+### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
-Project root `backend/`, entrypoint `src.lol_draft.api.vercel:app` in `[tool.vercel]`. Deploy with `vercel deploy` from `backend/` after `lol-draft export`: `backend/data/app.duckdb` is git-ignored, so a Git-connected deploy would ship without it. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/`. See the README and [decisions.md](decisions.md).
+One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `lol-draft export`. See the README and [decisions.md](decisions.md).
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 

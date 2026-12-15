@@ -4,11 +4,11 @@
 
 Accepted 2026-12-09. Replaces the Parquet and Polars tables and their two read paths.
 
-The first backend read five Parquet tables through Polars over two read paths: two sets of routes to keep equal, and Polars in the Vercel bundle.
+The first backend read five Parquet tables through Polars over two read paths: two sets of routes to keep equal, and Polars in the deployed bundle.
 
 - Ingest writes the build database `.cache/build.duckdb` (SQLAlchemy Core, tables in `dao/build_schema.py`). It holds licensed detail and never leaves the machine.
 - `lol-draft export` reads it through the services, which take every row from the read layer `dao/build_reads.py` (no SQL outside `dao/`, a unit test), and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
-- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). `serve` and Vercel run the same app; `serve` refuses to start without the app database.
+- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). `serve` runs the app locally and in the Railway image; `serve` refuses to start without the app database.
 - One endpoint per feature, values and codes only (no prose from the API). No Polars, pandas or pyarrow.
 
 Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencies of the API:
@@ -19,9 +19,9 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: every filter and sum hand-written over files |
 
-Bundle, measured 2026-12-13: 120 MB dependencies (uvicorn with its standard extras is a runtime dependency), 3 MB source, 61 MB `app.duckdb` (answers packed per row, section 3), about 184 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
+Bundle, measured 2026-12-13: 120 MB dependencies (uvicorn with its standard extras is a runtime dependency), 3 MB source, 61 MB `app.duckdb` (answers packed per row, section 3), about 184 MB; the Railway image (API and React app, no data), measured with a local `docker build`, is 459 MB, and the server uses 168 MiB of memory after start.
 
-Move the app data to remote storage when it passes 300 MB, or when coaches need a data refresh without a redeploy.
+Hosting is Railway: a Docker image without data, `app.duckdb` on a Railway volume at `/data`. The size limit is the volume and the RAM of the service, not a bundle limit. Move the data to remote storage only when it outgrows the volume, or when coaches need a data refresh without a redeploy.
 
 ## 2. Privacy floor and leak scan
 
@@ -48,7 +48,7 @@ Accepted 2026-12-09. Written the same way in the VALORANT app.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `lol-draft export`; `serve` runs that read before it starts and exits 1.
 - Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression, and the rows are written in primary key order. Changed 2026-12-13 from `SET force_compression = 'zstd'` (18.6 MB before, 18.1 MB after, measured 2026-12-09): DuckDB's zstd compresses a vector of rows together, so one lookup decompressed thousands of answers. On the full export the API's uncached answers went from a 14.1 ms median and 130 ms at most to 4.5 ms and 66 ms; the file went from 44 MB to 61 MB.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource), as in the VALORANT app; 422 stays for contradictory input (`game_number` with `side`) and values over their length limit.
-- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
+- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory and in the image).
 
 ## 4. One-game rule and remainders (dropped 2026-12-14, export version 28)
 
