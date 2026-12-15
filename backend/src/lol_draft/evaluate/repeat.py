@@ -297,7 +297,7 @@ INFERRED = {"control_wards"}
 
 # the claims served with a test key of their own: held out when the adjusted interval is above 0
 TESTED = {
-    "cs_15": CheckKey.macro_cs15,
+    "cs_15_line": CheckKey.macro_cs15,  # the gated cs_15 flag is untestable (1/328 players)
     "gd15": CheckKey.macro_gd15,
     "dragon_share": CheckKey.macro_dragon_share,
     "vision": CheckKey.macro_vision,

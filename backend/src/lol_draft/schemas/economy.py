@@ -66,7 +66,7 @@ class OuterPlates(Claimed):
 class PlayerLine(Claimed):
     """The team's main player in one role, against the league's players in that role.
 
-    `evidence` is what the test macro_cs15 found (untested: too few later games) when the shrunk
+    `evidence` is what the test macro_cs15 found (the ungated line repeats) when the shrunk
     line is 0.5+ off the league, else history.
     """
 
@@ -96,7 +96,7 @@ class EconomyOut(Scoped):
         " Null with `player` or `role`: the cut cannot narrow it."
     )
     outer_plates: OuterPlates | None = Field(
-        description="Outer-turret plates before 14:00 per game: a weak tendency or a record, "
+        description="Outer-turret plates before 14:00 per game: a record (history), "
         "see evidence. Null with `player` or `role`: the cut cannot narrow it."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
