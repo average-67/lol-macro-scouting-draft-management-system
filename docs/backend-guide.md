@@ -81,7 +81,7 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
 - `LOL_DRAFT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
-### 4.3 Railway ([Dockerfile](../Dockerfile), [railway.json](../railway.json))
+### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
 One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `lol-draft export`. See the README and [decisions.md](decisions.md).
 
