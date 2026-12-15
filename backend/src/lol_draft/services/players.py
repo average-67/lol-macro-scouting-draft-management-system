@@ -125,6 +125,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     new = newcomers([r for r in everything if not r["placeholder"]], event)
 
     found = traits.table(conn, window)
+    everyone_by_player = player_rows_by(conn, ALL, "player")
 
     def player(p: str, role: str | None, *, lined: bool = False) -> Player:
         mine = [r for r in sliced if r["player"] == p]
@@ -134,7 +135,12 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
                 update={"traits": traits.of_player(mine, role, team, found, len(mine))}
             )
         if p in new:
-            return out.model_copy(update={"tags": [*out.tags, PlayerTag.new_this_split]})
+            moved = [r for r in everyone_by_player.get(p, []) if r["team"] != team]
+            elsewhere = _player(moved, (handle[p], role), 0, None, pools.get(p, set()))
+            update = {"tags": [*out.tags, PlayerTag.new_this_split]}
+            if lined:
+                update["before"] = elsewhere.champions
+            return out.model_copy(update=update)
         return out
 
     picks = lineup(rows)

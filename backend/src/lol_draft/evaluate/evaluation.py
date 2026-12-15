@@ -648,6 +648,7 @@ def served_markdown(tests: list[TestNote]) -> str:
                 ("clusters", t.clusters),
                 ("pairs", t.pairs),
                 ("teams", t.teams),
+                ("players", t.players),
             )
             if v
         ]

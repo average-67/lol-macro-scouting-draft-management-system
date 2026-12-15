@@ -48,6 +48,7 @@ def test_a_player_new_this_split_is_tagged(connect: Connect) -> None:
     tags = {p.name: p.tags for p in out.players}
     assert tags["c9new"] == [PlayerTag.new_to_pro, PlayerTag.new_this_split]  # 3 pro games
     assert tags["c9top"] == []
+    assert next(p for p in out.players if p.name == "c9new").before == []
     # one event only: nobody is new
     spring = players.build(connect(db), "c9", "lcs-2026-spring")
     assert all(PlayerTag.new_this_split not in p.tags for p in spring.players)
@@ -85,3 +86,22 @@ def test_traits_are_means_against_the_role_and_the_lane_opponent(connect: Connec
     assert traits[TraitKey.vision_per_min].value == 1.0  # 30 over 30 minutes
     assert traits[TraitKey.gold_diff_15].value == 0.0
     assert lead.test == CheckKey.trait_cs_diff_15
+
+
+def test_a_mover_shows_his_champions_with_the_other_team(connect: Connect) -> None:
+    db = BuildDb()
+    for event in ("LCS 2026 Spring", "LCS 2026 Summer"):
+        for _ in range(3):
+            db.game(
+                Side("c9", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+                Side("tl", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]),
+                event=event,
+            )
+    for p in db.players:
+        if p["game"] in {"g0", "g1", "g2"} and p["player"] == "tl-mid":
+            p["player"], p["name"] = "mover", "mover"
+        if p["game"] in {"g3", "g4", "g5"} and p["player"] == "c9-mid":
+            p["player"], p["name"] = "mover", "mover"
+    out = players.build(connect(db), "c9", "lcs-2026-summer")
+    mover = next(p for p in out.players if p.name == "mover")
+    assert [(c.champion, c.games.x, c.games.n) for c in mover.before] == [("Syndra", 3, 3)]

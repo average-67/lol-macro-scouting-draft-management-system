@@ -213,6 +213,7 @@ class CheckKey(StrEnum):
     macro_cs15 = "macro_cs15"
     macro_gd15 = "macro_gd15"
     macro_dragon_share = "macro_dragon_share"
+    fresh_picks = "fresh_picks"
     macro_vision = "macro_vision"
     macro_wards_cleared = "macro_wards_cleared"
     macro_control_wards = "macro_control_wards"

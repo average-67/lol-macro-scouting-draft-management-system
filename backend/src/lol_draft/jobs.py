@@ -19,6 +19,7 @@ from lol_draft.evaluate.evaluation import (
 )
 from lol_draft.evaluate.events import dragon_events_test
 from lol_draft.evaluate.flags import flags_test
+from lol_draft.evaluate.fresh import fresh_test
 from lol_draft.evaluate.maps_wards import maps_wards_test
 from lol_draft.evaluate.protect import protect_test
 from lol_draft.evaluate.repeat import RepeatRow, served_tests
@@ -70,6 +71,7 @@ def evaluate_all(build: Engine, report: Report | None = None) -> tuple[Evaluatio
                 after_win_red_test(build),
                 maps_wards_test(build),
                 dragon_events_test(build),
+                fresh_test(build),
                 protect_test(build),
                 flags_test(build),
                 *traits_tests(build),

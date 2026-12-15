@@ -102,6 +102,7 @@ SERVED = {
     CheckKey.macro_cs15: Evidence.repeats,  # the ungated line (the gated flag: too few games)
     CheckKey.macro_gd15: Evidence.repeats,
     CheckKey.macro_dragon_share: Evidence.history,  # holds in an event's halves, not across events
+    CheckKey.fresh_picks: Evidence.history,  # a count by game, not a forecast
     CheckKey.macro_vision: Evidence.repeats,
     CheckKey.macro_wards_cleared: Evidence.repeats,
     CheckKey.macro_outer_plates: Evidence.history,

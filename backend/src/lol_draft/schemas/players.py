@@ -63,6 +63,12 @@ class Player(Out):
         description="The player's measures, in the order of `trait`; empty for players outside "
         "the lineup or without a role, and a measure with no game is left out.",
     )
+    before: list[PoolChampion] = Field(
+        default=[],
+        description="A new_this_split lineup player's champions with other teams, most games "
+        "first (history, never a forecast); `games` n = his games for them, `pool` as in "
+        "`champions`. Empty for every other player.",
+    )
     tags: list[PlayerTag] = Field(
         default=[],
         description="new_to_pro: the same as rookie; new_this_split: no game for the team before "

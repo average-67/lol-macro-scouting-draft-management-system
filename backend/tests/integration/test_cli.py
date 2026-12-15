@@ -53,6 +53,7 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
         "after_win_red_test",
         "maps_wards_test",
         "dragon_events_test",
+        "fresh_test",
         "protect_test",
         "flags_test",
     ):
