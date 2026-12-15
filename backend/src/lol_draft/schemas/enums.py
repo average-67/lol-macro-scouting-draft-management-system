@@ -77,6 +77,7 @@ class Feature(StrEnum):
     protect = "protect"
     matchup = "matchup"
     history = "history"
+    replay = "replay"  # one answer per team and series, and the team's index; written once
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
     reference = "reference"  # the one league-wide answer, keyed by nothing else
 

@@ -45,6 +45,7 @@ from lol_draft.services import (
     objectives,
     players,
     reference,
+    replay,
     rows,
 )
 from lol_draft.services.draft import counter_rows
@@ -121,6 +122,7 @@ class Exporter:
         self.windows: dict[str, list[str]] = {}
         self.series: dict[str, str] = {}  # series (GRID id) -> its `date-team-team` key
         self.replayed: frozenset[str] = frozenset()
+        self.replays = replay.Replays([], {}, {})
         self.filters: dict[str, Filters] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
@@ -146,7 +148,7 @@ class Exporter:
     def with_plan(cls, conn: Connection, plan: Plan) -> Exporter:
         found = cls(conn)
         found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
-        found.series = plan.series
+        found.series, found.replayed = plan.series, plan.replayed
         found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
         return found
 
@@ -158,7 +160,10 @@ class Exporter:
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}
             self._league(entries)
-            self.series = history.series_keys(self.conn, {t: s for s, t in self.ids.items()})
+            by_id = {t: s for s, t in self.ids.items()}
+            self.series = history.series_keys(self.conn, by_id)
+            self.replays = replay.Replays(self.evaluation.replay, by_id, self.series)
+            self.replayed = self.replays.replayed()
         with phase("draft counters"):
             self._draft(self.ids)
         with phase("teams"):
@@ -166,6 +171,7 @@ class Exporter:
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
                 self.rows["answers"] += by_team[team][feature]
+        self._replays(teams)
         self._manifest(windows)
         return self.rows
 
@@ -184,6 +190,7 @@ class Exporter:
             tables["lineups"],
             tables["team_champions"],
             self.series,
+            self.replayed,
         )
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
@@ -330,6 +337,17 @@ class Exporter:
         slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
         w = team_last_key(window, *slugs) if is_last(window) else window
         return _dump(matchup.build(self.conn, w, slugs, comfort))
+
+    # per team: the index in no slice and each series under its key; written once, in the parent
+    def _replays(self, teams: list[str]) -> None:
+        by_team = self.replays.build()
+        for team in teams:
+            found = by_team.get(self.ids[team])
+            if not found:
+                continue
+            self._answer(Feature.replay, _dump(replay.index(found)), AnswerKey.of(team, ""))
+            for key, out in sorted(found.items()):
+                self._answer(Feature.replay, _dump(out), AnswerKey.for_series(team, key))
 
     def _history(self, team: str, window: str, _opponent: str, _part: Part) -> object:
         names = history.Names({t: s for s, t in self.ids.items()}, self.series, self.replayed)

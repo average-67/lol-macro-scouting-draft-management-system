@@ -138,6 +138,27 @@ class TestNote(Out):
     )
 
 
+class ReplayRecord(Out):
+    """One step of a scored draft: the list the board showed and what the team did."""
+
+    series: str = Field(description="The series the game belongs to, by the build's own id.")
+    number: int = Field(description="Place of the game in its series, 1-5.")
+    team: str = Field(description="The team that acted at this step, by the build's own id.")
+    season: int = Field(description="Season (year) of the game.")
+    seq: int = Field(description="Step of the draft order, 1-20.")
+    kind: str = Field(description="ban or pick.")
+    phase: int = Field(description="Draft phase, 1 or 2.")
+    champion: str | None = Field(description="What the team took; null for a ban left empty.")
+    shown: list[str] = Field(
+        description="The list the board showed for this step (the role's list for a pick): the "
+        "same list the step was scored against; empty when the step was not scored."
+    )
+    hit: bool | None = Field(
+        description="True when `champion` was in `shown`; null when the step was not scored. The "
+        "scored steps are the ones `by_step` counts."
+    )
+
+
 class Evaluation(Out):
     """The draft-list test as the export keeps it: rows by season and test, hits by step."""
 
@@ -147,6 +168,11 @@ class Evaluation(Out):
         default=[],
         description="The repeat and calibration tests of the served macro and win-estimate "
         "fields, recomputed by `lol-draft evaluate`.",
+    )
+    replay: list[ReplayRecord] = Field(
+        default=[],
+        description="Every step of every scored draft in game order, kept for the series replay; "
+        "never part of /reference.",
     )
 
 

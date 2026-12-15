@@ -31,6 +31,11 @@ class AnswerKey(NamedTuple):
         # a phase wins over a part when both are given
         return cls(team, window, opponent or "", slice_of(part, phase))
 
+    # a team's replay of one series: in no window
+    @classmethod
+    def for_series(cls, team: str, series: str) -> AnswerKey:
+        return cls(team, "", "", slice_of(series=series))
+
     def cuts(self) -> dict[str, str]:
         return self._asdict()
 

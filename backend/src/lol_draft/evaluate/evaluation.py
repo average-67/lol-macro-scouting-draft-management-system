@@ -8,14 +8,14 @@ from datetime import UTC, datetime
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ORDER, ROLES, decayed_pool
+from lol_draft.core.draft import ORDER, ROLES, Step, decayed_pool
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation, StepHit, TestNote
+from lol_draft.schemas.reference import EvalRow, Evaluation, ReplayRecord, StepHit, TestNote
 from lol_draft.services.draft.counter_rows import counter_rows, lane_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
 from lol_draft.services.draft.lanes import EDGE_GOLD, lane_edges
@@ -26,7 +26,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 22  # part of the cache file name in cli.py
+EVALUATION_VERSION = 23  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 
@@ -73,6 +73,7 @@ class _Score:
         self.league = _Base()
         self.team = _Base()
         self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
+        self.replay: list[ReplayRecord] = []
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
         self.lanes: dict[int, dict[str, list[int]]] = defaultdict(
@@ -130,6 +131,24 @@ class _Score:
             self.league.add(key, hit=champion in later, game=game)
         for champion in lists.team:
             self.team.add(key, hit=champion in later, game=game)
+
+    def record(
+        self, played: Played, step: Step, team: str, actual: str | None, shown: list[str] | None
+    ) -> None:
+        self.replay.append(
+            ReplayRecord(
+                series=played.series,
+                number=played.number,
+                team=team,
+                season=played.season,
+                seq=step.seq,
+                kind=step.kind,
+                phase=step.phase,
+                champion=actual,
+                shown=shown or [],
+                hit=None if shown is None else actual in shown,
+            )
+        )
 
     def step(self, season: int, seq: int, *, hit: bool) -> None:
         self.steps[season, seq][0] += hit
@@ -305,6 +324,7 @@ def evaluate(
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
                     lanes.get(game["game"], {}),
                     _lane_counts(t.players, game["started_at"]),
+                    game["game_number"],
                 )
                 _score_game(drafter, played, score)
             seats_now: dict[str, dict[str, str]] = {}
@@ -321,7 +341,9 @@ def evaluate(
     if report is not None:
         done = score.report()
         report.spans, report.patches = done.spans, done.patches
-    return Evaluation(rows=score.rows(), by_step=score.by_step(), tests=score.lane_test())
+    return Evaluation(
+        rows=score.rows(), by_step=score.by_step(), tests=score.lane_test(), replay=score.replay
+    )
 
 
 def _in_order(draft: list[dict]) -> bool:
@@ -350,6 +372,7 @@ class Played:
     history: dict[str, tuple[str, ...]] = field(default_factory=dict)  # player -> champions
     lanes: dict[tuple[str, str], tuple[str, float]] = field(default_factory=dict)
     lane_counts: CounterDao | None = None  # the lane model fitted on the games before this one
+    number: int = 0  # place of the game in its series
 
 
 # the teams' lineups from their last game, when it was in this series
@@ -496,12 +519,20 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     team=actual in names.team,
                 )
                 score.step(season, step.seq, hit=actual in names.ours)
+            score.record(played, step, team, actual, names.ours if actual else None)
             score.add_ban_names(
                 (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN), names, later, game
             )
         else:
             role = a["role"]
             lists, shares = drafter.pick_lists(s)
+            score.record(
+                played,
+                step,
+                team,
+                actual,
+                [o.champion for o in lists[role]] if role in lists else None,
+            )
             if role in lists:
                 mine = [o.champion for o in lists[role]]
                 base = _league_list(drafter.c, "pick", step.phase, role, gone)

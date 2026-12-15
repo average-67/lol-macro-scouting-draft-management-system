@@ -61,3 +61,4 @@ class Plan:
     lineups: list[dict[str, Any]]
     champions: list[dict[str, Any]]
     series: dict[str, str]
+    replayed: frozenset[str]

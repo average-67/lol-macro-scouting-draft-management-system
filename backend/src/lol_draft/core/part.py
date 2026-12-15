@@ -34,9 +34,12 @@ SIDE_PARTS = tuple(Part(side=s) for s in Side)
 PARTS = (*(Part(game_number=k) for k in GAME_NUMBERS), *SIDE_PARTS)
 
 
-# The slice grammar, both ways: "" (whole), "game:<n>", "side:<side>", "phase:<phase>". Only
-# AnswerKey.of and Part build a slice; a slice that does not parse is a programmer error.
-def slice_of(part: Part = WHOLE, phase: str | None = None) -> str:
+# The slice grammar, both ways: "" (whole), "game:<n>", "side:<side>", "phase:<phase>",
+# "series:<key>". Only AnswerKey.of and Part build a slice; a slice that does not parse is a
+# programmer error.
+def slice_of(part: Part = WHOLE, phase: str | None = None, series: str | None = None) -> str:
+    if series:
+        return f"series:{series}"
     if phase:
         return f"phase:{phase}"
     if part.game_number is not None:
@@ -55,7 +58,7 @@ def slice_params(slice_: str) -> dict[str, str | int]:
     if not slice_:
         return {}
     kind, _, value = slice_.partition(":")
-    if not value or kind not in ("side", "game", "phase"):
+    if not value or kind not in ("side", "game", "phase", "series"):
         msg = f"not a slice: {slice_!r}"
         raise ValueError(msg)
     if kind == "game":

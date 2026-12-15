@@ -8,11 +8,13 @@ from lol_draft.api.deps import (
     HistoryFilters,
     MatchupFilters,
     PartFilter,
+    Policy,
     RoleCutFilter,
     RowCut,
     RowCutFilter,
     SidePartFilter,
     TeamFilters,
+    TeamPath,
     problem,
 )
 from lol_draft.api.policy import Filters, Matchup
@@ -29,6 +31,7 @@ from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.protect import ProtectOut
+from lol_draft.schemas.replay import ReplayIndexOut, ReplayOut
 from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.services import economy as economy_service
@@ -212,33 +215,7 @@ def router() -> APIRouter:
     ) -> MapOut:
         return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
 
-    @r.get(
-        "/history",
-        summary="List one team's series and games with their drafts",
-        description="Decision: what this team played and drafted, game by game; with `opponent` "
-        "the meetings of two teams.\n\n"
-        "Series newest first, each with its date, opponent, score and games: side, result, "
-        "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
-        "(picked or banned by either team) and `patch` keep only the games that match; "
-        "`record` and `series_record` count what is listed. "
-        f"{HISTORY_NOTE}",
-        response_description="The series, newest first.",
-    )
-    def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
-        out = served(answers, Feature.history, HistoryOut, f)
-        shown = history_service.cut(out, found.opponent, found.champion, found.patch)
-        return shown.model_copy(
-            update={
-                "scope": ScopeOut(
-                    window=f.window,
-                    played=f.games,
-                    opponent=found.opponent,
-                    champion=found.champion,
-                    patch=found.patch,
-                )
-            }
-        )
-
+    _record_routes(r)
     _pair_routes(r)
     return r
 
@@ -277,3 +254,65 @@ def _pair_routes(r: APIRouter) -> None:
             served(answers, Feature.habits, HabitsOut, f),
             pair,
         ).model_copy(update={"scope": pair.scope})
+
+
+def _record_routes(r: APIRouter) -> None:
+    @r.get(
+        "/history",
+        summary="List one team's series and games with their drafts",
+        description="Decision: what this team played and drafted, game by game; with `opponent` "
+        "the meetings of two teams.\n\n"
+        "Series newest first, each with its date, opponent, score and games: side, result, "
+        "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
+        "(picked or banned by either team) and `patch` keep only the games that match; "
+        "`record` and `series_record` count what is listed. "
+        f"{HISTORY_NOTE}",
+        response_description="The series, newest first.",
+    )
+    def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
+        out = served(answers, Feature.history, HistoryOut, f)
+        shown = history_service.cut(out, found.opponent, found.champion, found.patch)
+        return shown.model_copy(
+            update={
+                "scope": ScopeOut(
+                    window=f.window,
+                    played=f.games,
+                    opponent=found.opponent,
+                    champion=found.champion,
+                    patch=found.patch,
+                )
+            }
+        )
+
+    @r.get(
+        "/replay",
+        summary="Replay one series' drafts against the board's call",
+        description="Decision: would the board have named what this team took, step by step?\n\n"
+        "With `series` (a `key` of /history with `replay` true) each game of the series with the "
+        "team's draft steps: the five names the board showed before the step (scored on data "
+        "from before the series), what the team took, whether it was among them and the running "
+        "hit count of the series. Without `series`, the series that can be replayed. The lists "
+        "repeat (`evidence`, `test` `draft_lists` in /api/reference).",
+        response_description="The replay, or the index of replayable series.",
+    )
+    def replay(
+        team: TeamPath,
+        policy: Policy,
+        answers: Answers,
+        series: Annotated[
+            str | None,
+            Query(
+                max_length=80,
+                description="A series key from /history, `date-team-team`. None: the index.",
+                examples=["2026-03-12-example-esports-sample-gaming"],
+            ),
+        ] = None,
+    ) -> ReplayOut | ReplayIndexOut:
+        policy.team(team)
+        if series is None:
+            return ReplayIndexOut.model_validate(
+                answers.read(Feature.replay, AnswerKey.of(team, ""))
+            )
+        return ReplayOut.model_validate(
+            answers.read(Feature.replay, AnswerKey.for_series(team, series))
+        )
