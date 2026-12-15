@@ -41,7 +41,7 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
     league_n = 0
     league_c: Counter[str] = Counter()
     cells: Cells = defaultdict(lambda: [[0.0, 0.0] for _ in ks])
-    for _, grouped_rows in groupby(rows, key=lambda r: r.game):
+    for _, grouped_rows in groupby(rows, key=lambda row: row.game):
         game_rows = list(grouped_rows)
         for r in game_rows:
             n, others = team_n[r.team], league_n - team_n[r.team]
@@ -83,7 +83,7 @@ def shrink_test(build: Engine) -> TestNote:
     latest = seasons[-1]
     # the choice is made on the seasons before the latest, with the same grid
     earlier = {f"{s}:{k}": v for s in seasons[:-1] for k, v in by_season[s].items()}
-    k = ks[min(range(len(ks)), key=lambda i: _mean(earlier, i))]
+    k = ks[min(range(len(ks)), key=lambda idx: _mean(earlier, idx))]
     if k != SHRINK_K:
         log.warning("shrink k chosen on %s is %s, served %s", seasons[:-1], k, SHRINK_K)
     cells, i, raw = by_season[latest], ks.index(SHRINK_K), 0

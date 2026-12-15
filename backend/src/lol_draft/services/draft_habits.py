@@ -124,8 +124,8 @@ def _impact(
     return BanImpact(
         evidence=SERVED[CheckKey.ban_impact],
         test=CheckKey.ban_impact,
-        banned=_games(arms[BANNED], lambda r: r.won),
-        open=_games(arms[OPEN], lambda r: r.won),
+        banned=_games(arms[BANNED], lambda g: g.won),
+        open=_games(arms[OPEN], lambda g: g.won),
     )
 
 
