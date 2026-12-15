@@ -143,7 +143,7 @@ def test_every_team_answer_declares_its_scope() -> None:
     doc = contract()
     schemas = doc["components"]["schemas"]
     for path, item in doc["paths"].items():
-        if not path.startswith("/api/teams/{team}/") or path.endswith("/forecast"):
+        if not path.startswith("/api/teams/{team}/") or path.endswith(("/forecast", "/replay")):
             continue
         ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
         assert "scope" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path

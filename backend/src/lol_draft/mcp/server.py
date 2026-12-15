@@ -4,7 +4,6 @@
 
 import base64
 import json
-import os
 import sys
 import urllib.error
 import urllib.parse
@@ -14,7 +13,6 @@ from typing import IO, Any
 from lol_draft.mcp.tools import BY_NAME, TOOLS
 
 PROTOCOL = "2025-06-18"
-API = "http://127.0.0.1:8100"
 NAME = "lol-draft"
 TIMEOUT = 30
 
@@ -114,9 +112,6 @@ class Server:
                 sink.flush()
 
 
-def run(base: str | None = None) -> int:
-    client = ApiClient(
-        base or os.environ.get("LOL_DRAFT_API", API), os.environ.get("LOL_DRAFT_PASSWORD")
-    )
-    Server(client).serve(sys.stdin, sys.stdout)
+def run(base: str, password: str | None = None) -> int:
+    Server(ApiClient(base, password)).serve(sys.stdin, sys.stdout)
     return 0

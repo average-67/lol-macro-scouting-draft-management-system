@@ -63,7 +63,8 @@ def run_serve(args: argparse.Namespace) -> int:
 def run_mcp(args: argparse.Namespace) -> int:
     from lol_draft.mcp.server import run  # only `mcp` needs it
 
-    return run(args.api)
+    settings = Settings.from_env()
+    return run(args.api or settings.mcp_api, settings.password)
 
 
 # worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB

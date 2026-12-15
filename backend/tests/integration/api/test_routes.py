@@ -164,6 +164,7 @@ def test_team_routes_honour_the_window(
             "kind": "event",
             "first": "2026-03-01",
             "last": "2026-03-12",
+            "thin": False,
         }
     ]
     assert "cells" not in filters
