@@ -10,6 +10,7 @@ from lol_draft.services.draft.lanes import CHAMPION_K
 from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from datetime import datetime
 
     from sqlalchemy import Connection
@@ -241,44 +242,60 @@ def _champion_roles(t: Seen) -> dict[str, tuple[str, str]]:
 # each lane meeting from both sides; strength only from the published pairs (2+ meetings): over
 # every pair it would give back the sum of the dropped one-meeting pairs
 def lane_rows(t: Seen) -> Rows:
-    lanes: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for p in t.players:
-        if p["role"] is not None and p["gold_15"] is not None and p["champion"] is not None:
-            lanes[p["game"], p["role"]].append(p)
-    met: dict[tuple[str, str, str], list[float]] = defaultdict(list)
-    for (_, role), rows in lanes.items():
-        for a in rows:
-            for b in rows:
-                if a["team"] != b["team"]:
-                    met[role, a["champion"], b["champion"]].append(b["gold_15"] - a["gold_15"])
-    kept = {k: edges for k, edges in sorted(met.items()) if len(edges) >= MIN_COUNT}
-    pairs = [
-        {
-            "role": role,
-            "champion": champion,
-            "opponent": opponent,
-            "n": len(edges),
-            "behind": sum(e > 0 for e in edges),
-            "total": math.fsum(edges),
-        }
-        for (role, champion, opponent), edges in kept.items()
-    ]
-    games: Counter[tuple[str, str]] = Counter()
-    totals: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for (role, champion, _), edges in kept.items():
-        games[role, champion] += len(edges)
-        totals[role, champion].append(math.fsum(edges))
-    strength = [
-        {
-            "role": role,
-            "champion": champion,
-            "games": n,
-            "strength": -math.fsum(totals[role, champion]) / (n + CHAMPION_K),
-        }
-        for (role, champion), n in games.items()
-        if n >= MIN_COUNT
-    ]
-    return {"lane_pairs": pairs, "lane_strength": strength}
+    book = LaneBook()
+    book.add(t.players)
+    return book.rows()
+
+
+# the lane meetings of the games added so far: the walk-forward test adds each game as it is
+# played instead of reading every earlier game again
+class LaneBook:
+    def __init__(self) -> None:
+        self.met: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+
+    # the players of whole games
+    def add(self, players: Iterable[dict[str, Any]]) -> None:
+        lanes: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        for p in players:
+            if p["role"] is not None and p["gold_15"] is not None and p["champion"] is not None:
+                lanes[p["game"], p["role"]].append(p)
+        for (_, role), rows in lanes.items():
+            for a in rows:
+                for b in rows:
+                    if a["team"] != b["team"]:
+                        self.met[role, a["champion"], b["champion"]].append(
+                            b["gold_15"] - a["gold_15"]
+                        )
+
+    def rows(self) -> Rows:
+        kept = {k: edges for k, edges in sorted(self.met.items()) if len(edges) >= MIN_COUNT}
+        pairs = [
+            {
+                "role": role,
+                "champion": champion,
+                "opponent": opponent,
+                "n": len(edges),
+                "behind": sum(e > 0 for e in edges),
+                "total": math.fsum(edges),
+            }
+            for (role, champion, opponent), edges in kept.items()
+        ]
+        games: Counter[tuple[str, str]] = Counter()
+        totals: dict[tuple[str, str], list[float]] = defaultdict(list)
+        for (role, champion, _), edges in kept.items():
+            games[role, champion] += len(edges)
+            totals[role, champion].append(math.fsum(edges))
+        strength = [
+            {
+                "role": role,
+                "champion": champion,
+                "games": n,
+                "strength": -math.fsum(totals[role, champion]) / (n + CHAMPION_K),
+            }
+            for (role, champion), n in games.items()
+            if n >= MIN_COUNT
+        ]
+        return {"lane_pairs": pairs, "lane_strength": strength}
 
 
 # each team's rating after the latest game and the fitted scale and side, as the matchup and the
