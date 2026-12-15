@@ -97,12 +97,13 @@ def _series(mine: list[Row], where: dict[str, tuple[str, int]], pick: Pick) -> C
 
 # a player's role against the champion's most common role in every other game, a tie counts
 def _champion(mine: list[Row], pick: Pick) -> Check:
-    seen = [(p["champion"], role) for p in mine if p["champion"] and (role := pick(p)) is not None]
+    played = [(p["champion"], pick(p)) for p in mine if p["champion"]]
+    seen_roles = [(champion, role) for champion, role in played if role is not None]
     roles: dict[str, Counter[str]] = defaultdict(Counter)
-    for champion, role in seen:
+    for champion, role in seen_roles:
         roles[champion][role] += 1
     count = _Count()
-    for champion, role in seen:
+    for champion, role in seen_roles:
         others = roles[champion].copy()
         others[role] -= 1
         if sum(others.values()) >= MIN_OTHER_GAMES:

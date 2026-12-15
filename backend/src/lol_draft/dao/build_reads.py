@@ -68,9 +68,9 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 def event_window_keys(conn: Connection) -> dict[str, str]:
     # fetched at once: DuckDB gives one open result per connection
     events = conn.execute(select(games.c.event).distinct()).scalars().all()
-    seasons = conn.execute(select(games.c.season).distinct()).scalars().all()
+    years = conn.execute(select(games.c.season).distinct()).scalars().all()
     return event_keys(
-        [e for e in events if e is not None], {ALL, *(str(s) for s in seasons if s is not None)}
+        [e for e in events if e is not None], {ALL, *(str(s) for s in years if s is not None)}
     )
 
 
@@ -104,11 +104,11 @@ def window_games(conn: Connection, window: str) -> WindowGames:
     rows = list(found)
     ids = select(games.c.game).where(where)
     pick_query = select(draft).where(draft.c.game.in_(ids))
-    picks = list(conn.execute(pick_query.order_by(draft.c.game, draft.c.seq)).mappings())
+    drafted = list(conn.execute(pick_query.order_by(draft.c.game, draft.c.seq)).mappings())
     played = select(players.c.game, players.c.team, players.c.champion, players.c.name).where(
         players.c.champion.is_not(None), players.c.name.is_not(None), players.c.game.in_(ids)
     )
-    return WindowGames(rows, picks, list(conn.execute(played.order_by(players.c.started_at))))
+    return WindowGames(rows, drafted, list(conn.execute(played.order_by(players.c.started_at))))
 
 
 # Maps read the omitted spot lists in SQL.
