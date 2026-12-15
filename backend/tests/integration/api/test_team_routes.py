@@ -115,7 +115,7 @@ def test_reference_is_one_stored_row(client: TestClient) -> None:
     assert out["evaluation"] == []  # the test world exports without the list test
 
 
-def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> None:
+def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path) -> None:
     grid = two_team_league(tmp_path)
     a, b = grid.series[0].games[0].blue, grid.series[0].games[0].red
     grid.add(
@@ -127,16 +127,10 @@ def test_a_slice_of_one_game_is_below_the_floor_not_empty(tmp_path: Path) -> Non
     )
     one = TestClient(create_app(exported_app(grid)))
     url = f"/api/teams/{A}/draft-habits"
-    floor = one.get(url, params={"game_number": 3})
-    assert (floor.status_code, floor.json()["code"]) == (404, "below_privacy_floor")
-    assert floor.json()["params"] == {
-        "team": A,
-        "window": "patches-16.1-16.1",
-        "feature": "draft_habits",
-        "game_number": 3,
-    }
+    single = one.get(url, params={"game_number": 3})
+    assert single.status_code == 200, single.text
     assert one.get(url, params={"game_number": 4}).json()["code"] == "no_games_in_window"
-    assert one.get(f"/api/teams/{A}/players", params={"game_number": 3}).status_code == 404
+    assert one.get(f"/api/teams/{A}/players", params={"game_number": 3}).status_code == 200
     r2 = one.get(url, params={"game_number": 2})
     assert r2.status_code == 200, r2.text
     gone = one.get("/api/teams/nobody/draft-habits")

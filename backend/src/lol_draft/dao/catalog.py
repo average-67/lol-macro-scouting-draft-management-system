@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
-from lol_draft.core.floor import keep_group
 from lol_draft.core.part import Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
@@ -150,7 +149,7 @@ class Catalog:
         for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.value):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
             games = met["games"]["n"] if met else 0
-            opponents.append(OpponentEntry(team=opponent, games=games if keep_group(games) else 0))
+            opponents.append(OpponentEntry(team=opponent, games=games))
         return {
             "window": window,
             "opponents": [o for o in opponents if o.team],

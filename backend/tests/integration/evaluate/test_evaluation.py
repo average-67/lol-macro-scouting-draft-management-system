@@ -11,7 +11,6 @@ from lol_draft.evaluate.evaluation import (
     evaluate,
     to_markdown,
 )
-from lol_draft.export.writer import _dump
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import EvalKind, Scope, Unit
 from lol_draft.schemas.reference import EvalRow
@@ -163,21 +162,6 @@ def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.Monk
     assert [sum(v[0] for v in hits), sum(v[1] for v in hits)] == [2, 10]
 
 
-def test_evaluation_hides_multiple_names_from_one_game() -> None:
-    score = _Score()
-    key = (2026, EvalKind.ban_names_gone, 1, Scope.all, 5)
-    score.add(key, hit=True, game="g1")
-    score.add(key, hit=False, game="g1")
-
-    row = score.rows()[0]
-
-    assert row.hit.n == 2
-    assert row.hit.game_samples == 1
-    dumped = _dump(row)
-    assert isinstance(dumped, dict)
-    assert dumped["hit"]["hidden"]
-
-
 def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(Drafter, "bans", lambda *_: [])
     monkeypatch.setattr(Drafter, "pick_lists", lambda *_: ({}, {}))
@@ -255,11 +239,11 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
     )
     low, high = report.spans[key]
     assert low <= high <= 1
-    assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2"]
+    assert list(dict.fromkeys(p for p, *_ in report.patches)) == ["16.1", "16.2", "16.3"]
     hits = {(p, kind, phase): (x, n) for p, kind, phase, x, n in report.patches}
     assert hits["16.1", EvalKind.pick_in_list, 1][1] == 2 * 6
     assert hits["16.2", EvalKind.pick_in_list, 1][1] == 2 * 6
-    assert "16.3" not in {p for p, *_ in report.patches}  # one game
+    assert hits["16.3", EvalKind.pick_in_list, 1][1] == 6  # one game: listed
 
 
 def test_markdown_shows_the_span_and_the_patch_table() -> None:

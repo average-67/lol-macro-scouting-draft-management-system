@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from lol_draft.core.settings import BACKEND
 from lol_draft.core.stats import x_of_n
-from lol_draft.dao.engine import connect
+from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION, Report, evaluate, to_markdown
 from lol_draft.evaluate.repeat import from_build as repeat_from_build
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
@@ -41,7 +41,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
-    build = connect(args.build, read_only=True)
+    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         report = Report()
         evaluation = evaluate(build, report=report)
@@ -92,7 +92,7 @@ def run_export(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
-    build = connect(args.build, read_only=True)
+    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         newest = args.build.stat().st_mtime
         evaluation = cached_evaluation(evaluation_path(args.build), newest, build)

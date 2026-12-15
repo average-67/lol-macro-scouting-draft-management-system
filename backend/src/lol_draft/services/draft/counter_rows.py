@@ -3,7 +3,6 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts
-from lol_draft.core.floor import MIN_GAMES
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
@@ -18,6 +17,7 @@ type Rows = dict[str, list[dict[str, Any]]]
 
 COMFORT_GAMES = 3
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
+MIN_COUNT = 2  # statistical: a counter over one game is not a pattern
 
 
 # Walk-forward: only games before `as_of` (all games when None).
@@ -50,7 +50,7 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
         "role_slots": [],
     }
     for team, games in c.team_picks.items():
-        if len(games) < MIN_GAMES or team not in teams:
+        if len(games) < MIN_COUNT or team not in teams:
             continue
         key = teams[team]
         picks = Counter((ph, ch, r) for g in games for ch, ph, r in g)
@@ -71,12 +71,12 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
         out["role_slots"] += [
             {"team": key, "seq": at, "role": r, "k": k}
             for (at, r), k in slots.items()
-            if games_at[at] >= MIN_GAMES
+            if games_at[at] >= MIN_COUNT
         ]
     out["role_answers"] = [
         {"role": r, "enemy": e, "champion": ch, "k": k}
         for (r, e), cs in c.answered.items()
-        if cs.total() >= MIN_GAMES
+        if cs.total() >= MIN_COUNT
         for ch, k in cs.items()
     ]
     out["pairs"] = []
@@ -85,7 +85,7 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
         out["pairs"] += [
             {"mate": mate, "role": r, "champion": ch, "k": k}
             for (ch, r), k in cs.items()
-            if by_role[r] >= MIN_GAMES
+            if by_role[r] >= MIN_COUNT
         ]
     return out
 
@@ -95,7 +95,7 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
     for player, history in c.player.items():
         handle = handles.get(player)
         # shortcut: two players with one handle keep the longer history; rare, per-handle
-        if handle is None or len(history) < MIN_GAMES or len(history) <= pool.get(handle, (0,))[0]:
+        if handle is None or len(history) < MIN_COUNT or len(history) <= pool.get(handle, (0,))[0]:
             continue
         counts = {}
         for champion, ks in bucket_counts(history).items():
@@ -103,7 +103,7 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
             if not single:
                 counts[champion] = ks
                 continue
-            safe = [i for i, k in enumerate(ks) if k >= MIN_GAMES]
+            safe = [i for i, k in enumerate(ks) if k >= MIN_COUNT]
             if not safe and len(single) == 1:
                 continue
             target = min(safe or single, key=lambda i: (min(abs(i - j) for j in single), i))
@@ -234,7 +234,7 @@ def lane_rows(t: Seen) -> Rows:
             for b in rows:
                 if a["team"] != b["team"]:
                     met[role, a["champion"], b["champion"]].append(b["gold_15"] - a["gold_15"])
-    kept = {k: edges for k, edges in sorted(met.items()) if len(edges) >= MIN_GAMES}
+    kept = {k: edges for k, edges in sorted(met.items()) if len(edges) >= MIN_COUNT}
     pairs = [
         {
             "role": role,
@@ -259,6 +259,6 @@ def lane_rows(t: Seen) -> Rows:
             "strength": -math.fsum(totals[role, champion]) / (n + CHAMPION_K),
         }
         for (role, champion), n in games.items()
-        if n >= MIN_GAMES
+        if n >= MIN_COUNT
     ]
     return {"lane_pairs": pairs, "lane_strength": strength}

@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 EVALUATION_VERSION = 3  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
-MIN_PATCH_GAMES = 2  # a patch with one game is one game: never a row (docs/decisions.md, rule 4)
 
 
 # (season, kind, phase, scope, shown) -> [hits, scored]
@@ -47,23 +46,18 @@ class _Score:
         self.meta: dict[str, tuple[str, str | None]] = {}  # game -> series, patch
         self.ours: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
         self.base: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
-        self.ours_games: dict[Key, set[str]] = defaultdict(set)
-        self.base_games: dict[Key, set[str]] = defaultdict(set)
         self.steps: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])  # season, seq
-        self.step_games: dict[tuple[int, int], set[str]] = defaultdict(set)
 
     def add(self, key: Key, *, hit: bool, game: str, base: bool | None = None) -> None:
         self.events.append((key, game, hit))
         self.ours[key][0] += hit
         self.ours[key][1] += 1
-        self.ours_games[key].add(game)
         if base is not None:
-            self.add_base(key, hit=base, game=game)
+            self.add_base(key, hit=base)
 
-    def add_base(self, key: Key, *, hit: bool, game: str) -> None:
+    def add_base(self, key: Key, *, hit: bool) -> None:
         self.base[key][0] += hit
         self.base[key][1] += 1
-        self.base_games[key].add(game)
 
     def add_ban_names(
         self, key: Key, shown: list[str], base: list[str], later: set[str], game: str
@@ -71,12 +65,11 @@ class _Score:
         for champion in shown:
             self.add(key, hit=champion in later, game=game)
         for champion in base:
-            self.add_base(key, hit=champion in later, game=game)
+            self.add_base(key, hit=champion in later)
 
-    def step(self, season: int, seq: int, *, game: str, hit: bool) -> None:
+    def step(self, season: int, seq: int, *, hit: bool) -> None:
         self.steps[season, seq][0] += hit
         self.steps[season, seq][1] += 1
-        self.step_games[season, seq].add(game)
 
     # the latest season only: the earlier ones include the games the settings were chosen on
     def by_step(self) -> list[StepHit]:
@@ -84,9 +77,7 @@ class _Score:
         return [
             StepHit(
                 step=seq,
-                hit=Rate(x=x, n=n, unit=Unit.steps).with_game_samples(
-                    len(self.step_games[season, seq])
-                ),
+                hit=Rate(x=x, n=n, unit=Unit.steps),
             )
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
@@ -97,7 +88,6 @@ class _Score:
             lambda: defaultdict(lambda: [0, 0])
         )
         by_patch: dict[tuple[str, EvalKind, int], list[int]] = defaultdict(lambda: [0, 0])
-        patch_games: dict[str, set[str]] = defaultdict(set)
         for key, game, hit in self.events:
             series, patch = self.meta.get(game, (game, None))
             cell = by_series[key][series]
@@ -105,7 +95,6 @@ class _Score:
             cell[1] += 1
             _, kind, phase, scope, _ = key
             if patch and scope == Scope.all and kind != EvalKind.ban_names_gone:
-                patch_games[patch].add(game)
                 by_patch[patch, kind, phase][0] += hit
                 by_patch[patch, kind, phase][1] += 1
         spans = {}
@@ -117,7 +106,6 @@ class _Score:
             for (patch, kind, phase), (x, n) in sorted(
                 by_patch.items(), key=lambda i: (patch_version(i[0][0]), i[0][1], i[0][2])
             )
-            if len(patch_games[patch]) >= MIN_PATCH_GAMES
         ]
         return Report(spans, patches)
 
@@ -134,12 +122,8 @@ class _Score:
                     phase=phase,
                     scope=scope,
                     shown=shown,
-                    hit=Rate(x=x, n=n, unit=unit).with_game_samples(len(self.ours_games[key])),
-                    league=(
-                        Rate(x=b[0], n=b[1], unit=unit).with_game_samples(len(self.base_games[key]))
-                        if b
-                        else None
-                    ),
+                    hit=Rate(x=x, n=n, unit=unit),
+                    league=(Rate(x=b[0], n=b[1], unit=unit) if b else None),
                 )
             )
         return out
@@ -265,7 +249,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     game=game,
                     base=actual in base,
                 )
-                score.step(season, step.seq, game=game, hit=actual in shown)
+                score.step(season, step.seq, hit=actual in shown)
             score.add_ban_names(
                 (season, EvalKind.ban_names_gone, step.phase, Scope.all, SHOWN),
                 shown,
@@ -285,7 +269,7 @@ def _score_game(drafter: Drafter, played: Played, score: _Score) -> None:
                     game=game,
                     base=actual in base,
                 )
-                score.step(season, step.seq, game=game, hit=actual in mine)
+                score.step(season, step.seq, hit=actual in mine)
                 if band := sureness(shares[role]):
                     score.add(
                         (season, EvalKind.pick_in_list, step.phase, Scope(band), SHOWN),

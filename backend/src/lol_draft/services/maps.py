@@ -2,7 +2,7 @@ from collections import Counter
 from functools import cache
 from typing import TYPE_CHECKING
 
-from lol_draft.core.floor import GRID, MIN_CELL, keep_cell, keep_group
+from lol_draft.core.floor import GRID
 from lol_draft.core.maps import PHASES
 from lol_draft.dao.build_reads import SpotCounts, TeamSpots, spot_counts, team_rows, team_spots
 from lol_draft.dao.run_cache import per_run
@@ -19,24 +19,14 @@ def phase_of(t: int) -> MapPhase:
     return next(p for p, (_, end) in PHASES.items() if end is None or t < end)
 
 
-# Kept cells per phase and for the whole game. A whole-game cell minus its kept phase cells must
-# not leave 1-7 spots (a hidden phase cell told by subtraction): the smallest kept phase cell
-# hides until the rest is 0 or 8+.
+# Cells per phase and for the whole game, every cell with a spot.
 def _kept(counts: SpotCounts) -> dict[MapPhase | None, dict[tuple[int, int], int]]:
     whole: Counter[tuple[int, int]] = Counter()
     for (_, cell, side), n in counts.items():
         whole[cell, side] += n
-    out: dict[MapPhase | None, dict[tuple[int, int], int]] = {
-        None: {k: n for k, n in whole.items() if keep_cell(n)}
-    }
+    out: dict[MapPhase | None, dict[tuple[int, int], int]] = {None: dict(whole)}
     for p in PHASES:
-        out[p] = {(c, sd): n for (q, c, sd), n in counts.items() if q == p and keep_cell(n)}
-    for key, n in out[None].items():
-        shown = [p for p in PHASES if key in out[p]]
-        while shown and 0 < n - sum(out[p][key] for p in shown) < MIN_CELL:
-            smallest = min(shown, key=lambda p: out[p][key])
-            del out[smallest][key]
-            shown.remove(smallest)
+        out[p] = {(c, sd): n for (q, c, sd), n in counts.items() if q == p}
     return out
 
 
@@ -67,13 +57,9 @@ def league_layers(
     return layers(spot_counts(conn, window, kind, None, sorted(leagues)))
 
 
-# the team's spots per minute of the game, a minute only from 2+ games; the phases with spots from
-# 2+ games (their game counts stay unpublished: the window's games minus them could be one game)
-def _minutes(spots: TeamSpots) -> tuple[list[MinuteCount], dict[MapPhase, int]]:
-    per_minute, per_phase = spots.per_minute, spots.per_phase
-    minutes = [MinuteCount(minute=m, spots=n) for m, n, g in per_minute if keep_group(g)]
-    played = {MapPhase(p): g for p, g in per_phase if keep_group(g)}
-    return minutes, played
+# the team's spots per minute of the game
+def _minutes(spots: TeamSpots) -> list[MinuteCount]:
+    return [MinuteCount(minute=m, spots=n) for m, n, _ in spots.per_minute]
 
 
 def build_phases(
@@ -86,10 +72,7 @@ def build_phases(
     spots = team_spots(conn, window, kind, team)
     own = layers(spots.counts)
     league = league_layers(conn, window, kind, frozenset(leagues))
-    minutes, played = _minutes(spots)
-    for p in PHASES:
-        if p not in played:  # a phase of one game shows nothing
-            own[p] = _layer({})
+    minutes = _minutes(spots)
     phases = [
         PhaseEntry(
             phase=p,

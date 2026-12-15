@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import THIN, Rate, wilson
-from lol_draft.core.floor import one_game
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import LIFT_GATE, Z999
@@ -168,7 +167,7 @@ def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Bli
                     role=Role(role),
                     rate=rate,
                     league=base,
-                    lift=None if one_game(rate.n) or one_game(base.n) else lift(rate, base),
+                    lift=lift(rate, base),
                 )
             )
     return out
@@ -200,12 +199,11 @@ def champions(
         banned.update(bans[r.game])
         banned_against.update(against[r.game])
         picked_against.update(against_pick[r.game])
-    games = len({r.game for r in rows})
     out = []
     for c, _ in ranked(seen):
         picked = picked_in[c]
         rate = Rate(x=len(picked), n=len(mine), unit=Unit.games)
-        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games).with_game_samples(games)
+        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games)
         prior, verdict = _prior(rate, then[c], before)
         out.append(
             ChampionStat(
@@ -316,16 +314,13 @@ def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
         slotted = [(r, _slot(r, role)) for r in rows]
         mine = Counter(k for r, k in slotted if k and r.team == team)
         league = Counter(k for _, k in slotted if k)
-        league_games = len({r.game for r, k in slotted if k})
         if mine:
             out.append(
                 RoleOrder(
                     role=Role(role),
                     team=[Rate(x=mine[k], n=mine.total(), unit=Unit.games) for k in range(1, 6)],
                     league=[
-                        Rate(x=league[k], n=league.total(), unit=Unit.team_games).with_game_samples(
-                            league_games
-                        )
+                        Rate(x=league[k], n=league.total(), unit=Unit.team_games)
                         for k in range(1, 6)
                     ],
                 )
@@ -346,7 +341,7 @@ def ban_phase1(rows: list[TeamGame]) -> list[ChampionCount]:
     return [
         ChampionCount(
             champion=c,
-            rate=Rate(x=early[c], n=n, unit=Unit.bans).with_game_samples(n),
+            rate=Rate(x=early[c], n=n, unit=Unit.bans),
         )
         for c, n in sorted(total.items())
         if n >= BAN_PHASE_MIN
