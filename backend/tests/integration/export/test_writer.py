@@ -137,14 +137,6 @@ SEASON_2026 = [
 ]
 
 
-SEASON_2026 = [
-    ("Cup X 2026", 2026, "16.1", 6),
-    ("Cup X 2026", 2026, "16.2", 6),
-    ("Cup X 2026", 2026, "16.3", 6),
-    ("Cup Y 2026", 2026, "16.2", 6),
-]
-
-
 def _stored(rows: dict[str, list[dict]], table: str, window: str, team: str = "a") -> bool:
     return any(r["team"] == team and r["window"] == window for r in rows[table])
 

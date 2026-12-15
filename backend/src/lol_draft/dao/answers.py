@@ -31,6 +31,9 @@ class AnswerKey(NamedTuple):
         # a phase wins over a part when both are given
         return cls(team, window, opponent or "", slice_of(part, phase))
 
+    def cuts(self) -> dict[str, str]:
+        return self._asdict()
+
 
 # the answers that have no team, window, opponent or slice
 WHOLE_KEY = AnswerKey("", "")
@@ -49,7 +52,7 @@ class AnswerDao:
     def find(self, feature: Feature, key: AnswerKey) -> object:
         where = [
             answers.c.feature == feature,
-            *(answers.c[k] == v for k, v in key._asdict().items()),
+            *(answers.c[k] == v for k, v in key.cuts().items()),
         ]
         with self.engine.connect() as db:
             return db.execute(select(answers.c.payload).where(*where)).scalar_one_or_none()
