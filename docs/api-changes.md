@@ -1,3 +1,18 @@
+# API changes: history, replay, window dates, last-N matchups (EXPORT_VERSION 68)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /api/teams/{team}/history` | none | series newest first with date, opponent, score and games (side, result, picks and bans of both teams); `?opponent=`, `?champion=`, `?patch=`, `?window=` (default `all`); `record` and `series_record` count the listed games; `evidence` history |
+| `GET /api/teams/{team}/replay` | none | `?series=<key>`: the team's steps of one series, the board's five names against what it took, a running `Rate`; without `series`, the index; evidence from the `draft_lists` test |
+| series key | none | `date-team-team` (first game's date, both slugs alphabetical, `-2` on a repeat the same day); never a GRID ID |
+| window entries (`seasons`, `events`, `windows`, `unavailable`, `meta`) | `value`, `played`, `kind` | add `first`, `last` (dates) and `thin` (under 10 games) |
+| `/matchup`, `/sheet`, `?opponent=` in `last-5`, `last-10`, `last-20` | 422 `invalid_opponent` reason `last_window` | 200: the latest N games of both teams; `last_window` removed from `OpponentReason`; `/filters` lists `opponents` for a last-N window |
+| `scope` | `window`, `played`, `side`, `game_number`, `opponent`, `player`, `role`, `champion` | adds `patch` (null except in history) |
+| answers table | slices `game:`, `side:`, `phase:` | adds `series:<key>` (replay) |
+| `lol-draft mcp` | none | stdio MCP server, one tool per read endpoint over a running `serve` |
+
+Evaluation cache version 23: the evaluation also keeps every scored draft step for the replay (never part of `/reference`).
+
 # API changes: privacy-only data rules dropped (EXPORT_VERSION 65)
 
 | Where | Old | New |
