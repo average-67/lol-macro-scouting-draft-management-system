@@ -79,6 +79,7 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 - `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests but `/api/health` (the host's health check); CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
+- `LOL_DRAFT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
 ### 4.3 Railway ([Dockerfile](../Dockerfile), [railway.json](../railway.json))
 
