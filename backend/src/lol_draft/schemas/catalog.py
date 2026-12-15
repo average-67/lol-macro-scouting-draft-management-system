@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, computed_field
 
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
@@ -49,6 +49,9 @@ class ChampionEntry(Out):
     )
 
 
+THIN_WINDOW = 10  # windows under 10 games lose to the longer ones in the 2026 sweeps
+
+
 class WindowEntry(Out):
     """One window value (`all`, a season, an event or a patch range) with the team's games in it."""
 
@@ -67,6 +70,14 @@ class WindowEntry(Out):
     last: str | None = Field(
         description="Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`."
     )
+
+    @computed_field(
+        description="True when the window holds under 10 games: a short window predicted later "
+        "picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less."
+    )
+    @property
+    def thin(self) -> bool:
+        return self.played < THIN_WINDOW
 
 
 class ServedWindow(WindowEntry):
@@ -163,8 +174,8 @@ class Filters(Scoped):
     opponents: list[OpponentEntry] = Field(
         default=[],
         description="Every team an `opponent` answers 200 for in the window (matchup, sheet, "
-        "habits), by slug; empty for a last-N window. A team not listed gives 422 "
-        "`invalid_opponent`.",
+        "habits), by slug; in a last-N window, the latest N games of both teams. A team not "
+        "listed gives 422 `invalid_opponent`.",
     )
     sides: list[SideEntry] = Field(
         default=[],

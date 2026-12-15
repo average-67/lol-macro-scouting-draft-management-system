@@ -328,7 +328,8 @@ class Exporter:
             if r["team"] == opponent and r["kind"] == "comfort" and r["player"] in comfort:
                 comfort[r["player"]].append(r["champion"])
         slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
-        return _dump(matchup.build(self.conn, window, slugs, comfort))
+        w = team_last_key(window, *slugs) if is_last(window) else window
+        return _dump(matchup.build(self.conn, w, slugs, comfort))
 
     def _history(self, team: str, window: str, _opponent: str, _part: Part) -> object:
         names = history.Names({t: s for s, t in self.ids.items()}, self.series, self.replayed)

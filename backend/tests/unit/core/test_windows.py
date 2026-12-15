@@ -54,4 +54,5 @@ def test_last_n_keys() -> None:
 def test_scope_and_team_keys_round_trip() -> None:
     assert split_scope("2026~patches-16.2-16.10") == ("2026", "patches-16.2-16.10")
     assert split_scope("2026") == ("2026", "")
-    assert split_team_last(team_last_key("last-10", "t1")) == ("last-10", "t1")
+    assert split_team_last(team_last_key("last-10", "t1")) == ("last-10", ["t1"])
+    assert split_team_last(team_last_key("last-10", "t1", "t2")) == ("last-10", ["t1", "t2"])

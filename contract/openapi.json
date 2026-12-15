@@ -970,7 +970,6 @@
           "wrong_turn",
           "wrong_teams",
           "same_team",
-          "last_window",
           "too_many_actions",
           "invalid_winner",
           "series_over",
@@ -1263,7 +1262,7 @@
           },
           "opponents": {
             "default": [],
-            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, habits), by slug; empty for a last-N window. A team not listed gives 422 `invalid_opponent`.",
+            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, habits), by slug; in a last-N window, the latest N games of both teams. A team not listed gives 422 `invalid_opponent`.",
             "items": {
               "$ref": "#/components/schemas/OpponentEntry"
             },
@@ -4220,6 +4219,12 @@
             "title": "Played",
             "type": "integer"
           },
+          "thin": {
+            "description": "True when the window holds under 10 games: a short window predicted later picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less.",
+            "readOnly": true,
+            "title": "Thin",
+            "type": "boolean"
+          },
           "value": {
             "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
             "title": "Value",
@@ -4231,7 +4236,8 @@
           "played",
           "kind",
           "first",
-          "last"
+          "last",
+          "thin"
         ],
         "title": "ServedWindow",
         "type": "object"
@@ -5606,6 +5612,12 @@
             "title": "Played",
             "type": "integer"
           },
+          "thin": {
+            "description": "True when the window holds under 10 games: a short window predicted later picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less.",
+            "readOnly": true,
+            "title": "Thin",
+            "type": "boolean"
+          },
           "value": {
             "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
             "title": "Value",
@@ -5617,7 +5629,8 @@
           "played",
           "kind",
           "first",
-          "last"
+          "last",
+          "thin"
         ],
         "title": "WindowEntry",
         "type": "object"
@@ -6695,7 +6708,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7047,7 +7060,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7095,12 +7108,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -7463,7 +7476,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7715,7 +7728,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7929,7 +7942,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7977,12 +7990,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -8130,7 +8143,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8334,7 +8347,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8617,7 +8630,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8803,7 +8816,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8851,12 +8864,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, a last-N window or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -9004,7 +9017,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team, last_window or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
           },
           "429": {
             "content": {

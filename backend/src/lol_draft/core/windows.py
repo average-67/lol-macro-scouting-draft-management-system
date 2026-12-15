@@ -39,8 +39,8 @@ def patch_key(first: str, last: str) -> str:
 SCOPE_SEP = "~"
 
 
-# "last-5", "last-10", "last-20": a team's latest games, for the routes that take no opponent. The
-# export reads one as "last-10@<team id>" (the window and the team in one string for the
+# "last-5", "last-10", "last-20": a team's latest games; with an opponent, the latest games of
+# both. The export reads one as "last-10@<team id>" (the window and the team in one string for the
 # services); the league baseline is the latest season those games fall in.
 LAST = "last-"
 LAST_SIZES = (5, 10, 20)
@@ -87,14 +87,15 @@ def split_scope(key: str) -> tuple[str, str]:
     return scope, patches
 
 
-# "last-10" and a team id -> "last-10@<team id>", and back
-def team_last_key(window: str, team: str) -> str:
-    return f"{window}{TEAM_SEP}{team}"
+# "last-10" and a team id -> "last-10@<team id>"; with an opponent too, "last-10@<team>@<opponent>":
+# the latest games of each, and no league baseline
+def team_last_key(window: str, *teams: str) -> str:
+    return TEAM_SEP.join((window, *teams))
 
 
-def split_team_last(key: str) -> tuple[str, str]:
-    window, _, team = key.partition(TEAM_SEP)
-    return window, team
+def split_team_last(key: str) -> tuple[str, list[str]]:
+    window, *teams = key.split(TEAM_SEP)
+    return window, teams
 
 
 # one key per distinct event of the build, the same for every team and the league baseline: its

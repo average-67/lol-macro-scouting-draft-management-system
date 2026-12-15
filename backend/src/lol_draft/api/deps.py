@@ -19,7 +19,7 @@ Opponent = Annotated[
     Query(
         max_length=40,
         description="The other team's name slug from /api/teams. Unknown: 404; the team itself, "
-        "a last-N window or a team without games in the window: 422 (`reason`). The teams "
+        "or a team without games in the window: 422 (`reason`). The teams "
         "that answer are `opponents` in /api/teams/{team}/filters.",
         examples=["sample-gaming"],
     ),

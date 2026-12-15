@@ -70,15 +70,14 @@ def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
         assert bans["our_bans"]
 
 
-def test_a_last_window_lists_no_opponent_and_refuses_one(client: TestClient) -> None:
+def test_a_last_window_lists_opponents_and_answers_them(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters", params={"window": "last-10"}).json()
-    assert body["opponents"] == []
-    r = _get(client, "matchup", window="last-10", opponent=B)
-    assert r.status_code == 422
-    assert r.json() == {
-        "code": "invalid_opponent",
-        "params": {"team": B, "window": "last-10", "reason": "last_window"},
-    }
+    assert body["opponents"] == [{"team": B, "played": 10}]
+    for route in ("matchup", "sheet"):
+        r = _get(client, route, window="last-10", opponent=B)
+        assert r.status_code == 200, r.text
+    head = _get(client, "matchup", window="last-10", opponent=B).json()["head_to_head"]
+    assert head["games"]["n"] == 10
 
 
 def test_the_team_itself_is_refused_with_its_window(client: TestClient) -> None:

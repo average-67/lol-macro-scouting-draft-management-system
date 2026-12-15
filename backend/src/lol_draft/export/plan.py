@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
-from lol_draft.core.windows import is_last
 from lol_draft.dao.answers import AnswerKey
 from lol_draft.schemas.enums import Feature, MapKind
 
@@ -19,7 +18,6 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class Shape:
     windows: bool = False  # one answer per window of the team
-    last: bool = True  # also answered over a team's last-N windows (not with an opponent)
     opponents: bool = False  # one answer per other team, beside the one without
     parts: bool = False  # one answer per game of the series and per side, beside the whole window
     macro: bool = False  # with parts: per side only, counted over the team's macro rows
@@ -35,7 +33,7 @@ SHAPES: dict[Feature, Shape] = {
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},
-    Feature.matchup: Shape(windows=True, opponents=True, last=False),
+    Feature.matchup: Shape(windows=True, opponents=True),
     Feature.history: Shape(windows=True),
 }
 
@@ -45,10 +43,7 @@ def keys(
     shape: Shape, team: str, windows: list[str], teams: list[str]
 ) -> Iterator[tuple[AnswerKey, Part]]:
     for window in windows if shape.windows else [""]:
-        if is_last(window) and not shape.last:
-            continue
-        team_only = is_last(window) or not shape.opponents
-        others = [] if team_only else [o for o in teams if o != team]
+        others = [o for o in teams if o != team] if shape.opponents else []
         for opponent in ["", *others]:
             slices = SIDE_PARTS if shape.macro else PARTS
             parts = (WHOLE, *slices) if shape.parts and not opponent else (WHOLE,)

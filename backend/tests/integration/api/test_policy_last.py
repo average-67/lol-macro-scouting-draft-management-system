@@ -1,7 +1,7 @@
 import pytest
 
 from lol_draft.api.policy import RequestPolicy
-from lol_draft.core.errors import InvalidInput, NotFound
+from lol_draft.core.errors import NotFound
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
@@ -33,13 +33,8 @@ def test_last_10_is_accepted_without_an_opponent(policy: RequestPolicy) -> None:
     assert policy.filters("c9", "last-10", None).window == "last-10"
 
 
-def test_last_10_with_an_opponent_is_invalid(policy: RequestPolicy) -> None:
-    with pytest.raises(InvalidInput) as e:
-        policy.filters("c9", "last-10", "fnc")
-    assert (e.value.code, e.value.params) == (
-        ErrorCode.invalid_opponent,
-        {"team": "fnc", "window": "last-10", "reason": "last_window"},
-    )
+def test_last_10_with_an_opponent_is_valid(policy: RequestPolicy) -> None:
+    assert policy.filters("c9", "last-10", "fnc").window == "last-10"
 
 
 def test_last_n_not_in_team_windows_is_not_found(policy: RequestPolicy) -> None:

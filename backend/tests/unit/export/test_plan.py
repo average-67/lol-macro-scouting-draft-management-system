@@ -59,7 +59,12 @@ def test_keys_follow_the_shape() -> None:
     assert cuts(Feature.habits) == [("all", "", s) for s in parts] + [
         ("last-5", "", s) for s in parts
     ]
-    assert cuts(Feature.matchup) == [("all", "", ""), ("all", "b", "")]
+    assert cuts(Feature.matchup) == [
+        ("all", "", ""),
+        ("all", "b", ""),
+        ("last-5", "", ""),
+        ("last-5", "b", ""),
+    ]
     macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
     assert macro == ["", "side:blue", "side:red"]
     assert [p for _, p in keys(SHAPES[Feature.filters], "a", windows, teams)] == [WHOLE]

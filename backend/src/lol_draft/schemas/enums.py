@@ -14,7 +14,6 @@ class ErrorCode(StrEnum):
     wrong_turn = "wrong_turn"
     wrong_teams = "wrong_teams"
     same_team = "same_team"
-    last_window = "last_window"
     too_many_actions = "too_many_actions"
     invalid_winner = "invalid_winner"
     series_over = "series_over"
@@ -143,7 +142,6 @@ class MapPhase(StrEnum):
 # why a 422 `invalid_opponent` refused the opponent, in its `reason` param
 class OpponentReason(StrEnum):
     same_team = "same_team"
-    last_window = "last_window"
     no_games_in_window = "no_games_in_window"
 
 

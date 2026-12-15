@@ -46,7 +46,7 @@ ERRORS = problem(
 ) | problem(
     422,
     "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and "
-    "reason: same_team, last_window or no_games_in_window), or a value over its length limit",
+    "reason: same_team or no_games_in_window), or a value over its length limit",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
 )

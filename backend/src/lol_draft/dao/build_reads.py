@@ -75,16 +75,20 @@ def event_window_keys(conn: Connection) -> dict[str, str]:
 
 
 # "last-10@<team id>": the team's latest games, and the other games of the latest season they
-# fall in without the team's own games outside them (the league baseline)
+# fall in without the team's own games outside them (the league baseline); with an opponent,
+# "last-10@<team>@<opponent>": the latest games of each and nothing else
 def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
-    key, team = split_team_last(window)
-    mine = or_(games.c.blue == team, games.c.red == team)
+    key, teams = split_team_last(window)
     order = (games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
-    found = conn.execute(
-        select(games.c.game, games.c.season).where(mine).order_by(*order).limit(last_n(key) or 0)
-    ).all()
-    season = max((s for _, s in found if s is not None), default=None)
+    found = []
+    for team in teams:
+        mine = or_(games.c.blue == team, games.c.red == team)
+        query = select(games.c.game, games.c.season).where(mine).order_by(*order)
+        found += conn.execute(query.limit(last_n(key) or 0)).all()
     chosen = games.c.game.in_([g for g, _ in found])
+    if len(teams) > 1:
+        return chosen
+    season = max((s for _, s in found if s is not None), default=None)
     return or_(chosen, and_(games.c.season == season, ~mine))
 
 
