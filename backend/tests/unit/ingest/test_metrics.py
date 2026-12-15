@@ -6,8 +6,11 @@ from lol_draft.ingest.metrics import (
     frame,
     gold_at,
     gold_lead,
+    grouped,
     jungle_start,
     lane_of,
+    late_style,
+    line_at,
     setup,
     view,
 )
@@ -79,3 +82,25 @@ def test_jungle_start_from_the_sample_nearest_95_s() -> None:
     assert jungle_start([(60, 0.0, 9.0), (120, 0.0, 9.0)]) is None  # outside 75-115 s
     assert jungle_start([(80, 9.0, 0.0), (96, 1.0, 9.0)]) is True
     assert jungle_start([(94, 9.0, 1.0), (110, 1.0, 9.0)]) is False
+
+
+def test_line_at_reads_between_samples_and_refuses_a_gap() -> None:
+    samples = [(300, 100.0), (600, 400.0), (1200, 1000.0)]
+    assert line_at(samples, 450) == 250.0
+    assert line_at(samples, 600) == 400.0
+    assert line_at(samples, 900) is None  # the samples around it are 600 s apart
+    assert line_at(samples, 1300) is None  # the game ends before it
+
+
+def test_grouped_needs_four_outside_and_one_chain() -> None:
+    chain = [(5000.0, 5000.0), (6000.0, 5000.0), (7000.0, 5000.0), (8000.0, 5000.0)]
+    assert grouped(chain) is True
+    assert grouped([*chain[:3], (14000.0, 14000.0)]) is False
+    assert grouped(chain[:3]) is None
+
+
+def test_late_style_counts_groups_and_skips_base() -> None:
+    base = (500.0, 500.0)
+    together = [(7000.0 + 100 * i, 7000.0) for i in range(5)]
+    split = [*together[:3], (3000.0, 12000.0), (500.0, 600.0)]  # one at base: only four outside
+    assert late_style([together, split, together[:3]], base) == (1, 2)

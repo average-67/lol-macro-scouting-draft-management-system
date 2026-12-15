@@ -31,6 +31,9 @@ STATS = (
     "wards_cleared",
     "cs_15",
     "jungle_top",
+    "gold_20",
+    "damage_share",
+    *(f"{n}_at_{m}" for n in ("cs", "xp") for m in (10, 15, 20)),
 )
 
 log = logging.getLogger(__name__)
@@ -125,6 +128,13 @@ def _feed_rows(feeds: list[GameRows]) -> dict[str, list[Row]]:
                     "wards_cleared": p.wards_cleared,
                     "cs_15": p.cs_15,
                     "jungle_top": p.jungle_top,
+                    "gold_20": p.gold_20,
+                    "damage_share": p.damage_share,
+                    **{
+                        f"{n}_at_{m}": getattr(p, f"{n}_at_{m}")
+                        for n in ("cs", "xp")
+                        for m in (10, 15, 20)
+                    },
                 }
                 for p in team
             ]
@@ -141,6 +151,9 @@ def _feed_rows(feeds: list[GameRows]) -> dict[str, list[Row]]:
                 "first_grubs": t.first_grubs,
                 "control_wards": t.control_wards,
                 "control_wards_enemy": t.control_wards_enemy,
+                "wards_bought": t.wards_bought,
+                "late_grouped": t.late_grouped,
+                "late_snapshots": t.late_snapshots,
                 "first_blood_s": t.first_blood_s,
                 "kills_10": t.kills_10,
                 "first_scuttle": t.first_scuttle,
