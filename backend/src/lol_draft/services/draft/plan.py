@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.counters import GOALS
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.rules import DRAFT_LISTS
-from lol_draft.export.counters import GOALS
 from lol_draft.schemas.enums import CheckKey, Role, Unit
 from lol_draft.schemas.ledger import PlanCard, PlanGoal, PressurePoint, StressRow
 from lol_draft.services.draft.board import forecast

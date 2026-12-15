@@ -291,3 +291,16 @@ Why and the numbers: [features.md](features.md).
 | `JungleOut`, `BucketRow` (`/fearless` `champions`), `ChampionRate` (`/draft-habits` `specials`), `Turret`, `FirstTake`, `FirstSide`, `FirstFact` (`/objectives`) | no marker | `evidence` = `history`, `test` null |
 
 Jungle first lane visit was not served. The strength word and the `/maps` markers are unchanged.
+
+# API changes: flags, protect, traits, plan card (EXPORT_VERSION 67)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `GET /api/teams/{team}/flags` | none | `Flag` rows (subject, why, rate, league, threshold, evidence, test) |
+| `GET /api/teams/{team}/protect` | none | `Suggestion` rows, why `most_played`, `rate` x = opponent bans, `league` |
+| `Rate` | `x`, `n`, `unit` | adds `series_count` (omitted when null), on ban rates; `unit` adds `snapshots` |
+| `/habits` `specials`, `ChampionRate` | served | removed; flags replace them |
+| `Player.traits`, `Player.before` | none | trait rows with league value, rank, played; a mover's earlier champions |
+| `/objectives` `control_wards` | inventory losses | purchases per minute, `history`; `late_game` added |
+| `/draft/fearless` `plan` | none | `{team: PlanCard}` with forecast, goals, pressure, stress |
+| `/maps` cell size | 20 | wards 10, kills and deaths 5 |

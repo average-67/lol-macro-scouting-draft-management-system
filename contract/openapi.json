@@ -568,6 +568,7 @@
           "macro_cs15",
           "macro_gd15",
           "macro_dragon_share",
+          "fresh_picks",
           "macro_vision",
           "macro_wards_cleared",
           "macro_control_wards",
@@ -2200,6 +2201,48 @@
         "title": "LaneMatch",
         "type": "object"
       },
+      "LateStyle": {
+        "description": "How the team plays the late game: grouped or split, read from where its players stand.\n\nFrom 20:00 on a position is read every 15 s: the players outside their base (more than\n3,500 units from their start; at least four) are grouped when they form one chain with no\ngap over 4,500 units, else split. Descriptive (`evidence` history): a style, not a forecast.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "games": {
+            "description": "The team's games the snapshots come from.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "grouped": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = snapshots with the players outside base grouped; n = snapshots with four or more players outside base (unit snapshots)."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "The same over every other team's games in the window."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "grouped",
+          "league",
+          "games"
+        ],
+        "title": "LateStyle",
+        "type": "object"
+      },
       "Ledger": {
         "description": "The Fearless ledger of a series: what is locked and what each team has left.",
         "properties": {
@@ -2258,6 +2301,14 @@
             "$ref": "#/components/schemas/NextGame",
             "description": "The 10 likeliest open champions per seat, next game."
           },
+          "plan": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlanCard"
+            },
+            "description": "Team slug -> its plan card for the next game; empty before game 1 and once the series ends.",
+            "title": "Plan",
+            "type": "object"
+          },
           "streak_ended": {
             "description": "Two-game ban streaks dropped now; empty before game 3 or once the series ends.",
             "items": {
@@ -2275,7 +2326,8 @@
           "coverage",
           "streak_ended",
           "new_on_stage",
-          "answers_left"
+          "answers_left",
+          "plan"
         ],
         "title": "Ledger",
         "type": "object"
@@ -2761,7 +2813,7 @@
           },
           "control_wards": {
             "$ref": "#/components/schemas/ControlWards",
-            "description": "Share of control wards placed past the halfway line between the bases."
+            "description": "Control Wards bought per minute (the line), and the share placed past the halfway line between the bases (`placed`)."
           },
           "dragon_share": {
             "$ref": "#/components/schemas/TestedLine",
@@ -2797,6 +2849,17 @@
               }
             ],
             "description": "Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start)."
+          },
+          "late_game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grouped or split late game; null when no game has a late-game snapshot."
           },
           "scope": {
             "$ref": "#/components/schemas/ScopeOut",
@@ -3049,9 +3112,87 @@
         "title": "PhaseEntry",
         "type": "object"
       },
+      "PlanCard": {
+        "description": "One team's card for the next game of the series: lists, goals, the pressure and the cover.",
+        "properties": {
+          "forecast": {
+            "$ref": "#/components/schemas/Forecast",
+            "description": "Its likeliest bans and first picks with the champions locked so far taken out: the same lists as /api/teams/{team}/forecast with `gone`."
+          },
+          "game_number": {
+            "description": "The next game of the series.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "goals": {
+            "description": "Early goals in the order herald, grubs, dragon: history, never a forecast; empty when the team has no game with the data.",
+            "items": {
+              "$ref": "#/components/schemas/PlanGoal"
+            },
+            "title": "Goals",
+            "type": "array"
+          },
+          "pressure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressurePoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null before the third game, with fewer than 3 players with a pool, or when two players share the fewest open picks."
+          },
+          "stress": {
+            "description": "One per seat, top to support.",
+            "items": {
+              "$ref": "#/components/schemas/StressRow"
+            },
+            "title": "Stress",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_number",
+          "forecast",
+          "goals",
+          "pressure",
+          "stress"
+        ],
+        "title": "PlanCard",
+        "type": "object"
+      },
+      "PlanGoal": {
+        "description": "One early goal: how often the team took it first in its latest games.",
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/FirstThing",
+            "description": "herald, grubs or dragon."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = games they took it first; n = their latest 10 games with the data."
+          }
+        },
+        "required": [
+          "first",
+          "rate"
+        ],
+        "title": "PlanGoal",
+        "type": "object"
+      },
       "Player": {
         "description": "One player of the team, with their champion pool in scope.",
         "properties": {
+          "before": {
+            "default": [],
+            "description": "A new_this_split lineup player's champions with other teams, most games first (history, never a forecast); `games` n = his games for them, `pool` as in `champions`. Empty for every other player.",
+            "items": {
+              "$ref": "#/components/schemas/PoolChampion"
+            },
+            "title": "Before",
+            "type": "array"
+          },
           "career": {
             "anyOf": [
               {
@@ -3307,6 +3448,43 @@
           "pool"
         ],
         "title": "PoolChampion",
+        "type": "object"
+      },
+      "PressurePoint": {
+        "description": "The player with the fewest open comfort picks, from the third game of the series on.\n\n`evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as\nwell); the locks add a few points.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "open": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = his open comfort picks; n = his comfort picks (unit picks)."
+          },
+          "player": {
+            "description": "Player name: the only one with the fewest open picks.",
+            "title": "Player",
+            "type": "string"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          }
+        },
+        "required": [
+          "evidence",
+          "player",
+          "open"
+        ],
+        "title": "PressurePoint",
         "type": "object"
       },
       "ProtectOut": {
@@ -4287,6 +4465,58 @@
         "title": "StrengthWord",
         "type": "string"
       },
+      "StressRow": {
+        "description": "What covers a player if his likeliest open pick is banned.\n\n`test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in\n/api/reference `evaluation[]`.",
+        "properties": {
+          "cover": {
+            "description": "The 3 open champions he is likeliest to pick in the role without `top`, likeliest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cover",
+            "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "player": {
+            "description": "Player name.",
+            "title": "Player",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The role of the seat."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "top": {
+            "description": "His likeliest open pick in the role.",
+            "title": "Top",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence",
+          "player",
+          "role",
+          "top",
+          "cover"
+        ],
+        "title": "StressRow",
+        "type": "object"
+      },
       "Suggestion": {
         "description": "One ranked suggestion row: its subject, what to do, the team's own count behind it.",
         "properties": {
@@ -4924,7 +5154,8 @@
           "picks",
           "chances",
           "drops",
-          "wards"
+          "wards",
+          "snapshots"
         ],
         "title": "Unit",
         "type": "string"

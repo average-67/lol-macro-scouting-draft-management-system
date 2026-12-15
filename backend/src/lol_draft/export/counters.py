@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
+from lol_draft.core.counters import GOAL_GAMES, GOALS
 from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
     champion_names,
@@ -13,7 +14,6 @@ from lol_draft.dao.build_reads import (
     team_seasons,
 )
 from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
-from lol_draft.schemas.enums import FirstThing
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -60,14 +60,6 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
             )
         )
     return sorted(out, key=lambda e: e.name.lower())
-
-
-GOALS = {
-    FirstThing.herald: "first_herald",
-    FirstThing.grubs: "first_grubs",
-    FirstThing.dragon: "first_dragon",
-}
-GOAL_GAMES = 10  # the team's latest games the early goals are counted over
 
 
 # the early goals a team took first in its latest games: herald, grubs and dragon

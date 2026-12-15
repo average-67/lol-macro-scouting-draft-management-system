@@ -111,23 +111,24 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | champion_shrink | estimated | brier_gain 0.00258 [0.00213, 0.00309] | games 40100, clusters 140 |
 | win_gate | repeats | gain 0.2194 [0.125, 0.3087] | hit 113/155 games, league 79/155 games, games 155, clusters 69 |
 | after_win_red | repeats | brier_gain 0.0272 [0.0137, 0.04217] | games 205, clusters 123 |
-| maps_wards | estimated | correlation 0.1103 [0.0364, 0.1818] | pairs 44, teams 18 |
+| maps_wards | estimated | correlation 0.1305 [0.0145, 0.2504] | pairs 44, teams 18 |
 | macro_dragon_share | history | gain -5.3e-05 [-0.000805, 0.000714] | games 813, clusters 198, teams 38 |
+| fresh_picks | history | - | hit 619/3344 picks, league 436/4545 picks, players 212 |
 | protect | repeats | gain 0.0537 [0.0335, 0.0738] | hit 168/1122 picks, games 1122, clusters 198 |
 | ban_flags | repeats | gain 0.0519 [0.0285, 0.0774] | hit 191/1103 bans, games 1103, clusters 184, teams 38 |
-| trait_vision_per_min | repeats | correlation 0.6617 [0.5274, 0.7438] | pairs 171 |
-| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4346, 0.6939] | pairs 171 |
-| trait_damage_share | repeats | correlation 0.4551 [0.2579, 0.5961] | pairs 171 |
-| trait_cs_per_min_15 | repeats | correlation 0.3891 [0.1964, 0.5575] | pairs 137 |
-| trait_cs_diff_10 | repeats | correlation 0.4085 [0.2177, 0.5741] | pairs 149 |
-| trait_cs_diff_15 | repeats | correlation 0.2858 [0.112, 0.4424] | pairs 151 |
-| trait_cs_diff_20 | repeats | correlation 0.3519 [0.1615, 0.4921] | pairs 169 |
-| trait_xp_diff_10 | repeats | correlation 0.3044 [0.1559, 0.4328] | pairs 171 |
-| trait_xp_diff_15 | repeats | correlation 0.2949 [0.1044, 0.4326] | pairs 171 |
-| trait_xp_diff_20 | repeats | correlation 0.2833 [0.0965, 0.4238] | pairs 171 |
-| trait_gold_diff_10 | repeats | correlation 0.279 [0.1012, 0.4201] | pairs 171 |
-| trait_gold_diff_15 | repeats | correlation 0.2474 [0.0792, 0.3794] | pairs 171 |
-| trait_gold_diff_20 | repeats | correlation 0.2522 [0.0879, 0.3924] | pairs 171 |
+| trait_vision_per_min | repeats | correlation 0.6617 [0.5274, 0.7438] | pairs 171, players 94 |
+| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4346, 0.6939] | pairs 171, players 94 |
+| trait_damage_share | repeats | correlation 0.4551 [0.2579, 0.5961] | pairs 171, players 94 |
+| trait_cs_per_min_15 | repeats | correlation 0.3891 [0.1964, 0.5575] | pairs 137, players 82 |
+| trait_cs_diff_10 | repeats | correlation 0.4085 [0.2177, 0.5741] | pairs 149, players 89 |
+| trait_cs_diff_15 | repeats | correlation 0.2858 [0.112, 0.4424] | pairs 151, players 90 |
+| trait_cs_diff_20 | repeats | correlation 0.3519 [0.1615, 0.4921] | pairs 169, players 93 |
+| trait_xp_diff_10 | repeats | correlation 0.3044 [0.1559, 0.4328] | pairs 171, players 94 |
+| trait_xp_diff_15 | repeats | correlation 0.2949 [0.1044, 0.4326] | pairs 171, players 94 |
+| trait_xp_diff_20 | repeats | correlation 0.2833 [0.0965, 0.4238] | pairs 171, players 94 |
+| trait_gold_diff_10 | repeats | correlation 0.279 [0.1012, 0.4201] | pairs 171, players 94 |
+| trait_gold_diff_15 | repeats | correlation 0.2474 [0.0792, 0.3794] | pairs 171, players 94 |
+| trait_gold_diff_20 | repeats | correlation 0.2522 [0.0879, 0.3924] | pairs 171, players 94 |
 
 ## Role accuracy: how well the inferred roles hold
 
