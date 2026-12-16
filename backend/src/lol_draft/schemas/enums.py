@@ -189,6 +189,12 @@ class SuggestionAction(StrEnum):
     ban = "ban"
 
 
+# a draft step: a ban or a pick
+class StepKind(StrEnum):
+    ban = "ban"
+    pick = "pick"
+
+
 class Sureness(StrEnum):
     sure = "sure"
     open = "open"

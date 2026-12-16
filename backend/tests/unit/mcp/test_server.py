@@ -1,10 +1,16 @@
 import io
 import json
-from typing import Any
+import urllib.error
+import urllib.request
+from email.message import Message
+from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.settings import CONTRACT
 from lol_draft.mcp.server import ApiClient, Server
 from lol_draft.mcp.tools import BY_NAME, TOOLS
+
+if TYPE_CHECKING:
+    import pytest
 
 
 class FakeApi(ApiClient):
@@ -87,3 +93,35 @@ def test_every_tool_matches_the_contract() -> None:
         declared = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
         assert set(tool.properties) - {"team"} <= declared, tool.name
     assert len(BY_NAME) == len(TOOLS)
+
+
+class Page(io.BytesIO):
+    status = 200
+
+
+def _answer(monkeypatch: pytest.MonkeyPatch, status: int, body: bytes) -> None:
+    def urlopen(*_: object, **__: object) -> Page:
+        if status == 200:
+            return Page(body)
+        error = urllib.error.HTTPError("http://x", status, "bad", Message(), io.BytesIO(body))
+        raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+
+
+def test_a_non_json_error_body_is_the_status_and_a_short_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _answer(monkeypatch, 502, b"<html>\n<body>Bad   gateway</body></html>" + b"x" * 500)
+    body, ok = ApiClient("http://x").get("/api/teams", {})
+    assert ok is False
+    assert body["code"] == "api_error"
+    assert body["params"]["status"] == 502
+    assert body["params"]["text"].startswith("<html> <body>Bad gateway")
+    assert len(body["params"]["text"]) == 200
+
+
+def test_a_non_json_success_body_is_a_tool_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    _answer(monkeypatch, 200, b"<html>login</html>")
+    body, ok = ApiClient("http://x").get("/api/teams", {})
+    assert (ok, body["params"]["status"]) == (False, 200)

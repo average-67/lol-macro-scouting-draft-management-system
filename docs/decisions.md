@@ -176,3 +176,17 @@ Same limits (`--workers 1`, `MemoryMax=5G`), 44 teams, 87,431 answers, 142.4 MB.
 | evaluate, wall / peak | not re-measured | 72 s | 71 s / 595 MB | unchanged |
 
 The new features cost almost no time: flags, protect and history are under 1 s of 130 s over six profiled teams; players, matchup, habits, objectives, economy and the maps are the time (SQL reads, `team_games`, the traits table 7 percent). The merged export peaked higher than the speed branch alone because the traits table sat behind `functools.cache` as well as the run cache: every window table, and every team's last-N table, stayed for the whole run. With the run cache alone the peak fell by 1.4 GB. Wall time on the shared box moves with the other jobs running.
+
+### Parallel pipeline (2026-12-16, branch feat/mcp-and-speed)
+
+Same data, same code output: the build tables, the evaluation JSON and the app database tables hash the same before and after (sha256 over every table's sorted rows). The box has 6 cores (12 threads), shared; limit `MemoryMax=6G`, `MemorySwapMax=1G`, one heavy run at a time.
+
+| Command (LoL) | Before: `--workers 1` | After | What changed |
+| -- | -- | -- | -- |
+| ingest (cold feed cache) | 350 s / 1.4 GB | 70 s / 1.9 GB at 12 workers; 88 s / 1.5 GB at 8 | feeds are parsed in pure Python, so the time is CPU: largest feeds first, one per task |
+| evaluate | 71 s | 58 s / 0.9 GB at 5 workers | the macro tests run in parallel; the draft-list walk (55 s, `counter_rows` and `from_rows`) is sequential |
+| export, incl. leak scan | 796 s / 2.7 GB (with evaluate) | 233 s / 4.2 GB at 6 workers (298 s at 4) | a worker takes one window for a group of teams instead of one team for all windows, so its read cache is one window, not all |
+
+Export at `--workers 5` with the old per-team tasks hit the 6 GB cap (each worker cached every window, about 2 GB). Past 3 to 4 workers the CPU time per task doubles (6 physical cores), so more workers give little.
+
+Check after rebasing on main b854898 (2026-12-16, cgroup peak under `MemoryMax=6G`): ingest of main's code 386 s / 1.5 GB at 1 worker; export of main's code 1 worker 887 s including evaluate (2.9 GB). Export of this branch at the default 6 workers with a cold evaluation cache: 417 s including evaluate (4.6 GB peak). The ingest tables hash the same with main's and this branch's ingest (sha256 over each table's sorted rows), and all 22 app database tables hash the same, manifest included. Both ran on a shared box, so the wall times include some waiting for the heavy-run lock.

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import os
 import resource
 import tempfile
@@ -56,6 +57,10 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger("lol_draft.export")
+
+# a last-N window is read again for every team, whatever its games: measured at about this
+# many games of reads per answer
+LAST_WEIGHT = 240
 
 
 # one INFO line per export phase with its wall seconds and the process's peak memory so far
@@ -174,9 +179,11 @@ class Exporter:
         self._manifest(windows)
         return self.rows
 
-    # Each team's answers need only the catalog rows written before them, so teams run in worker
+    # Each answer needs only the catalog rows written before it, so the work runs in worker
     # processes, each with its own build connection; one worker, or a database without a file,
-    # runs here.
+    # runs here. A task is one window for a group of teams: its reads are made once, kept for
+    # the group and dropped after it, so a worker holds one window at a time and the peak memory
+    # does not grow with the windows. Tasks start largest first; a big window is split by team.
     def _by_team(self, teams: list[str], workers: int) -> dict[str, TeamRows]:
         path = self.conn.engine.url.database
         if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
@@ -191,39 +198,87 @@ class Exporter:
             self.series,
             self.replayed,
         )
-        costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
-        with ProcessPoolExecutor(
-            min(workers, len(teams)), initializer=_open_worker, initargs=(path, plan)
-        ) as pool:
-            found = {}
-            for team, (rows_, seconds) in zip(
-                costliest, pool.map(_team_rows, costliest), strict=True
+        found: dict[str, TeamRows] = {team: {f: [] for f in self.features} for team in teams}
+        order: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = {}
+        tasks = self._tasks(teams, workers)
+        with ProcessPoolExecutor(workers, initializer=_open_worker, initargs=(path, plan)) as pool:
+            for (window, _), (rows_, seconds) in zip(
+                tasks, pool.map(_window_rows, tasks), strict=True
             ):
-                self._log_job(team, seconds)
-                found[team] = rows_
-            return found
+                log.info("job window %s: %.1f s", window, seconds)
+                for team, by_feature in rows_.items():
+                    for feature, tagged in by_feature.items():
+                        order[team, feature] = [*order.get((team, feature), []), *tagged]
+        for (team, feature), tagged in order.items():
+            found[team][feature] = [row for _, row in sorted(tagged, key=lambda t: t[0])]
+        return found
+
+    # (window, teams) tasks, heaviest first. A (team, window) weighs its answers times its games:
+    # the reads of a window grow with its games and every answer asks for them again.
+    def _tasks(self, teams: list[str], workers: int) -> list[tuple[str, tuple[str, ...]]]:
+        games = {(r["team"], r["window"]): r["games"] for r in self.rows["catalog_windows"]}
+        everyone = list(self.windows)
+        weight: dict[str, dict[str, int]] = {}
+        for team in teams:
+            for window in self.windows[team]:
+                answers = sum(
+                    sum(1 for _ in keys(f.shape, team, [window], everyone))
+                    for f in self.features.values()
+                    if f.shape.windows
+                )
+                size = LAST_WEIGHT if is_last(window) else games.get((team, window), 0) + 1
+                weight.setdefault(window, {})[team] = answers * size
+        cap = sum(sum(w.values()) for w in weight.values()) / (4 * workers)
+        tasks: list[tuple[int, str, tuple[str, ...]]] = []
+        for window, by_team in weight.items():
+            chunks = max(1, math.ceil(sum(by_team.values()) / cap))
+            groups: list[list[str]] = [[] for _ in range(chunks)]
+            load = [0] * chunks
+            for team in sorted(by_team, key=lambda t: (-by_team[t], t)):
+                k = load.index(min(load))
+                groups[k].append(team)
+                load[k] += by_team[team]
+            tasks += [(w, window, tuple(sorted(g))) for w, g in zip(load, groups, strict=True) if g]
+        tasks.sort(key=lambda t: (-t[0], t[1], t[2]))
+        return [("", tuple(teams)), *((window, group) for _, window, group in tasks)]
 
     def _log_job(self, team: str, seconds: float) -> None:
         log.info("job %s cost %d: %.1f s", team, len(self.windows[team]), seconds)
 
+    # a task's reads are dropped when it is done; the next one reads another window
+    def drop_reads(self) -> None:
+        run_cache.clear()
+        self.part_games.clear()
+        self.team_window_rows.clear()
+
     def _timed(self, team: str) -> TeamRows:
         start = time.perf_counter()
-        out = self.team_rows(team)
+        out = {f: [row for _, row in tagged] for f, tagged in self.team_rows(team).items()}
         self._log_job(team, time.perf_counter() - start)
         return out
 
-    # every feature's answers of one team
-    def team_rows(self, team: str) -> TeamRows:
+    # every feature's answers of one team (of the given windows only), each with its place in
+    # the order of the team's keys so that the pieces from different workers join in that order
+    def team_rows(
+        self, team: str, only: frozenset[str] | None = None
+    ) -> dict[str, list[tuple[int, dict[str, Any]]]]:
         written = self.rows["answers"]
-        out: TeamRows = {}
+        out: dict[str, list[tuple[int, dict[str, Any]]]] = {}
         try:
             for feature, f in self.features.items():
                 self.rows["answers"] = []
-                for key, part in keys(f.shape, team, self.windows[team], list(self.windows)):
+                tagged: list[tuple[int, dict[str, Any]]] = []
+                for place, (key, part) in enumerate(
+                    keys(f.shape, team, self.windows[team], list(self.windows))
+                ):
+                    if only is not None and key.window not in only:
+                        continue
                     payload = f.build(team, key.window, key.opponent, part)
                     if payload is not None:
                         self._answer(feature, payload, key)
-                out[feature] = self.rows["answers"]
+                    tagged += [(place, row) for row in self.rows["answers"]]
+                    self.rows["answers"] = []
+                out[feature] = tagged
         finally:
             self.rows["answers"] = written
             run_cache.end_team()  # window reads stay for the next team; its own last-N reads go
@@ -385,9 +440,16 @@ def _open_worker(path: str, plan: Plan) -> None:
     )
 
 
-def _team_rows(team: str) -> tuple[TeamRows, float]:
+def _window_rows(
+    task: tuple[str, tuple[str, ...]],
+) -> tuple[dict[str, dict[str, list[tuple[int, dict[str, Any]]]]], float]:
+    window, teams = task
     start = time.perf_counter()
-    out = _WORKER["exporter"].team_rows(team)
+    exporter = _WORKER["exporter"]
+    try:
+        out = {team: exporter.team_rows(team, frozenset({window})) for team in teams}
+    finally:
+        exporter.drop_reads()
     return out, time.perf_counter() - start
 
 

@@ -8,9 +8,11 @@ from lol_draft import jobs
 from lol_draft.cli import main
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.dao.engine import connect
+from lol_draft.evaluate.evaluation import Report
+from lol_draft.evaluate.suite import Suite
 from lol_draft.export.writer import run
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation, TestNote
+from lol_draft.schemas.reference import EvalRow, Evaluation
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -38,27 +40,11 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
 ) -> None:
     runs: list[Engine] = []
 
-    def evaluate(engine: Engine) -> Evaluation:
+    def run_suite(engine: Engine, *_: int) -> Suite:
         runs.append(engine)
-        return Evaluation(rows=[ROW], by_step=[])
+        return Suite(Evaluation(rows=[ROW], by_step=[]), Report(), [], None)
 
-    monkeypatch.setattr(jobs, "evaluate", evaluate)
-    monkeypatch.setattr(jobs, "repeat_from_build", lambda _: [])
-    monkeypatch.setattr(jobs, "win_tests", lambda _: [])
-    none = TestNote(key=CheckKey.ban_impact, evidence=Evidence.untested)
-    monkeypatch.setattr(jobs, "ban_impact_test", lambda _: none)
-    monkeypatch.setattr(jobs, "shrink_test", lambda _: none)
-    for name in (
-        "strength_test",
-        "after_win_red_test",
-        "maps_wards_test",
-        "dragon_events_test",
-        "fresh_test",
-        "protect_test",
-        "flags_test",
-    ):
-        monkeypatch.setattr(jobs, name, lambda _: none)
-    monkeypatch.setattr(jobs, "traits_tests", lambda _: [])
+    monkeypatch.setattr(jobs, "run_suite", run_suite)
     table = tmp_path / "build.duckdb"
     table.write_bytes(b"")
     cache = jobs.evaluation_path(table)
@@ -118,8 +104,8 @@ def test_evaluate_cli_refuses_to_replace_its_build_database(
         os.link(build, markdown)
     else:
         markdown = build
-    evaluate = Mock(return_value=Evaluation(rows=[ROW], by_step=[]))
-    monkeypatch.setattr(jobs, "evaluate", evaluate)
+    evaluate = Mock()
+    monkeypatch.setattr(jobs, "run_suite", evaluate)
 
     assert main(["evaluate", "--build", str(build), "--markdown", str(markdown)]) == 1
     evaluate.assert_not_called()

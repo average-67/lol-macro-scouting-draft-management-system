@@ -69,7 +69,7 @@ def run_mcp(args: argparse.Namespace) -> int:
 
 # worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
 # each, swap on a 16 GB machine
-WORKERS = 4
+WORKERS = 6
 WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
@@ -87,6 +87,7 @@ def parser() -> argparse.ArgumentParser:
     )
     f.add_argument("--build", type=Path, default=settings.build_db)
     f.add_argument("--markdown", type=Path, default=EVALUATION_MD)
+    f.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     f.set_defaults(run=_job("run_evaluate"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)
