@@ -3443,7 +3443,7 @@
             "type": "array"
           },
           "thin": {
-            "description": "True under 10 games: most picks will be outside this pool.",
+            "description": "True under 8 games: most picks will be outside this pool.",
             "title": "Thin",
             "type": "boolean"
           },

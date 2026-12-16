@@ -23,15 +23,28 @@ MIN_LINE_GAMES = 100  # games the result-only line needs before it scores or tea
 
 
 def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], int]:
+    rows = [r for r in rows if r["dragon_share"] is not None]  # in start order
     events: dict[str, list[dict]] = {}
     for r in rows:
-        if r["dragon_share"] is not None:
-            events.setdefault(r["event"], []).append(r)
+        events.setdefault(r["event"], []).append(r)
     seen: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])  # team -> residual sum, games
     result: dict[bool, list[float]] = {True: [0.0, 0], False: [0.0, 0]}  # win -> share sum, games
     out: dict[int, dict[str, list[float]]] = defaultdict(dict)
     teams = set()
+    taken = 0
     for later in events.values():
+        # only games that started before the event's first game teach the line and the history,
+        # each read with the line as it stood before it, also when another event ran at the time
+        cut = later[0]["started_at"]
+        while taken < len(rows) and rows[taken]["started_at"] < cut:
+            r = rows[taken]
+            taken += 1
+            if sum(n for _, n in result.values()) >= MIN_LINE_GAMES:
+                s, n = result[bool(r["win"])]
+                seen[r["team"]][0] += r["dragon_share"] - (s / n if n else 0.0)
+                seen[r["team"]][1] += 1
+            result[bool(r["win"])][0] += r["dragon_share"]
+            result[bool(r["win"])][1] += 1
         known = sum(n for _, n in result.values()) >= MIN_LINE_GAMES
         line = {w: (s / n if n else 0.0) for w, (s, n) in result.items()}
         for r in later if known else []:
@@ -43,12 +56,6 @@ def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], i
                 cell = out[r["season"]].setdefault(r["series"], [0.0, 0])
                 cell[0] += residual**2 - (residual - predicted) ** 2
                 cell[1] += 1
-        for r in later:  # read after the event: no game sees a later one
-            if known:
-                seen[r["team"]][0] += r["dragon_share"] - line[bool(r["win"])]
-                seen[r["team"]][1] += 1
-            result[bool(r["win"])][0] += r["dragon_share"]
-            result[bool(r["win"])][1] += 1
     return out, len(teams)
 
 

@@ -11,7 +11,6 @@ from lol_draft.services.rows import TeamGame, team_games
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-PROVEN = "proven"
 BANNED = "banned"
 OPEN = "open"
 

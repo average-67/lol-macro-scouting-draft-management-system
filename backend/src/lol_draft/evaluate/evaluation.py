@@ -26,7 +26,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 23  # part of the cache file name in cli.py
+EVALUATION_VERSION = 24  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 

@@ -25,7 +25,6 @@ SETUP_S = (90, 150)  # first waves: where the laners stand decides the lane setu
 EDGE = 0.2  # a lane runs within this of the map edge, in base-to-base lengths (map view)
 LANE_FROM = 0.35  # ... and starts this far from the bases
 SOLO, DUO = 1, 2
-LINE_MINUTES = (10, 15, 20)  # the checkpoints of the player lines (cs, xp, gold)
 LINE_GAP_S = 360  # the two samples a line reads between are at most this far apart
 XP_UNTIL_S = 20 * 60 + 150
 LATE_FROM_S = 20 * 60  # late-game formation: snapshots from here on, one per 15 s

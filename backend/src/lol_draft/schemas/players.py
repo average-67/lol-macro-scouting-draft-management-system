@@ -52,7 +52,7 @@ class Player(Out):
     name: str = Field(description="Player name as the data gives it.")
     role: Role | None = Field(description="The player's role; null when none could be voted.")
     games: Rate = Field(description="x = the player's games for the team; n = the team's games.")
-    thin: bool = Field(description="True under 10 games: most picks will be outside this pool.")
+    thin: bool = Field(description="True under 8 games: most picks will be outside this pool.")
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     career: int | None = Field(description="Pro games in the data, any team; null when unknown.")
     rookie: bool = Field(

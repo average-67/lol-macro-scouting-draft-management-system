@@ -2,6 +2,8 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey, TraitKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 69: the dragon share test teaches its league line only from games that started before the
+# scored event (the served `/reference` note changes)
 # 68: `/history` and `/replay` (features `history`, `replay`: slice `series:<key>`), window entries
 # carry `first`, `last` and `thin`, the matchup is stored for the last-N windows (both teams'
 # latest N games), `ScopeOut.patch`
@@ -97,7 +99,7 @@ from lol_draft.schemas.enums import CheckKey, TraitKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 68
+EXPORT_VERSION = 69
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

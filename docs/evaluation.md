@@ -112,7 +112,7 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | win_gate | repeats | gain 0.2194 [0.125, 0.3087] | hit 113/155 games, league 79/155 games, games 155, clusters 69 |
 | after_win_red | repeats | brier_gain 0.0272 [0.0137, 0.04217] | games 205, clusters 123 |
 | maps_wards | estimated | correlation 0.1305 [0.0145, 0.2504] | pairs 44, teams 18 |
-| macro_dragon_share | history | gain -5.3e-05 [-0.000805, 0.000714] | games 813, clusters 198, teams 38 |
+| macro_dragon_share | history | gain -5.9e-05 [-0.000801, 0.000697] | games 813, clusters 198, teams 37 |
 | fresh_picks | history | - | hit 619/3344 picks, league 436/4545 picks, players 212 |
 | protect | repeats | gain 0.0537 [0.0335, 0.0738] | hit 168/1122 picks, games 1122, clusters 198 |
 | ban_flags | repeats | gain 0.0519 [0.0285, 0.0774] | hit 191/1103 bans, games 1103, clusters 184, teams 38 |
