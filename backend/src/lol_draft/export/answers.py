@@ -23,7 +23,7 @@ from lol_draft.dao.build_reads import (
     team_game_rows,
 )
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.catalog import Filters, PatchEntry, ServedWindow, WindowEntry
+from lol_draft.schemas.catalog import Filters, PatchEntry, WindowEntry
 from lol_draft.schemas.enums import WindowKind
 
 if TYPE_CHECKING:
@@ -185,9 +185,9 @@ def _listed(
     return windows, unavailable
 
 
-def _also(w: WindowEntry, aliases: dict[str, set[str]]) -> ServedWindow:
+def _also(w: WindowEntry, aliases: dict[str, set[str]]) -> WindowEntry:
     also = sorted(aliases.get(w.value, set()) - {w.value})
-    return ServedWindow(**w.model_dump(), also=also)
+    return w.model_copy(update={"also": also})
 
 
 def _kind(r: RangeEntry) -> WindowKind:

@@ -240,7 +240,7 @@
                 "type": "null"
               }
             ],
-            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has under 10 rated games or it is not calibrated."
+            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has no rated game or it is not calibrated; `ready` is false under 10 games each."
           },
           "window": {
             "anyOf": [
@@ -1252,7 +1252,7 @@
           "meta": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ServedWindow"
+                "$ref": "#/components/schemas/WindowEntry"
               },
               {
                 "type": "null"
@@ -1335,10 +1335,9 @@
             "type": "array"
           },
           "windows": {
-            "default": [],
             "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
             "items": {
-              "$ref": "#/components/schemas/ServedWindow"
+              "$ref": "#/components/schemas/WindowEntry"
             },
             "title": "Windows",
             "type": "array"
@@ -1348,6 +1347,7 @@
           "seasons",
           "events",
           "patches",
+          "windows",
           "scope"
         ],
         "title": "Filters",
@@ -2829,7 +2829,7 @@
             "type": "array"
           },
           "strength": {
-            "$ref": "#/components/schemas/Strength",
+            "$ref": "#/components/schemas/SeasonStrength",
             "description": "Both season records and the word."
           },
           "their_bans": {
@@ -2849,7 +2849,7 @@
                 "type": "null"
               }
             ],
-            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/reference test win_estimate)."
+            "description": "Win chance from rating and side; null when either team has no rated game or the estimate is not calibrated (see /api/reference test win_estimate); `ready` is false under 10 games each."
           }
         },
         "required": [
@@ -3377,7 +3377,7 @@
         "type": "object"
       },
       "Player": {
-        "description": "One player of the team, with their champion pool in scope.",
+        "description": "One player of the team, with their champion pool in scope.\n\n`evidence` is history: the pool is counted from the record, no held-out test stands behind it.",
         "properties": {
           "before": {
             "default": [],
@@ -3408,14 +3408,18 @@
             "title": "Champions",
             "type": "array"
           },
-          "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's games for the team; n = the team's games."
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "name": {
             "description": "Player name as the data gives it.",
             "title": "Name",
             "type": "string"
+          },
+          "played": {
+            "$ref": "#/components/schemas/Rate",
+            "description": "x = the player's games for the team; n = the team's games."
           },
           "role": {
             "anyOf": [
@@ -3442,6 +3446,18 @@
             "title": "Tags",
             "type": "array"
           },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
           "thin": {
             "description": "True under 8 games: most picks will be outside this pool.",
             "title": "Thin",
@@ -3458,9 +3474,10 @@
           }
         },
         "required": [
+          "evidence",
           "name",
           "role",
-          "games",
+          "played",
           "thin",
           "champions",
           "career",
@@ -4292,6 +4309,84 @@
         "title": "ScopeOut",
         "type": "object"
       },
+      "SeasonStrength": {
+        "description": "Two teams' season records in one word: no probability, no rating.\n\n`evidence` is repeats for the clear_edge word (test win_gate), history for close and none.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          },
+          "favourite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Slug of the team with the better record; null with no word or equal shares.",
+            "title": "Favourite"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrengthReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no word: too_few_games (either team under 10 games in the season) or no_shared_league; null when there is a word."
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Team slug -> its record in the season: x = games won; n = games played.",
+            "title": "Records",
+            "type": "object"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The season the records count: the latest season of `team`'s games in the window; null when it has none.",
+            "title": "Season"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "title": "Test"
+          },
+          "word": {
+            "$ref": "#/components/schemas/StrengthWord",
+            "description": "clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
+          }
+        },
+        "required": [
+          "evidence",
+          "season",
+          "word",
+          "reason",
+          "records",
+          "favourite"
+        ],
+        "title": "SeasonStrength",
+        "type": "object"
+      },
       "SeriesState": {
         "description": "Where the series stands after the given games and steps.",
         "properties": {
@@ -4388,74 +4483,6 @@
           "over"
         ],
         "title": "SeriesState",
-        "type": "object"
-      },
-      "ServedWindow": {
-        "description": "A window the routes answer for, with the other keys for the same games.",
-        "properties": {
-          "also": {
-            "default": [],
-            "description": "Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Also",
-            "type": "array"
-          },
-          "first": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's earliest game in the window; null when no game of it has a start time.",
-            "title": "First"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
-          },
-          "last": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`.",
-            "title": "Last"
-          },
-          "played": {
-            "description": "The team's games in the window, before the data cut: 2 or more.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "thin": {
-            "description": "True when the window holds under 10 games: a short window predicted later picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less.",
-            "readOnly": true,
-            "title": "Thin",
-            "type": "boolean"
-          },
-          "value": {
-            "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "played",
-          "kind",
-          "first",
-          "last",
-          "thin"
-        ],
-        "title": "ServedWindow",
         "type": "object"
       },
       "SheetOut": {
@@ -4824,84 +4851,6 @@
           "champion"
         ],
         "title": "StreakEnded",
-        "type": "object"
-      },
-      "Strength": {
-        "description": "Two teams' season records in one word: no probability, no rating.\n\n`evidence` is repeats for the clear_edge word (test win_gate), history for close and none.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "favourite": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Slug of the team with the better record; null with no word or equal shares.",
-            "title": "Favourite"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrengthReason"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Why there is no word: too_few_games (either team under 10 games in the season) or no_shared_league; null when there is a word."
-          },
-          "records": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Rate"
-            },
-            "description": "Team slug -> its record in the season: x = games won; n = games played.",
-            "title": "Records",
-            "type": "object"
-          },
-          "season": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season the records count: the latest season of `team`'s games in the window; null when it has none.",
-            "title": "Season"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
-          "word": {
-            "$ref": "#/components/schemas/StrengthWord",
-            "description": "clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
-          }
-        },
-        "required": [
-          "evidence",
-          "season",
-          "word",
-          "reason",
-          "records",
-          "favourite"
-        ],
-        "title": "Strength",
         "type": "object"
       },
       "StrengthReason": {
@@ -5759,6 +5708,11 @@
             "$ref": "#/components/schemas/Evidence",
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
+          "ready": {
+            "description": "True when both teams have 10+ games; under that the chance is a lead, not an estimate.",
+            "title": "Ready",
+            "type": "boolean"
+          },
           "records": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Rate"
@@ -5786,6 +5740,7 @@
           "as_red",
           "band_as_blue",
           "band_as_red",
+          "ready",
           "draft_adds",
           "records"
         ],
@@ -5795,6 +5750,15 @@
       "WindowEntry": {
         "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",
         "properties": {
+          "also": {
+            "default": [],
+            "description": "Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Also",
+            "type": "array"
+          },
           "first": {
             "anyOf": [
               {
@@ -6917,6 +6881,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -6924,7 +6896,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7269,6 +7241,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -7276,7 +7256,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7324,12 +7304,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -7449,13 +7429,11 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "invalid_opponent": {
+                  "same_team": {
                     "value": {
-                      "code": "invalid_opponent",
+                      "code": "same_team",
                       "params": {
-                        "reason": "no_games_in_window",
-                        "team": "team-slug",
-                        "window": "2026"
+                        "team": "team-slug"
                       }
                     }
                   }
@@ -7685,6 +7663,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -7692,7 +7678,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7937,6 +7923,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -7944,7 +7938,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8151,6 +8145,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8158,7 +8160,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8206,12 +8208,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -8352,6 +8354,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8359,7 +8369,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8556,6 +8566,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8563,7 +8581,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8839,6 +8857,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -8846,7 +8872,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9025,6 +9051,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -9032,7 +9066,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9219,6 +9253,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -9226,7 +9268,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -9274,12 +9316,12 @@
             }
           },
           {
-            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
             "in": "query",
             "name": "opponent",
             "required": true,
             "schema": {
-              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself, or a team without games in the window: 422 (`reason`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
               "examples": [
                 "sample-gaming"
               ],
@@ -9420,6 +9462,14 @@
                         "reason": "string_too_long"
                       }
                     }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -9427,7 +9477,7 @@
                 }
               }
             },
-            "description": "both game_number and side, a bad opponent (`invalid_opponent`, params team, window and reason: same_team or no_games_in_window), or a value over its length limit"
+            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {

@@ -168,10 +168,22 @@ def test_the_win_chance_comes_from_both_ratings_and_the_side(connect: Connect) -
     assert 0.5 < out.as_red <= out.as_blue < 1  # alpha is the better team; no side edge yet
     assert out.band_as_blue == "70_100"
     assert (out.records["alpha"].x, out.records["alpha"].n) == (12, 12)
+    assert out.ready
 
 
-def test_no_win_chance_until_both_teams_are_rated(connect: Connect) -> None:
-    assert matchup.win_estimate(connect(season(5, 5, games=6)), "all", SLUGS) is None
+def test_a_win_chance_under_ten_games_is_a_lead_not_ready(connect: Connect) -> None:
+    out = matchup.win_estimate(connect(season(5, 5, games=6)), "all", SLUGS)
+    assert out is not None
+    assert not out.ready
+
+
+def test_no_win_chance_before_either_team_has_a_rated_game(connect: Connect) -> None:
+    assert (
+        matchup.win_estimate(
+            connect(season(5, 5, games=6)), "all", {"gamma": "gamma", "delta": "delta"}
+        )
+        is None
+    )
 
 
 def test_no_win_chance_unless_the_evaluation_found_it_calibrated(

@@ -23,7 +23,7 @@ from lol_draft.schemas.matchup import (
     GameSide,
     HeadToHead,
     MatchupOut,
-    Strength,
+    SeasonStrength,
     WinEstimate,
 )
 from lol_draft.schemas.players import PoolChampion
@@ -92,11 +92,11 @@ def records(conn: Connection) -> SeasonRecords:
 
 
 # `slugs`: the two teams' GRID IDs -> their slugs, `team` first; records are keyed by slug
-def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
+def strength(conn: Connection, window: str, slugs: dict[str, str]) -> SeasonStrength:
     team, opponent = slugs
     season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
     if season is None:
-        return Strength(
+        return SeasonStrength(
             evidence=Evidence.history,
             season=None,
             word=StrengthWord.none,
@@ -106,7 +106,7 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> Strength:
         )
     seen = records(conn)
     word, favourite, reason = seen.call(season, team, opponent)
-    return Strength(
+    return SeasonStrength(
         evidence=SERVED[CheckKey.win_gate] if word == StrengthWord.clear_edge else Evidence.history,
         test=CheckKey.win_gate,
         season=season,

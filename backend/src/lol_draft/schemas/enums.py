@@ -142,7 +142,6 @@ class MapPhase(StrEnum):
 
 # why a 422 `invalid_opponent` refused the opponent, in its `reason` param
 class OpponentReason(StrEnum):
-    same_team = "same_team"
     no_games_in_window = "no_games_in_window"
 
 

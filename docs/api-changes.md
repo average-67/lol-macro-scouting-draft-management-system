@@ -319,3 +319,14 @@ Jungle first lane visit was not served. The strength word and the `/maps` marker
 | `/objectives` `control_wards` | inventory losses | purchases per minute, `history`; `late_game` added |
 | `/draft/fearless` `plan` | none | `{team: PlanCard}` with forecast, goals, pressure, stress |
 | `/maps` cell size | 20 | wards 10, kills and deaths 5 |
+
+# API changes: the same shapes as the VALORANT app (EXPORT_VERSION 70)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `WinEstimate` (`/matchup` `win`, `/draft/board` `win`) | null under 10 rated games | adds `ready` (both teams have 10+ games; false: a lead, not an estimate); null only when a team has no rated game or the estimate is not calibrated |
+| `/players` `players[]`, `also_played[]` | `games: Rate`, no marker | `played: Rate`; `evidence` (`history`) and `test` (null): the pool is counted, no test stands behind it |
+| `/filters` `windows`, `meta` | `ServedWindow` | `WindowEntry` (with `also`, empty when none); `windows` required |
+| team against itself | 422 `invalid_opponent`, `reason` `same_team` | 422 `same_team`, params `team`; `OpponentReason` keeps `no_games_in_window` |
+| `/matchup` `strength` schema | `Strength` | `SeasonStrength` (the VALORANT app's `HabitStrength` is a habit's strength enum: a different fact) |
+| MCP `get_filters`, `get_flags`, `get_reference`, `WINDOW` | own wording | the same wording as the VALORANT app |

@@ -94,7 +94,7 @@ def test_a_last_window_lists_the_latest_games(client: TestClient) -> None:
 
 def test_bad_opponents(client: TestClient) -> None:
     same = client.get(URL, params={"opponent": A})
-    assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
+    assert (same.status_code, same.json()["code"]) == (422, "same_team")
     unknown = client.get(URL, params={"opponent": "nobody"})
     assert (unknown.status_code, unknown.json()["code"]) == (404, "team_not_found")
     assert client.get("/api/teams/nobody/history").status_code == 404

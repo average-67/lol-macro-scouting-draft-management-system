@@ -2,7 +2,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import THIN, Rate
+from lol_draft.core.evidence import THIN, Evidence, Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
@@ -40,7 +40,8 @@ def _player(
     return Player(
         name=name,
         role=Role(role) if role else None,
-        games=Rate(x=len(mine), n=team_games, unit=Unit.games),
+        played=Rate(x=len(mine), n=team_games, unit=Unit.games),
+        evidence=Evidence.history,
         thin=len(mine) < THIN,
         champions=[
             PoolChampion(

@@ -188,9 +188,9 @@ class Catalog:
             "roles": Counter(),
         }
         for p in people:
-            count["players"][p["name"]] += p["games"]["x"]
+            count["players"][p["name"]] += p["played"]["x"]
             if p["role"]:
-                count["roles"][p["role"]] += p["games"]["x"]
+                count["roles"][p["role"]] += p["played"]["x"]
             for c in p["champions"]:
                 count["champions"][c["champion"]] += c["games"]["x"]
         order = {r: i for i, r in enumerate(ROLES)}

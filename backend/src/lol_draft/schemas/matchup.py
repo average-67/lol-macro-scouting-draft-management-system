@@ -10,7 +10,7 @@ from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.scope import Scoped
 
 
-class Strength(Claimed):
+class SeasonStrength(Claimed):
     """Two teams' season records in one word: no probability, no rating.
 
     `evidence` is repeats for the clear_edge word (test win_gate), history for close and none.
@@ -85,11 +85,12 @@ class HeadToHead(Claimed):
 class MatchupOut(Scoped):
     """Two teams before a series: records, the bans they aim at each other, thin pools."""
 
-    strength: Strength = Field(description="Both season records and the word.")
+    strength: SeasonStrength = Field(description="Both season records and the word.")
     win: WinEstimate | None = Field(
         default=None,
-        description="Win chance from rating and side; null when either team has under 10 rated "
-        "games or the estimate is not calibrated (see /api/reference test win_estimate).",
+        description="Win chance from rating and side; null when either team has no rated game or "
+        "the estimate is not calibrated (see /api/reference test win_estimate); `ready` is "
+        "false under 10 games each.",
     )
     our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "

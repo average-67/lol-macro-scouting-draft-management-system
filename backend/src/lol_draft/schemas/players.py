@@ -46,12 +46,15 @@ class Trait(Claimed):
     )
 
 
-class Player(Out):
-    """One player of the team, with their champion pool in scope."""
+class Player(Claimed):
+    """One player of the team, with their champion pool in scope.
+
+    `evidence` is history: the pool is counted from the record, no held-out test stands behind it.
+    """
 
     name: str = Field(description="Player name as the data gives it.")
     role: Role | None = Field(description="The player's role; null when none could be voted.")
-    games: Rate = Field(description="x = the player's games for the team; n = the team's games.")
+    played: Rate = Field(description="x = the player's games for the team; n = the team's games.")
     thin: bool = Field(description="True under 8 games: most picks will be outside this pool.")
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     career: int | None = Field(description="Pro games in the data, any team; null when unknown.")
