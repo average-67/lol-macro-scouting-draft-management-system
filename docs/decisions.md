@@ -164,3 +164,15 @@ Measured on the real data, `--workers 1`, one command at a time, 44 teams. Answe
 | evaluate | 153 s, 360 MB | not re-measured |
 
 What changed: each answer is packed to its zstd frame when built (the `shared` dedup is gone); window reads stay cached across teams, only a team's own last-N reads are dropped (`dao/run_cache.py`); the scan reads the app database in chunks; ingest skips `inventory` and `abilities` when merging states.
+
+### After the merge with the winning-features code (2026-12-16)
+
+Same limits (`--workers 1`, `MemoryMax=5G`), 44 teams, 87,431 answers, 142.4 MB. The answers table hashes the same before and after the speed change (sha256 over the sorted rows, packed frames included), and `docs/evaluation.md` is byte for byte the same.
+
+| Command (LoL) | Winning features alone | Pipeline speed alone | Merged, before | Merged, after |
+| -- | -- | -- | -- | -- |
+| ingest, wall / peak | not re-measured | 318 s / 1.5 GB | 290 s / 1.6 GB | unchanged |
+| export with leak scan, wall / peak | about 22 min / 3.7 GB | 465 s / 2.1 GB | 612 s / 3.7 GB | 601 s / 2.3 GB |
+| evaluate, wall / peak | not re-measured | 72 s | 71 s / 595 MB | unchanged |
+
+The new features cost almost no time: flags, protect and history are under 1 s of 130 s over six profiled teams; players, matchup, habits, objectives, economy and the maps are the time (SQL reads, `team_games`, the traits table 7 percent). The merged export peaked higher than the speed branch alone because the traits table sat behind `functools.cache` as well as the run cache: every window table, and every team's last-N table, stayed for the whole run. With the run cache alone the peak fell by 1.4 GB. Wall time on the shared box moves with the other jobs running.
