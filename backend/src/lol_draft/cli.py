@@ -87,6 +87,7 @@ def parser() -> argparse.ArgumentParser:
     )
     f.add_argument("--build", type=Path, default=settings.build_db)
     f.add_argument("--markdown", type=Path, default=EVALUATION_MD)
+    f.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
     f.set_defaults(run=_job("run_evaluate"))
     o = sub.add_parser("openapi", help="write contract/openapi.json from the API")
     o.add_argument("--out", type=Path, default=CONTRACT)

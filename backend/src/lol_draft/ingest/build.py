@@ -39,7 +39,6 @@ STATS = (
 log = logging.getLogger(__name__)
 
 PLACEHOLDER = re.compile("test", re.IGNORECASE)
-_FEED_CHUNK = 4
 
 
 # the modules that turn one feed into rows: a change to any of them reads every feed again
@@ -98,9 +97,13 @@ def read_feeds(meta: Meta, data_dir: Path, cache: Path, workers: int) -> list[Ga
         for games in map(feed_games, jobs):
             out += [g for g in games if g.game in valid]
         return out
+    # the largest feeds first, one at a time, so no worker is left with a big one at the end
+    order = sorted(range(len(jobs)), key=lambda i: -jobs[i].feed.stat().st_size)
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for games in pool.map(feed_games, jobs, chunksize=_FEED_CHUNK):
-            out += [g for g in games if g.game in valid]
+        done = pool.map(feed_games, [jobs[i] for i in order])
+        found = dict(zip(order, done, strict=True))
+    for i in range(len(jobs)):
+        out += [g for g in found[i] if g.game in valid]
     return out
 
 
