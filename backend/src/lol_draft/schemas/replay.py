@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.enums import StepKind
 
 
 class ReplayStep(Out):
@@ -10,7 +11,7 @@ class ReplayStep(Out):
     step: int = Field(
         description="Step of the draft order, 1-20 (6 bans, 6 picks, 4 bans, 4 picks)."
     )
-    kind: str = Field(description="ban or pick.")
+    kind: StepKind = Field(description="ban or pick.")
     champion: str | None = Field(description="What the team took; null for a ban left empty.")
     shown: list[str] = Field(
         description="The board's call before the step: the five most likely bans, or the five "

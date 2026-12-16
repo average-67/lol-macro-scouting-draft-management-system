@@ -4098,9 +4098,8 @@
             "title": "Hit"
           },
           "kind": {
-            "description": "ban or pick.",
-            "title": "Kind",
-            "type": "string"
+            "$ref": "#/components/schemas/StepKind",
+            "description": "ban or pick."
           },
           "running": {
             "$ref": "#/components/schemas/Rate",
@@ -4755,6 +4754,14 @@
         ],
         "title": "StepHit",
         "type": "object"
+      },
+      "StepKind": {
+        "enum": [
+          "ban",
+          "pick"
+        ],
+        "title": "StepKind",
+        "type": "string"
       },
       "StepOptions": {
         "description": "The lists for one draft step: up to 5 per open role for a pick, 5 for a ban.",

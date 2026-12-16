@@ -7,6 +7,7 @@ from lol_draft.schemas.enums import (
     EvalKind,
     NoteCode,
     Scope,
+    StepKind,
     TestStatistic,
 )
 
@@ -146,7 +147,7 @@ class ReplayRecord(Out):
     team: str = Field(description="The team that acted at this step, by the build's own id.")
     season: int = Field(description="Season (year) of the game.")
     seq: int = Field(description="Step of the draft order, 1-20.")
-    kind: str = Field(description="ban or pick.")
+    kind: StepKind = Field(description="ban or pick.")
     phase: int = Field(description="Draft phase, 1 or 2.")
     champion: str | None = Field(description="What the team took; null for a ban left empty.")
     shown: list[str] = Field(
