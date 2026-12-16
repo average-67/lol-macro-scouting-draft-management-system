@@ -147,6 +147,10 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
     # a second ingest replaces the rows instead of adding to them
     again = ingest(grid.root, tmp_path / "build.duckdb", workers=1)
     assert again.counts == report.counts
+    # workers read the feeds in their own processes and give the same build
+    pooled = tmp_path / "pooled" / "build.duckdb"
+    pooled.parent.mkdir()
+    assert ingest(grid.root, pooled, workers=2).counts == report.counts
 
 
 def _check_rows(engine: Engine) -> None:

@@ -69,7 +69,7 @@ def run_mcp(args: argparse.Namespace) -> int:
 
 # worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
 # each, swap on a 16 GB machine
-WORKERS = 4
+WORKERS = 6
 WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
