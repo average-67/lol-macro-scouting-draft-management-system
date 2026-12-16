@@ -1,10 +1,11 @@
-from pydantic import Field
+from pydantic import Field, computed_field
 
-from lol_draft.schemas.base import Out, WindowUsed
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
+from lol_draft.schemas.scope import Scoped
 
 
-# shared with the VALORANT app, `games` there `maps`
+# shared with the VALORANT app: the count is `played` in both
 class HealthOut(Out):
     """Whether the API has data, up to which event, over how much, from which export."""
 
@@ -16,7 +17,7 @@ class HealthOut(Out):
         'every answer counts games up to it; "" with no data.'
     )
     teams: int = Field(description="Teams available to scout, as listed by /api/teams.")
-    games: int = Field(description="Valid games in the data, all leagues.")
+    played: int = Field(description="Valid games in the data, all leagues.")
     export_version: str = Field(
         description="Version of the app database's layout, written by `lol-draft export`."
     )
@@ -35,7 +36,7 @@ class TeamEntry(Out):
         description="Events (tournaments) the team played in that season, in date order, "
         "latest last."
     )
-    games: int = Field(description="The team's games in that season.")
+    played: int = Field(description="The team's games in that season.")
 
 
 class ChampionEntry(Out):
@@ -48,6 +49,9 @@ class ChampionEntry(Out):
     )
 
 
+THIN_WINDOW = 10  # windows under 10 games lose to the longer ones in the 2026 sweeps
+
+
 class WindowEntry(Out):
     """One window value (`all`, a season, an event or a patch range) with the team's games in it."""
 
@@ -55,10 +59,25 @@ class WindowEntry(Out):
         description='The value to send back as `window` (a season "2026", an event slug, a patch '
         'range "patches-16.12-16.15" or "2026~patches-16.12-16.15").'
     )
-    games: int = Field(
+    played: int = Field(
         description="The team's games in the window, before the data cut: 2 or more."
     )
     kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
+    first: str | None = Field(
+        description="Date (YYYY-MM-DD) of the team's earliest game in the window; null when no "
+        "game of it has a start time."
+    )
+    last: str | None = Field(
+        description="Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`."
+    )
+
+    @computed_field(
+        description="True when the window holds under 10 games: a short window predicted later "
+        "picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less."
+    )
+    @property
+    def thin(self) -> bool:
+        return self.played < THIN_WINDOW
 
 
 class ServedWindow(WindowEntry):
@@ -76,7 +95,7 @@ class PatchEntry(Out):
     """One patch the team played, with its games."""
 
     patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
-    games: int = Field(description="The team's games on this patch: 2 or more.")
+    played: int = Field(description="The team's games on this patch: 2 or more.")
     seasons: list[str] = Field(
         description="Sorted, unique season window keys for listed seasons with the team's games "
         "on this patch."
@@ -91,29 +110,36 @@ class OpponentEntry(Out):
     """A team the opponent routes answer 200 for in the window."""
 
     team: str = Field(description="The opponent's name slug: the `opponent` value to send.")
-    games: int = Field(
+    played: int = Field(
         description="The team's games against it in the window; 0 under 2 (never met, or one "
-        "game: too few to publish). From 2, draft-habits lists the bans aimed at it."
+        "game: too few to publish). From 2, habits lists the bans aimed at it."
     )
 
 
-class SideCount(Out):
+class ValueEntry(Out):
+    """One player, champion or role the team's players answer can be cut to."""
+
+    value: str = Field(description="Send it back as `player`, `champion` or `role`.")
+    played: int = Field(description="The team's games with it in the window: 2 or more.")
+
+
+class SideEntry(Out):
     """One side the side filter answers for in the window, with the games it counts."""
 
-    side: Side = Field(description="The `side` value to send.")
-    games: int = Field(description="The team's games on that side in the window: 2 or more.")
+    value: Side = Field(description="The `side` value to send.")
+    played: int = Field(description="The team's games on that side in the window: 2 or more.")
 
 
-class GameNumberCount(Out):
+class SliceEntry(Out):
     """One game of the series the game_number filter answers for, with the games it counts."""
 
-    game_number: int = Field(description="The `game_number` value to send, 1-5.")
-    games: int = Field(
+    value: int = Field(description="The `game_number` value to send, 1-5.")
+    played: int = Field(
         description="The team's games at that place in a series in the window: 2 or more."
     )
 
 
-class Filters(Out):
+class Filters(Scoped):
     """The windows a team can be scouted in."""
 
     seasons: list[WindowEntry] = Field(
@@ -145,29 +171,31 @@ class Filters(Out):
         "10 games or over 3 of the team's patches. A request for one is a 404 "
         "`window_not_found`.",
     )
-    window: WindowUsed | None = Field(
-        default=None,
-        description="The window the lists below count: the `window` sent, else the default of "
-        "the team routes. Set in every answer.",
-    )
     opponents: list[OpponentEntry] = Field(
         default=[],
         description="Every team an `opponent` answers 200 for in the window (matchup, sheet, "
-        "draft-habits), by slug; empty for a last-N window. A team not listed gives 422 "
-        "`invalid_opponent`.",
+        "habits), by slug; in a last-N window, the latest N games of both teams. A team not "
+        "listed gives 422 `invalid_opponent`.",
     )
-    sides: list[SideCount] = Field(
+    sides: list[SideEntry] = Field(
         default=[],
-        description="The sides players and draft-habits answer for in the window, blue first; "
-        "one not listed gives 404 (`no_games_in_window`).",
+        description="The sides every route with `side` answers for in the window, blue first, "
+        "counted over all games; one not listed gives 404.",
     )
-    game_numbers: list[GameNumberCount] = Field(
+    slices: list[SliceEntry] = Field(
         default=[],
-        description="The games of the series players and draft-habits answer for in the window, "
-        "in order; one not listed gives 404.",
+        description="The games of the series `game_number` answers for in the window (players "
+        "and habits), in order; one not listed gives 404.",
     )
-    macro_sides: list[SideCount] = Field(
+    players: list[ValueEntry] = Field(
         default=[],
-        description="The sides objectives and economy answer for in the window, counted over "
-        "their games of 10:00 or longer, blue first; one not listed gives 404.",
+        description="Players `player` cuts /players and /economy to, most games first.",
+    )
+    champions: list[ValueEntry] = Field(
+        default=[],
+        description="Champions `champion` cuts /players to (the player's games on it, summed), "
+        "most games first.",
+    )
+    roles: list[ValueEntry] = Field(
+        default=[], description="Roles `role` cuts /players and /economy to, top to support."
     )

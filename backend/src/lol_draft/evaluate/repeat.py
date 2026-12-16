@@ -7,12 +7,15 @@ from dataclasses import dataclass
 from math import isnan
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows, team_rows
-from lol_draft.schemas.enums import Trend, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
+from lol_draft.schemas.reference import TestNote
 from lol_draft.services import economy
-from lol_draft.services.objectives import K_CONTROL, K, line, measured, with_opponent
+from lol_draft.services.objectives import K, line, measured, with_opponent
+from lol_draft.services.pools import proven_bans
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -74,7 +77,7 @@ class Claim:
     entity: Callable[[Row], Entity] = lambda r: (r["team"],)
     peer: Callable[[Row], Peer] = lambda r: (r["league"],)  # the league the claim is read against
     scale: float = 1.0  # 100: a share, shown in points
-    players: bool = False  # read over player-games, else team-games
+    players: bool = False  # read over playergames, else teamgames
     who: str = "teams"
 
 
@@ -102,11 +105,12 @@ CLAIMS = (
     _share(
         "dragon_share", "objectives.dragon_share, team against league", "dragon_share", K["dragon"]
     ),
-    _share(
+    Claim(
         "control_wards",
-        "objectives.control_wards, team against league",
-        "control_enemy",
-        K_CONTROL,
+        "objectives.control_wards, purchases per minute, team against league",
+        "wards per minute",
+        _column("bought_pm"),
+        lines("bought_pm", K["bought"]),
     ),
     Claim(
         "vision",
@@ -127,19 +131,13 @@ CLAIMS = (
     _share("first_dragon", "objectives.first_takes dragon", "first_dragon", 0),
     _share("first_grubs", "objectives.first_takes grubs", "first_grubs", 0),
     Claim(
-        "plates",
-        "economy.plates, team against league",
+        "outer_plates",
+        "economy.outer_plates, team against league",
         "plates per game",
-        _column("plates_n"),
-        lines("plates_n", 0),
+        _column("outer_plates"),
+        lines("outer_plates", K["plates"]),
     ),
-    Claim(
-        "plates_lost",
-        "economy.plates_lost, team against league",
-        "plates per game",
-        _column("plates_lost_n"),
-        lines("plates_lost_n", 0),
-    ),
+    _share("proven_bans", "fearless.proven_bans, team against league", "proven_bans", 0),
     Claim(
         "cs_15",
         "economy.players off (CS at 15:00, 0.5 or more off the role)",
@@ -206,7 +204,7 @@ def _cell(row: Row) -> Hashable:
     return row["league"], row["split"], row.get("side") or row.get("role")
 
 
-def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.team_games) -> RepeatRow:
+def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
     for r in sorted(rows, key=lambda x: (x["started_at"], x["game"])):
         if claim.value(r) is not None:
@@ -260,13 +258,19 @@ def _pooled(clusters: Mapping[str, list[float]]) -> float | None:
     return sum(c[0] for c in clusters.values()) / n if n else None
 
 
-def team_claim_rows(rows: list[Row]) -> list[Row]:
+def _share_of_bans(proven: dict[tuple[str, str], tuple[int, int]], r: Row) -> float | None:
+    x, n = proven.get((r["game"], r["team"]), (0, 0))
+    return x / n if n else None
+
+
+def team_claim_rows(
+    rows: list[Row], proven: dict[tuple[str, str], tuple[int, int]] | None = None
+) -> list[Row]:
     return [
         r
         | {
             "top_start": None if r["jungle_top_start"] is None else float(r["jungle_top_start"]),
-            "plates_n": len(r["plates"] or []),
-            "plates_lost_n": len(r["their_plates"] or []),
+            "proven_bans": _share_of_bans(proven or {}, r),
         }
         for r in with_opponent(measured(rows), measured(rows))
     ]
@@ -278,14 +282,55 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
 
 def from_build(build: Engine) -> list[RepeatRow]:
     with build.connect() as conn:
-        teams = team_claim_rows(team_rows(conn, ALL))
+        teams = team_claim_rows(team_rows(conn, ALL), proven_bans(conn))
         players = player_claim_rows(player_rows(conn, ALL))
     return [
-        repeat_rows(players, c, Unit.player_games)
+        repeat_rows(players, c, Unit.playergames)
         if c.players
-        else repeat_rows(teams, c, Unit.team_games)
+        else repeat_rows(teams, c, Unit.teamgames)
         for c in CLAIMS
     ]
+
+
+# the claims served with a test key of their own: held out when the adjusted interval is above 0
+TESTED = {
+    "cs_15_line": CheckKey.macro_cs15,  # the gated cs_15 flag is untestable (1/328 players)
+    "gd15": CheckKey.macro_gd15,
+    "vision": CheckKey.macro_vision,
+    "wards_cleared": CheckKey.macro_wards_cleared,
+    "control_wards": CheckKey.macro_control_wards,
+    "outer_plates": CheckKey.macro_outer_plates,
+    "proven_bans": CheckKey.proven_bans,
+}
+
+
+def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
+    out = []
+    for r in rows:
+        if r.name not in TESTED:
+            continue
+        evidence = Evidence.untested
+        shown = r.adjusted is not None and r.adjusted_span is not None and r.games >= MIN_SHOWN
+        if shown:
+            evidence = Evidence.repeats if r.adjusted_span[0] > 0 else Evidence.history
+        out.append(
+            TestNote(
+                key=TESTED[r.name],
+                evidence=evidence,
+                statistic=TestStatistic.gain if shown else None,
+                value=round(r.adjusted, 4) if shown else None,
+                low=round(r.adjusted_span[0], 4) if shown else None,
+                high=round(r.adjusted_span[1], 4) if shown else None,
+                hit=Rate(
+                    x=r.teams[0],
+                    n=r.teams[1],
+                    unit=Unit.players if r.who == "players" else Unit.teams,
+                ),
+                games=r.games,
+                clusters=r.series,
+            )
+        )
+    return out
 
 
 def _points(value: float | None, scale: float) -> str:

@@ -31,13 +31,13 @@ def test_filters_list_patch_event_and_season_with_one_game(tmp_path: Path) -> No
     finally:
         engine.dispose()
 
-    assert [(entry.value, entry.games) for entry in found.seasons] == [("2026", 2), ("2025", 1)]
-    assert [(entry.value, entry.games) for entry in found.events] == [
+    assert [(entry.value, entry.played) for entry in found.seasons] == [("2026", 2), ("2025", 1)]
+    assert [(entry.value, entry.played) for entry in found.events] == [
         ("Common Event", 2),
         ("One Event", 1),
     ]
-    assert [(entry.patch, entry.games) for entry in found.patches] == [("16.1", 1), ("16.2", 2)]
-    assert [(entry.value, entry.games) for entry in found.windows][:4] == [
+    assert [(entry.patch, entry.played) for entry in found.patches] == [("16.1", 1), ("16.2", 2)]
+    assert [(entry.value, entry.played) for entry in found.windows][:4] == [
         ("all", 3),
         ("2026", 2),
         ("2025", 1),
@@ -69,13 +69,13 @@ def test_meta_window_takes_the_latest_patches_until_ten_games(tmp_path: Path) ->
     found = _filters_of(tmp_path, [("16.1", "Cup", 3), ("16.2", "Cup", 8), ("16.10", "Final", 4)])
 
     assert found.meta == found.windows[0]
-    assert (found.windows[0].value, found.windows[0].games) == ("patches-16.2-16.10", 12)
+    assert (found.windows[0].value, found.windows[0].played) == ("patches-16.2-16.10", 12)
 
 
 def test_meta_window_stops_at_ten_games_before_an_older_one_game_patch(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 1), ("16.2", "Cup", 10)])
 
-    assert (found.windows[0].value, found.windows[0].games) == ("patches-16.2-16.2", 10)
+    assert (found.windows[0].value, found.windows[0].played) == ("patches-16.2-16.2", 10)
 
 
 def test_no_meta_window_under_ten_games(tmp_path: Path) -> None:
@@ -91,13 +91,13 @@ B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
 
 def _where(tmp_path: Path, patches: list[tuple[str, str, int]]) -> tuple[set[str], dict[str, int]]:
     found = _filters_of(tmp_path, patches)
-    return {w.value for w in found.windows}, {u.value: u.games for u in found.unavailable}
+    return {w.value for w in found.windows}, {u.value: u.played for u in found.unavailable}
 
 
 def test_served_ranges_are_windows_with_their_kind_and_games(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12), ("16.3", "Cup", 12)])
 
-    kinds = {w.value: (w.kind, w.games) for w in found.windows}
+    kinds = {w.value: (w.kind, w.played) for w in found.windows}
     assert kinds["2026~patches-16.1-16.2"] == ("season_range", 24)
     assert kinds["2026~patches-16.2-16.3"] == ("season_range", 24)
     # all three patches are every game: the same window as "all", not a second key
@@ -137,7 +137,7 @@ def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
 def test_last_n_windows_are_listed_with_kind_last(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12)])
 
-    last = {w.value: (w.games, w.kind) for w in found.windows if w.kind == "last"}
+    last = {w.value: (w.played, w.kind) for w in found.windows if w.kind == "last"}
     assert last == {"last-5": (5, "last"), "last-10": (10, "last"), "last-20": (20, "last")}
 
 
@@ -192,3 +192,14 @@ def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_leagu
     assert keys["a"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]  # newest first
     assert keys["b"] == ["all", "2026", "lec-spring-2-2026", "lec-spring-2026"]
     assert keys["c"] == ["all", "2026", "lec-spring-2-2026"]
+
+
+# the games are one hour apart from 2026-01-10 00:00 UTC: 30 games end on 2026-01-11 05:00
+def test_every_window_entry_carries_its_first_and_last_date(tmp_path: Path) -> None:
+    found = _filters_of(tmp_path, [("16.1", "Cup", 15), ("16.2", "Cup", 15)])
+
+    dates = {w.value: (w.first, w.last) for w in [*found.windows, *found.unavailable]}
+    assert dates["all"] == ("2026-01-10", "2026-01-11")
+    assert dates["last-5"] == ("2026-01-11", "2026-01-11")
+    assert all(first and last and first <= last for first, last in dates.values())
+    assert dates["2026"] == dates["all"]

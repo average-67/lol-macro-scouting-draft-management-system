@@ -1,12 +1,12 @@
 from collections import Counter
-from functools import cache
 from typing import TYPE_CHECKING
 
-from lol_draft.core.floor import GRID
-from lol_draft.core.maps import PHASES
+from lol_draft.core.evidence import Evidence
+from lol_draft.core.maps import GRIDS, PHASES
+from lol_draft.core.rules import SERVED
 from lol_draft.dao.build_reads import SpotCounts, TeamSpots, spot_counts, team_rows, team_spots
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.enums import MapKind, MapPhase, Side
+from lol_draft.schemas.enums import CheckKey, MapKind, MapPhase, Side
 from lol_draft.schemas.maps import Frame, MapLayer, MapOut, MinuteCount, PhaseEntry
 
 if TYPE_CHECKING:
@@ -30,31 +30,30 @@ def _kept(counts: SpotCounts) -> dict[MapPhase | None, dict[tuple[int, int], int
     return out
 
 
-def _layer(cells: dict[tuple[int, int], int]) -> MapLayer:
+def _layer(cells: dict[tuple[int, int], int], grid: int) -> MapLayer:
     rows = [[c, sd, n] for (c, sd), n in sorted(cells.items())]
-    cols, rows_ = [r[0] % GRID for r in rows], [r[0] // GRID for r in rows]
+    cols, rows_ = [r[0] % grid for r in rows], [r[0] // grid for r in rows]
     return MapLayer(
-        u=[(c + 0.5) / GRID for c in cols],
-        v=[(r + 0.5) / GRID for r in rows_],
-        grid=GRID,
-        frame=Frame(grid=GRID),
+        u=[(c + 0.5) / grid for c in cols],
+        v=[(r + 0.5) / grid for r in rows_],
+        grid=grid,
+        frame=Frame(grid=grid),
         columns=["cell", "side", "count"],
         rows=rows,
         names={"side": SIDES},
     )
 
 
-def layers(counts: SpotCounts) -> dict[MapPhase | None, MapLayer]:
-    return {p: _layer(cells) for p, cells in _kept(counts).items()}
+def layers(counts: SpotCounts, kind: MapKind) -> dict[MapPhase | None, MapLayer]:
+    return {p: _layer(cells, GRIDS[kind]) for p, cells in _kept(counts).items()}
 
 
 # every team of the same leagues shares this league view of the window
 @per_run
-@cache
 def league_layers(
     conn: Connection, window: str, kind: MapKind, leagues: frozenset[str]
 ) -> dict[MapPhase | None, MapLayer]:
-    return layers(spot_counts(conn, window, kind, None, sorted(leagues)))
+    return layers(spot_counts(conn, window, kind, None, sorted(leagues)), kind)
 
 
 # the team's spots per minute of the game
@@ -70,7 +69,7 @@ def build_phases(
     if not leagues:
         return None
     spots = team_spots(conn, window, kind, team)
-    own = layers(spots.counts)
+    own = layers(spots.counts, kind)
     league = league_layers(conn, window, kind, frozenset(leagues))
     minutes = _minutes(spots)
     phases = [
@@ -89,7 +88,8 @@ def build_phases(
             league=league[p],
             games=sum(r["team"] == team for r in rows),
             league_games=sum(r["league"] in leagues for r in rows),
-            estimated=kind == MapKind.wards,
+            evidence=SERVED[CheckKey.maps_wards] if kind == MapKind.wards else Evidence.history,
+            test=CheckKey.maps_wards if kind == MapKind.wards else None,
             phases=phases,
             minutes=minutes,
         )

@@ -123,6 +123,20 @@ def test_gold_at_15_and_wards(tmp_path: Path) -> None:
     assert sum(p.wards_cleared for p in g.players if p.team == top.team) == 40
 
 
+def test_checkpoint_lines_damage_share_and_purchases(tmp_path: Path) -> None:
+    g = parse_feed(_feed(tmp_path, control_wards={"blue": (2, 1)}, minutes=30.0))[0]
+    top = next(p for p in g.players if p.champion == "Aatrox")
+    assert top.damage_share == 0.2
+    assert top.xp_at_10 == pytest.approx(2000.0)
+    assert top.xp_at_15 == pytest.approx(3000.0)
+    assert top.cs_at_10 is not None
+    assert top.cs_at_10 < (top.cs_at_15 or 0)
+    assert top.cs_at_20 is None  # the fake feed ends its states at 16:00
+    blue = next(t for t in g.teams if t.side == "blue")
+    red = next(t for t in g.teams if t.side == "red")
+    assert (blue.wards_bought, red.wards_bought) == (3, 0)
+
+
 def test_gold_at_15_missing_when_game_ends_early(tmp_path: Path) -> None:
     g = parse_feed(_feed(tmp_path, minutes=13.0))[0]
     assert all(p.gold_15 is None for p in g.players)

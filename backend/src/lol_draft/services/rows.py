@@ -4,9 +4,9 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.draft import comfort_pools
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
@@ -42,20 +42,23 @@ class TeamGame:
     picks: dict[str, str] = field(default_factory=dict)  # role -> champion
     order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
+    day: str = ""  # the game's start date, YYYY-MM-DD
+    patch: str | None = None
+
+    # the champions of one kind ("pick" or "ban") the team took, in any phase
+    def named(self, kind: str) -> set[str]:
+        return {c for (k, _), cs in self.own.items() if k == kind for c in cs}
 
     def present(self, champion: str) -> bool:
         return any(champion in cs for cs in self.own.values())
 
 
-# (team, opponent) -> their games in the window: one pass for every pair's head-to-head
-@per_run
-@cache
-def pair_games(conn: Connection, window: str) -> Counter[tuple[str, str]]:
-    return Counter((r.team, r.opponent) for r in team_games(conn, window))
+# the league baseline of every draft rate: every other team, never the team itself
+def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list[T]:
+    return [r for r in rows if (r.team if isinstance(r, TeamGame) else r["team"]) != team]
 
 
 @per_run
-@cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
     rows, actions, played = window_games(conn, window)
     winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
@@ -86,6 +89,8 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 locked=set(picked[g["series"]]),
                 series=g["series"],
                 player_of=names.get((g["game"], team), {}),
+                day=g["started_at"].date().isoformat() if g["started_at"] else "",
+                patch=g["patch"],
             )
             for r in actions:
                 if r["champion"] is not None:
@@ -104,7 +109,6 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
 
 # the window's player rows by team and by league, in row order: a team's answers read only theirs
 @per_run
-@cache
 def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
     out: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in player_rows(conn, window):
@@ -129,7 +133,6 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
 # whether a player's first game came after their league's first event in the data (else earlier
 # games are simply missing)
 @per_run
-@cache
 def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
     rows = player_rows(conn, ALL)
     opening: dict[str, str] = {}
@@ -140,3 +143,9 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
         first.setdefault(r["player"], r)
         games[r["player"]] += 1
     return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
+
+
+# each player's decayed pool over every game in the data, on any team
+@per_run
+def pools_of(conn: Connection) -> dict[str, set[str]]:
+    return comfort_pools((r["player"], r["champion"]) for r in player_rows(conn, ALL))

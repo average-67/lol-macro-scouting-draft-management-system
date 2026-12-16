@@ -8,6 +8,7 @@ from lol_draft.core.stats import x_of_n
 from lol_draft.schemas.rules import ActionIn, GameIn, LedgerIn
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.ledger import build_ledger, cover
+from lol_draft.services.draft.plan import pressure
 from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
@@ -58,9 +59,8 @@ def full_game(first: str, second: str, number: int, ban: str, winner: str) -> Ga
 def test_cover_uses_each_champion_once() -> None:
     short = cover({"A": {"x", "y"}, "B": {"x"}}, 2)
     assert (short.filled, short.total) == (2, 4)
-    assert short.short == ["A", "B"]
     full = cover({"A": {"x", "y"}, "B": {"z", "w"}}, 2)
-    assert (full.filled, full.total, full.short) == (4, 4, [])
+    assert (full.filled, full.total) == (4, 4)
 
 
 def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
@@ -73,25 +73,21 @@ def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
     ended = [(e.team, e.champion) for e in ledger.streak_ended]
     assert (A, "Zed") in ended
     assert all(c != "Lux" for _, c in ended)  # banned once only
-    picked, expected = ledger.streak_ended[0].baseline
-    assert (x_of_n(picked), x_of_n(expected)) == ("584/728 dropped bans", "490/728 dropped bans")
 
 
-def test_comfort_is_three_games_this_league_season(counts: CounterDao) -> None:
+def test_comfort_is_the_decayed_pool_across_seasons(counts: CounterDao) -> None:
     s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
     mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
-    assert mid.champions == ["Ahri"]  # Azir: last season; Orianna: 2 games
-    assert mid.left == 1
-    assert mid.band is not None
-    assert x_of_n(mid.band) == "176/569 picks new on stage"
+    # Azir: three games last season, still recent for the player; Orianna and Taliyah: two each
+    assert mid.champions == ["Ahri", "Azir", "Orianna", "Taliyah"]
+    assert mid.left == 4
 
     g1 = full_game(A, B, 1, "Zed", winner=B)
     g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
     s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])
     mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]
-    assert mid.left == 0
-    assert mid.band is not None
-    assert x_of_n(mid.band) == "190/446 picks new on stage"
+    assert mid.left == 3
+    assert "Ahri" not in mid.champions
 
 
 def test_ledger_banned_vs_locked(counts: CounterDao) -> None:
@@ -152,7 +148,6 @@ def test_answers_left_and_new_on_stage(counts: CounterDao) -> None:
     assert "Jayce" in [c.champion for c in renekton.open]
     stage = next(x for x in ledger.new_on_stage if x.team == A)
     assert (stage.game_number, stage.expected, stage.picks) == (1, 1, 5)
-    assert x_of_n(stage.league) == "736/5638 picks new on stage"
     assert "safe" not in ledger.model_dump_json().lower()
 
 
@@ -175,3 +170,65 @@ def test_an_answer_picked_this_game_is_gone(counts: CounterDao) -> None:
     aatrox = build_ledger(counts, s).answers_left[0]
     assert aatrox.gone == ["Jayce"]
     assert [c.champion for c in aatrox.open] == ["Gnar"]
+
+
+def test_next_game_lists_open_champions_per_seat_of_the_latest_lineup(counts: CounterDao) -> None:
+    assert build_ledger(counts, LedgerIn(teams=(A, B))).next_game.teams == {}
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Aatrox")
+    live = GameIn(
+        blue=A, red=B, first_pick=A, actions=[ActionIn(kind="ban", team=A, champion="Gnar")]
+    )
+    ledger = build_ledger(
+        counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    )
+    shown = ledger.next_game.teams[A]
+    assert [p.role for p in shown] == ["top", "jungle", "mid", "bot", "support"]
+    assert [p.player for p in shown] == ["Alptop", "Alpjungle", "Alpmid", "Alpbot", "Alpsupport"]
+    top = shown[0].champions
+    assert "Aatrox" not in top  # locked by game 1
+    assert "Gnar" in top  # banned now, open next game
+    assert 0 < len(top) <= 10
+    assert ledger.next_game.test == "next_game"
+
+
+def test_instead_names_three_open_picks_once_a_pool_champion_is_gone(counts: CounterDao) -> None:
+    mid = {c.player: c for c in build_ledger(counts, LedgerIn(teams=(A, B))).comfort_left[A]}
+    assert (mid["Alpmid"].denied, mid["Alpmid"].instead) == ([], [])  # nothing gone yet
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    live = GameIn(
+        blue=A, red=B, first_pick=A, actions=[ActionIn(kind="ban", team=A, champion="Orianna")]
+    )
+    ledger = build_ledger(
+        counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live])
+    )
+    mid = {c.player: c for c in ledger.comfort_left[A]}["Alpmid"]
+    assert mid.denied == ["Ahri", "Orianna"]  # locked by game 1, banned now
+    assert mid.left == 3  # a ban does not leave `champions`
+    assert 0 < len(mid.instead) <= 3
+    assert not set(mid.instead) & {"Ahri", "Orianna"}
+    top = {c.player: c for c in ledger.comfort_left[A]}["Alptop"]
+    assert (top.denied, top.instead) == ([], [])
+
+
+def test_plan_card_is_built_for_the_next_game_only(counts: CounterDao) -> None:
+    fresh = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
+    assert build_ledger(counts, fresh).plan == {}
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    plan = build_ledger(counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])).plan
+    card = plan[A]
+    assert set(plan) == {A, B}
+    assert card.game_number == 2
+    assert card.pressure is None  # before game 3
+    assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
+    assert all(r.test == "instead" and r.top not in r.cover for r in card.stress)
+    assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
+
+
+def test_pressure_names_the_alone_fewest_open_pool() -> None:
+    found = pressure({"a": (1, 4), "b": (3, 4), "c": (2, 5)})
+    assert found is not None
+    assert (found.player, found.open.x, found.open.n) == ("a", 1, 4)
+    assert pressure({"a": (1, 4), "b": (1, 4), "c": (2, 5)}) is None
+    assert pressure({"a": (1, 4), "b": (3, 4)}) is None

@@ -1,0 +1,83 @@
+from datetime import UTC, datetime, timedelta
+
+from lol_draft.core.rating import FIT_FROM, READY, START, Ratings, band_of, walk
+
+
+def _game(
+    i: int,
+    blue: str,
+    red: str,
+    *,
+    blue_won: bool,
+    season: int = 2026,
+    started_at: datetime | None = None,
+) -> dict:
+    return {
+        "game": f"g{i}",
+        "series": f"s{i}",
+        "season": season,
+        "started_at": started_at or datetime(2026, 1, 1, tzinfo=UTC) + timedelta(days=i),
+        "blue": blue,
+        "red": red,
+        "winner": blue if blue_won else red,
+    }
+
+
+def test_a_game_is_never_in_its_own_rating() -> None:
+    won = list(walk([_game(0, "a", "b", blue_won=True)]))
+    lost = list(walk([_game(0, "a", "b", blue_won=False)]))
+    assert won[0].p_blue == lost[0].p_blue == 0.5
+    assert won[0].blue_won != lost[0].blue_won
+
+
+def test_games_with_the_same_start_time_share_pre_game_predictions() -> None:
+    started_at = datetime(2026, 1, 1, tzinfo=UTC)
+    games = [
+        _game(0, "a", "b", blue_won=True, started_at=started_at),
+        _game(1, "a", "b", blue_won=False, started_at=started_at),
+        _game(2, "a", "b", blue_won=True, started_at=started_at + timedelta(seconds=1)),
+    ]
+
+    called = list(walk(games))
+
+    assert called[0].p_blue == called[1].p_blue == 0.5
+    assert called[2].p_blue != called[1].p_blue
+
+
+def test_the_winner_gains_what_the_loser_gives_up() -> None:
+    ratings = Ratings()
+    ratings.enter(2026)
+    ratings.add("a", "b", blue_won=True)
+    assert ratings.rating["a"] - START == START - ratings.rating["b"] > 0
+    assert (ratings.wins["a"], ratings.games["a"], ratings.wins["b"]) == (1, 1, 0)
+    assert ratings.p_blue("a", "b") > 0.5
+
+
+def test_ratings_fall_toward_the_start_when_a_season_begins() -> None:
+    ratings = Ratings()
+    ratings.enter(2025)
+    ratings.add("a", "b", blue_won=True)
+    before = ratings.rating["a"]
+    ratings.enter(2026)
+    assert START < ratings.rating["a"] < before
+
+
+def test_a_team_is_ready_after_enough_games_and_the_side_edge_is_fitted_on_earlier_games() -> None:
+    games = [_game(i, "a", "b", blue_won=True) for i in range(FIT_FROM + 20)]
+    called = list(walk(games))
+    assert [c.ready for c in called[: READY + 1]] == [False] * READY + [True]
+    # blue always won: the side term is fitted from the earlier games, never the scored one
+    assert called[-1].side_only > 0.95
+    assert called[-1].p_blue > called[0].p_blue
+
+
+def test_the_bands_cover_every_chance_once() -> None:
+    assert [band_of(p) for p in (0.0, 0.29, 0.3, 0.55, 0.7, 0.99, 1.0)] == [
+        "0_30",
+        "0_30",
+        "30_40",
+        "50_60",
+        "70_100",
+        "70_100",
+        "70_100",
+    ]

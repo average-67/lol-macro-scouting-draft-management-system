@@ -190,21 +190,27 @@ def _league_rows(tmp_path: Path) -> dict[str, list[dict]]:
     engine = db.write(tmp_path / "build.duckdb")
     try:
         with engine.connect() as conn:
-            return Exporter(conn).rows_of()
+            return unpacked(Exporter(conn).rows_of())
     finally:
         engine.dispose()
 
 
-def test_a_last_n_window_has_team_answers_and_none_with_an_opponent(tmp_path: Path) -> None:
+def test_a_last_n_window_has_team_answers_and_matchups(tmp_path: Path) -> None:
     rows = _league_rows(tmp_path)
 
     assert _stored(rows, "catalog_windows", "last-10")
     features = {
         a["feature"] for a in rows["answers"] if a["team"] == "a" and a["window"] == "last-10"
     }
-    assert {Feature.players, Feature.draft_habits, Feature.objectives, Feature.economy} <= features
-    assert Feature.matchup not in features
-    assert not [a for a in rows["answers"] if a["window"].startswith("last-") and a["opponent"]]
+    assert {Feature.players, Feature.habits, Feature.objectives, Feature.economy} <= features
+    assert Feature.matchup in features
+    pair = next(
+        a["payload"]
+        for a in rows["answers"]
+        if (a["feature"], a["team"], a["window"], a["opponent"])
+        == (Feature.matchup, "a", "last-10", "b")
+    )
+    assert pair["head_to_head"]["games"]["n"] == 10
 
 
 def test_a_last_n_answer_counts_only_n_games(tmp_path: Path) -> None:
@@ -213,7 +219,7 @@ def test_a_last_n_answer_counts_only_n_games(tmp_path: Path) -> None:
         a["payload"]
         for a in rows["answers"]
         if (a["feature"], a["team"], a["window"], a["opponent"], a["slice"])
-        == (Feature.draft_habits, "a", "last-10", "", "")
+        == (Feature.habits, "a", "last-10", "", "")
     )
 
     assert habits["record"]["games"]["n"] == 10
@@ -233,5 +239,5 @@ def test_workers_write_the_rows_one_process_writes(tmp_path: Path) -> None:
     finally:
         engine.dispose()
 
-    assert unpacked(pooled) == alone
+    assert unpacked(pooled) == unpacked(alone)
     assert alone["answers"]

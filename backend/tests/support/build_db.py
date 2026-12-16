@@ -36,6 +36,7 @@ class Side:
     towers: list[str] = field(default_factory=list)
     kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
+    stats: dict[str, dict[str, Any]] = field(default_factory=dict)  # role -> player column values
 
 
 @dataclass
@@ -118,6 +119,17 @@ class BuildDb:
                         "game_role": role,
                         "gold_15": s.gold_15,
                         "cs_15": 8.0,
+                        "vision_score": 30.0,
+                        "wards_cleared": 5,
+                        "damage_share": 0.2,
+                        "cs_at_10": 70.0,
+                        "cs_at_15": 110.0,
+                        "cs_at_20": 150.0,
+                        "xp_at_10": 3000.0,
+                        "xp_at_15": 5000.0,
+                        "xp_at_20": 7000.0,
+                        "gold_10": 3200.0,
+                        "gold_20": 8000.0,
                         "started_at": when,
                         "win": sides[winner] is s,
                         "placeholder": False,
@@ -125,6 +137,7 @@ class BuildDb:
                         "position": len(self.players),
                         "source": "grid",
                     }
+                    | s.stats.get(role, {})
                 )
             self.teams.append(
                 {

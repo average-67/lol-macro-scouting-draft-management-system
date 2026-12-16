@@ -1,9 +1,10 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.objectives import MacroLine
+from lol_draft.schemas.objectives import MacroLine, TestedLine
+from lol_draft.schemas.scope import Scoped
 
 
 class Ahead(Out):
@@ -53,8 +54,21 @@ class RoleAverage(Out):
     )
 
 
-class PlayerLine(Out):
-    """The team's main player in one role, against the league's players in that role."""
+class OuterPlates(Claimed):
+    """Plates the team took from outer turrets before 14:00, per game, against the league."""
+
+    line: MacroLine = Field(
+        description="Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, "
+        "bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
+    )
+
+
+class PlayerLine(Claimed):
+    """The team's main player in one role, against the league's players in that role.
+
+    `evidence` is what the test macro_cs15 found (the ungated line repeats) when the shrunk
+    line is 0.5+ off the league, else history.
+    """
 
     role: Role = Field(description="The role.")
     name: str = Field(description="The player with most games in the role in scope.")
@@ -64,37 +78,26 @@ class PlayerLine(Out):
     line: MacroLine = Field(
         description="The same CS per minute shrunk toward the role's league (17 pseudo-games)."
     )
-    off: bool = Field(
-        description="True when the shrunk value is 0.5+ off the league (the macro test's gate)."
-    )
-
-
-class PerGame(Out):
-    """A per-game average beside the league's, with the team's game count."""
-
-    team: float = Field(description="The team's count per game.")
-    league: float = Field(description="The league's count per team-game in the comparison set.")
-    games: int = Field(description="The team's games behind team.")
-
-
-class Plates(Out):
-    """Turret plates per game by lane."""
-
-    top: PerGame = Field(description="Top lane.")
-    mid: PerGame = Field(description="Mid lane.")
-    bot: PerGame = Field(description="Bot lane.")
 
 
 class EconomyOut(Scoped):
-    """Gold at 15, the gold curve, lane gold, creep score and turret plates."""
+    """Gold at 15, the gold curve, lane gold, creep score."""
 
-    gd15: MacroLine = Field(description="Team gold lead at 15:00 against the opponent.")
-    gold: GoldCurve = Field(description="Gold lead by minute.")
-    closes_when_ahead: Rate = Field(
+    gd15: TestedLine | None = Field(
+        description="Team gold lead at 15:00 against the opponent."
+        " Null with `player` or `role`: the cut cannot narrow it."
+    )
+    gold: GoldCurve | None = Field(
+        description="Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
+    )
+    closes_when_ahead: Rate | None = Field(
         description="x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the "
         "league fact `closing` is the same count for every team)."
+        " Null with `player` or `role`: the cut cannot narrow it."
+    )
+    outer_plates: OuterPlates | None = Field(
+        description="Outer-turret plates before 14:00 per game: a record (history), "
+        "see evidence. Null with `player` or `role`: the cut cannot narrow it."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")
-    plates: Plates = Field(description="Plates they took per game.")
-    plates_lost: Plates = Field(description="Plates they lost per game.")

@@ -276,6 +276,7 @@ class FeedWriter:
             "id": player.pid,
             "name": player.name,
             "netWorth": worth,
+            "experiencePoints": 200.0 * t / 60,
             "position": {"x": x, "y": y},
         }
         if full:
@@ -284,6 +285,7 @@ class FeedWriter:
             out |= {
                 "character": {"name": g.picks[side][i], "id": new_id()},
                 "visionScore": 1.0 * minutes,
+                "damagePercentage": 20.0,
                 "unitKills": [
                     {"unitName": "minion", "count": int(minions * minutes)},
                     {"unitName": "neutralMinion", "count": int(neutral * minutes)},

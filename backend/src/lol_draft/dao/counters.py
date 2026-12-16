@@ -7,7 +7,8 @@ from sqlalchemy import case, select
 
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
 from lol_draft.core.evidence import Rate
-from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions
+from lol_draft.core.rating import Fit, Ratings
+from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions, team_goals
 from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
 # the tables whose row order the readers keep: lineups top to support, champion lists by name
 ORDER = {
     lineups.name: (lineups.c.team, case({r: i for i, r in enumerate(ROLES)}, value=lineups.c.role)),
+    team_goals.name: (team_goals.c.team, team_goals.c.goal),
     team_champions.name: (
         team_champions.c.team,
         team_champions.c.kind,
@@ -41,6 +43,14 @@ class _Loaded:
     pool: dict[str, tuple[int, dict[str, list[int]]]] = field(default_factory=dict)
     picks: dict[str, tuple[int, Counter[tuple[int, str, str | None]]]] = field(default_factory=dict)
     bans_by: dict[str, tuple[int, Counter[tuple[int, str]]]] = field(default_factory=dict)
+    against: dict[str, tuple[int, Counter[tuple[int, str]]]] = field(default_factory=dict)
+    versus: dict[tuple[str, str], tuple[int, Counter[tuple[int, str]]]] = field(
+        default_factory=dict
+    )
+    recent: dict[str, dict[tuple[int, str], float]] = field(
+        default_factory=lambda: defaultdict(dict)
+    )
+    goals: dict[str, dict[str, tuple[int, int]]] = field(default_factory=lambda: defaultdict(dict))
     slots: dict[str, Counter[tuple[int, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -54,6 +64,8 @@ class _Loaded:
     champions: dict[tuple[str, str], dict[str, list[str]]] = field(default_factory=dict)
     usual: dict[str, str] = field(default_factory=dict)
     main: dict[str, str] = field(default_factory=dict)
+    ratings: list[tuple[str, float, int, int]] = field(default_factory=list)
+    fit: Fit = field(default_factory=Fit)
     strength: dict[str, dict[str, tuple[int, float]]] = field(
         default_factory=lambda: defaultdict(dict)
     )
@@ -83,8 +95,23 @@ class _Loaded:
         team, kind, phase, role, champion, k, games = row
         if kind == "pick":
             _held(self.picks, team, games)[(phase, champion, role)] = k
+        elif kind == "against":
+            _held(self.against, team, games)[(phase, champion)] = k
         else:
             _held(self.bans_by, team, games)[(phase, champion)] = k
+
+    def _team_versus(self, row: tuple) -> None:
+        team, opponent, phase, champion, k, games = row
+        found = self.versus.setdefault((team, opponent), (games, Counter()))
+        found[1][(phase, champion)] = k
+
+    def _team_recent(self, row: tuple) -> None:
+        team, phase, champion, share = row
+        self.recent[team][(phase, champion)] = share
+
+    def _team_goals(self, row: tuple) -> None:
+        team, goal, x, n = row
+        self.goals[team][goal] = (x, n)
 
     def _role_slots(self, row: tuple) -> None:
         team, seq, role, k = row
@@ -109,6 +136,12 @@ class _Loaded:
     def _champion_roles(self, row: tuple) -> None:
         champion, usual, main = row
         self.usual[champion], self.main[champion] = usual, main
+
+    def _team_rating(self, row: tuple) -> None:
+        self.ratings.append(row)
+
+    def _rating_fit(self, row: tuple) -> None:
+        self.fit = Fit(*row)
 
     def _lane_strength(self, row: tuple) -> None:
         role, champion, games, strength = row
@@ -183,6 +216,21 @@ class CounterDao:
         n, counts = self._c.bans_by.get(team, (0, Counter()))
         return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
 
+    def bans_against(self, team: str, phase: int) -> tuple[Counter[str], int]:
+        n, counts = self._c.against.get(team, (0, Counter()))
+        return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def versus_bans(self, team: str, opponent: str, phase: int) -> tuple[Counter[str], int]:
+        n, counts = self._c.versus.get((team, opponent), (0, Counter()))
+        return Counter({c: k for (ph, c), k in counts.items() if ph == phase}), n
+
+    def recent_bans(self, team: str, phase: int) -> dict[str, float]:
+        return {c: w for (ph, c), w in self._c.recent.get(team, {}).items() if ph == phase}
+
+    # goal -> (games they took it first, their latest games counted)
+    def goals(self, team: str) -> dict[str, tuple[int, int]]:
+        return self._c.goals.get(team, {})
+
     def slots_at(self, team: str, seq: int) -> Counter[str | None]:
         found = self._c.slots.get(team, Counter())
         return Counter({r: k for (at, r), k in found.items() if at == seq})
@@ -209,6 +257,9 @@ class CounterDao:
 
     def main_role(self, champion: str) -> str | None:
         return self._c.main.get(champion)
+
+    def team_ratings(self) -> Ratings:
+        return Ratings.stored(self._c.ratings, self._c.fit)
 
     def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
         return self._c.strength.get(role, {})

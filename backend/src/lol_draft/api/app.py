@@ -59,7 +59,7 @@ allowed by CORS; each client is limited to a number of requests a minute (429).
 
 **Team features** (`/api/teams/{team}/...`): a window is "all", one season or one event, and
 nothing stored for the request (a window or slice under 2 games) answers 404
-`no_games_in_window`. The draft board, ledger, preview and lane answers read the app
+`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app
 database's counters, counted at the data cut. Aggregates only: no dates, no single game.
 
 **Draft lists** count each player's games by recency bucket, and carry codes and counts only
@@ -78,7 +78,7 @@ TAGS = [
     {"name": "team", "description": "One team's features, each beside the league."},
     {
         "name": "draft",
-        "description": "The draft itself: preview before it, the live board and the Fearless "
+        "description": "The draft itself: forecast before it, the live board and the Fearless "
         "ledger of a series in progress.",
     },
     {"name": "champions", "description": "One champion's lane answers."},

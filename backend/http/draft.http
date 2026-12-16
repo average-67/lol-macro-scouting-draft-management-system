@@ -16,7 +16,7 @@ Content-Type: application/json
 %}
 
 ### Fearless ledger: comfort picks left per player
-POST {{host}}/api/draft/ledger
+POST {{host}}/api/draft/fearless
 Content-Type: application/json
 
 {

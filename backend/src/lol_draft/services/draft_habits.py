@@ -1,45 +1,38 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import THIN, Rate, wilson
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import LIFT_GATE, Z999
-from lol_draft.core.stats import share_of
+from lol_draft.core.rules import LIFT_GATE, SERVED, SHRINK_K
+from lol_draft.core.stats import lift, share_of, shrink_mean
 from lol_draft.schemas.draft_habits import (
-    Blind,
+    BanImpact,
     ChampionCount,
-    ChampionRate,
     ChampionStat,
     Combo,
-    DraftHabitsOut,
+    HabitsOut,
     Record,
-    RoleOrder,
     SideChoice,
-    Slot,
-    TargetBan,
 )
-from lol_draft.schemas.enums import DraftKind, Held, Role, Side, Unit
-from lol_draft.services.rows import TeamGame, previous_games, team_games
+from lol_draft.schemas.enums import CheckKey, Held, Role, Side, Unit
+from lol_draft.services import fearless
+from lol_draft.services.counters import ban_rate, pick_rate
+from lol_draft.services.pools import BANNED, OPEN, ban_states
+from lol_draft.services.rows import TeamGame, league_rows, previous_games, team_games
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from sqlalchemy import Connection
 
-BAN_PHASE_MIN = 15  # 20-U U1: no phase-1 share below 15 bans
+
 TARGET_BANS = 5
 OPENING = 6  # champions listed for first bans and first picks
-KINDS = (DraftKind.ban, DraftKind.pick)
 
 
 def _games(xs: list[TeamGame], test: Callable[[TeamGame], bool]) -> Rate:
     return Rate(x=sum(test(r) for r in xs), n=len(xs), unit=Unit.games)
-
-
-def lift(rate: Rate, league: Rate) -> float:
-    return round((share_of(rate) or 0.0) - (share_of(league) or 0.0), 4)
 
 
 # Tested on the real windows (task 18 review): "share fell by 0.15" alone flagged 3 of 4 changes
@@ -73,7 +66,7 @@ def record(rows: list[TeamGame], team: str) -> Record:
         games=_games(mine, lambda r: r.won),
         blue=_games([r for r in mine if not r.red], lambda r: r.won),
         red=_games([r for r in mine if r.red], lambda r: r.won),
-        league_blue=_games([r for r in rows if not r.red], lambda r: r.won),
+        league_blue=_games([r for r in league_rows(rows, team) if not r.red], lambda r: r.won),
     )
 
 
@@ -86,6 +79,7 @@ def starts(mine: list[TeamGame], league: list[TeamGame]) -> list[Combo]:
 
     return [
         Combo(
+            evidence=Evidence.history,
             side=Side.red if red else Side.blue,
             first_pick=first,
             rate=combo(mine, red=red, first=first),
@@ -103,7 +97,10 @@ def side_choice(rows: list[TeamGame], team: str, *, won: bool) -> SideChoice | N
     mine = [r for r in after if r.team == team]
     if not mine:
         return None
+    after = league_rows(after, team)
     return SideChoice(
+        evidence=SERVED[CheckKey.after_win_red] if won else Evidence.history,
+        test=CheckKey.after_win_red if won else None,
         red=_games(mine, lambda r: r.red),
         first_pick=_games(mine, lambda r: r.first_pick),
         league_red=_games(after, lambda r: r.red),
@@ -112,72 +109,37 @@ def side_choice(rows: list[TeamGame], team: str, *, won: bool) -> SideChoice | N
     )
 
 
-# head-to-head bans: history only, never a forecast
-def target_bans(rows: list[TeamGame], team: str, opponent: str) -> list[TargetBan]:
-    mine = [r for r in rows if r.team == team]
-    met = [r for r in mine if r.opponent == opponent]
-    others = [r for r in mine if r.opponent != opponent]
-    counts = Counter(c for r in met for c in _of(r, "ban"))
-    return [
-        TargetBan(
-            champion=c,
-            rate=Rate(x=x, n=len(met), unit=Unit.games),
-            others=_games(others, lambda r, c=c: c in _of(r, "ban")),
-        )
-        for c, x in ranked(counts, TARGET_BANS)
-    ]
-
-
-# None when unknown; `everyone` must hold both teams of every game it looks up
-def _blind_first(everyone: list[TeamGame]) -> Callable[[TeamGame, str], bool | None]:
-    by_game = {(r.game, r.team): r for r in everyone}
-
-    def first(r: TeamGame, role: str) -> bool | None:
-        other = by_game.get((r.game, r.opponent))
-        if other is None or role not in r.role_seq or role not in other.role_seq:
-            return None
-        return r.role_seq[role] < other.role_seq[role]
-
-    return first
-
-
-def blind_champions(
-    rows: list[TeamGame], team: str, everyone: list[TeamGame]
-) -> list[ChampionCount]:
-    first = _blind_first(everyone)
-    mine = [r for r in rows if r.team == team]
-    counts = Counter(r.picks[role] for r in mine for role in ROLES if first(r, role))
-    return [
-        ChampionCount(champion=c, rate=Rate(x=x, n=len(mine), unit=Unit.games))
-        for c, x in ranked(counts, OPENING)
-    ]
-
-
-def blind(rows: list[TeamGame], team: str, everyone: list[TeamGame]) -> list[Blind]:
-    first = _blind_first(everyone)
-    out = []
-    for role in ROLES:
-        mine = [f for f in (first(r, role) for r in rows if r.team == team) if f is not None]
-        league = [f for f in (first(r, role) for r in rows if r.team != team) if f is not None]
-        if mine:
-            rate = Rate(x=sum(mine), n=len(mine), unit=Unit.games)
-            base = Rate(x=sum(league), n=len(league), unit=Unit.games)
-            out.append(
-                Blind(
-                    role=Role(role),
-                    rate=rate,
-                    league=base,
-                    lift=lift(rate, base),
-                )
-            )
-    return out
-
-
 # Rival lookups need both teams even when `rows` is a one-side cut. Each champion's counts come
 # from one pass over the team's games (a champion is in a set of a game once), not one pass per
 # champion.
+def _impact(
+    mine: list[TeamGame], states: dict[tuple[str, str], dict[str, str]], champion: str
+) -> BanImpact | None:
+    arms: dict[str, list[TeamGame]] = {BANNED: [], OPEN: []}
+    for r in mine:
+        if state := states.get((r.game, r.team), {}).get(champion):
+            arms[state].append(r)
+    if not any(arms.values()):
+        return None
+    return BanImpact(
+        evidence=SERVED[CheckKey.ban_impact],
+        test=CheckKey.ban_impact,
+        banned=_games(arms[BANNED], lambda g: g.won),
+        open=_games(arms[OPEN], lambda g: g.won),
+    )
+
+
+def _shrunk(rate: Rate, base: Rate) -> float:
+    own = rate.x / rate.n if rate.n else 0.0
+    return round(shrink_mean(own, rate.n, base.x / base.n if base.n else 0.0, SHRINK_K), 4)
+
+
 def champions(
-    rows: list[TeamGame], team: str, everyone: list[TeamGame], before: list[TeamGame] | None = None
+    rows: list[TeamGame],
+    team: str,
+    everyone: list[TeamGame],
+    before: list[TeamGame] | None = None,
+    states: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> list[ChampionStat]:
     mine = [r for r in rows if r.team == team]
     then = Counter(c for r in before or [] for c in _of(r, "pick"))
@@ -187,23 +149,26 @@ def champions(
     against_pick = {g: _of(o, "pick") if o else set() for g, o in rival.items()}
     picks = {r.game: _of(r, "pick") for r in mine}
     bans = {r.game: _of(r, "ban") for r in mine}
-    league = Counter(c for r in rows for c in _of(r, "pick"))
+    others = league_rows(rows, team)
+    league = Counter(c for r in others for c in _of(r, "pick"))
     seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against_pick[r.game])
     picked_in: dict[str, list[TeamGame]] = defaultdict(list)
-    banned: Counter[str] = Counter()
-    banned_against: Counter[str] = Counter()
+    banned: dict[str, list[TeamGame]] = defaultdict(list)
+    banned_against: dict[str, list[TeamGame]] = defaultdict(list)
     picked_against: Counter[str] = Counter()
     for r in mine:
         for c in picks[r.game]:
             picked_in[c].append(r)
-        banned.update(bans[r.game])
-        banned_against.update(against[r.game])
+        for c in bans[r.game]:
+            banned[c].append(r)
+        for c in against[r.game]:
+            banned_against[c].append(r)
         picked_against.update(against_pick[r.game])
     out = []
     for c, _ in ranked(seen):
         picked = picked_in[c]
         rate = Rate(x=len(picked), n=len(mine), unit=Unit.games)
-        base = Rate(x=league[c], n=len(rows), unit=Unit.team_games)
+        base = Rate(x=league[c], n=len(others), unit=Unit.teamgames)
         prior, verdict = _prior(rate, then[c], before)
         out.append(
             ChampionStat(
@@ -211,11 +176,13 @@ def champions(
                 picked=rate,
                 previous=prior,
                 held=verdict,
-                league_picked=base,
+                league=base,
                 lift=lift(rate, base),
+                shrunk=_shrunk(rate, base),
                 won=Rate(x=sum(r.won for r in picked), n=len(picked), unit=Unit.games),
-                banned=Rate(x=banned[c], n=len(mine), unit=Unit.games),
-                banned_against=Rate(x=banned_against[c], n=len(mine), unit=Unit.games),
+                ban_impact=_impact(mine, states or {}, c),
+                banned=ban_rate(banned[c], len(mine)),
+                banned_against=ban_rate(banned_against[c], len(mine)),
                 picked_against=Rate(x=picked_against[c], n=len(mine), unit=Unit.games),
                 played_by=dict(ranked(Counter(r.player_of[c] for r in picked if c in r.player_of))),
                 roles={
@@ -226,30 +193,9 @@ def champions(
                 },
             )
         )
-    return out
-
-
-# Tested on the real windows: lift 0.15 and 8 games alone gave 0.35 "specials" per league-average
-# team-season (0.76 real, 46% chance); the 99.9% Wilson low above the league share cuts that to
-# 0.08 (0.39 real, 20%), as about 100 champions per team are tested at once
-def special(picked: Rate, league: Rate, lift_: float) -> bool:
-    low = wilson(picked.x, picked.n, Z999)[0]
-    return (
-        picked.n >= THIN
-        and lift_ >= LIFT_GATE
-        and low is not None
-        and low > (share_of(league) or 0)
-    )
-
-
-def specials(stats: list[ChampionStat]) -> list[ChampionRate]:
-    picks = [c for c in stats if special(c.picked, c.league_picked, c.lift)]
-    return [
-        ChampionRate(
-            champion=c.champion, picked=c.picked, league_picked=c.league_picked, lift=c.lift
-        )
-        for c in sorted(picks, key=lambda c: (-c.lift, c.champion))
-    ]
+    # furthest from the league first (the shrunk share, so few games do not lead): a team scouting
+    # itself reads its biggest departures on top
+    return sorted(out, key=lambda c: -abs(c.shrunk - c.league.x / (c.league.n or 1)))
 
 
 def counted(
@@ -257,12 +203,17 @@ def counted(
     choose: Callable[[TeamGame], set[str]],
     k: int = OPENING,
     before: list[TeamGame] | None = None,
+    *,
+    bans: bool = False,
 ) -> list[ChampionCount]:
-    counts = Counter(c for r in mine for c in choose(r))
+    taken: dict[str, list[TeamGame]] = defaultdict(list)
+    for r in mine:
+        for c in choose(r):
+            taken[c].append(r)
     then = Counter(c for r in before or [] for c in choose(r))
     out = []
-    for c, x in ranked(counts, k):
-        rate = Rate(x=x, n=len(mine), unit=Unit.games)
+    for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), k):
+        rate = (ban_rate if bans else pick_rate)(taken[c], len(mine))
         prior, verdict = _prior(rate, then[c], before)
         out.append(ChampionCount(champion=c, rate=rate, previous=prior, held=verdict))
     return out
@@ -273,105 +224,21 @@ def first_pick(r: TeamGame) -> set[str]:
     return {order[0]} if order and order[0] is not None else set()
 
 
-def _nth(r: TeamGame, kind: str, i: int) -> set[str]:
-    order = r.order.get(kind, [])
-    if len(order) <= i:
-        return set()
-    champion = order[i]
-    return {champion} if champion is not None else set()
-
-
-def slots(mine: list[TeamGame]) -> list[Slot]:
-    return [
-        Slot(kind=k, number=i + 1, champions=counted(mine, lambda r, k=k, i=i: _nth(r, k, i)))
-        for k in KINDS
-        for i in range(5)
-    ]
-
-
-def phases(mine: list[TeamGame]) -> list[Slot]:
-    return [
-        Slot(
-            kind=k,
-            number=p,
-            champions=counted(mine, lambda r, k=k, p=p: r.own.get((k, p), set())),
-        )
-        for k in KINDS
-        for p in (1, 2)
-    ]
-
-
-def _slot(r: TeamGame, role: str) -> int | None:
-    champion = r.picks.get(role)
-    if champion is None:
-        return None
-    return r.order["pick"].index(champion) + 1
-
-
-def pick_order(rows: list[TeamGame], team: str) -> list[RoleOrder]:
-    out = []
-    for role in ROLES:
-        slotted = [(r, _slot(r, role)) for r in rows]
-        mine = Counter(k for r, k in slotted if k and r.team == team)
-        league = Counter(k for _, k in slotted if k)
-        if mine:
-            out.append(
-                RoleOrder(
-                    role=Role(role),
-                    team=[Rate(x=mine[k], n=mine.total(), unit=Unit.games) for k in range(1, 6)],
-                    league=[
-                        Rate(x=league[k], n=league.total(), unit=Unit.team_games)
-                        for k in range(1, 6)
-                    ],
-                )
-            )
-    return out
-
-
-# 20-U U1: a champion fact, not a team habit; league rate 10,181/16,952 = 60.1%.
-def ban_phase1(rows: list[TeamGame]) -> list[ChampionCount]:
-    total: Counter[str] = Counter()
-    early: Counter[str] = Counter()
-    for r in rows:
-        for (kind, phase), cs in r.own.items():
-            if kind == "ban":
-                total.update(cs)
-                if phase == 1:
-                    early.update(cs)
-    return [
-        ChampionCount(
-            champion=c,
-            rate=Rate(x=early[c], n=n, unit=Unit.bans),
-        )
-        for c, n in sorted(total.items())
-        if n >= BAN_PHASE_MIN
-    ]
-
-
 # Rival lookups need the whole window even when `part` selects one side.
-def build(
-    conn: Connection, team: str, window: str, opponent: str | None = None, part: Part = WHOLE
-) -> DraftHabitsOut:
+def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> HabitsOut:
     everyone = team_games(conn, window)
     rows = part.of(everyone)
     mine = [r for r in rows if r.team == team]
     before = part.of(previous_games(conn, team, window))
-    stats = champions(rows, team, everyone, before)
-    return DraftHabitsOut(
+    stats = champions(rows, team, everyone, before, ban_states(conn))
+    return HabitsOut(
         games=len(mine),
         record=record(rows, team),
         champions=stats,
-        specials=specials(stats),
-        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set()), before=before),
+        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set()), before=before, bans=True),
         first_picks=counted(mine, first_pick, before=before),
-        slots=slots(mine),
-        phases=phases(mine),
-        pick_order=pick_order(rows, team),
-        blind=blind(rows, team, everyone),
-        blind_champions=blind_champions(rows, team, everyone),
-        starts=starts(mine, rows),
+        starts=starts(mine, league_rows(rows, team)),
         after_loss=side_choice(rows, team, won=False),
         after_win=side_choice(rows, team, won=True),
-        target_bans=target_bans(everyone, team, opponent) if opponent else [],
-        ban_phase1=ban_phase1(rows),
+        fearless=fearless.build(conn, team, window) if part == WHOLE else None,
     )

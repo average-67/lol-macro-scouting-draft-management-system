@@ -3,22 +3,22 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.rules import SERVED
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.economy import (
     Ahead,
     EconomyOut,
     GoldCurve,
-    PerGame,
-    Plates,
+    OuterPlates,
     PlayerLine,
     RoleAverage,
     RoleLane,
 )
-from lol_draft.schemas.enums import Role, Trend, Unit
-from lol_draft.services.objectives import LANES, K, Scope, line, with_opponent
+from lol_draft.schemas.enums import CheckKey, Role, Trend, Unit
+from lol_draft.services.objectives import K, Scope, line, tested
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -29,7 +29,6 @@ type Row = dict[str, Any]
 
 GD15_WORD_GOLD = 500
 GD15_WORD_GAMES = 10
-# 2026-12-04 macro test: CS at 15 repeats from one tournament to the next (r 0.43, 387 pairs)
 K_CS = 17
 CS_OFF = 0.5  # macro test: a player's CS line is shown 0.5+ off the role's league
 
@@ -144,22 +143,13 @@ def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
                 cs_min=_cs(own),
                 league=RoleAverage(cs_min=_cs(base)),
                 line=cs,
-                off=abs(cs.shrunk - cs.league) >= CS_OFF,
+                evidence=SERVED[CheckKey.macro_cs15]
+                if abs(cs.shrunk - cs.league) >= CS_OFF
+                else Evidence.history,
+                test=CheckKey.macro_cs15,
             )
         )
     return out
-
-
-# whole game: 2025 plates fall at 14:00, 2026 feeds name plates on every tier ("bot1")
-def _plates(games: list[Row], column: str) -> dict[str, float]:
-    lanes_ = [e.split(":")[0].rstrip("0123456789") for g in games for e in g[column] or []]
-    return {lane: lanes_.count(lane) / max(1, len(games)) for lane in LANES}
-
-
-def plates(mine: list[Row], league: list[Row], column: str) -> Plates:
-    team, base = _plates(mine, column), _plates(league, "plates")
-    per = {k: PerGame(team=v, league=base[k], games=len(mine)) for k, v in team.items()}
-    return Plates(**per)
 
 
 def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
@@ -167,13 +157,40 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
     if s.last is None or not s.mine:
         return None
     seats = player_rows(conn, window)
-    mine, league = with_opponent(s.mine, s.rows), with_opponent(s.league, s.rows)
     return EconomyOut(
-        gd15=gd15(s.mine, s.league),
+        gd15=tested(gd15(s.mine, s.league), CheckKey.macro_gd15),
         gold=gold(s.mine),
         closes_when_ahead=closes_when_ahead(s.mine),
+        outer_plates=OuterPlates(
+            evidence=SERVED[CheckKey.macro_outer_plates],
+            test=CheckKey.macro_outer_plates,
+            line=line(s.mine, s.league, "outer_plates", K["plates"], total=len(s.mine)),
+        ),
         roles=lanes(_in(seats, s.rows), s.mine, team),
         players=players(_in(seats, s.mine), _in(seats, s.league), team),
-        plates=plates(mine, league, "plates"),
-        plates_lost=plates(mine, league, "their_plates"),
+    )
+
+
+# a row-subset of the stored answer: `roles` and `players` are cut; the team's gold lead, curve,
+# closing record and outer plates cannot be, so they come back null
+def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
+    lines = [
+        p for p in out.players if (not player or p.name == player) and (not role or p.role == role)
+    ]
+    if not (player or role):
+        return out
+    if player:
+        kept = {p.role for p in lines}
+        roles = [r for r in out.roles if r.role in kept]
+    else:
+        roles = [r for r in out.roles if not role or r.role == role]
+    return out.model_copy(
+        update={
+            "players": lines,
+            "roles": roles,
+            "gd15": None,
+            "gold": None,
+            "closes_when_ahead": None,
+            "outer_plates": None,
+        }
     )

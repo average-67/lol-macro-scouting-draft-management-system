@@ -1,12 +1,14 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
+from lol_draft.core.draft import ROLES
 from lol_draft.core.errors import NotFound
-from lol_draft.core.part import Part
+from lol_draft.core.order import ranked
+from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import PATCHES
 from lol_draft.dao.answers import AnswerDao, team_key
@@ -19,18 +21,21 @@ from lol_draft.dao.app_schema import (
 from lol_draft.schemas.catalog import (
     ChampionEntry,
     Filters,
-    GameNumberCount,
     HealthOut,
     OpponentEntry,
-    SideCount,
+    SideEntry,
+    SliceEntry,
     TeamEntry,
+    ValueEntry,
 )
 from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-    from lol_draft.schemas.base import WindowUsed
+    from lol_draft.schemas.scope import ScopeOut
+
+MIN_VALUE_GAMES = 2  # a value of fewer games is not listed
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,14 +64,14 @@ class Catalog:
         version = self.answers.manifest("version")
         if version is None:
             return HealthOut(
-                status=HealthStatus.no_data, data_cut="", teams=0, games=0, export_version=""
+                status=HealthStatus.no_data, data_cut="", teams=0, played=0, export_version=""
             )
         games = int(str(self.answers.manifest("games")))
         return HealthOut(
             status=HealthStatus.ok if games else HealthStatus.no_data,
             data_cut=str(self.answers.manifest("data_cut")),
             teams=int(str(self.answers.manifest("teams"))),
-            games=games,
+            played=games,
             export_version=str(version),
         )
 
@@ -130,7 +135,7 @@ class Catalog:
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
 
-    def filter_values(self, team: str, window: WindowUsed | None = None) -> Filters:
+    def filter_values(self, team: str, window: ScopeOut | None = None) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.find(Feature.filters, team_key(team))
@@ -141,32 +146,57 @@ class Catalog:
 
     # what each filter answers in one window, read off the stored answers, so a listed value never
     # gives 404 or 422
-    def _cuts(self, team: str, window: WindowUsed) -> dict[str, object]:
-        habits = self.answers.of_window(Feature.draft_habits, team, window.value)
+    def _cuts(self, team: str, window: ScopeOut) -> dict[str, object]:
+        habits = self.answers.of_window(Feature.habits, team, window.window)
         slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
-        macro = self.answers.of_window(Feature.objectives, team, window.value)
+        macro = self.answers.of_window(Feature.objectives, team, window.window)
         opponents = []
-        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.value):
+        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
             games = met["games"]["n"] if met else 0
-            opponents.append(OpponentEntry(team=opponent, games=games))
+            opponents.append(OpponentEntry(team=opponent, played=games))
         return {
-            "window": window,
+            "scope": window,
             "opponents": [o for o in opponents if o.team],
             "sides": [
-                SideCount(side=s, games=slices[Part(side=s).key]["games"])
+                SideEntry(value=s, played=slices[Part(side=s).key]["games"])
                 for s in Side
                 if Part(side=s).key in slices
+                and (not macro or any(k == Part(side=s).key for o, k, _ in macro if not o))
             ],
-            "game_numbers": [
-                GameNumberCount(game_number=k, games=slices[Part(game_number=k).key]["games"])
+            "slices": [
+                SliceEntry(value=k, played=slices[Part(game_number=k).key]["games"])
                 for k in range(1, 6)
                 if Part(game_number=k).key in slices
             ],
-            "macro_sides": [
-                SideCount(side=s, games=p["vision"]["games"]["n"])
-                for s in Side
-                for o, k, p in macro
-                if not o and k == Part(side=s).key and isinstance(p, dict)
-            ],
+            **self._values(team, window.window),
         }
+
+    def _values(self, team: str, window: str) -> dict[str, list[ValueEntry]]:
+        whole = next(
+            (
+                p
+                for o, k, p in self.answers.of_window(Feature.players, team, window)
+                if not o and k == WHOLE.key and isinstance(p, dict)
+            ),
+            {},
+        )
+        people = [*whole.get("players", []), *whole.get("also_played", [])]
+        count: dict[str, Counter[str]] = {
+            "players": Counter(),
+            "champions": Counter(),
+            "roles": Counter(),
+        }
+        for p in people:
+            count["players"][p["name"]] += p["games"]["x"]
+            if p["role"]:
+                count["roles"][p["role"]] += p["games"]["x"]
+            for c in p["champions"]:
+                count["champions"][c["champion"]] += c["games"]["x"]
+        order = {r: i for i, r in enumerate(ROLES)}
+        out = {
+            k: [ValueEntry(value=v, played=n) for v, n in ranked(c) if n >= MIN_VALUE_GAMES]
+            for k, c in count.items()
+        }
+        out["roles"].sort(key=lambda e: order[e.value])
+        return out

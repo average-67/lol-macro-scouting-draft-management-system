@@ -17,4 +17,4 @@ def test_workers_write_the_same_rows_in_the_same_order(tmp_path: Path) -> None:
     finally:
         engine.dispose()
     assert one["answers"]
-    assert one == unpacked(two)
+    assert unpacked(one) == unpacked(two)

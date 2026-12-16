@@ -17,7 +17,7 @@ from lol_draft.export.leak.payload import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
     from sqlalchemy import Engine
 
@@ -42,7 +42,7 @@ def scan(app: Engine, known: Known = NOTHING, workers: int = 1) -> list[Finding]
     path = app.url.database
     if workers < 2 or not path:  # noqa: PLR2004
         start = time.perf_counter()
-        found = _rows(dict(dao.tables()), known)
+        found = _rows(dao.chunks(), known)
         log.info("scan rows %.1f s", time.perf_counter() - start)
         return [*out, *found]
     with ProcessPoolExecutor(workers) as pool:
@@ -59,7 +59,7 @@ def _share(path: str, known: Known, share: tuple[int, int]) -> tuple[list[Findin
     start = time.perf_counter()
     app = connect(Path(path), read_only=True)
     try:
-        return _rows(dict(AppDao(app).tables(share=share)), known), time.perf_counter() - start
+        return _rows(AppDao(app).chunks(share=share), known), time.perf_counter() - start
     finally:
         app.dispose()
 
@@ -73,9 +73,9 @@ def _column_types(types: dict[str, dict[str, str]]) -> list[Finding]:
     ]
 
 
-def _rows(stored: dict[str, list[dict[str, Any]]], known: Known) -> list[Finding]:
+def _rows(stored: Iterable[tuple[str, list[dict[str, Any]]]], known: Known) -> list[Finding]:
     out = []
-    for table, rows in stored.items():
+    for table, rows in stored:
         body = JSON_TABLES.get(table)
         for row in rows:
             keys = [c for c in row if c != body]

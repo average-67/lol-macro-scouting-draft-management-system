@@ -52,7 +52,7 @@ Accepted 2026-12-09. Written the same way in the VALORANT app.
 
 ## 4. One-game rule and remainders (dropped 2026-12-14, export version 28)
 
-Accepted 2026-12-09, dropped 2026-12-14. Any `Rate` with n = 1 was hidden (`hidden` true, x = n = 0), and a total minus the parts published under it had to be 0 or at least 2 (seasons over events, windows over side and game slices, a record over blue and red, cells, ranges against every other published window and cut). The writer settled it in passes (`export/privacy/`), the scan re-checked it (`export/leak/remainders.py`).
+Accepted 2026-12-09, dropped 2026-12-14. (Export version 28 on `main`; the feature branch merged it at version 65, which also carries its own changes: `docs/api-changes.md`.) Any `Rate` with n = 1 was hidden (`hidden` true, x = n = 0), and a total minus the parts published under it had to be 0 or at least 2 (seasons over events, windows over side and game slices, a record over blue and red, cells, ranges against every other published window and cut). The writer settled it in passes (`export/privacy/`), the scan re-checked it (`export/leak/remainders.py`).
 
 Why it went: the GRID licence (section 4(b)) allows results, statistics, single-match counts and match history in a demo, and the organizers confirmed it (forum, 2026-12-11). The rule protected nothing the licence protects; the line is GRID files, raw events and GRID IDs. It also cost coaches data: hidden rates showed as nothing, ranges and last-N windows were held back, cells and one-game players were dropped.
 
@@ -68,7 +68,7 @@ The macro numbers marked "repeats" come from tests on the whole GRID data (1,697
 
 - Repeats beyond strength (style): control-ward share in the enemy half (0.52, 0.54 beyond strength), player CS per minute at 15 by role (0.43), plates lost per game (0.42), plates lost in mid (0.41, 0.46 beyond strength), top lane gold difference at 10:00 and 15:00 (0.36 to 0.38).
 - Follows strength (0.1 or less after removing win rate): gold lead at 15:00, dragon and baron share. The gold lead at 20:00 repeats but is weak beyond strength (0.19).
-- Repeats, weak beyond strength (0.15 to 0.32): plates before 14:00, game length in wins, first tower time, vision score and wards cleared per minute; teams sit close to the league on the last two.
+- Repeats, weak beyond strength (0.15 to 0.32; hand test, research only: `evaluate` serves outer plates before 14:00 as history, interval +0.00 to +0.12 plain, -0.01 to +0.14 beyond win share): plates before 14:00, game length in wins, first tower time, vision score and wards cleared per minute; teams sit close to the league on the last two.
 - Does not repeat: early jungle numbers (first scuttle, invades, first blood, kills by 10:00, first epic monster; split-half reliability 0.17 or lower), first dragon or grubs time, objective answers within 90 s, deaths before 15:00, lane gold for roles other than top.
 - Draft: a team's macro numbers do not predict its picks (every correlation with the tempo or early gold of its champions is 0.26 or weaker, 144 team-tournaments). Macro describes the opponent; the draft lists come from picks and bans only.
 - Caveats: there is no role field, so roles are inferred from in-game behaviour; plates are counted by lane over the whole game because 2025 and 2026 label turrets differently; control-ward counts differ by tournament, so only the enemy-half share is used.
@@ -115,7 +115,7 @@ Accepted 2026-12-12. A coach scouting form asks for "the last 10 games". The key
 
 - **Per team.** `last-10` is the team's 10 most recent games (by start, then game number of the series). The services read it as `last-10@<team id>` (`dao/build_reads.py` `last_games`), so the key stays the same for every team in the API and only the export knows the team.
 - **League baseline.** The league side of an answer is the other games of the latest season the team's N games fall in, without the team's own games outside the N (so its record is its last N, and the baseline is not its old form). The sheet label is "last 10 games"; the baseline season is the latest season of the team's answer.
-- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; matchup does not, and a request with an opponent and a last-N window is 422 `invalid_opponent` (`RequestPolicy.filters`). A team with no more than N games has no such window (it would be `all`). Last-N with an opponent (each team reading its own last N) was considered on 2026-12-14 and deferred: it adds export size. Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
+- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; the matchup has them too since export version 68 (each team reading its own last N games; `docs/api-changes.md`), so an opponent with a last-N window is served and `last_window` is gone from `OpponentReason`. A team with no more than N games has no such window (it would be `all`). Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
 - (Dropped in export version 28: Remainder rule.; see section 4.)
 - **Filters.** `windows` lists the served ones with kind `last` and `games` = N (every team with more than N games has all three).
 
@@ -124,3 +124,55 @@ Accepted 2026-12-12. A coach scouting form asks for "the last 10 games". The key
 - **Aliases.** A range with the league games of another window is stored once, under the earlier window's key (section 9). The filters now say which other keys name those games: `windows[].also` (and `meta.also`), e.g. `2026~patches-16.17-16.17` and `lcs-split-3-2026~patches-16.17-16.17` for the bare meta window `patches-16.17-16.17`. The export writes them to `window_aliases` (team, alias, window); `RequestPolicy.filters` resolves an alias key to its window (`Catalog.resolve`) before anything else, so every team route answers an alias like its window. A key that is a window of its own is never an alias. An alias of a withheld window is removed with it.
 - **Patch scopes.** `patches[]` entries carry `seasons` and `events`: the keys (season, event slug) of the listed seasons and events with games on that patch.
 - (Dropped in export version 28: Why last-N was mostly unavailable, and what was relaxed.; see section 4.)
+
+## 10. Phase-1 ban list terms (2026-12-14, export version 32)
+
+Weights were tuned on 2025 and scored once on 2026, walk-forward. Phase-1 bans add 1.0 x how often other teams banned the champion against the opponent (opponent's last 15 games), 0.5 x this team's earlier bans against this opponent in the season, 0.5 x its bans weighted 0.5 per 5 games back, and the Fearless series ban weight goes from 0.1 to 0.2. Held out 2026: 1693/2658 phase-1 bans in the top 5 against 1405/2658 for the league list (docs/evaluation.md). The weights come from research on 2025 games; the gain over the older list is not recomputed here. The research found the same terms lower phase-2 bans, so phase 2 and all picks are unchanged. A counter over an opponent pair needs 2 meetings (`MIN_COUNT`). The shares of the last games are stored to two decimals, so a reader cannot solve which games a ban was in. The head-to-head season is the season of the game scored, or the latest season in the export; the pair rows are in `team_versus`.
+
+## 11. The team's own recent list as a second baseline (2026-12-14, export version 33)
+
+A list of what the team did in its last 15 games is a harder comparison than the league's list, and the coach's own question ("is this better than what they did lately?"). Held out 2026, the draft lists beat it by +11.9 points [+9.7, +13.9] (phase-1 bans, 1693 vs 1377/2658), +23.8 [+21.0, +26.4] (phase-2 bans), +11.2 [+9.7, +12.9] (phase-1 picks), +7.5 [+5.6, +9.5] (phase-2 picks), +13.3 [+11.5, +15.0] and +4.8 [+3.0, +6.4] (first picks, phases 1 and 2). It is weaker than the league list in every row. Picks use the team's picks in the role over both phases; ties go to the league list. Shown in `docs/evaluation.md` as a column and in `EvalRow.team`.
+
+## 12. Next-game shortlist in the ledger (2026-12-14, export version 34)
+
+Per seat, the 10 open champions by the draft board's own pick rate (`player_rates`: the league's role picks of the last 60 games plus the player's decayed games, half-life 10); one function, `services/draft/next_game.py`, is served by the ledger and scored by `lol-draft evaluate`, so the number is the rule's. It assumes next game's lineup is the previous game's (the team's latest in the data when served; its last game of the series when scored, and a game is scored only when its team's previous game was in the same series). Held out 2026, walk-forward from game 2 of each series: 2014/2410 picks in the shortlist of their role, against 1748/2410 for the player's most-played champions still open: +11.1 points [+8.5, +13.9] over series, so `repeats`. 2025 (not held out, the rule's settings were chosen there): 2571/2877 against 2235/2877. A research run that scored one 10-name list per team, not per role, put 840/2420 in the list; the per-role lists here are an easier test, so the two do not compare. The role of a pick is the inferred role of the data.
+
+## 13. Picks instead of a denied champion (2026-12-14, export version 35)
+
+When a champion of a player's pool (decayed score 1.5 or more) is locked, banned or picked, the ledger names the player's 3 likeliest open champions in his role: the board's pick rate, `open_picks` in `services/draft/next_game.py`, one function for the ledger and `lol-draft evaluate`. No matching is needed (`cover()` is not used): a per-player ranking has no champion shared between players to assign. Scored at each pick of a player with such a champion gone at that step (earlier locks, earlier bans and picks of the game), walk-forward. Held out 2026: 2365/3792 picks (62.4%) in the 3 shown, against 2214/3792 (58.4%) for the league's 3 most picked open champions in the role: +4.0 points [+2.6, +5.2] over series, so `repeats`. 2025: 2720/3990 against 2601/3990. The pool is the player's last 80 games in the test and the stored comfort list when served, which differ only for champions last played over 80 games ago. A research run that counted the player's own most-played open champions against past fallbacks (46.4% against 32.7%, 8,015 picks) used a narrower condition (a named top champion banned) and is not comparable.
+
+## 14. The open comfort count, not a yes/no flag (2026-12-14, export version 36)
+
+`coverage.short` said only whether a player's open pool champions could fill the games left; the count of open pool champions (`comfort_left[].left`) says how many, so the flag is dropped and the count is the one field. It is a plain description with no test and no league band: the band was a table typed in from research, which `lol-draft evaluate` does not recompute, so it is no longer served. A test of the direction (a player with 1 or no open pool champion picks outside his pool) was removed in export version 37: a player with no open pool champion must pick outside it, so it was near a tautology.
+
+## 15. The pre-game win chance (2026-12-14, export version 40)
+
+Elo over game results (step 32, 25% of the distance to 1500 kept into a new season; both fixed, the step set on 2025) read before each game is updated, plus a logistic with a rating-gap scale and a blue-side term refit by Newton on the games before the scored one, never on it (`core/rating.py`; one code for `lol-draft evaluate`, the matchup answer and the board, whose app tables `team_rating` and `rating_fit` the export writes). Served only when both teams have 10 rated games and `lol-draft evaluate` finds the gain over the side-only chance above 0 over series (`SERVED` in `core/rules.py`; the export refuses a database whose test evidence differs). The weight of a draft term (the gap of two drafts' shrunk champion win rates, fitted on 2025) adds nothing in 2026, so the answer says so and no draft win % exists.
+
+## 16. Pipeline speed (2026-12-15)
+
+Measured on the real data, `--workers 1`, one command at a time, 44 teams. Answers identical: the app database tables hash the same before and after (answers unpacked), and the golden test is unchanged.
+
+| Command (LoL) | Before | After |
+| -- | -- | -- |
+| export, wall | 1088 s | 544 s |
+| export, phase teams | 901 s | 408 s |
+| export, phase write | 41 s | 8 s |
+| export, phase scan | 137 s | 120 s (run before the scan streamed its rows) |
+| export, peak memory (scope) | 4307 MB | 4301 MB (scan phase; 2123 MB before it, from 4122 MB) |
+| ingest, cold, one feed set | about 8 min | not re-measured end to end; 60 feeds 16.7 s to 14.2 s, same rows |
+| evaluate | 153 s, 360 MB | not re-measured |
+
+What changed: each answer is packed to its zstd frame when built (the `shared` dedup is gone); window reads stay cached across teams, only a team's own last-N reads are dropped (`dao/run_cache.py`); the scan reads the app database in chunks; ingest skips `inventory` and `abilities` when merging states.
+
+### After the merge with the winning-features code (2026-12-16)
+
+Same limits (`--workers 1`, `MemoryMax=5G`), 44 teams, 87,431 answers, 142.4 MB. The answers table hashes the same before and after the speed change (sha256 over the sorted rows, packed frames included), and `docs/evaluation.md` is byte for byte the same.
+
+| Command (LoL) | Winning features alone | Pipeline speed alone | Merged, before | Merged, after |
+| -- | -- | -- | -- | -- |
+| ingest, wall / peak | not re-measured | 318 s / 1.5 GB | 290 s / 1.6 GB | unchanged |
+| export with leak scan, wall / peak | about 22 min / 3.7 GB | 465 s / 2.1 GB | 612 s / 3.7 GB | 601 s / 2.3 GB |
+| evaluate, wall / peak | not re-measured | 72 s | 71 s / 595 MB | unchanged |
+
+The new features cost almost no time: flags, protect and history are under 1 s of 130 s over six profiled teams; players, matchup, habits, objectives, economy and the maps are the time (SQL reads, `team_games`, the traits table 7 percent). The merged export peaked higher than the speed branch alone because the traits table sat behind `functools.cache` as well as the run cache: every window table, and every team's last-N table, stayed for the whole run. With the run cache alone the peak fell by 1.4 GB. Wall time on the shared box moves with the other jobs running.

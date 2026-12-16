@@ -2,20 +2,21 @@ import math
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts
+from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, comfort_pools
+from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
 from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from datetime import datetime
 
     from sqlalchemy import Connection
 
 type Rows = dict[str, list[dict[str, Any]]]
 
-COMFORT_GAMES = 3
 TEAM_DRAFT = ("team", "kind", "phase", "role", "champion", "k", "games")
 MIN_COUNT = 2  # statistical: a counter over one game is not a pattern
 
@@ -28,6 +29,7 @@ def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None =
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, slugs)
     out |= lane_rows(t)
+    out |= rating_rows(t, slugs)
     return out
 
 
@@ -36,7 +38,11 @@ def _names(t: Seen) -> dict[str, str]:
     return {p["player"]: p["name"] for p in t.players}
 
 
-def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> Rows:
+# `season`: the season whose meetings of two teams are counted (default: the last game's)
+def counter_rows(
+    c: Counts, teams: dict[str, str], handles: dict[str, str], season: int | None = None
+) -> Rows:
+    season = c.season if season is None else season
     meta = [("pick", r, ch, k) for r, cs in c.role_meta().items() for ch, k in cs.items()]
     meta += [("banned", "", ch, k) for ch, k in c.banned().items()]
     meta += [("ban", str(ph), ch, k) for ph in (1, 2) for ch, k in c.league_bans(ph).items()]
@@ -47,6 +53,8 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
         ],
         "player_pool": _pool(c, handles),
         "team_draft": [],
+        "team_versus": [],
+        "team_recent": [],
         "role_slots": [],
     }
     for team, games in c.team_picks.items():
@@ -64,6 +72,18 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
             dict(zip(TEAM_DRAFT, (key, "ban", ph, None, ch, k, len(done)), strict=True))
             for (ph, ch), k in bans.items()
         ]
+        against = c.against.get(team, ())
+        shot = Counter((ph, ch) for g in against for ch, ph in g)
+        out["team_draft"] += [
+            dict(zip(TEAM_DRAFT, (key, "against", ph, None, ch, k, len(against)), strict=True))
+            for (ph, ch), k in shot.items()
+        ]
+        total = c.recent_games.get(team, 0.0)
+        # two decimals: the exact decayed share would let a reader solve which games a ban was in
+        out["team_recent"] += [
+            {"team": key, "phase": ph, "champion": ch, "share": round(w / total, 2)}
+            for (ph, ch), w in c.recent.get(team, {}).items()
+        ]
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)
         games_at = Counter()
         for (at, _), k in slots.items():
@@ -73,6 +93,20 @@ def counter_rows(c: Counts, teams: dict[str, str], handles: dict[str, str]) -> R
             for (at, r), k in slots.items()
             if games_at[at] >= MIN_COUNT
         ]
+    for (team, opponent), games in c.versus.get(season, {}).items():
+        if len(games) >= MIN_COUNT and team in teams and opponent in teams:
+            held = Counter((ph, ch) for g in games for ch, ph in g)
+            out["team_versus"] += [
+                {
+                    "team": teams[team],
+                    "opponent": teams[opponent],
+                    "phase": ph,
+                    "champion": ch,
+                    "k": k,
+                    "games": len(games),
+                }
+                for (ph, ch), k in held.items()
+            ]
     out["role_answers"] = [
         {"role": r, "enemy": e, "champion": ch, "k": k}
         for (r, e), cs in c.answered.items()
@@ -142,7 +176,7 @@ def team_rows(t: Seen, slugs: dict[str, str]) -> Rows:
         sets = {
             "seen_split": {"": sorted(_seen_split(t, team))},
             "played": {"": sorted(_played(t, current))},
-            "comfort": _comfort(t, team, current),
+            "comfort": _comfort(t, current),
         }
         out["team_champions"] += [
             {"team": key, "kind": kind, "player": p, "champion": ch}
@@ -185,25 +219,9 @@ def _seen_split(t: Seen, team: str) -> set[str]:
     return {a["champion"] for a in t.draft if a["game"] in games and a["champion"] is not None}
 
 
-def _comfort(t: Seen, team: str, names: set[str]) -> dict[str, list[str]]:
-    game = {g["game"]: g for g in t.games}
-    mine = [game[p["game"]] for p in t.players if p["team"] == team]
-    if not mine:
-        return {}
-    last = latest_home(mine)
-    counts = Counter(
-        (p["name"], p["champion"])
-        for p in t.players
-        if p["name"] in names
-        and p["champion"] is not None
-        and (game[p["game"]]["league"], game[p["game"]]["season"])
-        == (last["league"], last["season"])
-    )
-    out: dict[str, list[str]] = defaultdict(list)
-    for (name, champion), n in sorted(counts.items()):
-        if n >= COMFORT_GAMES:
-            out[name].append(champion)
-    return out
+def _comfort(t: Seen, names: set[str]) -> dict[str, list[str]]:
+    pools = comfort_pools((p["name"], p["champion"]) for p in t.players if p["name"] in names)
+    return {name: sorted(pool) for name, pool in pools.items()}
 
 
 def _played(t: Seen, names: set[str]) -> set[str]:
@@ -224,41 +242,74 @@ def _champion_roles(t: Seen) -> dict[str, tuple[str, str]]:
 # each lane meeting from both sides; strength only from the published pairs (2+ meetings): over
 # every pair it would give back the sum of the dropped one-meeting pairs
 def lane_rows(t: Seen) -> Rows:
-    lanes: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for p in t.players:
-        if p["role"] is not None and p["gold_15"] is not None and p["champion"] is not None:
-            lanes[p["game"], p["role"]].append(p)
-    met: dict[tuple[str, str, str], list[float]] = defaultdict(list)
-    for (_, role), rows in lanes.items():
-        for a in rows:
-            for b in rows:
-                if a["team"] != b["team"]:
-                    met[role, a["champion"], b["champion"]].append(b["gold_15"] - a["gold_15"])
-    kept = {k: edges for k, edges in sorted(met.items()) if len(edges) >= MIN_COUNT}
-    pairs = [
-        {
-            "role": role,
-            "champion": champion,
-            "opponent": opponent,
-            "n": len(edges),
-            "behind": sum(e > 0 for e in edges),
-            "total": math.fsum(edges),
-        }
-        for (role, champion, opponent), edges in kept.items()
-    ]
-    games: Counter[tuple[str, str]] = Counter()
-    totals: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for (role, champion, _), edges in kept.items():
-        games[role, champion] += len(edges)
-        totals[role, champion].append(math.fsum(edges))
-    strength = [
-        {
-            "role": role,
-            "champion": champion,
-            "games": n,
-            "strength": -math.fsum(totals[role, champion]) / (n + CHAMPION_K),
-        }
-        for (role, champion), n in games.items()
-        if n >= MIN_COUNT
-    ]
-    return {"lane_pairs": pairs, "lane_strength": strength}
+    book = LaneBook()
+    book.add(t.players)
+    return book.rows()
+
+
+# the lane meetings of the games added so far: the walk-forward test adds each game as it is
+# played instead of reading every earlier game again
+class LaneBook:
+    def __init__(self) -> None:
+        self.met: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+
+    # the players of whole games
+    def add(self, players: Iterable[dict[str, Any]]) -> None:
+        lanes: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        for p in players:
+            if p["role"] is not None and p["gold_15"] is not None and p["champion"] is not None:
+                lanes[p["game"], p["role"]].append(p)
+        for (_, role), rows in lanes.items():
+            for a in rows:
+                for b in rows:
+                    if a["team"] != b["team"]:
+                        self.met[role, a["champion"], b["champion"]].append(
+                            b["gold_15"] - a["gold_15"]
+                        )
+
+    def rows(self) -> Rows:
+        kept = {k: edges for k, edges in sorted(self.met.items()) if len(edges) >= MIN_COUNT}
+        pairs = [
+            {
+                "role": role,
+                "champion": champion,
+                "opponent": opponent,
+                "n": len(edges),
+                "behind": sum(e > 0 for e in edges),
+                "total": math.fsum(edges),
+            }
+            for (role, champion, opponent), edges in kept.items()
+        ]
+        games: Counter[tuple[str, str]] = Counter()
+        totals: dict[tuple[str, str], list[float]] = defaultdict(list)
+        for (role, champion, _), edges in kept.items():
+            games[role, champion] += len(edges)
+            totals[role, champion].append(math.fsum(edges))
+        strength = [
+            {
+                "role": role,
+                "champion": champion,
+                "games": n,
+                "strength": -math.fsum(totals[role, champion]) / (n + CHAMPION_K),
+            }
+            for (role, champion), n in games.items()
+            if n >= MIN_COUNT
+        ]
+        return {"lane_pairs": pairs, "lane_strength": strength}
+
+
+# each team's rating after the latest game and the fitted scale and side, as the matchup and the
+# board serve them; a team under READY games has none (a rating of a few games is not read)
+def rating_rows(t: Seen, slugs: dict[str, str]) -> Rows:
+    played = [g for g in t.games if g["winner"] is not None and g["league"] is not None]
+    if not played:
+        return {"team_rating": [], "rating_fit": []}
+    now = rated(played, max(g["season"] for g in played))
+    return {
+        "team_rating": [
+            {"team": slugs[team], "rating": now.rating[team], "games": n, "wins": now.wins[team]}
+            for team, n in sorted(now.games.items())
+            if team in slugs and n >= READY
+        ],
+        "rating_fit": [{"scale": now.fit.scale, "side": now.fit.side}],
+    }

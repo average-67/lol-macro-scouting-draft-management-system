@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
-from lol_draft.core.windows import is_last
+from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ class RequestPolicy:
 
     # with no window: the latest season, or with `meta` (every team route) the meta window when
     # the opponent has it too. An opponent the route cannot pair is a 422 that names the window and
-    # why: the team itself, a last-N window, or no games of the opponent in the window.
+    # why: the team itself, or no games of the opponent in the window.
     def filters(
         self, team: str, window: str | None, opponent: str | None, *, meta: bool = False
     ) -> Filters:
@@ -60,11 +60,21 @@ class RequestPolicy:
             )
         return Filters(team, chosen, opponent, games)
 
+    # an opponent the history cut may name: a known team other than `team`
+    def pair(self, team: str, opponent: str) -> str:
+        self.team(opponent)
+        if opponent == team:
+            raise InvalidInput(
+                ErrorCode.invalid_opponent,
+                team=opponent,
+                window=self.catalog.resolve(team, ALL),
+                reason=OpponentReason.same_team,
+            )
+        return opponent
+
     def _unpaired(self, team: str, opponent: str, window: str) -> str | None:
         if opponent == team:
             return OpponentReason.same_team
-        if is_last(window):
-            return OpponentReason.last_window
         if not self.catalog.shares_window(team, opponent, window):
             return OpponentReason.no_games_in_window
         return None

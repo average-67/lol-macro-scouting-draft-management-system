@@ -35,6 +35,13 @@ def test_a_forbidden_key_is_reported() -> None:
     assert [(f.where, f.rule) for f in found] == [("a.players[0]", "forbidden_column")]
 
 
+# `evidence` is the marker (repeats, history, ...); an evidence list is still a leak
+def test_the_evidence_marker_is_not_an_evidence_list() -> None:
+    assert payload("answers", "a", {"evidence": "history", "test": None}) == []
+    found = payload("answers", "a", {"evidence": [["g", 1]]})
+    assert [f.rule for f in found] == ["forbidden_column"]
+
+
 def test_a_text_is_reported_at_the_key_or_index_that_holds_it() -> None:
     uuid = "de305d54-75b4-431b-adb2-eb6b9e546014"
     tree = {"a": [uuid, 3], "b": {"c": "2026-03-04", "d": 5, "e": uuid}}

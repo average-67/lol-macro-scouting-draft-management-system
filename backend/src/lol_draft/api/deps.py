@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, NamedTuple
 
 from fastapi import Depends, Path, Query, Request
 
@@ -8,7 +8,7 @@ from lol_draft.core.part import Part
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import ErrorCode, Side
+from lol_draft.schemas.enums import ErrorCode, Role, Side
 from lol_draft.schemas.errors import ErrorOut
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
@@ -19,7 +19,7 @@ Opponent = Annotated[
     Query(
         max_length=40,
         description="The other team's name slug from /api/teams. Unknown: 404; the team itself, "
-        "a last-N window or a team without games in the window: 422 (`reason`). The teams "
+        "or a team without games in the window: 422 (`reason`). The teams "
         "that answer are `opponents` in /api/teams/{team}/filters.",
         examples=["sample-gaming"],
     ),
@@ -37,18 +37,29 @@ WindowKey = Annotated[
         examples=["2026"],
     ),
 ]
-NextOpponent = Annotated[
-    str | None,
-    Query(
-        max_length=40,
-        description="Name slug of the next opponent: adds target_bans.",
-        examples=["sample-gaming"],
-    ),
-]
 GameNumber = Annotated[
     int | None,
     Query(
         ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
+    ),
+]
+PlayerName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only this player's rows, a `players` value of /filters; one not played: "
+        "empty lists, not an error.",
+    ),
+]
+RoleCut = Annotated[
+    Role | None,
+    Query(description="Only this role's rows, a `roles` value of /filters."),
+]
+ChampionName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only the pool rows on this champion; players without it are left out.",
     ),
 ]
 SideOnly = Annotated[Side | None, Query(description="Only the team's games on this side.")]
@@ -83,16 +94,56 @@ def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Fi
     return policy.filters(team, window, None, meta=True)
 
 
-def opponent_filters(
-    team: TeamPath, policy: Policy, window: WindowKey = None, opponent: NextOpponent = None
-) -> Filters:
-    return policy.filters(team, window, opponent, meta=True)
-
-
 def matchup_filters(
     team: TeamPath, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
     return policy.matchup(team, opponent, window, meta=True)
+
+
+HistoryPatch = Annotated[
+    str | None,
+    Query(max_length=20, description='Only games on this patch, e.g. "16.14".', examples=["16.14"]),
+]
+HistoryChampion = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only games where this champion was picked or banned by either team.",
+        examples=["Ahri"],
+    ),
+]
+HistoryOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only series against this team, a slug from /api/teams. Unknown: 404; the "
+        "team itself: 422 (`same_team`). With no games against it: an empty list.",
+        examples=["sample-gaming"],
+    ),
+]
+
+
+class HistoryCut(NamedTuple):
+    opponent: str | None
+    champion: str | None
+    patch: str | None
+
+
+# the window defaults to every game: the meetings a coach looks for are not in the meta window
+def history_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+    return policy.filters(team, window or "all", None)
+
+
+def history_cut(
+    team: TeamPath,
+    policy: Policy,
+    opponent: HistoryOpponent = None,
+    champion: HistoryChampion = None,
+    patch: HistoryPatch = None,
+) -> HistoryCut:
+    if opponent is not None:
+        policy.pair(team, opponent)
+    return HistoryCut(opponent, champion, patch)
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
@@ -101,13 +152,32 @@ def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:
     return Part(game_number, side)
 
 
+class RowCut(NamedTuple):
+    player: str | None
+    role: Role | None
+    champion: str | None
+
+
+def row_cut(
+    player: PlayerName = None, role: RoleCut = None, champion: ChampionName = None
+) -> RowCut:
+    return RowCut(player, role, champion)
+
+
+def role_cut(player: PlayerName = None, role: RoleCut = None) -> RowCut:
+    return RowCut(player, role, None)
+
+
 def side_part(side: SideOnly = None) -> Part:
     return Part(side=side)
 
 
+RowCutFilter = Annotated[RowCut, Depends(row_cut)]
+RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 TeamFilters = Annotated[Filters, Depends(team_filters)]
-OpponentFilters = Annotated[Filters, Depends(opponent_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
+HistoryFilters = Annotated[Filters, Depends(history_filters)]
+HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]
 

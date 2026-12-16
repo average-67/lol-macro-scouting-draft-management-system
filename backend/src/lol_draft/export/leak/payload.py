@@ -5,10 +5,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 
+from lol_draft.core.evidence import Evidence
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID
 
 # payload keys that carry an ID, beyond the forbidden columns
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
+EVIDENCE = tuple(Evidence)  # a plain `evidence` marker is allowed, an evidence list is not
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")  # a season is a year, not an ID
@@ -71,7 +73,7 @@ def _walk(table: str, at: str, value: dict | list, known: Known, out: list[Findi
     out += [Finding(table, at, rule) for rule in _groups(value)]
     for key, v in value.items():
         name = key.split(":")[0] if ":" in key else key
-        if name in FORBIDDEN_KEYS:
+        if name in FORBIDDEN_KEYS and not (name == "evidence" and v in EVIDENCE):
             out.append(Finding(table, at, "forbidden_column"))
         named = text_verdict(name, known)
         if named:

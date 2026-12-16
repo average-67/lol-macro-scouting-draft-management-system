@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import resource
 import tempfile
 import time
 from collections.abc import Callable, Generator
@@ -16,8 +17,7 @@ from pydantic import BaseModel
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.share import shared
+from lol_draft.core.rules import EXPORT_VERSION, SERVED
 from lol_draft.core.windows import is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
@@ -31,17 +31,20 @@ from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
 from lol_draft.export.plan import SHAPES, Plan, Shape, keys
 from lol_draft.schemas.enums import Feature, MapKind
-from lol_draft.schemas.reference import Evaluation
+from lol_draft.schemas.reference import Evaluation, TestNote
+from lol_draft.services import (
+    counters as counters_service,
+)
 from lol_draft.services import (
     draft_habits,
     economy,
-    fearless,
-    jungle,
+    history,
     maps,
     matchup,
     objectives,
     players,
     reference,
+    replay,
     rows,
 )
 from lol_draft.services.draft import counter_rows
@@ -55,20 +58,21 @@ if TYPE_CHECKING:
 log = logging.getLogger("lol_draft.export")
 
 
-# one INFO line per export phase with its wall seconds
+# one INFO line per export phase with its wall seconds and the process's peak memory so far
 @contextmanager
 def phase(name: str) -> Generator[None]:
     start = time.perf_counter()
     try:
         yield
     finally:
-        log.info("phase %s %.1f s", name, time.perf_counter() - start)
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+        log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 def _dump(model: BaseModel | None) -> object:
     if model is None:
         return None
-    return shared(model.model_dump(mode="json"))
+    return model.model_dump(mode="json")
 
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
@@ -106,10 +110,18 @@ def same_output(build: Path, out: Path) -> bool:
 class Exporter:
     def __init__(self, conn: Connection, evaluation: Evaluation | None = None) -> None:
         self.conn = conn
-        self.evaluation = evaluation or Evaluation(rows=[], by_step=[])
+        # without an evaluation (tests only) each served test says what the answers state
+        self.evaluation = evaluation or Evaluation(
+            rows=[],
+            by_step=[],
+            tests=[TestNote(key=k, evidence=e) for k, e in SERVED.items()],
+        )
         self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
         self.ids: dict[str, str] = {}
         self.windows: dict[str, list[str]] = {}
+        self.series: dict[str, str] = {}  # series (GRID id) -> its `date-team-team` key
+        self.replayed: frozenset[str] = frozenset()
+        self.replays = replay.Replays([], {}, {})
         self.filters: dict[str, Filters] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
@@ -117,13 +129,14 @@ class Exporter:
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
-            Feature.draft_habits: self._draft_habits,
-            Feature.fearless: self._team(fearless.build),
+            Feature.habits: self._draft_habits,
+            Feature.flags: self._team(counters_service.build_flags),
+            Feature.protect: self._team(counters_service.build_protect),
             Feature.objectives: self._macro(objectives.build),
             Feature.economy: self._macro(economy.build),
-            Feature.jungle: self._team(jungle.build),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
+            Feature.history: self._history,
         }
         self.features: dict[Feature, FeatureBuild] = {
             f: FeatureBuild(builders[f], s) for f, s in SHAPES.items()
@@ -134,6 +147,7 @@ class Exporter:
     def with_plan(cls, conn: Connection, plan: Plan) -> Exporter:
         found = cls(conn)
         found.ids, found.windows, found.filters = plan.ids, plan.windows, plan.filters
+        found.series, found.replayed = plan.series, plan.replayed
         found.rows["lineups"], found.rows["team_champions"] = plan.lineups, plan.champions
         return found
 
@@ -145,6 +159,10 @@ class Exporter:
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}
             self._league(entries)
+            by_id = {t: s for s, t in self.ids.items()}
+            self.series = history.series_keys(self.conn, by_id)
+            self.replays = replay.Replays(self.evaluation.replay, by_id, self.series)
+            self.replayed = self.replays.replayed()
         with phase("draft counters"):
             self._draft(self.ids)
         with phase("teams"):
@@ -152,6 +170,7 @@ class Exporter:
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
                 self.rows["answers"] += by_team[team][feature]
+        self._replays(teams)
         self._manifest(windows)
         return self.rows
 
@@ -164,7 +183,13 @@ class Exporter:
             return {team: self._timed(team) for team in teams}
         tables = self.rows
         plan = Plan(
-            self.ids, self.windows, self.filters, tables["lineups"], tables["team_champions"]
+            self.ids,
+            self.windows,
+            self.filters,
+            tables["lineups"],
+            tables["team_champions"],
+            self.series,
+            self.replayed,
         )
         costliest = sorted(teams, key=lambda t: (-len(self.windows[t]), t))
         with ProcessPoolExecutor(
@@ -201,19 +226,21 @@ class Exporter:
                 out[feature] = self.rows["answers"]
         finally:
             self.rows["answers"] = written
-            run_cache.clear()  # one team's reads are not the next's: kept, they grew
+            run_cache.end_team()  # window reads stay for the next team; its own last-N reads go
         return out
 
     # key: team, window, opponent and slice, "" where the answer has none
     def _answer(self, feature: str, payload: object, key: AnswerKey = WHOLE_KEY) -> None:
-        self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": payload})
+        # one zstd frame at once: the answers of 44 teams as dicts are over 4 GB
+        frame = pack(json.dumps(payload))
+        self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": frame})
 
     def _league(self, entries: list[TeamEntry]) -> None:
         # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
-        self._answer(Feature.reference, _dump(reference.build(self.conn, self.evaluation)))
+        self._answer(Feature.reference, _dump(reference.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and
     # each patch range and last-N the filters serve
@@ -295,19 +322,10 @@ class Exporter:
             return None
         return _dump(players.build(self.conn, self.ids[team], self._w(team, window), part))
 
-    # with an opponent only the target bans are stored: the route puts them into the answer
-    # without one
-    def _draft_habits(self, team: str, window: str, opponent: str, part: Part) -> object:
+    def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._empty(team, window, part):
             return None
-        tid = self.ids[team]
-        if not opponent:
-            return _dump(draft_habits.build(self.conn, tid, self._w(team, window), part=part))
-        oid = self.ids[opponent]
-        if not rows.pair_games(self.conn, window)[tid, oid]:
-            return None
-        games = rows.team_games(self.conn, window)
-        return [_dump(b) for b in draft_habits.target_bans(games, tid, oid)]
+        return _dump(draft_habits.build(self.conn, self.ids[team], self._w(team, window), part))
 
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
         if not opponent or window not in self.windows[opponent]:
@@ -318,13 +336,31 @@ class Exporter:
             if r["team"] == opponent and r["kind"] == "comfort" and r["player"] in comfort:
                 comfort[r["player"]].append(r["champion"])
         slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
-        return _dump(matchup.build(self.conn, window, slugs, comfort))
+        w = team_last_key(window, *slugs) if is_last(window) else window
+        return _dump(matchup.build(self.conn, w, slugs, comfort))
+
+    # per team: the index in no slice and each series under its key; written once, in the parent
+    def _replays(self, teams: list[str]) -> None:
+        by_team = self.replays.build()
+        for team in teams:
+            found = by_team.get(self.ids[team])
+            if not found:
+                continue
+            self._answer(Feature.replay, _dump(replay.index(found)), AnswerKey.of(team, ""))
+            for key, out in sorted(found.items()):
+                self._answer(Feature.replay, _dump(out), AnswerKey.for_series(team, key))
+
+    def _history(self, team: str, window: str, _opponent: str, _part: Part) -> object:
+        names = history.Names({t: s for s, t in self.ids.items()}, self.series, self.replayed)
+        return _dump(history.build(self.conn, self.ids[team], self._w(team, window), names))
 
     def _draft(self, teams: dict[str, str]) -> None:
-        self.rows |= counter_rows.draft_rows(self.conn, {team: key for key, team in teams.items()})
+        by_id = {team: key for key, team in teams.items()}
+        self.rows |= counter_rows.draft_rows(self.conn, by_id)
+        self.rows["team_goals"] = counters.goal_rows(self.conn, by_id)
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:
-        reports = [a for a in self.rows["answers"] if a["feature"] == Feature.draft_habits]
+        reports = [a for a in self.rows["answers"] if a["feature"] == Feature.habits]
         stored = {(a["team"], a["window"]) for a in reports}
         values = {
             "version": EXPORT_VERSION,
@@ -352,10 +388,6 @@ def _open_worker(path: str, plan: Plan) -> None:
 def _team_rows(team: str) -> tuple[TeamRows, float]:
     start = time.perf_counter()
     out = _WORKER["exporter"].team_rows(team)
-    # the parent holds every team's answers until the write; frames are far smaller than dicts
-    for team_answers in out.values():
-        for row in team_answers:
-            row["payload"] = pack(json.dumps(row["payload"]))
     return out, time.perf_counter() - start
 
 
@@ -382,6 +414,7 @@ def run(
                 run_cache.clear()
         with phase("write"):
             counts = write(answers, tmp, app_schema.metadata)
+        answers.clear()  # the scan reads the written file; the rows would stay held beside it
         app = connect(tmp, read_only=True)
         try:
             with phase("scan"):

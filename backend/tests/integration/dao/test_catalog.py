@@ -38,4 +38,4 @@ def test_health_without_a_manifest_is_no_data(tmp_path: Path) -> None:
     out = tmp_path / "app.duckdb"
     write({}, out, app_schema.metadata)
     health = Catalog(connect(out, read_only=True)).health()
-    assert (health.status, health.games) == (HealthStatus.no_data, 0)
+    assert (health.status, health.played) == (HealthStatus.no_data, 0)

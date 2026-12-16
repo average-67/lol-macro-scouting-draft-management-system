@@ -12,15 +12,13 @@ from lol_draft.schemas.enums import MapKind
 from support.grid import exported_app, two_team_league
 
 A, B = "alpha-esports", "beta"
-PART_ROUTES = ["players", "draft-habits"]
+PART_ROUTES = ["players", "habits"]
 SIDE_ROUTES = ["objectives", "economy"]
 WHOLE_ROUTES = [
-    "fearless",
-    "jungle",
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",
-    f"preview?opponent={B}",
+    f"forecast?opponent={B}",
 ]
 WINDOWS = [None, "all", "2026", "lec-spring-2026", "patches-16.1-16.1"]
 
@@ -99,12 +97,12 @@ def test_the_sides_and_the_game_numbers_each_add_up_to_the_whole(
 
 
 def test_draft_habits_count_only_the_slice(client: TestClient) -> None:
-    whole = _get(client, "draft-habits").json()
-    red = _get(client, "draft-habits", side="red").json()
+    whole = _get(client, "habits").json()
+    red = _get(client, "habits", side="red").json()
     assert (whole["record"]["games"]["n"], red["record"]["games"]["n"]) == (24, 12)
     assert red["record"]["blue"]["n"] == 0
     assert red["record"]["red"]["n"] == 12
-    one = _get(client, "draft-habits", game_number=1).json()
+    one = _get(client, "habits", game_number=1).json()
     assert one["record"]["games"]["n"] == 12
 
 
@@ -130,19 +128,19 @@ def test_both_filters_together_are_422(client: TestClient, route: str) -> None:
 
 
 def test_draft_habits_with_an_opponent_keep_the_slice(client: TestClient) -> None:
-    plain = _get(client, "draft-habits", side="red").json()
-    r = _get(client, "draft-habits", side="red", opponent=B).json()
+    plain = _get(client, "habits", side="red").json()
+    r = _get(client, "habits", side="red", opponent=B).json()
     assert r["champions"] == plain["champions"]
     assert r["record"] == plain["record"]
 
 
 def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestClient) -> None:
     def league_n(**filters: Any) -> int:
-        return _get(client, "draft-habits", **filters).json()["champions"][0]["league_picked"]["n"]
+        return _get(client, "habits", **filters).json()["champions"][0]["league"]["n"]
 
-    assert league_n() == 48
-    assert league_n(side="red") == 24
-    assert league_n(game_number=1) == 24
+    assert league_n() == 24  # every other team: the team itself is not its own baseline
+    assert league_n(side="red") == 12
+    assert league_n(game_number=1) == 12
 
 
 @pytest.mark.parametrize("route", SIDE_ROUTES)

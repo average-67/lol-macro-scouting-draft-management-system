@@ -1,4 +1,5 @@
 from collections import Counter
+from dataclasses import replace
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Rate
@@ -153,6 +154,18 @@ class FakeCounts:
         del team, phase
         return Counter(), 0
 
+    def bans_against(self, team: str, phase: int) -> tuple[Counter[str], int]:
+        del team, phase
+        return Counter(), 0
+
+    def versus_bans(self, team: str, opponent: str, phase: int) -> tuple[Counter[str], int]:
+        del team, opponent, phase
+        return Counter(), 0
+
+    def recent_bans(self, team: str, phase: int) -> dict[str, float]:
+        del team, phase
+        return {}
+
     def slots_at(self, team: str, seq: int) -> Counter[str | None]:
         del team, seq
         return Counter({"mid": 3})
@@ -198,3 +211,29 @@ def test_scoring_with_fake_counts() -> None:
     zed = bans[1]
     assert zed.role is None
     assert [(w.code, w.phase) for w in zed.why] == [(WhyCode.league_bans_phase, 1)]
+
+
+class BannedAgainstCounts(FakeCounts):
+    def bans_against(self, team: str, phase: int) -> tuple[Counter[str], int]:
+        return (Counter({"Lux": 6}), 10) if (team, phase) == (THEM, 1) else (Counter(), 0)
+
+    def versus_bans(self, team: str, opponent: str, phase: int) -> tuple[Counter[str], int]:
+        found = (team, opponent, phase) == (US, THEM, 1)
+        return (Counter({"Kayn": 2}), 2) if found else (Counter(), 0)
+
+    def recent_bans(self, team: str, phase: int) -> dict[str, float]:
+        return {"Zed": 0.9} if (team, phase) == (US, 1) else {}
+
+
+def test_phase_one_bans_add_banned_against_head_to_head_and_recent_bans() -> None:
+    lineups = {US: {"mid": Seat("p-mid", "Mid")}, THEM: {"mid": Seat("p-mid", "Mid")}}
+    one = Situation(US, THEM, "ban", 1, 1, frozenset(), {}, lineups)
+    two = replace(one, phase=2)
+    d = Drafter(BannedAgainstCounts())
+    options = d.options(one)
+    assert [o.champion for o in options] == ["Ahri", "Zed", "Lux", "Kayn", "Syndra"]
+    why = {o.champion: [(w.code, x_of_n(w.rate)) for w in o.why if w.rate] for o in options}
+    assert (WhyCode.banned_against_opponent, "6/10 games") in why["Lux"]
+    assert (WhyCode.team_banned_versus, "2/2 games") in why["Kayn"]
+    plain = Drafter(FakeCounts()).options(two)
+    assert [o.champion for o in d.options(two)] == [o.champion for o in plain]

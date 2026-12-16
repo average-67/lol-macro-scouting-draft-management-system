@@ -1,15 +1,14 @@
-# Every read of the build database: module functions over a connection; `@per_run @cache`
+# Every read of the build database: module functions over a connection; `@per_run`
 # callers key on it. Callers add the logic; no SQL lives outside dao/.
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
-from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
-from lol_draft.core.maps import BASE, EDGE, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
+from lol_draft.core.maps import BASE, EDGE, GRIDS, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
 from lol_draft.core.windows import (
     ALL,
     LAST,
@@ -65,6 +64,7 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 
 
 # event name -> window key, over every event of the build
+@per_run
 def event_window_keys(conn: Connection) -> dict[str, str]:
     # fetched at once: DuckDB gives one open result per connection
     events = conn.execute(select(games.c.event).distinct()).scalars().all()
@@ -75,16 +75,20 @@ def event_window_keys(conn: Connection) -> dict[str, str]:
 
 
 # "last-10@<team id>": the team's latest games, and the other games of the latest season they
-# fall in without the team's own games outside them (the league baseline)
+# fall in without the team's own games outside them (the league baseline); with an opponent,
+# "last-10@<team>@<opponent>": the latest games of each and nothing else
 def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
-    key, team = split_team_last(window)
-    mine = or_(games.c.blue == team, games.c.red == team)
+    key, teams = split_team_last(window)
     order = (games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
-    found = conn.execute(
-        select(games.c.game, games.c.season).where(mine).order_by(*order).limit(last_n(key) or 0)
-    ).all()
-    season = max((s for _, s in found if s is not None), default=None)
+    found = []
+    for team in teams:
+        mine = or_(games.c.blue == team, games.c.red == team)
+        query = select(games.c.game, games.c.season).where(mine).order_by(*order)
+        found += conn.execute(query.limit(last_n(key) or 0)).all()
     chosen = games.c.game.in_([g for g, _ in found])
+    if len(teams) > 1:
+        return chosen
+    season = max((s for _, s in found if s is not None), default=None)
     return or_(chosen, and_(games.c.season == season, ~mine))
 
 
@@ -113,7 +117,6 @@ def window_games(conn: Connection, window: str) -> WindowGames:
 
 # Maps read the omitted spot lists in SQL.
 @per_run
-@cache
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
     query = (
@@ -126,12 +129,13 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
     red = (games.c.red == players.c.team).label("red")
     query = (
-        select(*columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, red)
+        select(
+            *columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, games.c.minutes, red
+        )
         .join_from(players, games, players.c.game == games.c.game)
         .where(in_window(conn, window))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
@@ -140,9 +144,8 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def results(conn: Connection) -> list[dict[str, Any]]:
-    columns = ("game", "season", "league", "blue", "red", "winner")
+    columns = ("started_at", "game", "series", "season", "league", "blue", "red", "winner")
     query = (
         select(*(games.c[c] for c in columns))
         .where(games.c.winner.is_not(None), games.c.league.is_not(None))
@@ -152,7 +155,6 @@ def results(conn: Connection) -> list[dict[str, Any]]:
 
 
 @per_run
-@cache
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     query = select(draft.c.game, draft.c.team, draft.c.champion).where(
@@ -210,6 +212,7 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
             games.c.blue,
             games.c.red,
             games.c.game_number,
+            games.c.started_at,
         )
         .where(or_(games.c.blue == team, games.c.red == team))
         .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
@@ -254,24 +257,36 @@ def champion_names(conn: Connection) -> list[str]:
     return sorted(conn.execute(query).scalars())
 
 
-def _index(view: ColumnElement[float], image: tuple[float, float]) -> ColumnElement[float]:
+def _index(
+    view: ColumnElement[float], image: tuple[float, float], grid: int
+) -> ColumnElement[float]:
     on_image = func.least(func.greatest(view * image[1] + image[0], 0.0), EDGE)
-    return func.floor(on_image * GRID)
+    return func.floor(on_image * grid)
 
 
-# row 0 is the top of the image (y runs up in the game), column 0 the left: cell = row * GRID + col
-def cell_index(x: ColumnElement[float], y: ColumnElement[float]) -> ColumnElement[int]:
-    row = GRID - 1 - _index(y, IMAGE_Y)
-    return cast(row * GRID + _index(x, IMAGE_X), Integer)
+# row 0 is the top of the image (y runs up in the game), column 0 the left: cell = row * grid + col
+def cell_index(
+    x: ColumnElement[float], y: ColumnElement[float], grid: int = GRID
+) -> ColumnElement[int]:
+    row = grid - 1 - _index(y, IMAGE_Y, grid)
+    return cast(row * grid + _index(x, IMAGE_X, grid), Integer)
 
 
 # the spots of the window's games of 10:00 or longer, x, y, and the filters every count applies
 def _spots(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> tuple[Subquery, ColumnElement[float], ColumnElement[float], list[ColumnElement[bool]]]:
-    which = teams.c.team == team if leagues is None else games.c.league.in_(leagues)
+    which = (
+        true()
+        if team is None and leagues is None
+        else teams.c.team == team
+        if leagues is None
+        else games.c.league.in_(leagues)
+    )
     spots = (
-        select(teams.c.game, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s"))
+        select(
+            teams.c.game, teams.c.team, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s")
+        )
         .join_from(teams, games, teams.c.game == games.c.game)
         .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES, which)
         .subquery()
@@ -297,7 +312,7 @@ def spot_counts(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
     spots, x, y, where = _spots(conn, window, kind, team, leagues)
-    cell = cell_index(x, y).label("cell")
+    cell = cell_index(x, y, GRIDS[kind]).label("cell")
     side = _side(spots)
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
     query = (
@@ -307,6 +322,24 @@ def spot_counts(
         .order_by(phase, cell, side)
     )
     return {(MapPhase(p), c, sd): n for p, c, sd, n in conn.execute(query)}
+
+
+# every team-game's spots per (cell, side) over all windows, the evaluation's read of the maps
+def game_spot_counts(
+    conn: Connection, kind: MapKind
+) -> dict[tuple[str, str], Counter[tuple[int, int]]]:
+    spots, x, y, where = _spots(conn, ALL, kind, None, None)
+    cell, side = cell_index(x, y, GRIDS[kind]).label("cell"), _side(spots)
+    query = (
+        select(spots.c.game, spots.c.team, cell, side, func.count())
+        .where(*where)
+        .group_by(spots.c.game, spots.c.team, cell, side)
+        .order_by(spots.c.game, spots.c.team, cell, side)
+    )
+    out: dict[tuple[str, str], Counter[tuple[int, int]]] = defaultdict(Counter)
+    for game, team, c, sd, n in conn.execute(query):
+        out[game, team][c, sd] = n
+    return out
 
 
 class TeamSpots(NamedTuple):
@@ -324,7 +357,8 @@ BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
 def team_spots(conn: Connection, window: str, kind: MapKind, team: str) -> TeamSpots:
     spots, x, y, where = _spots(conn, window, kind, team, None)
     t = func.struct_extract(spots.c.s, "t")
-    phase, cell, side = _phase(t).label("phase"), cell_index(x, y).label("cell"), _side(spots)
+    phase, cell = _phase(t).label("phase"), cell_index(x, y, GRIDS[kind]).label("cell")
+    side = _side(spots)
     minute = cast(func.floor(t / 60), Integer()).label("minute")
     query = (
         select(

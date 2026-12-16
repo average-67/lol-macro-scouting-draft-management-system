@@ -15,4 +15,4 @@ def test_rate_thin_and_empty() -> None:
 
 
 def test_unit_keeps_its_json_value() -> None:
-    assert Rate(x=1, n=2, unit=Unit.team_games).model_dump(mode="json")["unit"] == "team-games"
+    assert Rate(x=1, n=2, unit=Unit.teamgames).model_dump(mode="json")["unit"] == "teamgames"

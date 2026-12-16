@@ -1,14 +1,15 @@
 # 17-D1 (C1): lane strength dominates matchup; shrink champions with 40 games at 0 and pairs
-# with 160, covering pairs that never met. Fitted on 2025, the +250 rule led at 15 in 452/672
-# (67%) of 2026 games, versus 409/655 (62%) for the old 5-meeting raw rule.
+# with 160, covering pairs that never met. `lol-draft evaluate` scores the +250 flag walk-forward
+# (test `lane_flag`): the flagged champion's share of leads at 15:00, per season.
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import Rate
-from lol_draft.schemas.counters import LaneAnswer, LaneAnswers
-from lol_draft.schemas.enums import ErrorCode, Role, Unit
+from lol_draft.core.rules import SERVED
+from lol_draft.schemas.counters import LaneCounter, LaneCounters
+from lol_draft.schemas.enums import CheckKey, ErrorCode, Role, Unit
 
 if TYPE_CHECKING:
     from lol_draft.dao.counters import CounterDao
@@ -43,11 +44,11 @@ def lane_edges(counts: CounterDao, role: str, champion: str) -> dict[str, Edge]:
     return out
 
 
-def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneAnswer]:
+def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneCounter]:
     found = [e for e in lane_edges(counts, role, champion).values() if e.edge >= EDGE_GOLD]
     found.sort(key=lambda e: (-e.edge, e.champion))
     return [
-        LaneAnswer(
+        LaneCounter(
             champion=e.champion,
             edge_gold=round(e.edge),
             lane_games=e.games,
@@ -58,11 +59,15 @@ def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneAnswe
     ]
 
 
-def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneAnswers:
+def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneCounters:
     main_role = counts.main_role(champion)
     if main_role is None:
         raise NotFound(ErrorCode.champion_not_found, champion=champion)
     role = role or main_role
-    return LaneAnswers(
-        champion=champion, role=Role(role), leaders=lane_answers(counts, role, champion)
+    return LaneCounters(
+        evidence=SERVED[CheckKey.lane_flag],
+        test=CheckKey.lane_flag,
+        champion=champion,
+        role=Role(role),
+        stronger=lane_answers(counts, role, champion),
     )

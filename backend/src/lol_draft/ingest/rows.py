@@ -38,6 +38,14 @@ class PlayerFeed:
     jungle_top: bool | None  # stood in the top half at about 1:35
     cs_15: float | None = None  # creeps per minute from the full state nearest 15:00
     gold_10: float | None = None  # net worth, not earned gold
+    gold_20: float | None = None
+    cs_at_10: float | None = None  # creeps (minions and neutral monsters) at the minute
+    cs_at_15: float | None = None
+    cs_at_20: float | None = None
+    xp_at_10: float | None = None
+    xp_at_15: float | None = None
+    xp_at_20: float | None = None
+    damage_share: float | None = None  # of the team's damage to champions, 0 to 1, whole game
 
 
 @dataclass(slots=True)
@@ -51,6 +59,9 @@ class TeamFeed:
     first_blood: bool
     first_grubs: bool
     control_wards: int = 0  # placed: a Control Ward leaving the inventory
+    wards_bought: int = 0  # Control Wards bought, net of undone purchases
+    late_grouped: int = 0  # late-game snapshots with the players outside base in one group
+    late_snapshots: int = 0  # late-game snapshots with four or more players outside base
     control_wards_enemy: int = 0  # of those, placed in the enemy half
     first_blood_s: int | None = None  # clock of the game's first kill, either team
     kills_10: int = 0

@@ -14,7 +14,6 @@ class ErrorCode(StrEnum):
     wrong_turn = "wrong_turn"
     wrong_teams = "wrong_teams"
     same_team = "same_team"
-    last_window = "last_window"
     too_many_actions = "too_many_actions"
     invalid_winner = "invalid_winner"
     series_over = "series_over"
@@ -43,45 +42,42 @@ class HealthStatus(StrEnum):
 
 class Unit(StrEnum):
     games = "games"
-    team_games = "team-games"
-    player_games = "player-games"
+    teamgames = "teamgames"  # a team's side of a game: the league baselines count these
+    playergames = "playergames"
     bans = "bans"
     meetings = "meetings"
     series = "series"
+    teams = "teams"
+    players = "players"
     times = "times"
     steps = "steps"
     names = "names"
     objectives = "objectives"
     dragons = "dragons"
     barons = "barons"
-    first_heralds = "first heralds"
-    dragon_3_takes = "dragon 3 takes"
-    game_1_picks = "game-1 picks"
-    games_when_open = "games when open"
-    picks_new_on_stage = "picks new on stage"
-    dropped_bans = "dropped bans"
-    games_won_by_better_record = "games won by the better record"
-    game_5_picks = "game-5 picks"
-    soul_takes = "soul takes"
-
-
-class HeadToHeadWord(StrEnum):
-    no_clear_pattern = "no_clear_pattern"
-    team_ahead = "team_ahead"
-    opponent_ahead = "opponent_ahead"
+    heralds = "heralds"
+    takes = "takes"
+    souls = "souls"
+    picks = "picks"
+    chances = "chances"  # games where the champion was still open
+    drops = "drops"  # bans dropped
+    wards = "wards"
+    snapshots = "snapshots"  # a late-game position read, one per 15 s
 
 
 class Feature(StrEnum):
     players = "players"
-    draft_habits = "draft_habits"
-    fearless = "fearless"
+    habits = "habits"
     objectives = "objectives"
     economy = "economy"
     maps_wards = "maps_wards"
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
-    jungle = "jungle"
+    flags = "flags"
+    protect = "protect"
     matchup = "matchup"
+    history = "history"
+    replay = "replay"  # one answer per team and series, and the team's index; written once
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
     reference = "reference"  # the one league-wide answer, keyed by nothing else
 
@@ -97,11 +93,6 @@ class Role(StrEnum):
     mid = "mid"
     bot = "bot"
     support = "support"
-
-
-class DraftKind(StrEnum):
-    ban = "ban"
-    pick = "pick"
 
 
 class Held(StrEnum):
@@ -152,7 +143,6 @@ class MapPhase(StrEnum):
 # why a 422 `invalid_opponent` refused the opponent, in its `reason` param
 class OpponentReason(StrEnum):
     same_team = "same_team"
-    last_window = "last_window"
     no_games_in_window = "no_games_in_window"
 
 
@@ -166,7 +156,38 @@ class WhyCode(StrEnum):
     league_bans_phase = "league_bans_phase"
     team_bans_phase = "team_bans_phase"
     team_banned_series = "team_banned_series"
+    banned_against_opponent = "banned_against_opponent"
+    team_banned_versus = "team_banned_versus"
     lane_edge = "lane_edge"
+    most_played = "most_played"  # a protect row: one of the team's most played picks
+
+
+# what a player trait measures; each has its own test, `trait_<key>` in CheckKey
+class TraitKey(StrEnum):
+    vision_per_min = "vision_per_min"
+    wards_cleared_per_min = "wards_cleared_per_min"
+    damage_share = "damage_share"
+    cs_per_min_15 = "cs_per_min_15"
+    cs_diff_10 = "cs_diff_10"
+    cs_diff_15 = "cs_diff_15"
+    cs_diff_20 = "cs_diff_20"
+    xp_diff_10 = "xp_diff_10"
+    xp_diff_15 = "xp_diff_15"
+    xp_diff_20 = "xp_diff_20"
+    gold_diff_10 = "gold_diff_10"
+    gold_diff_15 = "gold_diff_15"
+    gold_diff_20 = "gold_diff_20"
+
+
+# the rule that fired a flag row
+class FlagRule(StrEnum):
+    ban_line = "ban_line"  # the team bans it in a large share of its games
+    pick_line = "pick_line"  # the team picks it in a large share of its games
+
+
+# what a suggestion row says to do about its subject
+class SuggestionAction(StrEnum):
+    ban = "ban"
 
 
 class Sureness(StrEnum):
@@ -186,10 +207,54 @@ class StrengthReason(StrEnum):
     no_shared_league = "no_shared_league"
 
 
-class GateVerdict(StrEnum):
-    edge = "edge"
-    nothing = "nothing"
-    untested = "untested"
+# the tests a `test` field names, in /api/reference `tests`
+class CheckKey(StrEnum):
+    win_gate = "win_gate"
+    macro_cs15 = "macro_cs15"
+    macro_gd15 = "macro_gd15"
+    macro_dragon_share = "macro_dragon_share"
+    fresh_picks = "fresh_picks"
+    macro_vision = "macro_vision"
+    macro_wards_cleared = "macro_wards_cleared"
+    macro_control_wards = "macro_control_wards"
+    draft_lists = "draft_lists"
+    draft_team_list = "draft_team_list"
+    next_game = "next_game"
+    instead = "instead"
+    macro_outer_plates = "macro_outer_plates"
+    lane_flag = "lane_flag"
+    win_estimate = "win_estimate"
+    win_draft = "win_draft"
+    proven_bans = "proven_bans"
+    ban_impact = "ban_impact"
+    champion_shrink = "champion_shrink"
+    after_win_red = "after_win_red"
+    maps_wards = "maps_wards"
+    protect = "protect"
+    ban_flags = "ban_flags"
+    trait_vision_per_min = "trait_vision_per_min"
+    trait_wards_cleared_per_min = "trait_wards_cleared_per_min"
+    trait_damage_share = "trait_damage_share"
+    trait_cs_per_min_15 = "trait_cs_per_min_15"
+    trait_cs_diff_10 = "trait_cs_diff_10"
+    trait_cs_diff_15 = "trait_cs_diff_15"
+    trait_cs_diff_20 = "trait_cs_diff_20"
+    trait_xp_diff_10 = "trait_xp_diff_10"
+    trait_xp_diff_15 = "trait_xp_diff_15"
+    trait_xp_diff_20 = "trait_xp_diff_20"
+    trait_gold_diff_10 = "trait_gold_diff_10"
+    trait_gold_diff_15 = "trait_gold_diff_15"
+    trait_gold_diff_20 = "trait_gold_diff_20"
+
+
+# what the `value` of a served test is
+class TestStatistic(StrEnum):
+    correlation = "correlation"  # correlation of one season's values with the next's
+    mean_miss = "mean_miss"  # mean absolute miss of a forecast
+    share = "share"  # a share of units, with the interval of the share
+    share_gain = "share_gain"  # hit share minus the plain list's share
+    gain = "gain"  # difference of two shares, with its interval
+    brier_gain = "brier_gain"  # Brier score of the baseline minus the Brier score of the rule
 
 
 class EvalKind(StrEnum):
@@ -198,6 +263,8 @@ class EvalKind(StrEnum):
     pick_in_list = "pick_in_list"
     pick_first = "pick_first"
     role_first = "role_first"
+    next_game_in_list = "next_game_in_list"
+    instead_in_list = "instead_in_list"
 
 
 class Scope(StrEnum):
@@ -206,27 +273,10 @@ class Scope(StrEnum):
     open = "open"
 
 
-# league facts measured once on 2025-26, context beside a team's numbers
-class FactCode(StrEnum):
-    lane_gold = "lane_gold"
-    closing = "closing"
-    fearless_drain = "fearless_drain"
-    dragon_3 = "dragon_3"
-    deaths_before = "deaths_before"
-    herald = "herald"
-    ward_objective = "ward_objective"
-    baron = "baron"
-    signature_bans = "signature_bans"
-
-
 # The client words these fixed notes.
 class NoteCode(StrEnum):
     context = "context"
-    cs = "cs"
     vision = "vision"
-    control_wards = "control_wards"
     strength = "strength"
     wards_cleared = "wards_cleared"
-    forecast = "forecast"
-    streak_baseline = "streak_baseline"
     lists_chosen = "lists_chosen"

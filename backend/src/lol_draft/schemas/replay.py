@@ -1,0 +1,61 @@
+from pydantic import Field
+
+from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.schemas.base import Out
+
+
+class ReplayStep(Out):
+    """One step of the draft the team acted at: the board's call against what it did."""
+
+    step: int = Field(
+        description="Step of the draft order, 1-20 (6 bans, 6 picks, 4 bans, 4 picks)."
+    )
+    kind: str = Field(description="ban or pick.")
+    champion: str | None = Field(description="What the team took; null for a ban left empty.")
+    shown: list[str] = Field(
+        description="The board's call before the step: the five most likely bans, or the five "
+        "most likely picks for the role the team then filled; empty when the step was not scored."
+    )
+    hit: bool | None = Field(
+        description="True when `champion` was in `shown`; null when the step was not scored."
+    )
+    running: Rate = Field(
+        description="x = scored steps hit so far in the series, this step included; n = scored "
+        "steps so far, in game and step order."
+    )
+
+
+class ReplayGame(Out):
+    """One game of the series: the team's steps in draft order."""
+
+    number: int = Field(description="Place in the series, 1-5.")
+    first_pick: bool = Field(description="True when the team had first selection.")
+    steps: list[ReplayStep] = Field(description="The team's steps, in draft order.")
+
+
+class ReplayEntry(Out):
+    """A series with a replay, in the index."""
+
+    key: str = Field(description="The series, the `date-team-team` key of /history.")
+    date: str = Field(description="Date of the series' first game, YYYY-MM-DD.")
+    opponent: str = Field(description="The opponent's team slug.")
+    hit: Rate = Field(description="x = scored steps hit; n = scored steps, over the series.")
+
+
+class ReplayIndexOut(Claimed):
+    """The team's series that can be replayed, newest first."""
+
+    matches: list[ReplayEntry] = Field(description="Newest first (ties by key).")
+
+
+class ReplayOut(Claimed):
+    """A series' drafts replayed: the board's call at each of the team's steps."""
+
+    key: str = Field(description="The series, the `date-team-team` key of /history.")
+    date: str = Field(description="Date of the series' first game, YYYY-MM-DD.")
+    opponent: str = Field(description="The opponent's team slug.")
+    hit: Rate = Field(
+        description="x = scored steps hit; n = scored steps, over the series; the last "
+        "`running` of its last step."
+    )
+    games: list[ReplayGame] = Field(description="The games in play order.")

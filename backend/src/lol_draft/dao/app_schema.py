@@ -86,6 +86,32 @@ team_draft = Table(
     Column("k", BigInteger),
     Column("games", BigInteger),
 )
+team_versus = Table(
+    "team_versus",
+    metadata,
+    Column("team", String),
+    Column("opponent", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
+team_recent = Table(
+    "team_recent",
+    metadata,
+    Column("team", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("share", Double),
+)
+team_goals = Table(
+    "team_goals",
+    metadata,
+    Column("team", String),
+    Column("goal", String),
+    Column("x", BigInteger),
+    Column("n", BigInteger),
+)
 role_slots = Table(
     "role_slots",
     metadata,
@@ -128,6 +154,21 @@ lane_pairs = Table(
     Column("behind", BigInteger),
     Column("total", Double),
 )
+# the rating of each team with 10+ games after the latest game, and the one fitted scale and side
+team_rating = Table(
+    "team_rating",
+    metadata,
+    Column("team", String),
+    Column("rating", Double),
+    Column("games", BigInteger),
+    Column("wins", BigInteger),
+)
+rating_fit = Table(
+    "rating_fit",
+    metadata,
+    Column("scale", Double),
+    Column("side", Double),
+)
 # per team: the player of its latest game in each role
 lineups = Table(
     "lineups",
@@ -137,7 +178,7 @@ lineups = Table(
     Column("player", String),
 )
 # per team, kind seen_split (picked or banned in its latest league split), played (by its current
-# players, ever) or comfort (3+ games by `player` in its latest league season; player "" otherwise)
+# players, ever) or comfort (decayed pool of `player`, any team; player "" otherwise)
 team_champions = Table(
     "team_champions",
     metadata,
@@ -159,11 +200,16 @@ COUNTERS = (
     draft_meta,
     player_pool,
     team_draft,
+    team_versus,
+    team_recent,
+    team_goals,
     role_slots,
     role_answers,
     pairs,
     lane_strength,
     lane_pairs,
+    team_rating,
+    rating_fit,
     lineups,
     team_champions,
     champion_roles,
@@ -176,7 +222,7 @@ catalog_teams = Table(
     Column("name", String),
     Column("season", Integer),
     Column("events", ARRAY(String)),
-    Column("games", BigInteger),
+    Column("played", BigInteger),
 )
 catalog_windows = Table(
     "catalog_windows",
