@@ -49,7 +49,8 @@ class Board(Out):
         default=None,
         description="The first team's chance of winning a game against the second, from their "
         "ratings and the side, before any draft term (`draft_adds` says whether picks add "
-        "to it); null when either team has under 10 rated games or it is not calibrated.",
+        "to it); null when either team has no rated game or it is not calibrated; `ready` is false "
+        "under 10 games each.",
     )
     options: StepOptions | None = Field(
         default=None,

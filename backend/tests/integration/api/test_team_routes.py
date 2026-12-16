@@ -41,7 +41,7 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     assert client.get(url, params={"game_number": 2}).json()["games"] == 12
     assert client.get(url, params={"side": "red"}).json()["games"] == 12
     players = client.get(f"/api/teams/{A}/players", params={"game_number": 1}).json()
-    assert {p["games"]["n"] for p in players["players"]} == {12}
+    assert {p["played"]["n"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
     assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
@@ -80,7 +80,7 @@ def test_matchup_requires_opponent(client: TestClient) -> None:
         r = client.get(f"/api/teams/{A}/{path}")
         assert (r.status_code, r.json()["code"]) == (422, "invalid_request"), path
         same = client.get(f"/api/teams/{A}/{path}", params={"opponent": A})
-        assert (same.status_code, same.json()["code"]) == (422, "invalid_opponent")
+        assert (same.status_code, same.json()["code"]) == (422, "same_team")
 
 
 def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:

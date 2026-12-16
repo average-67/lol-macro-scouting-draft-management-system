@@ -16,6 +16,10 @@ class WinEstimate(Claimed):
         description="The band of as_blue: the key of the test's `rates` is `band_` plus this."
     )
     band_as_red: str = Field(description="The band of as_red, the same.")
+    ready: bool = Field(
+        description="True when both teams have 10+ games; under that the chance is a lead, not an "
+        "estimate."
+    )
     draft_adds: Evidence = Field(
         description="Whether champion picks add to rating and side (test win_draft): history = "
         "no gain shown, so the chance is the same before and after the draft; repeats = they "

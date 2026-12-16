@@ -18,9 +18,9 @@ Opponent = Annotated[
     str,
     Query(
         max_length=40,
-        description="The other team's name slug from /api/teams. Unknown: 404; the team itself, "
-        "or a team without games in the window: 422 (`reason`). The teams "
-        "that answer are `opponents` in /api/teams/{team}/filters.",
+        description="The other team's name slug from /api/teams. Unknown: 404; the team itself: "
+        "422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The "
+        "teams that answer are `opponents` in /api/teams/{team}/filters.",
         examples=["sample-gaming"],
     ),
 ]
@@ -192,6 +192,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
         "window": "2026",
         "reason": "no_games_in_window",
     },
+    ErrorCode.same_team: {"team": "team-slug"},
     ErrorCode.invalid_request: {"field": "team", "reason": "string_too_long"},
 }
 

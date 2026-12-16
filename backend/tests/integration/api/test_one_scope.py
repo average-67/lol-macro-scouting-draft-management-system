@@ -80,11 +80,11 @@ def test_a_last_window_lists_opponents_and_answers_them(client: TestClient) -> N
     assert head["games"]["n"] == 10
 
 
-def test_the_team_itself_is_refused_with_its_window(client: TestClient) -> None:
+def test_the_team_itself_is_refused(client: TestClient) -> None:
     r = _get(client, "matchup", opponent=A, window="all")
     assert r.json() == {
-        "code": "invalid_opponent",
-        "params": {"team": A, "window": "all", "reason": "same_team"},
+        "code": "same_team",
+        "params": {"team": A},
     }
 
 

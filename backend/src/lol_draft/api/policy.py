@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import InvalidInput, NotFound
-from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
@@ -41,8 +40,8 @@ class RequestPolicy:
         self, team: str, window: str | None, opponent: str | None, *, meta: bool = False
     ) -> Filters:
         self.team(team)
-        if opponent is not None and opponent != team:
-            self.team(opponent)
+        if opponent is not None:
+            self._other(team, opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = (
             self.catalog.resolve(team, window)
@@ -54,30 +53,24 @@ class RequestPolicy:
         games = self.catalog.games(team, chosen)
         if games == 0:
             raise NotFound(ErrorCode.no_games_in_window, team=team, window=chosen)
-        if opponent is not None and (reason := self._unpaired(team, opponent, chosen)):
+        if opponent is not None and not self.catalog.shares_window(team, opponent, chosen):
             raise InvalidInput(
-                ErrorCode.invalid_opponent, team=opponent, window=chosen, reason=reason
+                ErrorCode.invalid_opponent,
+                team=opponent,
+                window=chosen,
+                reason=OpponentReason.no_games_in_window,
             )
         return Filters(team, chosen, opponent, games)
 
     # an opponent the history cut may name: a known team other than `team`
     def pair(self, team: str, opponent: str) -> str:
-        self.team(opponent)
-        if opponent == team:
-            raise InvalidInput(
-                ErrorCode.invalid_opponent,
-                team=opponent,
-                window=self.catalog.resolve(team, ALL),
-                reason=OpponentReason.same_team,
-            )
+        self._other(team, opponent)
         return opponent
 
-    def _unpaired(self, team: str, opponent: str, window: str) -> str | None:
+    def _other(self, team: str, opponent: str) -> None:
         if opponent == team:
-            return OpponentReason.same_team
-        if not self.catalog.shares_window(team, opponent, window):
-            return OpponentReason.no_games_in_window
-        return None
+            raise InvalidInput(ErrorCode.same_team, team=opponent)
+        self.team(opponent)
 
     def _default(self, team: str, keys: list[str], opponent: str | None, *, meta: bool) -> str:
         found = self.catalog.meta(team) if meta else None

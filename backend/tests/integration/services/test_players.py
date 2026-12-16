@@ -16,7 +16,7 @@ def test_players_rows_have_rates(build_db: Connection) -> None:
     assert [p.role for p in out.players] == list(Role)
     assert all(c.games.unit == Unit.games for p in out.players for c in p.champions)
     top = out.players[0]
-    assert (top.games.x, top.games.n) == (16, 16)
+    assert (top.played.x, top.played.n) == (16, 16)
     assert [(c.champion, c.games.x, c.won.x) for c in top.champions] == [
         ("Aatrox", 8, 8),
         ("Ornn", 8, 8),
@@ -28,7 +28,7 @@ def test_players_rows_have_rates(build_db: Connection) -> None:
 
 def test_a_part_counts_only_its_games(build_db: Connection) -> None:
     top = players.build(build_db, "c9", "2026", Part(game_number=2)).players[0]
-    assert (top.games.x, top.games.n) == (8, 8)
+    assert (top.played.x, top.played.n) == (8, 8)
     assert [c.champion for c in top.champions] == ["Ornn"]
 
 

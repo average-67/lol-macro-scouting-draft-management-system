@@ -96,7 +96,8 @@ def test_no_games_in_window(policy: RequestPolicy) -> None:
 def test_opponent_is_team(policy: RequestPolicy) -> None:
     with pytest.raises(InvalidInput) as e:
         policy.filters("c9", None, "c9")
-    assert e.value.code == ErrorCode.invalid_opponent
+    assert e.value.code == ErrorCode.same_team
+    assert e.value.params == {"team": "c9"}
 
 
 def test_opponent_outside_the_window(policy: RequestPolicy) -> None:
@@ -192,7 +193,6 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
 @pytest.mark.parametrize(
     ("window", "opponent", "reason", "used"),
     [
-        (None, "c9", "same_team", "2026"),
         ("2025", "fnc", "no_games_in_window", "2025"),
         (None, "g2", "no_games_in_window", "2026"),
     ],

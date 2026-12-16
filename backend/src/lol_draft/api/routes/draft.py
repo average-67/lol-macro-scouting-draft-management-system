@@ -39,7 +39,7 @@ def router() -> APIRouter:
             ErrorCode.team_not_found,
             ErrorCode.no_games_in_window,
         )
-        | problem(422, "the opponent is the team itself", ErrorCode.invalid_opponent),
+        | problem(422, "the opponent is the team itself", ErrorCode.same_team),
     )
     def forecast_route(
         team: TeamPath,

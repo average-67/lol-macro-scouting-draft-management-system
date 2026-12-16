@@ -8,7 +8,8 @@ type Prop = dict[str, object]
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
     "type": "string",
-    "description": 'Window: "all", a season year, an event or a patch range from get_filters.',
+    "description": 'Window: "all", a season year, an event, a patch range or "last-5", '
+    '"last-10", "last-20" from get_filters.',
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 SIDE: Prop = {"type": "string", "enum": ["blue", "red"], "description": "Only games on this side."}
@@ -50,7 +51,10 @@ def _pair(name: str, description: str, feature: str) -> Tool:
 TOOLS = (
     Tool("list_teams", "List the teams that can be scouted, with their slugs.", "/api/teams"),
     _team(
-        "get_filters", "List the windows, opponents, players and champions of one team.", "filters"
+        "get_filters",
+        "List the windows (with first and last date), opponents, players and champions of one "
+        "team.",
+        "filters",
     ),
     _team(
         "get_history",
@@ -88,13 +92,13 @@ TOOLS = (
         "habits",
         {"side": SIDE, "game_number": GAME},
     ),
-    _team("get_flags", "Champions a team bans or picks in 3 games in 10.", "flags"),
+    _team("get_flags", "Habits of a team that cleared the flag threshold.", "flags"),
     _team("get_protect", "Which of a team's picks opponents ban.", "protect"),
     _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(
         "get_reference",
-        "How often the draft lists held, and every test behind the markers.",
+        "What the held-out tests showed, and every test behind the markers.",
         "/api/reference",
     ),
 )
