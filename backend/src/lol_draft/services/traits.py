@@ -20,7 +20,8 @@ PAIR = 2  # the two players of one lane in one game
 def lane_opponents(rows: list[Row]) -> dict[tuple[str, str], Row]:
     slots: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in rows:
-        if not r["placeholder"] and (role := r["game_role"] or r["role"]):
+        role = r["game_role"] or r["role"]
+        if not r["placeholder"] and role:
             slots[r["game"], role].append(r)
     out: dict[tuple[str, str], Row] = {}
     for pair in slots.values():

@@ -169,8 +169,8 @@ def cut(out: PlayersOut, player: str | None, role: Role | None, champion: str | 
             return None
         if champion is None:
             return p
-        kept = [c for c in p.champions if c.champion == champion]
-        return p.model_copy(update={"champions": kept}) if kept else None
+        mine = [c for c in p.champions if c.champion == champion]
+        return p.model_copy(update={"champions": mine}) if mine else None
 
     def rows(ps: list[Player]) -> list[Player]:
         return [q for p in ps if (q := keep(p))]

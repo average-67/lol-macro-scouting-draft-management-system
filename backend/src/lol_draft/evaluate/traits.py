@@ -59,9 +59,9 @@ def pairs(rows: list[dict], spec: TraitSpec, found: dict) -> list[Pair]:
     for (player, event), m in means.items():
         peers[event, role_of[player, event]].append(m)
 
-    def value(player: str, event: str) -> tuple[float, float]:
-        mean = means[player, event] - fmean(peers[event, role_of[player, event]])
-        return mean, fmean(wins[player, event])
+    def value(who: str, at: str) -> tuple[float, float]:
+        mean = means[who, at] - fmean(peers[at, role_of[who, at]])
+        return mean, fmean(wins[who, at])
 
     out = []
     for player, events in order.items():
