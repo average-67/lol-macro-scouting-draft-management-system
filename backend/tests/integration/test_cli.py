@@ -104,8 +104,8 @@ def test_evaluate_cli_refuses_to_replace_its_build_database(
         os.link(build, markdown)
     else:
         markdown = build
-    evaluate = Mock(return_value=Evaluation(rows=[ROW], by_step=[]))
-    monkeypatch.setattr(jobs, "evaluate", evaluate)
+    evaluate = Mock()
+    monkeypatch.setattr(jobs, "run_suite", evaluate)
 
     assert main(["evaluate", "--build", str(build), "--markdown", str(markdown)]) == 1
     evaluate.assert_not_called()
