@@ -240,7 +240,7 @@
                 "type": "null"
               }
             ],
-            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has no rated game or it is not calibrated; `ready` is false under 10 games each."
+            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has under 10 rated games or it is not calibrated; `ready` is always true when present."
           },
           "window": {
             "anyOf": [
@@ -2849,7 +2849,7 @@
                 "type": "null"
               }
             ],
-            "description": "Win chance from rating and side; null when either team has no rated game or the estimate is not calibrated (see /api/reference test win_estimate); `ready` is false under 10 games each."
+            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/reference test win_estimate); `ready` is always true when present."
           }
         },
         "required": [
@@ -5716,7 +5716,7 @@
             "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "ready": {
-            "description": "True when both teams have 10+ games; under that the chance is a lead, not an estimate.",
+            "description": "Always true when the estimate is present: it is served only when both teams have 10+ rated games (under that it is null). Kept for the shape shared with the VALORANT app, which serves under 10 games with this false.",
             "title": "Ready",
             "type": "boolean"
           },

@@ -2,6 +2,8 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import CheckKey, TraitKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 71: the win estimate is null under 10 rated games for either team (the 2026 hold-out shows no
+# gain there); `ready` stays, always true when the estimate is present
 # 70: API sync with the VALORANT app: `ready` on the win estimate (served from one rated game
 # each), `played` and `evidence` on players, one window entry type with `also`
 # 69: the dragon share test teaches its league line only from games that started before the
@@ -101,7 +103,7 @@ from lol_draft.schemas.enums import CheckKey, TraitKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 70
+EXPORT_VERSION = 71
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

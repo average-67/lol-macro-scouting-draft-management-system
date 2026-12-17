@@ -171,10 +171,8 @@ def test_the_win_chance_comes_from_both_ratings_and_the_side(connect: Connect) -
     assert out.ready
 
 
-def test_a_win_chance_under_ten_games_is_a_lead_not_ready(connect: Connect) -> None:
-    out = matchup.win_estimate(connect(season(5, 5, games=6)), "all", SLUGS)
-    assert out is not None
-    assert not out.ready
+def test_no_win_chance_under_ten_rated_games(connect: Connect) -> None:
+    assert matchup.win_estimate(connect(season(5, 5, games=6)), "all", SLUGS) is None
 
 
 def test_no_win_chance_before_either_team_has_a_rated_game(connect: Connect) -> None:

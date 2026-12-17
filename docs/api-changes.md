@@ -320,6 +320,12 @@ Jungle first lane visit was not served. The strength word and the `/maps` marker
 | `/draft/fearless` `plan` | none | `{team: PlanCard}` with forecast, goals, pressure, stress |
 | `/maps` cell size | 20 | wards 10, kills and deaths 5 |
 
+# API changes: the win estimate is null under 10 rated games (EXPORT_VERSION 71)
+
+| Where | Old | New |
+| -- | -- | -- |
+| `WinEstimate` (`/matchup` `win`, `/draft/board` `win`) | served from one rated game, `ready` false under 10 | null when either team has under 10 rated games; `ready` stays for the shape shared with the VALORANT app and is always true when the estimate is present. Why: the 2026 hold-out shows no Brier gain under 10 games (+0.004 [-0.021, +0.028], 46 games) and a gain from 10 (+0.026 [+0.012, +0.039], 393 games) |
+
 # API changes: the same shapes as the VALORANT app (EXPORT_VERSION 70)
 
 | Where | Old | New |
