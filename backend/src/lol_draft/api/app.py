@@ -19,6 +19,7 @@ from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
+from lol_draft.dao.profiles import LOGOS_URL, Profiles
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.errors import ErrorOut
 
@@ -188,7 +189,7 @@ def create_app(settings: Settings) -> FastAPI:
     engine = connect(settings.app_db, read_only=True)
     app = _base()
     app.state.settings = settings
-    catalog = Catalog(engine)
+    catalog = Catalog(engine, Profiles(settings.logos_dir))
     catalog.check_export_version(allow_missing=True)
     app.state.catalog = catalog
     app.state.answers = AnswerDao(engine)
@@ -206,6 +207,8 @@ def create_app(settings: Settings) -> FastAPI:
     _cors(app, settings.cors_origins)
 
     install_handlers(app)
+    if settings.logos_dir.is_dir():
+        app.mount(LOGOS_URL, StaticFiles(directory=settings.logos_dir), name="logos")
     _demo(app, settings.demo_dir)
     return app
 
