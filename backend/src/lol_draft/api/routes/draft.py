@@ -85,7 +85,7 @@ def router() -> APIRouter:
         "in the game in progress, each player's pool picks still open (decayed score of their "
         "games, half-life 20) with how far they cover the games left, ban streaks dropped, "
         "picks new on stage per game, and the lane answers still open for each pick of the "
-        "game in progress. League bands are fixed counts from 2025-26; the comfort count is "
+        "game in progress. The comfort count is "
         "context, not a forecast.",
         response_description="The Fearless ledger.",
         responses=UNKNOWN_TEAM | RULE_BROKEN,

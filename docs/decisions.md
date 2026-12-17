@@ -83,7 +83,7 @@ Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read
 - The team's latest patches until 10 games won: picks in the top 5 791/4370 against 710/4370 for the season (+1.9 points [+0.7, +2.9]), bans 1377/4369 against 1236/4369 (+3.2 [+2.1, +4.3]); it also beat the event (picks +1.8 [+0.7, +2.9], bans +1.5 [+0.4, +2.6]). One patch (picks −5.4) and all history (bans −7.4) lost.
 - First dragon, blood, tower and herald: no window beat the league average (Brier 0.2501), so the macro answers keep the season default.
 - The filters list the meta window first as `patches-<first>-<last>` with its games; `in_window` (`dao/build_reads.py`) reads it as every team's games on those patches. No meta window under 10 games.
-- Players, draft habits, fearless, matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no answer in the team's meta window. Objectives, economy, jungle and maps keep the latest season.
+- Players, draft habits, fearless, matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no answer in the team's meta window. Objectives, economy, jungle and maps keep the latest season in the test above; the code (`team_filters` in `api/deps.py`) now gives every team route the meta window, and the latest season only when the team or the opponent has none.
 - The meta window can nest in a season, an event or `all`, or hold one, and no remainder check applies any more (section 4).
 
 ## 7. Data checks on every ingest
@@ -91,6 +91,8 @@ Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read
 - Fearless: `check:fearless_repeats` counts a champion picked again later in the same series. In the 2025–26 feeds, this is 0 in 556 multi-game series, so hard Fearless locks hold on every series and the draft tools apply them everywhere.
 - Draft source: `draftActions` wins; event order is the fallback. Each game records `draft_check` (`agree`, `differ`, `actions_only`, `events_only`, `none`) and the report counts each status. In the 2025–26 feeds, 1,684 of 1,697 games agree and 13 of 1,697 differ. In every differing game, the events miss actions that `draftActions` holds—most often one step, sometimes the whole draft after the first event—and never the other way, so `draftActions` is the right source.
 - Rolled-back games and sessions: the feed parser drops a game whose `series-!started-game` arrives. The real feeds have 1 rollback (series 2877305) and 1 two-session feed (2885343, session 2 never started). Both were already dropped by the `session_valid` ID filter; the parser now agrees on its own. A game ID reused across sessions would still merge; none exists in the data.
+
+The build database keeps the per-team arrays `ward_grid` and `early_grid`: they are written at ingest and no reader uses them (`dao/build_reads.py` skips them; the maps read the spot arrays).
 
 ## 9. Exact windows: a season or event with a patch range
 

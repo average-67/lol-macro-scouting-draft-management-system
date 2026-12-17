@@ -68,11 +68,9 @@ class PhaseEntry(Out):
     to_s: int | None = Field(
         default=None, description="End, in game seconds, excluded; null for late (to the end)."
     )
-    spots: int = Field(
-        description="The team's spots in the phase, summed over `minutes` (minutes of 2+ games)."
-    )
+    spots: int = Field(description="The team's spots in the phase, summed over `minutes`.")
     cells_kept: int = Field(
-        description="Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the "
+        description="Rows of the team's layer for this phase (every cell with a spot): 0 greys the "
         "phase."
     )
 
@@ -93,7 +91,7 @@ class MapOut(Scoped, Claimed):
 
     team: MapLayer = Field(
         description='The team\'s spots: columns "cell", "side" (index into names.side), '
-        '"count"; cells with 8+ spots only.'
+        '"count"; every cell with a spot.'
     )
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
     games: int = Field(description="The team's games: divide counts by it per game.")
@@ -105,6 +103,6 @@ class MapOut(Scoped, Claimed):
     )
     minutes: list[MinuteCount] = Field(
         default=[],
-        description="The team's spots per minute of the game, minutes in order; a minute with "
-        "spots from fewer than 2 games is left out. The same in every phase's answer.",
+        description="The team's spots per minute of the game, minutes in order. The same in every "
+        "phase's answer.",
     )

@@ -59,9 +59,7 @@ class WindowEntry(Out):
         description='The value to send back as `window` (a season "2026", an event slug, a patch '
         'range "patches-16.12-16.15" or "2026~patches-16.12-16.15").'
     )
-    played: int = Field(
-        description="The team's games in the window, before the data cut: 2 or more."
-    )
+    played: int = Field(description="The team's games in the window, before the data cut.")
     kind: WindowKind = Field(description="What the window is; `meta` is the default patch range.")
     first: str | None = Field(
         description="Date (YYYY-MM-DD) of the team's earliest game in the window; null when no "
@@ -91,7 +89,7 @@ class PatchEntry(Out):
     """One patch the team played, with its games."""
 
     patch: str = Field(description='The patch, e.g. "16.14": a start or end of a patch range.')
-    played: int = Field(description="The team's games on this patch: 2 or more.")
+    played: int = Field(description="The team's games on this patch.")
     seasons: list[str] = Field(
         description="Sorted, unique season window keys for listed seasons with the team's games "
         "on this patch."
@@ -107,8 +105,8 @@ class OpponentEntry(Out):
 
     team: str = Field(description="The opponent's name slug: the `opponent` value to send.")
     played: int = Field(
-        description="The team's games against it in the window; 0 under 2 (never met, or one "
-        "game: too few to publish). From 2, habits lists the bans aimed at it."
+        description="The team's games against it in the window; 0 when never met. From 2, habits "
+        "lists the bans aimed at it."
     )
 
 
@@ -123,16 +121,14 @@ class SideEntry(Out):
     """One side the side filter answers for in the window, with the games it counts."""
 
     value: Side = Field(description="The `side` value to send.")
-    played: int = Field(description="The team's games on that side in the window: 2 or more.")
+    played: int = Field(description="The team's games on that side in the window.")
 
 
 class SliceEntry(Out):
     """One game of the series the game_number filter answers for, with the games it counts."""
 
     value: int = Field(description="The `game_number` value to send, 1-5.")
-    played: int = Field(
-        description="The team's games at that place in a series in the window: 2 or more."
-    )
+    played: int = Field(description="The team's games at that place in a series in the window.")
 
 
 class Filters(Scoped):
@@ -145,9 +141,7 @@ class Filters(Scoped):
         description="Events with the team's games, newest first (by latest game); `value` is the "
         "event name, its `window` key is the slug in `windows`."
     )
-    patches: list[PatchEntry] = Field(
-        description="The patches the team played with 2 or more games, oldest first."
-    )
+    patches: list[PatchEntry] = Field(description="The patches the team played, oldest first.")
     windows: list[WindowEntry] = Field(
         description="Every valid `window` value, the same in the VALORANT app: the meta window "
         "when there is one, `all`, each season and each event, then the served patch ranges "

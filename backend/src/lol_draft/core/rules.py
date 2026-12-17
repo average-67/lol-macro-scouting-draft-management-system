@@ -105,6 +105,8 @@ from lol_draft.schemas.enums import CheckKey, TraitKey
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
 EXPORT_VERSION = 71
 
+# `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
+# they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
 SERVED = {
