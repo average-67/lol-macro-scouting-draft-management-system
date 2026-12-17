@@ -1,3 +1,11 @@
+# API changes: team logos and countries
+
+| Where | Old | New |
+| -- | -- | -- |
+| `/api/teams` `TeamEntry` | none | `country`, `region`, `colour`, `ink` (Liquipedia, CC BY-SA 3.0), `logo`, `logo_dark` (paths under `/logos`, null without a file) |
+| `GET /api/countries` | none | `CountriesOut`: `source`, `fetched`, `players` (handle -> country code; Russia and Belarus left out) |
+| `GET /logos/<file>` | none | the host's logo folder (`LOL_DRAFT_LOGOS`), outside git |
+
 # API changes: history, replay, window dates, last-N matchups (EXPORT_VERSION 68)
 
 | Where | Old | New |

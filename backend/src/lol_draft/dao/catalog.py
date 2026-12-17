@@ -18,6 +18,7 @@ from lol_draft.dao.app_schema import (
     catalog_windows,
     window_aliases,
 )
+from lol_draft.dao.profiles import Profiles
 from lol_draft.schemas.catalog import (
     ChampionEntry,
     Filters,
@@ -46,8 +47,9 @@ class WindowRow:
 
 # The app database never changes while the app runs, so catalog entries can be cached.
 class Catalog:
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, profiles: Profiles | None = None) -> None:
         self.answers = AnswerDao(engine)
+        self.profiles = profiles or Profiles()
         self.engine = engine
 
     def check_export_version(self, *, allow_missing: bool = False) -> None:
@@ -82,7 +84,8 @@ class Catalog:
             func.lower(catalog_teams.c.name), catalog_teams.c.slug
         )
         with self.engine.connect() as db:
-            return [TeamEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
+            rows = db.execute(query).mappings().all()
+        return [TeamEntry.model_validate(dict(r) | self.profiles.team(r["slug"])) for r in rows]
 
     @cached_property
     def _windows(self) -> dict[str, list[WindowRow]]:

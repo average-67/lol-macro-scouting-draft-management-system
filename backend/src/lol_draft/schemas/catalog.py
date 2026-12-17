@@ -37,6 +37,30 @@ class TeamEntry(Out):
         "latest last."
     )
     played: int = Field(description="The team's games in that season.")
+    country: str | None = Field(
+        default=None, description="ISO 3166 code in lower case, e.g. us; from Liquipedia."
+    )
+    region: str | None = Field(
+        default=None, description='Region when the team has no country, e.g. "Europe".'
+    )
+    colour: str | None = Field(default=None, description="Badge colour, #rrggbb.")
+    ink: str | None = Field(default=None, description="Text colour on the badge, #rrggbb.")
+    logo: str | None = Field(
+        default=None, description="Path of the team's logo on this host; null: show the badge."
+    )
+    logo_dark: str | None = Field(
+        default=None, description="Path of the logo for a dark background, when it has one."
+    )
+
+
+class CountriesOut(Out):
+    """Players' countries: handle -> ISO 3166 code in lower case."""
+
+    source: str = Field(description="Where the countries come from, with its licence.")
+    fetched: str = Field(description="Date of the snapshot, YYYY-MM-DD.")
+    players: dict[str, str] = Field(
+        description="Player handle in lower case -> country code; a player without one is left out."
+    )
 
 
 class ChampionEntry(Out):
