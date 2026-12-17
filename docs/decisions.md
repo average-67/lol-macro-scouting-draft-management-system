@@ -190,3 +190,13 @@ Same data, same code output: the build tables, the evaluation JSON and the app d
 Export at `--workers 5` with the old per-team tasks hit the 6 GB cap (each worker cached every window, about 2 GB). Past 3 to 4 workers the CPU time per task doubles (6 physical cores), so more workers give little.
 
 Check after rebasing on main b854898 (2026-12-16, cgroup peak under `MemoryMax=6G`): ingest of main's code 386 s / 1.5 GB at 1 worker; export of main's code 1 worker 887 s including evaluate (2.9 GB). Export of this branch at the default 6 workers with a cold evaluation cache: 417 s including evaluate (4.6 GB peak). The ingest tables hash the same with main's and this branch's ingest (sha256 over each table's sorted rows), and all 22 app database tables hash the same, manifest included. Both ran on a shared box, so the wall times include some waiting for the heavy-run lock.
+
+### Measured 2026-12-17 on main cec7e08
+
+Each stage at its default workers, alone under the heavy-run lock, scope limits `MemoryMax=6G` and `MemorySwapMax=1G`, wall time taken after the lock was held, peak from the scope's `memory.peak`. Shared 12-thread box.
+
+| Stage (LoL) | Workers | Wall | Peak | Notes |
+| -- | -- | -- | -- | -- |
+| ingest | 6 | 68 s | 1.7 GB | cold feed cache (empty `.cache`), 728 series, 1,697 games |
+| evaluate | 6 | 56 s | 1.0 GB | cold evaluation cache |
+| export, incl. leak scan | 6 | 233 s | 4.1 GB | evaluation cache warm from the step before; leak scan clean; 87,431 answers |
