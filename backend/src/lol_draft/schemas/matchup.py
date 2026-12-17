@@ -88,9 +88,9 @@ class MatchupOut(Scoped):
     strength: SeasonStrength = Field(description="Both season records and the word.")
     win: WinEstimate | None = Field(
         default=None,
-        description="Win chance from rating and side; null when either team has no rated game or "
-        "the estimate is not calibrated (see /api/reference test win_estimate); `ready` is "
-        "false under 10 games each.",
+        description="Win chance from rating and side; null when either team has under 10 rated "
+        "games or the estimate is not calibrated (see /api/reference test win_estimate); "
+        "`ready` is always true when present.",
     )
     our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "

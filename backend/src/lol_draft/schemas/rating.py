@@ -17,8 +17,9 @@ class WinEstimate(Claimed):
     )
     band_as_red: str = Field(description="The band of as_red, the same.")
     ready: bool = Field(
-        description="True when both teams have 10+ games; under that the chance is a lead, not an "
-        "estimate."
+        description="Always true when the estimate is present: it is served only when both teams "
+        "have 10+ rated games (under that it is null). Kept for the shape shared with the "
+        "VALORANT app, which serves under 10 games with this false."
     )
     draft_adds: Evidence = Field(
         description="Whether champion picks add to rating and side (test win_draft): history = "
