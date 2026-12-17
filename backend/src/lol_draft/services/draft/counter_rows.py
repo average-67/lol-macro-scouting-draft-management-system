@@ -2,7 +2,7 @@ import math
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import META_GAMES, ROLES, bucket_counts, comfort_pools
+from lol_draft.core.draft import DRAFT_LEAGUE_GAMES, ROLES, bucket_counts, comfort_pools
 from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
@@ -156,7 +156,7 @@ def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:
 
 def patch_rows(t: Seen, games: int) -> list[dict[str, Any]]:
     drafted = {a["game"] for a in t.draft}
-    rows = [g for g in t.games if g["game"] in drafted][-META_GAMES:]
+    rows = [g for g in t.games if g["game"] in drafted][-DRAFT_LEAGUE_GAMES:]
     patches = Counter(str(g["patch"]) for g in rows if g["patch"] is not None)
     return [
         {"kind": "patch", "key": p, "champion": "", "k": k, "games": games}

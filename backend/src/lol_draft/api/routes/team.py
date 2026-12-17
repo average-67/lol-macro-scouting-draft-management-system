@@ -197,7 +197,7 @@ def router() -> APIRouter:
         summary="Show where one team's wards, kills or deaths fall",
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
-        "Spots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside "
+        "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
         "every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase.",

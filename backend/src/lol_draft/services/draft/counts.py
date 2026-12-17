@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol, Self
 
 from lol_draft.core.draft import (
-    META_GAMES,
+    DRAFT_LEAGUE_GAMES,
     PLAYER_GAMES,
     RECENT_HALF_LIFE,
     SHOWN_GAMES,
@@ -61,7 +61,7 @@ class Counts:
     recent: dict[str, dict[tuple[int, str], float]] = field(default_factory=dict)
     recent_games: dict[str, float] = field(default_factory=dict)
     season: int | None = None
-    meta: deque[list[dict]] = field(default_factory=lambda: deque(maxlen=META_GAMES))
+    meta: deque[list[dict]] = field(default_factory=lambda: deque(maxlen=DRAFT_LEAGUE_GAMES))
     answered: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
     paired: dict[str, Counter[tuple[str, str | None]]] = field(default_factory=dict)
     _role_meta: dict[str, Counter[str]] | None = None

@@ -9,7 +9,6 @@ from lol_draft.schemas.reference import (
 )
 
 K_CHAMPION = 67  # pseudo-games at 50% on a champion's win rate
-NEWTON_STEPS = 25
 
 
 NOTES = (

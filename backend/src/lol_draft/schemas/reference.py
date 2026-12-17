@@ -88,7 +88,7 @@ class StepHit(Out):
 class TestBand(Out):
     """One calibration band of a win-chance test: how often the named team won at that chance."""
 
-    band: str = Field(description="The chance band, e.g. 50-60.")
+    band: str = Field(description="The chance band, e.g. 50_60.")
     rate: Rate = Field(description="x = wins by the team named at this chance; n = team-games.")
 
 

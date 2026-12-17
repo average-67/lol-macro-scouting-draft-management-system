@@ -1270,7 +1270,7 @@
             "type": "array"
           },
           "patches": {
-            "description": "The patches the team played with 2 or more games, oldest first.",
+            "description": "The patches the team played, oldest first.",
             "items": {
               "$ref": "#/components/schemas/PatchEntry"
             },
@@ -2729,7 +2729,7 @@
           },
           "minutes": {
             "default": [],
-            "description": "The team's spots per minute of the game, minutes in order; a minute with spots from fewer than 2 games is left out. The same in every phase's answer.",
+            "description": "The team's spots per minute of the game, minutes in order. The same in every phase's answer.",
             "items": {
               "$ref": "#/components/schemas/MinuteCount"
             },
@@ -2751,7 +2751,7 @@
           },
           "team": {
             "$ref": "#/components/schemas/MapLayer",
-            "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; cells with 8+ spots only."
+            "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
           "test": {
             "anyOf": [
@@ -3103,7 +3103,7 @@
         "description": "A team the opponent routes answer 200 for in the window.",
         "properties": {
           "played": {
-            "description": "The team's games against it in the window; 0 under 2 (never met, or one game: too few to publish). From 2, habits lists the bans aimed at it.",
+            "description": "The team's games against it in the window; 0 when never met. From 2, habits lists the bans aimed at it.",
             "title": "Played",
             "type": "integer"
           },
@@ -3241,7 +3241,7 @@
             "type": "string"
           },
           "played": {
-            "description": "The team's games on this patch: 2 or more.",
+            "description": "The team's games on this patch.",
             "title": "Played",
             "type": "integer"
           },
@@ -3267,7 +3267,7 @@
         "description": "One part of the game the map can show alone, with what the team has in it.",
         "properties": {
           "cells_kept": {
-            "description": "Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the phase.",
+            "description": "Rows of the team's layer for this phase (every cell with a spot): 0 greys the phase.",
             "title": "Cells Kept",
             "type": "integer"
           },
@@ -3281,7 +3281,7 @@
             "description": "The `phase` value to send."
           },
           "spots": {
-            "description": "The team's spots in the phase, summed over `minutes` (minutes of 2+ games).",
+            "description": "The team's spots in the phase, summed over `minutes`.",
             "title": "Spots",
             "type": "integer"
           },
@@ -4610,7 +4610,7 @@
         "description": "One side the side filter answers for in the window, with the games it counts.",
         "properties": {
           "played": {
-            "description": "The team's games on that side in the window: 2 or more.",
+            "description": "The team's games on that side in the window.",
             "title": "Played",
             "type": "integer"
           },
@@ -4676,7 +4676,7 @@
         "description": "One game of the series the game_number filter answers for, with the games it counts.",
         "properties": {
           "played": {
-            "description": "The team's games at that place in a series in the window: 2 or more.",
+            "description": "The team's games at that place in a series in the window.",
             "title": "Played",
             "type": "integer"
           },
@@ -5083,7 +5083,7 @@
         "description": "One calibration band of a win-chance test: how often the named team won at that chance.",
         "properties": {
           "band": {
-            "description": "The chance band, e.g. 50-60.",
+            "description": "The chance band, e.g. 50_60.",
             "title": "Band",
             "type": "string"
           },
@@ -5795,7 +5795,7 @@
             "title": "Last"
           },
           "played": {
-            "description": "The team's games in the window, before the data cut: 2 or more.",
+            "description": "The team's games in the window, before the data cut.",
             "title": "Played",
             "type": "integer"
           },
@@ -5839,7 +5839,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice under 2 games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -6236,7 +6236,7 @@
     },
     "/api/draft/fearless": {
       "post": {
-        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. League bands are fixed counts from 2025-26; the comfort count is context, not a forecast.",
+        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.",
         "operationId": "fearless",
         "requestBody": {
           "content": {
@@ -7974,7 +7974,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, cells of 8+ spots only, beside every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
         "operationId": "maps",
         "parameters": [
           {
