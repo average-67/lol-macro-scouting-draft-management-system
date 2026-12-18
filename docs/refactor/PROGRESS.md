@@ -79,4 +79,13 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Phase 7: implementation (from 2026-12-18)
 
 - Each task agent follows one shared brief: own worktree and branch, the plan's task section, gates, PR into `refactor/lol-frontend`, Junie Lite review with a `docs/jetbrains.md` row, green CI. I squash-merge. e2e runs and Junie reviews share one machine-wide lock.
+
 - P1 started.
+
+- P1 merged as #51 (`134182d`): comparison scripts (tokens-diff, colors, shadows, class-tokens, states) with self-checks, and before snapshots of all 12 pages. Light `.lift` hover keeps the before computed value.
+
+- Base docs formatted with mdformat (`ec68ccd`) after CI's `checks` job failed on them.
+
+- T0: another session had already done most of T0 on a local branch `refactor/t0`. The user chose to adopt it. It is reconciled with the final plan on `refactor/t0-contract` (differences and missing items listed by that session).
+
+- D1 added on the user's request: architecture diagrams in SVG (before, after, URL model, color layers, plan graph, request flow after).
