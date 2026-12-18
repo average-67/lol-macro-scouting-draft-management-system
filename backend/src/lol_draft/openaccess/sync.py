@@ -88,13 +88,20 @@ class Store:
         self._write(self.root / "schema" / f"{name}.json.zst", introspection)
 
     # what this key may read of a schema, found once per schema version (Client.allowed)
-    def selection(self, name: str, schema: Json, find: Callable[[], str]) -> str:
+    def _selection_path(self, name: str, schema: Json) -> Path:
         digest = hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest()
-        path = self.root / "schema" / f"{name}.{digest[:16]}.selection"
+        return self.root / "schema" / f"{name}.{digest[:16]}.selection"
+
+    def selection(self, name: str, schema: Json, find: Callable[[], str]) -> str:
+        path = self._selection_path(name, schema)
         if not path.is_file():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(find())
+            self.save_selection(name, schema, find())
         return path.read_text()
+
+    def save_selection(self, name: str, schema: Json, text: str) -> None:
+        path = self._selection_path(name, schema)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
 
 
 def finished(state: Json | None) -> bool:
@@ -153,19 +160,26 @@ MINIMAL = "id startTimeScheduled"
 SAVE_EVERY = 20  # pages between catalog saves: an interrupted first run resumes from there
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Lister:
     client: Client
     fields: str
     title_id: str
     window: tuple[str, datetime] | None
+    # the fields of `fields` a query (given a selection) may read: a field closed on some
+    # tournaments only shows up on their series, and is then dropped for every series
+    narrow: Callable[[Callable[[str], str]], str] | None = None
+
+    def _wrap(self, after: str | None) -> Callable[[str], str]:
+        return lambda fields: _list_query(fields, self.title_id, self.window, after, page=1)
 
     def _page(self, fields: str, after: str | None, first: int) -> Json:
         text = _list_query(fields, self.title_id, self.window, after, page=first)
         return self.client.query(CENTRAL, text)["data"]["allSeries"]
 
     # `first` series after `after`, the last one's cursor and whether more follow. A page the
-    # key may not read is halved until the closed series is alone; that one keeps MINIMAL.
+    # key may not read is halved until the closed series is alone; then the fields closed on it
+    # are dropped, and a series still refused keeps MINIMAL.
     def take(self, after: str | None, first: int) -> tuple[list[Json], str | None, bool]:
         try:
             page = self._page(self.fields, after, first)
@@ -173,6 +187,10 @@ class Lister:
             if not e.denied:
                 raise
             if first == 1:
+                fields = self.narrow(self._wrap(after)) if self.narrow else self.fields
+                if fields and fields != self.fields:
+                    self.fields = fields
+                    return self.take(after, first)
                 page = self._page(MINIMAL, after, 1)
                 for edge in page["edges"]:
                     edge["node"]["closed"] = True
@@ -229,23 +247,31 @@ def sync(
     )
     last = _at(store.meta().get("listed_at"))
     catalog = store.catalog()
-    resume = max(
-        (t for n in catalog.values() if (t := _at(n.get("startTimeScheduled")))), default=None
-    )
+    # a first run that stopped resumes from its latest series, or from its first closed one
+    starts = {sid: t for sid, n in catalog.items() if (t := _at(n.get("startTimeScheduled")))}
+    closed = [starts[sid] for sid, n in catalog.items() if n.get("closed") and sid in starts]
+    resume = min(closed) if closed else max(starts.values(), default=None)
     window = (
         ("startTimeScheduled", since)
         if since
         else ("updatedAt", last - OVERLAP)
         if last
-        else ("startTimeScheduled", resume)  # a first run that stopped part way
+        else ("startTimeScheduled", resume)
         if resume
         else None
     )
-    for i, nodes in enumerate(Lister(client, fields, title_id, window).pages(), 1):
+
+    def narrow(wrap: Callable[[str], str]) -> str:
+        found = client.allowed(CENTRAL, wrap, central_schema, node_type, NODE_DEPTH)
+        store.save_selection("central", central, found)
+        return found
+
+    lister = Lister(client, fields, title_id, window, narrow)
+    for i, nodes in enumerate(lister.pages(), 1):
         catalog |= {str(n["id"]): n for n in nodes}
         counts["listed"] += len(nodes)
-        if closed := sum(bool(n.get("closed")) for n in nodes):
-            counts["closed"] += closed
+        if shut := sum(bool(n.get("closed")) for n in nodes):
+            counts["closed"] += shut
         if i % SAVE_EVERY == 0:
             store.save_catalog(catalog)
             log.info("listed %d series", counts["listed"])

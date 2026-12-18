@@ -176,9 +176,9 @@ def test_a_rate_limit_answer_waits_and_retries(monkeypatch: pytest.MonkeyPatch) 
 class PagedClient(Client):
     """Central Data with cursors, where series `x` may be listed with MINIMAL fields only."""
 
-    def __init__(self, ids: list[str]) -> None:
+    def __init__(self, ids: list[str], closed_field: str | None = None) -> None:
         super().__init__("test-key")
-        self.ids = ids
+        self.ids, self.closed_field = ids, closed_field
 
     def query(self, url: str, text: str) -> dict:
         assert url == CENTRAL
@@ -186,7 +186,8 @@ class PagedClient(Client):
         after = re.search(r'after: "(\d+)"', text)
         start = int(after[1]) + 1 if after else 0
         chunk = self.ids[start : start + first]
-        if "x" in chunk and f"node {{ {MINIMAL} }}" not in text:
+        refused = self.closed_field in text if self.closed_field else MINIMAL not in text
+        if "x" in chunk and refused:
             msg = "forbidden"
             raise OpenAccessError(msg, denied=True)
         end = start + len(chunk) - 1
@@ -207,3 +208,13 @@ def test_a_closed_series_keeps_its_place_and_the_rest_are_listed() -> None:
     nodes = [n for page in Lister(PagedClient(ids), "id name", "3", None).pages() for n in page]
     assert [n["id"] for n in nodes] == ids
     assert [n["id"] for n in nodes if n.get("closed")] == ["x"]
+
+
+def test_a_field_closed_on_one_series_is_dropped_and_the_series_kept() -> None:
+    ids = [str(i) for i in range(60)]
+    ids[30] = "x"
+    lister = Lister(PagedClient(ids, closed_field="name"), "id name", "3", None, lambda _: "id")
+    nodes = [n for page in lister.pages() for n in page]
+    assert [n["id"] for n in nodes] == ids
+    assert not any(n.get("closed") for n in nodes)
+    assert lister.fields == "id"
