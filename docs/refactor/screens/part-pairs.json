@@ -1,0 +1,71 @@
+[
+  { "name": "skeleton", "lands": "S4", "sets": true,
+    "lol": ["frontend/src/components/scout/feature-tile.tsx#Peek", "frontend/src/components/scout/shell.tsx#Status"],
+    "port": ["frontend/src/components/ui/skeleton.tsx#Skeleton"], "allow": [] },
+  { "name": "errors", "lands": "S5a",
+    "lol": ["frontend/src/components/scout/error-screens.tsx"],
+    "port": ["frontend/src/components/errors/api-down.tsx", "frontend/src/components/errors/error-notice.tsx", "frontend/src/components/errors/not-found.tsx"], "allow": [] },
+  { "name": "filter-panel", "lands": "S5b",
+    "lol": ["frontend/src/components/scout/filter-panel.tsx#chip,Pick,Reasons,Options,FilterChip"],
+    "port": ["frontend/src/components/filters/filter-panel.tsx#FilterChip", "frontend/src/components/filters/select.tsx"],
+    "allow": [
+      { "token": "border-input", "ref": "§10 #24" },
+      { "token": "hover:bg-accent", "ref": "§10 #25" },
+      { "token": "data-[selected=true]:bg-accent", "ref": "§10 #25" },
+      { "token": "focus-visible:outline-2", "ref": "§10 #25" },
+      { "token": "focus-visible:outline-ring", "ref": "§10 #25" }
+    ] },
+  { "name": "team-card", "lands": "S5b",
+    "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid"],
+    "port": ["frontend/src/components/teams/team-list.tsx", "frontend/src/components/teams/team-dialog.tsx"],
+    "allow": [
+      { "token": "bg-raised", "ref": "§10 #26" },
+      { "token": "hover:bg-accent", "ref": "§10 #26" }
+    ] },
+  { "name": "team-tag", "lands": "S5b",
+    "lol": ["frontend/src/components/scout/team-tag.tsx#TeamTag"],
+    "port": ["frontend/src/components/teams/team-tag.tsx#TeamTag"],
+    "allow": [
+      { "token": "var(--badge-ink)", "ref": "§10 #3" },
+      { "token": "var(--badge-1)", "ref": "§10 #3" }
+    ] },
+  { "name": "shell-nav", "lands": "S5b",
+    "lol": ["frontend/src/components/scout/shell.tsx#NavLinks,TeamCard"],
+    "port": ["frontend/src/components/app/shell.tsx"],
+    "allow": [{ "token": "bg-accent-tint", "ref": "§10 #10" }] },
+  { "name": "seg", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/viz.tsx#Segmented"],
+    "port": ["frontend/src/components/shared/layout.tsx#Seg"],
+    "allow": [
+      { "token": "border-primary", "ref": "§4a" },
+      { "token": "border-input", "ref": "§4a, §10 #28" },
+      { "token": "focus-visible:outline-2", "ref": "§4a" },
+      { "token": "focus-visible:outline-ring", "ref": "§4a" }
+    ] },
+  { "name": "bar-list", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/viz.tsx#BarRows"],
+    "port": ["frontend/src/components/shared/bars.tsx#BarList,BarItem"], "allow": [] },
+  { "name": "compare-bars", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/viz.tsx#CompareBars"],
+    "port": ["frontend/src/components/shared/bars.tsx#CompareBars"], "allow": [] },
+  { "name": "heat", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/viz.tsx#HeatCell,HeatLegend"],
+    "port": ["frontend/src/components/shared/viz.tsx#HeatCell,HeatCellLegend"], "allow": [] },
+  { "name": "kpi", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/viz.tsx#VerdictBand,KpiStrip,Kpi,KpiStat"],
+    "port": ["frontend/src/components/shared/layout.tsx#Verdict,KpiStrip", "frontend/src/components/shared/viz.tsx#Kpi,KpiStat"], "allow": [] },
+  { "name": "section", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/section.tsx#Panel,Card,Section,EmptyState"],
+    "port": ["frontend/src/components/shared/layout.tsx#Block", "frontend/src/components/shared/section.tsx#Section,EmptyState"], "allow": [] },
+  { "name": "rate", "lands": "S6a",
+    "lol": ["frontend/src/components/scout/rate.tsx#RateText,RateBar"],
+    "port": ["frontend/src/components/shared/rate.tsx#RateText,RateBar"], "allow": [] },
+  { "name": "page-head", "lands": "S6b",
+    "lol": ["frontend/src/components/scout/shell.tsx#PageHead,Status"],
+    "port": ["frontend/src/components/page-head/"],
+    "allow": [
+      { "token": "bg-raised", "ref": "§10 #27" },
+      { "token": "border-border", "ref": "§10 #27" },
+      { "token": "text-faint", "ref": "§10 #27" }
+    ] }
+]
