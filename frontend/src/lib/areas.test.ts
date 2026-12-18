@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaOf, areaParts } from './areas'
+import { areaCounts, areaOf, areaParts } from './areas'
 
 describe('areaParts', () => {
   it('gives a cell inside one area all of its square, at grids 20, 10 and 5', () => {
@@ -19,6 +19,19 @@ describe('areaParts', () => {
     expect(parts.top).toBeCloseTo(0.36)
     expect(parts.jungle).toBeCloseTo(0.64)
     expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBeCloseTo(1)
+  })
+})
+
+describe('areaCounts', () => {
+  it('rounds split cells so the areas add up to the total', () => {
+    const one = areaCounts([{ u: 0.85, v: 0.25, count: 1 }], 10)
+    expect(Object.values(one).reduce((a, b) => a + b, 0)).toBe(1)
+    const cells = [
+      { u: 0.85, v: 0.25, count: 3 },
+      { u: 0.3, v: 0.3, count: 5 },
+      { u: 0.5, v: 0.5, count: 2 },
+    ]
+    expect(Object.values(areaCounts(cells, 5)).reduce((a, b) => a + b, 0)).toBe(10)
   })
 })
 

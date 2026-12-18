@@ -12,7 +12,7 @@ import { RateText } from '@/components/scout/rate'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { windowLabel } from '@/lib/window'
-import { type Area, AREAS, areaOf, areaParts } from '@/lib/areas'
+import { type Area, AREAS, areaCounts, areaOf } from '@/lib/areas'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
 
@@ -129,11 +129,12 @@ function dotsOf(layer: MapLayer, side: Side) {
   })
 }
 
-/** Shares by area of the drawn cells, each cell's count split by the part of its square in the area; with fewer than 8 games or spots there is no verdict. */
+/** Shares by area of the drawn cells, each cell's count split by the part of its square in the area and rounded so the areas add up to the total; with fewer than 8 games or spots there is no verdict. */
 function shares(layer: MapLayer, side: Side, noun: string, games: number): { rate: (a: Area) => Rate; total: number } {
-  const dots = dotsOf(layer, side).map((d) => ({ ...d, parts: areaParts(d.u, d.v, layer.grid) }))
+  const dots = dotsOf(layer, side)
   const total = dots.reduce((a, d) => a + d.count, 0)
-  return { total, rate: (a) => ({ x: Math.round(dots.reduce((t, d) => t + d.count * d.parts[a], 0)), n: total, unit: noun as Rate['unit'], low: null, high: null, thin: total < 8 || games < 8 }) }
+  const x = areaCounts(dots, layer.grid)
+  return { total, rate: (a) => ({ x: x[a], n: total, unit: noun as Rate['unit'], low: null, high: null, thin: total < 8 || games < 8 }) }
 }
 
 function Maps() {

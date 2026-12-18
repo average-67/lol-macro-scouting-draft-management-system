@@ -20,6 +20,19 @@ export function areaParts(u: number, v: number, grid: number): Record<Area, numb
   return parts
 }
 
+export function areaCounts(cells: { u: number; v: number; count: number }[], grid: number): Record<Area, number> {
+  const raw: Record<Area, number> = { top: 0, mid: 0, bot: 0, jungle: 0, base: 0 }
+  for (const c of cells) {
+    const parts = areaParts(c.u, c.v, grid)
+    for (const a of AREAS) raw[a] += c.count * parts[a]
+  }
+  const out: Record<Area, number> = { top: 0, mid: 0, bot: 0, jungle: 0, base: 0 }
+  for (const a of AREAS) out[a] = Math.floor(raw[a] + 1e-9)
+  const left = cells.reduce((t, c) => t + c.count, 0) - AREAS.reduce((t, a) => t + out[a], 0)
+  for (const a of [...AREAS].sort((p, q) => raw[q] - out[q] - (raw[p] - out[p])).slice(0, left)) out[a] += 1
+  return out
+}
+
 export function areaOf(u: number, v: number, grid: number): Area {
   const parts = areaParts(u, v, grid)
   return AREAS.reduce((a, b) => (parts[b] > parts[a] ? b : a))
