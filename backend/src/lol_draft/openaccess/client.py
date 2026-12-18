@@ -46,9 +46,11 @@ fragment T on __Type { kind name ofType { kind name ofType { kind name ofType { 
 
 
 class OpenAccessError(RuntimeError):
-    def __init__(self, message: str, *, denied: bool = False) -> None:
+    def __init__(self, message: str, *, denied: bool = False, rejected: bool = False) -> None:
         super().__init__(message)
         self.denied = denied  # PERMISSION_DENIED: the key may not read this field or series
+        # GRID answered with errors only, e.g. a field outside the series' data model version
+        self.rejected = rejected
 
 
 def _named(t: Json) -> tuple[str, str]:
@@ -184,7 +186,7 @@ class Client:
                     continue
                 if out.get("errors") and not any((out.get("data") or {}).values()):
                     msg = f"{url}: {out['errors'][0].get('message')}"
-                    raise OpenAccessError(msg, denied=_denied(out["errors"]))
+                    raise OpenAccessError(msg, denied=_denied(out["errors"]), rejected=True)
                 return out
             time.sleep(min(5 * 2**attempt, THROTTLE_WAIT_S))
         msg = f"{url}: no answer after {RETRIES} tries"
@@ -194,12 +196,13 @@ class Client:
         try:
             return not _denied(self.query(url, text).get("errors"))
         except OpenAccessError as e:
-            if e.denied:
+            if e.denied or e.rejected:
                 return False
             raise
 
-    # The selection of `name` without the fields this key may not read: Open Access refuses a
-    # whole query for one such field. Tries the whole first, then field by field.
+    # The selection of `name` without the fields this key may not read, or that the data model
+    # version does not have: GRID refuses a whole query for one such field. Tries the whole
+    # first, then field by field.
     def allowed(
         self, url: str, wrap: Callable[[str], str], schema: Schema, name: str, depth: int = DEPTH
     ) -> str:

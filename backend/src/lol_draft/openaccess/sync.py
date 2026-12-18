@@ -8,7 +8,7 @@ import logging
 import os
 from collections import Counter
 from compression import zstd
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -215,59 +215,68 @@ class Lister:
                 return
 
 
-def sync(
-    client: Client,
-    store: Store,
-    *,
-    since: datetime | None = None,
-    limit: int | None = None,
-    now: datetime | None = None,
-) -> Counter:
-    now = now or datetime.now(UTC)
-    counts: Counter = Counter()
-    central = client.schema(CENTRAL)
-    state = client.schema(STATE)
-    store.save_schema("central", central)
-    store.save_schema("state", state)
-    central_schema = Schema.of(central, store.title)
-    state_schema = Schema.of(state, store.title)
-    title_id = client.title_id(store.title)
-    node_type = central_schema.child(
-        "node", central_schema.child("edges", central_schema.child("allSeries"))
-    )
-    fields = store.selection(
-        "central",
-        central,
-        lambda: client.allowed(
-            CENTRAL,
-            lambda s: _list_query(s, title_id, None, None, page=1),
-            central_schema,
-            node_type,
-            NODE_DEPTH,
-        ),
-    )
-    last = _at(store.meta().get("listed_at"))
-    catalog = store.catalog()
-    # a first run that stopped resumes from its latest series, or from its first closed one
+@dataclass(slots=True)
+class StateFields:
+    """The state fields this key may read, per data model version: GRID drops and adds fields
+    between versions (`headshots` until 1.9, `abilities.charges` from 3.21)."""
+
+    client: Client
+    store: Store
+    schema_json: Json
+    schema: Schema
+    by_version: dict[str, str] = field(default_factory=dict)
+
+    def of(self, series_id: str) -> str:
+        answer = self.client.query(STATE, _state_query(series_id, "version"))
+        version = str(answer["data"]["seriesState"]["version"])
+        if version not in self.by_version:
+            self.by_version[version] = self.store.selection(
+                f"state-v{version}",
+                self.schema_json,
+                lambda: self.client.allowed(
+                    STATE,
+                    lambda s: _state_query(series_id, s),
+                    self.schema,
+                    self.schema.child("seriesState"),
+                ),
+            )
+        return self.by_version[version]
+
+
+# the series to list: a first run from the start (or `since`), a first run that stopped from its
+# first closed or else latest series, a rerun what Central Data changed since the last run
+def _window(
+    store: Store, catalog: dict[str, Json], since: datetime | None
+) -> tuple[str, datetime] | None:
+    if since:
+        return ("startTimeScheduled", since)
+    if last := _at(store.meta().get("listed_at")):
+        return ("updatedAt", last - OVERLAP)
     starts = {sid: t for sid, n in catalog.items() if (t := _at(n.get("startTimeScheduled")))}
     closed = [starts[sid] for sid, n in catalog.items() if n.get("closed") and sid in starts]
     resume = min(closed) if closed else max(starts.values(), default=None)
-    window = (
-        ("startTimeScheduled", since)
-        if since
-        else ("updatedAt", last - OVERLAP)
-        if last
-        else ("startTimeScheduled", resume)
-        if resume
-        else None
-    )
+    return ("startTimeScheduled", resume) if resume else None
+
+
+def _list(
+    client: Client, store: Store, since: datetime | None, now: datetime, counts: Counter
+) -> dict[str, Json]:
+    central = client.schema(CENTRAL)
+    store.save_schema("central", central)
+    schema = Schema.of(central, store.title)
+    title_id = client.title_id(store.title)
+    node_type = schema.child("node", schema.child("edges", schema.child("allSeries")))
 
     def narrow(wrap: Callable[[str], str]) -> str:
-        found = client.allowed(CENTRAL, wrap, central_schema, node_type, NODE_DEPTH)
+        found = client.allowed(CENTRAL, wrap, schema, node_type, NODE_DEPTH)
         store.save_selection("central", central, found)
         return found
 
-    lister = Lister(client, fields, title_id, window, narrow)
+    fields = store.selection(
+        "central", central, lambda: narrow(lambda s: _list_query(s, title_id, None, None, page=1))
+    )
+    catalog = store.catalog()
+    lister = Lister(client, fields, title_id, _window(store, catalog, since), narrow)
     for i, nodes in enumerate(lister.pages(), 1):
         catalog |= {str(n["id"]): n for n in nodes}
         counts["listed"] += len(nodes)
@@ -278,19 +287,50 @@ def sync(
             log.info("listed %d series", counts["listed"])
     store.save_catalog(catalog)
     store.save_meta({**store.meta(), "listed_at": now.isoformat(), "series": len(catalog)})
-    sample = _sample(catalog, now)
-    if sample is None:
-        return counts
-    selection = store.selection(
-        "state",
-        state,
-        lambda: client.allowed(
-            STATE,
-            lambda s: _state_query(sample, s),
-            state_schema,
-            state_schema.child("seriesState"),
-        ),
-    )
+    return catalog
+
+
+def _fetch(
+    client: Client,
+    store: Store,
+    todo: list[str],
+    sample: str,
+    counts: Counter,
+) -> None:
+    state = client.schema(STATE)
+    store.save_schema("state", state)
+    fields = StateFields(client, store, state, Schema.of(state, store.title))
+    selection = fields.of(sample)
+    for i, sid in enumerate(todo, 1):
+        try:
+            try:
+                out = client.query(STATE, _state_query(sid, selection))
+            except OpenAccessError as e:
+                if e.denied or not e.rejected:
+                    raise
+                selection = fields.of(sid)  # an older or newer data model: its own fields
+                out = client.query(STATE, _state_query(sid, selection))
+        except OpenAccessError as e:
+            counts["denied" if e.denied else "failed"] += 1
+            log.warning("series %s: %s", sid, e)
+            continue
+        store.save_state(sid, {"fetched_at": datetime.now(UTC).isoformat(), **out})
+        counts["finished" if finished(out) else "unfinished"] += 1
+        if i % PROGRESS == 0:
+            log.info("fetched %d of %d", i, len(todo))
+
+
+def sync(
+    client: Client,
+    store: Store,
+    *,
+    since: datetime | None = None,
+    limit: int | None = None,
+    now: datetime | None = None,
+) -> Counter:
+    now = now or datetime.now(UTC)
+    counts: Counter = Counter()
+    catalog = _list(client, store, since, now, counts)
     todo = due(catalog, store, now)[:limit]
     log.info(
         "%d series listed, %d in the catalog, %d to fetch",
@@ -298,17 +338,8 @@ def sync(
         len(catalog),
         len(todo),
     )
-    for i, sid in enumerate(todo, 1):
-        try:
-            out = client.query(STATE, _state_query(sid, selection))
-        except OpenAccessError as e:
-            counts["denied" if e.denied else "failed"] += 1
-            log.warning("series %s: %s", sid, e)
-            continue
-        store.save_state(sid, {"fetched_at": now.isoformat(), **out})
-        counts["finished" if finished(out) else "unfinished"] += 1
-        if i % PROGRESS == 0:
-            log.info("fetched %d of %d", i, len(todo))
+    if todo and (sample := _sample(catalog, now)):
+        _fetch(client, store, todo, sample, counts)
     store.save_meta({**store.meta(), "synced_at": now.isoformat(), "states": len(store.stored())})
     return counts
 

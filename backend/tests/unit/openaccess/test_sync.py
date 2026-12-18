@@ -109,6 +109,8 @@ class FakeClient(Client):
                 }
             }
         sid = text.split('"')[1]
+        if "{ version }" in text:
+            return {"data": {"seriesState": {"version": "3.40"}}}
         self.asked.append(sid)
         return {"data": {"seriesState": {"id": sid, "finished": sid in self.done}}}
 
@@ -222,3 +224,29 @@ def test_a_field_closed_on_one_series_is_dropped_and_the_series_kept() -> None:
     assert [n["id"] for n in nodes] == ids
     assert not any(n.get("closed") for n in nodes)
     assert lister.fields == "id"
+
+
+class VersionedClient(FakeClient):
+    """Series `old` is on a data model without `finished`: asking for it rejects the query."""
+
+    def query(self, url: str, text: str) -> dict:
+        if url != CENTRAL and '"old"' in text:
+            if "{ version }" in text:
+                return {"data": {"seriesState": {"version": "1.9"}}}
+            if "finished" in text:
+                msg = "Requested field is only available until version 1.9"
+                raise OpenAccessError(msg, rejected=True)
+        return super().query(url, text)
+
+
+def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> None:
+    store = Store(tmp_path / "lol", "lol")
+    client = VersionedClient([_node("old", 300), _node("new", 5)], finished=set())
+    counts = sync(client, store, now=NOW)
+    assert counts["failed"] == 0
+    assert store.state("old") is not None
+    assert {p.name.split(".")[0] for p in (tmp_path / "lol" / "schema").glob("*.selection")} == {
+        "central",
+        "state-v1",
+        "state-v3",
+    }
