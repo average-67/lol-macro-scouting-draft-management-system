@@ -3,6 +3,7 @@
 # only what is new or was not finished. Nothing here may reach git, an export or the app (5.2).
 
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -33,6 +34,7 @@ NODE_DEPTH = 3
 RECENT = timedelta(days=30)
 OVERLAP = timedelta(days=1)
 PROGRESS = 100
+PROBES = 30  # series a version's field checks go round: 30 x 6 a minute is over GRID's 180
 
 
 def data_dir() -> Path:
@@ -145,14 +147,11 @@ def _state_query(series_id: str, selection: str) -> str:
     return f"query {{ seriesState(id: {json.dumps(series_id)}) {{ {selection} }} }}"
 
 
-# the newest series that should have a state: the one the allowed state fields are found on
-def _sample(catalog: dict[str, Json], now: datetime) -> str | None:
-    started = [
-        (start, sid)
-        for sid, node in catalog.items()
-        if (start := _at(node.get("startTimeScheduled"))) and start < now - OVERLAP
-    ]
-    return max(started)[1] if started else None
+# series that should have a state by now, oldest first; the last is the newest
+def _started(catalog: dict[str, Json], now: datetime) -> list[str]:
+    starts = {sid: _at(node.get("startTimeScheduled")) for sid, node in catalog.items()}
+    started = [(t, sid) for sid, t in starts.items() if t is not None and t < now - OVERLAP]
+    return [sid for _, sid in sorted(started)]
 
 
 # what a series closed to this key still shows, to keep its place in the list
@@ -218,24 +217,48 @@ class Lister:
 @dataclass(slots=True)
 class StateFields:
     """The state fields this key may read, per data model version: GRID drops and adds fields
-    between versions (`headshots` until 1.9, `abilities.charges` from 3.21)."""
+    between versions (`headshots` until 1.9, `abilities.charges` from 3.21). The field checks
+    of one version go round PROBES series of that version: GRID allows 6 requests a minute on
+    one series."""
 
     client: Client
     store: Store
     schema_json: Json
     schema: Schema
+    started: list[str]  # series that should have a state, oldest first
     by_version: dict[str, str] = field(default_factory=dict)
+    versions: dict[str, str | None] = field(default_factory=dict)
+
+    def version(self, series_id: str) -> str | None:
+        if series_id not in self.versions:
+            try:
+                answer = self.client.query(STATE, _state_query(series_id, "version"))
+                state = answer["data"]["seriesState"] or {}
+                self.versions[series_id] = str(state["version"]) if state.get("version") else None
+            except OpenAccessError:
+                self.versions[series_id] = None
+        return self.versions[series_id]
+
+    # series of the same version, nearest in time first
+    def _probes(self, series_id: str, version: str) -> list[str]:
+        at = self.started.index(series_id) if series_id in self.started else len(self.started)
+        near = sorted(range(len(self.started)), key=lambda i: abs(i - at))[: PROBES * 3]
+        same = [self.started[i] for i in near if self.version(self.started[i]) == version]
+        return [series_id, *[sid for sid in same if sid != series_id][: PROBES - 1]]
 
     def of(self, series_id: str) -> str:
-        answer = self.client.query(STATE, _state_query(series_id, "version"))
-        version = str(answer["data"]["seriesState"]["version"])
+        version = self.version(series_id)
+        if version is None:
+            msg = f"series {series_id}: no state version"
+            raise OpenAccessError(msg)
         if version not in self.by_version:
+            probes = itertools.cycle(self._probes(series_id, version))
             self.by_version[version] = self.store.selection(
                 f"state-v{version}",
                 self.schema_json,
                 lambda: self.client.allowed(
                     STATE,
-                    lambda s: _state_query(series_id, s),
+                    lambda s: _state_query(next(probes), s),
                     self.schema,
                     self.schema.child("seriesState"),
                 ),
@@ -294,13 +317,13 @@ def _fetch(
     client: Client,
     store: Store,
     todo: list[str],
-    sample: str,
+    started: list[str],
     counts: Counter,
 ) -> None:
     state = client.schema(STATE)
     store.save_schema("state", state)
-    fields = StateFields(client, store, state, Schema.of(state, store.title))
-    selection = fields.of(sample)
+    fields = StateFields(client, store, state, Schema.of(state, store.title), started)
+    selection = fields.of(started[-1])
     for i, sid in enumerate(todo, 1):
         try:
             try:
@@ -338,8 +361,8 @@ def sync(
         len(catalog),
         len(todo),
     )
-    if todo and (sample := _sample(catalog, now)):
-        _fetch(client, store, todo, sample, counts)
+    if todo and (started := _started(catalog, now)):
+        _fetch(client, store, todo, started, counts)
     store.save_meta({**store.meta(), "synced_at": now.isoformat(), "states": len(store.stored())})
     return counts
 
