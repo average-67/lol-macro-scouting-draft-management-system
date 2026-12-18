@@ -33,7 +33,7 @@ GAMES = {
 def policy(tmp_path_factory: pytest.TempPathFactory) -> RequestPolicy:
     out = tmp_path_factory.mktemp("policy") / "app.duckdb"
     teams = [
-        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "games": ws["all"]}
+        {"slug": t, "name": t.upper(), "season": 2026, "events": [], "played": ws["all"]}
         for t, ws in GAMES.items()
     ]
     windows = [
@@ -96,7 +96,8 @@ def test_no_games_in_window(policy: RequestPolicy) -> None:
 def test_opponent_is_team(policy: RequestPolicy) -> None:
     with pytest.raises(InvalidInput) as e:
         policy.filters("c9", None, "c9")
-    assert e.value.code == ErrorCode.invalid_opponent
+    assert e.value.code == ErrorCode.same_team
+    assert e.value.params == {"team": "c9"}
 
 
 def test_opponent_outside_the_window(policy: RequestPolicy) -> None:
@@ -127,8 +128,8 @@ def test_settings_only_place_reading_env() -> None:
 
 
 def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("LOL_DRAFT_PASSWORD", "pw")
+    monkeypatch.setenv("LOL_DRAFT_CLIENT_IP_HEADER", "X-Real-IP")
     monkeypatch.setenv("LOL_DRAFT_CORS_ORIGINS", "https://a.example, https://b.example")
     monkeypatch.setenv("LOL_DRAFT_RATE_LIMIT", "7")
     s = Settings.from_env()
@@ -137,12 +138,9 @@ def test_settings_read_the_prefixed_variables(monkeypatch: pytest.MonkeyPatch) -
         ("https://a.example", "https://b.example"),
         7,
     )
-    assert s.vercel
-    assert s.demo_dir is None
-    monkeypatch.delenv("VERCEL", raising=False)
-    local = Settings.from_env()
-    assert not local.vercel
-    assert local.demo_dir is not None
+    assert s.client_ip_header == "x-real-ip"
+    monkeypatch.delenv("LOL_DRAFT_CLIENT_IP_HEADER")
+    assert Settings.from_env().client_ip_header is None
 
 
 def test_a_range_inside_a_season_or_event_is_a_window(policy: RequestPolicy) -> None:
@@ -168,9 +166,12 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
     ]
     filters = [{"feature": "filters", "team": "c9", "window": "", "opponent": "", "slice": ""}]
     body = {"seasons": [], "events": [], "patches": [], "windows": [], "unavailable": []}
-    for meta in ({"value": "patches-16.3-16.3", "games": 12, "kind": "meta"}, None):
+    for meta in (
+        {"value": "patches-16.3-16.3", "played": 12, "kind": "meta", "first": None, "last": None},
+        None,
+    ):
         out = tmp_path / f"{meta is None}.duckdb"
-        teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "games": 12}]
+        teams = [{"slug": "c9", "name": "C9", "season": 2026, "events": [], "played": 12}]
         manifest = [{"key": "version", "value": EXPORT_VERSION}]
         answers = [{**filters[0], "payload": {**body, "meta": meta}}]
         write(
@@ -192,7 +193,6 @@ def test_the_draft_default_is_the_meta_window_the_filters_name(tmp_path: Path) -
 @pytest.mark.parametrize(
     ("window", "opponent", "reason", "used"),
     [
-        (None, "c9", "same_team", "2026"),
         ("2025", "fnc", "no_games_in_window", "2025"),
         (None, "g2", "no_games_in_window", "2026"),
     ],

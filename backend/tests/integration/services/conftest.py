@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.services import matchup, rows
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -52,8 +51,6 @@ def connect(tmp_path: Path) -> Iterator[Connect]:
         return engine.connect()
 
     yield open_
-    rows.clear()
-    matchup.records.cache_clear()
     for e in engines:
         e.dispose()
 

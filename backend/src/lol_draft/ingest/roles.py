@@ -8,8 +8,8 @@ from lol_draft.ingest.metrics import forward_fill
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from lol_draft.ingest.game import PlayerFeed
     from lol_draft.ingest.metrics import Sample
+    from lol_draft.ingest.rows import PlayerFeed
 
 DUO_NEAR = 14870 / 10  # a tenth of the map's width
 DUO_UNTIL_S = 600

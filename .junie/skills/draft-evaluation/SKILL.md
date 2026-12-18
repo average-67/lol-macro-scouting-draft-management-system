@@ -12,4 +12,4 @@ description: Re-score the draft lists walk-forward after any change to backend/s
 1. Report the before and after rows as percentages with their counts, e.g. `83% (2198/2658 steps)`.
 1. Run `uv run pytest backend -q` and `uv run prek run --all-files` before committing.
 
-GRID data stays local: never paste rows, IDs or feed content into a prompt, commit or pull request. Aggregated rates are fine.
+GRID data stays local: never paste feed content or IDs into a prompt, commit or pull request. Results and statistics are fine.

@@ -4,10 +4,10 @@ from lol_draft.core.evidence import Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role
+from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.rules import SeriesState
 
 
-# 17-D1: the +250 flag led its lane in 452/672 (67%) of 2026 games
 class LaneMatch(Out):
     """Expected lane gold at 15:00 between two picked laners: a lane fact, not a win chance."""
 
@@ -45,6 +45,13 @@ class Board(Out):
         description="Team slug -> role -> the player of the team's latest game in that role; "
         "their pools are in /api/teams/{team}/players."
     )
+    win: WinEstimate | None = Field(
+        default=None,
+        description="The first team's chance of winning a game against the second, from their "
+        "ratings and the side, before any draft term (`draft_adds` says whether picks add "
+        "to it); null when either team has under 10 rated games or it is not calibrated; `ready` "
+        "is always true when present.",
+    )
     options: StepOptions | None = Field(
         default=None,
         description="Lists for the team acting next: our options when options.team is the "
@@ -64,7 +71,7 @@ class Board(Out):
     )
 
 
-class Preview(Out):
+class Forecast(Out):
     """Before the draft: the team's likeliest first bans and first picks."""
 
     bans: list[Option] = Field(description="Likeliest bans at the first step, best first, 5.")

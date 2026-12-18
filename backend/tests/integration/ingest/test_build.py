@@ -1,19 +1,24 @@
+import os
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
 from lol_draft.dao import build_schema
+from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.dao.engine import connect
-from lol_draft.ingest.build import ingest
-from lol_draft.services.rows import Seen, seen
+from lol_draft.ingest import build as ingest_build
+from lol_draft.ingest.build import FeedJob, feed_games, ingest
 from support.build_db import BuildDb, Side
 from support.grid import FakeGrid, FakeTeam, game
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import pytest
     from sqlalchemy import Engine
+
+    from lol_draft.ingest.rows import GameRows
 
 PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -142,6 +147,10 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
     # a second ingest replaces the rows instead of adding to them
     again = ingest(grid.root, tmp_path / "build.duckdb", workers=1)
     assert again.counts == report.counts
+    # workers read the feeds in their own processes and give the same build
+    pooled = tmp_path / "pooled" / "build.duckdb"
+    pooled.parent.mkdir()
+    assert ingest(grid.root, pooled, workers=2).counts == report.counts
 
 
 def _check_rows(engine: Engine) -> None:
@@ -167,3 +176,29 @@ def test_players_carry_the_roster_file_position(tmp_path: Path) -> None:
         p["position"] for p in t.players if p["game"] == t.players[0]["game"]
     )
     assert len({p["position"] for p in t.players}) == len(t.players)
+
+
+def test_a_feed_is_read_again_only_when_it_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path / "grid")
+    grid.add("LEC - Spring 2026", datetime(2026, 3, 1, tzinfo=UTC), game(a, b, PICKS, OTHER))
+    grid.write()
+    feed = next((grid.root / "lol").rglob("*.zst"))
+    job = FeedJob(feed, tmp_path / "series", "code")
+    job.cache.mkdir()
+    first = feed_games(job)
+    reads: list[Path] = []
+    real = ingest_build.parse_feed
+
+    def counted(path: Path) -> list[GameRows]:
+        reads.append(path)
+        return real(path)
+
+    monkeypatch.setattr(ingest_build, "parse_feed", counted)
+    assert feed_games(job) == first
+    assert reads == []
+    os.utime(feed, ns=(0, feed.stat().st_mtime_ns + 1))  # a new write, as a data drop would make
+    assert feed_games(job) == first
+    assert reads == [feed]

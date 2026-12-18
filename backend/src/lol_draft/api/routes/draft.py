@@ -3,11 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from lol_draft.api.deps import Counters, Opponent, Policy, TeamPath, problem
-from lol_draft.schemas.board import Board, Preview
+from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.ledger import Ledger
 from lol_draft.schemas.rules import BoardIn, LedgerIn
-from lol_draft.services.draft.board import build_board, preview
+from lol_draft.services.draft.board import build_board, forecast
 from lol_draft.services.draft.ledger import build_ledger
 
 UNKNOWN_TEAM = problem(404, "unknown team slug in the body", ErrorCode.team_not_found)
@@ -24,7 +24,7 @@ def router() -> APIRouter:
     r = APIRouter(prefix="/api", tags=["draft"])
 
     @r.get(
-        "/teams/{team}/preview",
+        "/teams/{team}/forecast",
         summary="Forecast one team's first bans and first picks",
         description="Decision: which champions to ban in phase 1 against this team.\n\n"
         "Before the draft: the team's likeliest bans at the first step and first "
@@ -39,9 +39,9 @@ def router() -> APIRouter:
             ErrorCode.team_not_found,
             ErrorCode.no_games_in_window,
         )
-        | problem(422, "the opponent is the team itself", ErrorCode.invalid_opponent),
+        | problem(422, "the opponent is the team itself", ErrorCode.same_team),
     )
-    def preview_route(
+    def forecast_route(
         team: TeamPath,
         opponent: Opponent,
         policy: Policy,
@@ -54,9 +54,9 @@ def router() -> APIRouter:
                 examples=[["Ahri", "Rumble"]],
             ),
         ] = None,
-    ) -> Preview:
+    ) -> Forecast:
         f = policy.matchup(team, opponent, meta=True)
-        return preview(counters, f.team, f.opponent, gone=frozenset(gone or []))
+        return forecast(counters, f.team, f.opponent, gone=frozenset(gone or []))
 
     @r.post(
         "/draft/board",
@@ -77,20 +77,20 @@ def router() -> APIRouter:
         return build_board(counters, s)
 
     @r.post(
-        "/draft/ledger",
+        "/draft/fearless",
         summary="Track what each team has left in a Fearless series",
         description="Decision: which champions to save or deny for the later games of a "
         "Fearless series.\n\n"
         "Send the series so far. Returns the champions locked for both teams and those banned "
-        "in the game in progress, each player's comfort picks still open (3+ games in the "
-        "latest league season) with how far they cover the games left, ban streaks dropped, "
+        "in the game in progress, each player's pool picks still open (decayed score of their "
+        "games, half-life 20) with how far they cover the games left, ban streaks dropped, "
         "picks new on stage per game, and the lane answers still open for each pick of the "
-        "game in progress. League bands are fixed counts from 2025-26; the comfort count is "
+        "game in progress. The comfort count is "
         "context, not a forecast.",
         response_description="The Fearless ledger.",
         responses=UNKNOWN_TEAM | RULE_BROKEN,
     )
-    def ledger(s: LedgerIn, counters: Counters, policy: Policy) -> Ledger:
+    def fearless(s: LedgerIn, counters: Counters, policy: Policy) -> Ledger:
         for team in s.teams:
             policy.team(team)
         return build_ledger(counters, s)

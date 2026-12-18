@@ -68,3 +68,18 @@ def test_last_n_across_two_seasons_keeps_all_n_games(connect: Connect) -> None:
     got = rows.team_games(connect(db), "last-5@a")
 
     assert {r.game for r in got if r.team == "a"} == set(ids[1:])
+
+
+# a pair window: each team's latest N games and nothing else, no league baseline
+def test_last_n_of_two_teams_holds_only_their_latest_games(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(4):
+        db.game(Side("a", A5), Side("c", B5), event="Cup", season=2026)
+    for _ in range(4):
+        db.game(Side("b", A5), Side("d", B5), event="Cup", season=2026)
+    db.game(Side("e", A5), Side("f", B5), event="Cup", season=2026)
+    ids = [g["game"] for g in db.games]
+    got = rows.team_games(connect(db), "last-5@a@b")
+
+    assert {r.game for r in got} == set(ids[:8])
+    assert {r.game for r in got if r.team == "a"} == set(ids[:4])

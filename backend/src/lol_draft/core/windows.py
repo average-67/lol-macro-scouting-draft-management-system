@@ -1,5 +1,9 @@
 import re
 import unicodedata
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def slug(name: str) -> str:
@@ -10,6 +14,7 @@ def slug(name: str) -> str:
 # The draft follows the patch: the team's latest patches until 10 games predicted its next picks
 # and bans better than its season, its event, one patch or all history (docs/decisions.md, 6).
 META_GAMES = 10
+ALL = "all"
 PATCHES = "patches-"
 # Exact patch ranges are stored only inside a season or event of the team, from MIN_RANGE_GAMES
 # games and over at most MAX_SPAN of the team's played patches: the export size cap
@@ -34,8 +39,8 @@ def patch_key(first: str, last: str) -> str:
 SCOPE_SEP = "~"
 
 
-# "last-5", "last-10", "last-20": a team's latest games, for the routes that take no opponent. The
-# export reads one as "last-10@<team id>" (the window and the team in one string for the
+# "last-5", "last-10", "last-20": a team's latest games; with an opponent, the latest games of
+# both. The export reads one as "last-10@<team id>" (the window and the team in one string for the
 # services); the league baseline is the latest season those games fall in.
 LAST = "last-"
 LAST_SIZES = (5, 10, 20)
@@ -76,15 +81,40 @@ def patch_range(key: str) -> tuple[Version, Version] | None:
     return patch_version(first), patch_version(last)
 
 
-# a window key in words for the sheet: "patch 16.2", "patches 16.2 to 16.10", "all games"
-def window_label(key: str) -> str:
-    if key == "all":
-        return "all games"
-    if n := last_n(key):
-        return f"last {n} games"
-    if not is_range(key):
-        return key
-    first, _, last = key.rpartition(SCOPE_SEP)[2].removeprefix(PATCHES).partition("-")
-    label = f"patch {first}" if first == last else f"patches {first} to {last}"
-    scope = window_scope(key)
-    return label if scope == "all" else f"{scope}, {label}"
+# "2026~patches-16.2-16.10" -> ("2026", "patches-16.2-16.10"); a key without a scope -> (key, "")
+def split_scope(key: str) -> tuple[str, str]:
+    scope, _, patches = key.partition(SCOPE_SEP)
+    return scope, patches
+
+
+# "last-10" and a team id -> "last-10@<team id>"; with an opponent too, "last-10@<team>@<opponent>":
+# the latest games of each, and no league baseline
+def team_last_key(window: str, *teams: str) -> str:
+    return TEAM_SEP.join((window, *teams))
+
+
+def split_team_last(key: str) -> tuple[str, list[str]]:
+    window, *teams = key.split(TEAM_SEP)
+    return window, teams
+
+
+# one key per distinct event of the build, the same for every team and the league baseline: its
+# slug, numbered when two events share one (the number goes before a trailing season year: the
+# leak relations read the season from the key's last part); never a reserved key
+def event_keys(events: Iterable[str], reserved: Iterable[str]) -> dict[str, str]:
+    used = set(reserved)
+    out = {}
+    for event in sorted(set(events)):
+        base = slug(event)
+        head, _, year = base.rpartition("-")
+        key, suffix = base, 2
+        while key in used:
+            key = (
+                f"{head}-{suffix}-{year}".strip("-")
+                if re.fullmatch(r"20\d\d", year)
+                else f"{base}-{suffix}"
+            )
+            suffix += 1
+        out[event] = key
+        used.add(key)
+    return out

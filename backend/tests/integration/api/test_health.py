@@ -4,12 +4,12 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-from lol_draft.api.app import create_app
+from lol_draft.api.app import create_app, warm
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.settings import Settings
 from lol_draft.dao import app_schema
 from lol_draft.dao.build_store import write
-from lol_draft.export import build as export
+from lol_draft.export import writer as export
 from support.build_db import BuildDb, Side
 from support.client import client_of
 from support.grid import FakeGrid, exported_app, two_team_league
@@ -33,7 +33,7 @@ def test_health_carries_counts_and_the_export_version_never_a_date(client: TestC
         "status": "ok",
         "data_cut": "LEC - Spring 2026",
         "teams": 2,
-        "games": 24,
+        "played": 24,
         "export_version": str(EXPORT_VERSION),
     }
 
@@ -59,7 +59,7 @@ def test_app_refuses_a_stale_export(tmp_path: Path) -> None:
 
 def test_an_export_without_games_says_no_data(tmp_path: Path) -> None:
     health = TestClient(create_app(exported_app(FakeGrid(tmp_path)))).get("/api/health").json()
-    assert (health["status"], health["games"]) == ("no_data", 0)
+    assert (health["status"], health["played"]) == ("no_data", 0)
 
 
 def synthetic_client(db: BuildDb, tmp_path: Path) -> TestClient:
@@ -102,3 +102,12 @@ def test_health_counts_no_teams_when_only_inactive_names_exist(tmp_path: Path) -
     assert client.get("/api/teams").json() == []
     health = client.get("/api/health").json()
     assert (health["status"], health["teams"]) == ("no_data", 0)
+
+
+def test_warm_reads_the_catalog_and_counters_before_any_request(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    app = create_app(exported_app(two_team_league(tmp_path_factory.mktemp("warm"))))
+    warm(app)
+    assert {"_teams", "_windows", "_aliases", "slugs"} <= app.state.catalog.__dict__.keys()
+    assert "_presence" in app.state.counters.__dict__

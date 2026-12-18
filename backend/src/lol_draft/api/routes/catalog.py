@@ -2,10 +2,11 @@ from fastapi import APIRouter
 
 from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
-from lol_draft.schemas.base import WindowUsed
-from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, TeamEntry
+from lol_draft.dao.answers import WHOLE_KEY
+from lol_draft.schemas.catalog import ChampionEntry, CountriesOut, Filters, HealthOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature
 from lol_draft.schemas.reference import ReferenceOut
+from lol_draft.schemas.scope import ScopeOut
 
 NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
 
@@ -38,6 +39,17 @@ def router() -> APIRouter:
         return catalog.teams()
 
     @r.get(
+        "/countries",
+        summary="List the players' countries",
+        description="Decision: which flag to put next to a player.\n\n"
+        "Each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.",
+        response_description="Source, snapshot date and handle -> country code.",
+    )
+    def countries(catalog: CatalogDep) -> CountriesOut:
+        p = catalog.profiles
+        return CountriesOut(source=p.source, fetched=p.fetched, players=p.players)
+
+    @r.get(
         "/champions",
         summary="List every champion seen in a draft",
         description="Decision: which champion to name when filling a draft.\n\n"
@@ -54,15 +66,16 @@ def router() -> APIRouter:
         description="Decision: how far to trust the draft lists and how much weight to give "
         "the draft against the teams' form.\n\n"
         "League facts measured once on 2025-26, each a code with its counts; the win gate per "
-        "season (does record plus draft call winners better than the record alone; `edge` "
-        "only when the two 95% ranges do not overlap); the walk-forward test of the draft lists "
+        "season (does record plus draft call winners better than the record alone; `evidence` "
+        "repeats only when the two 95% ranges do not overlap); `tests`, keyed by `key`, the "
+        "value of every `test` field in the answers; the walk-forward test of the draft lists "
         "the API serves, every step scored with only the games before it, against the league's "
         "plain list; and the fixed notes as codes with their numbers. The client words them.",
         response_description="The reference.",
         responses=NO_DATA,
     )
     def reference(answers: Answers) -> ReferenceOut:
-        found = answers.get(Feature.reference)
+        found = answers.find(Feature.reference, WHOLE_KEY)
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path="/api/reference")
         return ReferenceOut.model_validate(found)
@@ -81,9 +94,9 @@ def scoped() -> APIRouter:
         "counts, and the `window` values the team routes take. `ranges` lists every patch range "
         "inside a season, an event or all games, with its count and, when it is not served, why. "
         "Windows are seasons, events and patches, never day counts. For one window (`window`, "
-        "else the default of the team routes, echoed in `window`): the `opponents`, `sides`, "
-        "`game_numbers` and `macro_sides` the routes answer for, with their games; a value not "
-        "listed gives 404 or 422.",
+        "else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, "
+        "`slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with "
+        "their games; a value not listed gives 404 or 422.",
         response_description="Filter values, newest first.",
         responses=problem(
             404,
@@ -97,6 +110,6 @@ def scoped() -> APIRouter:
         team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
     ) -> Filters:
         f = policy.filters(team, window, None, meta=True)
-        return catalog.filter_values(team, WindowUsed(value=f.window, games=f.games))
+        return catalog.filter_values(team, ScopeOut(window=f.window, played=f.games))
 
     return r

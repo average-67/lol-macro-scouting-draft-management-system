@@ -2,8 +2,10 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from lol_draft.schemas.base import Out, Scoped
+from lol_draft.core.evidence import Claimed
+from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import MapPhase
+from lol_draft.schemas.scope import Scoped
 
 
 class Frame(Out):
@@ -66,11 +68,9 @@ class PhaseEntry(Out):
     to_s: int | None = Field(
         default=None, description="End, in game seconds, excluded; null for late (to the end)."
     )
-    spots: int = Field(
-        description="The team's spots in the phase, summed over `minutes` (minutes of 2+ games)."
-    )
+    spots: int = Field(description="The team's spots in the phase, summed over `minutes`.")
     cells_kept: int = Field(
-        description="Rows of the team's layer for this phase (cells of 8+ spots): 0 greys the "
+        description="Rows of the team's layer for this phase (every cell with a spot): 0 greys the "
         "phase."
     )
 
@@ -82,20 +82,20 @@ class MinuteCount(Out):
     spots: int = Field(description="The team's spots in that minute over the window's games.")
 
 
-class MapOut(Scoped):
-    """One kind of spot on the map: the team's cells beside the league's."""
+class MapOut(Scoped, Claimed):
+    """One kind of spot on the map: the team's cells beside the league's.
+
+    `evidence` is estimated for wards (placements inferred from control wards leaving the
+    inventory, not read from the data), history for the other kinds.
+    """
 
     team: MapLayer = Field(
         description='The team\'s spots: columns "cell", "side" (index into names.side), '
-        '"count"; cells with 8+ spots only.'
+        '"count"; every cell with a spot.'
     )
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
     games: int = Field(description="The team's games: divide counts by it per game.")
     league_games: int = Field(description="Team-games in the comparison set.")
-    estimated: bool = Field(
-        description="True for wards: placements are inferred from control wards leaving the "
-        "inventory, not read from the data."
-    )
     phases: list[PhaseEntry] = Field(
         default=[],
         description="Laning, mid and late in game order with the team's spots and kept "
@@ -103,6 +103,6 @@ class MapOut(Scoped):
     )
     minutes: list[MinuteCount] = Field(
         default=[],
-        description="The team's spots per minute of the game, minutes in order; a minute with "
-        "spots from fewer than 2 games is left out. The same in every phase's answer.",
+        description="The team's spots per minute of the game, minutes in order. The same in every "
+        "phase's answer.",
     )

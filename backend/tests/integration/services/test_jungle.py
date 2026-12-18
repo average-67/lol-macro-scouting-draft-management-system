@@ -12,8 +12,8 @@ if TYPE_CHECKING:
 def test_jungle_reads_the_team_and_its_league(build_db: Connection) -> None:
     out = jungle.build(build_db, "c9", "2026")
     assert out is not None
-    assert (out.league.blue.x, out.league.blue.n) == (20, 20)
-    assert (out.follow_up.top_start.x, out.follow_up.top_start.n) == (40, 40)
+    assert (out.league.blue.x, out.league.blue.n) == (12, 12)  # the other team's games only
+    assert out.evidence == "history"
 
 
 # an event window still reads the whole season of its latest split
@@ -32,4 +32,4 @@ def test_an_event_window_reads_the_season(connect: Connect) -> None:
     assert spring is not None
     assert (spring.team.x, spring.team.n) == (35, 70)
     assert spring.split == "LCS 2026 Spring"
-    assert (spring.league.blue.x, spring.league.blue.n) == (35, 35)
+    assert (spring.league.red.x, spring.league.red.n) == (0, 35)  # c9 is not its own league

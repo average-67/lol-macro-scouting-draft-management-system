@@ -1,4 +1,88 @@
+from lol_draft.core.evidence import Evidence
+from lol_draft.schemas.enums import CheckKey, TraitKey
+
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 71: the win estimate is null under 10 rated games for either team (the 2026 hold-out shows no
+# gain there); `ready` stays, always true when the estimate is present
+# 70: API sync with the VALORANT app: `ready` on the win estimate (served from one rated game
+# each), `played` and `evidence` on players, one window entry type with `also`
+# 69: the dragon share test teaches its league line only from games that started before the
+# scored event (the served `/reference` note changes)
+# 68: `/history` and `/replay` (features `history`, `replay`: slice `series:<key>`), window entries
+# carry `first`, `last` and `thin`, the matchup is stored for the last-N windows (both teams'
+# latest N games), `ScopeOut.patch`
+# 67: new `/flags` and `/protect` (features `flags`, `protect`), `/habits` loses `specials`, a ban
+# `Rate` carries `series_count`, `/players` players carry `traits` (13 measures, a test each),
+# `/objectives` `control_wards` is purchases per minute, map layers use a grid of their own
+# (wards 10, kills and deaths 5), the dragon share test runs across events
+# 66: `/economy` `players[].evidence` follows the ungated cs_15 line test (repeats, was untested)
+# 65: main merged in: the one-game rule, the remainder rules, `Rate.hidden`, the `suppressed` and
+# `window_nesting` tables, the map cell minimum and the `below_privacy_floor` error are gone
+# (licence 4(b)); every last-N and every filter value is served; the player pool's thin mark is
+# the shared 8
+# 64: `/matchup` `strength` and `/habits` `after_win`/`after_loss` are `Claimed` blocks (`evidence`,
+# `test`: `win_gate`, `after_win_red`); `/maps/wards` names its test `maps_wards`; the win-gate
+# evaluation rows are gone (`win_gate` is a test note); `EvalKind.win_gate` removed
+# 63: the win-draft Brier test carries its scored-game and series counts
+# 62: role economy rows with one game are withheld like player rows
+# 61: rating forecasts at the same timestamp use only results from earlier timestamps
+# 60: the champion-shrink test scores both sides from the history before their game
+# 59: `/reference` chance and team-game rates hide samples from a single game
+# 58: a test note over players counts its hit in `players` (new `Unit.players`), not `teams`.
+# 57: no hard-coded research numbers: `/reference` loses `league_facts` and the `forecast` and
+# `streak_baseline` tests; ledger loses `comfort_left[].band`, `streak_ended[].baseline`,
+# `new_on_stage[].league`; matchup `empty_pools[].band` gone; `gd15`, `dragon_share`, `vision`,
+# `wards_cleared` carry `evidence` and `test`; `Suggestion.league` is `elsewhere`; `scope`
+# echoes `player`, `role`, `champion`; `team_recent.share` rounded to 2 decimals
+# 56: answers held as shared objects, no output change (memory)
+# 55: a combo record the cell pass left one game short is hidden again (two 2025 league windows)
+# 54: filters list sides, slices, players, champions, roles as {value, played}; players and
+# economy answers cut to rows by player, role, champion
+# 53: `/habits` `champions[]` carry `shrunk` and are ordered by it; reference test
+# `champion_shrink`
+# 52: `/objectives` `control_wards` is a `Claimed` block (`evidence` estimated, `test`
+# `macro_control_wards`) with `placed` (x/n wards past the halfway line)
+# 51: habits `champions[]` come furthest from the league first (was most games first)
+# 50: reference tests are typed (`statistic`, `value`, `low`, `high`, `hit`, `league`, ...), no
+# `values` or `rates` bags; `EvalRow` extends `EvalBase`
+# 49: matchup and sheet `our_bans`, `their_bans` are `Suggestion` rows
+# 48: the habits answer is stored as feature `habits` (was `draft_habits`)
+# 47: `/fearless` is `fearless` in `/habits`; the sheet has no `priority_by_role` or
+# `fearless_tracker`
+# 46: `/jungle` is `jungle` in `/objectives`
+# 45: draft `Option` rows and `next_game` carry `evidence` beside `test`
+# 44: the league baseline of a row is `league` (`league_picked`, `league_for_sides`, `others`)
+# 43: the game count is `played` in scope, health, teams and filters
+# 42: habits `champions[].ban_impact`, reference test `ban_impact`
+# 41: `/fearless` adds `proven_bans`, test `proven_bans`
+# 40: `/matchup` and `/draft/board` add `win` (pre-game win chance from rating and side), tests
+# `win_estimate` and `win_draft`; app tables `team_rating`, `rating_fit`
+# 39: `/champions/{champion}/lanes` is a `Claimed` block (`evidence`, `test` = `lane_flag`)
+# 38: economy `outer_plates` (plates from outer turrets before 14:00), test `macro_outer_plates`
+# 37: reference tests and evaluation rows lose the `comfort_left` test (it was close to a tautology:
+# a player with no open pool champion must pick outside the pool); `left` stays a plain count
+# 36: ledger `coverage` loses `short` (the count is `comfort_left[].left`); reference tests and
+# evaluation rows carry the `comfort_left` test
+# 35: ledger `comfort_left` carries `denied` and `instead`; reference tests and evaluation rows
+# carry the `instead` test
+# 34: reference tests and evaluation rows carry the next-game shortlist test (`next_game`)
+# 33: reference evaluation rows carry the team's last-15-games list (`team`, `team_gain`)
+# 32: draft lists: phase-1 bans add three counters (`team_draft` kind `against`, `team_versus`,
+# `team_recent`)
+# 31: one `scope` echo, plural single-word units, reference rows as EvalRow with the win gate,
+# bans between two teams only in matchup (`our_bans`, `their_bans`), habits without
+# slots, phases, pick order, blind picks, target bans and ban_phase1, league baselines without
+# the team itself
+# 30: head-to-head `word`, jungle `follow_up` and economy `plates` removed; jungle, fearless rows,
+# specials, turrets, firsts carry `evidence` = history
+# 29: one evidence marker (`evidence`, `test`) replaces the gate verdict, `off`, `estimated`
+# 28: player pools by decayed score (half-life 20 games), ledger bands refit
+# 28 on main: the one-game rule, the remainder rules and the map cell minimum are gone:
+# no `Rate.hidden`, no `suppressed` or `window_nesting` table, no `below_privacy_floor` error;
+# every last-N and every filter value is served; the player pool's thin mark is the shared 8,
+# not 10
+# 27: collided event slugs keep their season
+# 26: an answer stored as one zstd frame per row (`Packed`)
 # 25: map answers per game phase (phases, minutes), answers echo their window
 # 24: window_aliases (other keys for the same games), patches name their scopes, last-N cuts
 # 23: patch ranges inside a season or event (filters `ranges`, window_nesting table); answers
@@ -19,7 +103,53 @@
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 25
+EXPORT_VERSION = 71
+
+# `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
+# they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
+# The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
+# each test, and the export refuses a database whose test evidence differs from this.
+SERVED = {
+    CheckKey.macro_cs15: Evidence.repeats,  # the ungated line (the gated flag: too few games)
+    CheckKey.macro_gd15: Evidence.repeats,
+    CheckKey.macro_dragon_share: Evidence.history,  # holds in an event's halves, not across events
+    CheckKey.fresh_picks: Evidence.history,  # a count by game, not a forecast
+    CheckKey.macro_vision: Evidence.repeats,
+    CheckKey.macro_wards_cleared: Evidence.repeats,
+    CheckKey.macro_outer_plates: Evidence.history,
+    CheckKey.champion_shrink: Evidence.estimated,  # shrunk, not read
+    CheckKey.macro_control_wards: Evidence.history,  # purchases per minute: no repeat beyond wins
+    CheckKey.lane_flag: Evidence.repeats,
+    CheckKey.win_estimate: Evidence.estimated,
+    CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
+    CheckKey.proven_bans: Evidence.history,
+    CheckKey.ban_impact: Evidence.history,
+    CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
+    CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
+    CheckKey.maps_wards: Evidence.estimated,  # inferred wards; the test says the map repeats
+    CheckKey.protect: Evidence.repeats,
+    CheckKey.ban_flags: Evidence.repeats,
+    **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
+}
+
+# The evidence of the draft lists, from the latest season of the evaluation: each row that has a
+# plain list to beat is above it with a 95% interval over 0. The reference build refuses an
+# evaluation that says otherwise.
+DRAFT_LISTS = {
+    CheckKey.draft_lists: Evidence.repeats,
+    CheckKey.next_game: Evidence.repeats,
+    CheckKey.instead: Evidence.repeats,
+}
+
+# the evidence of the draft lists against the team's own last 15 games (`team_gain` of the rows)
+TEAM_LIST = Evidence.repeats
+
+# pseudo-games of the league's pick share pulled into a team's share (`shrunk`): chosen on the
+# 2025 games, scored on 2026 by `lol-draft evaluate` (test `champion_shrink`)
+SHRINK_K = 80
+
+POOL_HALF_LIFE = 20.0  # games of the player
+POOL_SCORE = 1.5
 
 Z999 = 3.29  # 99.9%: the z of a pick's lift test
 LIFT_GATE = 0.15  # a share this far above the league's (15 points) is a lift

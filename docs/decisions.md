@@ -4,11 +4,11 @@
 
 Accepted 2026-12-09. Replaces the Parquet and Polars tables and their two read paths.
 
-The first backend read five Parquet tables through Polars over two read paths: two sets of routes to keep equal, and Polars in the Vercel bundle.
+The first backend read five Parquet tables through Polars over two read paths: two sets of routes to keep equal, and Polars in the deployed bundle.
 
 - Ingest writes the build database `.cache/build.duckdb` (SQLAlchemy Core, tables in `dao/build_schema.py`). It holds licensed detail and never leaves the machine.
-- `lol-draft export` reads it through the services and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
-- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). `serve` and Vercel run the same app; `serve` refuses to start without the app database.
+- `lol-draft export` reads it through the services, which take every row from the read layer `dao/build_reads.py` (no SQL outside `dao/`, a unit test), and writes the app database `backend/data/app.duckdb`: aggregates only, under the privacy floor (section 2), then the leak scan fails the export on any finding.
+- The API reads only the app database (`dao/catalog.py`, `dao/answers.py`, `dao/counters.py`). `serve` runs the app locally and in the Railway image; `serve` refuses to start without the app database.
 - One endpoint per feature, values and codes only (no prose from the API). No Polars, pandas or pyarrow.
 
 Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencies of the API:
@@ -19,43 +19,48 @@ Options, measured 2026-12-09 (Linux, Python 3.14), installed runtime dependencie
 | DuckDB with SQLAlchemy Core | 66 MB for DuckDB, 97 MB in all | chosen |
 | Standard library only (`json`, `gzip`) | 0 MB | rejected: every filter and sum hand-written over files |
 
-Bundle: 97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb` (zstd, section 3), about 117 MB. Vercel's Python function limit is 500 MB (checked 2026-12-09, https://vercel.com/docs/functions/limitations).
+Bundle, measured 2026-12-13: 120 MB dependencies (uvicorn with its standard extras is a runtime dependency), 3 MB source, 61 MB `app.duckdb` (answers packed per row, section 3), about 184 MB; the Railway image (API and React app, no data), measured with a local `docker build`, is 459 MB, and the server uses 168 MiB of memory after start.
 
-Move the app data to remote storage when it passes 300 MB, or when coaches need a data refresh without a redeploy.
+Hosting is Railway: a Docker image without data, `app.duckdb` on a Railway volume at `/data`. The size limit is the volume and the RAM of the service, not a bundle limit. Move the data to remote storage only when it outgrows the volume, or when coaches need a data refresh without a redeploy.
 
 ## 2. Privacy floor and leak scan
 
-The GRID licence (`LICENSE.md` in the data repo) counts as Data any derived dataset that "still contains or allows reconstruction" of the original (section 1), forbids re-hosting it with a third party (section 3(a)) and allows results, statistics and charts (section 4(b)). A Vercel server is a third party, so the app database holds only aggregates that cannot be traced to one game.
+The GRID licence (`LICENSE.md` in the data repo) allows use for the Project only (section 2), forbids redistributing the Data or a derivative that "still contains or allows reconstruction" of it (sections 1 and 3(a)), and allows showing results, statistics and charts to judges and in demos (section 4(b)). The organizers confirmed (forum, 2026-12-11) that aggregate stats, draft records of featured series, single-match counts, replays and match history may be shown in a demo, as long as the GRID files are not committed and the original event data is not republished. So the line is: never commit or upload the GRID files, never republish the raw event data, no GRID IDs. Results, statistics, drafts, single-game counts, replays and match history may be served.
 
-Rules (values in `core/floor.py`):
+Two things were dropped on 2026-12-14 (export version 28) because they were stricter than the licence: the one-game rule (nothing over one game is hidden any more) and the remainder relations (no total, window or cell is held back or hidden so that a subtraction cannot give one game), plus the 8-spot minimum on map cells and the held-back last-N windows. Section 4 says what that removed and what it measured. Licence 4(b) and the organizers' answers allow single-match counts and match history, so one game is data we may serve.
+
+What stays:
 
 1. **Windows, not dates.** Answers use windows: `all`, a season, an event or a patch range (alone, or inside a season or an event). No date filter, no day counts.
-1. **Smallest unit.** A group, rate, mean or curve point is kept only over at least 2 games, at every level, so no level minus another reveals one game.
-1. **Map cells.** Positions are snapped to a 20 × 20 grid; a cell is kept with at least 8 spots.
-1. **Rates.** Every rate is `x/n` with its unit; a rate the floor removed is reported as hidden, not as zero.
-1. **No identifiers.** No GRID IDs or UUIDs. Teams are slugs; players are public handles.
-1. **No per-game lists.** No game, series, round or time columns, no lists in game order.
+1. **Thin marks.** Every rate is `x/n` with its unit; `thin` is true when n < 8, so a coach sees a small sample as small. One constant (`THIN = 8`) serves every thin mark: the player pool's own cut at 10 games was dropped because a held-out test found no break in the pool curve at 10 (10 was a convention). A count over one game is shown, thin.
+1. **Statistical floors.** A range needs 10 games (`MIN_RANGE_GAMES`) and spans at most 3 played patches (`MAX_SPAN`; a cost cap on export time, not a statistical or privacy rule, to be revisited after a size check: the limit is the app database size, not an export time budget); the meta window is the latest 10 games' patches. A counter needs 2 games (`MIN_COUNT`) and a mean over 2 samples (`MIN_MEAN`): a counter or a mean over one game is not a pattern. These are about sample size, not privacy.
+1. **Map grid.** Positions are snapped to a 20 x 20 grid and sit at cell centres; the scan fails a finer grid.
+1. **No identifiers.** No GRID IDs or UUIDs, no game, series, player or team ID columns. Teams are slugs; players are public handles.
 
-The leak scan (`export/check.py`) is the last step of `export` and a unit test. It fails on a forbidden column or JSON key, a date-shaped value, a GRID ID, UUID or long number that is not a season or a known handle, a rate, group or curve point over one game, a hidden rate that still carries counts, a map grid finer than 20 or a cell under 8 spots, and a one-game remainder (`one_game_remainder`: a total minus the parts published under it, a season over its events, a window over its game-number or side slices, a record's games over blue and red, must not be exactly 1; the export hides the parts or drops the smallest slice instead).
+The leak scan (`export/leak/`) is the last step of `export` and a unit test. It fails on a forbidden column or JSON key (`game_id`, `series_id`, `player_id`, `team_id`), a GRID ID, UUID or long number that is not a season or a known handle, and a map grid finer than 20.
 
 ## 3. App database shape: answers, manifest, version
 
 Accepted 2026-12-09. Written the same way in the VALORANT app.
 
-- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, slice)`; `slice` is `game:<n>` or `side:<x>`, `""` where a part does not apply. The filters (per team) and the league-wide reference (empty key) are answers rows too; `AnswerDao.get(feature, **key)` refuses a key part it does not know. A `suppressed` table marks keys the floor removed.
+- One `answers` table keyed by `ANSWER_KEY = (feature, team, window, opponent, slice)`; `slice` is `game:<n>` or `side:<x>`, `""` where a part does not apply. The filters (per team) and the league-wide reference (empty key) are answers rows too; `AnswerKey` (`dao/answers.py`) is the address; the export builds every key with it, `AnswerDao.read(feature, key)` answers the 404 of a miss (`no_games_in_window`) and `find` returns None.
 - Health comes from the `manifest` table (`version`, `data_cut`, `teams`, `games`), not from an answer row.
 - `core/rules.py` holds `EXPORT_VERSION`, bumped when an exported table or answer changes. `Catalog` compares it with the manifest on the first read and raises a `RuntimeError` naming `lol-draft export`; `serve` runs that read before it starts and exits 1.
-- The app database is written with zstd compression (`SET force_compression = 'zstd'`): 18.6 MB before, 18.1 MB after, measured 2026-12-09.
+- Each answer is stored as one zstd frame (`Packed` in `dao/app_schema.py`); the other columns keep DuckDB's default compression, and the rows are written in primary key order. Changed 2026-12-13 from `SET force_compression = 'zstd'` (18.6 MB before, 18.1 MB after, measured 2026-12-09): DuckDB's zstd compresses a vector of rows together, so one lookup decompressed thousands of answers. On the full export the API's uncached answers went from a 14.1 ms median and 130 ms at most to 4.5 ms and 66 ms; the file went from 44 MB to 61 MB.
 - Nothing stored for a valid key is a 404 `no_games_in_window` (an absent resource), as in the VALORANT app; 422 stays for contradictory input (`game_number` with `side`) and values over their length limit.
-- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory, the same file on Vercel, where `backend/` is the project root).
+- The app database path is anchored to the settings file (`backend/data/app.duckdb` from any directory and in the image).
 
-## 4. One-game rule and remainders
+## 4. One-game rule and remainders (dropped 2026-12-14, export version 28)
 
-Accepted 2026-12-09, the stricter of the two earlier rules. Any published `Rate` with n = 1 is hidden (`hidden` true, x = n = 0), whatever its unit: a count over one event can still be one game. The helper is `one_game(n)` in `core/floor.py`; the export walks every answer and the leak scan fails a one-game rate that got through.
+Accepted 2026-12-09, dropped 2026-12-14. (Export version 28 on `main`; the feature branch merged it at version 65, which also carries its own changes: `docs/api-changes.md`.) Any `Rate` with n = 1 was hidden (`hidden` true, x = n = 0), and a total minus the parts published under it had to be 0 or at least 2 (seasons over events, windows over side and game slices, a record over blue and red, cells, ranges against every other published window and cut). The writer settled it in passes (`export/privacy/`), the scan re-checked it (`export/leak/remainders.py`).
 
-A total minus the parts published under it must be 0 or at least 2, else the subtraction gives one game back (a hidden part counts 0). The relations: a team's `all` window over its seasons and a season over its events (`catalog_windows`); a season's answer over the same answer for each of its events; a whole answer over its blue and red side parts; the matchup totals over their parts; the won record of each side and pick order start (`Combo.won`, `Combo.league_won` in draft habits) over the team's record, over the same start in each game-number slice, and, after a win or a loss, under the window's start with game 1. The writer drops the event answer that would leave the remainder and stores a "too few games" marker in its place; a start's won record that would leave one game is hidden in the game-number slices first, then in the whole window (per team and window; the league's per window, as every team's answer repeats it). The leak scan (`export/check.py`) reads the same relations from the stored answers.
+Why it went: the GRID licence (section 4(b)) allows results, statistics, single-match counts and match history in a demo, and the organizers confirmed it (forum, 2026-12-11). The rule protected nothing the licence protects; the line is GRID files, raw events and GRID IDs. It also cost coaches data: hidden rates showed as nothing, ranges and last-N windows were held back, cells and one-game players were dropped.
 
-The same rule holds per cell: a rate's x or n in a season over the same cell in its events, and in a window over its game and side slices (per-player champion cells, matchup cells), counting a hidden or missing part as 0. A cell that would leave exactly one game hides its smallest shown part (an event, side or game-slice cell), so the season or window cell stays; the parent goes only when no part holds any of it (`Exporter.hide_cell_leaks`, repeated until nothing leaks); the scan reads it as `cell_leaks`. Added 2026-12-10 (export version 18).
+What was removed: `Rate.hidden` and its checks, the `one_game`, `keep_group`, `keep_cell` and `without_remainder` helpers, `export/privacy/` (relations, cells, settle), `export/leak/remainders.py`, `Cuts`, the `suppressed` and `window_nesting` tables, `ErrorCode.below_privacy_floor`, the map cell minimum of 8 spots, held-back last-N windows (every team serves last-5, last-10 and last-20 where it has more than N games), `MIN_PATCH_GAMES` in `evaluate` (a one-game patch is scored like any other), and the leak scan's date and per-game-list checks. Filter values over one game are listed. The thin mark (n < 8) is the sample-size signal.
+
+What stayed and why: `MIN_RANGE_GAMES` 10 and `MAX_SPAN` 3 (a range under 10 games is too thin to scout; the span cap bounds export cost only), the meta window of 10 games, the counters floor of 2 games and the mean floor of 2 samples (statistical), the 20 grid, and the ID checks. Ranges still held back are only those under the game floor or over the span cap.
+
+Measured before and after on the real data (44 teams, `export --workers 2`): see `docs/api-changes.md`, export version 28.
 
 ## 5. What repeats, and what is only history
 
@@ -63,7 +68,7 @@ The macro numbers marked "repeats" come from tests on the whole GRID data (1,697
 
 - Repeats beyond strength (style): control-ward share in the enemy half (0.52, 0.54 beyond strength), player CS per minute at 15 by role (0.43), plates lost per game (0.42), plates lost in mid (0.41, 0.46 beyond strength), top lane gold difference at 10:00 and 15:00 (0.36 to 0.38).
 - Follows strength (0.1 or less after removing win rate): gold lead at 15:00, dragon and baron share. The gold lead at 20:00 repeats but is weak beyond strength (0.19).
-- Repeats, weak beyond strength (0.15 to 0.32): plates before 14:00, game length in wins, first tower time, vision score and wards cleared per minute; teams sit close to the league on the last two.
+- Repeats, weak beyond strength (0.15 to 0.32; hand test, research only: `evaluate` serves outer plates before 14:00 as history, interval +0.00 to +0.12 plain, -0.01 to +0.14 beyond win share): plates before 14:00, game length in wins, first tower time, vision score and wards cleared per minute; teams sit close to the league on the last two.
 - Does not repeat: early jungle numbers (first scuttle, invades, first blood, kills by 10:00, first epic monster; split-half reliability 0.17 or lower), first dragon or grubs time, objective answers within 90 s, deaths before 15:00, lane gold for roles other than top.
 - Draft: a team's macro numbers do not predict its picks (every correlation with the tempo or early gold of its champions is 0.26 or weaker, 144 team-tournaments). Macro describes the opponent; the draft lists come from picks and bans only.
 - Caveats: there is no role field, so roles are inferred from in-game behaviour; plates are counted by lane over the whole game because 2025 and 2026 label turrets differently; control-ward counts differ by tournament, so only the enemy-half share is used.
@@ -77,9 +82,9 @@ Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read
 - Test (scratch script, aggregates only): for each 2026 team-game, the team's earlier games under each candidate window predicted its picks and bans (a top-5 list, Fearless-locked champions left out), 874 team-games, 95% series-bootstrap intervals against the season.
 - The team's latest patches until 10 games won: picks in the top 5 791/4370 against 710/4370 for the season (+1.9 points [+0.7, +2.9]), bans 1377/4369 against 1236/4369 (+3.2 [+2.1, +4.3]); it also beat the event (picks +1.8 [+0.7, +2.9], bans +1.5 [+0.4, +2.6]). One patch (picks −5.4) and all history (bans −7.4) lost.
 - First dragon, blood, tower and herald: no window beat the league average (Brier 0.2501), so the macro answers keep the season default.
-- The filters list the meta window first as `patches-<first>-<last>` with its games; `in_window` reads it as every team's games on those patches. No meta window under 10 games.
-- Players, draft habits, fearless, matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no answer in the team's meta window. Objectives, economy, jungle and maps keep the latest season.
-- The meta window can nest in a season, an event or `all`, or hold one, so the one-game rule (section 4) applies both ways: the filters widen the range by a patch while any cut of it (whole, a side, a game of the series, the games against one opponent) and any published cut of another window, one inside the other, differ by one game (a cut equal to a published one adds nothing), and the export drops a meta answer whose games differ from another window's by one; the leak scan checks the same.
+- The filters list the meta window first as `patches-<first>-<last>` with its games; `in_window` (`dao/build_reads.py`) reads it as every team's games on those patches. No meta window under 10 games.
+- Players, draft habits, fearless, matchup and sheet default to it; matchup and sheet fall back to the season when the opponent has no answer in the team's meta window. Objectives, economy, jungle and maps keep the latest season in the test above; the code (`team_filters` in `api/deps.py`) now gives every team route the meta window, and the latest season only when the team or the opponent has none.
+- The meta window can nest in a season, an event or `all`, or hold one, and no remainder check applies any more (section 4).
 
 ## 7. Data checks on every ingest
 
@@ -87,34 +92,113 @@ Accepted 2026-12-10. The draft follows the patch, so a team's draft answers read
 - Draft source: `draftActions` wins; event order is the fallback. Each game records `draft_check` (`agree`, `differ`, `actions_only`, `events_only`, `none`) and the report counts each status. In the 2025–26 feeds, 1,684 of 1,697 games agree and 13 of 1,697 differ. In every differing game, the events miss actions that `draftActions` holds—most often one step, sometimes the whole draft after the first event—and never the other way, so `draftActions` is the right source.
 - Rolled-back games and sessions: the feed parser drops a game whose `series-!started-game` arrives. The real feeds have 1 rollback (series 2877305) and 1 two-session feed (2885343, session 2 never started). Both were already dropped by the `session_valid` ID filter; the parser now agrees on its own. A game ID reused across sessions would still merge; none exists in the data.
 
+The build database keeps the per-team arrays `ward_grid` and `early_grid`: they are written at ingest and no reader uses them (`dao/build_reads.py` skips them; the maps read the spot arrays).
+
 ## 9. Exact windows: a season or event with a patch range
 
 Accepted 2026-12-11 (export version 23). Coaches pick the season, the tournament and a patch range from-to, not only the fixed windows.
 
 - **Key.** `all`, `2026` and an event slug are as before. A patch range is `patches-<first>-<last>` (every season, as the meta window already was) or `<scope>~patches-<first>-<last>` with the scope a season year or an event slug, e.g. `2026~patches-16.12-16.15`, `lcs-split-1-2026~patches-16.14-16.15`. `~` is URL-safe and never in a slug. A tournament belongs to one season, so season plus tournament is the tournament. The window key limit is 100 characters (an event slug is up to about 50).
-- **Which ranges are stored.** First and last patch are patches the team played in that scope. A range is served when it has at least 10 games (`MIN_RANGE_GAMES`, the meta window's size; the floor is 2, but a range under 10 games is too thin to scout), is at most 4 of the team's played patches long (`MAX_SPAN`) and passes the remainder rule below. The cap and the measured export cost are in the table at the end of this section.
+- **Collided event slugs.** Two events with one slug get `-2`, `-3` before the trailing season year (`lec-spring-2-2026`), so the relations that read the season from the key's last part still find it (export 27).
+- **Which ranges are stored.** First and last patch are patches the team played in that scope. A range is served when it has at least 10 games (`MIN_RANGE_GAMES`, the meta window's size; a range under 10 games is too thin to scout) and is at most 3 of the team's played patches long (`MAX_SPAN`). The cap and the measured export cost are in the table at the end of this section.
 - **Same games, one answer.** A range whose league games equal an earlier window's (a season range with the same games as the event, a range that is the whole season) is not stored twice: its `/filters` entry carries the earlier window's key. Seasons and events take their turn before `all`, so a range inside one season keeps the season's key.
-- **Remainder rule on ranges.** No two published windows of a team, nor a cut of one (whole, blue or red side, game 1 to 5 of the series, the games against one opponent) and a cut of the other, may differ by exactly one game when one holds the other. Ranges are tried shortest first, latest patches first, seasons and events before `all`; one that would leave one game against what is already published is held back (`one_game_remainder`) and its count is not listed. This is the nested-window rule of section 4 for every pair, the meta window included. `Cuts` in `export/answers.py` holds the published sets and answers "does this set differ from one by one game" with a hash lookup of each set minus one game.
-- **Answers are compared with nested windows only.** The export and the scan compare the same answer's counts across windows only where one window sits in the other (`window_nesting`: pairs of served windows of a team, inner and outer, at least one a range; no counts, no games). The older rule compared the meta window with every window of the team and dropped its answers when any count was one off. That hid `draft-habits` and `players` for a 22-game meta window (cloud9-kia, `patches-16.17-16.17`) because an unrelated 2025 event had 21 games. Unrelated windows now never count.
-- **A range without draft answers is not served.** After the answer-level drops, a range whose players or draft habits answer is missing is removed (its `catalog_windows` row, answers and nesting rows), and `/filters` lists it as `answers_withheld`; the meta window goes the same way, so the draft default falls back to the season instead of landing on 404 `below_privacy_floor`.
-- **`/filters` shape, the same as in the VALORANT app.** `windows` lists every valid key as `{value, games, kind}` (`kind`: `all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range`), `seasons`, `events` and `meta` are such entries, `patches` is `[{patch, games}]` oldest first, and `unavailable` is `[{value, games, kind}]` for the ranges between two played patches that are not served (under 10 games, over 3 patches, held back by the remainder rule, or answers withheld). A range whose count would give one game back beside the other listed counts (the same hash check on whole counts) is left out of `unavailable` altogether, so a listed count never lets a subtraction recover one game.
-- **What differs from the VALORANT app.** There the team's patches are cut into blocks and a range may only start and end on block edges, so any two windows differ by whole blocks. Here ranges are tried one by one against the exact game sets and cuts (blue and red side, game of the series, opponent), and the held-back ones are left out; the player cells inside a window are handled by the cell settle as before (`hide_cell_leaks`, repeated until nothing changes). Window keys are up to 100 characters (VALORANT: 60), because the longest event slug here is 47 characters and the range suffix is up to 20.
-- **A player line over one game** (`economy` `players[i].games`, an int, so no rate to hide) is left out of the answer by the writer (`_one_game_line`). A side slice of a long range can leave a role's main player one game; the first export of ranges failed the leak scan on it.
+- (Dropped in export version 28: Remainder rule on ranges.; see section 4.)
+- (Dropped in export version 28: Answers are compared with nested windows only.; see section 4.)
+- (Dropped in export version 28: A range without draft answers is not served.; see section 4.)
+- **`/filters` shape, the same as in the VALORANT app.** `windows` lists every valid key as `{value, games, kind}` (`kind`: `all`, `season`, `event`, `meta`, `range`, `season_range`, `event_range`), `seasons`, `events` and `meta` are such entries, `patches` is `[{patch, games}]` oldest first, and `unavailable` is `[{value, games, kind}]` for the ranges between two played patches that are not served (under 10 games, over the span cap, or answers withheld).
+- **What differs from the VALORANT app.** There the team's patches are cut into blocks and a range may only start and end on block edges, so any two windows differ by whole blocks. Here ranges are tried one by one against the exact game sets and cuts (blue and red side, game of the series, opponent). Window keys are up to 100 characters (VALORANT: 60), because the longest event slug here is 47 characters and the range suffix is up to 20.
+- (Dropped in export version 28: A player line over one game; see section 4.)
 
-Cap, measured 2026-12-11 on the real data (1,697 games, 44 teams, shared machine, one export at a time). Before: 364 team windows, 13,906 answers, export 319 s. Candidates without a cap: 8,921 ranges inside a season or event of a team (all patches, 2 or more games); with at least 10 games and at most 3 played patches 1,395, of which about 820 are distinct sets. After, with at most 4 patches: 11 min 07 s (2.1x, over the limit) and the first export failed the leak scan on a one-game player line (fixed, above). After, with at most 3 patches (the cap chosen): 889 windows (catalog_windows), 32,402 answers (2.3x), export 6 min 22 s (1.2x), app database 39.3 MB, 3,025 nesting rows, leak scan clean. Most of the extra answers are matchups and draft habits per opponent, which only exist where two teams share a window. The default meta window of cloud9-kia, `patches-16.17-16.17` with 22 games, now has players and draft habits answers (41 of 41 meta windows have both).
+Cap, measured 2026-12-11 on the real data (1,697 games, 44 teams, shared machine, one export at a time). Before: 364 team windows, 13,906 answers, export 319 s. Candidates without a cap: 8,921 ranges inside a season or event of a team (all patches, 2 or more games); with at least 10 games and at most 3 played patches 1,395, of which about 820 are distinct sets. After, with at most 4 patches: 11 min 07 s (2.1x; there is no time budget now, the limit is the app database size) and the first export failed the leak scan on a one-game player line (fixed, above). After, with at most 3 patches (the cap chosen): 889 windows (catalog_windows), 32,402 answers (2.3x), export 6 min 22 s (1.2x), app database 39.3 MB, 3,025 nesting rows, leak scan clean. Most of the extra answers are matchups and draft habits per opponent, which only exist where two teams share a window. The default meta window of cloud9-kia, `patches-16.17-16.17` with 22 games, now has players and draft habits answers (41 of 41 meta windows have both).
 
 ### Last N games (`last-5`, `last-10`, `last-20`)
 
 Accepted 2026-12-12. A coach scouting form asks for "the last 10 games". The keys count games, not days, and take no season, event or patch.
 
-- **Per team.** `last-10` is the team's 10 most recent games (by start, then game number of the series). The services read it as `last-10@<team id>` (`rows.last_games`), so the key stays the same for every team in the API and only the export knows the team.
+- **Per team.** `last-10` is the team's 10 most recent games (by start, then game number of the series). The services read it as `last-10@<team id>` (`dao/build_reads.py` `last_games`), so the key stays the same for every team in the API and only the export knows the team.
 - **League baseline.** The league side of an answer is the other games of the latest season the team's N games fall in, without the team's own games outside the N (so its record is its last N, and the baseline is not its old form). The sheet label is "last 10 games"; the baseline season is the latest season of the team's answer.
-- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; matchup does not, and a request with an opponent and a last-N window is 422 `invalid_opponent` (`RequestPolicy.filters`). A team with no more than N games has no such window (it would be `all`).
-- **Remainder rule.** The team's last-N game set and its cuts (side, game of the series, opponent) are checked with the same `Cuts` as the ranges against every published window of the team; a set one game off a published one is listed in `unavailable` (games = N) and not stored. Served ones are in `window_nesting`, so the scan compares them with their nested windows only.
-- **Filters.** `windows` lists the served ones with kind `last` and `games` = N; `unavailable` lists the held back.
+- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; the matchup has them too since export version 68 (each team reading its own last N games; `docs/api-changes.md`), so an opponent with a last-N window is served and `last_window` is gone from `OpponentReason`. A team with no more than N games has no such window (it would be `all`). Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
+- (Dropped in export version 28: Remainder rule.; see section 4.)
+- **Filters.** `windows` lists the served ones with kind `last` and `games` = N (every team with more than N games has all three).
 
 ### Other keys for the same games, patch scopes, and which last-N cuts count (2026-12-12, export version 24)
 
 - **Aliases.** A range with the league games of another window is stored once, under the earlier window's key (section 9). The filters now say which other keys name those games: `windows[].also` (and `meta.also`), e.g. `2026~patches-16.17-16.17` and `lcs-split-3-2026~patches-16.17-16.17` for the bare meta window `patches-16.17-16.17`. The export writes them to `window_aliases` (team, alias, window); `RequestPolicy.filters` resolves an alias key to its window (`Catalog.resolve`) before anything else, so every team route answers an alias like its window. A key that is a window of its own is never an alias. An alias of a withheld window is removed with it.
 - **Patch scopes.** `patches[]` entries carry `seasons` and `events`: the keys (season, event slug) of the listed seasons and events with games on that patch.
-- **Why last-N was mostly unavailable, and what was relaxed.** Measured on the real data (44 teams; teams with more than N games: 43 for 5, 41 for 10, 38 for 20). The check held a last-N window back when any cut of it (whole, red side, game of the series, opponent) was one game off a published window or cut. Held back before: last-5 26, last-10 28, last-20 35 (cuts involved: red side 17, 14 and 19; game of the series 9, 23, 28; opponent 12, 10, 12; whole 7, 7, 5; several at once are counted in each). Last-N has no matchup or opponent answer, so its opponent cuts are never published: they are left out of its own cuts (`_parts(..., opponents=False)`), while every other window's opponent cut is still compared with its other cuts. After: last-5 19 served and 24 held, last-10 16 and 25, last-20 5 and 33; three last-10 windows are then removed because their players or draft habits answer is withheld (`answers_withheld`). What still holds the rest back is the red-side cut (published as the side slice) and the game-of-the-series cut (published as the game slice), so they are not relaxed. Proof on the exported database (scratch script, not a command): for every team the published (window, slice, opponent) sets rebuilt from the build database, none of the 4,895 distinct sets of the 44 teams differs by exactly one game from another set of a different window involving last-N (0 across windows); the one pair involving last-N is the last-5 game-2 slice against the last-5 red slice inside the same window, the same kind of in-window pair that 131 other published sets already have (a side slice against a game slice is not a partition of the window, see section 4). The leak scan of the export is clean.
+- (Dropped in export version 28: Why last-N was mostly unavailable, and what was relaxed.; see section 4.)
+
+## 10. Phase-1 ban list terms (2026-12-14, export version 32)
+
+Weights were tuned on 2025 and scored once on 2026, walk-forward. Phase-1 bans add 1.0 x how often other teams banned the champion against the opponent (opponent's last 15 games), 0.5 x this team's earlier bans against this opponent in the season, 0.5 x its bans weighted 0.5 per 5 games back, and the Fearless series ban weight goes from 0.1 to 0.2. Held out 2026: 1693/2658 phase-1 bans in the top 5 against 1405/2658 for the league list (docs/evaluation.md). The weights come from research on 2025 games; the gain over the older list is not recomputed here. The research found the same terms lower phase-2 bans, so phase 2 and all picks are unchanged. A counter over an opponent pair needs 2 meetings (`MIN_COUNT`). The shares of the last games are stored to two decimals, so a reader cannot solve which games a ban was in. The head-to-head season is the season of the game scored, or the latest season in the export; the pair rows are in `team_versus`.
+
+## 11. The team's own recent list as a second baseline (2026-12-14, export version 33)
+
+A list of what the team did in its last 15 games is a harder comparison than the league's list, and the coach's own question ("is this better than what they did lately?"). Held out 2026, the draft lists beat it by +11.9 points [+9.7, +13.9] (phase-1 bans, 1693 vs 1377/2658), +23.8 [+21.0, +26.4] (phase-2 bans), +11.2 [+9.7, +12.9] (phase-1 picks), +7.5 [+5.6, +9.5] (phase-2 picks), +13.3 [+11.5, +15.0] and +4.8 [+3.0, +6.4] (first picks, phases 1 and 2). It is weaker than the league list in every row. Picks use the team's picks in the role over both phases; ties go to the league list. Shown in `docs/evaluation.md` as a column and in `EvalRow.team`.
+
+## 12. Next-game shortlist in the ledger (2026-12-14, export version 34)
+
+Per seat, the 10 open champions by the draft board's own pick rate (`player_rates`: the league's role picks of the last 60 games plus the player's decayed games, half-life 10); one function, `services/draft/next_game.py`, is served by the ledger and scored by `lol-draft evaluate`, so the number is the rule's. It assumes next game's lineup is the previous game's (the team's latest in the data when served; its last game of the series when scored, and a game is scored only when its team's previous game was in the same series). Held out 2026, walk-forward from game 2 of each series: 2014/2410 picks in the shortlist of their role, against 1748/2410 for the player's most-played champions still open: +11.1 points [+8.5, +13.9] over series, so `repeats`. 2025 (not held out, the rule's settings were chosen there): 2571/2877 against 2235/2877. A research run that scored one 10-name list per team, not per role, put 840/2420 in the list; the per-role lists here are an easier test, so the two do not compare. The role of a pick is the inferred role of the data.
+
+## 13. Picks instead of a denied champion (2026-12-14, export version 35)
+
+When a champion of a player's pool (decayed score 1.5 or more) is locked, banned or picked, the ledger names the player's 3 likeliest open champions in his role: the board's pick rate, `open_picks` in `services/draft/next_game.py`, one function for the ledger and `lol-draft evaluate`. No matching is needed (`cover()` is not used): a per-player ranking has no champion shared between players to assign. Scored at each pick of a player with such a champion gone at that step (earlier locks, earlier bans and picks of the game), walk-forward. Held out 2026: 2365/3792 picks (62.4%) in the 3 shown, against 2214/3792 (58.4%) for the league's 3 most picked open champions in the role: +4.0 points [+2.6, +5.2] over series, so `repeats`. 2025: 2720/3990 against 2601/3990. The pool is the player's last 80 games in the test and the stored comfort list when served, which differ only for champions last played over 80 games ago. A research run that counted the player's own most-played open champions against past fallbacks (46.4% against 32.7%, 8,015 picks) used a narrower condition (a named top champion banned) and is not comparable.
+
+## 14. The open comfort count, not a yes/no flag (2026-12-14, export version 36)
+
+`coverage.short` said only whether a player's open pool champions could fill the games left; the count of open pool champions (`comfort_left[].left`) says how many, so the flag is dropped and the count is the one field. It is a plain description with no test and no league band: the band was a table typed in from research, which `lol-draft evaluate` does not recompute, so it is no longer served. A test of the direction (a player with 1 or no open pool champion picks outside his pool) was removed in export version 37: a player with no open pool champion must pick outside it, so it was near a tautology.
+
+## 15. The pre-game win chance (2026-12-14, export version 40)
+
+Elo over game results (step 32, 25% of the distance to 1500 kept into a new season; both fixed, the step set on 2025) read before each game is updated, plus a logistic with a rating-gap scale and a blue-side term refit by Newton on the games before the scored one, never on it (`core/rating.py`; one code for `lol-draft evaluate`, the matchup answer and the board, whose app tables `team_rating` and `rating_fit` the export writes). Served only when both teams have 10 rated games and `lol-draft evaluate` finds the gain over the side-only chance above 0 over series (`SERVED` in `core/rules.py`; the export refuses a database whose test evidence differs). The weight of a draft term (the gap of two drafts' shrunk champion win rates, fitted on 2025) adds nothing in 2026, so the answer says so and no draft win % exists.
+
+## 16. Pipeline speed (2026-12-15)
+
+Measured on the real data, `--workers 1`, one command at a time, 44 teams. Answers identical: the app database tables hash the same before and after (answers unpacked), and the golden test is unchanged.
+
+| Command (LoL) | Before | After |
+| -- | -- | -- |
+| export, wall | 1088 s | 544 s |
+| export, phase teams | 901 s | 408 s |
+| export, phase write | 41 s | 8 s |
+| export, phase scan | 137 s | 120 s (run before the scan streamed its rows) |
+| export, peak memory (scope) | 4307 MB | 4301 MB (scan phase; 2123 MB before it, from 4122 MB) |
+| ingest, cold, one feed set | about 8 min | not re-measured end to end; 60 feeds 16.7 s to 14.2 s, same rows |
+| evaluate | 153 s, 360 MB | not re-measured |
+
+What changed: each answer is packed to its zstd frame when built (the `shared` dedup is gone); window reads stay cached across teams, only a team's own last-N reads are dropped (`dao/run_cache.py`); the scan reads the app database in chunks; ingest skips `inventory` and `abilities` when merging states.
+
+### After the merge with the winning-features code (2026-12-16)
+
+Same limits (`--workers 1`, `MemoryMax=5G`), 44 teams, 87,431 answers, 142.4 MB. The answers table hashes the same before and after the speed change (sha256 over the sorted rows, packed frames included), and `docs/evaluation.md` is byte for byte the same.
+
+| Command (LoL) | Winning features alone | Pipeline speed alone | Merged, before | Merged, after |
+| -- | -- | -- | -- | -- |
+| ingest, wall / peak | not re-measured | 318 s / 1.5 GB | 290 s / 1.6 GB | unchanged |
+| export with leak scan, wall / peak | about 22 min / 3.7 GB | 465 s / 2.1 GB | 612 s / 3.7 GB | 601 s / 2.3 GB |
+| evaluate, wall / peak | not re-measured | 72 s | 71 s / 595 MB | unchanged |
+
+The new features cost almost no time: flags, protect and history are under 1 s of 130 s over six profiled teams; players, matchup, habits, objectives, economy and the maps are the time (SQL reads, `team_games`, the traits table 7 percent). The merged export peaked higher than the speed branch alone because the traits table sat behind `functools.cache` as well as the run cache: every window table, and every team's last-N table, stayed for the whole run. With the run cache alone the peak fell by 1.4 GB. Wall time on the shared box moves with the other jobs running.
+
+### Parallel pipeline (2026-12-16, branch feat/mcp-and-speed)
+
+Same data, same code output: the build tables, the evaluation JSON and the app database tables hash the same before and after (sha256 over every table's sorted rows). The box has 6 cores (12 threads), shared; limit `MemoryMax=6G`, `MemorySwapMax=1G`, one heavy run at a time.
+
+| Command (LoL) | Before: `--workers 1` | After | What changed |
+| -- | -- | -- | -- |
+| ingest (cold feed cache) | 350 s / 1.4 GB | 70 s / 1.9 GB at 12 workers; 88 s / 1.5 GB at 8 | feeds are parsed in pure Python, so the time is CPU: largest feeds first, one per task |
+| evaluate | 71 s | 58 s / 0.9 GB at 5 workers | the macro tests run in parallel; the draft-list walk (55 s, `counter_rows` and `from_rows`) is sequential |
+| export, incl. leak scan | 796 s / 2.7 GB (with evaluate) | 233 s / 4.2 GB at 6 workers (298 s at 4) | a worker takes one window for a group of teams instead of one team for all windows, so its read cache is one window, not all |
+
+Export at `--workers 5` with the old per-team tasks hit the 6 GB cap (each worker cached every window, about 2 GB). Past 3 to 4 workers the CPU time per task doubles (6 physical cores), so more workers give little.
+
+Check after rebasing on main b854898 (2026-12-16, cgroup peak under `MemoryMax=6G`): ingest of main's code 386 s / 1.5 GB at 1 worker; export of main's code 1 worker 887 s including evaluate (2.9 GB). Export of this branch at the default 6 workers with a cold evaluation cache: 417 s including evaluate (4.6 GB peak). The ingest tables hash the same with main's and this branch's ingest (sha256 over each table's sorted rows), and all 22 app database tables hash the same, manifest included. Both ran on a shared box, so the wall times include some waiting for the heavy-run lock.
+
+### Measured 2026-12-17 on main cec7e08
+
+Each stage at its default workers, alone under the heavy-run lock, scope limits `MemoryMax=6G` and `MemorySwapMax=1G`, wall time taken after the lock was held, peak from the scope's `memory.peak`. Shared 12-thread box.
+
+| Stage (LoL) | Workers | Wall | Peak | Notes |
+| -- | -- | -- | -- | -- |
+| ingest | 6 | 68 s | 1.7 GB | cold feed cache (empty `.cache`), 728 series, 1,697 games |
+| evaluate | 6 | 56 s | 1.0 GB | cold evaluation cache |
+| export, incl. leak scan | 6 | 233 s | 4.1 GB | evaluation cache warm from the step before; leak scan clean; 87,431 answers |

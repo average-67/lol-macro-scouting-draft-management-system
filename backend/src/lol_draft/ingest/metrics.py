@@ -25,6 +25,13 @@ SETUP_S = (90, 150)  # first waves: where the laners stand decides the lane setu
 EDGE = 0.2  # a lane runs within this of the map edge, in base-to-base lengths (map view)
 LANE_FROM = 0.35  # ... and starts this far from the bases
 SOLO, DUO = 1, 2
+LINE_GAP_S = 360  # the two samples a line reads between are at most this far apart
+XP_UNTIL_S = 20 * 60 + 150
+LATE_FROM_S = 20 * 60  # late-game formation: snapshots from here on, one per 15 s
+LATE_STEP_S = 15
+LATE_BASE_R = 3500.0  # a player this near his team's start is at base, not in the formation
+LATE_LINK_R = 4500.0  # single-link distance of one group
+LATE_MIN_OUT = 4  # players outside base a snapshot needs to be read
 SAME_TAKE_S = 90  # grubs killed within this of each other are one take
 KILLS_UNTIL_S = 600
 SCUTTLE = "RiftScuttler"
@@ -58,6 +65,45 @@ def interpolate(farm: list[Farm], t: int, column: int) -> float:
     if span <= 0:
         return float(after[column])
     return before[column] + (after[column] - before[column]) * (t - before[0]) / span
+
+
+# the value at clock t, linear between the two samples around it; none when the game or a sample
+# gap ends before it
+def line_at(samples: list[Worth], t: int, gap: int = LINE_GAP_S) -> float | None:
+    points = [(0, 0.0), *samples]
+    i = bisect_right([p[0] for p in points], t)
+    if i >= len(points):
+        return None
+    before, after = points[i - 1], points[i]
+    if before[0] == t:
+        return before[1]
+    if after[0] - before[0] > gap:
+        return None
+    return before[1] + (after[1] - before[1]) * (t - before[0]) / (after[0] - before[0])
+
+
+def farm_total(farm: list[Farm]) -> list[Worth]:
+    return [(t, float(minions + neutral)) for t, minions, neutral in farm]
+
+
+# Own players outside base at one snapshot: all in one group (single link) is grouped, else split.
+def grouped(points: list[Point]) -> bool | None:
+    if len(points) < LATE_MIN_OUT:
+        return None
+    seen, todo = {0}, [0]
+    while todo:
+        a = todo.pop()
+        for b in range(len(points)):
+            if b not in seen and math.dist(points[a], points[b]) <= LATE_LINK_R:
+                seen.add(b)
+                todo.append(b)
+    return len(seen) == len(points)
+
+
+def late_style(snapshots: list[list[Point]], base: Point) -> tuple[int, int]:
+    found = [grouped([p for p in s if math.dist(p, base) > LATE_BASE_R]) for s in snapshots]
+    read = [f for f in found if f is not None]
+    return sum(read), len(read)
 
 
 def cs_15(farm: list[Farm]) -> float | None:

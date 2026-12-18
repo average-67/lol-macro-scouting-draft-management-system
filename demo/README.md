@@ -4,17 +4,17 @@
 
 | Section | Brief item | Routes |
 | -- | -- | -- |
-| Matchup | strength and lineups | `/api/teams/{team}/matchup`, `/players`, `/draft-habits` |
-| What they repeat | pick and ban tendencies that repeat most | `/api/teams/{team}/draft-habits` |
-| Fearless: how their draft shifts by game | the draft in games 3, 4 and 5 | `/api/teams/{team}/fearless`, `/sheet` |
-| Draft board | Fearless organizer: simulate and track pick and ban steps, burned champions, series ledger | `POST /api/draft/board`, `POST /api/draft/ledger` |
-| How to win the draft | first bans, what they take from us, live win-rate impact | `/api/teams/{team}/preview`, `/api/reference` (`win_gate`) |
-| Macro context | jungle start, first turret, gold, wards, turrets, lanes | `/api/teams/{team}/objectives`, `/economy`, `/jungle`, `/maps/{kind}` |
+| Matchup | strength and lineups | `/api/teams/{team}/matchup`, `/players`, `/habits` |
+| What they repeat | pick and ban tendencies that repeat most | `/api/teams/{team}/habits`, `/matchup` |
+| Fearless: how their draft shifts by game | the draft in games 3, 4 and 5 | `/api/teams/{team}/habits` (`fearless`) |
+| Draft board | Fearless organizer: simulate and track pick and ban steps, burned champions, series ledger | `POST /api/draft/board`, `POST /api/draft/fearless` |
+| How to win the draft | first bans, what they take from us, live win-rate impact | `/api/teams/{team}/matchup` (`our_bans`, `their_bans`), `/habits`, `/api/reference` (`evaluation`) |
+| Macro context | jungle start, first turret, gold, wards, turrets, lanes | `/api/teams/{team}/objectives` (with `jungle`), `/economy`, `/maps/{kind}` |
 | Can the lists be trusted? | walk-forward scoring of the lists | `/api/reference` (`evaluation`) |
 
-The API answers codes and values only. The page words every sentence from one `WORDS` table per code enum (errors, verdicts, facts, notes, reasons), and builds `x/n unit` from each `Rate`.
+The API answers codes and values only. The page words every sentence from one `WORDS` table per code enum (errors, verdicts, notes, reasons), and builds `x/n unit` from each `Rate`.
 
-Tests: `node --test demo/test.js` (no install; CI runs it).
+Tests: `node --test demo/test.cjs` (no install; CI runs it).
 
 ## Run it
 

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.ingest import metrics
 from lol_draft.ingest.align import align
+from lol_draft.ingest.rows import DraftStep, GameRows, PlayerFeed, Spot, TeamFeed
 from lol_draft.ingest.stream import merge_into, read_events
 
 if TYPE_CHECKING:
@@ -16,6 +17,7 @@ GOLD_10_S, GOLD_10_STALE_S = 600, 540
 PLATE = "-completed-destroyTurretPlate"  # team-... or player-... event
 START_S = 20  # first positions: the players stand at their fountain
 CONTROL_WARD = "Control Ward"
+PURCHASE = "player-purchased-item"
 DRAFT_EVENTS = {"team-picked-character": "pick", "team-banned-character": "ban"}
 DRAGON_SUFFIX = "Drake"
 ELDER = "player-completed-slayElderDragon"
@@ -45,86 +47,6 @@ def _undo(rows: list[tuple], event: tuple, clock: int = 0) -> None:
             return
 
 
-# own base at (0, 0), enemy base at (1, 1), in base-to-base lengths
-@dataclass(frozen=True, slots=True)
-class Spot:
-    t: int
-    x: float
-    y: float
-    player: str
-    assists: list[str] = field(default_factory=list)  # kills only
-
-
-@dataclass(frozen=True, slots=True)
-class DraftStep:
-    seq: int
-    kind: str
-    team: str | None
-    champion: str | None
-
-
-@dataclass(slots=True)
-class PlayerFeed:
-    player: str
-    team: str
-    champion: str | None
-    net_worth: float | None
-    gold_15: float | None
-    vision_score: float | None
-    wards_cleared: int
-    minions_early: float
-    neutral_early: float
-    centre_share: float | None
-    jungle_top: bool | None  # stood in the top half at about 1:35
-    cs_15: float | None = None  # creeps per minute from the full state nearest 15:00
-    gold_10: float | None = None  # net worth, not earned gold
-
-
-@dataclass(slots=True)
-class TeamFeed:
-    team: str
-    side: str
-    dragons: int
-    first_tower: bool
-    first_herald: bool
-    first_dragon: bool
-    first_blood: bool
-    first_grubs: bool
-    control_wards: int = 0  # placed: a Control Ward leaving the inventory
-    control_wards_enemy: int = 0  # of those, placed in the enemy half
-    first_blood_s: int | None = None  # clock of the game's first kill, either team
-    kills_10: int = 0
-    first_scuttle: bool = False  # took the game's first scuttle, not just the team's
-    scuttle_side: str | None = None  # "top" or "bot": the river side of its own first scuttle
-    first_epic: str | None = None  # the game's first epic monster: grubs, herald, dragon, ...
-    took_first_epic: bool = False
-    barons: int = 0
-    invade: bool = False  # a player deep in the enemy half before 1:30
-    gold_lead: list[float] = field(default_factory=list)  # own minus enemy gold, per minute
-    # GRID x GRID counts in the usual map view of the team: row 0 at the bottom (own base side),
-    # column 0 on the left (top lane runs up the left edge); enemy base at the top right
-    ward_grid: list[int] = field(default_factory=list)
-    early_grid: list[int] = field(default_factory=list)  # player positions 2:00-7:00
-    setup: str | None = None  # "standard", "lane swap" or "other": laners from 1:30 to 2:30
-    objectives: list[str] = field(default_factory=list)  # own epic takes in order, "kind:clock"
-    towers: list[str] = field(default_factory=list)  # enemy turrets taken in order, "top1:clock"
-    plates: list[str] = field(default_factory=list)  # turret plates taken in order, "top:clock"
-    ward_spots: list[Spot] = field(default_factory=list)  # control wards placed (player: placer)
-    kill_spots: list[Spot] = field(default_factory=list)  # where their kills died (the killer)
-    death_spots: list[Spot] = field(default_factory=list)  # where they died (the victim)
-
-
-@dataclass(slots=True)
-class GameRows:
-    game: str
-    duration_s: int | None
-    draft: list[DraftStep]
-    players: list[PlayerFeed]
-    teams: list[TeamFeed]
-    positions: dict[str, list[Sample]]  # player -> samples up to 10:00, for the role rule
-    draft_check: str = "none"  # agree, differ, actions_only, events_only, none
-
-
 @dataclass
 class GameState:
     game: str
@@ -137,6 +59,9 @@ class GameState:
     levels: dict[str, dict[int, int]] = field(default_factory=lambda: defaultdict(dict))
     dragons: list[tuple[str, int, str | None, str | None]] = field(default_factory=list)
     items: dict[str, str] = field(default_factory=dict)  # item id -> name, from named events
+    xp: dict[str, list[Worth]] = field(default_factory=lambda: defaultdict(list))
+    late: dict[str, dict[int, Point]] = field(default_factory=lambda: defaultdict(dict))
+    bought: list[tuple[str, str, int]] = field(default_factory=list)  # item id, team, clock
     # item, team, spot, clock, player
     lost: list[tuple[str, str, Point | None, int, str]] = field(default_factory=list)
     # clock, killer team, killer, victim team, victim, victim's spot, assisting players
@@ -264,6 +189,13 @@ class GameState:
                     self.items.pop(target["id"])
             else:
                 self.items[target["id"]] = name
+        if etype == PURCHASE and target.get("id"):
+            team = str(((raw.get("actor") or {}).get("state") or {}).get("teamId", ""))
+            bought = (str(target["id"]), team, self.clock)
+            if reversed_:
+                _undo(self.bought, bought, clock=2)
+            else:
+                self.bought.append(bought)
         if etype == "player-lost-item" and target.get("id"):
             actor = (raw.get("actor") or {}).get("state") or {}
             pos = (actor.get("game") or {}).get("position")
@@ -284,9 +216,16 @@ class GameState:
             self.start[pid] = (float(position["x"]), float(position["y"]))
         if position and t <= metrics.POSITIONS_UNTIL_S:
             self.positions[pid][t] = (float(position["x"]), float(position["y"]))
+        if position and t >= metrics.LATE_FROM_S:
+            self.late[pid].setdefault(
+                t // metrics.LATE_STEP_S, (float(position["x"]), float(position["y"]))
+            )
         worth = player.get("netWorth")
         if worth is not None:
             self.worth[pid].append((t, float(worth)))
+        xp = player.get("experiencePoints")
+        if xp is not None and t <= metrics.XP_UNTIL_S:
+            self.xp[pid].append((t, float(xp)))
         if full and "unitKills" in player:
             units = {u.get("unitName"): int(u.get("count", 0)) for u in player["unitKills"]}
             self.farm[pid].append((t, units.get("minion", 0), units.get("neutralMinion", 0)))
@@ -360,6 +299,7 @@ class GameState:
                 if o.get("type") in FIRSTS
             }
             placed, enemy = self._control_wards(teams_state, team)
+            late = self._late(team)
             out.append(
                 TeamFeed(
                     team=tid,
@@ -372,6 +312,9 @@ class GameState:
                     first_grubs=firsts.get("first_grubs", False),
                     control_wards=placed,
                     control_wards_enemy=enemy,
+                    wards_bought=self._wards_bought(tid),
+                    late_grouped=late[0],
+                    late_snapshots=late[1],
                     **metrics.tempo(self.kills, self.monsters, tid),
                     **self._maps(teams_state, team, positions),
                     gold_lead=self._gold_lead(teams_state, tid),
@@ -395,7 +338,18 @@ class GameState:
         else:
             stop, minions, neutral = start, 0.0, 0.0
         worth = self.worth.get(pid, [])
+        creeps = metrics.farm_total(farm)
+        experience = self.xp.get(pid, [])
+        damage = p.get("damagePercentage")
         return PlayerFeed(
+            cs_at_10=metrics.line_at(creeps, 600),
+            cs_at_15=metrics.line_at(creeps, 900),
+            cs_at_20=metrics.line_at(creeps, 1200),
+            xp_at_10=metrics.line_at(experience, 600),
+            xp_at_15=metrics.line_at(experience, 900),
+            xp_at_20=metrics.line_at(experience, 1200),
+            gold_20=metrics.gold_at(worth, 1200, 1140),
+            damage_share=None if damage is None else float(damage) / 100,
             player=pid,
             team=tid,
             champion=(p.get("character") or {}).get("name"),
@@ -446,6 +400,19 @@ class GameState:
         mid = (mine + theirs) / 2
         enemy = sum(1 for s in spots if s is not None and (s > mid) == (theirs > mine))
         return len(spots), enemy
+
+    def _wards_bought(self, tid: str) -> int:
+        ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
+        return sum(1 for item, team, _ in self.bought if item in ward_ids and team == tid)
+
+    def _late(self, team: Json) -> tuple[int, int]:
+        base = self._start(team)
+        ids = [p["id"] for p in team.get("players") or [] if p.get("id")]
+        if base is None:
+            return 0, 0
+        steps = sorted({k for pid in ids for k in self.late.get(pid, {})})
+        snapshots = [[self.late[p][k] for p in ids if k in self.late.get(p, {})] for k in steps]
+        return metrics.late_style(snapshots, base)
 
     def _frame(self, teams_state: list[Json], team: Json) -> Frame | None:
         other = next((t for t in teams_state if t.get("id") != team.get("id")), None)

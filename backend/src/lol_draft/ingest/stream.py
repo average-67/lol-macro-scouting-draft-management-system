@@ -16,22 +16,36 @@ def read_events(path: Path) -> Iterator[Event]:
             yield from json.loads(line).get("events", [])
 
 
-# Missing fields in partial states are not deletions; lists of dicts merge by ID.
+# Keys no reader looks at (a player's items and abilities are most of a state): not merged.
+UNREAD = frozenset({"inventory", "abilities"})
+
+
+# Missing fields in partial states are not deletions; lists of dicts merge by ID. This runs on
+# every state of a feed, so a plain value is stored before any type check of the old one.
 def merge_into(base: Json, delta: Json) -> None:
     for key, value in delta.items():
-        old = base.get(key)
-        if isinstance(old, dict) and isinstance(value, dict):
-            merge_into(old, value)
-        elif isinstance(old, list) and isinstance(value, list) and _keyed(old, value):
-            by_id = {item["id"]: item for item in old}
-            for item in value:
-                if item["id"] in by_id:
-                    merge_into(by_id[item["id"]], item)
-                else:
-                    old.append(item)
-        else:
-            base[key] = value
+        kind = type(value)
+        if kind is dict:
+            if key in UNREAD:
+                continue
+            old = base.get(key)
+            if type(old) is dict:
+                merge_into(old, value)
+                continue
+        elif kind is list:
+            if key in UNREAD:
+                continue
+            old = base.get(key)
+            if type(old) is list and _keyed(old) and _keyed(value):
+                by_id = {item["id"]: item for item in old}
+                for item in value:
+                    if item["id"] in by_id:
+                        merge_into(by_id[item["id"]], item)
+                    else:
+                        old.append(item)
+                continue
+        base[key] = value
 
 
-def _keyed(*lists: list[Any]) -> bool:
-    return all(isinstance(item, dict) and "id" in item for items in lists for item in items)
+def _keyed(items: list[Any]) -> bool:
+    return all(type(item) is dict and "id" in item for item in items)

@@ -1,20 +1,23 @@
+import hashlib
 import logging
 import math
+import pickle
 import re
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.draft import ORDER
 from lol_draft.dao import build_store
-from lol_draft.ingest.game import GameRows, parse_feed
+from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.meta import Meta
 from lol_draft.ingest.report import IngestReport
 from lol_draft.ingest.roles import game_roles, vote
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from lol_draft.ingest.rows import GameRows
 
 type Row = dict[str, Any]
 
@@ -28,28 +31,79 @@ STATS = (
     "wards_cleared",
     "cs_15",
     "jungle_top",
+    "gold_20",
+    "damage_share",
+    *(f"{n}_at_{m}" for n in ("cs", "xp") for m in (10, 15, 20)),
 )
 
 log = logging.getLogger(__name__)
 
 PLACEHOLDER = re.compile("test", re.IGNORECASE)
-_FEED_CHUNK = 4
 
 
-def read_feeds(meta: Meta, data_dir: Path, workers: int | None) -> list[GameRows]:
+# the modules that turn one feed into rows: a change to any of them reads every feed again
+READERS = (
+    "ingest/game.py",
+    "ingest/stream.py",
+    "ingest/metrics.py",
+    "ingest/align.py",
+    "core/draft.py",
+)
+
+
+def reader_digest() -> str:
+    package = Path(__file__).parents[1]
+    return hashlib.sha256(b"".join((package / name).read_bytes() for name in READERS)).hexdigest()
+
+
+class FeedJob(NamedTuple):
+    feed: Path
+    cache: Path  # where its games are kept between runs
+    code: str  # `reader_digest()`
+
+    # what the games depend on: the reading code and the feed as last written (two feeds of one
+    # name in different folders would share a cache file, never its games)
+    def key(self) -> tuple:
+        found = self.feed.stat()
+        return self.code, str(self.feed), found.st_size, found.st_mtime_ns
+
+
+# A feed's games depend only on its job's key, so a rerun reads them back from the cache; the
+# cache is ours, written beside the build database in `.cache/`.
+def feed_games(job: FeedJob) -> list[GameRows]:
+    path, key = job.cache / f"{job.feed.name}.pickle", job.key()
+    if path.exists():
+        with path.open("rb") as f:
+            kept_key, found = pickle.load(f)  # noqa: S301 (our own cache file, never downloaded)
+        if kept_key == key:
+            return found
+    found = parse_feed(job.feed)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("wb") as f:
+        pickle.dump((key, found), f, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.replace(path)
+    return found
+
+
+def read_feeds(meta: Meta, data_dir: Path, cache: Path, workers: int) -> list[GameRows]:
     played = {g["series"] for g in meta.games}
     files = [s["file"] for s in meta.series if s["series"] in played]
-    paths = [data_dir / f for f in files if (data_dir / f).exists()]
+    cache.mkdir(parents=True, exist_ok=True)
+    code = reader_digest()
+    jobs = [FeedJob(data_dir / f, cache, code) for f in files if (data_dir / f).exists()]
     valid = {g["game"] for g in meta.games}
     out: list[GameRows] = []
     if workers == 1:
-        results = map(parse_feed, paths)
-        for games in results:
+        for games in map(feed_games, jobs):
             out += [g for g in games if g.game in valid]
         return out
+    # the largest feeds first, one at a time, so no worker is left with a big one at the end
+    order = sorted(range(len(jobs)), key=lambda i: -jobs[i].feed.stat().st_size)
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for games in pool.map(parse_feed, paths, chunksize=_FEED_CHUNK):
-            out += [g for g in games if g.game in valid]
+        done = pool.map(feed_games, [jobs[i] for i in order])
+        found = dict(zip(order, done, strict=True))
+    for i in range(len(jobs)):
+        out += [g for g in found[i] if g.game in valid]
     return out
 
 
@@ -77,6 +131,13 @@ def _feed_rows(feeds: list[GameRows]) -> dict[str, list[Row]]:
                     "wards_cleared": p.wards_cleared,
                     "cs_15": p.cs_15,
                     "jungle_top": p.jungle_top,
+                    "gold_20": p.gold_20,
+                    "damage_share": p.damage_share,
+                    **{
+                        f"{n}_at_{m}": getattr(p, f"{n}_at_{m}")
+                        for n in ("cs", "xp")
+                        for m in (10, 15, 20)
+                    },
                 }
                 for p in team
             ]
@@ -93,6 +154,9 @@ def _feed_rows(feeds: list[GameRows]) -> dict[str, list[Row]]:
                 "first_grubs": t.first_grubs,
                 "control_wards": t.control_wards,
                 "control_wards_enemy": t.control_wards_enemy,
+                "wards_bought": t.wards_bought,
+                "late_grouped": t.late_grouped,
+                "late_snapshots": t.late_snapshots,
                 "first_blood_s": t.first_blood_s,
                 "kills_10": t.kills_10,
                 "first_scuttle": t.first_scuttle,
@@ -206,9 +270,9 @@ def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
     }
 
 
-def ingest(data_dir: Path, out: Path, workers: int | None = None) -> IngestReport:
+def ingest(data_dir: Path, out: Path, workers: int = 1) -> IngestReport:
     meta = Meta.load(data_dir)
-    feeds = read_feeds(meta, data_dir, workers)
+    feeds = read_feeds(meta, data_dir, out.with_name("series"), workers)
     log.info("parsed %d games from feeds", len(feeds))
     tables = assemble(meta, feeds)
     report = IngestReport()

@@ -23,7 +23,7 @@ GET {{host}}/api/teams/{{team}}/matchup?opponent={{team}}
 %}
 
 ### Unknown champion: 404 champion_not_found
-GET {{host}}/api/champions/NoSuchChampion/lanes
+GET {{host}}/api/champions/NoSuchChampion/lane-counters
 
 > {%
   client.test("status", () => client.assert(response.status === 404));

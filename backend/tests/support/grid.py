@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from lol_draft.core.draft import ORDER, ROLES
 from lol_draft.core.settings import Settings
+from lol_draft.dao.app_schema import unpack
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
-from lol_draft.export import build as export
+from lol_draft.export import writer as export
 from lol_draft.ingest.build import ingest
 
 if TYPE_CHECKING:
@@ -275,6 +276,7 @@ class FeedWriter:
             "id": player.pid,
             "name": player.name,
             "netWorth": worth,
+            "experiencePoints": 200.0 * t / 60,
             "position": {"x": x, "y": y},
         }
         if full:
@@ -283,6 +285,7 @@ class FeedWriter:
             out |= {
                 "character": {"name": g.picks[side][i], "id": new_id()},
                 "visionScore": 1.0 * minutes,
+                "damagePercentage": 20.0,
                 "unitKills": [
                     {"unitName": "minion", "count": int(minions * minutes)},
                     {"unitName": "neutralMinion", "count": int(neutral * minutes)},
@@ -590,3 +593,16 @@ def two_team_league(root: Path) -> FakeGrid:
             game(b, a, B5, A5),
         )
     return grid
+
+
+def unpacked(rows: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
+    # the export workers hand their answers over as zstd frames
+    return {
+        t: [
+            {**r, "payload": json.loads(unpack(r["payload"]))}
+            if isinstance(r.get("payload"), bytes)
+            else r
+            for r in rs
+        ]
+        for t, rs in rows.items()
+    }

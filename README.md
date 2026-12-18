@@ -5,7 +5,8 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ## Docs
 
 - [docs/backend-guide.md](docs/backend-guide.md): how the backend works, endpoint by endpoint.
-- [docs/decisions.md](docs/decisions.md): why DuckDB; the privacy floor and leak scan; the app database shape; the one-game rule and remainders; what repeats.
+- [docs/decisions.md](docs/decisions.md): why DuckDB; the ID leak scan; the app database shape; which privacy rules were dropped and which stay; what repeats.
+- [docs/features.md](docs/features.md): every feature the API serves with its evidence and held-out number, the removed ones and the ideas not built.
 - [docs/evaluation.md](docs/evaluation.md): how often the draft lists held (generated).
 - [docs/jetbrains.md](docs/jetbrains.md): how JetBrains tools and AI agents were used.
 
@@ -20,7 +21,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
-uv run lol-draft export        # the aggregate-only app database backend/data/app.duckdb, leak-scanned
+uv run lol-draft export        # the app database backend/data/app.duckdb, leak-scanned
 uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
 uv run lol-draft openapi       # regenerate contract/openapi.json after API changes (--check to verify)
 uv run pytest                  # unit and integration
@@ -37,30 +38,48 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | -- | -- | -- |
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
+| `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the demo |
 | `LOL_DRAFT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
-| `LOL_DRAFT_RATE_LIMIT` | 300 | Requests per minute per client; kept in the process |
+| `LOL_DRAFT_RATE_LIMIT` | 1200 | Requests per minute per client; kept in the process |
 
 ## Hosted demo
 
-One data path: the API reads only `backend/data/app.duckdb`, written by `lol-draft export` and checked by its leak scan (no GRID IDs, dates or per-game lists; any group, cut, mean or curve point over one game dropped; map cells of at least 8 spots). Why DuckDB, the measured bundle and the limits: [docs/decisions.md](docs/decisions.md). Teams are slugs.
+One data path: the API reads only `backend/data/app.duckdb`, written by `lol-draft export` and checked by its leak scan (no GRID files, raw events or GRID IDs; map grids no finer than 20; thin marks under 8 games). Why DuckDB, the measured bundle and the limits: [docs/decisions.md](docs/decisions.md). Teams are slugs.
 
 Errors have one shape: `{"code": "...", "params": {...}}` (`ErrorOut`) for every 404, 422, 401 and 429; the client words the message. The input is never echoed in full (params are clipped).
 
 ### Deploy
 
-CI has no GRID data, so the deploy runs from a machine that has it:
+CI has no GRID data and deploys nothing: hosting is Railway, set up and deployed by hand, the data from a machine that has it:
 
-1. `uv run lol-draft ingest` and `uv run lol-draft export`; the export fails if its leak scan finds anything.
+1. `uv run lol-draft ingest` and `uv run lol-draft export`; the export fails if its leak scan finds anything and leaves the previous `backend/data/app.duckdb` as it was, so check its exit code before you upload.
 1. Check it locally: `uv run lol-draft serve` (it reads `backend/data/app.duckdb`).
-1. The Vercel project root is `backend/`: run `vercel deploy` there. Deploy from the CLI, not from Git: `data/app.duckdb` is git-ignored. `backend/.vercelignore` lets only `data/app.duckdb` through from `data/` and keeps tests, HTTP files and `.cache` out. `[tool.vercel]` in `backend/pyproject.toml` points at `src.lol_draft.api.vercel:app`.
-1. In the Vercel project settings set `LOL_DRAFT_PASSWORD` and `LOL_DRAFT_CORS_ORIGINS` (the frontend's origin). The in-process rate limit counts per instance; add a WAF rule for a hard limit. Check `/api/health` after the first deploy.
+1. Railway, once per app, by hand: create the project, `railway login`, `railway link`, then `npm install` and `railway config apply` (`.railway/railway.ts`: the `draftbook` service from the `Dockerfile`, a volume at `/data`, Amsterdam, health check, restart policy, no sleep, 1 vCPU and 1 GB at most). In the dashboard generate a domain and set `LOL_DRAFT_PASSWORD`. Code goes up with `railway up`. No GitHub workflow deploys or calls Railway; deploys are manual.
+1. Data (manual script, never run by CI): `deploy/railway-data.sh draftbook` uploads `backend/data/app.duckdb` and the logos in `backend/data/logos/` to the volume and restarts the service. GitHub never sees the file; until the first upload the container waits. The password gate lets `/api/health` through. The rate limit counts per replica and per client from Railway's `X-Real-IP` header (`LOL_DRAFT_CLIENT_IP_HEADER`, set in the image).
 
 `backend/data/app.duckdb` never goes into git.
 
 ## Data rule
 
-GRID data is licensed for this hackathon only. Never commit or upload it, or anything built from it: `.cache/`, CSV and `.zst` files are git-ignored. Only the aggregate app database may ship.
+GRID data is licensed for this hackathon only. Never commit or upload the GRID files or raw events: `.cache/`, CSV and `.zst` files are git-ignored. Results, statistics, drafts, single-game counts and match history may ship in the app database.
+
+## Team logos and countries
+
+No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`LOL_DRAFT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge. Teams whose terms forbid using their logo get none. A team that asks gets its logo removed.
+
+Countries and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0, committed in `backend/src/lol_draft/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). `/api/teams` serves each team's `country` or `region`, `colour` and `ink`; `/api/countries` each player's country with the source. Russia and Belarus are never shown.
+
+## Third-party content
+
+The MIT licence covers our code only; these files keep their owners' terms.
+
+- Match data: provided by GRID, licensed for this hackathon only. Never in this repository; the app shows only statistics built from it.
+- Riot Games: champion images from Data Dragon.
+- Team names and logos: trademarks of their owners, shown only to identify teams in match statistics. No licence was granted to us.
+- `backend/src/lol_draft/data/teams.json`, `players.json`: Liquipedia and Logopedia, CC BY-SA 3.0, not MIT.
+
+A free, non-commercial hackathon project (Cloud9 x JetBrains Hackathon 2026), not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.
 
 ## Riot legal notice
 

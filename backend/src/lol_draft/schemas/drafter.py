@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.draft import Kind
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Claimed, Rate
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role, Sureness, WhyCode
 
@@ -41,8 +41,11 @@ class Why(Out):
     )
 
 
-class Option(Out):
-    """One champion in a draft list: a plain sum of counted rates, not a fitted model."""
+class Option(Claimed):
+    """One champion in a draft list: a plain sum of counted rates, not a fitted model.
+
+    `test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.
+    """
 
     champion: str = Field(description="Champion name.")
     role: Role | None = Field(

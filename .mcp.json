@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lol-draft": {
+      "command": "uv",
+      "args": ["run", "lol-draft", "mcp"],
+      "env": { "LOL_DRAFT_API": "http://127.0.0.1:8100" }
+    }
+  }
+}

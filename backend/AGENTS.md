@@ -4,30 +4,44 @@ FastAPI API over DuckDB (SQLAlchemy Core). The full guide is [docs/backend-guide
 
 ## Structure
 
-The same layout as the VALORANT app; these files are the same text in both apart from the package name, change both together: `core/evidence.py` (`Rate`, `wilson`, `THIN`), `core/order.py` (`ranked`), `core/errors.py`, `api/cache.py` (`AnswerCache`), `api/errors.py`, `api/vercel.py`, `dao/engine.py` and the rate limit in `api/app.py`. Code lives in `src/lol_draft/`:
+The same layout as the VALORANT app; these files are the same text in both apart from the package name, change both together: `core/evidence.py` (`Rate`, `wilson`, `THIN`, `Evidence`, `Claimed`), `core/order.py` (`ranked`), `core/errors.py`, `api/cache.py` (`AnswerCache`), `api/errors.py`, `dao/engine.py` and the rate limit in `api/app.py`. Code lives in `src/lol_draft/`:
 
-- `ingest/`: reads the GRID data (`meta.py`; the feeds through `stream.py` (events, state merge), `game.py` (`GameState`, one game's rows) and `metrics.py` (pure measures); `align.py`, `roles.py`) and writes the build database `.cache/build.duckdb` (`build.py`: `ingest(data, out, workers)` returns an `IngestReport` from `report.py`, kept as the `ingest_report` table and as `ingest_report.json` beside the database; `dao/build_schema.py`, `dao/build_store.py`, `dao/engine.py`).
-- `dao/`: the table definitions and the readers. `build_schema.py` is the build database, `app_schema.py` the app database `backend/data/app.duckdb` (aggregates only); the API reads the app database only, through `catalog.py` (`Catalog`: health from the manifest, the `EXPORT_VERSION` check, teams, windows, filters, champions), `answers.py` (`AnswerDao`: `get(feature, **key)` over `ANSWER_KEY`, `below_floor`, `manifest`) and `counters.py` (`CounterDao`); `app.py` (`AppDao`: `types()`, `tables()`) reads the written tables for the leak scan.
-- `services/`: the logic, one module per area. The team features (players, draft_habits, fearless, objectives, economy, maps, jungle) each have `build(conn, team, window, ...)` over the build database (`rows.py` reads a window once per export; `sheet.py` and `reference.py` build the sheet and the reference) and run only at export time. At run time the board, preview and ledger read `DraftCounts` from the app database (`CounterDao`).
+- `ingest/`: reads the GRID data (`meta.py`; the feeds through `stream.py` (events, state merge), `game.py` (`GameState`, one game's reducer) with its records in `rows.py` (`GameRows`, `PlayerFeed`, `TeamFeed`) and `metrics.py` (pure measures); `align.py`, `roles.py`) and writes the build database `.cache/build.duckdb` (`build.py`: `ingest(data, out, workers)` returns an `IngestReport` from `report.py`, kept as the `ingest_report` table and as `ingest_report.json` beside the database; `dao/build_schema.py`, `dao/build_store.py`, `dao/engine.py`).
+- `dao/`: the table definitions and the readers. `build_schema.py` is the build database, `build_reads.py` every read of it (module functions over the connection: `in_window`, `team_rows`, `player_rows`, `seen`, the map spot counts, the catalog reads; map constants in `core/maps.py`; `tests/unit/test_sql_in_dao.py` fails when a query is built or run, or SQLAlchemy's query names, duckdb or polars are imported, anywhere else, and when `dao/` imports `services` or `export`) and `run_cache.py` the per-run cache (`per_run`, `clear`) the services and the export keep those reads in, `app_schema.py` the app database `backend/data/app.duckdb`; the API reads the app database only, through `catalog.py` (`Catalog`: health from the manifest, the `EXPORT_VERSION` check, teams, windows, filters, champions), `answers.py` (`AnswerKey`, the address of an answer, its fields are `ANSWER_KEY[1:]`; `AnswerDao`: `read(feature, key)` raises the 404 with its cuts, `find(feature, key)` returns None, `of_window(feature, team, window)` lists a window's answers, `manifest`) and `counters.py` (`CounterDao`); `app.py` (`AppDao`: `types()`, `tables()`) reads the written tables for the leak scan.
+- `core/part.py`: `Part` (a game number or a side: the `slice` of a key), `WHOLE`, `PARTS`, `SIDE_PARTS`, `GAME_NUMBERS`; `dao` and `services` both read it.
+- `services/`: the logic, one module per area. The team features (players, draft_habits, fearless, objectives, economy, maps, jungle) each have `build(conn, team, window, ...)` over the build database (`dao/build_reads.py` reads a window once per export, `rows.py` shapes it into `TeamGame`; `sheet.py` and `reference.py` build the sheet and the reference) and run only at export time. At run time the board, preview and ledger read `DraftCounts` from the app database (`CounterDao`).
 - `schemas/`: the Pydantic models, one module per area, plus `base.py` (`Out`, `In`), `enums.py`.
-- `core/`: helpers shared by every layer: `evidence.py` (`Rate`, `wilson`, `THIN`: the same text as in the VALORANT app, change both together), `order.py` (`ranked`, the same in both), `draft.py` (the 20-step draft order and the draft count maths), `rules.py` (`EXPORT_VERSION`, the lift constants), `stats.py` (`shrink_mean`, `x_of_n`, `share_of`), `floor.py` (the privacy floor, `one_game`), `errors.py`, `windows.py` and `settings.py`.
-- `api/`: `app.py`'s `create_app(settings)` builds the FastAPI app over the app database (`cache.py` `AnswerCache`, password gate, rate limit, gzip, CORS) and `contract()` the same app without data, for the contract; `routes/` (one module per area, each router with its own prefix; shared parameters, `GATES` and `problem()` in `deps.py`; `policy.py` checks team, opponent and window once against the `Catalog`). One data path: no local or hosted mode. `vercel.py` is the Vercel entrypoint. The app database is `backend/data/app.duckdb` (gitignored, written by `export`, the Vercel project root is `backend/`); `serve` refuses to start without it.
-- `export/`: `build.py` writes the app database from the build database through the services (zstd-compressed), `answers.py` builds the filters and the health facts, `counters.py` the catalog rows and the draft counters (`rows.seen(conn, as_of)`, walk-forward), `check.py` is the leak scan (`payload()` is public: the e2e test runs it over served JSON), `evaluation.py` the draft-list test; the export and the scan apply `core/floor.py`, the privacy floor.
-- `core/settings.py`: `Settings.from_env()`, the only reader of the environment, and the fixed paths (`REPO`, `APP_DB`, `CONTRACT`, `BUILD_DB`), anchored to the module file (`BACKEND = parents[3]`; `APP_DB = BACKEND/data/app.duckdb`, which is the same file on Vercel, where `backend/` is the root) so every command works from any directory (`data_dir` stays relative to the working directory, like `STL_DATA_DIR`).
+- `core/`: helpers shared by every layer: `evidence.py` (`Rate`, `wilson`, `THIN`: the same text as in the VALORANT app, change both together), `order.py` (`ranked`, the same in both), `draft.py` (the 20-step draft order and the draft count maths), `rules.py` (`EXPORT_VERSION`, the lift constants), `stats.py` (`shrink_mean`, `x_of_n`, `share_of`), `floor.py` (the leak scan's ID columns and the 20 grid), `errors.py`, `windows.py` and `settings.py`.
+- `api/`: `app.py`'s `create_app(settings)` builds the FastAPI app over the app database (`cache.py` `AnswerCache`, password gate, rate limit, gzip, CORS) and `contract()` the same app without data, for the contract; `routes/` (one module per area, each router with its own prefix; shared parameters, `GATES` and `problem()` in `deps.py`; `policy.py` checks team, opponent and window once against the `Catalog`). One data path: no local or hosted mode. The app database is `backend/data/app.duckdb` (gitignored, written by `export`); `serve` refuses to start without it.
+- `export/`: `writer.py` writes the app database from the build database through the services (each answer one zstd frame; `Exporter` wires the builders to `SHAPES`), `plan.py` says where each feature is written (`Shape` flags: windows, last, opponents, parts, macro; `keys()` yields the `AnswerKey`s of a team through `AnswerKey.of`; `SHAPES` is the one ordered list of features, in row order; `Plan` is what a worker process receives; `tests/unit/export/test_plan.py` fails when a `Feature` lacks a shape, a read or a route), `answers.py` builds the filters and the health facts, `counters.py` the catalog rows (teams, champions); the draft counter rows are `services/draft/counter_rows.py` (`build_reads.seen(conn, as_of)`, walk-forward), which `evaluate` scores too, `leak/` is the leak scan (`payload.py` the payload rules and `payload()`, public: the e2e test runs it over served JSON, with its table of shape rules `GROUPS`; `scan.py` `scan()` over the app database). It checks ID columns, GRID IDs and UUIDs, grids finer than 20 (`core/floor.py`). The one-game rule, the remainder relations and the map cell minimum were dropped: licence 4(b), [decisions.md](../docs/decisions.md).
+- `core/settings.py`: `Settings.from_env()`, the only reader of the environment, and the fixed paths (`REPO`, `APP_DB`, `CONTRACT`, `BUILD_DB`), anchored to the module file (`BACKEND = parents[3]`; `APP_DB = BACKEND/data/app.duckdb`) so every command works from any directory (`data_dir` stays relative to the working directory, like `STL_DATA_DIR`).
+- `evaluate/`: `evaluation.py` the draft-list test (walk-forward over the build database), `repeat.py` the repeat tests behind the macro claims, `role_accuracy.py` the check of the inferred roles; `lol-draft evaluate` writes their markdown, and `export` reads the draft-list result through `jobs.py` (the cached `Evaluation` model in `schemas/reference.py`).
 - `cli.py`: the `lol-draft` commands (`ingest`, `evaluate`, `export`, `serve`, `openapi`); `jobs.py` holds `ingest`, `evaluate` and `export` and loads only when one runs, so `serve` and `openapi` import neither the ingest nor the export code. `serve` reads `Catalog.teams()` first and exits 1 naming `lol-draft export` when the app database is from older code (`EXPORT_VERSION`).
-- Imports point one way: `api` imports `services`, which import `dao`, `schemas` and `core`. `schemas` imports only `core`. `ingest` stays apart. Nothing below `api` or `export` imports them.
+- Imports point one way: `api` imports `services`, which import `dao`, `schemas` and `core`. `schemas` imports only `core`. The four command packages (`ingest`, `export`, `evaluate`, `api`) never import each other, and `core`, `dao`, `schemas` and `services` import none of them; `tests/unit/test_import_rules.py` checks both, with no exception. `jobs.py` is the only place that joins commands. `core` and `schemas.enums`/`schemas.base` are the base layer: `core` imports nothing else from `schemas`, `schemas` imports only `core`, `dao` imports no `services`, `services` import no command (the same test file).
+
+## Commands and shared code
+
+| Command | Package | Reads | Writes |
+| -- | -- | -- | -- |
+| `ingest` | `ingest/` | GRID files | `.cache/build.duckdb` |
+| `export` | `export/` | build database | `backend/data/app.duckdb` |
+| `evaluate` | `evaluate/` | build database | `docs/evaluation.md`, the evaluation cache |
+| `serve` | `api/` | app database | HTTP |
+
+Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` start the commands.
 
 ## Module map
 
 | Path | Holds | Reads from |
 | -- | -- | -- |
 | `ingest/` | GRID files to the build database | `STL_DATA_DIR` |
-| `dao/` | table definitions, engine, the readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao`, the build writer `build_store.py` | DuckDB |
-| `services/` | feature logic (`build(conn, team, window, ...)`), `rows.py`, `draft/` count logic | `dao`, `schemas`, `core` |
+| `dao/` | table definitions, engine, the readers `Catalog`, `AnswerDao`, `CounterDao`, `AppDao`, `build_reads.py` (all build database reads), `run_cache.py`, the build writer `build_store.py` | DuckDB |
+| `services/` | feature logic (`build(conn, team, window, ...)`), `rows.py` (`TeamGame`, `team_games`), `draft/` count logic | `dao`, `schemas`, `core` |
 | `schemas/` | Pydantic models, `enums.py` (every code a `StrEnum`), `base.py` (`Out`, `In`) | `core` |
 | `core/` | `evidence`, `order`, `draft`, `rules`, `stats`, `floor`, `windows`, `settings`, `errors` | nothing above it |
-| `export/` | app database writer (`build`, `answers`, `counters`), leak scan, evaluation | build database, `services` |
-| `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `champions`, `draft`, `team`), `deps`, `policy`, `errors`, `vercel` | app database |
+| `export/` | app database writer (`writer`, `plan`, `answers`, `counters`), leak scan (`leak/`) | build database, `services` |
+| `evaluate/` | walk-forward draft-list test, repeat tests, role accuracy (markdown for `docs/evaluation.md`) | build database, `services` |
+| `api/` | `create_app`, `contract`, `cache`, `routes/` (`catalog`, `champions`, `draft`, `team`), `deps`, `policy`, `errors` | app database |
 | `cli.py`, `jobs.py` | `ingest`, `evaluate`, `export`, `serve`, `openapi` | all of the above |
 
 ## Rules
@@ -37,7 +51,7 @@ The same layout as the VALORANT app; these files are the same text in both apart
 - Windows are patches, splits, events and seasons, never day counts.
 - The API returns values and codes, never verdict text; the client writes the words.
 - No GRID IDs in any response: teams and players by name slug, series by `date-team-team` keys.
-- A rate over one game (`one_game(n)`, n = 1, whatever the unit) is stored as a `Rate` with `hidden=true` and `x` = `n` = 0; a slice of one game gets a marker row in the `suppressed` table (no counts) and answers 404 `below_privacy_floor`, while a key with nothing stored answers 404 `no_games_in_window` (params team, window). The leak scan fails a hidden rate with counts (`hidden_with_counts`), a one-game rate and a date column, and a one-game remainder (`one_game_remainder`: a total minus the parts published under it is 0 or 2+, else subtraction gives one game; the writer hides the record's side parts or drops the smallest game or side slice).
+- A rate over one game is served like any other, with the thin mark (n < 8); a key with nothing stored answers 404 `no_games_in_window` (params team, window). The leak scan fails ID columns, GRID IDs and UUIDs, finer map grids.
 
 ## Conventions
 
@@ -59,7 +73,7 @@ The same layout as the VALORANT app; these files are the same text in both apart
 
 - Resource first, plural nouns, ids in the path (`/api/teams/{team}/players`); windows, opponent and filters are query parameters. `/api` prefix, kebab-case segments, snake_case JSON, no version segment: `contract/openapi.json` is the version.
 - 200 read, 404 unknown team, opponent or window and nothing stored for the key (`no_games_in_window`), 422 bad or contradictory parameters (`game_number` with `side`, a value over its length limit: team 40, opponent 40, window 100), 405 wrong method, 401 and 429 from the gate and the limit (listed on every operation through `GATES`). Every 4xx body is `ErrorOut {code, params}`; the API sends codes, never prose. No RFC 9457 `problem+json`. Routes give each error with example bodies through `problem()` in `api/deps.py`.
-- One endpoint per feature, under the team: `/api/teams/{team}/<feature>` (`filters`, `preview`, `players`, ...). Computations that are not resources keep one prefix (`/api/draft/board`, `/api/draft/ledger`): POST for a body, GET for a cacheable read.
+- One endpoint per feature, under the team: `/api/teams/{team}/<feature>` (`filters`, `forecast`, `players`, ...). Computations that are not resources keep one prefix (`/api/draft/board`, `/api/draft/fearless`): POST for a body, GET for a cacheable read.
 - `/api/health` returns `status` (`ok` or `no_data`) with the data cut and counts.
 - `operation_id` is the function name (`generate_unique_id_function`), `separate_input_output_schemas=False`, every route has one tag, 404 and 422 `ErrorOut`. `tests/unit/test_openapi_conventions.py` checks the spec: every operation has an id, tags and `ErrorOut` responses, and no inline `enum`.
 - `contract/openapi.json` is generated (`uv run lol-draft openapi`, sorted keys), never edited; `--check` runs in CI and in the e2e test against the served spec.
@@ -69,26 +83,26 @@ The same layout as the VALORANT app; these files are the same text in both apart
 - One `APIRouter` per area in `api/routes/`, shared parameters and dependencies (`Team`, `Opponent`, `Matchup`) in `api/deps.py`; tests use `dependency_overrides`. Domain errors live in `core/errors.py`, one handler maps them to `ErrorOut`.
 - Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen); request bodies extend `In` (`extra="forbid"`). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
 - Model names are noun plus role suffix and unique across modules; import from the area module, no re-export hub.
-- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route, locally only (never when `VERCEL` is set).
+- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route, when the repo `demo/` folder is there (the image copies it).
 
 ### Storage and tools
 
 - One data path: the API reads `backend/data/app.duckdb` only. Never read `.cache/build.duckdb` or GRID files from a route. Why DuckDB: [docs/decisions.md](../docs/decisions.md).
-- `core/floor.py` is the only source of the privacy floor; the export drops under it and `export/check.py` fails on a leak.
+- `core/floor.py` is the only source of the leak scan's ID columns and the 20 grid; `export/leak/` fails on a leak.
 - Ruff `select = ["ALL"]` with short reasoned ignores; ty on py314, pinned by `uv.lock`; prek runs format, lint, ty and `uv lock --locked` on commit, pytest on push, and the `type(scope): summary` check on the message.
 - Answers are cached in process (`AnswerCache`, LRU, 256 entries): the key is the path and the sorted query pairs the route declares, so a parameter the route ignores makes no new entry. The same class as in the VALORANT app.
 - Ports: LoL 8100, VALORANT 8200.
 
-### Vercel
+### Railway
 
-- Project root `backend/`; `[tool.vercel] entrypoint = "src.lol_draft.api.vercel:app"` (module-level `app`, loaded once per instance; a bare `lol_draft...` fails the build: no module file at the project root). Main dependencies only: fastapi, pydantic, duckdb, sqlalchemy, duckdb-engine; uvicorn is the optional `local` extra and dev tools stay in the root `dev` group.
-- `backend/vercel.json` sets `maxDuration` 10. `backend/.vercelignore` keeps tests, HTTP files, SQL and `.cache` out of the upload and is the licence gate: only `data/app.duckdb` ships from `data/`.
-- Limit 250 MB uncompressed, 500 MB for Python, large functions (beta) up to 5 GB (https://vercel.com/docs/functions/limitations, checked 2026-12-09). Bundle measured 2026-12-09: about 117 MB (97 MB dependencies, 3 MB source, 17.3 MiB `app.duckdb`; zstd took 0.5 MB off 18.6 MB). The filesystem is read-only except `/tmp`. The in-process cache and rate limit are per instance; a WAF rule is the real limit.
-- `APP_DB` resolves to `/var/task/data/app.duckdb` there (`parents[3]` of `src/lol_draft/core/settings.py`); `tests/unit/core/test_settings.py` loads the settings file from a copy laid out that way, and a `git check-ignore` run over `.vercelignore` showed `data/app.duckdb` as the only `data/` file shipped.
-- `vercel build` (2026-12-10, local, no upload) passed: runtime python3.14, `maxDuration` 10 from the function key, `lol_draft` installed into `_vendor/`, no uvicorn.
+- The root `Dockerfile` builds two stages: `node:24-slim` runs `npm ci` and `npm run build` in `frontend/`; `python:3.14-slim` installs the main dependencies only (`uv sync --package lol-draft`, frozen, no dev group) and the source, and copies the built app to `demo/`, which the API serves at `/` (`index.html` doubles as `404.html` for deep links). The `.dockerignore` is an allowlist and the licence gate: no data file enters the image.
+- The app database lives on a Railway volume at `/data` (`LOL_DRAFT_APP_DB=/data/app.duckdb` in the image). The manual script `deploy/railway-data.sh <service>` (never run by CI) uploads it (`railway volume files upload`) and runs `railway redeploy`. The container waits for the file before `serve` starts.
+- `.railway/railway.ts` (Railway infrastructure as code; `railway.json` is closed to new services and ends on 2027-01-01): the service, the volume, region, health check `/api/health` (300 s, so a first deploy can wait for the upload), restart on failure, no sleep, resource caps. Applied by hand with `railway config apply`. No GitHub workflow deploys or calls Railway; deploys are manual.
+- Measured 2026-12-13 with a local `docker build` and the database on a mounted folder: image 459 MB, the server at 168 MiB of memory after start. One process: the cache, the rate limit and `gc.freeze()` after the warm-up are per replica.
+- `LOL_DRAFT_CLIENT_IP_HEADER=x-real-ip` in the image: the rate limit keys on Railway's client address header. Unset (local), it keys on the socket peer and ignores forwarded headers.
 
 ## Commands
 
-Serving locally needs uvicorn: the root `dev` group installs the `local` extra, so `uv sync` is enough. Paths are anchored to the repo, so commands also work from `backend/`. Settings from the environment: `STL_DATA_DIR`, `LOL_DRAFT_APP_DB`, `LOL_DRAFT_PASSWORD`, `LOL_DRAFT_CORS_ORIGINS`, `LOL_DRAFT_RATE_LIMIT` (all read in `core/settings.py`).
+`uv sync` installs everything serving needs. Paths are anchored to the repo, so commands also work from `backend/`. Settings from the environment: `STL_DATA_DIR`, `LOL_DRAFT_APP_DB`, `LOL_DRAFT_PASSWORD`, `LOL_DRAFT_CORS_ORIGINS`, `LOL_DRAFT_RATE_LIMIT`, `LOL_DRAFT_CLIENT_IP_HEADER` (all read in `core/settings.py`).
 
 Run from the repo root: `uv run pytest` · `uv run ruff format` · `uv run ruff check --fix` · `uv run ty check` · `uv run lol-draft ingest`

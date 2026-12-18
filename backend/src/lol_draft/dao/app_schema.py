@@ -1,7 +1,23 @@
-from sqlalchemy import ARRAY, JSON, BigInteger, Column, Double, Integer, MetaData, String, Table
+import json
+from compression import zstd
+from typing import Any
 
-# Aggregates only; the privacy floor is in core/floor.py. Absent key parts are "", not null.
-# A slice is "game:<n>" (game of the series) or "side:blue" / "side:red".
+from sqlalchemy import (
+    ARRAY,
+    JSON,
+    BigInteger,
+    Column,
+    Double,
+    Integer,
+    LargeBinary,
+    MetaData,
+    String,
+    Table,
+    TypeDecorator,
+)
+
+# Results and statistics, no GRID files or IDs (core/floor.py). Absent key parts are "", not null.
+# A slice is "game:<n>" (game of the series), "side:blue" / "side:red" or "phase:<phase>" (maps).
 metadata = MetaData()
 
 
@@ -9,13 +25,35 @@ def _key(name: str) -> Column:
     return Column(name, String, primary_key=True, default="")
 
 
+def pack(text: str) -> bytes:
+    return zstd.compress(text.encode())
+
+
+def unpack(frame: bytes) -> str:
+    return zstd.decompress(frame).decode()
+
+
+# An answer is JSON stored as one zstd frame per row. DuckDB's own zstd compresses a vector of
+# rows together, so reading one answer decompressed thousands of them (measured 2026-12-13).
+class Packed(TypeDecorator[Any]):
+    impl = LargeBinary
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Any) -> bytes | None:  # noqa: ANN401
+        del dialect  # the hook signature is fixed by SQLAlchemy
+        if isinstance(value, bytes):  # already one frame: the export workers pack theirs
+            return value
+        return None if value is None else pack(json.dumps(value))
+
+    def process_result_value(self, value: Any, dialect: Any) -> Any:  # noqa: ANN401
+        del dialect  # the hook signature is fixed by SQLAlchemy
+        return None if value is None else json.loads(unpack(value))
+
+
 ANSWER_KEY = ("feature", "team", "window", "opponent", "slice")
 answers = Table(
-    "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", JSON, nullable=False)
+    "answers", metadata, *map(_key, ANSWER_KEY), Column("payload", Packed, nullable=False)
 )
-
-# keys the export left out because of the privacy floor (a slice of one game): no counts
-suppressed = Table("suppressed", metadata, *map(_key, ANSWER_KEY))
 
 # Kinds: pick (key role), banned, ban (key phase), patch (key patch, champion "").
 draft_meta = Table(
@@ -47,6 +85,32 @@ team_draft = Table(
     Column("champion", String),
     Column("k", BigInteger),
     Column("games", BigInteger),
+)
+team_versus = Table(
+    "team_versus",
+    metadata,
+    Column("team", String),
+    Column("opponent", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
+team_recent = Table(
+    "team_recent",
+    metadata,
+    Column("team", String),
+    Column("phase", BigInteger),
+    Column("champion", String),
+    Column("share", Double),
+)
+team_goals = Table(
+    "team_goals",
+    metadata,
+    Column("team", String),
+    Column("goal", String),
+    Column("x", BigInteger),
+    Column("n", BigInteger),
 )
 role_slots = Table(
     "role_slots",
@@ -90,6 +154,21 @@ lane_pairs = Table(
     Column("behind", BigInteger),
     Column("total", Double),
 )
+# the rating of each team with 10+ games after the latest game, and the one fitted scale and side
+team_rating = Table(
+    "team_rating",
+    metadata,
+    Column("team", String),
+    Column("rating", Double),
+    Column("games", BigInteger),
+    Column("wins", BigInteger),
+)
+rating_fit = Table(
+    "rating_fit",
+    metadata,
+    Column("scale", Double),
+    Column("side", Double),
+)
 # per team: the player of its latest game in each role
 lineups = Table(
     "lineups",
@@ -99,7 +178,7 @@ lineups = Table(
     Column("player", String),
 )
 # per team, kind seen_split (picked or banned in its latest league split), played (by its current
-# players, ever) or comfort (3+ games by `player` in its latest league season; player "" otherwise)
+# players, ever) or comfort (decayed pool of `player`, any team; player "" otherwise)
 team_champions = Table(
     "team_champions",
     metadata,
@@ -121,11 +200,16 @@ COUNTERS = (
     draft_meta,
     player_pool,
     team_draft,
+    team_versus,
+    team_recent,
+    team_goals,
     role_slots,
     role_answers,
     pairs,
     lane_strength,
     lane_pairs,
+    team_rating,
+    rating_fit,
     lineups,
     team_champions,
     champion_roles,
@@ -138,7 +222,7 @@ catalog_teams = Table(
     Column("name", String),
     Column("season", Integer),
     Column("events", ARRAY(String)),
-    Column("games", BigInteger),
+    Column("played", BigInteger),
 )
 catalog_windows = Table(
     "catalog_windows",
@@ -146,15 +230,6 @@ catalog_windows = Table(
     Column("team", String, primary_key=True),
     Column("window", String, primary_key=True),
     Column("games", BigInteger),
-)
-# which served window sits inside another one of the same team (a game of the inner is a game of the
-# outer), as far as a patch range is one of the two: the leak scan reads it to compare their answers
-window_nesting = Table(
-    "window_nesting",
-    metadata,
-    Column("team", String, primary_key=True),
-    Column("inner", String, primary_key=True),
-    Column("outer", String, primary_key=True),
 )
 # another key for the games of a served window (`also` in the filters): the routes answer with the
 # window's answer
