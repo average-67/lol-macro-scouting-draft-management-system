@@ -25,7 +25,6 @@ log = logging.getLogger("lol_draft")
 
 DIR_VAR = "GRID_OA_DIR"
 DEFAULT_DIR = REPO.parent / "grid-open-access"
-TITLE_IDS = {"lol": "3", "val": "6"}
 PAGE = 50
 NODE_DEPTH = 3
 # A rerun lists the series Central Data changed since the last run (less OVERLAP), and fetches a
@@ -47,7 +46,7 @@ def _at(text: str | None) -> datetime | None:
 @dataclass(frozen=True, slots=True)
 class Store:
     root: Path  # <data dir>/<title>
-    title: str  # a key of TITLE_IDS
+    title: str  # GRID's short name: lol or val
 
     def _read(self, path: Path) -> Json | None:
         if not path.is_file():
@@ -180,7 +179,7 @@ def sync(
     store.save_schema("central", central)
     store.save_schema("state", state)
     central_schema, state_schema = Schema.of(central), Schema.of(state)
-    title_id = TITLE_IDS[store.title]
+    title_id = client.title_id(store.title)
     node_type = central_schema.child(
         "node", central_schema.child("edges", central_schema.child("allSeries"))
     )

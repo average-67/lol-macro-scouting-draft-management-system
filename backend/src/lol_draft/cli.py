@@ -77,7 +77,7 @@ def run_open_access(args: argparse.Namespace) -> int:
         sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
         return 0
     try:
-        counts = sync.sync(Client.from_env(), store, since=args.since, limit=args.limit)
+        counts = sync.sync(Client.from_env(args.title), store, since=args.since, limit=args.limit)
     except OpenAccessError as e:
         sys.stderr.write(f"{e}\n")
         return 1

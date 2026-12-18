@@ -102,7 +102,7 @@ Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from 
 - `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests but `/api/health` (the host's health check); CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
-- `LOL_DRAFT_KEY`: your own GRID Open Access key (`open-access` only). `GRID_OA_DIR`: where it downloads (default `../grid-open-access`).
+- `LOL_DRAFT_KEY`, `VAL_SCOUT_KEY`: your own GRID Open Access keys for `open-access --title lol` and `--title val` (two keys let both run at once). `GRID_OA_DIR`: where it downloads (default `../grid-open-access`).
 - `LOL_DRAFT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
 ### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
@@ -113,7 +113,7 @@ One image from the root `Dockerfile`: the React app and the API on one origin, h
 
 A second, optional GRID source: Riot Games Open Access (Central Data and Series State, no event stream). Nothing reads it yet: ingest and export use the starter data only.
 
-- **Key:** each developer registers at `riot.grid.gg/register` (one account per person) and sets `LOL_DRAFT_KEY` in their own shell. The key never goes into git, a log, a prompt or Railway.
+- **Key:** each developer registers at `riot.grid.gg/register` (one account per person) and sets `LOL_DRAFT_KEY` and `VAL_SCOUT_KEY` in their own shell. The key never goes into git, a log, a prompt or Railway.
 - **Download:** `uv run lol-draft open-access sync [--title lol|val] [--since 2025-01-01] [--limit N]` writes `../grid-open-access/<title>/`: `catalog.json.zst` (every series Central Data lists), `state/<series>.json.zst` (each series' full state: every field the schema offers that the key may read), `schema/` (both schemas, and the fields the key may read, found once per schema version: Open Access refuses a whole query for one closed field) and `sync.json`. It keeps under GRID's limits (Central Data 18 and Series State 170 requests a minute) and retries 429 and 5xx answers.
 - **Updates:** run `sync` again. It lists the series Central Data changed since the last run (`updatedAt`), and fetches a series that has no state yet, or one that was unfinished and scheduled in the last 30 days. `uv run lol-draft open-access status` prints the counts and the last run.
 - **Railway:** the key and the downloads stay on the developer's machine. As with the starter data, the app database is built locally and copied to the volume (4.3).

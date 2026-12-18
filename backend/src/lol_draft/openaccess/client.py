@@ -19,7 +19,9 @@ log = logging.getLogger("lol_draft")
 
 CENTRAL = "https://api-op.grid.gg/central-data/graphql"
 STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"
-KEY_VAR = "LOL_DRAFT_KEY"  # each developer's own key: one account per person (terms 2.5)
+# each developer's own key, one per app (one account per person, terms 2.5): two titles download
+# at once, each under its own key's limits
+KEY_VARS = {"lol": "LOL_DRAFT_KEY", "val": "VAL_SCOUT_KEY"}
 REGISTER = "https://riot.grid.gg/register"
 # requests a minute, under GRID's limits (Central Data 20, Series State 180)
 PER_MINUTE = {CENTRAL: 18, STATE: 170}
@@ -120,10 +122,10 @@ class Client:
     last: dict[str, float] = field(default_factory=dict)
 
     @classmethod
-    def from_env(cls) -> Client:
-        key = os.environ.get(KEY_VAR)
+    def from_env(cls, title: str) -> Client:
+        key = os.environ.get(KEY_VARS[title])
         if not key:
-            msg = f"{KEY_VAR} is not set: register at {REGISTER} and export your own key"
+            msg = f"{KEY_VARS[title]} is not set: register at {REGISTER} and export your own key"
             raise OpenAccessError(msg)
         return cls(key)
 
@@ -189,6 +191,15 @@ class Client:
             else:
                 log.info("not open to this key: %s.%s", name, p.head)
         return " ".join(kept)
+
+    # GRID's id of a title, found by its short name (`lol`, `val`)
+    def title_id(self, short: str) -> str:
+        titles = self.query(CENTRAL, "query { titles { id nameShortened } }")["data"]["titles"]
+        for t in titles:
+            if t["nameShortened"] == short:
+                return str(t["id"])
+        msg = f"no title {short}: {', '.join(t['nameShortened'] for t in titles)}"
+        raise OpenAccessError(msg)
 
     def schema(self, url: str) -> Json:
         return self.query(url, INTROSPECT)["data"]

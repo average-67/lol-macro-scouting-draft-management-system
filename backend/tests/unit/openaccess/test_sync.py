@@ -93,6 +93,8 @@ class FakeClient(Client):
     def query(self, url: str, text: str) -> dict:
         if "private" in text:
             return {"errors": [{"extensions": {"errorType": "PERMISSION_DENIED"}}], "data": None}
+        if "titles" in text:
+            return {"data": {"titles": [{"id": "3", "nameShortened": "lol"}]}}
         if url == CENTRAL:
             edges = [{"node": n} for n in self.series]
             return {
@@ -138,7 +140,7 @@ def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> N
 def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("LOL_DRAFT_KEY", raising=False)
     with pytest.raises(OpenAccessError, match="LOL_DRAFT_KEY"):
-        Client.from_env()
+        Client.from_env("lol")
 
 
 def test_the_key_stays_out_of_the_repr() -> None:
