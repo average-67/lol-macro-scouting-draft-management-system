@@ -13,14 +13,14 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
-    page = tmp_path / "demo"
+    page = tmp_path / "web"
     page.mkdir()
-    (page / "index.html").write_text("<html><body>demo</body></html>")
+    (page / "index.html").write_text("<html><body>app</body></html>")
     settings = exported_app(two_team_league(tmp_path))
-    return TestClient(create_app(replace(settings, demo_dir=page)))
+    return TestClient(create_app(replace(settings, web_dir=page)))
 
 
-def test_demo_served_at_root(client: TestClient) -> None:
+def test_web_app_served_at_root(client: TestClient) -> None:
     r = client.get("/")
     assert r.status_code == 200
     assert "<html" in r.text.lower()
@@ -30,6 +30,6 @@ def test_api_wins_over_static(client: TestClient) -> None:
     assert client.get("/api/health").json()["status"] == "ok"
 
 
-def test_no_demo_without_a_folder(tmp_path: Path) -> None:
+def test_no_web_app_without_a_build(tmp_path: Path) -> None:
     settings = exported_app(two_team_league(tmp_path))
-    assert TestClient(create_app(replace(settings, demo_dir=None))).get("/").status_code == 404
+    assert TestClient(create_app(replace(settings, web_dir=None))).get("/").status_code == 404

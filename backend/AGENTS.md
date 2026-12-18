@@ -83,7 +83,7 @@ Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` 
 - One `APIRouter` per area in `api/routes/`, shared parameters and dependencies (`Team`, `Opponent`, `Matchup`) in `api/deps.py`; tests use `dependency_overrides`. Domain errors live in `core/errors.py`, one handler maps them to `ErrorOut`.
 - Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen); request bodies extend `In` (`extra="forbid"`). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
 - Model names are noun plus role suffix and unique across modules; import from the area module, no re-export hub.
-- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route, when a `demo/` folder is there (the image copies the built frontend into it).
+- `/docs` and `/openapi.json` stay on; the built frontend (`frontend/dist/`) is mounted at `/` after every API route, when it is there.
 
 ### Storage and tools
 
@@ -95,7 +95,7 @@ Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` 
 
 ### Railway
 
-- The root `Dockerfile` builds two stages: `node:24-slim` runs `npm ci` and `npm run build` in `frontend/`; `python:3.14-slim` installs the main dependencies only (`uv sync --package lol-draft`, frozen, no dev group) and the source, and copies the built app to `demo/`, which the API serves at `/` (`index.html` doubles as `404.html` for deep links). The `.dockerignore` is an allowlist and the licence gate: no data file enters the image.
+- The root `Dockerfile` builds two stages: `node:24-slim` runs `npm ci` and `npm run build` in `frontend/`; `python:3.14-slim` installs the main dependencies only (`uv sync --package lol-draft`, frozen, no dev group) and the source, and copies the built app to `frontend/dist/`, which the API serves at `/` (`index.html` doubles as `404.html` for deep links). The `.dockerignore` is an allowlist and the licence gate: no data file enters the image.
 - The app database lives on a Railway volume at `/data` (`LOL_DRAFT_APP_DB=/data/app.duckdb` in the image). The manual script `deploy/railway-data.sh <service>` (never run by CI) uploads it (`railway volume files upload`) and runs `railway redeploy`. The container waits for the file before `serve` starts.
 - `.railway/railway.ts` (Railway infrastructure as code; `railway.json` is closed to new services and ends on 2027-01-01): the service, the volume, region, health check `/api/health` (300 s, so a first deploy can wait for the upload), restart on failure, no sleep, resource caps. Applied by hand with `railway config apply`. No GitHub workflow deploys or calls Railway; deploys are manual.
 - Measured 2026-12-13 with a local `docker build` and the database on a mounted folder: image 459 MB, the server at 168 MiB of memory after start. One process: the cache, the rate limit and `gc.freeze()` after the warm-up are per replica.

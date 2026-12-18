@@ -22,7 +22,7 @@ uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
 uv run lol-draft export        # the app database backend/data/app.duckdb, leak-scanned
-uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
+uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, built frontend at /, docs at /docs
 uv run lol-draft openapi       # regenerate contract/openapi.json after API changes (--check to verify)
 uv run pytest                  # unit and integration
 uv run pytest -m e2e           # the real server over HTTP
@@ -39,7 +39,7 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
 | `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
-| `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the demo |
+| `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the hosted app |
 | `LOL_DRAFT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
 | `LOL_DRAFT_RATE_LIMIT` | 1200 | Requests per minute per client; kept in the process |
 
