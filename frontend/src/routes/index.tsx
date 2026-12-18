@@ -8,7 +8,7 @@ import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
 import { Held, TargetBans } from '@/components/scout/habits-extra'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { allSpots, cellsOf } from '@/components/scout/map-explorer'
+import { allSpots, cellsOf, heatRadius, heatWeight } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { Card } from '@/components/scout/section'
 import { GapList, HeldStrip, type HeldItem, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
@@ -316,8 +316,10 @@ function MapTile() {
   const q = useMaps(team, 'wards', { window })
   const m = ok(q.data)
   const cells = useMemo(() => (m ? cellsOf(m.team, m.games, 'all') : []), [m])
-  const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
-  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+  const heat = useMemo(() => {
+    const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+    return cells.map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))
+  }, [cells])
   return (
     <FeatureTile to="/maps" name="Vision and fights" line="Where their control wards, kills and deaths happen." empty={!q.isPending && !m}>
       <Peek pending={q.isPending} data={m}>
@@ -325,7 +327,7 @@ function MapTile() {
           <div className="flex items-center gap-3">
             <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-md border border-border bg-card">
               <img src={MAP_IMAGE} alt="Summoner's Rift map" className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
-              <HeatLayer points={heat} max={max} radius={1.35 / d.team.grid} />
+              <HeatLayer points={heat} max={1} radius={heatRadius(d.team.grid)} />
             </div>
             <span className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-kpi leading-none font-semibold">{allSpots(d)}</span>

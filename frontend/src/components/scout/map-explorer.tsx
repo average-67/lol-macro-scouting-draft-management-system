@@ -70,6 +70,10 @@ export type MapProps = {
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 
+export const heatRadius = (grid: number) => 0.7 / grid
+
+export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
+
 export function MapPanel(p: MapProps) {
   const diffMax = Math.max(0.001, p.max / 2)
   const cell = 100 / p.grid
@@ -81,7 +85,7 @@ export function MapPanel(p: MapProps) {
   const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0, bySide: { blue: 0, red: 0 } })
   // a string, not the callback: the page passes a new `dim` function every render and the layer must not repaint on hover
   const dimKey = p.cells.map((c) => (p.dim?.(c) ? '1' : '0')).join('')
-  const heat = useMemo(() => p.cells.map((c, i) => ({ u: c.u, v: c.v, w: dimKey[i] === '1' ? c.perGame * 0.2 : c.perGame })), [p.cells, dimKey])
+  const heat = useMemo(() => p.cells.map((c, i) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, p.max) * (dimKey[i] === '1' ? 0.2 : 1) })), [p.cells, dimKey, p.max])
   const more = useMemo(() => diff.filter((d) => d.diff > 0).map((d) => ({ u: d.u, v: d.v, w: d.diff })), [diff])
   const fewer = useMemo(() => diff.filter((d) => d.diff < 0).map((d) => ({ u: d.u, v: d.v, w: -d.diff })), [diff])
   const spots: { id: number; u: number; v: number }[] = p.mode === 'difference' ? diff : p.cells
@@ -134,11 +138,11 @@ export function MapPanel(p: MapProps) {
         onClick={smooth ? (e) => { const c = at(e); if (c) p.onPin(c.id) } : undefined}
       >
         <img src={p.image} alt={p.alt} className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
-        {p.mode === 'density' && <HeatLayer points={heat} max={p.max} radius={1.35 / p.grid} detail={zoom.detail} />}
+        {p.mode === 'density' && <HeatLayer points={heat} max={1} radius={heatRadius(p.grid)} detail={zoom.detail} />}
         {p.mode === 'difference' && (
           <>
-            <HeatLayer points={more} max={diffMax} radius={1.35 / p.grid} detail={zoom.detail} ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']} />
-            <HeatLayer points={fewer} max={diffMax} radius={1.35 / p.grid} detail={zoom.detail} ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']} contours={false} />
+            <HeatLayer points={more} max={diffMax} radius={heatRadius(p.grid)} detail={zoom.detail} ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']} />
+            <HeatLayer points={fewer} max={diffMax} radius={heatRadius(p.grid)} detail={zoom.detail} ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']} contours={false} />
           </>
         )}
         {p.mode === 'dots' &&
