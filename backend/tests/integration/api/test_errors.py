@@ -24,9 +24,9 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
 
 @pytest.fixture(scope="module")
 def app(settings: Settings, tmp_path_factory: pytest.TempPathFactory) -> FastAPI:
-    demo = tmp_path_factory.mktemp("demo")
-    (demo / "index.html").write_text("<html></html>")
-    return create_app(replace(settings, demo_dir=demo))
+    web = tmp_path_factory.mktemp("web")
+    (web / "index.html").write_text("<html></html>")
+    return create_app(replace(settings, web_dir=web))
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +146,7 @@ def test_draft_rule_is_code_with_slug_params(client: TestClient) -> None:
     }
 
 
-def test_unknown_api_path_is_json_even_with_the_demo(client: TestClient) -> None:
+def test_unknown_api_path_is_json_even_with_the_web_app(client: TestClient) -> None:
     r = client.get("/api/nowhere/at/all")
     assert r.status_code == 404
     assert r.json() == {"code": "not_found", "params": {"path": "/api/nowhere/at/all"}}
