@@ -50,3 +50,11 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - Token snapshot of the before build: `screens/tokens.mjs` wrote `screens/before/tokens-{dark,light}.json` (158 custom properties per page on Start and Draft, plus computed colors of sampled elements). Later lanes diff against these; screenshots alone cannot prove colors, since data, URLs and the grain differ.
 - After data checked against `a20da16`: still valid at v71 (44 teams, all with `tag`; `/api/players` answers). Windows runs need `PYTHONUTF8=1`.
 - Baseline gates on `a20da16` with the old client: lint 0 errors, unit tests 30/30, `tsc -b` clean. CI runs on every pull request, whatever the base.
+
+### Phase 3: plan (2026-12-19)
+
+- `03-plan.md` (one Opus agent): 27 tasks, one PR each. Prep P1, contract T0, spine S1 to S6b plus E1, fan-out L1 to L9 (Match report split L8a/L8b), closing C1 to C5 and V1. Critical path T0, S1, S2, S3, S4, S5a, S5b, S6b, L2, C2, C3, C4, V1. Departures from the brief are listed in its section 3.
+
+### Phase 4: plan review (2026-12-19)
+
+- Four reviewers in parallel: completeness, order and dependencies, risk to LoL-only features, colors.
