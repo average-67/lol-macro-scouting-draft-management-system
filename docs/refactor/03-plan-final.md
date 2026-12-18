@@ -1,6 +1,6 @@
 # 03 Plan, final: port Val's frontend into LoL
 
-Date: 2026-12-19. Phase 5 round 1 and round 2 findings merged.
+Date: 2026-12-19. Phase 5 round 1, round 2 and round 3 findings merged.
 Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data.
 Inputs: `03-plan-v2.md`, the four Phase 5 round 1 reviews (API contract, tooling, routing and hosting, shared components; each measured in a dry run), the three Phase 5 round 2 reviews (T0 on measured API answers, shared parts and post-format sizes, lanes L2, L8a and L8b), and v2's inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
 
@@ -224,6 +224,31 @@ Found while checking, not from a review:
 - M31's rule was measured here on those answers (`<scratch>/p5merge/areas.py`, read-only). The review's half-cell widening moves area shares up to 36 points; an overlap split of each cell moves them at most 4 (wards) and 6 (kills, deaths). M31 uses the overlap split.
 - Val's `window-fields.tsx:47` prints "Not shown: ... too close to another count to keep a single ... private" from `p.hidden`. T0's privacy grep runs only at T0, so S5b now drops that branch and greps for it.
 - No other frozen test reads text that M17, M31 or M32 change: `grep -rnE "plates|Jungle and river|Top lane side|Mid lane|Bot lane side|Bases|Most of their|than the league|\bwon\b" frontend/e2e` hits only the Draft board winner buttons and the Players "won" line, which keep their meaning.
+
+## Changes in Phase 5, round 3
+
+One review, measured in a throwaway worktree off `9ac407b` on the v71 client, nothing committed: Val's filter parts (S5b) and `PageHead` (S6b) ported into the plan's folders (`p5r3-filters.md`). Result: 0 new `tsc` errors (202, all legacy, as T0 counts), 41 unit tests pass (30 existing, 11 new), 0 blockers, 3 major, 5 minor. The user settled the three majors:
+
+| # | Decision | Applied in |
+|---|---|---|
+| D23 | Val's cmdk input has role `combobox` and Val's team search has role `searchbox`. That is the right role for those parts, so the frozen tests that look them up as `textbox` change their locator. This is a locator change, not a feature change. | E1; S6b lanes; §11 |
+| D24 | LoL's visible reason text stays. The greyed `vs` shows "Under 2 meetings in <window>", from `Filters.opponents`, not "No games for X". `part-b.spec.ts:93` is not edited. | S6b |
+| D25 | Last N chips stay available when an opponent is set, because the v71 API answers 200 there. A frozen test that expects them greyed is edited under the "Removed with main's API" rule. The e2e folder has no such test today (`grep "clear the opponent\|Not with an opponent" frontend/e2e` is empty). | T0 (M29); S5b |
+
+| Finding | Result | Where in this plan | Reason if rejected |
+|---|---|---|---|
+| P5R3-01 | applied | E1 (frozen-test locator edits); S6b acceptance; D23 | |
+| P5R3-02 | applied | S6b `page-filters` (`vs`); D24 | |
+| P5R3-03 | applied | T0 M29; S5b filter parts and `filter-panel.test.tsx`; D25 | |
+| P5R3-04 | applied | S6b `TeamKpis` and `PageHead` tests | |
+| P5R3-05 | applied | S5b filter parts and acceptance | |
+| P5R3-06 | applied | S6b `page-filters` | |
+| P5R3-07 | applied | T0 shared set (`jungle.tsx`); L4 builds the same shape | |
+| P5R3-08 | applied | S6b acceptance | |
+
+8 rows: 8 applied, 0 rejected.
+
+Phase 5 closed. Three rounds ran. Round 3 found only test-locator and copy issues and no design change, so there is no further round.
 
 ## 1. Goal and limits
 
@@ -495,7 +520,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
        - Map grid (M31): `grid` and `frame.grid` are 10 for wards and 5 for kills and deaths (all were 20), so cells are 4 and 16 times larger, and `u`, `v` are the new cell centres. Vision's `areaOf` (`maps.tsx:37-43`) has bands tuned to 0.05-wide cells: the mid band `abs(u+v-1) < 0.2` holds 7 diagonals at grid 20, 3 at grid 10 and 1 at grid 5. Measured with the page's own function, area shares moved (wards jungle 26% to 40%, kills jungle 29% to 18%), partly from the cells now kept, so "Most of their ... are in the ..." and "More ... than the league" can flip. `areaOf` moves to `lib/areas.ts` and takes the grid. The bands stay as they are, and an area takes a cell's count in proportion to the part of the cell's square inside it (the review's "cell bounds" option). Measured in this merge on the `all` window, re-binning the before 20-grid answers: this rule moves no area share more than 4 points on wards (grid 10) and 6 on kills and deaths (grid 5). Classing by the centre alone moves shares up to 19 points, and widening every band by half a cell up to 36, so neither is used. The copy names the grid ("map cells 10 by 10" for wards, "5 by 5" for kills and deaths). The heat radius (`1.35 / grid`, `map-explorer.tsx:137-141`, Start's Vision tile `index.tsx:358`) already follows the grid. Unit test `areas.test.ts`: area shares at grids 20, 10 and 5, with a cell that straddles a band edge split between two areas.
        - `won` records (M32): `starts[].won`, `after_win.combos[].won`, `after_loss.combos[].won` and `league_won` were hidden with 0/0 in every before answer and now carry counts (`starts`: 33/46, 17/23, 16/31, 24/42). LoL's own "won x/n" line under "Which start do they take?" (`habits-extra.tsx:91-95`, drawn when `s.won.n > 0`) now shows on every start. It stays as a record with x/n and no verdict word; the contract calls it "A record: no test shows it repeats" (§10 #30).
      - **Unavailable windows (M18):** `Filters.unavailable` holds only patch ranges (under 10 games or over 3 of the team's patches) and sends no reason. It never lists a `last-N` window. A greyed range shows its game count (`played`), and one line states the contract's rule: "Patch ranges under 10 games or over 3 patches are not served." Delete the `last-` branch (`filter-panel.tsx:250-253`) and the `why()` text (`filter-panel.tsx:286`).
-     - **Last N (M29):** `/matchup` and `/sheet` now answer 200 for a last-N window with an opponent, and `Filters.opponents` then lists the latest N games of both teams. Delete the `isLast` off-reason (`lol-filters.tsx:72`, `opponent-select.tsx:19`) and the dead `last_window` and `last_with_opponent` reasons (`error-screens.tsx:52,54`). The opponent field follows `Filters.opponents` in every window.
+     - **Last N (M29):** `/matchup` and `/sheet` now answer 200 for a last-N window with an opponent, and `Filters.opponents` then lists the latest N games of both teams. Delete the `isLast` off-reason (`lol-filters.tsx:72`, `opponent-select.tsx:19`) and the dead `last_window` and `last_with_opponent` reasons (`error-screens.tsx:52,54`). The opponent field follows `Filters.opponents` in every window. The Recent (Last N) chips are not greyed when an opponent is set either: delete `lastOff` (`lol-filters.tsx:114`, `filter-panel.tsx:38,247,252`), the text "Not with an opponent: clear the opponent first" (P5R3-03, D25). The v71 API answers 200 there. A frozen test that expects the chips greyed is edited under this row.
      - **Nulls to handle, never to "fix" by adding a param:**
        - `ObjectivesOut.jungle` is null when `side` is sent and for teams with no known start. The Jungle page and Start's card call `useObjectives(team, { window })` with no `side`.
        - `HabitsOut.fearless` is null with `game_number` or `side`. The Draft board's Fearless history calls `/habits` with `window` only, as today (`draft.tsx:262`).
@@ -534,7 +559,7 @@ One PR, one branch `refactor/t0`, cut from `origin/refactor/lol-frontend`. The P
 
    Before the workers branch, the lead writes a contract memo in the PR description. It is the workers' only coupling:
    - `LolFilters` props: `kinds`, `answer?: ScopeOut | null`, `defaultWindow`, `quick`. `games` and `macro` are gone, so D and E drop `macro` from their calls.
-   - `PageHead` takes `answer?: ScopeOut` and reads `answer.window` and `answer.played`. `jungle.tsx:22` builds a `ScopeOut`-shaped object.
+   - `PageHead` takes `answer?: ScopeOut` and reads `answer.window` and `answer.played`. `jungle.tsx:22` builds a `ScopeOut`-shaped object: `{ window: seasonOf(j.split), played: j.team.n }`, since only `window` and `played` are required. The old `{ value, games }` shape does not compile (P5R3-07).
    - `RateText`, `solid`, `confident`, `percent` and the `LaneLeaders` props are unchanged. `useLaneCounters` replaces `useLanes` inside `lane-leaders.tsx`.
    - `WhyText` handles every `WhyCode`. `unitLabel` covers every `Unit`.
    - `map-explorer.tsx` keeps the signatures of its exports `cellsOf` and `allSpots`: A uses them for the Start tile, and E owns the file. E may add exports, never change one.
@@ -939,7 +964,9 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     - LoL's `lastChoices`: the kept label ("Last 10, 8 kept"), the `N games` note and the hint.
     - The "Back to the default patch" link and the "Default: the latest patch..." text.
     - `useOpponentOff` (LoL's, from `Filters.opponents`) moves to `hooks/page-scope.ts`. Val's `useYourTeamOff` is not ported: it reads Val's `teams_with_maps`.
-    - Val's `hidden` branch in `window-fields.tsx` (line 47, "Not shown: ... too close to another count to keep a single ... private") is not ported. A greyed patch range uses the M18 line from T0.
+    - Val's `hidden` branch in `window-fields.tsx` (line 47, "Not shown: ... too close to another count to keep a single ... private") is not ported. A greyed patch range uses the M18 line from T0. The panel prop `hidden` becomes `unavailable`. `window-fields.tsx` exports the rule text as `RANGE_RULE`, one constant for M18's line and the greyed range's count. Val's own `window-fields.test.tsx` case "names one map in the privacy reason" is deleted. The other five of Val's `filters` tests pass unchanged.
+    - Last N chips have no `lastOff` prop and Val's `hidden` last-N branch in `lastChoices` is not ported: `Filters.unavailable` never feeds it, and the chips stay enabled when `vs` is set (M29, D25). `filter-panel.test.tsx` adds a test for that.
+    - Val's `windowLabel(w.value)` calls pass no `Filters`, so event labels would print as slugs. The ported calls pass `filters` (LoL's `windowLabel(value, filters?)`).
   - **Team marks:**
     - `TeamBadge` and `TeamTag` read `colour`, `ink` and `tag` from `TeamEntry` through `useTeams()` by slug, with no `team-info.json` and no `teamInfo()`.
     - Sites that pass a `slug`, and so show a badge: sidebar TeamCard, `/teams` list, dialog cards, and Head to head `TeamPair` (L7). The report sheet passes none and keeps the neutral tag: a `--badge-N` fill on paper would be a new color in print.
@@ -965,7 +992,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `grep -n "SNOW = true" src/components/app/pixel-map.tsx` gives one hit. `ls src/components/app/pixel-field.tsx` fails.
   - `ls src/components/legacy/shell.tsx` fails.
   - `grep -rn "outline-offset" src/components/{filters,teams,app}` gives no hits.
-  - `grep -rniE "privacy|too close to another|hidden\[" src/components/filters` gives no hits.
+  - `grep -rniE "privacy|too close to another|hidden\[" src/components/filters tests/components/filters` gives no hits.
   - `git diff <S5a head> -- frontend/index.html frontend/package.json frontend/package-lock.json` is empty.
   - G1 to G5 pass on `/teams`, `/teams/cloud9-kia/`, `/terms` and `/privacy`.
   - G9 passes for the filter chip, team card, `TeamTag` and nav (with TeamCard) pairs. G10 passes (nav, ring and focus probes as the main ones).
@@ -1074,16 +1101,17 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
       - the team line `{ name, league }`, with the league from the last of `TeamEntry.events`;
       - the scope line in Val's `sub` slot, visible `text-muted-foreground`: "<window label>, N games" (D6). `spec.spec.ts` reads `/All games, \d+ games/` there, and the Jungle test reads `Season \d{4}, \d+ games`;
       - the fallback-window note (feature #11) under it, `text-label text-faint`: it reads `scope.window` against the requested window, "Using X: Y has too few games for this team or the opponent.";
-      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `unitLabel(rate.unit)` in `text-base font-medium text-faint`, so each reads "12/20 games";
+      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `unitLabel(rate.unit)` in `text-base font-medium text-faint`, so each reads "12/20 games". It takes the page window from `useScouting().window` and sends no `side` or `game_number`. Without a window, `/habits` answers for the default (meta) window, which differs from the page window (T0 measured 17 of 23 pairs for Head to head). Jungle (`fixed`) shows the kpis for the default window, not its season;
       - `filters` render `page-filters` with those fields; `quick` and `defaultWindow` pass to the filter panel.
     - Split (D21): with all of this in one function, the round 2 prototype's `PageHead` has complexity 33 (limit 20; LoL's old one is 21). `PageHead` keeps the layout. `ScopeLines` renders the scope line and the fallback note. A `useScope` hook in `hooks/page-scope.ts` works out the window label, the game count and the fallback from `answer`, `games` and the URL window. Each function stays under complexity 20 and 150 lines.
     - `HeadArt` is rewritten: one `<img src={MAP_IMAGE}>` inside Val's mask, the wrapper with no opacity, no crossfade layers, no `useSearch`. The image keeps LoL's `opacity-60 saturate-50`, light `opacity-40` (§4a). Val's wrapper `opacity-28` would stack to about 0.17.
     - `Status` is Val's 520 px skeleton, on `bg-accent-tint`.
   - **`page-filters` with LoL fields:**
-    - `window` (seasons, events, patches, last N) through `window-fields` (S5b). A patch range in `Filters.unavailable` shows greyed with its game count, and one line states the contract's rule (M18). No reason per entry: the contract sends none.
+    - `window` (seasons, events, patches, last N) through `window-fields` (S5b). When the page does not list `window` in `filters`, `page-filters` passes `''` as the panel's `window`, because Val's panel shows window chips only when `window` is non-empty. A patch range in `Filters.unavailable` shows greyed with its game count, and one line states the contract's rule (M18). No reason per entry: the contract sends none.
     - Last N chips with LoL's kept label, the default-patch link and the quick bar, from S5b's filter panel.
     - `side` (blue, red) and `game` (1 to 5 from `slices`). A greyed game place shows its reason as visible text. Side and game exclude each other.
-    - `vs` through `OpponentField`, greyed by `useOpponentOff`.
+    - `vs` through `OpponentField`. The panel's `vs` field keeps LoL's visible reason, "Under 2 meetings in <window>", worked out from `Filters.opponents` (`f.opponents && !met.get(slug)`), which stays true for 0 meetings. `useOpponentOff` ("No games for X in <window>") feeds the dialog's `OpponentField` only. `part-b.spec.ts:93` is not edited (D24). The opponent chips are never greyed because of a Last N window (M29).
+    - Split the field builders out of `useFilterProps`, so `page-filters.tsx` stays under complexity 20 and 5 parameters.
     - Click to filter (`FilterBy`).
     - The "Filters N" button.
   - **`hooks/use-teams.ts`** adds `usePageSearch`, `useRouteTeam` and `useScouting` on LoL filters.
@@ -1092,7 +1120,8 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 - **Parallel:** with E1 and L8a.
 - **Acceptance:**
   - `grep -rnE "useMaps|weapons|agent-icon|usePageMap|useOperator|useOverview" src/components/{page-head,filters} src/hooks` gives no hits.
-  - `npx oxlint src/components/page-head src/hooks/page-scope.ts` gives no `complexity` or `max-lines-per-function` warning.
+  - `npx oxlint src/components/page-head src/hooks/page-scope.ts src/components/filters/page-filters.tsx` gives no `complexity`, `max-lines-per-function` or `max-params` warning. `filter-panel.tsx` stays over the limits as copied Val code (complexity 27, over 150 lines) and is not split here.
+  - Recent chips stay enabled with `vs` set (unit test, D25).
   - Unit tests:
     - side and game exclude each other
     - a greyed game place shows its reason as text, with no `sr-only` ancestor
@@ -1114,7 +1143,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `frontend/e2e/{app,helpers}.ts`
   - `frontend/e2e/{flows,fixes,start,start-overview,spec,draft}.spec.ts` (only the tests in red lists A and B, §8a and §8b)
   - new `frontend/e2e/{reveal,errors}.spec.ts`
-  - `docs/refactor/proof-tests.md` (renamed titles only)
+  - `docs/refactor/proof-tests.md` (renamed titles, and the role-locator edits below)
 - **What:**
   - **`app.ts`:**
     - `routes` become `/teams/cloud9-kia/<page>`. Accuracy and About stay `/accuracy` and `/about`.
@@ -1126,6 +1155,14 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     - The footer test becomes "the footer links About, Privacy and Terms and carries the Riot notice" plus "/terms carries the Riot notice, the licence line, the credit and the data cut". It finds the player places credit by its licence, `CC BY-SA 3.0`, not by the site name, so it holds when L3 switches the source from Liquipedia to Leaguepedia.
     - "the team picker changes the team in the URL and keeps the page" keeps its intent and adds the window rule: from `/teams/a/players?window=<a window b lacks>`, a pick of `b` leaves no `window` in the URL.
   - **`flows.spec.ts`, new:** "after a redirect, Back leaves the app": open `/draft?team=cloud9-kia&opponent=lyon`; `page.goBack()` does not return to the old URL.
+  - **Role locators (P5R3-01, D23).** Val's team search is `type="search"` (role `searchbox`) and Val's cmdk input has role `combobox`. These frozen lookups change the locator, with this reason in the PR body and in `proof-tests.md`:
+
+    | Test line | Edit |
+    |---|---|
+    | `draft.spec.ts:92`, `fixes.spec.ts:85`, `part-b.spec.ts:59`, `start.spec.ts:12` and `:16` | `getByRole('textbox', { name: 'Search teams' })` becomes `getByRole('searchbox', ...)`. E1 owns these, since it rewrites those specs' URLs. |
+    | `part-b.spec.ts:100` | `getByRole('textbox', { name: 'Search opponent' })` becomes `getByRole('combobox', ...)`. It lands in the lane PR that moves the page this test opens onto `page-filters` (a lane edits only tests that open its page). E1 does not edit it, because until then the page still has LoL's old select. |
+
+    Putting `role="textbox"` on the cmdk input is rejected: it breaks the combobox semantics.
   - Each rewritten frozen test gets a PR-body line with its reason and plan row (D4).
   - **`reveal.spec.ts`:** `test.use({ reducedMotion: 'no-preference' })`. On every page of `APP.routes` at 1440 px, and on Start and Players at 375 px:
     - on Start and Players only (pages long enough to have one), a card below the fold starts with computed `opacity` below 1;
