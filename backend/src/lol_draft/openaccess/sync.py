@@ -229,7 +229,8 @@ def sync(
     state = client.schema(STATE)
     store.save_schema("central", central)
     store.save_schema("state", state)
-    central_schema, state_schema = Schema.of(central), Schema.of(state)
+    central_schema = Schema.of(central, store.title)
+    state_schema = Schema.of(state, store.title)
     title_id = client.title_id(store.title)
     node_type = central_schema.child(
         "node", central_schema.child("edges", central_schema.child("allSeries"))

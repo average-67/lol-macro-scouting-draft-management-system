@@ -72,9 +72,10 @@ STATE_SCHEMA = {
                 "name": "Game",
                 "kind": "INTERFACE",
                 "fields": [_f("id", STR), _f("next", _t("INTERFACE", "Game"))],
-                "possibleTypes": [{"name": "GameLol"}],
+                "possibleTypes": [{"name": "GameLol"}, {"name": "GameValorant"}],
             },
             {"name": "GameLol", "kind": "OBJECT", "fields": [_f("id", STR), _f("dragons", STR)]},
+            {"name": "GameValorant", "kind": "OBJECT", "fields": [_f("spike", STR)]},
             {"name": "String", "kind": "SCALAR", "fields": None},
             {"name": "Boolean", "kind": "SCALAR", "fields": None},
         ],
@@ -123,6 +124,9 @@ def test_selection_skips_required_arguments_and_stops_at_depth() -> None:
     assert "... on GameLol { id dragons }" in text
     assert text.count("next") == 1  # the recursive field stops at the depth
     assert schema.child("seriesState") == "SeriesState"
+    lol = Schema.of(STATE_SCHEMA, "lol").selection("SeriesState")
+    assert "GameLol" in lol
+    assert "GameValorant" not in lol
 
 
 def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> None:

@@ -83,15 +83,28 @@ class Part:
         return self.head if self.inner is None else f"{self.head} {{ {sub} }}"
 
 
+# the implementations of an interface that a title's data uses: its own (`...Lol`) and GRID's
+# defaults. The other titles' fields would make a query too long for GRID (15,000 tokens).
+IMPLEMENTATIONS = {"lol": "Lol", "val": "Valorant"}
+
+
 @dataclass(frozen=True, slots=True)
 class Schema:
     types: dict[str, Json]
     root: str
+    title: str | None = None  # a key of IMPLEMENTATIONS; None keeps every implementation
 
     @classmethod
-    def of(cls, introspection: Json) -> Schema:
+    def of(cls, introspection: Json, title: str | None = None) -> Schema:
         s = introspection["__schema"]
-        return cls({t["name"]: t for t in s["types"]}, s["queryType"]["name"])
+        return cls({t["name"]: t for t in s["types"]}, s["queryType"]["name"], title)
+
+    def _kept(self, implementation: str) -> bool:
+        return (
+            self.title is None
+            or implementation.endswith(IMPLEMENTATIONS[self.title])
+            or "Default" in implementation
+        )
 
     # the type a field of `owner` returns (the query root by default)
     def child(self, field_name: str, owner: str | None = None) -> str:
@@ -114,7 +127,11 @@ class Schema:
                 out.append(Part(f["name"], None, 0))
             elif depth > 1:
                 out.append(Part(f["name"], inner, depth - 1))
-        out += [Part(f"... on {p['name']}", p["name"], depth) for p in t.get("possibleTypes") or []]
+        out += [
+            Part(f"... on {p['name']}", p["name"], depth)
+            for p in t.get("possibleTypes") or []
+            if self._kept(p["name"])
+        ]
         return out
 
     def selection(self, name: str, depth: int = DEPTH) -> str:
