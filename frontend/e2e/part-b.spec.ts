@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { open, openFilters } from './helpers'
+import { open, openFilters, watch } from './helpers'
 
 /** Draftbook only: click to filter, the Vision phase control and minute chart, greyed opponents, surfaced API fields. */
 
@@ -150,12 +150,14 @@ test('Match report: every printed heading has something under it', async ({ page
 })
 
 test('Players: a lane answers popover asks the API and shows x/n', async ({ page }) => {
+  const errors = watch(page)
   await open(page, `/players?${q}`)
   const asked = page.waitForRequest((r) => r.url().includes('/lane-counters'))
   const popover = page.locator('details', { has: page.locator('summary', { hasText: / answers$/ }) }).first()
   await popover.locator('summary').click()
   await asked
   await expect(popover).toContainText(/\d+% \d+\/\d+/)
+  expect(errors).toEqual([])
 })
 
 test('Objectives: the control wards share is x/n wards and at most 100%', async ({ page }) => {
