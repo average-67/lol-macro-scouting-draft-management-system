@@ -419,7 +419,7 @@ LoL-only hooks that stay: `useChampions`, `useLaneCounters`, `useBoard` (POST), 
 12. Non-color design changes from Val: JetBrains Mono headings and labels, 14 px body, radii 8/12/999, no light `shadow-1`, larger page heading. Val wins by default; confirm.
 13. Privacy page: LoL has none. Copy Val's text with LoL names, or write new copy?
 
-### 8.1 Answers (2026-12-19)
+### 8.1 Answers (2026-12-18)
 
 The user answered 3, 5 and 10. The rest take the default below, which the plan follows.
 

@@ -1,6 +1,6 @@
 # 03 Plan, final: port Val's frontend into LoL
 
-Date: 2026-12-19. Phase 5 round 1, round 2 and round 3 findings merged.
+Date: 2026-12-18. Phase 5 round 1, round 2 and round 3 findings merged.
 Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data.
 Inputs: `03-plan-v2.md`, the four Phase 5 round 1 reviews (API contract, tooling, routing and hosting, shared components; each measured in a dry run), the three Phase 5 round 2 reviews (T0 on measured API answers, shared parts and post-format sizes, lanes L2, L8a and L8b), and v2's inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
 
@@ -10,7 +10,7 @@ This plan replaces v1 and v2. It stands alone.
 
 Finding IDs: R1-01 to R1-12 are rows C1 to C12 of the completeness review. R2-01 to R2-09 are the order review's own IDs. R3-01 to R3-07 are rows R1 to R7 of the risk review. C-01 to C-14 are rows C1 to C14 of the colors review.
 
-Five decisions of 2026-12-19 settle several findings without the user: state colors are LoL's (D1), shadows from `--shadow-ink` with full state borders kept (D2), data main removed follows main (D3), proof tests frozen at T0 (D4), no new colors beyond the approved list (D5).
+Five decisions of 2026-12-18 settle several findings without the user: state colors are LoL's (D1), shadows from `--shadow-ink` with full state borders kept (D2), data main removed follows main (D3), proof tests frozen at T0 (D4), no new colors beyond the approved list (D5).
 
 | Finding | Result | Where in v2 | Reason if rejected or narrowed |
 |---|---|---|---|
@@ -386,6 +386,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
     - It compares the `body` sample on `color` and `backgroundColor` only. Other element samples are printed for reading, never gated. G10 gates states.
   - **colors.mjs:** lists the distinct color literals per file type (`.css`, `.ts`, `.tsx`).
     - Literals counted: hex, `rgb()`, `rgba()`, `hsl()`, `oklch()` with literal channels, and palette classes such as `bg-black/50`, `text-white`, `bg-red-500`.
+    - CSS named colors in declarations and inline styles (`color: red`, `background: white`, `fill: black` and every other CSS named color; not `transparent`, `currentColor`, `inherit`). P1's self-check has a failing fixture for one (Phase 6, Junie).
     - It skips `src/api/generated.ts` and `src/routeTree.gen.ts`.
     - `--compare` fails on any literal not in the given set, apart from the badge values.
   - **shadows.mjs:** opens Start, Draft board (Best of 3, so the game tabs show) and the team dialog. It prints the computed `box-shadow`, border widths, colors and style of: a plain card, a ringed card, the three kinds of game tab, the lead and a plain feature tile, a dialog team card, and a light `.lift` card and a ringed `.lift` card under hover. It prints the `body::before` and pixel-map z-index.
@@ -603,6 +604,8 @@ One PR, one branch `refactor/t0`, cut from `origin/refactor/lol-frontend`. The P
    10. The second compile round leaves no `any`: `tsc` is 0 after the shim names are gone.
 
 #### Removed with main's API
+
+User exception (2026-12-18): for every row below the user chose to follow main's removals (D3) over the keep-every-feature rule. Junie's Phase 6 review flagged these rows; the decision stands and `04-junie-review.md` records it.
 
 | # | Widget at `c4bc668` | Field gone | Source | Action | Frozen test change |
 |---|---|---|---|---|---|
@@ -1101,7 +1104,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
       - the team line `{ name, league }`, with the league from the last of `TeamEntry.events`;
       - the scope line in Val's `sub` slot, visible `text-muted-foreground`: "<window label>, N games" (D6). `spec.spec.ts` reads `/All games, \d+ games/` there, and the Jungle test reads `Season \d{4}, \d+ games`;
       - the fallback-window note (feature #11) under it, `text-label text-faint`: it reads `scope.window` against the requested window, "Using X: Y has too few games for this team or the opponent.";
-      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `unitLabel(rate.unit)` in `text-base font-medium text-faint`, so each reads "12/20 games". It takes the page window from `useScouting().window` and sends no `side` or `game_number`. Without a window, `/habits` answers for the default (meta) window, which differs from the page window (T0 measured 17 of 23 pairs for Head to head). Jungle (`fixed`) shows the kpis for the default window, not its season;
+      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `unitLabel(rate.unit)` in `text-base font-medium text-faint`, so each reads "12/20 games". It takes the page window from `useScouting().window` and sends no `side` or `game_number`. Without a window, `/habits` answers for the default (meta) window, which differs from the page window (T0 measured 17 of 23 pairs for Head to head). TeamKpis send the window the page answer was served in (`answer.scope.window`), not the URL window, so the KPIs always match the scope line; on Jungle (`fixed`) that is its season (Phase 6, Junie). A unit test asserts that the `/habits` request window equals the scope line window, on Jungle and on one page with a fallback window;
       - `filters` render `page-filters` with those fields; `quick` and `defaultWindow` pass to the filter panel.
     - Split (D21): with all of this in one function, the round 2 prototype's `PageHead` has complexity 33 (limit 20; LoL's old one is 21). `PageHead` keeps the layout. `ScopeLines` renders the scope line and the fallback note. A `useScope` hook in `hooks/page-scope.ts` works out the window label, the game count and the fallback from `answer`, `games` and the URL window. Each function stays under complexity 20 and 150 lines.
     - `HeadArt` is rewritten: one `<img src={MAP_IMAGE}>` inside Val's mask, the wrapper with no opacity, no crossfade layers, no `useSearch`. The image keeps LoL's `opacity-60 saturate-50`, light `opacity-40` (§4a). Val's wrapper `opacity-28` would stack to about 0.17.

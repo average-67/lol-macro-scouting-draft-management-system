@@ -1,6 +1,6 @@
 # 03 Plan v2: port Val's frontend into LoL
 
-Date: 2026-12-19.
+Date: 2026-12-18.
 Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data.
 Inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
 
@@ -10,7 +10,7 @@ This plan replaces v1. It stands alone.
 
 Finding IDs: R1-01 to R1-12 are rows C1 to C12 of the completeness review. R2-01 to R2-09 are the order review's own IDs. R3-01 to R3-07 are rows R1 to R7 of the risk review. C-01 to C-14 are rows C1 to C14 of the colors review.
 
-Five decisions of 2026-12-19 settle several findings without the user: state colors are LoL's (D1), shadows from `--shadow-ink` with full state borders kept (D2), data main removed follows main (D3), proof tests frozen at T0 (D4), no new colors beyond the approved list (D5).
+Five decisions of 2026-12-18 settle several findings without the user: state colors are LoL's (D1), shadows from `--shadow-ink` with full state borders kept (D2), data main removed follows main (D3), proof tests frozen at T0 (D4), no new colors beyond the approved list (D5).
 
 | Finding | Result | Where in v2 | Reason if rejected or narrowed |
 |---|---|---|---|
