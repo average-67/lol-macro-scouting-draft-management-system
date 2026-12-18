@@ -4,7 +4,7 @@ The e2e tests that prove the LoL-only features of `03-plan-final.md` §9 and its
 
 Titles are exact. A title with `{a, b}` is one test per value of its loop.
 
-## Tests at `c4bc668`
+## Tests
 
 | §9 row | Spec | Title |
 | -- | -- | -- |
@@ -18,7 +18,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 1 | `spec.spec.ts` | Draft board: series length Best of 1, 3 and 5 changes the game tabs |
 | 1 | `spec.spec.ts` | Draft board: after the first step Us, Them and the sides are locked with the reason, and Start over unlocks them |
 | 1 | `spec.spec.ts` | counter-strategy: the Draft board lists lane answers and comfort picks with x/n |
-| 2 | `spec.spec.ts` | macro context: Jungle shows the start side and scuttle follow-up with x/n |
+| 2 | `spec.spec.ts` | macro context: Jungle shows the start side with x/n |
 | 2 | `part-b.spec.ts` | Jungle names the season it reads instead of offering a window it ignores |
 | 3 | `spec.spec.ts` | macro context: Objectives shows first turret, herald, dragon and grubs with x/n and the league |
 | 3 | `spec.spec.ts` | macro context: Objectives side filter changes the numbers |
@@ -26,7 +26,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 4 | `flows.spec.ts` | map: hover shows a tooltip with a sample inside the map, click pins it |
 | 4 | `flows.spec.ts` | map: area buttons zoom to a named area and "Whole map" resets |
 | 4 | `spec.spec.ts` | macro context: Vision and fights shows ward and kill density with a hover count and a team-vs-league view |
-| 4 | `spec.spec.ts` | Vision and fights: kills with no cell at 8+ say so instead of a verdict |
+| 4 | `spec.spec.ts` | Vision and fights: kills with no cell say so instead of a verdict |
 | 4 | `part-b.spec.ts` | Vision: picking a phase asks the API for it, and the minute chart has x/n |
 | 4 | `part-b.spec.ts` | Vision: a phase with no kept cell is greyed with its reason in view |
 | 4 | `part-b.spec.ts` | Vision: the When chips, the map note and the map captions count the same control-ward total |
@@ -36,7 +36,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 6 | `pages.spec.ts` | /accuracy has no serious accessibility issue (1440, light) |
 | 7 | `spec.spec.ts` | judge question 1: Start shows which bans and picks repeat, each with x/n games |
 | 7 | `spec.spec.ts` | judge question 1: Start words their most common first-phase ban as a denial, with x/n games |
-| 7 | `spec.spec.ts` | judge question 1: slot-by-slot repeats and bans against this opponent |
+| 7 | `spec.spec.ts` | judge question 1: bans aimed at them, with x/n games |
 | 7 | `part-b.spec.ts` | Start: the Fearless table lives on the Draft board only, and "More on their draft" is a rule, not a box around cards |
 | 7, 13 | `part-b.spec.ts` | Start: every "What we're sure of" card carries 30% or more of 10 or more games |
 | 8 | `spec.spec.ts` | Head to head: advice in words with x/n, and the likeliest first ban with reasons |
@@ -62,9 +62,21 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 16 | `fixes.spec.ts` | the team search box takes focus when the team window opens |
 | 21 | `start-overview.spec.ts` | the old address {/summary, /brief, /reference} redirects to {/, /report, /accuracy} and keeps the search |
 | 23 | `z-api-coverage.spec.ts` | every endpoint in the contract is called by some page |
+| 23 | `part-b.spec.ts` | Players: a lane answers popover asks the API and shows x/n |
+| 3 | `part-b.spec.ts` | Objectives: the control wards share is x/n wards and at most 100% |
 | `theme` | `fixes.spec.ts` | blocked storage: the page still gets a theme, and the theme button still switches it |
 | `intro-seen` | `flows.spec.ts` | plays on a fresh session, not after a reload |
 | `intro-seen` | `flows.spec.ts` | intro is absent when the system asks for reduced motion |
+
+## Renamed
+
+| Task | Row | Title at `c4bc668` | Title now |
+| -- | -- | -- | -- |
+| T0 | M1, M5 | judge question 1: slot-by-slot repeats and bans against this opponent | judge question 1: bans aimed at them, with x/n games |
+| T0 | M16 | macro context: Jungle shows the start side and scuttle follow-up with x/n | macro context: Jungle shows the start side with x/n |
+| T0 | M26 (D17) | Vision and fights: kills with no cell at 8+ say so instead of a verdict | Vision and fights: kills with no cell say so instead of a verdict |
+
+T0 also added the Players lane answers test and the Objectives control wards test to the Tests table ("What" step 5).
 
 ## Added by later tasks
 

@@ -48,7 +48,7 @@ test('Vision: a phase with no kept cell is greyed with its reason in view', asyn
   await open(page, `${APP.mapPage}?${q}&window=all`)
   const late = page.getByRole('group', { name: 'When in the game' }).getByRole('button', { name: /^Late game/ })
   await expect(late).toHaveAttribute('aria-disabled', 'true')
-  await expect(page.getByText(/^Late game: no map cell has 8\+ control wards/)).toBeVisible()
+  await expect(page.getByText(/^Late game: none of their control wards fall in this part of the game/)).toBeVisible()
   await late.click({ force: true })
   await expect(late).toHaveAttribute('aria-pressed', 'false')
 })
@@ -103,10 +103,11 @@ test('opponent filter: a team never met in the window is greyed with its reason'
   await expect(option).toContainText(/Under 2 meetings in All games/)
 })
 
-test('Jungle follows the window filter', async ({ page }) => {
+test('Jungle names the season it reads instead of offering a window it ignores', async ({ page }) => {
   await open(page, `/jungle?${q}&window=last-10`)
-  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(1)
-  await expect(page.locator('main')).not.toContainText('the window filter does not apply here')
+  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0)
+  await expect(page.locator('main')).toContainText(/Season \d{4}, \d+ games/)
+  await expect(page.locator('main')).toContainText('the window filter does not apply here')
 })
 
 test('Vision: the When chips, the map note and the map captions count the same control-ward total', async ({ page }) => {
@@ -146,4 +147,22 @@ test('Match report: every printed heading has something under it', async ({ page
     await open(page, `/report?team=${team}&opponent=${team === APP.team ? APP.opponent : APP.team}`)
     for (const row of await page.locator('.rp-rows > *').all()) expect(await row.locator('.rp-tile').count()).toBeGreaterThan(0)
   }
+})
+
+test('Players: a lane answers popover asks the API and shows x/n', async ({ page }) => {
+  await open(page, `/players?${q}`)
+  const asked = page.waitForRequest((r) => r.url().includes('/lane-counters'))
+  const popover = page.locator('details', { has: page.locator('summary', { hasText: / answers$/ }) }).first()
+  await popover.locator('summary').click()
+  await asked
+  await expect(popover).toContainText(/\d+% \d+\/\d+/)
+})
+
+test('Objectives: the control wards share is x/n wards and at most 100%', async ({ page }) => {
+  await open(page, `/objectives?${q}`)
+  const share = page.locator('main li', { hasText: 'Control wards past the halfway line' }).first()
+  await expect(share).toContainText(/\d+% \d+\/\d+ wards/)
+  const [, pct, x, n] = (await share.innerText()).match(/(\d+)% (\d+)\/(\d+) wards/)!
+  expect(Number(pct)).toBeLessThanOrEqual(100)
+  expect(Number(x)).toBeLessThanOrEqual(Number(n))
 })

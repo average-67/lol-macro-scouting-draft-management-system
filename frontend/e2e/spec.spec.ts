@@ -30,9 +30,9 @@ test('judge question 1: Start words their most common first-phase ban as a denia
   await expect(main(page)).not.toContainText('Plan around')
 })
 
-test('judge question 1: bans against this opponent', async ({ page }) => {
+test('judge question 1: bans aimed at them, with x/n games', async ({ page }) => {
   await open(page, `/?${q}`)
-  await expect(card(page, 'What they ban against this opponent')).toContainText(/\d+% \d+\/\d+ games/)
+  await expect(card(page, 'Bans aimed at them')).toContainText(/\d+% \d+\/\d+ games/)
 })
 
 test('judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5', async ({ page }) => {
@@ -92,7 +92,7 @@ test('Draft board: the board shows 20 steps and recommendations with reasons and
   await expect(top).toBeVisible()
   await expect(top).toContainText(/plays it: \d+% \d+\/\d+ games/)
   await expect(top).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
-  await expect(top).toContainText(/(The league bans it in phase 1|against this opponent): \d+% \d+\/\d+ games/)
+  await expect(top).toContainText(/(The league bans it|Teams ban it against the other team|This team bans it against this opponent) in phase 1: \d+% \d+\/\d+ games/)
   await expect(page.getByText('ranked by counted rates', { exact: false }).first()).toBeVisible()
 })
 
@@ -207,10 +207,16 @@ test('errors name the filter that emptied the answer and a button removes it', a
   await expect(page).not.toHaveURL(/game=/)
 })
 
-test('Vision and fights: kills with no cell at 8+ say so instead of a verdict', async ({ page }) => {
-  await open(page, '/maps?team=flyquest&window=last-5')
+test('Vision and fights: kills with no cell say so instead of a verdict', async ({ page }) => {
+  await page.route('**/api/teams/*/maps/kills*', async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    body.team.rows = []
+    await route.fulfill({ response: res, json: body })
+  })
+  await open(page, `/maps?team=${APP.team}`)
   await page.getByRole('button', { name: 'Kills', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText(/No cell has 8\+ kills in \d+ games/)
+  await expect(page.getByRole('status')).toContainText(/No kills of theirs on the map in \d+ games/)
   await expect(page.getByText('spread like the league')).toHaveCount(0)
 })
 
