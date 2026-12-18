@@ -438,3 +438,14 @@ The user answered 3, 5 and 10. The rest take the default below, which the plan f
 | 11 | Remove the 8 unused packages | default |
 | 12 | Val's non-color look wins (mono headings, 14 px body, radii 8/12/999, page heading size) | task brief |
 | 13 | Privacy and terms pages: Val's text with LoL's names and data facts | default |
+
+## 9. Diagrams
+
+Schemes of the frontend before and after the port, written in D1 of the plan. The "target" ones show the plan and are refreshed in C4.
+
+- [Frontend before](../img/2026-12-18-frontend-before.svg): the flat LoL frontend at `c4bc668`.
+- [Frontend after, target](../img/2026-12-18-frontend-after.svg): Val's layout with the team in the path.
+- [URL model, target](../img/2026-12-18-url-model.svg): old URL to new URL for every page.
+- [Color layers, target](../img/2026-12-18-color-layers.svg): LoL tokens in Val's parts, with the gates.
+- [Refactor plan](../img/2026-12-18-refactor-plan.svg): tasks by phase, critical path and lane slots.
+- [Request flow after, target](../img/2026-12-18-request-flow-after.svg): a team route to an answer, an empty state or an error.
