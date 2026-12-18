@@ -75,3 +75,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Phase 6: Junie review (2026-12-18)
 
 - Junie CLI 26.12.1, Junie Lite, read-only, on `03-plan-final.md` at `4ba44e2`. Four findings: main's removed widgets (stands, user decision; the table now says so), Jungle TeamKpis in the default window (fixed: they send `answer.scope.window`), named CSS colors missed by G3 (fixed), decisions mis-dated 2026-12-19 (fixed to 2026-12-18). Output and verdicts in `04-junie-review.md`; row in `docs/jetbrains.md`.
+
+### Phase 7: implementation (from 2026-12-18)
+
+- Each task agent follows one shared brief: own worktree and branch, the plan's task section, gates, PR into `refactor/lol-frontend`, Junie Lite review with a `docs/jetbrains.md` row, green CI. I squash-merge. e2e runs and Junie reviews share one machine-wide lock.
+- P1 started.
