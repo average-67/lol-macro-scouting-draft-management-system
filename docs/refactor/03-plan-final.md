@@ -263,12 +263,13 @@ Phase 5 closed. Three rounds ran. Round 3 found only test-locator and copy issue
 | Phase | Tasks | Count | Runs |
 | -- | -- | -- | -- |
 | Prep | P1 | 1 | first, alone (it holds port 8100 with the before API) |
+| Docs | D1 | 1 | any time, beside any task (docs only, no API) |
 | Contract | T0 | 1 | after P1; inside it, a lead and five workers (D20) |
 | Spine | S1, S2, S3, S4, S5a, S5b, S6a, S6b, E1 | 9 | one after another, except S6a and E1 (§6) |
 | Fan-out | L1 to L9, with L8 split into L8a and L8b | 10 | at most 4 lane slots at once |
 | Closing | C1, C2, C3, C4, V1 | 5 | C1 with C2 |
 
-26 tasks. One PR each. v1's C5 is folded into S5a.
+26 tasks, plus D1 (diagrams, docs only). One PR each. v1's C5 is folded into S5a.
 
 ## 3. Changes to the brief
 
@@ -452,6 +453,26 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
   - states-diff of `before/states-dark.json` against itself exits 0. A copy with the chip's idle border color edited exits 1.
   - `before/states-{dark,light}.json` hold a value for every probe. The PR lists any probe that found no element on the before build, with the reason.
 - **Risk:** medium. The probes must find the same state in two different DOMs. Role and name locators keep that small.
+
+### D1. Architecture diagrams
+
+- **Files:** new `docs/img/2026-12-18-{frontend-before,frontend-after,url-model,color-layers,refactor-plan,request-flow-after}.svg`; a short "Diagrams" section at the end of `docs/refactor/02-diff.md`; two lines next to the existing two links in `docs/backend-guide.md`. No frontend source change.
+- **What:** six hand-written SVGs in the style of `docs/img/2026-12-12-request-flow.svg` and `2026-12-12-architecture.svg` (same canvas color, white boxes, arrow marker, fonts and palette).
+  - `frontend-before`: the frontend at `c4bc668`: the flat routes and redirects, `components/scout` grouped by role, `lib/`, `src/data`, the old generated client, `ScoutClient`, zustand, URL search state, storage keys, the Vite `/api` proxy, the API and the app database.
+  - `frontend-after`, target: the `/teams/$team/<page>` routes, `/teams`, `/terms`, `/privacy` and the `$` splat; Val's folders; the two layering lint rules as labelled arrows; the v71 client with the `Record` to `TeamRecord` transformer; `ScoutClient`; the theme store and the storage keys.
+  - `url-model`, target: old URL to new URL for every page (§8c), the `opponent` to `vs` rule, the aliases and the first visit.
+  - `color-layers`, target: LoL tokens, Tailwind names, ported Val parts and the §4a state-color rule, the approved additions as a side box, and gates G2, G3, G9 and G10.
+  - `refactor-plan`: the 26 tasks and D1 by phase, the critical path, the "during" screenshot point after S5b and the 4 lane slots.
+  - `request-flow-after`, target: a team route to an answer, an empty state, an error or the API down banner.
+  - Eyebrows of the four target diagrams say "TARGET". C4 refreshes them.
+- **Depends on:** none (docs only).
+- **Parallel:** with any task. It takes no API, no Vite and no e2e slot.
+- **Acceptance:**
+  - The six files exist, and each parses as XML (`node` with a DOM parser, or `python -c "import xml.dom.minidom,sys; xml.dom.minidom.parse(sys.argv[1])"`).
+  - Each renders in headless Chrome to a PNG in the scratchpad, and the PNG shows no overlapping or clipped text.
+  - Each file is under about 15 KB, has `role="img"` with a `<title>` and a `<desc>`, and uses only the colors of the two 2026-12-12 files.
+  - `02-diff.md` and `backend-guide.md` link all six.
+- **Risk:** low. A diagram can drift from the code, which C4's refresh covers.
 
 ### T0. Move every page onto the v71 contract
 
@@ -1432,7 +1453,7 @@ The twelfth function, `FilterPanel` (159) in the legacy filter panel (798 lines)
 
 ### C4. Docs
 
-- **Files:** `frontend/AGENTS.md`, `docs/refactor/PROGRESS.md`
+- **Files:** `frontend/AGENTS.md`, `docs/refactor/PROGRESS.md`, `docs/img/2026-12-18-{frontend-after,url-model,color-layers,request-flow-after}.svg`
 - **What:**
   - `frontend/AGENTS.md`:
     - the new folder layout (replace the "Structure" lines about `src/components/ui/` and a flat `lib/`)
@@ -1447,12 +1468,14 @@ The twelfth function, `FilterPanel` (159) in the legacy filter panel (798 lines)
     - player places: from `/api/players`, credited with its `source` and `fetched`
   - Replace "Team logos come from the API's `logo` URLs" with badge-only (02-diff §8.1 #7).
   - `PROGRESS.md`: one row per merged task.
+  - Refresh `docs/img/2026-12-18-{frontend-after,url-model,color-layers,request-flow-after}.svg` against the merged code and drop "target" from their eyebrows.
 - **Depends on:** C3.
 - **Parallel:** with V1 preparation.
 - **Acceptance:**
   - `grep -n "logo\` URLs" frontend/AGENTS.md\` gives no hits.
   - `grep -n "decorative strips\|one box level" frontend/AGENTS.md` shows the rewritten lines only.
   - Every path named in `frontend/AGENTS.md` exists (a scratch script checks).
+  - The four SVGs of D1 show no "target" in their eyebrows, and every folder, route and storage key they name exists in the merged code. They still parse as XML and render without overlapping text.
 - **Risk:** low.
 
 ### V1. Final gate and after screenshots
@@ -1477,6 +1500,7 @@ The twelfth function, `FilterPanel` (159) in the legacy filter panel (798 lines)
 | Task | Depends on | Can run with |
 | -- | -- | -- |
 | P1 | none | none (before API on port 8100) |
+| D1 | none | any task |
 | T0 | P1 | none |
 | S1 | T0 | none |
 | S2 | S1 | none |

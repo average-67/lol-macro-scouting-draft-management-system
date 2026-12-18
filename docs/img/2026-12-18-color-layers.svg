@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" role="img" aria-labelledby="color-layers-title color-layers-desc">
+<title id="color-layers-title">LoL color layers, target</title>
+<desc id="color-layers-desc">How a color reaches a ported part: LoL palette tokens, Tailwind names from @theme inline, Val&#x27;s parts with LoL state classes; the approved additions sit in a separate box, and four gates (G2, G3, G9, G10) check each layer.</desc>
+<style>.t{font:600 14px Helvetica,Arial,sans-serif;fill:#1f2933}.m{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#5f6b7a}.k{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#1f2933}.b,.be,.bd{fill:#fff;stroke:#1f2933;stroke-width:1.2}.be{fill:#e3f3f1;stroke:#0f766e}.bd{stroke:#5f6b7a;stroke-dasharray:4,3}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#5f6b7a"/></marker><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker></defs>
+<rect width="1500" height="560" fill="#f6f7f9"/>
+<text x="40" y="40" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5f6b7a">LOL COLOR LAYERS, TARGET</text>
+<text x="40" y="70" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#1f2933">LoL colors in Val&#x27;s shapes, checked by four gates</text>
+<path d="M1035,209 V330" fill="none" stroke="#5f6b7a" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#ar)"/>
+<path d="M745,209 V330" fill="none" stroke="#5f6b7a" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#ar)"/>
+<path d="M455,209 V330" fill="none" stroke="#5f6b7a" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#ar)"/>
+<path d="M165,209 V330" fill="none" stroke="#5f6b7a" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#ar)"/>
+<path d="M870,159 H910" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M580,159 H620" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M290,159 H330" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="40" y="110" width="250" height="99" rx="6" class="b"/>
+<text x="165" y="136" text-anchor="middle" class="t">LoL palette tokens</text>
+<text x="165" y="156" text-anchor="middle" class="m">[data-game="lol"]</text>
+<text x="165" y="171" text-anchor="middle" class="m">dark and light,</text>
+<text x="165" y="186" text-anchor="middle" class="m">values unchanged</text>
+<rect x="330" y="110" width="250" height="99" rx="6" class="b"/>
+<text x="455" y="136" text-anchor="middle" class="t">Tailwind names</text>
+<text x="455" y="156" text-anchor="middle" class="m">@theme inline:</text>
+<text x="455" y="171" text-anchor="middle" class="m">--color-brand, -card, -faint,</text>
+<text x="455" y="186" text-anchor="middle" class="m">-raised, -gold, -chart-1 to 5</text>
+<rect x="620" y="110" width="250" height="99" rx="6" class="b"/>
+<text x="745" y="136" text-anchor="middle" class="t">Ported Val parts</text>
+<text x="745" y="156" text-anchor="middle" class="m">Val&#x27;s shape, spacing,</text>
+<text x="745" y="171" text-anchor="middle" class="m">radius and type, with</text>
+<text x="745" y="186" text-anchor="middle" class="m">classes like bg-card</text>
+<rect x="910" y="110" width="250" height="99" rx="6" class="be"/>
+<text x="1035" y="136" text-anchor="middle" class="t">State colors</text>
+<text x="1035" y="156" text-anchor="middle" class="m">Plan 4a: Val shape,</text>
+<text x="1035" y="171" text-anchor="middle" class="m">LoL state classes:</text>
+<text x="1035" y="186" text-anchor="middle" class="m">hover, selected, disabled</text>
+<rect x="40" y="330" width="250" height="99" rx="6" class="b"/>
+<text x="165" y="356" text-anchor="middle" class="t">G2 token diff</text>
+<text x="165" y="376" text-anchor="middle" class="m">every LoL color token</text>
+<text x="165" y="391" text-anchor="middle" class="m">equals its before value;</text>
+<text x="165" y="406" text-anchor="middle" class="m">only the allowlist is new</text>
+<rect x="330" y="330" width="250" height="99" rx="6" class="b"/>
+<text x="455" y="356" text-anchor="middle" class="t">G3 color set</text>
+<text x="455" y="376" text-anchor="middle" class="m">no color literal outside</text>
+<text x="455" y="391" text-anchor="middle" class="m">the before set, except</text>
+<text x="455" y="406" text-anchor="middle" class="m">the 10 badges and --badge-ink</text>
+<rect x="620" y="330" width="250" height="99" rx="6" class="b"/>
+<text x="745" y="356" text-anchor="middle" class="t">G9 class tokens</text>
+<text x="745" y="376" text-anchor="middle" class="m">color classes of a port</text>
+<text x="745" y="391" text-anchor="middle" class="m">equal the LoL original,</text>
+<text x="745" y="406" text-anchor="middle" class="m">apart from pinned allowlist</text>
+<rect x="910" y="330" width="250" height="99" rx="6" class="b"/>
+<text x="1035" y="356" text-anchor="middle" class="t">G10 state probe</text>
+<text x="1035" y="376" text-anchor="middle" class="m">computed hover, selected,</text>
+<text x="1035" y="391" text-anchor="middle" class="m">disabled and focus values</text>
+<text x="1035" y="406" text-anchor="middle" class="m">equal before, both themes</text>
+<rect x="127.5" y="261" width="75" height="18" fill="#f6f7f9"/>
+<text x="165" y="274" text-anchor="middle" class="m">checked by</text>
+<rect x="417.5" y="261" width="75" height="18" fill="#f6f7f9"/>
+<text x="455" y="274" text-anchor="middle" class="m">checked by</text>
+<rect x="707.5" y="261" width="75" height="18" fill="#f6f7f9"/>
+<text x="745" y="274" text-anchor="middle" class="m">checked by</text>
+<rect x="997.5" y="261" width="75" height="18" fill="#f6f7f9"/>
+<text x="1035" y="274" text-anchor="middle" class="m">checked by</text>
+<rect x="1190" y="100" width="290" height="430" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="1202" y="120" class="m">APPROVED ADDITIONS, SEPARATE</text>
+<rect x="1204" y="140" width="262" height="84" rx="6" class="b"/>
+<text x="1335" y="166" text-anchor="middle" class="t">Team badges</text>
+<text x="1335" y="186" text-anchor="middle" class="m">--badge-1 to 10, --badge-ink</text>
+<text x="1335" y="201" text-anchor="middle" class="m">#16181d</text>
+<rect x="1204" y="238" width="262" height="84" rx="6" class="b"/>
+<text x="1335" y="264" text-anchor="middle" class="t">Stripe and grain</text>
+<text x="1335" y="284" text-anchor="middle" class="m">bg-stripe from --muted;</text>
+<text x="1335" y="299" text-anchor="middle" class="m">grain 0.05 dark, 0.1 light</text>
+<rect x="1204" y="336" width="262" height="84" rx="6" class="b"/>
+<text x="1335" y="362" text-anchor="middle" class="t">Card shadow</text>
+<text x="1335" y="382" text-anchor="middle" class="m">light only, on --shadow-ink;</text>
+<text x="1335" y="397" text-anchor="middle" class="m">no card shadow in dark</text>
+<rect x="1204" y="434" width="262" height="69" rx="6" class="b"/>
+<text x="1335" y="460" text-anchor="middle" class="t">Light --positive</text>
+<text x="1335" y="480" text-anchor="middle" class="m">kept at #1f8a55</text>
+<text x="40" y="480" class="m">The gates read the additions from pinned allowlists (G2, G3), so a new color value fails a gate.</text>
+<text x="40" y="495" class="m">Teal marks the rule for state colors: LoL keeps every hover, selected, disabled and focus color.</text>
+</svg>

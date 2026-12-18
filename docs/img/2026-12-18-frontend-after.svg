@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1010" width="1500" height="1010" role="img" aria-labelledby="frontend-after-title frontend-after-desc">
+<title id="frontend-after-title">LoL frontend after the refactor, target</title>
+<desc id="frontend-after-desc">The target layout from the plan: the team in the path, Val&#x27;s component folders, hooks, lib areas and styles, two lint rules that keep lib and hooks below components, the v71 generated client with the TeamRecord rename, ScoutClient, the theme store and the storage keys.</desc>
+<style>.t{font:600 14px Helvetica,Arial,sans-serif;fill:#1f2933}.m{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#5f6b7a}.k{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#1f2933}.b,.be,.bd{fill:#fff;stroke:#1f2933;stroke-width:1.2}.be{fill:#e3f3f1;stroke:#0f766e}.bd{stroke:#5f6b7a;stroke-dasharray:4,3}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#5f6b7a"/></marker><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker></defs>
+<rect width="1500" height="1010" fill="#f6f7f9"/>
+<text x="40" y="40" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5f6b7a">LOL FRONTEND AFTER, TARGET</text>
+<text x="40" y="70" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#1f2933">Val&#x27;s layout with the team in the path and a v71 client</text>
+<path d="M1062,920 H1106" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M900,700 V636" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#at)"/>
+<path d="M900,550 V490" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#at)"/>
+<path d="M200,636 V700" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M200,490 V550" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M300,335 V370" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="30" y="100" width="760" height="235" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="120" class="m">ROUTES, THE TEAM IN THE PATH</text>
+<rect x="44" y="128" width="490" height="130" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="56" y="148" class="m">/teams/$team/&lt;page&gt;, TeamLayout loads the team</text>
+<rect x="58" y="166" width="84" height="30" rx="6" class="b"/>
+<text x="100" y="184.5" text-anchor="middle" class="k">index</text>
+<rect x="150" y="166" width="84" height="30" rx="6" class="b"/>
+<text x="192" y="184.5" text-anchor="middle" class="k">draft</text>
+<rect x="242" y="166" width="84" height="30" rx="6" class="b"/>
+<text x="284" y="184.5" text-anchor="middle" class="k">players</text>
+<rect x="334" y="166" width="84" height="30" rx="6" class="b"/>
+<text x="376" y="184.5" text-anchor="middle" class="k">jungle</text>
+<rect x="426" y="166" width="84" height="30" rx="6" class="b"/>
+<text x="468" y="184.5" text-anchor="middle" class="k">objectives</text>
+<rect x="58" y="204" width="84" height="30" rx="6" class="b"/>
+<text x="100" y="222.5" text-anchor="middle" class="k">maps</text>
+<rect x="150" y="204" width="84" height="30" rx="6" class="b"/>
+<text x="192" y="222.5" text-anchor="middle" class="k">economy</text>
+<rect x="242" y="204" width="84" height="30" rx="6" class="b"/>
+<text x="284" y="222.5" text-anchor="middle" class="k">matchup</text>
+<rect x="334" y="204" width="84" height="30" rx="6" class="b"/>
+<text x="376" y="222.5" text-anchor="middle" class="k">report</text>
+<rect x="550" y="140" width="110" height="30" rx="6" class="bd"/>
+<text x="605" y="158.5" text-anchor="middle" class="k">/</text>
+<rect x="550" y="178" width="110" height="30" rx="6" class="b"/>
+<text x="605" y="196.5" text-anchor="middle" class="k">/teams</text>
+<rect x="550" y="216" width="110" height="30" rx="6" class="b"/>
+<text x="605" y="234.5" text-anchor="middle" class="k">/accuracy</text>
+<rect x="550" y="254" width="110" height="30" rx="6" class="bd"/>
+<text x="605" y="272.5" text-anchor="middle" class="k">$ splat</text>
+<rect x="670" y="140" width="110" height="30" rx="6" class="b"/>
+<text x="725" y="158.5" text-anchor="middle" class="k">/about</text>
+<rect x="670" y="178" width="110" height="30" rx="6" class="b"/>
+<text x="725" y="196.5" text-anchor="middle" class="k">/terms</text>
+<rect x="670" y="216" width="110" height="30" rx="6" class="b"/>
+<text x="725" y="234.5" text-anchor="middle" class="k">/privacy</text>
+<text x="44" y="292" class="m">/ goes to the saved team or /teams, dashed routes only redirect;</text>
+<text x="44" y="307" class="m">$ sends old flat links to /teams/$team/&lt;page&gt;, or to</text>
+<text x="44" y="322" class="m">/teams?from=&lt;page&gt; when no team is known</text>
+<rect x="810" y="100" width="660" height="235" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="822" y="120" class="m">STATE IN THE BROWSER</text>
+<rect x="824" y="140" width="204" height="99" rx="6" class="b"/>
+<text x="926" y="166" text-anchor="middle" class="t">URL search state</text>
+<text x="926" y="186" text-anchor="middle" class="m">window, vs, side, game, gone</text>
+<text x="926" y="201" text-anchor="middle" class="m">the team is in the path,</text>
+<text x="926" y="216" text-anchor="middle" class="m">not in the query</text>
+<rect x="1038" y="140" width="204" height="99" rx="6" class="b"/>
+<text x="1140" y="166" text-anchor="middle" class="t">Theme store</text>
+<text x="1140" y="186" text-anchor="middle" class="m">zustand useTheme</text>
+<text x="1140" y="201" text-anchor="middle" class="m">lib/app/theme.ts</text>
+<text x="1140" y="216" text-anchor="middle" class="m">writes localStorage theme</text>
+<rect x="1252" y="140" width="204" height="114" rx="6" class="b"/>
+<text x="1354" y="166" text-anchor="middle" class="t">Storage keys</text>
+<text x="1354" y="186" text-anchor="middle" class="m">theme, team, my-team,</text>
+<text x="1354" y="201" text-anchor="middle" class="m">report-draft:lol:*,</text>
+<text x="1354" y="216" text-anchor="middle" class="m">report-templates:lol,</text>
+<text x="1354" y="231" text-anchor="middle" class="m">report-sheet-theme, intro-seen</text>
+<rect x="237.3" y="343" width="125.4" height="18" fill="#f6f7f9"/>
+<text x="300" y="356" text-anchor="middle" class="m">pages render parts</text>
+<rect x="30" y="370" width="1440" height="120" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="390" class="m">COMPONENTS, ONE FOLDER PER AREA: components/&lt;folder&gt;/</text>
+<rect x="44" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="94" y="422.5" text-anchor="middle" class="k">ui</text>
+<rect x="152" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="202" y="422.5" text-anchor="middle" class="k">shared</text>
+<rect x="260" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="310" y="422.5" text-anchor="middle" class="k">app</text>
+<rect x="368" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="418" y="422.5" text-anchor="middle" class="k">errors</text>
+<rect x="476" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="526" y="422.5" text-anchor="middle" class="k">page-head</text>
+<rect x="584" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="634" y="422.5" text-anchor="middle" class="k">filters</text>
+<rect x="692" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="742" y="422.5" text-anchor="middle" class="k">teams</text>
+<rect x="800" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="850" y="422.5" text-anchor="middle" class="k">report</text>
+<rect x="908" y="405" width="100" height="28" rx="6" class="b"/>
+<text x="958" y="422.5" text-anchor="middle" class="k">map</text>
+<rect x="44" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="94" y="458.5" text-anchor="middle" class="k">start</text>
+<rect x="152" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="202" y="458.5" text-anchor="middle" class="k">draft</text>
+<rect x="260" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="310" y="458.5" text-anchor="middle" class="k">players</text>
+<rect x="368" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="418" y="458.5" text-anchor="middle" class="k">objectives</text>
+<rect x="476" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="526" y="458.5" text-anchor="middle" class="k">economy</text>
+<rect x="584" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="634" y="458.5" text-anchor="middle" class="k">matchup</text>
+<rect x="692" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="742" y="458.5" text-anchor="middle" class="k">accuracy</text>
+<rect x="800" y="441" width="100" height="28" rx="6" class="b"/>
+<text x="850" y="458.5" text-anchor="middle" class="k">about</text>
+<rect x="908" y="441" width="100" height="28" rx="6" class="bd"/>
+<text x="958" y="458.5" text-anchor="middle" class="k">legacy</text>
+<text x="1040" y="420" class="m">top row: parts that pages share</text>
+<text x="1040" y="456" class="m">bottom row: one folder per page;</text>
+<text x="1040" y="471" class="m">legacy/ is temporary, gone in C3</text>
+<rect x="30" y="550" width="1440" height="86" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="570" class="m">HOOKS: hooks/</text>
+<rect x="44" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="119" y="602.5" text-anchor="middle" class="k">page-scope</text>
+<rect x="202" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="277" y="602.5" text-anchor="middle" class="k">use-teams</text>
+<rect x="360" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="435" y="602.5" text-anchor="middle" class="k">use-series</text>
+<rect x="518" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="593" y="602.5" text-anchor="middle" class="k">use-player-places</text>
+<rect x="676" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="751" y="602.5" text-anchor="middle" class="k">use-media</text>
+<rect x="834" y="585" width="150" height="28" rx="6" class="b"/>
+<text x="909" y="602.5" text-anchor="middle" class="k">use-stagger</text>
+<text x="1040" y="600" class="m">React state and calls to the client</text>
+<rect x="30" y="700" width="1440" height="92" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="720" class="m">LIB: lib/&lt;area&gt;/</text>
+<rect x="44" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="94" y="752.5" text-anchor="middle" class="k">app</text>
+<rect x="152" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="202" y="752.5" text-anchor="middle" class="k">draft</text>
+<rect x="260" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="310" y="752.5" text-anchor="middle" class="k">game</text>
+<rect x="368" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="418" y="752.5" text-anchor="middle" class="k">map</text>
+<rect x="476" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="526" y="752.5" text-anchor="middle" class="k">nav</text>
+<rect x="584" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="634" y="752.5" text-anchor="middle" class="k">query</text>
+<rect x="692" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="742" y="752.5" text-anchor="middle" class="k">report</text>
+<rect x="800" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="850" y="752.5" text-anchor="middle" class="k">stats</text>
+<rect x="908" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="958" y="752.5" text-anchor="middle" class="k">teams</text>
+<rect x="1016" y="735" width="100" height="28" rx="6" class="b"/>
+<text x="1066" y="752.5" text-anchor="middle" class="k">text</text>
+<text x="1140" y="750" class="m">pure helpers and stores</text>
+<text x="1140" y="765" class="m">no hooks, no components</text>
+<rect x="171.9" y="511" width="56.1" height="18" fill="#f6f7f9"/>
+<text x="200" y="524" text-anchor="middle" class="m">imports</text>
+<rect x="171.9" y="659" width="56.1" height="18" fill="#f6f7f9"/>
+<text x="200" y="672" text-anchor="middle" class="m">imports</text>
+<rect x="764.9" y="511" width="270.3" height="18" fill="#f6f7f9"/>
+<text x="900" y="524" text-anchor="middle" class="m">lint error: hooks never import components</text>
+<rect x="739.6" y="659" width="320.7" height="18" fill="#f6f7f9"/>
+<text x="900" y="672" text-anchor="middle" class="m">lint error: lib never imports hooks or components</text>
+<rect x="30" y="830" width="1440" height="155" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="850" class="m">STYLES, CLIENT AND DEV PROXY</text>
+<rect x="44" y="870" width="330" height="99" rx="6" class="b"/>
+<text x="209" y="896" text-anchor="middle" class="t">styles/</text>
+<text x="209" y="916" text-anchor="middle" class="m">index.css, motion.css</text>
+<text x="209" y="931" text-anchor="middle" class="m">LoL tokens, Val&#x27;s shape</text>
+<rect x="388" y="870" width="330" height="99" rx="6" class="b"/>
+<text x="553" y="896" text-anchor="middle" class="t">ScoutClient</text>
+<text x="553" y="916" text-anchor="middle" class="m">lib/query/query.ts, teamsOf, isApi</text>
+<text x="553" y="931" text-anchor="middle" class="m">keeps the last answer on a filter</text>
+<text x="553" y="946" text-anchor="middle" class="m">change, not on a new team</text>
+<rect x="732" y="870" width="330" height="99" rx="6" class="b"/>
+<text x="897" y="896" text-anchor="middle" class="t">Generated client</text>
+<text x="897" y="916" text-anchor="middle" class="m">api/generated.ts, v71 contract</text>
+<text x="897" y="931" text-anchor="middle" class="m">orval transformer renames</text>
+<text x="897" y="946" text-anchor="middle" class="m">Record to TeamRecord</text>
+<rect x="1106" y="870" width="350" height="99" rx="6" class="b"/>
+<text x="1281" y="896" text-anchor="middle" class="t">Vite proxy and API</text>
+<text x="1281" y="916" text-anchor="middle" class="m">/api to localhost:8100</text>
+<text x="1281" y="931" text-anchor="middle" class="m">FastAPI over the app database</text>
+</svg>
