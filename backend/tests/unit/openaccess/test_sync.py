@@ -4,8 +4,25 @@ from typing import TYPE_CHECKING, Self
 
 import pytest
 
-from lol_draft.openaccess.client import CENTRAL, THROTTLE_WAIT_S, Client, OpenAccessError, Schema
-from lol_draft.openaccess.sync import MINIMAL, Lister, StateFields, Store, due, status, sync
+from lol_draft.openaccess.client import (
+    CENTRAL,
+    STATE,
+    THROTTLE_WAIT_S,
+    Client,
+    OpenAccessError,
+    Schema,
+)
+from lol_draft.openaccess.sync import (
+    MINIMAL,
+    SERIES_GAP_S,
+    Lister,
+    StateFields,
+    Store,
+    _paced,
+    due,
+    status,
+    sync,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,6 +99,11 @@ STATE_SCHEMA = {
     }
 }
 NOW = datetime(2026, 12, 18, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def _no_pacing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("lol_draft.openaccess.sync.time.sleep", lambda _: None)
 
 
 class FakeClient(Client):
@@ -263,3 +285,32 @@ def test_a_series_without_a_state_has_no_version(tmp_path: Path) -> None:
     assert fields.version("9") is None
     with pytest.raises(OpenAccessError, match="no state version"):
         fields.of("9")
+
+
+def test_a_field_the_data_model_lacks_costs_one_check_not_one_per_child() -> None:
+    class NoGames(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([], set())
+            self.refused = 0
+
+        def query(self, url: str, text: str) -> dict:
+            assert url == STATE
+            if "games" in text:
+                self.refused += 1
+                msg = "Requested field is only available from version 3.48"
+                raise OpenAccessError(msg, rejected=True)
+            return {"data": {"seriesState": {"id": "1"}}}
+
+    client = NoGames()
+    schema = Schema.of(STATE_SCHEMA, "lol")
+    kept = client.allowed(STATE, lambda s: f"{{ seriesState {{ {s} }} }}", schema, "SeriesState")
+    assert kept == "id finished"
+    assert client.refused == 3  # the whole, `games { ... }`, `games { __typename }`
+
+
+def test_probe_series_are_paced_to_grids_per_series_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("lol_draft.openaccess.sync.time.sleep", waits.append)
+    probes = _paced(["a"])
+    assert [next(probes), next(probes)] == ["a", "a"]
+    assert waits[-1] > SERIES_GAP_S - 1

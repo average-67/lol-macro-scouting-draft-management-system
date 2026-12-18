@@ -217,9 +217,14 @@ class Client:
                 continue
             if self.allows(url, wrap(p.text(sub))):
                 kept.append(p.text(sub))
-            elif p.inner is not None and (
-                part := self.allowed(
-                    url, lambda s, h=p.head: wrap(f"{h} {{ {s} }}"), schema, p.inner, p.depth
+            elif (
+                p.inner is not None
+                # a field the data model lacks: one check, not one per field under it
+                and self.allows(url, wrap(p.text("__typename")))
+                and (
+                    part := self.allowed(
+                        url, lambda s, h=p.head: wrap(f"{h} {{ {s} }}"), schema, p.inner, p.depth
+                    )
                 )
             ):
                 kept.append(p.text(part))

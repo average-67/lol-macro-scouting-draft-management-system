@@ -7,6 +7,7 @@ import itertools
 import json
 import logging
 import os
+import time
 from collections import Counter
 from compression import zstd
 from dataclasses import dataclass, field
@@ -35,6 +36,17 @@ RECENT = timedelta(days=30)
 OVERLAP = timedelta(days=1)
 PROGRESS = 100
 PROBES = 30  # series a version's field checks go round: 30 x 6 a minute is over GRID's 180
+SERIES_GAP_S = 11  # GRID allows 6 requests a minute on one series
+
+
+# the probe series in turn, each asked at most once per SERIES_GAP_S: a rare data model version
+# has few probes, and waiting here is shorter than GRID's one-minute refusal
+def _paced(probes: list[str]) -> Iterator[str]:
+    last: dict[str, float] = {}
+    for sid in itertools.cycle(probes):
+        time.sleep(max(0.0, last.get(sid, -SERIES_GAP_S) + SERIES_GAP_S - time.monotonic()))
+        last[sid] = time.monotonic()
+        yield sid
 
 
 def data_dir() -> Path:
@@ -252,7 +264,7 @@ class StateFields:
             msg = f"series {series_id}: no state version"
             raise OpenAccessError(msg)
         if version not in self.by_version:
-            probes = itertools.cycle(self._probes(series_id, version))
+            probes = _paced(self._probes(series_id, version))
             self.by_version[version] = self.store.selection(
                 f"state-v{version}",
                 self.schema_json,
