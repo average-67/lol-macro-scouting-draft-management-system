@@ -8,7 +8,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 |---|---|
 | LoL base | `origin/feat/design-system` @ `86118f8`, with `origin/main` @ `d481546` merged in |
 | Integration branch | `refactor/lol-frontend`, first commit `62264d5` |
-| Val source | `val-tactical-scouting-utility-placement-operator-profiler` `origin/main` @ `47187e2b`, read from the detached worktree `../wt-val-src` |
+| Val source | `val-tactical-scouting-utility-placement-operator-profiler` `origin/main` @ `7549fe08` (analysed at `47187e2b`; `src/` identical), read from the detached worktree `../wt-val-src` |
 
 ## Working rules
 
@@ -23,3 +23,27 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - `main`'s frontend is a 7-file scaffold; LoL's real UI lives on `feat/design-system` (146 commits ahead of main, 14 behind). User chose: base on `feat/design-system` with `main` merged in.
 - Merge conflicts in `backend/src/lol_draft/services/draft_habits.py`, `contract/openapi.json`, `pyproject.toml`: backend, contract and pyproject taken from `main` (#35 to #47 reshaped the API to Val's shapes, #41). Kept from design-system: `backend/scripts/fetch_player_countries.py` and its ruff ignore.
 - Known follow-up: the frontend was built against the pre-#41 contract, so its generated client and pages must move to main's contract. Main's contract names a schema `Record`, which shadows TypeScript's `Record` in the generated client (design-system had renamed it `TeamRecord` in 824137d).
+
+### Phase 1 and 2: analysis (2026-12-18 to 2026-12-19)
+
+- Seven agents in parallel: Val stack/build/tests, Val structure/routing/state/API, Val design system and colors, the same three for LoL, and the LoL API contract delta. Output: `01-val-analysis.md`, `02a-lol-analysis.md`.
+- One more agent built the data for screenshots: `before` app database at export version 25 (from the old build database, served by `86118f8`) and `after` at version 71 (fresh ingest, served by this branch). The v71 export needs a stub for the Unix-only `resource` module on Windows; only a log line uses it.
+- `main` moved during the run (#48 to #50: `/api/countries` became `/api/players`, `TeamEntry.tag`). Merged in as `a20da16`. Val moved to `7549fe08` with no `src/` change.
+- Color check by script: Val's `[data-game="lol"]` dark and light blocks equal LoL's token for token. Val adds `--badge-1..10`, `--badge-ink`, `--stripe`, `--grain`, `--grain-strength`, and its light `--positive` is `#187a47` where LoL keeps `#1f8a55`.
+
+### Color decisions (user, 2026-12-18)
+
+| Val brings | Decision |
+|---|---|
+| Team badges with brand colours and 10 fallback colours (`--badge-1..10`, `--badge-ink`) | Port as they are |
+| Row stripe `--stripe` = LoL `--muted` at 30% | Allowed |
+| Grain overlay (`body::before`, 5% dark, 10% light) | Add on top of LoL's background |
+| Anything else | LoL tokens only; ask first |
+| Card shadow (Val: black offset shadow on every card, no light `--shadow-1`) | Val's shapes, drawn with LoL's `--shadow-ink` (2026-12-19). `--shadow-ink` exists only in light themes, so dark keeps no card shadow, as today |
+
+- Other answers (2026-12-19): first visit goes to Val's `/teams` picker; no new pages for `/flags`, `/history`, `/protect`, `/replay` in this port. Defaults for the remaining open questions: `02-diff.md` section 8.1.
+
+### Phase 2: diff (2026-12-19)
+
+- `02-diff.md` written by one agent from the seven analysis slices; open questions answered in its section 8.1.
+- Before screenshots: 48 PNGs (12 pages, dark and light, 375 px and 1440 px) in `screens/before/`, taken from `86118f8` on the v25 data with `screens/capture.mjs` (Playwright, system Chrome, reduced motion, API rate limit raised with `LOL_DRAFT_RATE_LIMIT=100000`).
