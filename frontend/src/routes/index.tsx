@@ -8,7 +8,7 @@ import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
 import { Held, TargetBans } from '@/components/scout/habits-extra'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { allSpots, cellsOf, drawn } from '@/components/scout/map-explorer'
+import { allSpots, cellsOf } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { Card } from '@/components/scout/section'
 import { GapList, HeldStrip, type HeldItem, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
@@ -84,9 +84,8 @@ const HELD: [EvalRow['kind'], number, string][] = [
 ]
 
 function Start() {
-  const { team, window, opponent, side, game } = useStart()
+  const { team, window, side, game } = useStart()
   const habits = useDraftHabits(team, { window, side, game_number: game })
-  const matchup = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const ref = useReference({ query: { staleTime: Infinity } })
   const h = ok(habits.data)
   const r = ok(ref.data)
@@ -99,7 +98,7 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Scouting ${name}`} answer={h && { value: h.scope.window, games: h.scope.played }}>
+      <PageHead title={`Scouting ${name}`} answer={h?.scope}>
         {h && (
           <span className="text-label text-muted-foreground">
             Won <RateText rate={h.record.games} />
@@ -139,7 +138,7 @@ function Start() {
                 ))}
               </div>
             </Card>
-            <TargetBans bans={ok(matchup.data)?.our_bans ?? []} opponent={opponent} />
+            <TargetBans h={h} />
             {/* a rule, not a box: the cards inside keep the one box level */}
             <details className="group mt-6 border-t border-border pt-4">
               <summary className="cursor-pointer text-section font-semibold">More on their draft: record, how they open, champion pool</summary>
@@ -316,7 +315,7 @@ function MapTile() {
   const { team, window } = useStart()
   const q = useMaps(team, 'wards', { window })
   const m = ok(q.data)
-  const cells = useMemo(() => (m ? cellsOf(drawn(m.team), m.games, 'all') : []), [m])
+  const cells = useMemo(() => (m ? cellsOf(m.team, m.games, 'all') : []), [m])
   const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
   const max = Math.max(0.001, ...cells.map((c) => c.perGame))
   return (
@@ -340,5 +339,28 @@ function MapTile() {
 }
 
 function MatchupTile() {
-  return <FeatureTile to="/matchup" name="Head to head" line="Their team and yours side by side: bans aimed at each other, past meetings.">{null}</FeatureTile>
+  const { team, window, opponent } = useStart()
+  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
+  const m = ok(q.data)
+  const habits = useDraftHabits(team, { window: m?.scope.window }, { query: { enabled: !!m } })
+  const aimed = ok(habits.data)
+    ?.champions.filter((c) => c.banned_against.x > 0)
+    .sort((a, b) => b.banned_against.x - a.banned_against.x)[0]
+  return (
+    <FeatureTile to="/matchup" name="Head to head" line="Their team and yours side by side: bans aimed at each other, past meetings.">
+      {!opponent ? (
+        <Note>Pick your team to see the two side by side.</Note>
+      ) : (
+        <Peek pending={q.isPending || (!!m && habits.isPending)} data={aimed}>
+          {(a) => (
+            <div className="flex items-center gap-2">
+              <ChampionIcon name={a.champion} size={28} banned />
+              <span>Ban aimed at them: {a.champion}</span>
+              <RateText rate={a.banned_against} compact />
+            </div>
+          )}
+        </Peek>
+      )}
+    </FeatureTile>
+  )
 }

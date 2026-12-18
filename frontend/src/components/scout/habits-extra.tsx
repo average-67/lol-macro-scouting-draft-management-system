@@ -1,4 +1,4 @@
-import type { ChampionCount, HabitsOut, Rate, Suggestion } from '@/api/generated'
+import type { ChampionCount, HabitsOut, Rate } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { RateText } from './rate'
 import { Card, Grid2, Section } from './section'
@@ -67,31 +67,31 @@ export function HabitsExtra({ h }: { h: HabitsOut }) {
   )
 }
 
-/** What they ban against the chosen opponent; nothing until an opponent is picked. */
-export function TargetBans({ bans, opponent }: { bans: Suggestion[]; opponent?: string }) {
+/** The bans their opponents aimed at them, from the team's own games. */
+export function TargetBans({ h }: { h: HabitsOut }) {
+  const bans = h.champions
+    .filter((c) => c.banned_against.x > 0)
+    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .slice(0, 5)
+  if (bans.length === 0) return null
   return (
-    <>
-      {bans.length > 0 && opponent && (
-        <Section title="What they ban against this opponent" sub="Games they banned it against them, out of their games against them; the tick is the same against every other team">
-          <Card title="Target bans">
-            <BarRows
-              items={bans.map((t) => ({
-                key: t.subject,
-                label: (
-                  <>
-                    <ChampionIcon name={t.subject} size={22} banned />
-                    {t.subject}
-                  </>
-                ),
-                rate: t.rate,
-                league: t.elsewhere ? pct(t.elsewhere) : undefined,
-              }))}
-              tone="chart-3"
-            />
-            <p className="mt-3 text-label text-faint">From their past games.</p>
-          </Card>
-        </Section>
-      )}
-    </>
+    <Section title="What do their opponents ban against them?" sub="Games an opponent banned it against them, out of all their games">
+      <Card title="Bans aimed at them">
+        <BarRows
+          items={bans.map((c) => ({
+            key: c.champion,
+            label: (
+              <>
+                <ChampionIcon name={c.champion} size={22} banned />
+                {c.champion}
+              </>
+            ),
+            rate: c.banned_against,
+          }))}
+          tone="chart-3"
+        />
+        <p className="mt-3 text-label text-faint">From their past games, against every opponent.</p>
+      </Card>
+    </Section>
   )
 }

@@ -1,11 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { ChampionCount, Rate, SheetOut } from '@/api/generated'
-import { useChampions, useDraftHabits, useFilters, useSheet } from '@/api/generated'
+import { useChampions, useFilters, useSheet } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
-import { RateText } from '@/components/scout/rate'
 import { type Meta, Cover, Paper, Plan, ReportActions, Tendencies, type Tendency, Tile, Tiles, Topic, useReportMeta } from '@/components/scout/report'
 import { type BoardDef, Ed, ReportEditor, type SectionDef, Sections } from '@/components/scout/report-editor'
 import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/scout/team-picker'
@@ -27,14 +26,14 @@ function Brief() {
   const filters = useFilters(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
-  const stand = missing && !window?.startsWith('last-') ? fd?.opponents?.[0]?.team : undefined
+  const stand = missing ? fd?.opponents?.[0]?.team : undefined
   const against = opponent ?? stand
   const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } })
   const s = q.data?.status === 200 ? q.data.data : undefined
   const meta = useReportMeta(team, opponent, window, fd, s?.scope.window)
   return (
     <>
-      <PageHead title={title} answer={s && { value: s.scope.window, games: s.scope.played }}>
+      <PageHead title={title} answer={s?.scope}>
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
@@ -42,7 +41,6 @@ function Brief() {
         {against && <ReportActions ready={!!s} />}
       </PageHead>
       <LolFilters kinds={['window']} answer={s?.scope} />
-      {missing && window?.startsWith('last-') && <p className="mt-3 text-muted-foreground">Without your team the report needs a season, event or patch range: Last N games cannot be read alone here.</p>}
       {missing && <NotInData what="this report leaves out what they aim at you." />}
       {!against && !missing && <NeedOpponent off={off} missing="If your team is not in the list, the report still works and leaves out what they aim at you." what="The match report is a plan of one to three printable pages for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print." />}
       {against && <Status pending={q.isPending} res={q.data} />}
@@ -74,8 +72,6 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const aimedAtYou = opponent ? s.our_bans.map((b) => ({ champion: b.subject, rate: b.rate })) : []
-  const habits = useDraftHabits(team, { window })
-  const fearless = habits.data?.status === 200 ? (habits.data.data.fearless?.champions ?? []) : []
   const games = Math.max(0, ...s.players.map((p) => p.played.n))
   const meetings = aimedAtYou[0]?.rate.n ?? 0
   const ban = s.first_bans.find((c) => solid(c.rate))
@@ -85,36 +81,12 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, role: p.role, ...c })))
     .filter((c) => solid(c.games))
     .sort((a, b) => b.games.x / b.games.n - a.games.x / a.games.n)[0]
-  const slots = [1, 2, 3, 4, 5].flatMap((game_number) => {
-    const top = fearless
-      .filter((c) => c.team[game_number - 1] && solid(c.team[game_number - 1]))
-      .sort((a, b) => b.team[game_number - 1].x / b.team[game_number - 1].n - a.team[game_number - 1].x / a.team[game_number - 1].n)[0]
-    return top ? [{ game_number, champion: top.champion, rate: top.team[game_number - 1] }] : []
-  })
-  const first = slots[0]
-  const late = slots.filter((g) => g.game_number >= 3).at(-1)
 
   const items: Tendency[] = []
   if (ban && habit(ban.rate)) items.push({ icon: <Champ name={ban.champion} banned />, label: 'Their first ban', name: ban.champion, rate: ban.rate, drag: { name: ban.champion } })
   if (pick && habit(pick.rate)) items.push({ icon: <Champ name={pick.champion} />, label: 'Their first pick', name: pick.champion, rate: pick.rate, drag: { name: pick.champion } })
   if (pool && habit(pool.games)) items.push({ icon: <Champ name={pool.champion} />, label: `${pool.player} plays`, name: pool.champion, rate: pool.games, drag: { name: pool.champion } })
   if (aimed && habit(aimed.rate)) items.push({ icon: <Champ name={aimed.champion} banned />, label: `Banned vs ${meta.opponent}`, name: aimed.champion, rate: aimed.rate, drag: { name: aimed.champion } })
-  if (first && late && habit(first.rate) && habit(late.rate)) {
-    const a = first
-    const b = late
-    items.push({
-      icon: <Champ name={b.champion} />,
-      label: `Fearless game ${late.game_number}`,
-      name: b.champion,
-      sub: a.champion === b.champion ? undefined : (
-        <>
-          game 1: {a.champion} <RateText rate={a.rate} compact />
-        </>
-      ),
-      rate: b.rate,
-      drag: { name: b.champion },
-    })
-  }
 
   // `kind` keeps the keys of each list apart, so hiding or ordering one list leaves the others alone
   const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') => rows.filter((c) => c.rate.n > 0).slice(0, 5).map((c) => <Tile key={c.champion} k={`${kind}:${c.champion}`} icon={<Champ name={c.champion} banned={kind !== 'pick'} />} name={c.champion} rate={c.rate} drag={{ name: c.champion }} />)
@@ -125,10 +97,9 @@ function Sheet({ s, meta, team, opponent, window }: { s: SheetOut; meta: Meta; t
     ...rowOf('They ban first', cells(s.first_bans, 'ban')),
     ...rowOf('They pick first', cells(s.first_picks, 'pick')),
     ...rowOf(`Banned against them by ${meta.opponent}`, cells(aimedAtYou, 'aimed')),
-    ...rowOf('Fearless: top champion by game', slots.map((g) => <Tile key={g.game_number} k={`game:${g.game_number}`} icon={<Champ name={g.champion} />} label={`Game ${g.game_number}`} name={g.champion} rate={g.rate} drag={{ name: g.champion }} />)),
   ]
 
-  const names = [...new Set([...s.first_bans, ...s.first_picks, ...aimedAtYou, ...s.players.flatMap((p) => p.champions), ...fearless].map((c) => c.champion))].sort()
+  const names = [...new Set([...s.first_bans, ...s.first_picks, ...aimedAtYou, ...s.players.flatMap((p) => p.champions)].map((c) => c.champion))].sort()
 
   const sections: SectionDef[] = [
     { id: 'tendencies', title: 'Main calls', group: 'cover', render: () => <Tendencies items={items} /> },

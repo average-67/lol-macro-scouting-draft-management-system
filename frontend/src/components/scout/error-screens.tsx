@@ -48,9 +48,7 @@ const CUTS: { param: string; key: string[]; label: string; team?: boolean }[] = 
 ]
 const REASONS: Record<string, string> = {
   same_team: 'It is the scouted team: pick a different one.',
-  last_window: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
   no_games_in_window: 'It has no games in this window.',
-  last_with_opponent: 'Last N games take no opponent: remove it, or pick a season, event or patch range.',
 }
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
 

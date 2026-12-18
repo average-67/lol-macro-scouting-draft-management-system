@@ -17,7 +17,7 @@ function Economy() {
   const e = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={e && { value: e.scope.window, games: e.scope.played }} />
+      <PageHead answer={e?.scope} />
       <LolFilters kinds={['window', 'side']} answer={e?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {e && <Body e={e} />}
@@ -80,9 +80,9 @@ function Body({ e }: { e: EconomyOut }) {
           </ul>
         </Card>
         {plates && (
-          <Card title="Do they take turret plates?" sub="Outer-turret plates per game before 14:00, beside the league's, pulled toward the league when they have few games">
+          <Card title="How many plates do they take?" sub="One number for all three lanes, beside the league's; the games are those with a value">
             <ul className="space-y-4">
-              <CompareBars name="Plates they took" them={plates.line.shrunk} league={plates.line.league} fmt={(v) => v.toFixed(1)} n={`${plates.line.games.x}/${plates.line.games.n} games`} />
+              <CompareBars name="Outer-turret plates before 14:00, per game" them={plates.line.team} league={plates.line.league} fmt={(v) => v.toFixed(2)} n={`${plates.line.games.x}/${plates.line.games.n} games`} />
             </ul>
           </Card>
         )}

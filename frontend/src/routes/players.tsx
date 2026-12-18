@@ -22,7 +22,7 @@ function Players() {
   const p = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={p && { value: p.scope.window, games: p.scope.played }} />
+      <PageHead answer={p?.scope} />
       <LolFilters kinds={['window', 'side', 'game']} answer={p?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {p && p.players.every((pl) => pl.champions.every((c) => c.games.x === 0)) ? (

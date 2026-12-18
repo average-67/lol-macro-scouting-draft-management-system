@@ -37,7 +37,7 @@ export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
   )
 }
 
-export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }) {
+export function Counts({ title, rows, banned }: { title: string; rows: ChampionCount[]; banned?: boolean }) {
   return (
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
@@ -47,7 +47,7 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
             <tr key={r.champion} className="h-9 border-b border-border">
               <td>
                 <span className="flex items-center gap-2.5">
-                  <ChampionIcon name={r.champion} />
+                  <ChampionIcon name={r.champion} banned={banned} />
                   {r.champion}
                 </span>
               </td>

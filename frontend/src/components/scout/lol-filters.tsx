@@ -33,7 +33,7 @@ export function FilterBy({ param, value, name, children, className }: { param: '
 
 /** The League of Legends filter panel; each filter is shown only on pages whose endpoint accepts it, and all of them live in the URL. */
 /** `defaultWindow`: the window this page reads when the URL has none (Start: all games); `quick`: All games and Recent sit in the bar. */
-export function LolFilters({ kinds = ['window'], games, answer, defaultWindow: pageDefault, quick }: { kinds?: Kind[]; games?: number; answer?: ScopeOut | null; defaultWindow?: string; quick?: boolean }) {
+export function LolFilters({ kinds = ['window'], answer, defaultWindow: pageDefault, quick }: { kinds?: Kind[]; answer?: ScopeOut | null; defaultWindow?: string; quick?: boolean }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
@@ -51,7 +51,6 @@ export function LolFilters({ kinds = ['window'], games, answer, defaultWindow: p
   }))
   const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.played, scopes: [...x.seasons, ...x.events] }))
   const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.played]))
-  const isLast = current.startsWith('last-')
   const where = windowLabel(f?.scope.window ?? current, f)
   const unit = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
   const met = new Map((f?.opponents ?? []).map((o) => [o.team, o.played]))
@@ -69,7 +68,7 @@ export function LolFilters({ kinds = ['window'], games, answer, defaultWindow: p
         label: t.name,
         note: (met.get(t.slug) ?? 0) >= 2 ? `${met.get(t.slug)} meetings` : undefined,
         // 0 games: never met, or one game, too few to cut by; the answers would ignore the opponent
-        off: isLast ? 'Not with Last N games: pick a season, event or patch range first' : f?.opponents && !met.get(t.slug) ? `Under 2 meetings in ${where}` : undefined,
+        off: f?.opponents && !met.get(t.slug) ? `Under 2 meetings in ${where}` : undefined,
       })),
       onChange: (v) => set({ opponent: v[0] }),
     })
@@ -111,13 +110,12 @@ export function LolFilters({ kinds = ['window'], games, answer, defaultWindow: p
       hidden={hidden}
       labelOf={(v) => windowLabel(v, f)}
       quick={quick}
-      lastOff={search.opponent && kinds.includes('opponent') ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
-      answer={(s => s && { value: s.window, games: s.played })(answer ?? f?.scope)}
+      answer={answer ?? f?.scope}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
       fields={fields}
-      total={games ?? (fields.every((x) => x.values.length === 0) ? winCount : undefined)}
+      total={fields.every((x) => x.values.length === 0) ? winCount : undefined}
       unit="games"
       onClear={() => set({ window: undefined, opponent: undefined, side: undefined, game: undefined })}
     />

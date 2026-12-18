@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import type { MatchupOut, Option } from '@/api/generated'
-import { useChampions, useMatchup, useForecastRoute, useTeams } from '@/api/generated'
+import { useChampions, useDraftHabits, useMatchup, useForecastRoute, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
@@ -28,7 +28,7 @@ function Matchup() {
   const choose = useChooseTeam()
   return (
     <>
-      <PageHead title={title} answer={m && { value: m.scope.window, games: m.scope.played }}>
+      <PageHead title={title} answer={m?.scope}>
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
@@ -51,6 +51,14 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
   const reasons = { too_few_games: 'one of them has under 10 games this season', no_shared_league: 'they have not played in the same league this season' } as const
   const preview = useForecastRoute(slugs.team, { opponent: slugs.opponent, gone: gone.length ? gone : undefined }, undefined)
   const pv = preview.data?.status === 200 ? preview.data.data : undefined
+  const ours = useDraftHabits(slugs.team, { window: m.scope.window })
+  const theirs = useDraftHabits(slugs.opponent, { window: m.scope.window })
+  const aimed = (ours.data?.status === 200 ? ours.data.data.champions : [])
+    .filter((c) => c.banned_against.x > 0)
+    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .slice(0, 5)
+    .map((c) => ({ champion: c.champion, rate: c.banned_against }))
+  const firsts = theirs.data?.status === 200 ? theirs.data.data.first_picks.slice(0, 5) : []
   const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
   const recordLine = () => `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   const items: { lead: string; rest?: React.ReactNode }[] = [
@@ -100,6 +108,12 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
             </div>
           </Card>
         )}
+        <Card title={`What does ${opponent} open with?`} sub="Their first pick of the game, and what every opponent banned most against the scouted team">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Counts title={`${opponent} first picks`} rows={firsts} />
+            <Counts title={`Banned against ${team}`} rows={aimed} banned />
+          </div>
+        </Card>
         <Card title={`How do ${opponent}'s side and pick order shift by game?`} sub="Over every series of theirs in this window">
           <table className="w-full border-separate border-spacing-0">
             <thead>
@@ -123,7 +137,7 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
         </Card>
       </Grid2>
 
-      <Section title={`${opponent} players a ban can leave without a comfort pick`} sub="Players with at most one comfort champion (3+ games this season) still open">
+      <Section title={`${opponent} players a ban can leave without a comfort pick`} sub="Players with at most one of their pool champions (recent games, weighted) still open">
         {m.empty_pools.length === 0 ? (
           <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
         ) : (

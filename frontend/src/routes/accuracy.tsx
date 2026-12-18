@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { EvalRow, Note, Rate, ReferenceOut } from '@/api/generated'
+import type { CheckKey, EvalKind, EvalRow, Note, NoteCode, Rate, ReferenceOut } from '@/api/generated'
 import { useReference } from '@/api/generated'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2 } from '@/components/scout/section'
@@ -11,7 +11,7 @@ import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/accuracy')({ component: Reference })
 
-const KIND = {
+const KIND: Record<EvalKind, string> = {
   ban_in_list: 'Real ban was among the five shown',
   ban_names_gone: 'Shown bans taken by the end of the draft',
   pick_in_list: 'Real pick was among the five shown for its role',
@@ -19,7 +19,7 @@ const KIND = {
   role_first: 'Role picked was the role shown first',
   next_game_in_list: 'Real pick was among the ten shown for its role in the next-game list',
   instead_in_list: 'Real pick was among the three shown instead',
-} as const
+}
 const SCOPE = { all: 'All lists', sure: 'Clear first choice', open: 'Open lists' } as const
 
 const pct = (r?: Rate | null) => (r && r.n ? (100 * r.x) / r.n : undefined)
@@ -76,6 +76,14 @@ function Body({ r }: { r: ReferenceOut }) {
     ['Bans, second phase', banP2],
     ['Picks, second phase', pickP2],
   ] as const
+  const test = (key: CheckKey) => r.tests.find((t) => t.key === key)
+  const [gate, estimate, draft] = [test('win_gate'), test('win_estimate'), test('win_draft')]
+  const winBars = [
+    ...(gate?.hit ? [{ key: 'gate', label: 'Clearly better season record won', rate: gate.hit }] : []),
+    ...(gate?.league ? [{ key: 'blue', label: 'Blue side won, same games', rate: gate.league }] : []),
+    ...(estimate?.hit ? [{ key: 'estimate', label: 'Favourite by rating and side won', rate: estimate.hit }] : []),
+  ]
+  const draftAdds = draft?.evidence === 'repeats'
   const steps = r.by_step.map((s) => ({ step: s.step, hit: s.hit, pct: pct(s.hit) ?? 0, ban: s.step <= 6 || (s.step > 12 && s.step <= 16) }))
   return (
     <>
@@ -125,6 +133,17 @@ function Body({ r }: { r: ReferenceOut }) {
         </Card>
       </Grid2>
 
+      {winBars.length > 0 && (
+        <div className="mt-4">
+          <Card
+            title="Does the draft add to the season record?"
+            sub={draft?.games ? `${draft.season ?? latest}: ${draftAdds ? 'yes' : 'no'}, ${draftAdds ? 'champion picks call winners better' : 'champion picks call winners no better'} than rating and side alone, over ${draft.games} games.` : 'The draft test did not run in this export.'}
+          >
+            <BarRows tone="chart-3" items={winBars} />
+          </Card>
+        </div>
+      )}
+
       <details className="mt-8 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
         <div className="mt-3">
@@ -142,8 +161,8 @@ function Body({ r }: { r: ReferenceOut }) {
                 </tr>
               </thead>
               <tbody>
-                {r.evaluation.filter((e) => e.key !== 'win_gate' && e.key !== 'draft_team_list').map((e) => (
-                  <tr key={`${e.season}${e.kind}${e.phase}${e.lists}${e.shown}`} className="h-9 border-b border-border row-live">
+                {r.evaluation.map((e) => (
+                  <tr key={`${e.season}${e.key}${e.kind}${e.phase}${e.lists}${e.shown}`} className="h-9 border-b border-border row-live">
                     <td>{e.season}</td>
                     <td>{KIND[e.kind]}</td>
                     <td>{e.phase ?? '—'}</td>
@@ -172,14 +191,12 @@ function Body({ r }: { r: ReferenceOut }) {
 }
 
 /** Notes whose numbers say what they mean; the others carry no figure to quote and are left to the docs. */
-function noteText(n: Note): React.ReactNode | null {
-  const v = n.values ?? {}
-  switch (n.code) {
-    case 'context':
-      return <>Measured over {v.first_season} to {v.last_season} games.</>
-    case 'lists_chosen':
-      return <>List lengths were chosen on {v.season} games from month {v.from_month} to {v.to_month}, then tested on later games.</>
-    default:
-      return null
-  }
+const NOTES: Record<NoteCode, (v: NonNullable<Note['values']>) => React.ReactNode | null> = {
+  context: (v) => <>Measured over {v.first_season} to {v.last_season} games.</>,
+  vision: () => null,
+  strength: () => null,
+  wards_cleared: () => null,
+  lists_chosen: (v) => <>List lengths were chosen on {v.season} games from month {v.from_month} to {v.to_month}, then tested on later games.</>,
 }
+
+const noteText = (n: Note) => NOTES[n.code](n.values ?? {})
