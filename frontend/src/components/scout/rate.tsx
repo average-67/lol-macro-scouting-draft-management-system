@@ -1,5 +1,5 @@
 import type { Rate } from '@/api/generated'
-import { percent } from '@/lib/rate'
+import { percent, unitLabel } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 
 /** A rate as the design system shows it: value, then x/n on the same baseline; four states from the API. */
@@ -20,7 +20,7 @@ export function RateText({ rate, className, compact }: { rate: Rate; className?:
       <span className={rate.thin ? 'text-faint' : 'font-medium'}>{percent(rate)}%</span>{' '}
       <span className="xn">
         {rate.x}/{rate.n}
-        {!compact && ` ${rate.unit}`}
+        {!compact && ` ${unitLabel(rate.unit)}`}
       </span>
     </span>
   )

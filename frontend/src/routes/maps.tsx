@@ -5,13 +5,14 @@ import { useMaps } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/scout/champion-icon'
 import { Card, EmptyState } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { allSpots, type Cell, cellsOf, drawn, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
+import { allSpots, type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
 import { AreaButtons } from '@/components/scout/map-zoom'
 import { cn } from '@/lib/utils'
 import { RateText } from '@/components/scout/rate'
 import { LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { windowLabel } from '@/lib/window'
+import { type Area, AREAS, areaOf, areaParts } from '@/lib/areas'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
 
@@ -33,17 +34,7 @@ const MODES: { value: MapMode; label: string }[] = [
   { value: 'difference', label: 'Vs league' },
 ]
 
-/** Rough areas of the map image: blue base bottom-left, red base top-right. A heuristic on cell centres, not game data. */
-const AREAS = ['top', 'mid', 'bot', 'jungle', 'base'] as const
 const AREA_LABEL = { top: 'Top lane side', mid: 'Mid lane', bot: 'Bot lane side', jungle: 'Jungle and river', base: 'Bases' } as const
-type Area = (typeof AREAS)[number]
-const areaOf = (u: number, v: number): Area => {
-  if ((u < 0.25 && v > 0.75) || (u > 0.75 && v < 0.25)) return 'base'
-  if (u < 0.25 || v < 0.25) return 'top'
-  if (u > 0.75 || v > 0.75) return 'bot'
-  if (Math.abs(u + v - 1) < 0.2) return 'mid'
-  return 'jungle'
-}
 
 const PHASES: { value: MapPhase; label: string; span: string }[] = [
   { value: 'laning', label: 'Laning', span: '0 to 14 min' },
@@ -51,7 +42,7 @@ const PHASES: { value: MapPhase; label: string; span: string }[] = [
   { value: 'late', label: 'Late game', span: '25 min on' },
 ]
 
-/** When in the game: the whole game or one phase, each with its share of the team's spots; a phase with no cell of 8+ is greyed with the reason under the control. */
+/** When in the game: the whole game or one phase, each with its share of the team's spots; a phase with no cell is greyed with the reason under the control. */
 function When({ m, noun, phase, onPhase }: { m: MapOut; noun: string; phase?: MapPhase; onPhase: (p?: MapPhase) => void }) {
   const phases = m.phases ?? []
   if (phases.length === 0) return null
@@ -82,7 +73,7 @@ function When({ m, noun, phase, onPhase }: { m: MapOut; noun: string; phase?: Ma
       })}
       {off.length > 0 && (
         <p id="when-why" className="basis-full text-caption text-faint">
-          {off.map((p) => PHASES.find((x) => x.value === p.phase)?.label).join(', ')}: no map cell has 8+ {noun} in this part of the game, so there is nothing to draw. A wider window may have enough.
+          {off.map((p) => PHASES.find((x) => x.value === p.phase)?.label).join(', ')}: none of their {noun} fall in this part of the game, so there is nothing to draw. A wider window may have some.
         </p>
       )}
     </div>
@@ -123,7 +114,7 @@ function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase
         <span>{minutes[0].minute} min</span>
         <span>{last} min</span>
       </div>
-      <p className="mt-1 text-caption text-faint">Minutes with {noun} from only one game are left out.</p>
+      <p className="mt-1 text-caption text-faint">Every minute with one of their {noun} is counted, over all {m.games} games.</p>
     </figure>
   )
 }
@@ -138,11 +129,11 @@ function dotsOf(layer: MapLayer, side: Side) {
   })
 }
 
-/** Shares by area of the drawn cells (8+ each); under 8 games or 8 spots there is no verdict. */
+/** Shares by area of the drawn cells, each cell's count split by the part of its square in the area; with fewer than 8 games or spots there is no verdict. */
 function shares(layer: MapLayer, side: Side, noun: string, games: number): { rate: (a: Area) => Rate; total: number } {
-  const dots = dotsOf(layer, side)
+  const dots = dotsOf(layer, side).map((d) => ({ ...d, parts: areaParts(d.u, d.v, layer.grid) }))
   const total = dots.reduce((a, d) => a + d.count, 0)
-  return { total, rate: (a) => ({ x: dots.filter((d) => areaOf(d.u, d.v) === a).reduce((t, d) => t + d.count, 0), n: total, unit: noun as Rate['unit'], low: null, high: null, thin: total < 8 || games < 8 }) }
+  return { total, rate: (a) => ({ x: Math.round(dots.reduce((t, d) => t + d.count * d.parts[a], 0)), n: total, unit: noun as Rate['unit'], low: null, high: null, thin: total < 8 || games < 8 }) }
 }
 
 function Maps() {
@@ -154,13 +145,12 @@ function Maps() {
   const [mode, setMode] = useState<MapMode>('density')
   const [phase, setPhase] = useState<MapPhase>()
   const q = useMaps(team, kind, { window, phase })
-  const answer = q.data?.status === 200 ? q.data.data : undefined
-  const m = useMemo(() => answer && { ...answer, team: drawn(answer.team) }, [answer])
+  const m = q.data?.status === 200 ? q.data.data : undefined
   const info = KINDS.find((k) => k.value === kind)!
   const when = PHASES.find((x) => x.value === phase)
   return (
     <>
-      <PageHead answer={m && { value: m.scope.window, games: m.scope.played }}>
+      <PageHead answer={m?.scope}>
         <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
         <Segmented label="Side" options={SIDES} value={side} onChange={setSide} />
         <Segmented label="View" options={MODES} value={mode} onChange={setMode} />
@@ -169,15 +159,15 @@ function Maps() {
       <Status pending={q.isPending} res={q.data} />
       {m && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No cell has 8+ ${info.noun} in ${when!.label.toLowerCase()} in ${m?.scope.played ?? 'these'} games`}
-          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.scope.window)}.`}
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.scope.played} games`}
+          why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.scope.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
         />
       )}
       {m && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No cell has 8+ ${info.noun} in ${m?.scope.played ?? 'these'} games`}
-          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${windowLabel(m.scope.window)}. Use a wider window, such as a season or All games.`}
+          what={`No ${info.noun} of theirs on the map in ${m.scope.played} games`}
+          why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.scope.window)}. Use a wider window, such as a season or All games.`}
           remove={[{ label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) }]}
         />
       )}
@@ -216,11 +206,12 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
   const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
   const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
   const max = Math.max(0.001, ...mineCells.map((c) => c.perGame), ...leagueCells.map((c) => c.perGame))
-  const out = (c: Cell) => area !== null && areaOf(c.u, c.v) !== area
+  const grid = m.team.grid
+  const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
   const pin = (id: number) => setPinned((p) => (p === id ? null : id))
   // grouped by area, busiest area first, so each area name is printed once
   const rank = new Map([...rows].sort((a, b) => b.rate.x - a.rate.x).map((r, i) => [r.area, i]))
-  const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => rank.get(areaOf(a.u, a.v))! - rank.get(areaOf(b.u, b.v))! || b.count - a.count)
+  const listed = mineCells.filter((c) => !out(c) && (pinned === null || c.id === pinned)).sort((a, b) => rank.get(areaOf(a.u, a.v, grid))! - rank.get(areaOf(b.u, b.v, grid))! || b.count - a.count)
   const shared = { image: MAP_IMAGE, alt: "Summoner's Rift map", grid: m.team.grid, noun: kind.noun, hover, pinned, dim: out, onHover: setHover, onPin: pin, zoomUi: 'none' as const, zoomArea: [zoomArea, setZoomArea] as [string | undefined, (a?: string) => void] }
   return (
     <>
@@ -231,13 +222,13 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        {mine.total} of their {all} {kind.noun} in {m.games} games fall in map cells with 8 or more, and the maps and shares count only those. Areas are rough bands of the map image.
+        {mine.total} of their {all} {kind.noun} in {m.games} games fall in the cells the map draws, map cells {grid} by {grid}, and the maps and shares count only those. Areas are rough bands of the map image; a cell across a band edge is split between them.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <MapLegend mode={mode} max={max} noun={kind.noun} />
         <span className="text-label text-faint">
-          Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.evidence === 'estimated' && ' Ward spots are estimated.'}
+          Hover a cell for its numbers, click to pin it.{m.evidence === 'estimated' && ' Ward spots are estimated.'}
         </span>
       </div>
       <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />
@@ -293,7 +284,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
                       onMouseLeave={() => setHover(null)}
                       onClick={() => pin(c.id)}
                     >
-                      <td>{i > 0 && areaOf(listed[i - 1].u, listed[i - 1].v) === areaOf(c.u, c.v) ? <span className="sr-only">{AREA_LABEL[areaOf(c.u, c.v)]}</span> : AREA_LABEL[areaOf(c.u, c.v)]}</td>
+                      <td>{i > 0 && areaOf(listed[i - 1].u, listed[i - 1].v, grid) === areaOf(c.u, c.v, grid) ? <span className="sr-only">{AREA_LABEL[areaOf(c.u, c.v, grid)]}</span> : AREA_LABEL[areaOf(c.u, c.v, grid)]}</td>
                       <td className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
                       </td>
@@ -301,7 +292,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
                         {c.count}/{m.games}
                       </td>
                       <td className="text-right tabular-nums">{c.perGame.toFixed(2)}</td>
-                      <td className="text-right tabular-nums">{leagueById.get(c.id) ? leagueById.get(c.id)!.perGame.toFixed(2) : 'under 8 spots'}</td>
+                      <td className="text-right tabular-nums">{leagueById.get(c.id) ? leagueById.get(c.id)!.perGame.toFixed(2) : 'no league spots'}</td>
                       <td className="text-right tabular-nums text-muted-foreground">
                         {c.bySide.blue} / {c.bySide.red}
                       </td>

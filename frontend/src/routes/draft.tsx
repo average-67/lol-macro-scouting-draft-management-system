@@ -484,7 +484,7 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
         )}
       </Section>
 
-      <Section title="Comfort picks left" sub="Champions a player has 3+ games on this season that are still open in the series">
+      <Section title="Comfort picks left" sub="Each player's pool champions (recent games, weighted) that are still open in the series">
         <div className="grid grid-cols-2 gap-8">
           {slugs.map((t) => (
             <div key={t}>

@@ -7,7 +7,7 @@ import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/c
 import { FilterBy, LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { clock } from '@/lib/format'
-import { percent, solid } from '@/lib/rate'
+import { percent, solid, unitLabel } from '@/lib/rate'
 
 export const Route = createFileRoute('/objectives')({ component: Objectives })
 
@@ -20,7 +20,7 @@ function Objectives() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={o && { value: o.scope.window, games: o.scope.played }} />
+      <PageHead answer={o?.scope} />
       <LolFilters kinds={['window', 'side']} answer={o?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
@@ -70,7 +70,11 @@ function Body({ o }: { o: ObjectivesOut }) {
         <Card title="Where do they differ on dragons and vision?" sub="Their average per game against the league's, pulled toward the league when they have few games">
           <ul className="space-y-4">
             <Compare name="Dragon share" line={o.dragon_share} fmt={(v) => `${Math.round(v * 100)}%`} />
-            <Compare name="Control wards past the halfway line" line={o.control_wards} fmt={(v) => `${Math.round(v * 100)}%`} />
+            <li className="flex items-baseline justify-between gap-3">
+              <span>Control wards past the halfway line</span>
+              <RateText rate={o.control_wards.placed} />
+            </li>
+            <Compare name="Control wards bought per minute" line={o.control_wards} fmt={(v) => v.toFixed(2)} />
             <Compare name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
             <Compare name="Wards cleared per minute" line={o.wards_cleared} fmt={(v) => v.toFixed(2)} />
           </ul>
@@ -163,12 +167,21 @@ function Body({ o }: { o: ObjectivesOut }) {
               <th className="py-1.5 text-right font-medium">Them</th>
               <th className="py-1.5 text-right font-medium">League</th>
               <th className="py-1.5 text-right font-medium">Games with a value</th>
-              <th className="py-1.5 text-right font-medium">League team-games</th>
+              <th className="py-1.5 text-right font-medium">League team games</th>
             </tr>
           </thead>
           <tbody>
             <Line name="Dragon share" line={o.dragon_share} fmt={(v) => `${Math.round(v * 100)}%`} />
-            <Line name="Control wards past the halfway line" line={o.control_wards} fmt={(v) => `${Math.round(v * 100)}%`} />
+            <tr className="h-9 border-b border-border row-live">
+              <td>Control wards past the halfway line</td>
+              <td className="text-right">
+                <RateText rate={o.control_wards.placed} />
+              </td>
+              <td className="text-right text-muted-foreground">—</td>
+              <td className="text-right text-muted-foreground">—</td>
+              <td className="text-right text-muted-foreground">—</td>
+            </tr>
+            <Line name="Control wards bought per minute" line={o.control_wards} fmt={(v) => v.toFixed(2)} />
             <Line name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
             <Line name="Wards cleared per minute" line={o.wards_cleared} fmt={(v) => v.toFixed(2)} />
           </tbody>
@@ -211,7 +224,7 @@ function Timeline({ turrets }: { turrets: Turret[] }) {
           const dot = (sec: number | null | undefined, cls: string, label: string, r: Rate, hollow?: boolean) =>
             sec != null && r.n > 0 && (
               <circle cx={x(sec)} cy={cy} r={5} className={hollow ? `fill-card ${cls}` : cls} strokeWidth={hollow ? 2 : 0}>
-                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}`}</title>
+                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${unitLabel(r.unit)}${r.thin ? ', few games' : ''}`}</title>
               </circle>
             )
           return (

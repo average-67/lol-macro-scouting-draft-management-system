@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Rate } from '@/api/generated'
-import { percent, solid } from '@/lib/rate'
+import { percent, solid, unitLabel } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { RateText } from './rate'
 
@@ -27,7 +27,7 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
           <>
             <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>{percent(rate)}%</span>
             <span className="xn">
-              {rate.x}/{rate.n} {rate.unit}
+              {rate.x}/{rate.n} {unitLabel(rate.unit)}
             </span>
           </>
         )}
@@ -125,7 +125,7 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
             <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
               className="relative block h-2 rounded-[2px] bg-track"
-              title={empty ? undefined : `${percent(it.rate)}%, ${it.rate.x}/${it.rate.n} ${it.rate.unit}${it.rate.thin ? ', few games' : ''}${it.league !== undefined ? `, league ${Math.round(it.league)}%` : ''}`}
+              title={empty ? undefined : `${percent(it.rate)}%, ${it.rate.x}/${it.rate.n} ${unitLabel(it.rate.unit)}${it.rate.thin ? ', few games' : ''}${it.league !== undefined ? `, league ${Math.round(it.league)}%` : ''}`}
             >
               {!empty && <span className="bar-fill block h-full" style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }} />}
               {it.league !== undefined && <span className="absolute -top-0.5 h-3.5 w-0.5 bg-foreground" style={{ left: `${it.league}%` }} />}
@@ -190,7 +190,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
             ? { background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }
             : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))` }
         }
-        title={`${p}%, ${rate.x}/${rate.n} ${rate.unit}${rate.thin ? ', few games' : ''}`}
+        title={`${p}%, ${rate.x}/${rate.n} ${unitLabel(rate.unit)}${rate.thin ? ', few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
         <span className="text-caption">
