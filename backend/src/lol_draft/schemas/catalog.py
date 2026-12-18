@@ -40,9 +40,6 @@ class TeamEntry(Out):
     played: int = Field(description="The team's games in that season.")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
-        default=None, description='Region when the team has no country, e.g. "Europe".'
-    )
-    area: str | None = Field(
         default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'
     )
     colour: str | None = Field(default=None, description="Badge colour, #rrggbb.")
@@ -55,13 +52,23 @@ class TeamEntry(Out):
     )
 
 
-class CountriesOut(Out):
-    """Players' countries: handle -> ISO 3166 code in lower case."""
+class PlayerPlace(Out):
+    """Where one player is from."""
 
-    source: str = Field(description="Where the countries come from, with its licence.")
+    country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. br.")
+    region: str | None = Field(
+        default=None, description='Where the player is from, for filters, e.g. "Brazil", "Europe".'
+    )
+
+
+class PlayersOut(Out):
+    """Players' countries and regions: handle -> place."""
+
+    source: str = Field(description="Where the places come from, with its licence.")
     fetched: str = Field(description="Date of the snapshot, YYYY-MM-DD.")
-    players: dict[str, str] = Field(
-        description="Player handle in lower case -> country code; a player without one is left out."
+    players: dict[str, PlayerPlace] = Field(
+        description="Player handle in lower case -> country and region; a player without either "
+        "is left out."
     )
 
 

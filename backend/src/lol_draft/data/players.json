@@ -1,247 +1,1138 @@
 {
-  "source": "Liquipedia (CC BY-SA 3.0)",
+  "source": "Leaguepedia (CC BY-SA 3.0)",
   "fetched": "2026-12-18",
-  "countries": {
-    "113": "tr",
-    "abbedagge": "de",
-    "ablazeolive": "ca",
-    "adam": "fr",
-    "aegis": "br",
-    "aiming": "kr",
-    "andil": "kr",
-    "aojune": "us",
-    "apa": "us",
-    "ayu": "br",
-    "bdd": "kr",
-    "beryl": "kr",
-    "blaber": "us",
-    "boal": "br",
-    "boukada": "dz",
-    "brance": "br",
-    "breezy": "us",
-    "brokenblade": "tr",
-    "bull": "kr",
-    "bulldog": "kr",
-    "burdol": "kr",
-    "busio": "pl",
-    "bvoy": "kr",
-    "bwipo": "be",
-    "caliste": "fr",
-    "callme": "kr",
-    "canna": "kr",
-    "canyon": "kr",
-    "caps": "dk",
-    "cariok": "br",
-    "carlsen": "dk",
-    "carzzy": "cz",
-    "casting": "kr",
-    "castle": "kr",
-    "ceo": "ar",
-    "ceos": "br",
-    "chovy": "kr",
-    "clear": "kr",
-    "clozer": "kr",
-    "contractz": "us",
-    "corejj": "kr",
-    "crimson": "ca",
-    "croco": "kr",
-    "crownie": "si",
-    "cryogen": "vn",
-    "curty": "br",
-    "cuzz": "kr",
-    "czajek": "pl",
-    "daglas": "pl",
-    "darkwings": "us",
-    "daystar": "kr",
-    "ddoiv": "kr",
-    "delight": "kr",
-    "denathor": "us",
-    "deokdam": "kr",
-    "dhokla": "us",
-    "diable": "kr",
-    "disamis": "br",
-    "dndn": "kr",
-    "doran": "kr",
-    "drakehero": "br",
-    "dudu": "kr",
-    "duro": "kr",
-    "dynquedo": "br",
-    "ellim": "kr",
-    "elyoya": "es",
-    "empyros": "gr",
-    "exyu": "us",
-    "eyla": "au",
-    "faker": "kr",
-    "fbi": "au",
-    "fisher": "kr",
-    "fleshy": "tr",
-    "fnb": "br",
-    "fudge": "au",
-    "fuuu": "br",
-    "gakgos": "tr",
-    "ganks": "pe",
-    "grell": "mx",
-    "grevthar": "br",
-    "gryffinn": "us",
-    "guigo": "br",
-    "guigs": "br",
-    "gumayusi": "kr",
-    "hambak": "kr",
-    "hans sama": "fr",
-    "hauz": "br",
-    "hazel": "ro",
-    "hena": "kr",
-    "hidan": "br",
-    "horder": "ca",
-    "huhi": "us",
-    "humanoid": "cz",
-    "ichiwin": "co",
-    "ignar": "kr",
-    "impact": "kr",
-    "inspired": "pl",
-    "irrelevant": "de",
-    "isles": "au",
-    "isma": "be",
-    "jackies": "cz",
-    "jauny": "cr",
-    "jiwoo": "kr",
-    "jnx": "de",
-    "jojo": "br",
-    "jojopyun": "ca",
-    "jool": "kr",
-    "jopa": "hr",
-    "josedeodo": "ar",
-    "jun": "kr",
-    "kaze": "fr",
-    "keduii": "de",
-    "keii": "co",
-    "keine": "kr",
-    "kellin": "kr",
-    "keria": "kr",
-    "kiin": "kr",
-    "kingen": "kr",
-    "kisee": "au",
-    "kisno": "us",
-    "kita": "br",
-    "kuri": "kr",
-    "kyeahoo": "kr",
-    "labrov": "gr",
-    "larssen": "se",
-    "lazyfeel": "vn",
-    "lehends": "kr",
-    "leza": "mx",
-    "lider": "no",
-    "life": "kr",
-    "lira": "kr",
-    "loki": "kr",
-    "loopy": "kr",
-    "lospa": "kr",
-    "lot": "tr",
-    "lucid": "kr",
-    "lyncas": "lt",
-    "lyonz": "ar",
-    "mago": "br",
-    "malrang": "kr",
-    "marvin": "br",
-    "massu": "ca",
-    "maynter": "ua",
-    "mikyx": "si",
-    "mireu": "kr",
-    "mobility": "us",
-    "morgan": "kr",
-    "morttheus": "br",
-    "myrwn": "es",
-    "naak nako": "tr",
-    "nemesis": "si",
-    "nisqy": "be",
-    "noah": "kr",
-    "nuc": "fr",
-    "obstinatus": "pt",
-    "oner": "kr",
-    "oscarinin": "es",
-    "paduck": "kr",
-    "palafox": "us",
-    "parus": "tr",
-    "patrik": "cz",
-    "peanut": "kr",
-    "perfect": "kr",
-    "photon": "kr",
-    "pleata": "kr",
-    "poby": "kr",
-    "pollu": "kr",
-    "prodelta": "br",
-    "pungyeon": "kr",
-    "pyosik": "kr",
-    "quad": "kr",
-    "quid": "kr",
-    "rabelo": "br",
-    "rahel": "kr",
-    "raptor": "kr",
-    "razork": "es",
-    "redbert": "br",
-    "rekkles": "se",
-    "rhilech": "tr",
-    "roamer": "kr",
-    "robo": "br",
-    "rooster": "kr",
-    "route": "kr",
-    "ruler": "kr",
-    "saint": "kr",
-    "samd": "kr",
-    "scamber": "br",
-    "scary": "br",
-    "scaryjerry": "us",
-    "serin": "tr",
-    "sheiden": "ca",
-    "sheo": "fr",
-    "shini": "br",
-    "showmaker": "kr",
-    "siwoo": "kr",
-    "skeanz": "fr",
-    "skewmond": "fr",
-    "skyy": "mx",
-    "smash": "kr",
-    "snaker": "ar",
-    "sniper": "ca",
-    "soboro": "kr",
-    "sponge": "kr",
-    "srtty": "us",
-    "stend": "fr",
-    "supa": "es",
-    "tao": "it",
-    "targamas": "be",
-    "tatu": "br",
-    "teddy": "kr",
-    "thanatos": "kr",
-    "thayger": "es",
-    "tinowns": "br",
-    "titan": "br",
-    "tomo": "us",
-    "toplop": "ar",
-    "tracyn": "pl",
-    "trick": "kr",
-    "trymbi": "pl",
-    "tutsz": "br",
-    "ucal": "kr",
-    "umti": "kr",
-    "upset": "de",
-    "velja": "rs",
-    "vital": "kr",
-    "vladi": "gr",
-    "vulcan": "ca",
-    "winsome": "kr",
-    "wiz": "kr",
-    "wizer": "kr",
-    "yampi": "br",
-    "yeon": "us",
-    "yike": "se",
-    "yuuji": "mn",
-    "zeka": "kr",
-    "zelt": "co",
-    "zeus": "kr",
-    "zeyzal": "us",
-    "zinie": "kr",
-    "zoen": "ar",
-    "zven": "dk"
+  "players": {
+    "113": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "abbedagge": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "ablazeolive": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "ackerman": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "adam": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "aegis": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "aiming": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "alvaro": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "andil": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "aojune": {
+      "country": "us",
+      "region": "North America"
+    },
+    "apa": {
+      "country": "us",
+      "region": "North America"
+    },
+    "ayu": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "baus": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "bdd": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "berserker": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "beryl": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "blaber": {
+      "country": "us",
+      "region": "North America"
+    },
+    "blindwalker": {
+      "country": "gt",
+      "region": "Latin America"
+    },
+    "boal": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "boukada": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "brance": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "breezy": {
+      "country": "us",
+      "region": "North America"
+    },
+    "brokenblade": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "bull": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "bulldog": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "burdol": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "busio": {
+      "country": "us",
+      "region": "North America"
+    },
+    "bvoy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "bwipo": {
+      "country": "be",
+      "region": "Europe"
+    },
+    "caliste": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "calix": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "callme": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "canna": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "canyon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "caps": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "cariok": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "carlsen": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "carzzy": {
+      "country": "cz",
+      "region": "Europe"
+    },
+    "casting": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "castle": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ceo": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "ceos": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "chovy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "clear": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "closer": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "clozer": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "cody": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "contractz": {
+      "country": "us",
+      "region": "North America"
+    },
+    "corejj": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "crimson": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "croco": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "crownie": {
+      "country": "si",
+      "region": "Europe"
+    },
+    "cryogen": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "curty": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "cuzz": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "czajek": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "daglas": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "darkwings": {
+      "country": "us",
+      "region": "North America"
+    },
+    "daystar": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ddoiv": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "delight": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "denathor": {
+      "country": "us",
+      "region": "North America"
+    },
+    "deokdam": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "dhokla": {
+      "country": "us",
+      "region": "North America"
+    },
+    "diable": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "disamis": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "dndn": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "doom": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "doran": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "drakehero": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "dudu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "duro": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "dynquedo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ellim": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "elyoya": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "empyros": {
+      "country": "gr",
+      "region": "Europe"
+    },
+    "exyu": {
+      "country": "us",
+      "region": "North America"
+    },
+    "eyla": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "faker": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fbi": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "fisher": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "fleshy": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "fnb": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "fnc wunder": {
+      "country": "dk",
+      "region": "Europe"
+    },
+    "frostyy": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "fudge": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "fuuu": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gakgos": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "ganks": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "grell": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "grevthar": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gryffinn": {
+      "country": "us",
+      "region": "North America"
+    },
+    "guigo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "guigs": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "gumayusi": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hambak": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hans sama": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "hans samd": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hauz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "hazel": {
+      "country": "ro",
+      "region": "Europe"
+    },
+    "hena": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "hidan": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "horder": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "huhi": {
+      "country": "us",
+      "region": "North America"
+    },
+    "humanoid": {
+      "country": "cz",
+      "region": "Europe"
+    },
+    "hylissang": {
+      "country": "bg",
+      "region": "Europe"
+    },
+    "hype": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ice": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ichiwin": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "ignar": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "impact": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "inspired": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "irrelevant": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "isles": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "isma": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "jackies": {
+      "country": "cz",
+      "region": "Europe"
+    },
+    "jauny": {
+      "country": "cr",
+      "region": "Latin America"
+    },
+    "jeonghoon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "jiwoo": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "jnx": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "jojo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "jojopyun": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "jool": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "jopa": {
+      "country": "hr",
+      "region": "Europe"
+    },
+    "josedeodo": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "jun": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kamiloo": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "kaze": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "keduii": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "keii": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "keine": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kellin": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "keria": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kiin": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kingen": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kisee": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "kisno": {
+      "country": "us",
+      "region": "North America"
+    },
+    "kita": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "kryra": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "kuri": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "kyeahoo": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "labrov": {
+      "country": "gr",
+      "region": "Europe"
+    },
+    "larssen": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "lazyfeel": {
+      "country": "vn",
+      "region": "Southeast Asia"
+    },
+    "lehends": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "leza": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "licorice": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "lider": {
+      "country": "ru",
+      "region": "Europe"
+    },
+    "life": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "lira": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "loki": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "loopy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "lospa": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "lot": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "lucid": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "lyncas": {
+      "country": "lt",
+      "region": "Europe"
+    },
+    "lyonz": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "mago": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "malrang": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "marvin": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "massu": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "maynter": {
+      "country": "ua",
+      "region": "Europe"
+    },
+    "mikyx": {
+      "country": "si",
+      "region": "Europe"
+    },
+    "mireu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "mobility": {
+      "country": "us",
+      "region": "North America"
+    },
+    "morgan": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "morttheus": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "music": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "myrwn": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "naak nako": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "nemesis": {
+      "country": "si",
+      "region": "Europe"
+    },
+    "nisqy": {
+      "country": "be",
+      "region": "Europe"
+    },
+    "noah": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "nuc": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "obstinatus": {
+      "country": "pt",
+      "region": "Europe"
+    },
+    "oddielan": {
+      "country": "pe",
+      "region": "Latin America"
+    },
+    "on": {
+      "country": "cn",
+      "region": "China"
+    },
+    "oner": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "oscarinin": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "paduck": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "palafox": {
+      "country": "us",
+      "region": "North America"
+    },
+    "parus": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "patrik": {
+      "country": "cz",
+      "region": "Europe"
+    },
+    "peanut": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "perfect": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "peter": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "photon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "pleata": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "poby": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "pollu": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "prime": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "prodelta": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "pungyeon": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "pyosik": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "quad": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "quantum": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "quid": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "rabelo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "rahel": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "raptor": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "raysito": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "razork": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "redbert": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "rekkles": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "rhilech": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "rich": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "river": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "rkr": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "roamer": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "robo": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "rooster": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "route": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "ruler": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "saint": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "sajed": {
+      "country": "us",
+      "region": "North America"
+    },
+    "samd": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "scamber": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "scary": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "scary jerry": {
+      "country": "us",
+      "region": "North America"
+    },
+    "scaryjerry": {
+      "country": "us",
+      "region": "North America"
+    },
+    "serin": {
+      "country": "tr",
+      "region": "Europe"
+    },
+    "sheiden": {
+      "country": "ph",
+      "region": "Southeast Asia"
+    },
+    "sheo": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "shini": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "showmaker": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "siwoo": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "skeanz": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "skewmond": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "skyy": {
+      "country": "mx",
+      "region": "Latin America"
+    },
+    "smash": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "snaker": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "sniper": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "soboro": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "sponge": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "srtty": {
+      "country": "au",
+      "region": "Oceania"
+    },
+    "stend": {
+      "country": "fr",
+      "region": "Europe"
+    },
+    "summit": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "supa": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "tactical": {
+      "country": "us",
+      "region": "North America"
+    },
+    "tao": {
+      "country": "it",
+      "region": "Europe"
+    },
+    "targamas": {
+      "country": "be",
+      "region": "Europe"
+    },
+    "tatu": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "teddy": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "th flakked": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "thanatos": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "thayger": {
+      "country": "es",
+      "region": "Europe"
+    },
+    "tinowns": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "titan": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "tomo": {
+      "country": "us",
+      "region": "North America"
+    },
+    "toplop": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "tracyn": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "trick": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "trigger": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "trymbi": {
+      "country": "pl",
+      "region": "Europe"
+    },
+    "tutsz": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "ucal": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "umti": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "upset": {
+      "country": "de",
+      "region": "Europe"
+    },
+    "velja": {
+      "country": "rs",
+      "region": "Europe"
+    },
+    "vicla": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "viper": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "vital": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "vladi": {
+      "country": "gr",
+      "region": "Europe"
+    },
+    "vulcan": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "way": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "winsome": {
+      "country": "us",
+      "region": "North America"
+    },
+    "wiz": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "wizer": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "yampi": {
+      "country": "br",
+      "region": "Brazil"
+    },
+    "yayo": {
+      "country": "ve",
+      "region": "Latin America"
+    },
+    "yeon": {
+      "country": "us",
+      "region": "North America"
+    },
+    "yike": {
+      "country": "se",
+      "region": "Europe"
+    },
+    "yukino": {
+      "country": "us",
+      "region": "North America"
+    },
+    "yuuji": {
+      "country": "mn",
+      "region": "Asia-Pacific"
+    },
+    "zamudo": {
+      "country": "ca",
+      "region": "North America"
+    },
+    "zeka": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "zelt": {
+      "country": "co",
+      "region": "Latin America"
+    },
+    "zeus": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "zeyzal": {
+      "country": "us",
+      "region": "North America"
+    },
+    "zinie": {
+      "country": "kr",
+      "region": "Korea"
+    },
+    "zoen": {
+      "country": "ar",
+      "region": "Latin America"
+    },
+    "zothve": {
+      "country": "cl",
+      "region": "Latin America"
+    },
+    "zven": {
+      "country": "dk",
+      "region": "Europe"
+    }
   }
 }

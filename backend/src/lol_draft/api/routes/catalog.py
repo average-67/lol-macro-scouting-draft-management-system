@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
-from lol_draft.schemas.catalog import ChampionEntry, CountriesOut, Filters, HealthOut, TeamEntry
+from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, PlayersOut, TeamEntry
 from lol_draft.schemas.enums import ErrorCode, Feature
 from lol_draft.schemas.reference import ReferenceOut
 from lol_draft.schemas.scope import ScopeOut
@@ -39,15 +39,16 @@ def router() -> APIRouter:
         return catalog.teams()
 
     @r.get(
-        "/countries",
-        summary="List the players' countries",
-        description="Decision: which flag to put next to a player.\n\n"
-        "Each handle's country, from Liquipedia (CC BY-SA 3.0). Show the source with the flags.",
-        response_description="Source, snapshot date and handle -> country code.",
+        "/players",
+        summary="List the players' countries and regions",
+        description="Decision: which flag to put next to a player, and which players to filter "
+        "by where they are from.\n\n"
+        "Each handle's country and region. Show the source with the flags.",
+        response_description="Source, snapshot date and handle -> country and region.",
     )
-    def countries(catalog: CatalogDep) -> CountriesOut:
+    def player_places(catalog: CatalogDep) -> PlayersOut:
         p = catalog.profiles
-        return CountriesOut(source=p.source, fetched=p.fetched, players=p.players)
+        return PlayersOut(source=p.players_source, fetched=p.players_fetched, players=p.players)
 
     @r.get(
         "/champions",
