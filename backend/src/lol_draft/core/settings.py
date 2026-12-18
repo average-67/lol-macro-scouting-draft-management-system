@@ -20,7 +20,7 @@ class Settings:
     build_db: Path
     app_db: Path
     logos_dir: Path  # team logos beside the app database, never in git
-    demo_dir: Path | None  # the demo the API serves at /, when the repo has one
+    demo_dir: Path | None  # the built frontend served at /, when present (Docker)
     password: str | None  # the demo's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
     rate_limit: int

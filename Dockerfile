@@ -21,7 +21,7 @@ COPY backend/pyproject.toml backend/
 RUN uv sync --package lol-draft --no-install-workspace
 COPY backend/src backend/src
 RUN uv sync --package lol-draft
-# the API serves the repo's demo/ folder at /: here it is the built React app
+# the API serves demo/ at /: the built React app
 COPY --from=web /web/dist demo
 
 # Railway's edge overwrites X-Real-IP with the client's address: the rate limit counts by it

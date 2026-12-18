@@ -30,7 +30,7 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
 ## Environment
 

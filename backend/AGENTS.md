@@ -66,7 +66,7 @@ Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` 
   - `tests/integration`: DAOs, services, ingest and export over fixture build and app databases, and the app in process.
   - `tests/e2e`: `lol-draft serve` in its own process on a free port, over HTTP. It checks that the served contract equals `contract/openapi.json`, that every answer is the same under three `PYTHONHASHSEED` values, that the served JSON passes the leak checks (`payload()`), and the password gate.
   - Support in `tests/support/`: `grid.py` (fake GRID files), `build_db.py`, `drafts.py`, `urls.py` (the routes called), `client.py` (the app in process), `server.py` (the real server), `modules.py`. A session fixture points `LOL_DRAFT_APP_DB` at nothing, so no test reads the real app database.
-- `uv run pytest` runs unit and integration locally; `uv run pytest -m e2e` runs end-to-end, locally only. CI stays light: prek; `uv run pytest -m "not e2e"`, the contract check and the demo page tests; the frontend job.
+- `uv run pytest` runs unit and integration locally; `uv run pytest -m e2e` runs end-to-end, locally only. CI stays light: prek; `uv run pytest -m "not e2e"`, the contract check; the frontend job.
 - After changing API models or routes, regenerate `contract/openapi.json` (`uv run lol-draft openapi`).
 
 ### REST and API contract
@@ -83,7 +83,7 @@ Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` 
 - One `APIRouter` per area in `api/routes/`, shared parameters and dependencies (`Team`, `Opponent`, `Matchup`) in `api/deps.py`; tests use `dependency_overrides`. Domain errors live in `core/errors.py`, one handler maps them to `ErrorOut`.
 - Every code is a `StrEnum` in `schemas/enums.py` (a named `$ref` in the contract), never an inline `Literal` in a model. Response models extend `Out` (frozen); request bodies extend `In` (`extra="forbid"`). Nullable fields have an explicit `= None`. No anonymous nested dicts: use a named model.
 - Model names are noun plus role suffix and unique across modules; import from the area module, no re-export hub.
-- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route, when the repo `demo/` folder is there (the image copies it).
+- `/docs` and `/openapi.json` stay on; the demo is mounted at `/` after every API route, when a `demo/` folder is there (the image copies the built frontend into it).
 
 ### Storage and tools
 

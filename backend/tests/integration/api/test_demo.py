@@ -5,7 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
-from lol_draft.core.settings import Settings
 from support.grid import exported_app, two_team_league
 
 if TYPE_CHECKING:
@@ -34,10 +33,3 @@ def test_api_wins_over_static(client: TestClient) -> None:
 def test_no_demo_without_a_folder(tmp_path: Path) -> None:
     settings = exported_app(two_team_league(tmp_path))
     assert TestClient(create_app(replace(settings, demo_dir=None))).get("/").status_code == 404
-
-
-def test_demo_folder_does_not_depend_on_the_cwd(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    assert Settings.from_env().demo_dir is not None
