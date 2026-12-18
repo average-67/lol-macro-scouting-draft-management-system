@@ -85,7 +85,12 @@ class Catalog:
         )
         with self.engine.connect() as db:
             rows = db.execute(query).mappings().all()
-        return [TeamEntry.model_validate(dict(r) | self.profiles.team(r["slug"])) for r in rows]
+        return [self._entry(r["slug"], r["name"], dict(r)) for r in rows]
+
+    def _entry(self, slug: str, name: str, row: dict[str, object]) -> TeamEntry:
+        profile = self.profiles.team(slug)
+        tag = profile.pop("tag") or initials(name)
+        return TeamEntry.model_validate(row | profile | {"tag": tag})
 
     @cached_property
     def _windows(self) -> dict[str, list[WindowRow]]:
@@ -203,3 +208,8 @@ class Catalog:
         }
         out["roles"].sort(key=lambda e: order[e.value])
         return out
+
+
+def initials(name: str) -> str:
+    words = [w for w in name.replace("(", " ").split() if w[0].isalnum()]
+    return ("".join(w[0] for w in words[:3]) if len(words) > 1 else name[:3]).upper()

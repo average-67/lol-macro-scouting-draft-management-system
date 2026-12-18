@@ -1,195 +1,298 @@
 {
-  "source": "Liquipedia and Logopedia (CC BY-SA 3.0)",
+  "source": "Liquipedia and Logopedia (CC BY-SA 3.0); team tags from Leaguepedia (CC BY-SA 3.0)",
   "fetched": "2026-12-18",
+  "names": {
+    "BNK FearX": "FEARX",
+    "Cloud9 Kia": "Cloud9",
+    "Cupid Esports": "Cupid eSports",
+    "DN FREECS": "SOOPers",
+    "Dplus KIA": "Dplus",
+    "LEVIATÁN": "Leviatán",
+    "NONGSHIM RED FORCE": "Nongshim RedForce",
+    "OKSavingsBank BRION": "BRION",
+    "Pain Gaming": "PaiN Gaming",
+    "RED Kalunga": "RED Canids",
+    "TBD-1": "Leviatán",
+    "Team Liquid Alienware": "Team Liquid",
+    "Vivo Keyd Stars": "Keyd Stars"
+  },
   "teams": {
     "100-thieves": {
       "country": "us",
       "colour": "#eb3232",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "100T",
+      "region": "North America"
     },
-    "bnk-fearx": {
+    "brion": {
+      "tag": "BRO",
+      "country": "kr",
       "region": "Korea"
     },
-    "cloud9-kia": {
+    "cloud9": {
+      "tag": "C9",
+      "country": "us",
       "region": "North America"
     },
     "cupid-esports": {
       "country": "us",
       "colour": "#feb0b0",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "CPD",
+      "region": "North America"
     },
     "dignitas": {
       "country": "us",
       "colour": "#fece00",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "DIG",
+      "region": "North America"
     },
     "disguised": {
-      "region": "North America",
       "colour": "#111826",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "DSG",
+      "country": "us",
+      "region": "North America"
     },
-    "dn-freecs": {
-      "region": "Korea"
-    },
-    "dplus-kia": {
+    "dplus": {
+      "tag": "DK",
+      "country": "kr",
       "region": "Korea"
     },
     "drx": {
       "country": "kr",
       "colour": "#191919",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "KRX",
+      "region": "Korea"
+    },
+    "fearx": {
+      "tag": "BFX",
+      "country": "kr",
+      "region": "Korea"
     },
     "fluxo-w7m": {
-      "country": "br"
+      "country": "br",
+      "tag": "FX",
+      "region": "Brazil"
     },
     "flyquest": {
       "country": "us",
       "colour": "#0a8a4d",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "FLY",
+      "region": "North America"
     },
     "fnatic": {
-      "region": "Europe",
       "colour": "#ff5900",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "FNC",
+      "country": "gb",
+      "region": "Europe"
     },
     "fuego": {
+      "tag": "FUE",
+      "country": "co",
       "region": "North America"
     },
     "furia": {
       "country": "br",
       "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "FUR",
+      "region": "Brazil"
     },
     "g2-esports": {
       "country": "de",
       "colour": "#fbfbfb",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "G2",
+      "region": "Europe"
     },
     "gen-g-esports": {
       "country": "kr",
       "colour": "#d2b984",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "GEN",
+      "region": "Korea"
     },
     "giantx": {
-      "region": "Europe",
       "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "GX",
+      "country": "gb",
+      "region": "Europe"
     },
     "hanwha-life-esports": {
       "country": "kr",
       "colour": "#f47321",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "HLE",
+      "region": "Korea"
     },
     "isurus": {
-      "region": "South America"
+      "tag": "ISG",
+      "country": "ar",
+      "region": "Latin America"
     },
     "karmine-corp": {
       "country": "fr",
       "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "KC",
+      "region": "Europe"
     },
     "karmine-corp-blue": {
       "country": "fr",
       "colour": "#00ccff",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "KCB",
+      "region": "Europe"
+    },
+    "keyd-stars": {
+      "country": "br",
+      "colour": "#000000",
+      "ink": "#ffffff",
+      "tag": "KST",
+      "region": "Brazil"
     },
     "kt-rolster": {
       "country": "kr",
       "colour": "#ec1a23",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "KT",
+      "region": "Korea"
     },
     "leviatan": {
-      "region": "South America",
       "colour": "#6aabdc",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "LEV",
+      "country": "ar",
+      "region": "Latin America"
     },
     "los-ratones": {
       "country": "gb",
       "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "LR",
+      "region": "Europe"
     },
     "loud": {
       "country": "br",
       "colour": "#13ff00",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "LOUD",
+      "region": "Brazil"
     },
     "lyon": {
       "country": "mx",
       "colour": "#c8a379",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "LYON",
+      "region": "North America"
     },
     "maryville-university": {
       "country": "us",
       "colour": "#e21838",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "MU",
+      "region": "North America"
     },
     "movistar-koi": {
-      "country": "es"
+      "country": "es",
+      "tag": "MKOI",
+      "region": "Europe"
     },
     "natus-vincere": {
       "country": "ua",
       "colour": "#fdef00",
-      "ink": "#111111"
+      "ink": "#111111",
+      "tag": "NAVI",
+      "region": "Europe"
     },
-    "nongshim-red-force": {
-      "country": "kr"
-    },
-    "oksavingsbank-brion": {
+    "nongshim-redforce": {
+      "country": "kr",
+      "tag": "NS",
       "region": "Korea"
     },
     "pain-gaming": {
-      "region": "Americas"
+      "tag": "PAIN",
+      "country": "br",
+      "region": "Brazil"
     },
-    "red-kalunga": {
-      "region": "Americas"
+    "red-canids": {
+      "tag": "RED",
+      "country": "br",
+      "region": "Brazil"
     },
     "rogue": {
       "country": "us",
       "colour": "#00243c",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "RGE",
+      "region": "Europe"
     },
     "sentinels": {
       "country": "us",
       "colour": "#ce0037",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "SEN",
+      "region": "North America"
     },
     "shifters": {
-      "region": "Europe",
       "colour": "#7a52b9",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "SHFT",
+      "country": "ch",
+      "region": "Europe"
     },
     "shopify-rebellion": {
-      "region": "North America",
       "colour": "#1d1d1d",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "SR",
+      "country": "us",
+      "region": "North America"
     },
     "sk-gaming": {
       "country": "de",
       "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "SK",
+      "region": "Europe"
+    },
+    "soopers": {
+      "tag": "DNS",
+      "country": "kr",
+      "region": "Korea"
     },
     "t1": {
       "country": "kr",
       "colour": "#e3012d",
-      "ink": "#ffffff"
+      "ink": "#ffffff",
+      "tag": "T1",
+      "region": "Korea"
     },
     "team-heretics": {
-      "country": "es"
+      "country": "es",
+      "tag": "TH",
+      "region": "Europe"
     },
-    "team-liquid-alienware": {
+    "team-liquid": {
+      "tag": "TL",
+      "country": "nl",
       "region": "North America"
     },
     "team-vitality": {
       "country": "fr",
       "colour": "#ffff00",
-      "ink": "#111111"
-    },
-    "vivo-keyd-stars": {
-      "country": "br",
-      "colour": "#000000",
-      "ink": "#ffffff"
+      "ink": "#111111",
+      "tag": "VIT",
+      "region": "Europe"
     },
     "zeu5-esports": {
+      "tag": "Z5",
+      "country": "co",
       "region": "North America"
     }
   }

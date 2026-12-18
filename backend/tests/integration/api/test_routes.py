@@ -234,7 +234,7 @@ def test_cors_allows_local_pages_by_default_and_only_the_listed_origins_when_set
     assert "access-control-allow-origin" not in other.headers
 
 
-def test_the_demo_password_guards_every_page(world: tuple[TestClient, Settings]) -> None:
+def test_the_password_guards_every_page(world: tuple[TestClient, Settings]) -> None:
     _, settings = world
     client = TestClient(create_app(replace(settings, password=GATE)))
     assert client.get("/api/teams").status_code == 401

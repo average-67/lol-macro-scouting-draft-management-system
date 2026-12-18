@@ -20,8 +20,8 @@ class Settings:
     build_db: Path
     app_db: Path
     logos_dir: Path  # team logos beside the app database, never in git
-    demo_dir: Path | None  # the demo the API serves at /, when the repo has one
-    password: str | None  # the demo's shared password (HTTP Basic, any user name)
+    web_dir: Path | None  # the built frontend served at /, when built
+    password: str | None  # the hosted app's shared password (HTTP Basic, any user name)
     cors_origins: tuple[str, ...]  # empty: local pages only
     rate_limit: int
     # the header the host's proxy sets to the client's address (Railway: x-real-ip); None: the
@@ -32,7 +32,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         env = os.environ
-        demo = REPO / "demo"
+        web = REPO / "frontend/dist"
         origins = env.get("LOL_DRAFT_CORS_ORIGINS") or ""
         app_db = Path(env.get("LOL_DRAFT_APP_DB") or APP_DB)
         return cls(
@@ -40,7 +40,7 @@ class Settings:
             build_db=BUILD_DB,
             app_db=app_db,
             logos_dir=Path(env.get("LOL_DRAFT_LOGOS") or app_db.parent / "logos"),
-            demo_dir=demo if demo.is_dir() else None,
+            web_dir=web if web.is_dir() else None,
             password=env.get("LOL_DRAFT_PASSWORD") or None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("LOL_DRAFT_RATE_LIMIT") or RATE),

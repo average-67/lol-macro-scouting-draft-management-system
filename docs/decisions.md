@@ -52,15 +52,13 @@ Accepted 2026-12-09. Written the same way in the VALORANT app.
 
 ## 4. One-game rule and remainders (dropped 2026-12-14, export version 28)
 
-Accepted 2026-12-09, dropped 2026-12-14. (Export version 28 on `main`; the feature branch merged it at version 65, which also carries its own changes: `docs/api-changes.md`.) Any `Rate` with n = 1 was hidden (`hidden` true, x = n = 0), and a total minus the parts published under it had to be 0 or at least 2 (seasons over events, windows over side and game slices, a record over blue and red, cells, ranges against every other published window and cut). The writer settled it in passes (`export/privacy/`), the scan re-checked it (`export/leak/remainders.py`).
+Accepted 2026-12-09, dropped 2026-12-14. (Export version 28.) Any `Rate` with n = 1 was hidden (`hidden` true, x = n = 0), and a total minus the parts published under it had to be 0 or at least 2 (seasons over events, windows over side and game slices, a record over blue and red, cells, ranges against every other published window and cut). The writer settled it in passes (`export/privacy/`), the scan re-checked it (`export/leak/remainders.py`).
 
 Why it went: the GRID licence (section 4(b)) allows results, statistics, single-match counts and match history in a demo, and the organizers confirmed it (forum, 2026-12-11). The rule protected nothing the licence protects; the line is GRID files, raw events and GRID IDs. It also cost coaches data: hidden rates showed as nothing, ranges and last-N windows were held back, cells and one-game players were dropped.
 
 What was removed: `Rate.hidden` and its checks, the `one_game`, `keep_group`, `keep_cell` and `without_remainder` helpers, `export/privacy/` (relations, cells, settle), `export/leak/remainders.py`, `Cuts`, the `suppressed` and `window_nesting` tables, `ErrorCode.below_privacy_floor`, the map cell minimum of 8 spots, held-back last-N windows (every team serves last-5, last-10 and last-20 where it has more than N games), `MIN_PATCH_GAMES` in `evaluate` (a one-game patch is scored like any other), and the leak scan's date and per-game-list checks. Filter values over one game are listed. The thin mark (n < 8) is the sample-size signal.
 
 What stayed and why: `MIN_RANGE_GAMES` 10 and `MAX_SPAN` 3 (a range under 10 games is too thin to scout; the span cap bounds export cost only), the meta window of 10 games, the counters floor of 2 games and the mean floor of 2 samples (statistical), the 20 grid, and the ID checks. Ranges still held back are only those under the game floor or over the span cap.
-
-Measured before and after on the real data (44 teams, `export --workers 2`): see `docs/api-changes.md`, export version 28.
 
 ## 5. What repeats, and what is only history
 
@@ -117,7 +115,7 @@ Accepted 2026-12-12. A coach scouting form asks for "the last 10 games". The key
 
 - **Per team.** `last-10` is the team's 10 most recent games (by start, then game number of the series). The services read it as `last-10@<team id>` (`dao/build_reads.py` `last_games`), so the key stays the same for every team in the API and only the export knows the team.
 - **League baseline.** The league side of an answer is the other games of the latest season the team's N games fall in, without the team's own games outside the N (so its record is its last N, and the baseline is not its old form). The sheet label is "last 10 games"; the baseline season is the latest season of the team's answer.
-- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; the matchup has them too since export version 68 (each team reading its own last N games; `docs/api-changes.md`), so an opponent with a last-N window is served and `last_window` is gone from `OpponentReason`. A team with no more than N games has no such window (it would be `all`). Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
+- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; the matchup has them too (each team reading its own last N games), so an opponent with a last-N window is served and `last_window` is gone from `OpponentReason`. A team with no more than N games has no such window (it would be `all`). Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
 - (Dropped in export version 28: Remainder rule.; see section 4.)
 - **Filters.** `windows` lists the served ones with kind `last` and `games` = N (every team with more than N games has all three).
 
@@ -202,3 +200,9 @@ Each stage at its default workers, alone under the heavy-run lock, scope limits 
 | ingest | 6 | 68 s | 1.7 GB | cold feed cache (empty `.cache`), 728 series, 1,697 games |
 | evaluate | 6 | 56 s | 1.0 GB | cold evaluation cache |
 | export, incl. leak scan | 6 | 233 s | 4.1 GB | evaluation cache warm from the step before; leak scan clean; 87,431 answers |
+
+## 17. Media and places, one way for both apps (2026-12-18)
+
+Media. Files we may commit are in git and ship in the Docker image: flags (flag-icons, MIT), the Riot catalog files the app uses, our own logos, favicon and backgrounds in `frontend/public/`, screenshots in `docs/img/`. They change with the code, work locally and in CI, and roll back with it; they are small (VALORANT 4.2 MB, LoL under 1 MB). Each app's Railway volume (`/data`) holds only what git must not: the app database built from the GRID data, and the team logos (no team gave us permission to commit its logo). Railway volumes attach to one service, so there is no drive shared between the apps; object storage would add keys, a bill and manual uploads for no gain at this size. Move media off git only when it grows to hundreds of MB or changes without code changes. Champion images load from the Data Dragon CDN.
+
+Places. Teams and players share one shape in both apps: `country`, the ISO 3166 code in lower case for the flag (Russia and Belarus are never shown), and `region`, where they are from, for filters ("North America", "Brazil", "Latin America", "Europe", "Korea", "Japan", "China", "Southeast Asia", "Oceania", "South Asia", "Middle East", "Asia-Pacific"). A team's region is its home league's region (a Dutch-owned team in the North American league is "North America"); a player's region follows their country, as Liquipedia shows nationality and region. `GET /api/teams` and `GET /api/players` serve them. The facts are snapshots in `backend/src/<package>/data/` (`teams.json`, `players.json`), refetched by hand: team names from Liquipedia (GRID names mapped in `teams.json` `names`), tags from vlr.gg (VALORANT) and Leaguepedia (LoL), player countries matched by handle and team (vlr.gg event stats for VALORANT, Leaguepedia primary nationality for LoL), with the source and licence in each file's `source`.

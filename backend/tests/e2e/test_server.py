@@ -18,9 +18,8 @@ def test_the_served_contract_is_the_committed_one(app_db: Path) -> None:
     assert served == json.loads(CONTRACT.read_text())
 
 
-def test_the_demo_page_and_every_feature_endpoint_answer_for_one_team(app_db: Path) -> None:
+def test_every_feature_endpoint_answers_for_one_team(app_db: Path) -> None:
     with server(app_db, "0") as url:
-        assert "Draft prep" in httpx.get(url + "/").text
         for path in GETS:
             assert httpx.get(url + path).status_code == 200, path
         for path in POSTS:

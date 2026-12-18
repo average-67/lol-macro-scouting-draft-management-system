@@ -22,7 +22,7 @@ uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
 uv run lol-draft export        # the app database backend/data/app.duckdb, leak-scanned
-uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, demo at /, docs at /docs
+uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, built frontend at /, docs at /docs
 uv run lol-draft openapi       # regenerate contract/openapi.json after API changes (--check to verify)
 uv run pytest                  # unit and integration
 uv run pytest -m e2e           # the real server over HTTP
@@ -30,7 +30,7 @@ uv run prek install            # once
 uv run prek run --all-files    # lint and format
 ```
 
-CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check, the demo page tests and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed. `demo/index.html` is a plain test page over the API (see `demo/README.md`), not the product UI.
+CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
 ## Environment
 
@@ -39,7 +39,7 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
 | `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
-| `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the demo |
+| `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the hosted app |
 | `LOL_DRAFT_CORS_ORIGINS` | unset | Comma list of browser origins allowed to call the API; unset: localhost, 127.0.0.1 and `file://` pages only |
 | `LOL_DRAFT_RATE_LIMIT` | 1200 | Requests per minute per client; kept in the process |
 
@@ -68,7 +68,7 @@ GRID data is licensed for this hackathon only. Never commit or upload the GRID f
 
 No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`LOL_DRAFT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge. Teams whose terms forbid using their logo get none. A team that asks gets its logo removed.
 
-Countries and badge colours are facts from Liquipedia and Logopedia under CC BY-SA 3.0, committed in `backend/src/lol_draft/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). `/api/teams` serves each team's `country` or `region`, `colour` and `ink`; `/api/countries` each player's country with the source. Russia and Belarus are never shown.
+Team names, countries, regions and badge colours are facts from Liquipedia and Logopedia, team tags and player countries from Leaguepedia, all under CC BY-SA 3.0, committed in `backend/src/lol_draft/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
 
 ## Third-party content
 
