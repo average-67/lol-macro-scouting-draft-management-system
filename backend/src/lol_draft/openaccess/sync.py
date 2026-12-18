@@ -17,7 +17,7 @@ from lol_draft.core.settings import REPO
 from lol_draft.openaccess.client import CENTRAL, STATE, Json, OpenAccessError, Schema
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from lol_draft.openaccess.client import Client
 
@@ -148,20 +148,53 @@ def _sample(catalog: dict[str, Json], now: datetime) -> str | None:
     return max(started)[1] if started else None
 
 
-def list_series(
-    client: Client, node: str, title_id: str, window: tuple[str, datetime] | None
-) -> list[Json]:
-    nodes, after = [], None
-    while True:
-        page = client.query(CENTRAL, _list_query(node, title_id, window, after))["data"][
-            "allSeries"
-        ]
-        nodes += [edge["node"] for edge in page["edges"]]
-        if not page["pageInfo"]["hasNextPage"]:
-            return nodes
-        after = page["pageInfo"]["endCursor"]
-        if len(nodes) % (PAGE * 20) == 0:
-            log.info("listed %d of %d series", len(nodes), page["totalCount"])
+# what a series closed to this key still shows, to keep its place in the list
+MINIMAL = "id startTimeScheduled"
+SAVE_EVERY = 20  # pages between catalog saves: an interrupted first run resumes from there
+
+
+@dataclass(frozen=True, slots=True)
+class Lister:
+    client: Client
+    fields: str
+    title_id: str
+    window: tuple[str, datetime] | None
+
+    def _page(self, fields: str, after: str | None, first: int) -> Json:
+        text = _list_query(fields, self.title_id, self.window, after, page=first)
+        return self.client.query(CENTRAL, text)["data"]["allSeries"]
+
+    # `first` series after `after`, the last one's cursor and whether more follow. A page the
+    # key may not read is halved until the closed series is alone; that one keeps MINIMAL.
+    def take(self, after: str | None, first: int) -> tuple[list[Json], str | None, bool]:
+        try:
+            page = self._page(self.fields, after, first)
+        except OpenAccessError as e:
+            if not e.denied:
+                raise
+            if first == 1:
+                page = self._page(MINIMAL, after, 1)
+                for edge in page["edges"]:
+                    edge["node"]["closed"] = True
+                    log.warning("series %s: only %s open to this key", edge["node"]["id"], MINIMAL)
+            else:
+                half = first // 2
+                nodes, cursor, more = self.take(after, half)
+                if not more:
+                    return nodes, cursor, more
+                rest, cursor, more = self.take(cursor, first - half)
+                return nodes + rest, cursor, more
+        info = page["pageInfo"]
+        nodes = [edge["node"] for edge in page["edges"]]
+        return nodes, info["endCursor"], info["hasNextPage"]
+
+    def pages(self) -> Iterator[list[Json]]:
+        after, more = None, True
+        while more:
+            nodes, after, more = self.take(after, PAGE)
+            yield nodes
+            if after is None:
+                return
 
 
 def sync(
@@ -195,13 +228,27 @@ def sync(
         ),
     )
     last = _at(store.meta().get("listed_at"))
-    window = (
-        ("startTimeScheduled", since) if since else ("updatedAt", last - OVERLAP) if last else None
-    )
     catalog = store.catalog()
-    for node in list_series(client, fields, title_id, window):
-        catalog[str(node["id"])] = node
-        counts["listed"] += 1
+    resume = max(
+        (t for n in catalog.values() if (t := _at(n.get("startTimeScheduled")))), default=None
+    )
+    window = (
+        ("startTimeScheduled", since)
+        if since
+        else ("updatedAt", last - OVERLAP)
+        if last
+        else ("startTimeScheduled", resume)  # a first run that stopped part way
+        if resume
+        else None
+    )
+    for i, nodes in enumerate(Lister(client, fields, title_id, window).pages(), 1):
+        catalog |= {str(n["id"]): n for n in nodes}
+        counts["listed"] += len(nodes)
+        if closed := sum(bool(n.get("closed")) for n in nodes):
+            counts["closed"] += closed
+        if i % SAVE_EVERY == 0:
+            store.save_catalog(catalog)
+            log.info("listed %d series", counts["listed"])
     store.save_catalog(catalog)
     store.save_meta({**store.meta(), "listed_at": now.isoformat(), "series": len(catalog)})
     sample = _sample(catalog, now)

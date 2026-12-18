@@ -1,10 +1,11 @@
+import re
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Self
 
 import pytest
 
 from lol_draft.openaccess.client import CENTRAL, THROTTLE_WAIT_S, Client, OpenAccessError, Schema
-from lol_draft.openaccess.sync import Store, due, status, sync
+from lol_draft.openaccess.sync import MINIMAL, Lister, Store, due, status, sync
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -101,7 +102,7 @@ class FakeClient(Client):
                 "data": {
                     "allSeries": {
                         "totalCount": len(edges),
-                        "pageInfo": {"hasNextPage": False},
+                        "pageInfo": {"hasNextPage": False, "endCursor": None},
                         "edges": edges,
                     }
                 }
@@ -170,3 +171,39 @@ def test_a_rate_limit_answer_waits_and_retries(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr("lol_draft.openaccess.client.json.load", lambda _: next(answers))
     assert Client("k").query(CENTRAL, "query { titles { id } }") == {"data": {"titles": []}}
     assert THROTTLE_WAIT_S in waits
+
+
+class PagedClient(Client):
+    """Central Data with cursors, where series `x` may be listed with MINIMAL fields only."""
+
+    def __init__(self, ids: list[str]) -> None:
+        super().__init__("test-key")
+        self.ids = ids
+
+    def query(self, url: str, text: str) -> dict:
+        assert url == CENTRAL
+        first = int(re.findall(r"first: (\d+)", text)[0])
+        after = re.search(r'after: "(\d+)"', text)
+        start = int(after[1]) + 1 if after else 0
+        chunk = self.ids[start : start + first]
+        if "x" in chunk and f"node {{ {MINIMAL} }}" not in text:
+            msg = "forbidden"
+            raise OpenAccessError(msg, denied=True)
+        end = start + len(chunk) - 1
+        return {
+            "data": {
+                "allSeries": {
+                    "totalCount": len(self.ids),
+                    "pageInfo": {"hasNextPage": end < len(self.ids) - 1, "endCursor": str(end)},
+                    "edges": [{"node": {"id": i}} for i in chunk],
+                }
+            }
+        }
+
+
+def test_a_closed_series_keeps_its_place_and_the_rest_are_listed() -> None:
+    ids = [str(i) for i in range(120)]
+    ids[77] = "x"
+    nodes = [n for page in Lister(PagedClient(ids), "id name", "3", None).pages() for n in page]
+    assert [n["id"] for n in nodes] == ids
+    assert [n["id"] for n in nodes if n.get("closed")] == ["x"]
