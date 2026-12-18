@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { CheckKey, EvalKind, EvalRow, Note, NoteCode, Rate, ReferenceOut } from '@/api/generated'
+import type { CheckKey, EvalKind, EvalRow, Rate, ReferenceOut } from '@/api/generated'
 import { useReference } from '@/api/generated'
+import { noteText } from '@/components/scout/note-text'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2 } from '@/components/scout/section'
 import { Status } from '@/components/scout/shell'
@@ -181,22 +182,11 @@ function Body({ r }: { r: ReferenceOut }) {
       <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
-          {r.notes.flatMap((n) => noteText(n) ?? []).map((t, i) => (
-            <li key={i}>{t}</li>
+          {r.notes.map((n) => (
+            <li key={n.code}>{noteText(n)}</li>
           ))}
         </ul>
       </details>
     </>
   )
 }
-
-/** Notes whose numbers say what they mean; the others carry no figure to quote and are left to the docs. */
-const NOTES: Record<NoteCode, (v: NonNullable<Note['values']>) => React.ReactNode | null> = {
-  context: (v) => <>Measured over {v.first_season} to {v.last_season} games.</>,
-  vision: () => null,
-  strength: () => null,
-  wards_cleared: () => null,
-  lists_chosen: (v) => <>List lengths were chosen on {v.season} games from month {v.from_month} to {v.to_month}, then tested on later games.</>,
-}
-
-const noteText = (n: Note) => NOTES[n.code](n.values ?? {})
