@@ -95,7 +95,10 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
 - `LOL_DRAFT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
-- `LOL_DRAFT_LOGOS`: the team logo folder (default `logos/` beside the app database), served at `/logos` when it exists. `/api/teams` adds each team's `country` or `region`, `colour`, `ink` (from `data/teams.json`) and `logo`, `logo_dark` (`<slug>.<ext>`, `<slug>.dark.<ext>` in that folder); `GET /api/countries` serves `data/players.json`. Both JSON files are Liquipedia snapshots under CC BY-SA 3.0 (`dao/profiles.py`); Russia and Belarus are left out.
+- `LOL_DRAFT_LOGOS`: the team logo folder (default `logos/` beside the app database), served at `/logos` when it exists. `/api/teams` adds each team's `tag`, `country`, `region` (where it is from: North America, Europe, Korea…), `colour`, `ink` (from `data/teams.json`) and `logo`, `logo_dark` (`<slug>.<ext>`, `<slug>.dark.<ext>` in that folder); `GET /api/players` serves `data/players.json`: each player's `country` and `region`, the same shape as a team's. Both JSON files are Liquipedia and Leaguepedia snapshots under CC BY-SA 3.0 (`dao/profiles.py`); Russia and Belarus are left out.
+
+Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from the `names` map in `data/teams.json` (GRID name to Liquipedia name; a GRID name not in the map stays). GRID IDs whose latest names end up the same are one team, kept under one ID, so a team GRID split over two IDs counts as one; slugs follow the new names.
+
 - `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests but `/api/health` (the host's health check); CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).

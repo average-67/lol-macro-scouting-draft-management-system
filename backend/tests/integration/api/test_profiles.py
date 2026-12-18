@@ -35,8 +35,8 @@ def test_without_a_logo_folder_nothing_is_served(settings: Settings, tmp_path: P
     assert client.get("/logos/a.png").status_code == 404
 
 
-def test_countries_carry_their_source(settings: Settings, tmp_path: Path) -> None:
+def test_players_carry_their_source(settings: Settings, tmp_path: Path) -> None:
     client = TestClient(create_app(replace(settings, logos_dir=tmp_path)))
-    body = client.get("/api/countries").json()
+    body = client.get("/api/players").json()
     assert "CC BY-SA" in body["source"]
-    assert not {"ru", "by"} & set(body["players"].values())
+    assert not {"ru", "by"} & {p["country"] for p in body["players"].values()}

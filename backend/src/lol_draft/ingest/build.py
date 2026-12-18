@@ -15,6 +15,7 @@ from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.meta import Meta
 from lol_draft.ingest.report import IngestReport
 from lol_draft.ingest.roles import game_roles, vote
+from lol_draft.ingest.teams import liquipedia_names, rename
 
 if TYPE_CHECKING:
     from lol_draft.ingest.rows import GameRows
@@ -275,6 +276,7 @@ def ingest(data_dir: Path, out: Path, workers: int = 1) -> IngestReport:
     feeds = read_feeds(meta, data_dir, out.with_name("series"), workers)
     log.info("parsed %d games from feeds", len(feeds))
     tables = assemble(meta, feeds)
+    rename(tables, liquipedia_names())
     report = IngestReport()
     report.add_catalog(len(meta.series), meta.games, len(feeds))
     report.add_tables(tables)
