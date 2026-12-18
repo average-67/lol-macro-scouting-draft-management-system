@@ -126,7 +126,7 @@
 <text x="1035" y="367" text-anchor="middle" class="t">Old flat links</text>
 <text x="1035" y="387" text-anchor="middle" class="m">the $ splat sends them to the new URL;</text>
 <text x="1035" y="402" text-anchor="middle" class="m">with no team and none saved they go</text>
-<text x="1035" y="417" text-anchor="middle" class="m">to /teams?from=/&lt;page&gt;</text>
+<text x="1035" y="417" text-anchor="middle" class="m">to /teams?from=/&lt;page&gt;&amp;&lt;rest&gt;</text>
 <rect x="850" y="454" width="370" height="84" rx="6" class="b"/>
 <text x="1035" y="480" text-anchor="middle" class="t">First visit</text>
 <text x="1035" y="500" text-anchor="middle" class="m">no dialog opens by itself; / goes to the</text>
