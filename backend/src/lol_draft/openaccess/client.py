@@ -224,7 +224,9 @@ class Client:
             ):
                 kept.append(p.text(part))
             else:
-                log.info("not open to this key: %s.%s", name, p.head)
+                log.info(
+                    "left out (closed to this key or not in this data model): %s.%s", name, p.head
+                )
         return " ".join(kept)
 
     # GRID's id of a title, found by its short name (`lol`, `val`)
