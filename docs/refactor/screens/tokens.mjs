@@ -1,14 +1,13 @@
-import { createRequire } from 'node:module'
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { writeFileSync, readFileSync } from 'node:fs'
+import { CHROME, playwrightOf } from './lib.mjs'
 
-const [base, out, theme = 'dark', frontend = 'C:/Users/FSOS/Desktop/Hackathon/wt-lol-before/frontend', pathsArg] = process.argv.slice(2)
-if (!base || !out) {
-  console.error('usage: node tokens.mjs <baseUrl> <outFile> <theme> <frontendDir> [pathsJson]')
+const [base, out, theme = 'dark', frontend, pagesFile] = process.argv.slice(2)
+if (!base || !out || !frontend || !pagesFile) {
+  console.error('usage: node tokens.mjs <baseUrl> <outFile> <theme> <frontendDir> <pagesFile>')
   process.exit(1)
 }
-const paths = pathsArg ? JSON.parse(pathsArg) : ['/?team=cloud9-kia', '/draft?team=cloud9-kia&opponent=lyon']
-const { chromium } = createRequire(join(frontend, 'package.json'))('playwright')
+const pages = JSON.parse(readFileSync(pagesFile, 'utf8'))
+const { chromium } = playwrightOf(frontend)
 
 const targets = {
   body: ['body'],
@@ -24,7 +23,7 @@ const targets = {
   chartMark: ['.recharts-bar-rectangle path', '.recharts-rectangle', 'svg rect', 'svg path[fill]'],
 }
 
-const props = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'boxShadow', 'outlineColor', 'outlineStyle', 'outlineWidth', 'fill', 'stroke', 'fontFamily', 'fontSize', 'borderRadius']
+const props = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'boxShadow', 'outlineColor', 'outlineStyle', 'outlineWidth', 'outlineOffset', 'opacity', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'fill', 'stroke', 'fontFamily', 'fontSize', 'borderRadius']
 
 const sample = (page, key, selectors, mode) =>
   page.evaluate(
@@ -52,9 +51,9 @@ const sample = (page, key, selectors, mode) =>
     { key, selectors, mode, props },
   )
 
-const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' })
+const browser = await chromium.launch({ executablePath: CHROME })
 const result = { theme, base, pages: {} }
-for (const p of paths) {
+for (const { name, path: p } of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', colorScheme: theme })
   await ctx.addInitScript((t) => {
     localStorage.setItem('theme', t)
@@ -111,7 +110,7 @@ for (const p of paths) {
     elements.hovered = { selector: 'button:visible (first, page.hover)', tag: 'button', values: h }
   } else elements.hovered = { selector: null }
 
-  result.pages[p] = { customProperties: rootVars, customPropertyCount: Object.keys(rootVars).length, elements }
+  result.pages[name] = { path: p, customProperties: rootVars, customPropertyCount: Object.keys(rootVars).length, elements }
   await ctx.close()
 }
 await browser.close()

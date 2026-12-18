@@ -1,0 +1,88 @@
+{
+  "probes": [
+    { "name": "chip", "page": "start", "setup": ["button[data-chip]"], "states": [
+      { "state": "idle", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0" },
+      { "state": "hover", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0", "act": "hover" },
+      { "state": "selected", "find": "[role=dialog] button[aria-pressed=true] >> nth=0" },
+      { "state": "off", "find": "[role=dialog] button[aria-disabled=true] >> nth=0" },
+      { "state": "focus", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0", "act": "focus" }
+    ] },
+    { "name": "seg", "page": "accuracy", "states": [
+      { "state": "idle", "kind": "seg", "find": "[role=group][aria-label=Season] button[aria-pressed=false] >> nth=0" },
+      { "state": "hover", "kind": "seg", "find": "[role=group][aria-label=Season] button[aria-pressed=false] >> nth=0", "act": "hover" },
+      { "state": "pressed", "kind": "seg", "find": "[role=group][aria-label=Season] button[aria-pressed=true] >> nth=0" },
+      { "state": "focus", "kind": "seg", "find": "[role=group][aria-label=Season] button[aria-pressed=false] >> nth=0", "act": "focus" }
+    ] },
+    { "name": "bar", "page": "start", "states": [
+      { "state": "fill", "find": ".bar-fill >> nth=0" },
+      { "state": "thin", "page": "economy", "find": ".bar-fill[style*=repeating] >> nth=0" }
+    ] },
+    { "name": "bar3", "page": "accuracy", "states": [
+      { "state": "fill", "find": ".bar-fill[style*=chart-3] >> nth=0" }
+    ] },
+    { "name": "pair", "page": "economy", "states": [
+      { "state": "them", "find": "li[title^=Them] .bar-fill >> nth=0" },
+      { "state": "league", "find": "li[title^=Them] .bar-fill >> nth=1" }
+    ] },
+    { "name": "heat", "page": "matchup", "states": [
+      { "state": "thin", "find": "td > div[style*=repeating] >> nth=0" },
+      { "state": "legend", "find": "span[style*=repeating] >> nth=0" }
+    ] },
+    { "name": "skeleton", "page": "start", "hold": { "before": "**/api/teams/*/draft-habits*", "after": "**/api/teams/*/habits*" }, "states": [
+      { "state": "fill", "find": { "before": "[role=status][aria-label=Loading] >> nth=0", "after": "[data-slot=skeleton] >> nth=0" } }
+    ] },
+    { "name": "card", "page": "start", "g4": true, "states": [
+      { "state": "idle", "find": "main .bg-card.rounded-lg:not(.lift):not([class*=ring-]) >> nth=0" }
+    ] },
+    { "name": "lift", "page": "start", "g4": true, "states": [
+      { "state": "idle", "find": "main a.lift:not([class*=border-brand]) >> nth=0" },
+      { "state": "hover", "find": "main a.lift:not([class*=border-brand]) >> nth=0", "act": "hover" }
+    ] },
+    { "name": "lead", "page": "start", "g4": true, "states": [
+      { "state": "idle", "find": "main a.lift[class*=border-brand] >> nth=0" }
+    ] },
+    { "name": "tab", "page": "draft", "g4": true, "states": [
+      { "state": "selected", "find": "role=tab[selected=true] >> nth=0" },
+      { "state": "unselected", "find": "[role=tab][aria-selected=false]:not([disabled]) >> nth=0" },
+      { "state": "unreached", "find": "[role=tab][aria-selected=false][disabled] >> nth=0" }
+    ] },
+    { "name": "ring", "page": "start", "g4": true, "setup": ["button.mt-1.flex.w-full"], "states": [
+      { "state": "idle", "find": "dialog[open] button.ring-1 >> nth=0" },
+      { "state": "hover", "find": "dialog[open] button.ring-1 >> nth=0", "act": "hover" },
+      { "state": "other", "find": "dialog[open] button.lift:not(.ring-1) >> nth=0" },
+      { "state": "other-hover", "find": "dialog[open] button.lift:not(.ring-1) >> nth=0", "act": "hover" }
+    ] },
+    { "name": "step", "page": "draft", "g4": true, "states": [
+      { "state": "next", "find": "[class*=ring-2][class*=ring-brand] >> nth=0" }
+    ] },
+    { "name": "disabled", "page": "draft", "states": [
+      { "state": "undo", "find": "role=button[name=\"Undo\"] >> nth=0" }
+    ] },
+    { "name": "nav", "page": "start", "states": [
+      { "state": "active", "kind": "nav-active", "find": ".nav-item[aria-current=page]:visible >> nth=0" },
+      { "state": "featured-idle", "find": "aside a.lift[href^=\"/draft\"]:visible >> nth=0" },
+      { "state": "featured-hover", "find": "aside a.lift[href^=\"/draft\"]:visible >> nth=0", "act": "hover" }
+    ] },
+    { "name": "head-art", "page": "start", "states": [
+      { "state": "image", "find": "img[alt=\"Summoner's Rift map\"] >> nth=0" }
+    ] }
+  ],
+  "allow": [
+    { "id": "card-border", "ref": "§10 #5", "when": { "card": true, "full": false },
+      "set": { "borderTopWidth": "1px", "borderRightWidth": "0px", "borderBottomWidth": "0px", "borderLeftWidth": "0px" } },
+    { "id": "card-shadow-light", "ref": "§10 #4", "when": { "card": true, "ringed": false, "theme": "light", "notState": ["hover"] },
+      "set": { "boxShadow": "rgb(10, 20, 40) 5px 5px 20px -5px" } },
+    { "id": "ringed-shadow-light", "ref": "§10 #4", "when": { "card": true, "ringed": true, "theme": "light", "state": ["idle"] },
+      "set": { "boxShadow": "{before}, rgb(10, 20, 40) 5px 5px 20px -5px" } },
+    { "id": "lift-hover-shadow", "ref": "§10 #4, #22", "when": { "card": true, "lift": true, "ringed": false, "theme": "light", "state": ["hover"] },
+      "set": { "boxShadow": "{before}" } },
+    { "id": "nav-active-fill", "ref": "§10 #10", "when": { "kind": "nav-active" },
+      "set": { "backgroundColor": "{var:--accent-tint}" } },
+    { "id": "seg-border", "ref": "§4a, §10 #28", "when": { "kind": "seg", "notState": ["pressed"] },
+      "set": { "borderTopWidth": "1px", "borderRightWidth": "1px", "borderBottomWidth": "1px", "borderLeftWidth": "1px", "borderStyle": "solid",
+        "borderTopColor": "{var:--input}", "borderRightColor": "{var:--input}", "borderBottomColor": "{var:--input}", "borderLeftColor": "{var:--input}" } },
+    { "id": "seg-border-pressed", "ref": "§4a, §10 #28", "when": { "kind": "seg", "state": ["pressed"] },
+      "set": { "borderTopWidth": "1px", "borderRightWidth": "1px", "borderBottomWidth": "1px", "borderLeftWidth": "1px", "borderStyle": "solid",
+        "borderTopColor": "{var:--primary}", "borderRightColor": "{var:--primary}", "borderBottomColor": "{var:--primary}", "borderLeftColor": "{var:--primary}" } }
+  ]
+}
