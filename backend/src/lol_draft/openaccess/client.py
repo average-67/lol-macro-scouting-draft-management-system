@@ -24,8 +24,9 @@ STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"
 KEY_VARS = {"lol": "LOL_DRAFT_KEY", "val": "VAL_SCOUT_KEY"}
 REGISTER = "https://riot.grid.gg/register"
 # requests a minute, under GRID's limits (Central Data 20, Series State 180)
-PER_MINUTE = {CENTRAL: 18, STATE: 170}
-RETRIES = 5
+PER_MINUTE = {CENTRAL: 15, STATE: 150}
+RETRIES = 8
+THROTTLE_WAIT_S = 65  # a refused request waits out GRID's one-minute window
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 DEPTH = 8  # nesting levels a generated selection reaches: a VALORANT round is at about 5
 
@@ -54,6 +55,16 @@ def _named(t: Json) -> tuple[str, str]:
     while t.get("ofType"):
         t = t["ofType"]
     return t["name"], t["kind"]
+
+
+# GRID answers an exceeded limit with HTTP 200 and an error, not with HTTP 429
+def _throttled(errors: list[Json] | None) -> bool:
+    return any(
+        "rate limit" in (e.get("message") or "").lower()
+        or (e.get("extensions") or {}).get("errorDetail")
+        in {"TOO_MANY_REQUESTS", "ENHANCE_YOUR_CALM"}
+        for e in errors or []
+    )
 
 
 def _denied(errors: list[Json] | None) -> bool:
@@ -150,11 +161,15 @@ class Client:
                     msg = f"{url}: {e}"
                     raise OpenAccessError(msg) from None
             else:
+                if _throttled(out.get("errors")) and attempt < RETRIES - 1:
+                    log.info("rate limit reached: waiting %d s", THROTTLE_WAIT_S)
+                    time.sleep(THROTTLE_WAIT_S)
+                    continue
                 if out.get("errors") and not any((out.get("data") or {}).values()):
                     msg = f"{url}: {out['errors'][0].get('message')}"
                     raise OpenAccessError(msg, denied=_denied(out["errors"]))
                 return out
-            time.sleep(5 * 2**attempt)
+            time.sleep(min(5 * 2**attempt, THROTTLE_WAIT_S))
         msg = f"{url}: no answer after {RETRIES} tries"
         raise OpenAccessError(msg)
 

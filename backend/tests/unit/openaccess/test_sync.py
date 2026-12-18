@@ -1,9 +1,9 @@
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 import pytest
 
-from lol_draft.openaccess.client import CENTRAL, Client, OpenAccessError, Schema
+from lol_draft.openaccess.client import CENTRAL, THROTTLE_WAIT_S, Client, OpenAccessError, Schema
 from lol_draft.openaccess.sync import Store, due, status, sync
 
 if TYPE_CHECKING:
@@ -145,3 +145,28 @@ def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_the_key_stays_out_of_the_repr() -> None:
     assert "secret" not in repr(Client("secret"))
+
+
+def test_a_rate_limit_answer_waits_and_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers = iter(
+        [
+            {"errors": [{"message": "You have exceeded your rate limit"}], "data": None},
+            {"data": {"titles": []}},
+        ]
+    )
+    waits: list[float] = []
+    monkeypatch.setattr("lol_draft.openaccess.client.time.sleep", waits.append)
+
+    class Reply:
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    monkeypatch.setattr(
+        "lol_draft.openaccess.client.urllib.request.urlopen", lambda *_, **__: Reply()
+    )
+    monkeypatch.setattr("lol_draft.openaccess.client.json.load", lambda _: next(answers))
+    assert Client("k").query(CENTRAL, "query { titles { id } }") == {"data": {"titles": []}}
+    assert THROTTLE_WAIT_S in waits
