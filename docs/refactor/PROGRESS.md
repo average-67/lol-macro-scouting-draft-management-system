@@ -47,3 +47,6 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 
 - `02-diff.md` written by one agent from the seven analysis slices; open questions answered in its section 8.1.
 - Before screenshots: 48 PNGs (12 pages, dark and light, 375 px and 1440 px) in `screens/before/`, taken from `86118f8` on the v25 data with `screens/capture.mjs` (Playwright, system Chrome, reduced motion, API rate limit raised with `LOL_DRAFT_RATE_LIMIT=100000`).
+- Token snapshot of the before build: `screens/tokens.mjs` wrote `screens/before/tokens-{dark,light}.json` (158 custom properties per page on Start and Draft, plus computed colors of sampled elements). Later lanes diff against these; screenshots alone cannot prove colors, since data, URLs and the grain differ.
+- After data checked against `a20da16`: still valid at v71 (44 teams, all with `tag`; `/api/players` answers). Windows runs need `PYTHONUTF8=1`.
+- Baseline gates on `a20da16` with the old client: lint 0 errors, unit tests 30/30, `tsc -b` clean. CI runs on every pull request, whatever the base.
