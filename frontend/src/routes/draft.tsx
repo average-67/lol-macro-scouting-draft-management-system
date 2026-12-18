@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
-import { useBoard, useChampions, useFearless, useLedger, useTeams } from '@/api/generated'
+import { useBoard, useChampions, useDraftHabits, useFearless, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
@@ -74,7 +74,7 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
 
   const body: BoardIn = useMemo(() => ({ teams: [us, them], best_of: bestOf, game1_holder: games[0].first_pick, games }), [us, them, bestOf, games])
   const board = useBoard()
-  const ledger = useLedger()
+  const ledger = useFearless()
   const key = JSON.stringify(body)
   useEffect(() => {
     board.mutate({ data: body })
@@ -259,8 +259,8 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
 
 /** How the scouted team's draft moved from game 1 to 5 of past Fearless series: history beside the live board. */
 function FearlessHistory({ team, name, window }: { team: string; name: string; window?: string }) {
-  const q = useFearless(team, { window })
-  const rows = q.data?.status === 200 ? q.data.data.champions : []
+  const q = useDraftHabits(team, { window })
+  const rows = q.data?.status === 200 ? (q.data.data.fearless?.champions ?? []) : []
   if (rows.length === 0) return null
   return (
     <Section title="How does their draft shift in Fearless game 1 to 5?" sub={`${name}'s past series: picked or banned in that game of a series, out of their games where it was still open`}>
@@ -484,7 +484,7 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
         )}
       </Section>
 
-      <Section title="Comfort picks left" sub="Champions a player has 3+ games on this season that are still open in the series">
+      <Section title="Comfort picks left" sub="Each player's pool champions (recent games, weighted) that are still open in the series">
         <div className="grid grid-cols-2 gap-8">
           {slugs.map((t) => (
             <div key={t}>
@@ -493,7 +493,6 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
                 {l.coverage[t] && (
                   <span className="ml-2 xn">
                     {l.coverage[t].filled}/{l.coverage[t].total} slots covered
-                    {l.coverage[t].short.length > 0 && `, short: ${l.coverage[t].short.join(', ')}`}
                   </span>
                 )}
               </p>
@@ -522,8 +521,7 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
           ))}
           {l.new_on_stage.map((n) => (
             <p key={`${n.game_number}${n.team}`} className="border-b border-border py-2 text-muted-foreground">
-              Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage{n.new.length > 0 && ` (${n.new.join(', ')})`}. League:{' '}
-              <RateText rate={n.league} />
+              Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage{n.new.length > 0 && ` (${n.new.join(', ')})`}.
             </p>
           ))}
         </Section>

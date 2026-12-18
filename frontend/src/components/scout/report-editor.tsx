@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, RotateCcw, Trash2, 
 import { Children, type ElementType, type ReactElement, type ReactNode, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { type BoardRow, type Draft, type Group, type OwnBlock, type Pin, type Place, type Template, addToken, draftKey as makeDraftKey, dropSection, emptyDraft, insertAfter, loadDraft, loadTemplates, moveAcross, moveBy, moveToken, ordered, placePin, reconcile, removeToken, reorderIn, saveDraft, saveTemplates, useEditMode } from '@/lib/report-store'
+import { unitLabel } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 import { Select } from './filter-panel'
 
@@ -216,10 +217,10 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
+const rateBadge = (r?: { x: number; n: number; unit?: string }) => (r && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${unitLabel(r.unit)}` : ''}` : undefined)
 
 /** A data tile: kept or not like `Kept`; while editing, its grip reorders it in its list or copies its champion, agent or map (`drag`) onto a board row with its x/n. */
-export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
+export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)

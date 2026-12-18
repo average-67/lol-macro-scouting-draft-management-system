@@ -30,17 +30,15 @@ export type PanelProps = {
   onWindow: (value: string) => void
   /** The team's patches, oldest first, with their games and the season and event keys they fall in: the From and To choices of a patch range. */
   patches?: (Choice & { scopes?: string[] })[]
-  /** Windows that exist but are not served (too few games, or one game away from another count), by value, with their games. */
+  /** Patch ranges that exist but are not served, by value, with their games. */
   hidden?: Record<string, number>
   /** A window key in words, for keys that are not in `windows` themselves (aliases). */
   labelOf?: (value: string) => string
-  /** Why Last N cannot be picked now (another filter rules it out); unset when it can. */
-  lastOff?: string
   /** All games and the Recent chips sit in the bar itself, one click away; the rest stays behind Filters. */
   quick?: boolean
   fields: Field[]
   /** The window the answer counted, echoed by the API: the window chip's label and count come from it, never from a guess. */
-  answer?: { value: string; games: number } | null
+  answer?: { window: string; played: number } | null
   /** Games (or maps) behind the page after every filter; the unit is "games" or "maps". */
   total?: number
   unit: string
@@ -228,46 +226,37 @@ const rangeKey = (scope: string, from: string, to: string) => `${scope === 'all'
 const lastN = (v: string) => Number(v.slice(5))
 
 /**
- * The Recent chips: Last N with the games it keeps. A window that would differ from another by a single game is greyed (privacy floor);
- * "Last 10, 8 kept" when games alone in their event were dropped.
+ * The Recent chips: Last N with the games it keeps; "Last 10, 8 kept" when games alone in their event were dropped.
  */
 function lastChoices(p: PanelProps): Choice[] {
   const one = p.unit.replace(/s$/, '')
-  return [
-    ...p.windows
-      .filter((w) => w.kind === 'last')
-      .map((w) => {
-        const dropped = lastN(w.value) - (w.count ?? lastN(w.value))
-        return {
-          ...w,
-          count: dropped > 0 ? undefined : w.count,
-          label: dropped > 0 ? `Last ${lastN(w.value)}, ${w.count} kept` : `Last ${lastN(w.value)}`,
-          note: dropped > 0 ? undefined : `${w.count} ${p.unit}`,
-          hint: dropped > 0 ? `${dropped} ${dropped === 1 ? `${one} was the only one` : `${p.unit} were the only ones`} of their event and ${dropped === 1 ? 'is' : 'are'} never shown alone` : undefined,
-          off: p.lastOff,
-        }
-      }),
-    ...Object.keys(p.hidden ?? {})
-      .filter((v) => v.startsWith('last-'))
-      .map((v) => ({ value: v, label: `Last ${lastN(v)}`, off: p.lastOff ?? `Not offered: it differs from a longer window by one ${one}, which would reveal that ${one}'s numbers` })),
-  ].sort((a, b) => lastN(a.value) - lastN(b.value))
+  return p.windows
+    .filter((w) => w.kind === 'last')
+    .map((w) => {
+      const dropped = lastN(w.value) - (w.count ?? lastN(w.value))
+      return {
+        ...w,
+        count: dropped > 0 ? undefined : w.count,
+        label: dropped > 0 ? `Last ${lastN(w.value)}, ${w.count} kept` : `Last ${lastN(w.value)}`,
+        note: dropped > 0 ? undefined : `${w.count} ${p.unit}`,
+        hint: dropped > 0 ? `${dropped} ${dropped === 1 ? `${one} was the only one` : `${p.unit} were the only ones`} of their event and ${dropped === 1 ? 'is' : 'are'} never shown alone` : undefined,
+      }
+    })
+    .sort((a, b) => lastN(a.value) - lastN(b.value))
 }
 
 /** All games and the Recent chips, in the bar: the simple choices a coach makes first. */
 function QuickWindows({ p }: { p: PanelProps }) {
   const all = p.windows.find((w) => w.kind === 'all')
-  const last = lastChoices(p).filter((c) => lastN(c.value) >= 10 || c.off)
+  const last = lastChoices(p).filter((c) => lastN(c.value) >= 10)
   if (!all && last.length === 0) return null
   return (
     <li className="shrink-0">
       <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
         {all && <Pick c={{ value: all.value, label: 'All games' }} on={p.window === all.value || !!all.also?.includes(p.window)} onPick={() => p.onWindow(all.value)} />}
         {last.map((w) => (
-          <Pick key={w.value} c={w} on={p.window === w.value} describedBy="flt-quick-why" onPick={() => p.onWindow(w.value)} />
+          <Pick key={w.value} c={w} on={p.window === w.value} onPick={() => p.onWindow(w.value)} />
         ))}
-        <span id="flt-quick-why" className="sr-only">
-          {[...new Set(last.flatMap((c) => c.off ?? []))].join('. ')}
-        </span>
       </div>
     </li>
   )
@@ -275,7 +264,7 @@ function QuickWindows({ p }: { p: PanelProps }) {
 
 /**
  * The window as exact fields: Season or Event (the scope), then a patch range From and To inside it. Each field can be combined with the others;
- * a range that is not served (too few games, or one game away from another published count) is greyed with its reason, never hidden.
+ * a range that is not served is greyed with the contract's rule, never hidden.
  */
 function Games({ p }: { p: PanelProps }) {
   const served = new Map(p.windows.flatMap((w) => [[w.value, w] as const, ...(w.also ?? []).map((a) => [a, w] as const)]))
@@ -283,7 +272,7 @@ function Games({ p }: { p: PanelProps }) {
   const all = p.windows.find((w) => w.kind === 'all')
   const patches = (p.patches ?? []).filter((x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope))
   const at = (v?: string) => patches.findIndex((x) => x.value === v)
-  const why = (key: string) => (p.hidden?.[key] !== undefined ? `Not shown: ${p.hidden[key]} ${p.unit}, too close to another count to keep single ${p.unit} private` : `No range here: too few ${p.unit}, or too long`)
+  const why = `Patch ranges under 10 ${p.unit} or over 3 patches are not served`
   const go = (scope: string, from?: string, to?: string) => p.onWindow(from && to ? rangeKey(scope, from, to) : scope === 'all' ? (all?.value ?? 'all') : scope)
   const scopeField = (kind: 'season' | 'event', label: string): Field => ({
     key: `window-${kind}`,
@@ -298,7 +287,7 @@ function Games({ p }: { p: PanelProps }) {
       go(scope, keep ? cur.from : undefined, keep ? cur.to : undefined)
     },
   })
-  const pick = (from?: string, to?: string) => (from && to && served.has(rangeKey(cur.scope, from, to)) ? undefined : from && to ? why(rangeKey(cur.scope, from, to)) : undefined)
+  const pick = (from?: string, to?: string) => (from && to && served.has(rangeKey(cur.scope, from, to)) ? undefined : from && to ? why : undefined)
   const firstTo = (from: string) => patches.slice(at(from)).find((x) => served.has(rangeKey(cur.scope, from, x.value)))?.value
   const fromField: Field = {
     key: 'window-from',
@@ -412,9 +401,9 @@ export function FilterPanel(p: PanelProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
-  const used = p.answer?.value ?? p.window
+  const used = p.answer?.window ?? p.window
   const name = (v: string) => p.windows.find((w) => w.value === v || w.also?.includes(v))?.label ?? p.labelOf?.(v) ?? v
-  const winCount = p.answer?.games ?? p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
+  const winCount = p.answer?.played ?? p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
   const cut = p.total !== undefined && winCount !== undefined && p.total !== winCount
   const winText = `${name(used)}${winCount === undefined ? '' : cut ? `, ${p.total} of ${winCount} ${p.unit}` : `, ${winCount} ${p.unit}`}`
   // a page's required switch (a weapon, a map) stays in the page, under the bar

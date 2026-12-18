@@ -7,7 +7,7 @@ import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/c
 import { FilterBy, LolFilters } from '@/components/scout/lol-filters'
 import { PageHead, Status } from '@/components/scout/shell'
 import { clock } from '@/lib/format'
-import { percent, solid } from '@/lib/rate'
+import { percent, solid, unitLabel } from '@/lib/rate'
 
 export const Route = createFileRoute('/objectives')({ component: Objectives })
 
@@ -20,8 +20,8 @@ function Objectives() {
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={o?.window} />
-      <LolFilters kinds={['window', 'side']} macro answer={o?.window} />
+      <PageHead answer={o?.scope} />
+      <LolFilters kinds={['window', 'side']} answer={o?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
     </>
@@ -32,18 +32,18 @@ const THRESHOLD = 10
 
 /** Their rate against the league's for their side mix: a verdict only when solid and 10+ points apart. */
 function verdict(name: string, s: FirstSide) {
-  const lg = s.league_for_sides
+  const lg = s.league
   if (!solid(s.took) || !lg) return null
   const diff = percent(s.took) - Math.round(lg.share * 100)
   if (Math.abs(diff) < THRESHOLD) return null
   return { lead: `They take ${name} ${diff > 0 ? 'more' : 'less'} often than the league.`, rate: s.took }
 }
 
-const leagueShare = (s: FirstSide) => (s.league_for_sides ? 100 * s.league_for_sides.share : undefined)
-const pct = (r: Rate) => (r.n && !r.hidden ? (100 * r.x) / r.n : undefined)
+const leagueShare = (s: FirstSide) => (s.league ? 100 * s.league.share : undefined)
+const pct = (r: Rate) => (r.n ? (100 * r.x) / r.n : undefined)
 
 function Body({ o }: { o: ObjectivesOut }) {
-  const firsts = [{ name: 'the first turret', side: { first: 'tower', took: o.first_turret.took, league_for_sides: o.first_turret.league_for_sides } as FirstSide }, ...o.first_takes.map((s) => ({ name: `the first ${FIRST[s.first]}`, side: s }))]
+  const firsts = [{ name: 'the first turret', side: { first: 'tower' as const, took: o.first_turret.took, league: o.first_turret.league, evidence: o.first_turret.evidence } }, ...o.first_takes.map((s) => ({ name: `the first ${FIRST[s.first]}`, side: s }))]
   const verdicts = firsts.flatMap(({ name, side }) => verdict(name, side) ?? [])
   return (
     <>
@@ -57,7 +57,7 @@ function Body({ o }: { o: ObjectivesOut }) {
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        Games of 10:00 or longer, against {o.league} {o.season} teams. Median first turret {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
+        Games of 10:00 or longer, against {o.competition} {o.season} teams. Median first turret {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
       </p>
 
       <Grid2>
@@ -70,12 +70,16 @@ function Body({ o }: { o: ObjectivesOut }) {
         <Card title="Where do they differ on dragons and vision?" sub="Their average per game against the league's, pulled toward the league when they have few games">
           <ul className="space-y-4">
             <Compare name="Dragon share" line={o.dragon_share} fmt={(v) => `${Math.round(v * 100)}%`} />
-            <Compare name="Control wards past the halfway line" line={o.control_wards} fmt={(v) => `${Math.round(v * 100)}%`} />
+            <li className="flex items-baseline justify-between gap-3">
+              <span>Control wards past the halfway line</span>
+              <RateText rate={o.control_wards.placed} />
+            </li>
+            <Compare name="Control wards bought per minute" line={o.control_wards} fmt={(v) => v.toFixed(2)} />
             <Compare name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
             <Compare name="Wards cleared per minute" line={o.wards_cleared} fmt={(v) => v.toFixed(2)} />
           </ul>
         </Card>
-        <Card title={`What did ${o.league} ${o.season} winners have first?`} sub="Games the winner had it first, out of games where someone did">
+        <Card title={`What did ${o.competition} ${o.season} winners have first?`} sub="Games the winner had it first, out of games where someone did">
           <BarRows items={o.firsts.map((f) => ({ key: f.first, label: <span className="first-letter:uppercase">{FIRST[f.first]}</span>, rate: f.rate }))} />
           <p className="mt-4 text-muted-foreground">
             <FilterBy param="side" value="blue" name="blue side">Blue side</FilterBy> won <RateText rate={o.blue_wins.rate} /> over {o.blue_wins.series_count} series.{' '}
@@ -145,8 +149,8 @@ function Body({ o }: { o: ObjectivesOut }) {
                 <td className="text-right">
                   <RateText rate={side.took} />
                 </td>
-                <td className="text-right text-muted-foreground">{side.league_for_sides ? <RateText rate={side.league_for_sides.blue} compact /> : '—'}</td>
-                <td className="text-right text-muted-foreground">{side.league_for_sides ? <RateText rate={side.league_for_sides.red} compact /> : '—'}</td>
+                <td className="text-right text-muted-foreground">{side.league ? <RateText rate={side.league.blue} compact /> : '—'}</td>
+                <td className="text-right text-muted-foreground">{side.league ? <RateText rate={side.league.red} compact /> : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -163,12 +167,21 @@ function Body({ o }: { o: ObjectivesOut }) {
               <th className="py-1.5 text-right font-medium">Them</th>
               <th className="py-1.5 text-right font-medium">League</th>
               <th className="py-1.5 text-right font-medium">Games with a value</th>
-              <th className="py-1.5 text-right font-medium">League team-games</th>
+              <th className="py-1.5 text-right font-medium">League team games</th>
             </tr>
           </thead>
           <tbody>
             <Line name="Dragon share" line={o.dragon_share} fmt={(v) => `${Math.round(v * 100)}%`} />
-            <Line name="Control wards past the halfway line" line={o.control_wards} fmt={(v) => `${Math.round(v * 100)}%`} />
+            <tr className="h-9 border-b border-border row-live">
+              <td>Control wards past the halfway line</td>
+              <td className="text-right">
+                <RateText rate={o.control_wards.placed} />
+              </td>
+              <td className="text-right text-muted-foreground">—</td>
+              <td className="text-right text-muted-foreground">—</td>
+              <td className="text-right text-muted-foreground">—</td>
+            </tr>
+            <Line name="Control wards bought per minute" line={o.control_wards} fmt={(v) => v.toFixed(2)} />
             <Line name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
             <Line name="Wards cleared per minute" line={o.wards_cleared} fmt={(v) => v.toFixed(2)} />
           </tbody>
@@ -209,9 +222,9 @@ function Timeline({ turrets }: { turrets: Turret[] }) {
         {turrets.map((t, i) => {
           const cy = i * rowH + rowH / 2
           const dot = (sec: number | null | undefined, cls: string, label: string, r: Rate, hollow?: boolean) =>
-            sec != null && !r.hidden && r.n > 0 && (
+            sec != null && r.n > 0 && (
               <circle cx={x(sec)} cy={cy} r={5} className={hollow ? `fill-card ${cls}` : cls} strokeWidth={hollow ? 2 : 0}>
-                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${r.unit}${r.thin ? ', few games' : ''}`}</title>
+                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${unitLabel(r.unit)}${r.thin ? ', few games' : ''}`}</title>
               </circle>
             )
           return (

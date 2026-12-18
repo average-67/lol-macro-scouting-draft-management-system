@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { open, openFilters } from './helpers'
+import { open, openFilters, watch } from './helpers'
 
 /** Draftbook only: click to filter, the Vision phase control and minute chart, greyed opponents, surfaced API fields. */
 
@@ -48,7 +48,7 @@ test('Vision: a phase with no kept cell is greyed with its reason in view', asyn
   await open(page, `${APP.mapPage}?${q}&window=all`)
   const late = page.getByRole('group', { name: 'When in the game' }).getByRole('button', { name: /^Late game/ })
   await expect(late).toHaveAttribute('aria-disabled', 'true')
-  await expect(page.getByText(/^Late game: no map cell has 8\+ control wards/)).toBeVisible()
+  await expect(page.getByText(/^Late game: none of their control wards fall in this part of the game/)).toBeVisible()
   await late.click({ force: true })
   await expect(late).toHaveAttribute('aria-pressed', 'false')
 })
@@ -92,7 +92,7 @@ test('Start: every "What we\'re sure of" card carries 30% or more of 10 or more 
 
 test('opponent filter: a team never met in the window is greyed with its reason', async ({ page }) => {
   const f = await (await page.request.get(`/api/teams/${APP.team}/filters?window=all`)).json()
-  const met = new Set((f.opponents as { team: string; games: number }[]).filter((o) => o.games > 0).map((o) => o.team))
+  const met = new Set((f.opponents as { team: string; played: number }[]).filter((o) => o.played > 0).map((o) => o.team))
   const teams = (await (await page.request.get('/api/teams')).json()) as { slug: string; name: string }[]
   const never = teams.find((t) => t.slug !== APP.team && !met.has(t.slug))!
   await open(page, `/?${q}&window=all`)
@@ -147,4 +147,24 @@ test('Match report: every printed heading has something under it', async ({ page
     await open(page, `/report?team=${team}&opponent=${team === APP.team ? APP.opponent : APP.team}`)
     for (const row of await page.locator('.rp-rows > *').all()) expect(await row.locator('.rp-tile').count()).toBeGreaterThan(0)
   }
+})
+
+test('Players: a lane answers popover asks the API and shows x/n', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, `/players?${q}`)
+  const asked = page.waitForRequest((r) => r.url().includes('/lane-counters'))
+  const popover = page.locator('details', { has: page.locator('summary', { hasText: / answers$/ }) }).first()
+  await popover.locator('summary').click()
+  await asked
+  await expect(popover).toContainText(/\d+% \d+\/\d+/)
+  expect(errors).toEqual([])
+})
+
+test('Objectives: the control wards share is x/n wards and at most 100%', async ({ page }) => {
+  await open(page, `/objectives?${q}`)
+  const share = page.locator('main li', { hasText: 'Control wards past the halfway line' }).first()
+  await expect(share).toContainText(/\d+% \d+\/\d+ wards/)
+  const [, pct, x, n] = (await share.innerText()).match(/(\d+)% (\d+)\/(\d+) wards/)!
+  expect(Number(pct)).toBeLessThanOrEqual(100)
+  expect(Number(x)).toBeLessThanOrEqual(Number(n))
 })

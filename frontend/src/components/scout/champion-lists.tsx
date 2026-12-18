@@ -1,8 +1,8 @@
-import type { ChampionCount, TargetBan } from '@/api/generated'
+import type { ChampionCount, Suggestion } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { RateText } from '@/components/scout/rate'
 
-export function Bans({ title, bans }: { title: string; bans: TargetBan[] }) {
+export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
   return (
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
@@ -16,18 +16,18 @@ export function Bans({ title, bans }: { title: string; bans: TargetBan[] }) {
         </thead>
         <tbody>
           {bans.map((b) => (
-            <tr key={b.champion} className="h-9 border-b border-border">
+            <tr key={b.subject} className="h-9 border-b border-border">
               <td>
                 <span className="flex items-center gap-2.5">
-                  <ChampionIcon name={b.champion} banned />
-                  {b.champion}
+                  <ChampionIcon name={b.subject} banned />
+                  {b.subject}
                 </span>
               </td>
               <td className="pl-4 text-right">
                 <RateText rate={b.rate} compact />
               </td>
               <td className="pl-4 text-right text-muted-foreground">
-                <RateText rate={b.others} compact />
+                {b.elsewhere ? <RateText rate={b.elsewhere} compact /> : '—'}
               </td>
             </tr>
           ))}

@@ -1,12 +1,12 @@
 import type { Rate } from '@/api/generated'
-import { percent } from '@/lib/rate'
+import { percent, unitLabel } from '@/lib/rate'
 import { cn } from '@/lib/utils'
 
 /** A rate as the design system shows it: value, then x/n on the same baseline; four states from the API. */
 /** compact: for dense grids where the unit is in the header; the empty states shrink to a dash with a tooltip. */
 export function RateText({ rate, className, compact }: { rate: Rate; className?: string; compact?: boolean }) {
-  if (rate.hidden || rate.n === 0) {
-    const text = rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'
+  if (rate.n === 0) {
+    const text = 'none in this window'
     return (
       <span className={cn('text-label text-faint', className)} title={text}>
         {compact ? '—' : text}
@@ -20,7 +20,7 @@ export function RateText({ rate, className, compact }: { rate: Rate; className?:
       <span className={rate.thin ? 'text-faint' : 'font-medium'}>{percent(rate)}%</span>{' '}
       <span className="xn">
         {rate.x}/{rate.n}
-        {!compact && ` ${rate.unit}`}
+        {!compact && ` ${unitLabel(rate.unit)}`}
       </span>
     </span>
   )

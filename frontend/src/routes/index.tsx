@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import type { DraftHabitsOut, EvalRow, ReferenceOut } from '@/api/generated'
-import { useChampions, useDraftHabits, useEconomy, useJungle, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
+import type { EvalRow, HabitsOut, ReferenceOut } from '@/api/generated'
+import { useChampions, useDraftHabits, useEconomy, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
 import { ChampionIcon, MAP_IMAGE } from '@/components/scout/champion-icon'
 import { DraftDetail } from '@/components/scout/draft-detail'
 import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
-import { earlyBan, Held, TargetBans } from '@/components/scout/habits-extra'
+import { Held, TargetBans } from '@/components/scout/habits-extra'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { allSpots, cellsOf } from '@/components/scout/map-explorer'
+import { allSpots, cellsOf, heatRadius, heatWeight } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { Card } from '@/components/scout/section'
 import { GapList, HeldStrip, type HeldItem, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
@@ -30,8 +30,8 @@ const latest = (r?: ReferenceOut) => Math.max(0, ...(r?.evaluation ?? []).map((e
 
 /** The latest season's test of one kind of list, when it beat the plain league list there. */
 function tested(r: ReferenceOut | undefined, kind: EvalRow['kind'], phase: number) {
-  const e = r?.evaluation.find((x) => x.season === latest(r) && x.kind === kind && x.phase === phase && x.scope === 'all')
-  return e && e.league && solid(e.hit) && !e.league.hidden && e.hit.x / e.hit.n > e.league.x / e.league.n ? e : undefined
+  const e = r?.evaluation.find((x) => x.season === latest(r) && x.kind === kind && x.phase === phase && x.lists === 'all')
+  return e && e.league && solid(e.hit) && e.hit.x / e.hit.n > e.league.x / e.league.n ? e : undefined
 }
 
 const HeldLine = ({ e, what }: { e: EvalRow; what: string }) => (
@@ -40,31 +40,14 @@ const HeldLine = ({ e, what }: { e: EvalRow; what: string }) => (
   </>
 )
 
-const names = (list: string[]) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`)
-
-/** Up to three tested findings: their picks first, then the bans that take a champion away from you. Each also needs a confident number for this team (30%+ of 10+ games): a kind of list that held league-wide says little about a champion they pick one game in ten. */
-function sureCards(h: DraftHabitsOut, r: ReferenceOut | undefined): Sure[] {
+/** Up to three tested findings: their first pick, then the bans that take a champion away from you. Each also needs a confident number for this team (30%+ of 10+ games): a kind of list that held league-wide says little about a champion they pick one game in ten. */
+function sureCards(h: HabitsOut, r: ReferenceOut | undefined): Sure[] {
   const out: Sure[] = []
-  const phase = (kind: 'pick' | 'ban', n: number) => (h.phases.find((p) => p.kind === kind && p.number === n)?.champions ?? []).filter((c) => solid(c.rate))
   const icons = (list: string[], banned?: boolean) => (
     <span className="flex -space-x-2">
       {list.slice(0, 3).map((c) => <ChampionIcon key={c} name={c} size={36} banned={banned} />)}
     </span>
   )
-  const picks = phase('pick', 1)
-  const pickList = tested(r, 'pick_in_list', 1)
-  if (pickList && picks.length >= 3 && confident(picks[0].rate)) {
-    const top = picks.slice(0, 5).map((c) => c.champion)
-    out.push({
-      key: 'pick-list',
-      visual: icons(top),
-      sentence: <>{top[0]} leads their first-phase picks, then {names(top.slice(1))}.</>,
-      rate: picks[0].rate,
-      held: <HeldLine e={pickList} what="A five-name pick list like this held the real first-phase pick" />,
-      to: '/draft',
-      more: 'Open the Draft board',
-    })
-  }
   const first = h.first_picks[0]
   const firstTest = tested(r, 'pick_first', 1)
   if (firstTest && confident(first?.rate))
@@ -89,20 +72,6 @@ function sureCards(h: DraftHabitsOut, r: ReferenceOut | undefined): Sure[] {
       to: '/draft',
       more: 'Open the Draft board',
     })
-  const late = phase('ban', 2)
-  const lateTest = tested(r, 'ban_in_list', 2)
-  if (lateTest && late.length >= 3 && confident(late[0].rate)) {
-    const top = late.slice(0, 5).map((c) => c.champion)
-    out.push({
-      key: 'late-bans',
-      visual: icons(top, true),
-      sentence: <>In the second ban phase they take away {names(top)}. Don't save these for your last picks.</>,
-      rate: late[0].rate,
-      held: <HeldLine e={lateTest} what="A five-name ban list like this held the real second-phase ban" />,
-      to: '/draft',
-      more: 'Open the Draft board',
-    })
-  }
   return out.slice(0, 3)
 }
 
@@ -115,8 +84,8 @@ const HELD: [EvalRow['kind'], number, string][] = [
 ]
 
 function Start() {
-  const { team, window, opponent, side, game } = useStart()
-  const habits = useDraftHabits(team, { window, opponent, side, game_number: game })
+  const { team, window, side, game } = useStart()
+  const habits = useDraftHabits(team, { window, side, game_number: game })
   const ref = useReference({ query: { staleTime: Infinity } })
   const h = ok(habits.data)
   const r = ok(ref.data)
@@ -129,7 +98,7 @@ function Start() {
   const name = useTeamOptions().find((t) => t.slug === team)?.name ?? team
   return (
     <>
-      <PageHead title={`Scouting ${name}`} answer={h?.window}>
+      <PageHead title={`Scouting ${name}`} answer={h?.scope}>
         {h && (
           <span className="text-label text-muted-foreground">
             Won <RateText rate={h.record.games} />
@@ -139,7 +108,7 @@ function Start() {
           Change team
         </button>
       </PageHead>
-      <LolFilters kinds={['window', 'opponent', 'side', 'game']} answer={h?.window} defaultWindow="all" quick />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} answer={h?.scope} defaultWindow="all" quick />
       {/* nothing below the one skeleton until the draft answer is in: blocks that load later then add below, never push the page down */}
       <Status pending={habits.isPending || ref.isPending} res={habits.data} />
       {!habits.isPending && !ref.isPending && <GapList>
@@ -159,7 +128,7 @@ function Start() {
                       {col.list.slice(0, 5).map((c) => (
                         <li key={c.champion} className="flex items-center gap-2">
                           <ChampionIcon name={c.champion} size={28} banned={col.banned} />
-                          <span className="min-w-0 flex-1 truncate" title={col.banned ? earlyBan(h, c.champion) : undefined}>{c.champion}</span>
+                          <span className="min-w-0 flex-1 truncate">{c.champion}</span>
                           <Held c={c} />
                           <RateText rate={c.rate} compact />
                         </li>
@@ -169,10 +138,10 @@ function Start() {
                 ))}
               </div>
             </Card>
-            <TargetBans h={h} opponent={opponent} />
+            <TargetBans h={h} />
             {/* a rule, not a box: the cards inside keep the one box level */}
             <details className="group mt-6 border-t border-border pt-4">
-              <summary className="cursor-pointer text-section font-semibold">More on their draft: record, slot by slot, how they open, champion pool</summary>
+              <summary className="cursor-pointer text-section font-semibold">More on their draft: record, how they open, champion pool</summary>
               <DraftDetail h={h} />
             </details>
           </section>
@@ -305,8 +274,8 @@ function ObjectivesTile() {
 
 function JungleTile() {
   const { team, window } = useStart()
-  const q = useJungle(team, { window })
-  const j = ok(q.data)
+  const q = useObjectives(team, { window })
+  const j = ok(q.data)?.jungle ?? undefined
   return (
     <FeatureTile to="/jungle" name="Jungle" line="Which half of the map their jungler starts on." empty={!q.isPending && !j}>
       <Peek pending={q.isPending} data={j}>
@@ -324,16 +293,16 @@ function JungleTile() {
 function EconomyTile() {
   const { team, window } = useStart()
   const q = useEconomy(team, { window })
-  const e = ok(q.data)
+  const e = ok(q.data)?.gd15 ?? undefined
   return (
     <FeatureTile to="/economy" name="Economy" line="Gold lead at 15:00 and whether they close it out." empty={!q.isPending && !e}>
       <Peek pending={q.isPending} data={e}>
         {(e) => {
-          const g = Math.round(e.gd15.shrunk)
+          const g = Math.round(e.shrunk)
           return (
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-kpi leading-none font-semibold">{g > 0 ? '+' : g < 0 ? '−' : ''}{Math.abs(g)}</span>
-              <span className="xn">gold at 15:00, {e.gd15.games.x}/{e.gd15.games.n} games</span>
+              <span className="xn">gold at 15:00, {e.games.x}/{e.games.n} games</span>
             </div>
           )
         }}
@@ -347,8 +316,10 @@ function MapTile() {
   const q = useMaps(team, 'wards', { window })
   const m = ok(q.data)
   const cells = useMemo(() => (m ? cellsOf(m.team, m.games, 'all') : []), [m])
-  const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
-  const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+  const heat = useMemo(() => {
+    const max = Math.max(0.001, ...cells.map((c) => c.perGame))
+    return cells.map((c) => ({ u: c.u, v: c.v, w: heatWeight(c.perGame, max) }))
+  }, [cells])
   return (
     <FeatureTile to="/maps" name="Vision and fights" line="Where their control wards, kills and deaths happen." empty={!q.isPending && !m}>
       <Peek pending={q.isPending} data={m}>
@@ -356,7 +327,7 @@ function MapTile() {
           <div className="flex items-center gap-3">
             <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-md border border-border bg-card">
               <img src={MAP_IMAGE} alt="Summoner's Rift map" className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40" draggable={false} />
-              <HeatLayer points={heat} max={max} radius={1.35 / d.team.grid} />
+              <HeatLayer points={heat} max={1} radius={heatRadius(d.team.grid)} />
             </div>
             <span className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-kpi leading-none font-semibold">{allSpots(d)}</span>
@@ -372,18 +343,22 @@ function MapTile() {
 function MatchupTile() {
   const { team, window, opponent } = useStart()
   const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
-  const aimed = ok(q.data)?.bans_aimed[0]
+  const m = ok(q.data)
+  const habits = useDraftHabits(team, { window: m?.scope.window }, { query: { enabled: !!m } })
+  const aimed = ok(habits.data)
+    ?.champions.filter((c) => c.banned_against.x > 0)
+    .sort((a, b) => b.banned_against.x - a.banned_against.x)[0]
   return (
     <FeatureTile to="/matchup" name="Head to head" line="Their team and yours side by side: bans aimed at each other, past meetings.">
       {!opponent ? (
         <Note>Pick your team to see the two side by side.</Note>
       ) : (
-        <Peek pending={q.isPending} data={aimed}>
+        <Peek pending={q.isPending || (!!m && habits.isPending)} data={aimed}>
           {(a) => (
             <div className="flex items-center gap-2">
               <ChampionIcon name={a.champion} size={28} banned />
               <span>Ban aimed at them: {a.champion}</span>
-              <RateText rate={a.rate} compact />
+              <RateText rate={a.banned_against} compact />
             </div>
           )}
         </Peek>

@@ -89,3 +89,48 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - T0: another session had already done most of T0 on a local branch `refactor/t0`. The user chose to adopt it. It is reconciled with the final plan on `refactor/t0-contract` (differences and missing items listed by that session).
 
 - D1 added on the user's request: architecture diagrams in SVG (before, after, URL model, color layers, plan graph, request flow after).
+
+### T0: every page on the v71 contract (2026-12-18)
+
+- Branch `refactor/t0-contract`. Started from the local refactor/t0 work, reconciled with the final plan. The earlier session's notes (its casualty list and its own baselines) are in the PR body.
+- Removed with main's API (user exception, D3). M22 has no row in the plan. M33 and M34 are added from the compiler.
+
+| Row | Widget at `c4bc668` | Source | Action |
+| -- | -- | -- | -- |
+| M1 | Start "What repeats in their draft", slot by slot | features.md: `slots`, `phases` duplicate ban phase 1 and the first pick; no coach question for the other slots | Remapped: ban phase 1 and the first pick live on in Start's "Banned first" and "Picked first" lists (`routes/index.tsx:153-154`, `first_bans`, `first_picks`). The other slots are removed. The card goes, since the lists already show what is left. |
+| M2 | Start "By draft phase" | same row | Remapped: ban phase 1 is "Banned first" (`first_bans`). The other phases are removed, and the section goes. |
+| M3 | Start sure card `pick-list`, first-phase picks | same row (picks after the first: no coach question) | Remapped to the `first-pick` card (`first_picks`), which stays. The five-name list card goes. |
+| M4 | Start sure card `late-bans`, second ban phase | same row | Removed. The `first-ban` card stays. |
+| M5 | Start "What they ban against this opponent", "Target bans" | features.md: bans aimed at a team are `champions[].banned_against` of its `/habits` | Remapped to `champions[].banned_against`. The card shows with or without an opponent. Title and sub say what it counts: bans their opponents aimed at them, x/n of their games. Bans between two given teams stay on Head to head. |
+| M6 | Start "Their specials" | contract only | Removed |
+| M7 | Start "Which roles do they pick blind?" and "Champions they pick blind" | features.md: no coach question | Removed |
+| M8 | Start "When does each role get picked?" | features.md: no coach question | Removed |
+| M9 | Start champion table "early ban" tooltip | features.md: no coach question | Removed (the `title` goes) |
+| M10 | Head to head "Banned against <team>" | features.md: `champions[].banned_against` | Remapped: reads the team's `/habits` `champions[].banned_against`, called with `window: m.scope.window` |
+| M11 | Head to head "<opponent> first picks" | features.md: the opponent's own `/habits` `first_picks` | Remapped: the opponent's `/habits` `first_picks`, called with `window: m.scope.window` |
+| M12 | Head to head "<team> banned", "<opponent> banned" | moved in the contract | Remapped to `MatchupOut.our_bans`, `their_bans` (`Suggestion`). `champion` becomes `subject`; `others` becomes `elsewhere`, which can be null, so the "Vs others" column in `champion-lists.tsx` gets an empty state. Both lists are empty under 2 meetings. |
+| M13 | Head to head mirror bans | features.md: duplicate of `our_bans`, `their_bans` | Removed |
+| M14 | Head to head by game number | features.md: no coach question; `side_by_game` stays | Removed |
+| M15 | Head to head "<team> wins their meetings" | features.md: the rating again; the record stays | Removed; the record line stays. `SeasonStrength.word` (line 58) stays. |
+| M16 | Jungle "Where does the first scuttle follow?" and the two follow-up KPIs | features.md: does not repeat | Removed |
+| M17 | Economy "Do they win or lose turret plates?" and "Turret plates per game" | features.md: one history line, `/economy` `outer_plates` | Remapped to one line, "Outer-turret plates before 14:00, per game": `team` against `league` (1.81 and 1.77 for `cloud9-kia`). It is one number for all lanes with no "lost" side; the old lines were per lane, taken and lost. Its `games` x/n is the sample ("142 of 142 games"), never shown as a plate count. |
+| M18 | Filter panel "Not offered: it differs from a longer window by one game" and the "too close to another count" reason | contract only (privacy floor dropped, `docs/decisions.md`) | Replaced: a greyed patch range from `Filters.unavailable` shows its game count, and one line states the contract's rule (under 10 games or over 3 patches). No reason per entry: the contract sends none. |
+| M19 | Report "Fearless: top champion by game" row and the "Fearless game N" tendency | contract only | Removed. Tile ids `game:<n>` stay unused (L8b). |
+| M20 | Report "Bans to make: their staples" row | contract only | Removed. Tile ids `staple:<role>:<champion>` stay unused (L8b). |
+| M21 | Draft board coverage "short: ..." suffix | contract only | Removed |
+| M23 | Head to head empty pools band column | contract only | Removed |
+| M24 | Start "Head to head" tile, "Ban aimed at them" | features.md: `champions[].banned_against` | Remapped like M10: the top `champions[].banned_against` of the team's `/habits`, called with `window: m.scope.window` once the tile's `/matchup` answers |
+| M25 | Objectives "Control wards past the halfway line" | contract only | Changed: the label shows `placed` (x/n wards); `team` and `league` show only as "bought per minute" with `games` x/n |
+| M26 | Vision copy that claims the 8-spot floor and the one-game minute cut, the "under 8 spots" league cell | contract only | Changed: the copy says what is counted; a phase is greyed only with no cell. A league cell now exists for any cell with one spot, so "under 8 spots" shows only for a cell the league never had, and reads "no league spots". |
+| M27 | Accuracy "What is true across the league?" (four cards, 9 facts) | contract only (no `tests` row carries those facts; `notes` carry no rates) | Removed |
+| M28 | Accuracy win-gate card "record only against record plus draft" | features.md "Draft win %" (`win_draft`) | Remapped to the `tests` rows `win_gate`, `win_draft` and `win_estimate` |
+| M29 | Opponent field greyed under Last N, and the error reasons `last_window` and `last_with_opponent` | contract only | Removed: the opponent field follows `Filters.opponents` in every window |
+| M30 | Draft board "League: x/n" after each game's new picks | contract only | Removed |
+| M31 | Vision area shares and their sentences, heat radius, Start's Vision tile | contract only | Changed: map cells are 10 wide (wards) and 5 wide (kills, deaths). `areaOf` moves to `lib/areas.ts` and splits each cell's count by the part of the cell inside each area; the copy names the grid. Owners: E (Vision), A (Start tile). |
+| M32 | Start "Which start do they take?" "won x/n" line; `after_win`, `after_loss` `combos[].won` | contract only (privacy floor dropped) | Shown: LoL's own line now draws on every start, as a record with x/n and no verdict word (§10 #30) |
+| M33 | Economy CS "Note" column and its above or below league notes | contract only (`PlayerLine.off`) | Removed |
+| M34 | Objectives and Economy side counts over games of 10:00 and longer | contract only (`Filters.macro_sides`) | Changed: the side counts read `Filters.sides`, over all games |
+
+- Contract-only rows, in one block: M6, M18, M19, M20, M21, M23, M25 (`ObjectivesOut.control_wards`), M26, M27, M29, M30, M31, M32, M33, M34.
+- E0, the full suite on the v71 API, final run on `refactor/t0-contract`: 166 passed, 1 failed, 5 skipped (4 `test.fixme` and one `test.skip`), 172 tests. The red test is `report.spec.ts` "data tiles: copied onto a board row ...": the grip click right after a drop does not move the tile (`report.spec.ts:213`). It failed in 2 of 3 full runs and in 3 of 5 runs alone, and passed 5 of 5 with a 1 s pause before the click. T0 does not touch the editor's drag code, and the test fails 3 of 5 on the before build too, so it is a known flake (plan §8d).
+- E0-spec, `npx playwright test --list e2e/spec.spec.ts`: 28 tests, 4 `test.fixme`.

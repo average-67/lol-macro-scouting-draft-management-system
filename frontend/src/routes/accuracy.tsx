@@ -1,58 +1,29 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { EvalRow, LeagueFact, Note, Rate, ReferenceOut } from '@/api/generated'
+import type { CheckKey, EvalKind, EvalRow, Rate, ReferenceOut } from '@/api/generated'
 import { useReference } from '@/api/generated'
+import { noteText } from '@/components/scout/note-text'
 import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
+import { Card, Grid2 } from '@/components/scout/section'
 import { Status } from '@/components/scout/shell'
 import { BarRows, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
 import { percent, solid } from '@/lib/rate'
 
 export const Route = createFileRoute('/accuracy')({ component: Reference })
 
-const KIND = {
+const KIND: Record<EvalKind, string> = {
   ban_in_list: 'Real ban was among the five shown',
   ban_names_gone: 'Shown bans taken by the end of the draft',
   pick_in_list: 'Real pick was among the five shown for its role',
   pick_first: 'Real pick was the first one shown',
   role_first: 'Role picked was the role shown first',
-} as const
+  next_game_in_list: 'Real pick was among the ten shown for its role in the next-game list',
+  instead_in_list: 'Real pick was among the three shown instead',
+}
 const SCOPE = { all: 'All lists', sure: 'Clear first choice', open: 'Open lists' } as const
 
-type Fact = { title: string; extra?: Record<string, string> }
-/** League facts in words, grouped. The backend sends only codes and counts; these name exactly what is counted. */
-const GROUPS: { title: string; facts: [LeagueFact['code'], Fact][] }[] = [
-  {
-    title: 'Lanes and gold',
-    facts: [
-      ['lane_gold', { title: 'Won after a top-third lane gold lead at 15:00', extra: { expected: 'Wins expected from team strength alone' } }],
-      ['closing', { title: 'Won when 2,000+ gold ahead at 15:00' }],
-    ],
-  },
-  {
-    title: 'Objectives',
-    facts: [
-      ['dragon_3', { title: 'Team with the third dragon won', extra: { soul: 'Team with the dragon soul won' } }],
-      ['herald', { title: 'Team that took the first herald took a mid turret within 90 s' }],
-      ['baron', { title: 'Turret taken within 90 s after a baron' }],
-      ['deaths_before', { title: 'Side that lost players in the 30 s before an objective lost it', extra: { stronger_team: 'Same, when that side was the stronger team' } }],
-    ],
-  },
-  {
-    title: 'Vision',
-    facts: [['ward_objective', { title: 'Only team with a control ward by the river 90 s before took the dragon', extra: { baron: 'Same, for the baron' } }]],
-  },
-  {
-    title: 'Draft and Fearless',
-    facts: [
-      ['fearless_drain', { title: 'Game 1 picks from outside the meta top 20', extra: { game_5: 'Game 5 picks from outside the meta top 20' } }],
-      ['signature_bans', { title: "Player's signature champion banned when open" }],
-    ],
-  },
-]
-
-const pct = (r?: Rate | null) => (r && r.n && !r.hidden ? (100 * r.x) / r.n : undefined)
+const pct = (r?: Rate | null) => (r && r.n ? (100 * r.x) / r.n : undefined)
 const add = (a: Rate, b: Rate): Rate => ({ ...a, x: a.x + b.x, n: a.n + b.n })
 
 function Reference() {
@@ -74,9 +45,8 @@ function Body({ r }: { r: ReferenceOut }) {
   const seasons = [...new Set(r.evaluation.map((e) => e.season))].sort()
   const latest = seasons.at(-1) ?? 0
   const [season, setSeason] = useState<number>(latest)
-  const row = (kind: EvalRow['kind'], phase: number) => r.evaluation.find((e) => e.season === season && e.kind === kind && e.phase === phase && e.scope === 'all' && e.shown === 5)
+  const row = (kind: EvalRow['kind'], phase: number) => r.evaluation.find((e) => e.season === season && e.key === 'draft_lists' && e.kind === kind && e.phase === phase && e.lists === 'all' && e.shown === 5)
   const [banP1, banP2, pickP1, pickP2] = [row('ban_in_list', 1), row('ban_in_list', 2), row('pick_in_list', 1), row('pick_in_list', 2)]
-  const gate = r.win_gate.find((g) => g.season === season)
   const both = (a?: EvalRow, b?: EvalRow) => {
     const rows = [a, b].filter((e): e is EvalRow => !!e)
     if (rows.length === 0) return undefined
@@ -107,6 +77,14 @@ function Body({ r }: { r: ReferenceOut }) {
     ['Bans, second phase', banP2],
     ['Picks, second phase', pickP2],
   ] as const
+  const test = (key: CheckKey) => r.tests.find((t) => t.key === key)
+  const [gate, estimate, draft] = [test('win_gate'), test('win_estimate'), test('win_draft')]
+  const winBars = [
+    ...(gate?.hit ? [{ key: 'gate', label: 'Clearly better season record won', rate: gate.hit }] : []),
+    ...(gate?.league ? [{ key: 'blue', label: 'Blue side won, same games', rate: gate.league }] : []),
+    ...(estimate?.hit ? [{ key: 'estimate', label: 'Favourite by rating and side won', rate: estimate.hit }] : []),
+  ]
+  const draftAdds = draft?.evidence === 'repeats'
   const steps = r.by_step.map((s) => ({ step: s.step, hit: s.hit, pct: pct(s.hit) ?? 0, ban: s.step <= 6 || (s.step > 12 && s.step <= 16) }))
   return (
     <>
@@ -156,38 +134,16 @@ function Body({ r }: { r: ReferenceOut }) {
         </Card>
       </Grid2>
 
-      {gate && (
+      {winBars.length > 0 && (
         <div className="mt-4">
           <Card
             title="Does the draft add to the season record?"
-            sub={gate.verdict === 'edge' ? `${season}: yes, calling winners from the draft beats the record alone.` : gate.verdict === 'nothing' ? `${season}: the season record alone called winners as well as the draft did.` : `${season}: untested, no earlier season to fit on.`}
+            sub={draft?.games ? `${draft.season ?? latest}: ${draftAdds ? 'yes' : 'no'}, ${draftAdds ? 'champion picks call winners better' : 'champion picks call winners no better'} than rating and side alone, over ${draft.games} games.` : 'The draft test did not run in this export.'}
           >
-            <BarRows
-              tone="chart-3"
-              items={[
-                { key: 'r', label: 'Better season record', rate: gate.record_only },
-                ...(gate.verdict === 'untested' ? [] : [{ key: 'd', label: 'Record plus draft', rate: gate.record_plus_draft }]),
-              ]}
-            />
+            <BarRows tone="chart-3" items={winBars} />
           </Card>
         </div>
       )}
-
-      <Section title="What is true across the league?" sub="Measured once on 2025-26 games, as context beside a team's numbers.">
-        <div className="grid gap-4 xl:grid-cols-2">
-          {GROUPS.map((g) => (
-            <Card key={g.title} title={g.title}>
-              <BarRows
-                tone="chart-3"
-                items={g.facts.flatMap(([code, meta]) => {
-                  const f = r.league_facts.find((x) => x.code === code)
-                  return f ? [{ key: code, label: meta.title, rate: f.rate }, ...Object.entries(f.extra).map(([k, rate]) => ({ key: `${code}${k}`, label: meta.extra?.[k] ?? k, rate }))] : []
-                })}
-              />
-            </Card>
-          ))}
-        </div>
-      </Section>
 
       <details className="mt-8 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Show all tests</summary>
@@ -207,11 +163,11 @@ function Body({ r }: { r: ReferenceOut }) {
               </thead>
               <tbody>
                 {r.evaluation.map((e) => (
-                  <tr key={`${e.season}${e.kind}${e.phase}${e.scope}${e.shown}`} className="h-9 border-b border-border row-live">
+                  <tr key={`${e.season}${e.key}${e.kind}${e.phase}${e.lists}${e.shown}`} className="h-9 border-b border-border row-live">
                     <td>{e.season}</td>
                     <td>{KIND[e.kind]}</td>
                     <td>{e.phase ?? '—'}</td>
-                    <td className="text-muted-foreground">{SCOPE[e.scope]}</td>
+                    <td className="text-muted-foreground">{e.lists ? SCOPE[e.lists] : '—'}</td>
                     <td className="xn text-right">{e.shown}</td>
                     <td className="text-right"><RateText rate={e.hit} /></td>
                     <td className="text-right text-muted-foreground">{e.league ? <RateText rate={e.league} compact /> : '—'}</td>
@@ -226,35 +182,11 @@ function Body({ r }: { r: ReferenceOut }) {
       <details className="mt-3 rounded-lg border border-border bg-card shadow-1 p-5">
         <summary className="cursor-pointer text-section font-semibold">Accuracy notes</summary>
         <ul className="mt-3 space-y-2 text-muted-foreground">
-          {r.notes.flatMap((n) => noteText(n) ?? []).map((t, i) => (
-            <li key={i}>{t}</li>
+          {r.notes.map((n) => (
+            <li key={n.code}>{noteText(n)}</li>
           ))}
         </ul>
       </details>
     </>
   )
-}
-
-/** Notes whose numbers say what they mean; the others carry no figure to quote and are left to the docs. */
-function noteText(n: Note): React.ReactNode | null {
-  const v = n.values ?? {}
-  const rates = n.rates ?? {}
-  switch (n.code) {
-    case 'context':
-      return <>Measured over {v.first_season} to {v.last_season} games.</>
-    case 'cs':
-      return <>Creep score per minute carries over from one event to the next ({v.pairs} player pairs).</>
-    case 'control_wards':
-      return <>Control wards past the halfway line carry over from one event to the next ({v.pairs} team pairs).</>
-    case 'streak_baseline':
-      return rates.picked_or_banned && rates.expected ? (
-        <>
-          A ban dropped for a game was picked or banned again in <RateText rate={rates.picked_or_banned} />, where <RateText rate={rates.expected} /> would be expected by chance.
-        </>
-      ) : null
-    case 'lists_chosen':
-      return <>List lengths were chosen on {v.season} games from month {v.from_month} to {v.to_month}, then tested on later games.</>
-    default:
-      return null
-  }
 }

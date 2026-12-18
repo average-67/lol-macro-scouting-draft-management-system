@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
+import type { ScopeOut } from '@/api/generated'
 import { useFilters, useHealth, useTeams } from '@/api/generated'
 import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
@@ -86,7 +87,7 @@ export function useTeamOptions(): TeamOption[] {
   const { list } = useScouting()
   return list.map((t) => {
     const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
-    return { slug: t.slug, name: t.name, tag: teamTag(t.name), sub: t.season ? `${t.games} games in Season ${t.season}` : `${t.games} games`, group: league, tags: event ? [league, event] : [league] }
+    return { slug: t.slug, name: t.name, tag: t.tag || teamTag(t.name), sub: t.season ? `${t.played} games in Season ${t.season}` : `${t.played} games`, group: league, tags: event ? [league, event] : [league] }
   })
 }
 
@@ -137,7 +138,7 @@ function TeamCard() {
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
       {/* the line keeps its room while the list loads, so the navigation below does not move */}
-      <div className="min-h-5 text-label text-muted-foreground">{team && (team.season ? `${team.games} games in Season ${team.season}` : `${team.games} games`)}</div>
+      <div className="min-h-5 text-label text-muted-foreground">{team && (team.season ? `${team.played} games in Season ${team.season}` : `${team.played} games`)}</div>
     </div>
   )
 }
@@ -243,7 +244,7 @@ export function AppShell() {
           </p>
           <p className="text-faint">
             By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries: Liquipedia, CC BY-SA 3.0.{' '}
-            {cut && cut.status === 'ok' ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.` : cut ? 'No data loaded.' : null}
+            {cut && cut.status === 'ok' ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.` : cut ? 'No data loaded.' : null}
           </p>
         </footer>
       </div>
@@ -254,15 +255,15 @@ export function AppShell() {
 
 /** Page head: what this page is and over which games; the window and its count come from the answer's `window` echo, never from a guess. Page controls on the right. */
 /** `plain`: a page about the app or the whole league, so no team or window line. `fixed`: the page reads its own window, so no fallback note. */
-export function PageHead({ games, answer, children, title, plain, fixed }: { games?: number; answer?: { value: string; games: number } | null; children?: ReactNode; title?: string; plain?: boolean; fixed?: boolean }) {
+export function PageHead({ games, answer, children, title, plain, fixed }: { games?: number; answer?: ScopeOut | null; children?: ReactNode; title?: string; plain?: boolean; fixed?: boolean }) {
   const { search, f, team, window } = useScouting()
   const path = useLocation({ select: (l) => l.pathname })
   const tab = TABS.find((t) => t.to === path)
-  const used = answer?.value ?? window
-  const count = games ?? answer?.games
+  const used = answer?.window ?? window
+  const count = games ?? answer?.played
   // the API answers in another window when the team or the opponent has too few games in the asked one; a default the coach did not pick is no ask
   const asked = search.window && !fixed ? f?.windows?.find((w) => w.value === window || w.also?.includes(window)) : undefined
-  const swapped = answer && asked && ![asked.value, ...(asked.also ?? [])].includes(answer.value)
+  const swapped = answer && asked && ![asked.value, ...(asked.also ?? [])].includes(answer.window)
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>

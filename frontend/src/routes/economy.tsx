@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { EconomyOut, GoldCurve, PerGame } from '@/api/generated'
+import type { EconomyOut, GoldCurve } from '@/api/generated'
 import { useEconomy } from '@/api/generated'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { RateText } from '@/components/scout/rate'
@@ -17,8 +17,8 @@ function Economy() {
   const e = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={e?.window} />
-      <LolFilters kinds={['window', 'side']} macro answer={e?.window} />
+      <PageHead answer={e?.scope} />
+      <LolFilters kinds={['window', 'side']} answer={e?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {e && <Body e={e} />}
     </>
@@ -33,33 +33,34 @@ const TREND = {
 } as const
 
 function Body({ e }: { e: EconomyOut }) {
-  const trend = e.gd15.trend
+  const { gd15, gold: curve, closes_when_ahead: closes, outer_plates: plates } = e
+  const trend = gd15?.trend
   const items: { lead: string; rest?: React.ReactNode }[] = []
-  if (trend && solid(e.gd15.games))
+  if (gd15 && trend && solid(gd15.games))
     items.push({
       lead: TREND[trend],
       rest: (
         <>
-          Gold lead at 15:00 <span className="font-medium text-gold">{gold(e.gd15.shrunk)}</span> <span className="xn">{e.gd15.games.x}/{e.gd15.games.n} games</span>, pulled toward the league's zero when games are few.
+          Gold lead at 15:00 <span className="font-medium text-gold">{gold(gd15.shrunk)}</span> <span className="xn">{gd15.games.x}/{gd15.games.n} games</span>, pulled toward the league's zero when games are few.
         </>
       ),
     })
-  if (solid(e.closes_when_ahead))
-    items.push({ lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(e.closes_when_ahead)}% of those games.`, rest: <RateText rate={e.closes_when_ahead} /> })
+  if (solid(closes))
+    items.push({ lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(closes)}% of those games.`, rest: <RateText rate={closes} /> })
   return (
     <>
       <VerdictBand items={items} empty="Too few games for a verdict on their early gold." />
       <KpiStrip>
-        <KpiStat label="Gold lead at 15:00" value={<span className="text-gold">{gold(e.gd15.shrunk)}</span>} n={`${e.gd15.games.x}/${e.gd15.games.n} games`} note="League: 0, gold is zero-sum" />
-        <Kpi label="Ahead in gold at 15:00" rate={e.gold.ahead.at_15} />
-        <Kpi label="Ahead in gold at 20:00" rate={e.gold.ahead.at_20} />
-        <Kpi label="Won when 2,000+ ahead at 15:00" rate={e.closes_when_ahead} />
+        {gd15 && <KpiStat label="Gold lead at 15:00" value={<span className="text-gold">{gold(gd15.shrunk)}</span>} n={`${gd15.games.x}/${gd15.games.n} games`} note="League: 0, gold is zero-sum" />}
+        {curve && <Kpi label="Ahead in gold at 15:00" rate={curve.ahead.at_15} />}
+        {curve && <Kpi label="Ahead in gold at 20:00" rate={curve.ahead.at_20} />}
+        {closes && <Kpi label="Won when 2,000+ ahead at 15:00" rate={closes} />}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">Games of 10:00 or longer</p>
 
       <Grid2>
         <Card title="When do they pull ahead?" sub="Mean gold against the opponent by minute, only minutes that 8+ games reached">
-          <GoldChart g={e.gold} />
+          <GoldChart g={curve} />
         </Card>
         <Card title="Which lane wins gold?" sub="Mean gold against the opposing laner at 15:00; the games are those with a value">
           <LaneBars roles={e.roles} />
@@ -74,19 +75,17 @@ function Body({ e }: { e: EconomyOut }) {
                 league={p.line.league}
                 fmt={(v) => v.toFixed(1)}
                 n={`${p.games} games`}
-                note={p.off ? (p.line.shrunk > p.line.league ? 'Well above the league' : 'Well below the league') : undefined}
               />
             ))}
           </ul>
         </Card>
-        <Card title="Do they win or lose turret plates?" sub="Plates per game by lane: taken and lost, beside the league's per team-game">
-          <ul className="space-y-4">
-            {(['top', 'mid', 'bot'] as const).flatMap((l) => [
-              <CompareBars key={`${l}t`} name={`${LANE[l]}: plates they took`} them={e.plates[l].team} league={e.plates[l].league} fmt={(v) => v.toFixed(1)} n={`${e.plates[l].games} games`} />,
-              <CompareBars key={`${l}l`} name={`${LANE[l]}: plates they lost`} them={e.plates_lost[l].team} league={e.plates_lost[l].league} fmt={(v) => v.toFixed(1)} n={`${e.plates_lost[l].games} games`} />,
-            ])}
-          </ul>
-        </Card>
+        {plates && (
+          <Card title="How many plates do they take?" sub="One number for all three lanes, beside the league's; the games are those with a value">
+            <ul className="space-y-4">
+              <CompareBars name="Outer-turret plates before 14:00, per game" them={plates.line.team} league={plates.line.league} fmt={(v) => v.toFixed(2)} n={`${plates.line.games.x}/${plates.line.games.n} games`} />
+            </ul>
+          </Card>
+        )}
       </Grid2>
 
       <Section title="Lane gold at 15:00" sub="Mean gold against the opposing laner; the games are those with a value">
@@ -114,7 +113,7 @@ function Body({ e }: { e: EconomyOut }) {
 
       <Section title="Creep score per minute at 15:00" sub="Each role's main player, pulled toward the league when they have few games; Raw is their own average before that">
         <TableWrap>
-          <table className="w-full min-w-[640px] border-collapse">
+          <table className="w-full min-w-[560px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-label text-muted-foreground">
                 <th className="py-1.5 font-medium">Role</th>
@@ -123,7 +122,6 @@ function Body({ e }: { e: EconomyOut }) {
                 <th className="py-1.5 text-right font-medium">Raw</th>
                 <th className="py-1.5 text-right font-medium">League in role</th>
                 <th className="py-1.5 text-right font-medium">Games</th>
-                <th className="py-1.5 text-right font-medium">Note</th>
               </tr>
             </thead>
             <tbody>
@@ -135,29 +133,7 @@ function Body({ e }: { e: EconomyOut }) {
                   <td className="text-right text-muted-foreground">{p.cs_min === null ? 'under 2 games' : p.cs_min.toFixed(1)}</td>
                   <td className="text-right text-muted-foreground">{p.line.league.toFixed(1)}</td>
                   <td className="xn text-right">{p.games} games</td>
-                  <td className="text-right text-label text-muted-foreground">{p.off ? (p.line.shrunk > p.line.league ? 'Well above the league' : 'Well below the league') : '—'}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      </Section>
-
-      <Section title="Turret plates per game" sub="Plates they took and lost per game by lane, beside the league's per team-game">
-        <TableWrap>
-          <table className="w-full min-w-[480px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Lane</th>
-                <th className="py-1.5 text-right font-medium">Took</th>
-                <th className="py-1.5 text-right font-medium">Lost</th>
-                <th className="py-1.5 text-right font-medium">League</th>
-                <th className="py-1.5 text-right font-medium">Games</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(['top', 'mid', 'bot'] as const).map((l) => (
-                <Plate key={l} lane={l} took={e.plates[l]} lost={e.plates_lost[l]} />
               ))}
             </tbody>
           </table>
@@ -166,8 +142,6 @@ function Body({ e }: { e: EconomyOut }) {
     </>
   )
 }
-
-const LANE = { top: 'Top', mid: 'Mid', bot: 'Bot' } as const
 
 /** Gold lead per role, bars growing from a centre line: right is ahead, left behind. */
 function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
@@ -195,20 +169,9 @@ function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
   )
 }
 
-function Plate({ lane, took, lost }: { lane: string; took: PerGame; lost: PerGame }) {
-  return (
-    <tr className="h-9 border-b border-border row-live">
-      <td className="capitalize">{lane}</td>
-      <td className="text-right font-medium">{took.team.toFixed(1)}</td>
-      <td className="text-right font-medium">{lost.team.toFixed(1)}</td>
-      <td className="text-right text-muted-foreground">{took.league.toFixed(1)}</td>
-      <td className="xn text-right">{took.games} games</td>
-    </tr>
-  )
-}
-
 /** Gold lead by minute: all games, wins and losses; the 15:00 mark is dashed. Recharts, token colours only. */
-function GoldChart({ g }: { g: GoldCurve }) {
+function GoldChart({ g }: { g: GoldCurve | null }) {
+  if (!g) return <p className="text-muted-foreground">Too few games to draw a curve.</p>
   const last = g.games.findLastIndex((n) => n >= 8)
   if (last < 1) return <p className="text-muted-foreground">Too few games to draw a curve.</p>
   const data = Array.from({ length: last + 1 }, (_, i) => ({ minute: i + 1, lead: g.lead[i], wins: g.wins[i], losses: g.losses[i], games: g.games[i] }))

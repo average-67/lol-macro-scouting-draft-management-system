@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import type { MatchupOut, Option } from '@/api/generated'
-import { useChampions, useMatchup, usePreviewRoute, useTeams } from '@/api/generated'
+import { useChampions, useDraftHabits, useMatchup, useForecastRoute, useTeams } from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
@@ -28,14 +28,14 @@ function Matchup() {
   const choose = useChooseTeam()
   return (
     <>
-      <PageHead title={title} answer={m?.window}>
+      <PageHead title={title} answer={m?.scope}>
         <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
           Change their team
         </button>
         <OpponentSelect />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
-      <LolFilters kinds={['window']} answer={m?.window} />
+      <LolFilters kinds={['window']} answer={m?.scope} />
       {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
       {!opponent && !missing && <NeedOpponent off={off} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
       {opponent && <Status pending={q.isPending} res={q.data} />}
@@ -49,8 +49,16 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
   const h = m.head_to_head
   const better = s.favourite === slugs.team ? team : opponent
   const reasons = { too_few_games: 'one of them has under 10 games this season', no_shared_league: 'they have not played in the same league this season' } as const
-  const preview = usePreviewRoute(slugs.team, { opponent: slugs.opponent, gone: gone.length ? gone : undefined }, undefined)
+  const preview = useForecastRoute(slugs.team, { opponent: slugs.opponent, gone: gone.length ? gone : undefined }, undefined)
   const pv = preview.data?.status === 200 ? preview.data.data : undefined
+  const ours = useDraftHabits(slugs.team, { window: m.scope.window })
+  const theirs = useDraftHabits(slugs.opponent, { window: m.scope.window })
+  const aimed = (ours.data?.status === 200 ? ours.data.data.champions : [])
+    .filter((c) => c.banned_against.x > 0)
+    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .slice(0, 5)
+    .map((c) => ({ champion: c.champion, rate: c.banned_against }))
+  const firsts = theirs.data?.status === 200 ? theirs.data.data.first_picks.slice(0, 5) : []
   const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
   const recordLine = () => `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   const items: { lead: string; rest?: React.ReactNode }[] = [
@@ -66,7 +74,6 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
         ),
     },
   ]
-  if (h && h.word !== 'no_clear_pattern') items.push({ lead: `${h.word === 'team_ahead' ? team : opponent} wins their meetings.`, rest: <>{team} won <RateText rate={h.games} />.</> })
   if (pv?.bans[0]) items.push({ lead: `Expect a first ban on ${pv.bans[0].champion} from ${team}.`, rest: pv.bans[0].why[0] ? <WhyText w={pv.bans[0].why[0]} /> : undefined })
   return (
     <>
@@ -93,57 +100,20 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
         <Card title={`What will ${team} pick first?`} sub="Likeliest first picks over all five roles">
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Card>
-        {/* with under 2 meetings the KPI row already says so: no empty table here */}
-        {(m.preview.our_bans.length > 0 || m.preview.their_bans_on_us.length > 0) && (
+        {(m.our_bans.length > 0 || m.their_bans.length > 0) && (
           <Card title="Which bans did they aim at each other?" sub="Their past meetings in this window, with the rate against all other opponents beside it">
             <div className="grid gap-6">
-              <Bans title={`${team} banned`} bans={m.preview.our_bans} />
-              <Bans title={`${opponent} banned`} bans={m.preview.their_bans_on_us} />
+              <Bans title={`${team} banned`} bans={m.our_bans} />
+              <Bans title={`${opponent} banned`} bans={m.their_bans} />
             </div>
           </Card>
         )}
         <Card title={`What does ${opponent} open with?`} sub="Their first pick of the game, and what every opponent banned most against the scouted team">
           <div className="grid gap-6 sm:grid-cols-2">
-            <Counts title={`${opponent} first picks`} rows={m.preview.their_first_picks} />
-            <Counts title={`Banned against ${team}`} rows={m.bans_aimed} banned />
+            <Counts title={`${opponent} first picks`} rows={firsts} />
+            <Counts title={`Banned against ${team}`} rows={aimed} banned />
           </div>
         </Card>
-        {m.mirror_bans.length > 0 && (
-          <Card title="Which champions do both sides ban in their meetings?" sub="By rank: games each side banned it, out of their meetings">
-            <ul className="space-y-2">
-              {m.mirror_bans.map((b, i) => (
-                <li key={i} className="grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
-                  <span className="text-caption text-faint">{i + 1}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><ChampionIcon name={b.ours} size={24} banned />{b.ours}<RateText rate={b.ours_rate} compact /></span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><ChampionIcon name={b.theirs} size={24} banned />{b.theirs}<RateText rate={b.theirs_rate} compact /></span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-label text-faint">Left: {team}. Right: {opponent}.</p>
-          </Card>
-        )}
-        {h && h.by_game_number.length > 0 && (
-          <Card title={`How did ${team} start each game against ${opponent}?`} sub="Their past meetings only, by game number of the series">
-            <table className="w-full border-separate border-spacing-0">
-              <thead>
-                <tr className="text-left text-label text-muted-foreground">
-                  <th className="py-1.5 font-medium">Game</th>
-                  <th className="w-[38%] text-center font-medium">On red side</th>
-                  <th className="w-[38%] text-center font-medium">Picked first</th>
-                </tr>
-              </thead>
-              <tbody>
-                {h.by_game_number.map((g) => (
-                  <tr key={g.game_number}>
-                    <td>Game {g.game_number}</td>
-                    <HeatCell rate={g.side} />
-                    <HeatCell rate={g.first_pick} />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
         <Card title={`How do ${opponent}'s side and pick order shift by game?`} sub="Over every series of theirs in this window">
           <table className="w-full border-separate border-spacing-0">
             <thead>
@@ -167,17 +137,16 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
         </Card>
       </Grid2>
 
-      <Section title={`${opponent} players a ban can leave without a comfort pick`} sub="Players with at most one comfort champion (3+ games this season) still open">
+      <Section title={`${opponent} players a ban can leave without a comfort pick`} sub="Players with at most one of their pool champions (recent games, weighted) still open">
         {m.empty_pools.length === 0 ? (
           <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
         ) : (
           <TableWrap>
-            <table className="w-full min-w-[560px] border-collapse">
+            <table className="w-full min-w-[420px] border-collapse">
               <thead>
                 <tr className="border-b border-border text-left text-label text-muted-foreground">
                   <th className="py-1.5 font-medium">Player</th>
                   <th className="py-1.5 font-medium">Comfort champion</th>
-                  <th className="py-1.5 text-right font-medium">League: new picks in games 3-5 at this count</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +167,6 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
                         </span>
                       )}
                     </td>
-                    <td className="text-right">{p.band ? <RateText rate={p.band} /> : '—'}</td>
                   </tr>
                 ))}
               </tbody>

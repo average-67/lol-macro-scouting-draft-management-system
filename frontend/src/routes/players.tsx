@@ -22,13 +22,13 @@ function Players() {
   const p = q.data?.status === 200 ? q.data.data : undefined
   return (
     <>
-      <PageHead answer={p?.window} />
-      <LolFilters kinds={['window', 'side', 'game']} answer={p?.window} />
+      <PageHead answer={p?.scope} />
+      <LolFilters kinds={['window', 'side', 'game']} answer={p?.scope} />
       <Status pending={q.isPending} res={q.data} />
-      {p && p.players.every((pl) => pl.champions.every((c) => c.games.hidden || c.games.x === 0)) ? (
+      {p && p.players.every((pl) => pl.champions.every((c) => c.games.x === 0)) ? (
         <EmptyState
-          what={p.players.some((pl) => pl.champions.some((c) => c.games.hidden)) ? 'Too few games to publish for this cut' : 'No champion on record for this cut'}
-          why={`${p.players.some((pl) => pl.champions.some((c) => c.games.hidden)) ? 'Champion counts under the privacy floor are hidden, and none is left to show' : 'No player has a champion'} in ${p.window?.games ?? 'these'} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
+          what="No champion on record for this cut"
+          why={`No player has a champion in ${p.scope.played} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
           remove={[
             ...(game !== undefined ? [{ label: `Remove Game in series: ${game}`, run: () => navigate({ to: '.', search: { ...search, game: undefined } }) }] : []),
             ...(side ? [{ label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`, run: () => navigate({ to: '.', search: { ...search, side: undefined } }) }] : []),
@@ -58,7 +58,7 @@ function Body({ players: p }: { players: PlayersOut }) {
       <VerdictBand items={items.slice(0, 3)} />
       <KpiStrip>
         {p.players.map((pl) => (
-          <Kpi key={pl.name} label={`${pl.role ?? 'Player'}: ${pl.name}`} rate={pl.games} note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined} />
+          <Kpi key={pl.name} label={`${pl.role ?? 'Player'}: ${pl.name}`} rate={pl.played} note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined} />
         ))}
       </KpiStrip>
 
@@ -67,7 +67,7 @@ function Body({ players: p }: { players: PlayersOut }) {
           <Card key={pl.name} title={`${pl.name}, ${pl.role ?? 'role unknown'}`} sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}>
             <BarRows
               items={pl.champions
-                .filter((c) => !c.games.hidden && c.games.x > 0)
+                .filter((c) => c.games.x > 0)
                 .slice(0, 5)
                 .map((c) => ({
                   key: c.champion,
@@ -106,10 +106,10 @@ function Body({ players: p }: { players: PlayersOut }) {
                 <td className="text-label text-muted-foreground">{flags(pl) || '—'}</td>
                 <td className="xn text-right">{pl.career ?? '—'}</td>
                 <td className="text-right">
-                  <RateText rate={pl.games} />
+                  <RateText rate={pl.played} />
                 </td>
                 <td className="text-right">
-                  {pl.champions[0] && !pl.champions[0].games.hidden ? <LaneLeaders champion={pl.champions[0].champion} role={pl.role} label={`${pl.champions[0].champion} answers`} /> : '—'}
+                  {pl.champions[0] ? <LaneLeaders champion={pl.champions[0].champion} role={pl.role} label={`${pl.champions[0].champion} answers`} /> : '—'}
                 </td>
               </tr>
             ))}
