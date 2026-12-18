@@ -18,6 +18,14 @@ export const RIFT_AREAS: MapArea[] = [
 
 export type Cell = { id: number; u: number; v: number; count: number; bySide: { blue: number; red: number }; perGame: number }
 
+/** The rows a map draws: cells with 8+ spots. */
+export function drawn<T extends Layer>(layer: T): T {
+  const ni = layer.columns.indexOf('count')
+  const keep = layer.rows.map((row) => row[ni] >= 8)
+  const kept = <V,>(xs?: V[] | null) => xs?.filter((_, i) => keep[i])
+  return { ...layer, rows: layer.rows.filter((_, i) => keep[i]), u: kept(layer.u), v: kept(layer.v) }
+}
+
 /** Merge rows of one layer into cells for the chosen side; `perGame` is count over that layer's games. */
 export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red'): Cell[] {
   const ci = layer.columns.indexOf('cell')

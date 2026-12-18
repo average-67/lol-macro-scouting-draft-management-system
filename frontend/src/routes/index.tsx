@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import type { EvalRow, HabitsOut, ReferenceOut } from '@/api/generated'
-import { useChampions, useDraftHabits, useEconomy, useMaps, useObjectives, usePlayers, useReference } from '@/api/generated'
+import { useChampions, useDraftHabits, useEconomy, useMaps, useMatchup, useObjectives, usePlayers, useReference } from '@/api/generated'
 import { ChampionIcon, MAP_IMAGE } from '@/components/scout/champion-icon'
 import { DraftDetail } from '@/components/scout/draft-detail'
 import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
-import { Held } from '@/components/scout/habits-extra'
+import { Held, TargetBans } from '@/components/scout/habits-extra'
 import { HeatLayer } from '@/components/scout/heat-layer'
 import { LolFilters } from '@/components/scout/lol-filters'
-import { allSpots, cellsOf } from '@/components/scout/map-explorer'
+import { allSpots, cellsOf, drawn } from '@/components/scout/map-explorer'
 import { RateText } from '@/components/scout/rate'
 import { Card } from '@/components/scout/section'
 import { GapList, HeldStrip, type HeldItem, type Sure, SureCards, useGap } from '@/components/scout/start-blocks'
@@ -84,8 +84,9 @@ const HELD: [EvalRow['kind'], number, string][] = [
 ]
 
 function Start() {
-  const { team, window, side, game } = useStart()
+  const { team, window, opponent, side, game } = useStart()
   const habits = useDraftHabits(team, { window, side, game_number: game })
+  const matchup = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
   const ref = useReference({ query: { staleTime: Infinity } })
   const h = ok(habits.data)
   const r = ok(ref.data)
@@ -108,7 +109,7 @@ function Start() {
           Change team
         </button>
       </PageHead>
-      <LolFilters kinds={['window', 'side', 'game']} answer={h?.scope} defaultWindow="all" quick />
+      <LolFilters kinds={['window', 'opponent', 'side', 'game']} answer={h?.scope} defaultWindow="all" quick />
       {/* nothing below the one skeleton until the draft answer is in: blocks that load later then add below, never push the page down */}
       <Status pending={habits.isPending || ref.isPending} res={habits.data} />
       {!habits.isPending && !ref.isPending && <GapList>
@@ -138,6 +139,7 @@ function Start() {
                 ))}
               </div>
             </Card>
+            <TargetBans bans={ok(matchup.data)?.our_bans ?? []} opponent={opponent} />
             {/* a rule, not a box: the cards inside keep the one box level */}
             <details className="group mt-6 border-t border-border pt-4">
               <summary className="cursor-pointer text-section font-semibold">More on their draft: record, how they open, champion pool</summary>
@@ -314,7 +316,7 @@ function MapTile() {
   const { team, window } = useStart()
   const q = useMaps(team, 'wards', { window })
   const m = ok(q.data)
-  const cells = useMemo(() => (m ? cellsOf(m.team, m.games, 'all') : []), [m])
+  const cells = useMemo(() => (m ? cellsOf(drawn(m.team), m.games, 'all') : []), [m])
   const heat = useMemo(() => cells.map((c) => ({ u: c.u, v: c.v, w: c.perGame })), [cells])
   const max = Math.max(0.001, ...cells.map((c) => c.perGame))
   return (

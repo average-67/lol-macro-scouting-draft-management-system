@@ -1,4 +1,5 @@
-import type { ChampionCount, HabitsOut, Rate } from '@/api/generated'
+import type { ChampionCount, HabitsOut, Rate, Suggestion } from '@/api/generated'
+import { ChampionIcon } from './champion-icon'
 import { RateText } from './rate'
 import { Card, Grid2, Section } from './section'
 import { BarRows } from './viz'
@@ -62,6 +63,35 @@ export function HabitsExtra({ h }: { h: HabitsOut }) {
           </Card>
         </Grid2>
       </Section>
+    </>
+  )
+}
+
+/** What they ban against the chosen opponent; nothing until an opponent is picked. */
+export function TargetBans({ bans, opponent }: { bans: Suggestion[]; opponent?: string }) {
+  return (
+    <>
+      {bans.length > 0 && opponent && (
+        <Section title="What they ban against this opponent" sub="Games they banned it against them, out of their games against them; the tick is the same against every other team">
+          <Card title="Target bans">
+            <BarRows
+              items={bans.map((t) => ({
+                key: t.subject,
+                label: (
+                  <>
+                    <ChampionIcon name={t.subject} size={22} banned />
+                    {t.subject}
+                  </>
+                ),
+                rate: t.rate,
+                league: t.elsewhere ? pct(t.elsewhere) : undefined,
+              }))}
+              tone="chart-3"
+            />
+            <p className="mt-3 text-label text-faint">From their past games.</p>
+          </Card>
+        </Section>
+      )}
     </>
   )
 }

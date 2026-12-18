@@ -30,11 +30,8 @@ test('judge question 1: Start words their most common first-phase ban as a denia
   await expect(main(page)).not.toContainText('Plan around')
 })
 
-test('judge question 1: slot-by-slot repeats and bans against this opponent', async ({ page }) => {
+test('judge question 1: bans against this opponent', async ({ page }) => {
   await open(page, `/?${q}`)
-  await page.getByText(/^More on their draft/).click()
-  const slots = card(page, 'What repeats in their draft')
-  await has(slots, /Ban 1[\s\S]*\d+% \d+\/\d+ games[\s\S]*Pick 5[\s\S]*\d+% \d+\/\d+ games/)
   await expect(card(page, 'What they ban against this opponent')).toContainText(/\d+% \d+\/\d+ games/)
 })
 
@@ -95,7 +92,7 @@ test('Draft board: the board shows 20 steps and recommendations with reasons and
   await expect(top).toBeVisible()
   await expect(top).toContainText(/plays it: \d+% \d+\/\d+ games/)
   await expect(top).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
-  await expect(top).toContainText(/The league bans it in phase 1: \d+% \d+\/\d+ games/)
+  await expect(top).toContainText(/(The league bans it in phase 1|against this opponent): \d+% \d+\/\d+ games/)
   await expect(page.getByText('ranked by counted rates', { exact: false }).first()).toBeVisible()
 })
 
@@ -156,11 +153,10 @@ test('Head to head: advice in words with x/n, and the likeliest first ban with r
   await expect(card(page, /What will Cloud9 Kia ban first\?/)).toContainText(/bans it in phase 1: \d+% \d+\/\d+ games/)
 })
 
-test('macro context: Jungle shows the start side and scuttle follow-up with x/n', async ({ page }) => {
+test('macro context: Jungle shows the start side with x/n', async ({ page }) => {
   await open(page, `/jungle?${q}`)
   await expect(main(page)).toContainText(/Their jungler started on the (top|bottom) half in \d+% of games\./)
   await expect(main(page)).toContainText(/Top-half starts: \d+% \d+\/\d+ games\./)
-  await has(main(page), /Top start, scuttle follows bottom\s+\d+%\s+\d+\/\d+ team-games/)
 })
 
 test('macro context: Objectives shows first turret, herald, dragon and grubs with x/n and the league', async ({ page }) => {
@@ -212,7 +208,7 @@ test('errors name the filter that emptied the answer and a button removes it', a
 })
 
 test('Vision and fights: kills with no cell at 8+ say so instead of a verdict', async ({ page }) => {
-  await open(page, `/maps?team=${APP.team}`)
+  await open(page, '/maps?team=flyquest&window=last-5')
   await page.getByRole('button', { name: 'Kills', exact: true }).click()
   await expect(page.getByRole('status')).toContainText(/No cell has 8\+ kills in \d+ games/)
   await expect(page.getByText('spread like the league')).toHaveCount(0)

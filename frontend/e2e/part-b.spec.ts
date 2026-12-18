@@ -103,11 +103,10 @@ test('opponent filter: a team never met in the window is greyed with its reason'
   await expect(option).toContainText(/Under 2 meetings in All games/)
 })
 
-test('Jungle names the season it reads instead of offering a window it ignores', async ({ page }) => {
+test('Jungle follows the window filter', async ({ page }) => {
   await open(page, `/jungle?${q}&window=last-10`)
-  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0)
-  await expect(page.locator('main')).toContainText(/Season \d{4}, \d+ games/)
-  await expect(page.locator('main')).toContainText('the window filter does not apply here')
+  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(1)
+  await expect(page.locator('main')).not.toContainText('the window filter does not apply here')
 })
 
 test('Vision: the When chips, the map note and the map captions count the same control-ward total', async ({ page }) => {

@@ -5,7 +5,7 @@ import { useMaps } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/scout/champion-icon'
 import { Card, EmptyState } from '@/components/scout/section'
 import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { allSpots, type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
+import { allSpots, type Cell, cellsOf, drawn, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from '@/components/scout/map-explorer'
 import { AreaButtons } from '@/components/scout/map-zoom'
 import { cn } from '@/lib/utils'
 import { RateText } from '@/components/scout/rate'
@@ -142,7 +142,7 @@ function dotsOf(layer: MapLayer, side: Side) {
 function shares(layer: MapLayer, side: Side, noun: string, games: number): { rate: (a: Area) => Rate; total: number } {
   const dots = dotsOf(layer, side)
   const total = dots.reduce((a, d) => a + d.count, 0)
-  return { total, rate: (a) => ({ x: dots.filter((d) => areaOf(d.u, d.v) === a).reduce((t, d) => t + d.count, 0), n: total, unit: noun as Rate['unit'], hidden: false, low: null, high: null, thin: total < 8 || games < 8 }) }
+  return { total, rate: (a) => ({ x: dots.filter((d) => areaOf(d.u, d.v) === a).reduce((t, d) => t + d.count, 0), n: total, unit: noun as Rate['unit'], low: null, high: null, thin: total < 8 || games < 8 }) }
 }
 
 function Maps() {
@@ -154,7 +154,8 @@ function Maps() {
   const [mode, setMode] = useState<MapMode>('density')
   const [phase, setPhase] = useState<MapPhase>()
   const q = useMaps(team, kind, { window, phase })
-  const m = q.data?.status === 200 ? q.data.data : undefined
+  const answer = q.data?.status === 200 ? q.data.data : undefined
+  const m = useMemo(() => answer && { ...answer, team: drawn(answer.team) }, [answer])
   const info = KINDS.find((k) => k.value === kind)!
   const when = PHASES.find((x) => x.value === phase)
   return (
