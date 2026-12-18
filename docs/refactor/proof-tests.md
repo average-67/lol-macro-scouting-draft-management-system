@@ -1,0 +1,86 @@
+# Frozen proof tests
+
+The e2e tests that prove the LoL-only features of `03-plan-final.md` §9 and its storage table survive the port. Frozen at T0 (D4). A change to a test listed here needs one PR-body line: the test title, the reason, and the plan row (a §9 row, an M row or a red-list row). A renamed test updates its title here in the same PR.
+
+Titles are exact. A title with `{a, b}` is one test per value of its loop.
+
+## Tests at `c4bc668`
+
+| §9 row | Spec | Title |
+| -- | -- | -- |
+| 1 | `draft.spec.ts` | Draft board: plays a best of 3 from the top recommendations, locks picks, undoes, ends the series |
+| 1 | `draft.spec.ts` | Draft board: with no team of yours the scouted team is Them and Us waits for a pick |
+| 1 | `draft.spec.ts` | Draft board: a remembered team equal to the scouted one never sits on both sides |
+| 1, 19, `draftbook-own-team` | `draft.spec.ts` | Draft board: the older own-team key moves to my-team once, and the board follows a team change |
+| 1 | `spec.spec.ts` | Draft board: the board shows 20 steps and recommendations with reasons and x/n games |
+| 1 | `spec.spec.ts` | Draft board: each pick updates the step, the board and the recommended list |
+| 1 | `spec.spec.ts` | Draft board: Fearless pool shrinks in game 2, locked champions cannot be picked, game 3 stays closed until game 2 ends |
+| 1 | `spec.spec.ts` | Draft board: series length Best of 1, 3 and 5 changes the game tabs |
+| 1 | `spec.spec.ts` | Draft board: after the first step Us, Them and the sides are locked with the reason, and Start over unlocks them |
+| 1 | `spec.spec.ts` | counter-strategy: the Draft board lists lane answers and comfort picks with x/n |
+| 2 | `spec.spec.ts` | macro context: Jungle shows the start side and scuttle follow-up with x/n |
+| 2 | `part-b.spec.ts` | Jungle names the season it reads instead of offering a window it ignores |
+| 3 | `spec.spec.ts` | macro context: Objectives shows first turret, herald, dragon and grubs with x/n and the league |
+| 3 | `spec.spec.ts` | macro context: Objectives side filter changes the numbers |
+| 3, 12 | `part-b.spec.ts` | click to filter on Objectives: a side in the table head sets side and shows as a chip |
+| 4 | `flows.spec.ts` | map: hover shows a tooltip with a sample inside the map, click pins it |
+| 4 | `flows.spec.ts` | map: area buttons zoom to a named area and "Whole map" resets |
+| 4 | `spec.spec.ts` | macro context: Vision and fights shows ward and kill density with a hover count and a team-vs-league view |
+| 4 | `spec.spec.ts` | Vision and fights: kills with no cell at 8+ say so instead of a verdict |
+| 4 | `part-b.spec.ts` | Vision: picking a phase asks the API for it, and the minute chart has x/n |
+| 4 | `part-b.spec.ts` | Vision: a phase with no kept cell is greyed with its reason in view |
+| 4 | `part-b.spec.ts` | Vision: the When chips, the map note and the map captions count the same control-ward total |
+| 5 | `part-b.spec.ts` | surfaced fields: Economy shows raw CS per minute, Start pick bars name who plays it with x/n |
+| 6 | `pages.spec.ts` | /accuracy loads clean at {1440, 390} in {dark, light} |
+| 6 | `pages.spec.ts` | /accuracy puts a sample beside every percentage |
+| 6 | `pages.spec.ts` | /accuracy has no serious accessibility issue (1440, light) |
+| 7 | `spec.spec.ts` | judge question 1: Start shows which bans and picks repeat, each with x/n games |
+| 7 | `spec.spec.ts` | judge question 1: Start words their most common first-phase ban as a denial, with x/n games |
+| 7 | `spec.spec.ts` | judge question 1: slot-by-slot repeats and bans against this opponent |
+| 7 | `part-b.spec.ts` | Start: the Fearless table lives on the Draft board only, and "More on their draft" is a rule, not a box around cards |
+| 7, 13 | `part-b.spec.ts` | Start: every "What we're sure of" card carries 30% or more of 10 or more games |
+| 8 | `spec.spec.ts` | Head to head: advice in words with x/n, and the likeliest first ban with reasons |
+| 9, 22 | `report.spec.ts` | checklist: added, ticked, moved across to the cover, kept after a reload, gone after reset |
+| 9 | `report.spec.ts` | planning board: search adds, arrows reorder and change rows, drag moves, print keeps it without controls |
+| 9 | `report.spec.ts` | planning board works at 390 px with the keyboard |
+| 9 | `report.spec.ts` | keyboard drag: Space picks a name up, arrows move it between slots and rows, Space drops it, the live region says where |
+| 9 | `report.spec.ts` | data tiles: copied onto a board row with their x/n, a duplicate refused, reordered in their list and kept in print |
+| 9 | `report.spec.ts` | pool tray: search finds a name, a pointer drag drops it on a row |
+| 9 | `report.spec.ts` | sections: dragged by the grip with the mouse and the keyboard, the arrows stay |
+| 9 | `report.spec.ts` | a finger moves a name between rows; the keyboard still works |
+| 9 | `report.spec.ts` | map block: an icon dropped on the minimap sits where it lands, arrows nudge it, Delete removes it |
+| 9 | `report.spec.ts` | a cover that grows past one printed page shows a warning; nothing moves by itself |
+| 9, 18, `report-sheet-theme` | `report.spec.ts` | {light, dark} sheet prints with its colours and the notices |
+| 9 | `report-print.spec.ts` | {light, dark} sheet prints on 1 to 3 A4 pages |
+| 9 | `report-print.spec.ts` | compact cover: a few large icons, each value with its x/n, no server PDF |
+| 9 | `report-print.spec.ts` | the sheet on screen is the width it prints: A4 content, same text size |
+| 9 | `report-print.spec.ts` | with the planning board and a checklist added, the sheet still prints on 3 pages or fewer |
+| 12 | `spec.spec.ts` | judge question 2: the game-in-series filter changes Start and the API call |
+| 12 | `spec.spec.ts` | filters: a game place with no games is greyed with its reason as text, not a tooltip |
+| 12 | `part-b.spec.ts` | click to filter on Start: the blue side record sets side and shows as a chip |
+| 16, 20 | `start.spec.ts` | the sidebar team card opens the same dialog |
+| 16 | `fixes.spec.ts` | the team search box takes focus when the team window opens |
+| 21 | `start-overview.spec.ts` | the old address {/summary, /brief, /reference} redirects to {/, /report, /accuracy} and keeps the search |
+| 23 | `z-api-coverage.spec.ts` | every endpoint in the contract is called by some page |
+| `theme` | `fixes.spec.ts` | blocked storage: the page still gets a theme, and the theme button still switches it |
+| `intro-seen` | `flows.spec.ts` | plays on a fresh session, not after a reload |
+| `intro-seen` | `flows.spec.ts` | intro is absent when the system asks for reduced motion |
+
+## Added by later tasks
+
+These do not exist at `c4bc668`. The task that adds one writes its exact title here.
+
+| §9 row | Task | Test |
+| -- | -- | -- |
+| 1 | L2 | the new series tests (`series.test.ts`, `use-series.test.tsx` and the e2e cases) |
+| 6 | L9 | Accuracy heading and the chart with x/n |
+| 7 | L1 | the Start Head-to-head tile window test |
+| 8 | L7 | `gone` chips; both `/habits` requests carry the matchup's `scope.window` |
+| 9 | L8a, L8b | seed test; layout-id and print tests |
+| 10 | L2 | at most one splash or HeadArt splash on the Draft board |
+| 11 | L1 | fallback-window note from a rewritten `scope.window` |
+| 15, `team` | C2 | ported `n-nav.spec.ts` tests |
+| `my-team` | C2 | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" |
+| 16, 17, 18, 20 | E1 | rewritten team card, replacement first-visit test, footer and `/terms` tests |
+| `report-draft:lol:...`, `report-templates:lol` | L8a | seed test |
+| Player flags | L3 | no `ru` or `by` flag on Players |
