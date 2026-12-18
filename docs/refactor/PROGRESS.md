@@ -58,3 +58,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Phase 4: plan review (2026-12-19)
 
 - Four reviewers in parallel: completeness, order and dependencies, risk to LoL-only features, colors.
+- Findings: completeness 0 blocker, 3 major, 9 minor; order 2 blocker, 4 major, 3 minor; risk 1 blocker, 3 major, 3 minor; colors 1 blocker, 6 major, 7 minor. Raw reviews in `reviews/phase4-*.md`.
+- User decision (2026-12-19): `main` dropped `/habits` slots, phases, pick order, blind, specials and target bans on 2026-12-14 (`docs/features.md`, Removed). Follow main: remap where main names a replacement, remove the rest, list each in T0's "Removed with main's API" table.
+- Rule applied without asking: ported Val parts take LoL's state colors (selected, hover, chips, skeleton, bars, focus ring); the brief already says so.
+- `03-plan-v2.md` (one Opus agent): 26 tasks, 41 findings applied (3 in part), 1 rejected, each mapped in its "Changes from v1" table.
