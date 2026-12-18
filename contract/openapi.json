@@ -3583,15 +3583,7 @@
         "title": "PlayerPlace",
         "type": "object"
       },
-      "PlayerTag": {
-        "enum": [
-          "new_to_pro",
-          "new_this_split"
-        ],
-        "title": "PlayerTag",
-        "type": "string"
-      },
-      "PlayersOut-Input": {
+      "PlayerPlacesOut": {
         "description": "Players' countries and regions: handle -> place.",
         "properties": {
           "fetched": {
@@ -3618,10 +3610,18 @@
           "fetched",
           "players"
         ],
-        "title": "PlayersOut",
+        "title": "PlayerPlacesOut",
         "type": "object"
       },
-      "PlayersOut-Output": {
+      "PlayerTag": {
+        "enum": [
+          "new_to_pro",
+          "new_this_split"
+        ],
+        "title": "PlayerTag",
+        "type": "string"
+      },
+      "PlayersOut": {
         "description": "The team's lineup: per role the player of its latest game in scope, with pools.",
         "properties": {
           "also_played": {
@@ -5202,21 +5202,15 @@
             "type": "string"
           },
           "tag": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Team tag, e.g. \"T1\".",
-            "title": "Tag"
+            "description": "Team tag for the badge, e.g. \"T1\".",
+            "title": "Tag",
+            "type": "string"
           }
         },
         "required": [
           "slug",
           "name",
+          "tag",
           "season",
           "events",
           "played"
@@ -6627,7 +6621,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayersOut-Input"
+                  "$ref": "#/components/schemas/PlayerPlacesOut"
                 }
               }
             },
@@ -9003,7 +8997,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayersOut-Output"
+                  "$ref": "#/components/schemas/PlayersOut"
                 }
               }
             },

@@ -13,6 +13,7 @@ from lol_draft.dao.build_reads import (
     team_rows,
     team_seasons,
 )
+from lol_draft.dao.catalog import initials
 from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
 
 if TYPE_CHECKING:
@@ -54,6 +55,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
             TeamEntry(
                 slug=key,
                 name=shown[team],
+                tag=initials(shown[team]),
                 season=season,
                 events=list(dict.fromkeys(now)),
                 played=len(now),

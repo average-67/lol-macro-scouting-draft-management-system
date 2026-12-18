@@ -31,7 +31,7 @@ class TeamEntry(Out):
         "in every path, query and body."
     )
     name: str = Field(description="Display name.")
-    tag: str | None = Field(default=None, description='Team tag, e.g. "T1".')
+    tag: str = Field(description='Team tag for the badge, e.g. "T1".')
     season: int | None = Field(description="The team's latest season (year) with games.")
     events: list[str] = Field(
         description="Events (tournaments) the team played in that season, in date order, "
@@ -61,7 +61,7 @@ class PlayerPlace(Out):
     )
 
 
-class PlayersOut(Out):
+class PlayerPlacesOut(Out):
     """Players' countries and regions: handle -> place."""
 
     source: str = Field(description="Where the places come from, with its licence.")
