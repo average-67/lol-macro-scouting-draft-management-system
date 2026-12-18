@@ -31,16 +31,14 @@ class TeamEntry(Out):
         "in every path, query and body."
     )
     name: str = Field(description="Display name.")
-    tag: str | None = Field(default=None, description='Team tag from Liquipedia, e.g. "T1".')
+    tag: str | None = Field(default=None, description='Team tag, e.g. "T1".')
     season: int | None = Field(description="The team's latest season (year) with games.")
     events: list[str] = Field(
         description="Events (tournaments) the team played in that season, in date order, "
         "latest last."
     )
     played: int = Field(description="The team's games in that season.")
-    country: str | None = Field(
-        default=None, description="ISO 3166 code in lower case, e.g. us; from Liquipedia."
-    )
+    country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
         default=None, description='Region when the team has no country, e.g. "Europe".'
     )
