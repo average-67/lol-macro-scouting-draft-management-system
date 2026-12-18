@@ -1,16 +1,31 @@
 {
   "source": "Liquipedia and Logopedia (CC BY-SA 3.0)",
   "fetched": "2026-12-18",
+  "names": {
+    "BNK FearX": "FEARX",
+    "Cloud9 Kia": "Cloud9",
+    "Cupid Esports": "Cupid eSports",
+    "DN FREECS": "SOOPers",
+    "Dplus KIA": "Dplus",
+    "LEVIATÁN": "Leviatán",
+    "NONGSHIM RED FORCE": "Nongshim RedForce",
+    "OKSavingsBank BRION": "BRION",
+    "Pain Gaming": "PaiN Gaming",
+    "RED Kalunga": "RED Canids",
+    "TBD-1": "Leviatán",
+    "Team Liquid Alienware": "Team Liquid",
+    "Vivo Keyd Stars": "Keyd Stars"
+  },
   "teams": {
     "100-thieves": {
       "country": "us",
       "colour": "#eb3232",
       "ink": "#111111"
     },
-    "bnk-fearx": {
+    "brion": {
       "region": "Korea"
     },
-    "cloud9-kia": {
+    "cloud9": {
       "region": "North America"
     },
     "cupid-esports": {
@@ -28,16 +43,16 @@
       "colour": "#111826",
       "ink": "#ffffff"
     },
-    "dn-freecs": {
-      "region": "Korea"
-    },
-    "dplus-kia": {
+    "dplus": {
       "region": "Korea"
     },
     "drx": {
       "country": "kr",
       "colour": "#191919",
       "ink": "#ffffff"
+    },
+    "fearx": {
+      "region": "Korea"
     },
     "fluxo-w7m": {
       "country": "br"
@@ -93,6 +108,11 @@
       "colour": "#00ccff",
       "ink": "#111111"
     },
+    "keyd-stars": {
+      "country": "br",
+      "colour": "#000000",
+      "ink": "#ffffff"
+    },
     "kt-rolster": {
       "country": "kr",
       "colour": "#ec1a23",
@@ -131,16 +151,13 @@
       "colour": "#fdef00",
       "ink": "#111111"
     },
-    "nongshim-red-force": {
+    "nongshim-redforce": {
       "country": "kr"
-    },
-    "oksavingsbank-brion": {
-      "region": "Korea"
     },
     "pain-gaming": {
       "region": "Americas"
     },
-    "red-kalunga": {
+    "red-canids": {
       "region": "Americas"
     },
     "rogue": {
@@ -168,6 +185,9 @@
       "colour": "#000000",
       "ink": "#ffffff"
     },
+    "soopers": {
+      "region": "Korea"
+    },
     "t1": {
       "country": "kr",
       "colour": "#e3012d",
@@ -176,18 +196,13 @@
     "team-heretics": {
       "country": "es"
     },
-    "team-liquid-alienware": {
+    "team-liquid": {
       "region": "North America"
     },
     "team-vitality": {
       "country": "fr",
       "colour": "#ffff00",
       "ink": "#111111"
-    },
-    "vivo-keyd-stars": {
-      "country": "br",
-      "colour": "#000000",
-      "ink": "#ffffff"
     },
     "zeu5-esports": {
       "region": "North America"
