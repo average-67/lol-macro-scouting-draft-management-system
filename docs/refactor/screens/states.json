@@ -52,6 +52,9 @@
       { "state": "other", "find": "dialog[open] button.lift:not(.ring-1) >> nth=0" },
       { "state": "other-hover", "find": "dialog[open] button.lift:not(.ring-1) >> nth=0", "act": "hover" }
     ] },
+    { "name": "step", "page": "draft", "g4": true, "states": [
+      { "state": "next", "find": "[class*=ring-2][class*=ring-brand] >> nth=0" }
+    ] },
     { "name": "disabled", "page": "draft", "states": [
       { "state": "undo", "find": "role=button[name=\"Undo\"] >> nth=0" }
     ] },

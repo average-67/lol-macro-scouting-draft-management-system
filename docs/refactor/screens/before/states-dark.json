@@ -623,8 +623,8 @@
           "outlineWidth": "3px",
           "outlineStyle": "none",
           "outlineOffset": "0px",
-          "opacity": "1",
-          "opacityChain": "1"
+          "opacity": "0.668469",
+          "opacityChain": "0.668"
         },
         "facts": {
           "card": false,
@@ -1006,6 +1006,44 @@
           "full": false,
           "ringed": false,
           "lift": true,
+          "focusVisible": false
+        }
+      }
+    },
+    "step": {
+      "next": {
+        "found": true,
+        "selector": "[class*=ring-2][class*=ring-brand] >> nth=0",
+        "page": "draft",
+        "kind": null,
+        "tag": "span",
+        "cls": "relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background ring-2 ring-brand",
+        "values": {
+          "color": "rgb(240, 230, 210)",
+          "backgroundColor": "rgb(10, 20, 40)",
+          "backgroundImage": "none",
+          "borderTopColor": "rgb(44, 53, 72)",
+          "borderRightColor": "rgb(44, 53, 72)",
+          "borderBottomColor": "rgb(44, 53, 72)",
+          "borderLeftColor": "rgb(44, 53, 72)",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "borderStyle": "solid",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(10, 200, 185) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+          "outlineColor": "oklab(0.727279 -0.0319298 -0.139068 / 0.5)",
+          "outlineWidth": "3px",
+          "outlineStyle": "none",
+          "outlineOffset": "0px",
+          "opacity": "1",
+          "opacityChain": "1"
+        },
+        "facts": {
+          "card": false,
+          "full": false,
+          "ringed": true,
+          "lift": false,
           "focusVisible": false
         }
       }
