@@ -10,16 +10,16 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 ## The API
 
-- Team routes live under `/api/teams/{team}/` (`filters`, `preview`, `players`, ...); the draft board and ledger are `POST /api/draft/board` and `/api/draft/ledger`.
+- Team routes live under `/api/teams/{team}/` (`filters`, `players`, `habits`, `matchup`, ...); the team list is `/api/teams`, with each team's country, colours and logo URL; the draft board and the Fearless view are `POST /api/draft/board` and `POST /api/draft/fearless`.
 - The backend returns values and codes only; the frontend builds every sentence and label. Read `/docs` on the running API (or the contract) for each field's meaning: it is written to be enough to build the page.
-- Every rate is a `Rate` `{x, n, unit, hidden, low, high, thin}`. Show it as `x/n games`; when `thin` is true (n < 8) show the count without a verdict. `hidden` true: the privacy floor removed the count (x and n are 0); show "hidden: too few games to publish". `n` is 0 and `hidden` false: show "none in this window". Never "0%" for either. A 404 with code `below_privacy_floor` (params: team, window, feature): show "too few games to show".
+- Every rate is a `Rate` `{x, n, unit, low, high, thin, series_count}`. Show it as `x/n games`; when `thin` is true (n < 8) show the count without a verdict. `n` is 0: show "none in this window", never "0%".
 - 404 `no_games_in_window` (params: team, window): show "no games for this filter".
 - Errors are `ErrorOut {code, params}` for every 4xx; map each `code` to a message in one place.
 - Run the API locally: from the repo root, `uv sync --extra local`, then `uv run lol-draft serve` on port 8100. Allowed browser origins come from `LOL_DRAFT_CORS_ORIGINS`.
 
 ## Design
 
-- Original visuals only. Riot's Data Dragon champion square icons and the map image are allowed, with Riot's legal notice and the GRID notice shown in the app. No other Riot art, no Riot-style UI, logos or splash art.
+- Images only from Riot's Data Dragon (champion, item, rune and spell images, splash art, the map image), with Riot's legal notice and the GRID notice shown in the app; one splash per screen at most, the rest at data size. Team logos come from the API's `logo` URLs (served from `/logos`), never from files in git. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, one box level, no glass or decorative strips.
 
