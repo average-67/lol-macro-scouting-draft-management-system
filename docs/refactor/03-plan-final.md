@@ -1,8 +1,8 @@
 # 03 Plan, final: port Val's frontend into LoL
 
-Date: 2026-12-19. Phase 5 round 1 findings merged.
+Date: 2026-12-19. Phase 5 round 1 and round 2 findings merged.
 Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data.
-Inputs: `03-plan-v2.md`, the four Phase 5 round 1 reviews (API contract, tooling, routing and hosting, shared components; each measured in a dry run), and v2's inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
+Inputs: `03-plan-v2.md`, the four Phase 5 round 1 reviews (API contract, tooling, routing and hosting, shared components; each measured in a dry run), the three Phase 5 round 2 reviews (T0 on measured API answers, shared parts and post-format sizes, lanes L2, L8a and L8b), and v2's inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
 
 This plan replaces v1 and v2. It stands alone.
 
@@ -80,7 +80,7 @@ The user settled these points before the merge. They continue v2's D1 to D5.
 | D9 | No backend change for hosting. V1 checks the hosted paths. Deep links answer HTTP 404 with the app HTML, as LoL's paths already do. | V1, §12, §13 |
 | D10 | LoL's Riot notice line stays in the footer, word for word. | S5b, E1, §10 |
 | D11 | Data meaning changes follow main: control wards, the window of habits calls on Head to head, Accuracy, the map floor, e2e raw reads, unavailable windows. M22 is deleted. | T0 |
-| D12 | Tooling as measured: repeated format passes, a lint baseline, size-based acceptance for the build. | S1, S2, G1 |
+| D12 | Tooling as measured: repeated format passes, a lint baseline, size-based acceptance for the build. The lint baseline was dropped in round 2 (D14). | S1, S2, G1 |
 | D13 | Routing: one table-driven redirect test on the real route tree; Val-only aliases go; the plan's own contradictions are fixed. | S5a, S5b, E1 |
 
 Finding IDs are those of the four files.
@@ -105,7 +105,7 @@ Finding IDs are those of the four files.
 | API "T0 file list: misses" | applied | T0 files; M24, M27 to M30 | |
 | T-01 | applied | S2 files and acceptance | |
 | T-02 | applied | S2 | |
-| T-03 | applied | S2 (`lint-baseline.txt`); G1; §11; §3 #9; lane table; §13 #17 | |
+| T-03 | applied | S2 (`lint-baseline.txt`); G1; §11; §3 #9; lane table; §13 #17 | Replaced in round 2 by D14: no baseline file. |
 | T-04 | applied | S2 acceptance | |
 | T-05 | applied | S1 acceptance | |
 | T-06 | applied | S1 and S3 acceptance | |
@@ -147,6 +147,84 @@ Finding IDs are those of the four files.
 
 Found while checking, not from a review: oxlint's `max-lines` and `max-lines-per-function` skip blank lines, so their counts sit below `wc -l` (`draft.tsx` 509 against 533). This plan states sizes by the lint count. `LaneLeaders` opens on Start (`draft-detail.tsx`), the Draft board, Players and Head to head. Old `MatchupOut.bans_aimed` was "the 5 champions every opponent banned most against `team`", which is `banned_against`, not a two-team list.
 
+## Changes in Phase 5, round 2
+
+Three reviews measured, with nothing committed: T0 against two live APIs, before (v25) and after (v71), over 80 paired requests (`p5r2-t0.md`, raw answers in the scratchpad folder `p5r2/`); the Val shared parts built and formatted in a throwaway worktree at `1a26153` (`p5r2-parts.md`); and lanes L2, L8a and L8b read against Val's code and the contract (`p5r2-lanes.md`). Facts this plan now uses:
+
+- T0: 9 silent meaning changes. The plan handled 3, 2 in part, and missed 4: the map grid, three new `WhyCode` values, new `Unit` strings, and `won` records that the privacy floor always hid.
+- T0: the 202 first-round errors split into a lead set of 31 and five worker groups of 44, 38, 40, 27 and 22 errors on disjoint files. The second round has 193: 30, 46, 29, 38, 28 and 22.
+- Parts: the visible-text props cost about zero net lines. The plan's `PageHead` has complexity 33 (limit 20). Val's `KpiStrip` has 4 fixed columns, and its `BarList` cuts labels at 375 px.
+- Lint: oxlint 1.95 and 1.98 have no baseline or suppression feature. After the format, LoL's code gives 143 warnings in `src` and `e2e`, and 0 errors.
+- Sizes after the format: 6 lane files are over 400 lines and 12 functions are over 150 lines (§5, "Must split").
+- Lanes: LoL's and Val's report stores are nearly the same file, so old drafts load as they are. `/sheet` still requires `opponent`.
+
+The user settled these points before the merge. They continue D1 to D13.
+
+| # | Decision | Applied in |
+|---|---|---|
+| D14 | Lint: no baseline file and no checker script. Val's size limits stay warnings. G1 is 0 errors. Each PR body gives the oxlint warning count over the files it touched, before and after; in a lane it must not go up. The plan names every file and function that a lane must split. | G1, S1, S2, S3, S5a, LA, §5 "Must split", §11, §13 |
+| D15 | Report templates keep LoL's behavior: saved badges survive a template load. `withoutBadges` is not ported. | L8a |
+| D16 | No-opponent report: L8b keeps LoL's stand-in team for `/sheet`, which v71 still requires. C2 drops or inverts Val's "/sheet with no opponent" test, with the reason in the PR body. | L8b, C2 |
+| D17 | A frozen proof test whose premise main's API removed is edited under the "Removed with main's API" rule, with the measured reason in the table. This holds for `spec.spec.ts` "Vision and fights: kills with no cell at 8+ say so instead of a verdict" (M26). | T0 |
+| D18 | Every enum value of the v71 contract that LoL prints has copy (`WhyCode`, `Unit`, `EvalKind`, `NoteCode`), with its meaning taken from the backend code. A unit test walks every `WhyCode` and `Unit` value. | T0, S6a, L8a |
+| D19 | The map grid change and the other measured meaning changes are applied as the T0 review proposed. T0 owns them (M17, M26, M31, M32); L5 keeps them. | T0, L5 |
+| D20 | T0 runs as a lead and five workers on disjoint file groups, then one merge, one gate run and one PR. | T0, §7 |
+| D21 | `PageHead` is split into smaller functions. `KpiStrip` takes its columns from the tile count. `BarList` labels wrap at 375 px. No color changes. | S6a, S6b |
+| D22 | Draft board: `lib/draft/series.ts` and a hook, with unit tests; the lanes review's e2e cases; PageHead on the Draft board offers `window` only, never `vs`; a window change keeps the series. | L2 |
+
+Finding IDs are those of the three files. "T0 §1 row 8" and "T0 §2" name parts of `p5r2-t0.md` with no ID.
+
+| Finding | Result | Where in this plan | Reason if rejected or narrowed |
+|---|---|---|---|
+| P5R2-T0-01 | applied | M26 frozen-test column; T0 "Execution" step 5; D17 | |
+| P5R2-T0-02 | applied in part | M31; T0 step 2 ("Same name, changed meaning") and acceptance; workers A and E; P1 (before map answers) | Takes the review's "cell bounds" option as an overlap split, not its half-cell widening: measured here, widening moves shares up to 36 points. The 5-point limit holds on wards; kills and deaths at grid 5 get 6, the best measured. |
+| P5R2-T0-03 | applied | T0 step 2 ("Every enum value has copy") and acceptance; lead set | The proposed label for `banned_against_opponent` does not match the draft path: there it counts every team's phase-1 bans aimed at the other team (`services/draft/scoring.py` `_phase_one_bans`, `counts.py:95`). The copy follows the backend. |
+| P5R2-T0-04 | applied | T0 "Execution"; T0 "Parallel"; §7 wave 1 | |
+| P5R2-T0-05 | applied | M32; T0 step 2; §10 #30 | Kept as a record line with x/n, not gated behind `thin`: it is LoL's own line, and D3 follows what main sends. |
+| P5R2-T0-06 | applied | T0 step 2 (`unitLabel`); S6a; L8a | |
+| P5R2-T0-07 | applied | M17; M26 site list; T0 acceptance grep | |
+| P5R2-T0-08 | applied | T0 "Execution" (worker done) | |
+| P5R2-T0-09 | applied | T0 "Execution" (contract memo) | |
+| P5R2-T0-10 | applied | T0 step 2 ("Same name, changed meaning"); T0 acceptance | |
+| T0 §1 row 8 (`n === 0` guards) | applied | T0 step 2 ("Gone") | |
+| T0 §2 (lead e2e step, review checklist) | applied | T0 "Execution" steps 5 and 6 | |
+| P2-01 | rejected | | D14: no baseline checker. G1 gates errors, and each PR's warning count over its touched files stands in. |
+| P2-02 | rejected | | D14: there is no baseline file to re-path. The before and after count over touched files takes in a split file's old and new paths together. |
+| P2-03 | applied | S6b PageHead and acceptance | |
+| P2-04 | applied | S6a `KpiStrip` and unit test; L4 G8 (Jungle at 1440 px) | |
+| P2-05 | applied | S6a `BarList` and unit test; L4 G5 at 375 px | |
+| P2-06 | applied | S6a `BarList` | Took LoL's auto column with `min-w-[7.5rem]` over a fixed `7.5rem`. |
+| P2-07 | applied | S6a mapping table | |
+| P2-08 | applied | S6a `Block` and `Verdict`; L1 details | |
+| P2-09 | applied | §5 "Must split"; lane table risks; L2, L4 and L9 details | The review gives `DraftDetail` to L2, but S3 moves `draft-detail.tsx` to `components/start/`, so L1 owns it. |
+| P2-10 | applied | S2 files; §3 #14; S1; §11; §13 #13 | |
+| P2-11 | applied | S6a | The prototype's 6 tests went with its worktree; S6a writes them from its bullets. |
+| R2-01 | applied | L8a seed test and fixture; L8b id families | |
+| R2-02 | applied | L8a (D15) | Val also strips badges on apply and save (`use-templates.ts:29,35`), so `withoutBadges` is not ported at all. |
+| R2-03 | applied | L8a seed test preconditions and the `my-team` = `lyon` case | |
+| R2-04 | applied | L2 files, details and named specs (D22) | |
+| R2-05 | applied | T0 step 2 (renames); L8b layout test | |
+| R2-06 | applied in part | L2 details (D22); new L2 e2e tests | `spec.spec.ts:221` is frozen and already reaches the final URL through the redirect, so it is not edited. L2 adds the lock check on the final URL as a new test. |
+| R2-07 | applied | L8b acceptance (new test in `report-print.spec.ts`, print screenshot) | Added as a new test, so the frozen print tests stay as they are. |
+| R2-08 | applied | T0 (`hidden?` types in `report-editor.tsx`); S6a (`live`); L8a | |
+| R2-09 | applied | L8a details | |
+| R2-10 | applied | §9 row 9 | |
+| R2-11 | applied | L8b details (D16); C2 | |
+| Lanes "Ordering and overlap" | applied | L2 details (shared files first, in their own PR) | |
+
+35 rows: 33 applied (2 of them in part), 2 rejected.
+
+Found while checking, not from a review:
+
+- `banned_against_opponent` has two meanings in the backend. Draft scoring (`/forecast`, `POST /draft/board`) uses it for bans aimed at the other team; `/matchup` uses it on `Suggestion.why` for a team's bans against an opponent. LoL renders only `Why` objects, which come from scoring, so the copy follows scoring. `most_played` comes only from `/protect`, which LoL does not call.
+- Val's `shared/rate.tsx`, `shared/bars.tsx`, `shared/viz.tsx` and its report editor print `rate.unit` raw. Without `unitLabel` in S6a and L8a, the raw keys T0 removed would come back.
+- T0 adds `lib/areas.ts` and two test files under `src/`. S3 must move them, or its "no test in `src`" check fails. S3's table now has the rows.
+- T0's worker C edits `routes/report.tsx`, so L8b's byte-for-byte id rule binds T0 too.
+- The M31 check needs the before `/maps` answers. They sit only in the scratchpad (`p5r2/b/`), so P1 saves them again if they are gone. The `all` window is used: the default window has no kills or deaths rows before.
+- M31's rule was measured here on those answers (`<scratch>/p5merge/areas.py`, read-only). The review's half-cell widening moves area shares up to 36 points; an overlap split of each cell moves them at most 4 (wards) and 6 (kills, deaths). M31 uses the overlap split.
+- Val's `window-fields.tsx:47` prints "Not shown: ... too close to another count to keep a single ... private" from `p.hidden`. T0's privacy grep runs only at T0, so S5b now drops that branch and greps for it.
+- No other frozen test reads text that M17, M31 or M32 change: `grep -rnE "plates|Jungle and river|Top lane side|Mid lane|Bot lane side|Bases|Most of their|than the league|\bwon\b" frontend/e2e` hits only the Draft board winner buttons and the Players "won" line, which keep their meaning.
+
 ## 1. Goal and limits
 
 - LoL ends with Val's frontend layout: folders, shell, routing, shadcn parts, page kit, styling and patterns.
@@ -162,7 +240,7 @@ Found while checking, not from a review: oxlint's `max-lines` and `max-lines-per
 | Phase | Tasks | Count | Runs |
 |---|---|---|---|
 | Prep | P1 | 1 | first, alone (it holds port 8100 with the before API) |
-| Contract | T0 | 1 | after P1 |
+| Contract | T0 | 1 | after P1; inside it, a lead and five workers (D20) |
 | Spine | S1, S2, S3, S4, S5a, S5b, S6a, S6b, E1 | 9 | one after another, except S6a and E1 (§6) |
 | Fan-out | L1 to L9, with L8 split into L8a and L8b | 10 | at most 4 lane slots at once |
 | Closing | C1, C2, C3, C4, V1 | 5 | C1 with C2 |
@@ -188,7 +266,7 @@ The order stays: T0, the spine (S1 to S5), the fan-out, then closing. These chan
 | 11 | S5a writes the URL map (`pages-after.json`) and the capture keys. | The URLs are final at S5a (§8c). Lanes need the map for G2, G8 and G10. |
 | 12 | `against` is not ported. Legacy `opponent` maps to `vs` on Start, Draft board, Head to head and Match report, and is dropped on the other pages. | In the v71 contract only `/history` takes an opponent filter, and no LoL page calls it. `/habits` lost `opponent` (its params are `window`, `game_number`, `side`). Start's only opponent reader after T0 is `useMatchup`, which is the `vs` meaning. This matches 02-diff §8.1 #2 and Val's `VERSUS_PAGES`. |
 | 13 | The team dialog stays for switching (TeamCard, Draft board Us and Them fields). The first-visit auto-open goes. | 02-diff §8.1 #3: `/` goes to the saved team or `/teams`; the dialog stays for switching. |
-| 14 | `package.json` is frozen from the S1 merge until C3. `motion` leaves `package.json` in C3. S5b only removes its imports. | Lane worktrees share `node_modules` through a junction. An `npm ci` in S5b would delete `node_modules` under running Vite and `tsc` in S6a, L8a and E1. An installed package with no importer is harmless. |
+| 14 | `package.json` is frozen from the S2 merge until C3 (S2 only reorders its keys). `motion` leaves `package.json` in C3. S5b only removes its imports. | Lane worktrees share `node_modules` through a junction. An `npm ci` in S5b would delete `node_modules` under running Vite and `tsc` in S6a, L8a and E1. An installed package with no importer is harmless. |
 | 15 | Fan-out runs 4 lane slots at once, not 5 or 6. | The cap is 10 tasks. 4 lane agents, up to 4 Vite servers and 1 API server make 9. The tenth slot is one e2e run or one Junie review, never both. |
 | 16 | T0 applies main's removals with a "Removed with main's API" table. | 02-diff §7.3 missed `slots`, `phases`, `blind`, `pick_order`, `specials` and fields outside `/habits` (R3-01). The user decided: follow main (D3). |
 | 17 | T0 freezes the list of LoL-only proof tests (`docs/refactor/proof-tests.md`). Any later edit to a frozen test needs a PR-body line. V1 checks the list. | A dropped widget plus an edited spec would pass every gate (R3-02, D4). |
@@ -202,7 +280,7 @@ Tasks cite these by ID.
 
 | ID | Check | Command or method | Pass |
 |---|---|---|---|
-| G1 | Gates | `npm run lint`, `npm test`, `npx tsc -b`, `npm run build` in `frontend/`. From S2 on, also `npm run format:check`. | Lint 0 errors. From S2 on, no warning outside `docs/refactor/lint-baseline.txt` (§11, "Lint baseline"). All unit tests pass. Build exits 0. |
+| G1 | Gates | `npm run lint`, `npm test`, `npx tsc -b`, `npm run build` in `frontend/`. From S2 on, also `npm run format:check`. | Lint 0 errors. Warnings are not gated here; the PR body gives the warning count over the touched files (§11, "Lint warnings"). All unit tests pass. Build exits 0. |
 | G2 | Token diff | `node docs/refactor/screens/tokens.mjs <base> <scratch>/tokens-<theme>.json <theme> frontend <pages file>`, then `node docs/refactor/screens/tokens-diff.mjs docs/refactor/screens/before/tokens-<theme>.json <scratch>/tokens-<theme>.json`, for `dark` and `light`. The pages file is `screens/before/pages.json` before S5a and `screens/pages-after.json` from S5a on. | Exit 0. Pages pair by name. Every custom property whose before value is a color is unchanged. Added or changed keys are only those on the pinned allowlist (P1), each at its exact value. `body` `color` and `backgroundColor` are unchanged. Light `--positive` is `#1f8a55`. |
 | G3 | Color set | `node docs/refactor/screens/colors.mjs frontend/src --compare docs/refactor/screens/before/colors.json` | Exit 0. No color literal that is not in the before set, except the 10 badge hexes and `#16181d` (`--badge-ink`). `rgb(0 0 0 / 100%)` never appears. |
 | G4 | Shadow, borders and stacking | `node docs/refactor/screens/shadows.mjs <base> <theme> frontend` | Light: a plain `.bg-card.rounded-lg` has `box-shadow: rgb(10, 20, 40) 5px 5px 20px -5px` and `border-width: 1px 0px 0px`. Dark: the shadow is `none` or fully transparent. Both themes: the ringed cards (selected team in the dialog, the next draft step) show their `--brand` ring; the draft game tabs (selected, unselected, dashed unreached), the feature tiles (lead and plain) and the dialog team cards have `border-width: 1px` on all sides with the before border colors and style; a hovered light `.lift` card has the before `--shadow-2` value, and a hovered ringed `.lift` card keeps its ring. Grain `body::before` z-index is `-5`; the pixel map canvas is `-10`. |
@@ -267,6 +345,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
   - new `docs/refactor/screens/before/{states-dark,states-light}.json`
   - new `docs/refactor/screens/before/colors.json`, generated from `frontend/src` at `c4bc668`
 - **Before capture:** run the before API and Vite from `../wt-lol-before` at `86118f8` on `before-app.duckdb` (v25), as in §12 "Before server". Stop both before T0 starts.
+- **Before map answers (for T0's M31 check):** if `<scratch>/p5r2/b/maps_{wards,kills,deaths}_all.json` are gone, save `GET /api/teams/cloud9-kia/maps/{wards,kills,deaths}?window=all` from the before API to that folder before stopping it. Scratchpad only, never git.
 - **What:**
   - **tokens-diff:** compares two `tokens.mjs` outputs.
     - Pages pair by name (`start`, `draft`, ...), so before and after URLs may differ.
@@ -352,10 +431,12 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
   - `frontend/src/routes/*.tsx`
   - `frontend/src/components/scout/*.tsx`
   - `frontend/src/lib/{rate,window,team-tag,flags}.ts` and their `*.test.ts`
+  - new `frontend/src/lib/areas.ts` and `frontend/src/lib/areas.test.ts` (M31), new `frontend/src/components/scout/why-text.test.tsx` (D18); S3 moves all three
   - `frontend/e2e/app.ts`
   - `frontend/e2e/part-b.spec.ts` (`opponents[].games` becomes `played`; two new tests, step 5)
   - other spec files, only for the rows of the "Removed with main's API" table
   - `docs/refactor/PROGRESS.md` (Removed table and e2e baseline)
+  - Who edits which file: "Execution" below. The lead owns the shared set, `e2e/`, `proof-tests.md` and `PROGRESS.md`; each worker owns one disjoint group.
 - **What:**
   0. **Freeze the proof tests.** First commit of the branch: `docs/refactor/proof-tests.md`, one row per proof test of §9 and its storage table, with spec file, exact title at `c4bc668` and §9 row. Generic entries in §9 ("`part-b.spec.ts` Start tests (2)") become exact titles here.
   1. **Rename `Record`.** In `orval.config.ts`, add this inline `input.override.transformer`. orval 8.50 types it as `InputTransformerFn = (spec) => spec` (`node_modules/@orval/core/dist/index.d.mts:1921-1925`). It worked in the dry run: after `npm run api`, `export interface Record ` counts 0 and `export interface TeamRecord` counts 1, and `Partial<Record<Role, string>>` compiles.
@@ -387,8 +468,17 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
        - `Filters.game_numbers` is replaced by `slices`. `macro_sides` is gone, and with it the `macro` prop of `LolFilters`: macro pages read `Filters.sides`.
        - `ChampionStat.league_picked` becomes `league`. `FirstSide` and `FirstTake` `league_for_sides` become `league`. `ObjectivesOut.league` becomes `competition`.
        - `MapOut.estimated` becomes `evidence === 'estimated'`. `MapOut.window.games` becomes `scope.played`; `window.value` becomes `scope.window`.
-       - `SheetOut.bans_on_us` becomes `our_bans` (same description: the team's 5 most frequent bans against `opponent`). Its tile ids (`aimed:<champion>`) stay.
-     - **Gone:** every `Rate.hidden` branch is deleted, including the object literals with `hidden: false` (`maps.tsx:145`, `rate.test.ts:5`), which compile without error. The `below_privacy_floor` sentence goes, and so does every other privacy-floor sentence (`players.tsx:30-31`, `filter-panel.tsx:33,231,278,286`, `error-screens.tsx:17`).
+       - `SheetOut.bans_on_us` becomes `our_bans` (same description: the team's 5 most frequent bans against `opponent`). Its elements are `Suggestion`, not `TargetBan`: the champion is `subject` (was `champion`), `rate` keeps its meaning, and `others` is gone. The tile id stays `aimed:${subject}`, the same string as before. L8b's byte-for-byte rule on tile ids, `Ed` keys and row titles binds T0's edits to `routes/report.tsx` too.
+     - **Gone:** every `Rate.hidden` branch is deleted, including the object literals with `hidden: false` (`maps.tsx:145`, `rate.test.ts:5`), which compile without error. Where a `hidden` check also guarded an empty rate, the `n === 0` guard stays. Both `hidden?:` fields in `report-editor.tsx` go (`rateBadge` at line 219 and `KeptTile`'s `rate` at line 222). The `below_privacy_floor` sentence goes, and so does every other privacy-floor sentence (`players.tsx:30-31`, `filter-panel.tsx:33,231,278,286`, `error-screens.tsx:17`).
+     - **Every enum value has copy** (D18; the compiler sees none of these, because the maps are `Record<string, string>` today):
+       - `why-text.tsx`: the map is typed `Record<WhyCode, ...>`, so a later code is a compile error. Measured: 9 of 32 `/forecast` reasons (cloud9-kia against lyon) and 28 of 87 Draft board reasons after 3 bans use a new code, and today they print `undefined 8/15`. The three new codes, with their meaning from `backend/src/lol_draft`:
+         - `banned_against_opponent`: in draft scoring, every team's phase-1 bans aimed at the other team, x of n of that team's games (`services/draft/scoring.py` `_phase_one_bans`, `counts.py` `bans_against`). Copy: "Teams ban it against the other team in phase 1:".
+         - `team_banned_versus`: the acting team's phase-1 bans in its games against this opponent this season, x of n meetings (`counts.py` `versus_bans`). Copy: "This team bans it against this opponent in phase 1:".
+         - `most_played`: one of the team's most played picks (`services/counters.py` `protect`). Only `/protect` sends it, and LoL does not call it; it still gets copy: "One of this team's most played picks".
+         - `why[].phase` is null in 55% of reasons (18% before). The "any phase" fallback stays.
+       - `lib/rate.ts` gets `unitLabel`, a `Record<Unit, string>`: `teamgames` is "team games", `playergames` is "player games", `chances` (games where the champion was still open) is "games when open"; every other value prints as its own word. Every site that prints `rate.unit` uses it: `rate.tsx:23`, `viz.tsx:30,128,193`, `objectives.tsx:214`, `report-editor.tsx:219`. The literal header "League team-games" (`objectives.tsx:166`) becomes "League team games".
+       - `accuracy.tsx`: the `EvalKind` labels and the `noteText` cases become `Record<EvalKind, ...>` and `Record<NoteCode, ...>`.
+       - Unit tests: `why-text.test.tsx` renders `WhyText` for every value of `Object.values(WhyCode)` and finds non-empty text with no "undefined"; `rate.test.ts` checks that `unitLabel` gives non-empty text for every value of `Object.values(Unit)`, and that `teamgames`, `playergames` and `chances` do not print their key.
      - **Accuracy** (`accuracy.tsx`):
        - `EvalRow.scope` becomes `lists` (same values `all`, `sure`, `open`).
        - Add labels for the new `EvalKind` values `instead_in_list` and `next_game_in_list`.
@@ -401,6 +491,9 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
        - Vision (M26): `MapOut.team` and `PhaseEntry.cells_kept` count every cell with a spot, and `MapOut.minutes` keeps minutes from one game. Every sentence that claims the 8-spot floor or the one-game cut changes to say what is counted (`maps.tsx:54,85,126,141,171-179,233,239`). A phase is greyed only when it has no cell. The map note keeps its opening "N of their T <noun> in G games fall", which a frozen test reads.
        - Pools: `ComfortLeft.champions` and `EmptyPool.champions` are now a decayed pool (half-life 20, score at least 1.5), not "3+ games this season". Reword `draft.tsx:487` and the empty-pools sub on Head to head to "pool champions (recent games, weighted)". Headings stay ("Comfort picks left" is in a frozen test).
        - `Player.thin` is now under 8 games (was 10), `Filters.patches` keeps 1-game patches, and league baselines leave out the team itself ("every other team"). Copy that states the old rule changes with it.
+       - League baselines, measured: Objectives `league_games` 882 became 740 (`turrets[].league` 792/882 became 660/740); Jungle league blue 17/32 became 9/20 and red 24/32 became 8/12, since its set is the split's meetings without the team. The league lines on Jungle, Objectives, Economy and Start compare against other teams only, so a percent can move about 8 points for the same games. No code change: the PR shows these before and after numbers, and no copy holds a fixed league count.
+       - Map grid (M31): `grid` and `frame.grid` are 10 for wards and 5 for kills and deaths (all were 20), so cells are 4 and 16 times larger, and `u`, `v` are the new cell centres. Vision's `areaOf` (`maps.tsx:37-43`) has bands tuned to 0.05-wide cells: the mid band `abs(u+v-1) < 0.2` holds 7 diagonals at grid 20, 3 at grid 10 and 1 at grid 5. Measured with the page's own function, area shares moved (wards jungle 26% to 40%, kills jungle 29% to 18%), partly from the cells now kept, so "Most of their ... are in the ..." and "More ... than the league" can flip. `areaOf` moves to `lib/areas.ts` and takes the grid. The bands stay as they are, and an area takes a cell's count in proportion to the part of the cell's square inside it (the review's "cell bounds" option). Measured in this merge on the `all` window, re-binning the before 20-grid answers: this rule moves no area share more than 4 points on wards (grid 10) and 6 on kills and deaths (grid 5). Classing by the centre alone moves shares up to 19 points, and widening every band by half a cell up to 36, so neither is used. The copy names the grid ("map cells 10 by 10" for wards, "5 by 5" for kills and deaths). The heat radius (`1.35 / grid`, `map-explorer.tsx:137-141`, Start's Vision tile `index.tsx:358`) already follows the grid. Unit test `areas.test.ts`: area shares at grids 20, 10 and 5, with a cell that straddles a band edge split between two areas.
+       - `won` records (M32): `starts[].won`, `after_win.combos[].won`, `after_loss.combos[].won` and `league_won` were hidden with 0/0 in every before answer and now carry counts (`starts`: 33/46, 17/23, 16/31, 24/42). LoL's own "won x/n" line under "Which start do they take?" (`habits-extra.tsx:91-95`, drawn when `s.won.n > 0`) now shows on every start. It stays as a record with x/n and no verdict word; the contract calls it "A record: no test shows it repeats" (§10 #30).
      - **Unavailable windows (M18):** `Filters.unavailable` holds only patch ranges (under 10 games or over 3 of the team's patches) and sends no reason. It never lists a `last-N` window. A greyed range shows its game count (`played`), and one line states the contract's rule: "Patch ranges under 10 games or over 3 patches are not served." Delete the `last-` branch (`filter-panel.tsx:250-253`) and the `why()` text (`filter-panel.tsx:286`).
      - **Last N (M29):** `/matchup` and `/sheet` now answer 200 for a last-N window with an opponent, and `Filters.opponents` then lists the latest N games of both teams. Delete the `isLast` off-reason (`lol-filters.tsx:72`, `opponent-select.tsx:19`) and the dead `last_window` and `last_with_opponent` reasons (`error-screens.tsx:52,54`). The opponent field follows `Filters.opponents` in every window.
      - **Nulls to handle, never to "fix" by adding a param:**
@@ -417,7 +510,72 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
      - `e2e/part-b.spec.ts:95` reads `opponents[].games`. Rename it to `played`. With the old name, `met` is empty, `never` becomes a team met 7 times, and the frozen test "opponent filter: a team never met in the window is greyed" fails. This is a contract rename, named in the PR, with no M row. No tsconfig includes `e2e/`, so `tsc` never sees such reads.
      - Add both new tests to `docs/refactor/proof-tests.md`.
   6. **Removed with main's API.** Apply the table below. Complete it from the compiler: every widget, filter or sentence that loses its field gets a row. A row's source is a `docs/features.md` "Removed" row, or "contract only" when main dropped the field with no such row. Contract-only rows follow main too: removed, or rebuilt from the field the contract's own description names. The T0 PR lists the contract-only rows in one block, so the user sees them. The table goes into the PR body and `PROGRESS.md`.
-  7. **Proof test edits.** Each edit to a frozen test cites its table row in the PR body (D4).
+  7. **Proof test edits.** Each edit to a frozen test cites its table row in the PR body (D4). A frozen test whose premise main's API removed is edited under its table row, with the measured reason (D17).
+
+#### Execution: a lead and five workers (D20)
+
+One PR, one branch `refactor/t0`, cut from `origin/refactor/lol-frontend`. The PR cannot go green in parts, so the workers branch from the lead's shared-set commit (step 2) onto sub-branches `refactor/t0-a` to `refactor/t0-e`, each in its own worktree. Sub-branches are never PRs. The lead is the Opus reviewer; workers run on Sonnet or Opus. Slots: the lead and 5 workers make 6. No Vite and no e2e during the worker step.
+
+1. **Lead, commits 1 and 2.** First commit: `docs/refactor/proof-tests.md`. Second: the `orval.config.ts` transformer, `npm run api`, the two `Record` greps of the acceptance, and `generated.ts`.
+2. **Lead, commit 3: the shared set.** These files are imported by many routes, so they are final before the workers start. After this commit `tsc` shows only worker-file errors: 171 in round 1 (202 minus 31), then 163 in round 2 (193 minus 30).
+
+   | File (`frontend/src/`) | tsc errors | Imported by |
+   |---|---|---|
+   | `lib/rate.ts` (also `unitLabel`) | 1 | 12 files |
+   | `lib/rate.test.ts` | 1 | none |
+   | `lib/window.test.ts` | 1 | none |
+   | `components/scout/rate.tsx` | 2 | 15 files |
+   | `components/scout/viz.tsx` | 4 | 10 files |
+   | `components/scout/shell.tsx` (`useScouting`, `PageHead`, `TeamEntry.played`, `HealthOut.played`) | 5 | 9 routes |
+   | `components/scout/lol-filters.tsx` | 14 (13 in round 2) | 8 files |
+   | `components/scout/opponent-select.tsx` | 1 | matchup, report |
+   | `components/scout/lane-leaders.tsx` | 2 | draft-detail, draft, matchup, players |
+   | silent, no tsc error: `components/scout/filter-panel.tsx` (M18, privacy copy), `error-screens.tsx` (M29), `why-text.tsx` and `why-text.test.tsx` (D18) | 0 | lol-filters, shell, draft, matchup |
+
+   Before the workers branch, the lead writes a contract memo in the PR description. It is the workers' only coupling:
+   - `LolFilters` props: `kinds`, `answer?: ScopeOut | null`, `defaultWindow`, `quick`. `games` and `macro` are gone, so D and E drop `macro` from their calls.
+   - `PageHead` takes `answer?: ScopeOut` and reads `answer.window` and `answer.played`. `jungle.tsx:22` builds a `ScopeOut`-shaped object.
+   - `RateText`, `solid`, `confident`, `percent` and the `LaneLeaders` props are unchanged. `useLaneCounters` replaces `useLanes` inside `lane-leaders.tsx`.
+   - `WhyText` handles every `WhyCode`. `unitLabel` covers every `Unit`.
+   - `map-explorer.tsx` keeps the signatures of its exports `cellsOf` and `allSpots`: A uses them for the Start tile, and E owns the file. E may add exports, never change one.
+3. **Workers, on disjoint file groups.** Counts are tsc errors in round 1 / round 2.
+
+   | Worker | Files (`frontend/src/`) | Errors | Rows and notes |
+   |---|---|---|---|
+   | A, Start | `routes/index.tsx` 15/14, `components/scout/habits-extra.tsx` 13/21, `components/scout/draft-detail.tsx` 16/11 | 44/46 | M1 to M9, M24 (the tile waits for `/matchup`, then calls `/habits` with `m.scope.window`), M32; drop `opponent` at `index.tsx:119`; fallback note at `:132,142`; the Jungle card calls `useObjectives(team, { window })` with no `side`; Start's Vision tile at `:349-362` (M31) |
+   | B, Draft board, Players, Accuracy | `routes/draft.tsx` 6/5, `components/scout/draft-calls.tsx` 8/1, `routes/players.tsx` 10/10, `routes/accuracy.tsx` 14/13; silent: `components/scout/draft-board.tsx` | 38/29 | `useFearless`: the history moves to `HabitsOut.fearless` first, then the POST mutation is wired (two commits); M21, M30; the `draft.tsx:487` reword; `Player.games` to `played`; M27, M28; `EvalRow.scope` to `lists`; the `EvalKind` and `NoteCode` maps (D18) |
+   | C, Head to head, Report | `routes/matchup.tsx` 20/19, `components/scout/champion-lists.tsx` 1/0, `routes/report.tsx` 19/19; silent: `components/scout/report-editor.tsx` | 40/38 | M10 to M15, M23; the `Suggestion` empty state; both `/habits` calls with `m.scope.window`; M19, M20; `bans_on_us` to `our_bans` with `subject` and the same ids; the two `hidden?:` types; no heading left without a tile (`part-b.spec.ts` "every printed heading has something under it") |
+   | D, Economy, Jungle | `routes/economy.tsx` 25/24, `routes/jungle.tsx` 2/4 | 27/28 | M16; M17; the null `gd15`, `gold` and `closes_when_ahead` (15 errors, empty state); `PlayerLine.off`; drop `macro` |
+   | E, Objectives, Vision | `routes/objectives.tsx` 15/15, `routes/maps.tsx` 7/7; silent: `components/scout/map-explorer.tsx`; new `lib/areas.ts`, `lib/areas.test.ts` | 22/22 | M25; `league_for_sides` to `league`; `competition`; M26 (with `maps.tsx:303` and `map-explorer.tsx:122`); M31; the "League team games" header; drop `macro` |
+
+   Sum: 31 + 44 + 38 + 40 + 27 + 22 = 202 in round 1, and 30 + 46 + 29 + 38 + 28 + 22 = 193 in round 2. The only import between worker groups is `index.tsx` to `map-explorer.tsx`, which the memo freezes. `routeTree.gen.ts` shows as changed from CRLF churn: every worker runs `git checkout -- frontend/src/routeTree.gen.ts` before a commit. `PROGRESS.md` and the PR body are the lead's.
+
+   A worker is done when `npx tsc -b 2>&1 | grep -E "<its files>"` prints nothing (`tsc` is project-wide, so a worker never sees a green build, only its own files clean), `npx oxlint <its files>` gives 0 errors, and the greps of its rows pass.
+4. **Lead: merge.** Merge A to E into `refactor/t0` with `git merge --no-ff`; the groups are disjoint, so there is no conflict. `tsc -b` must then give 0. A residual error sits in a seam (a prop or an export): the lead fixes the seam, never a worker's file. Then G1 and the acceptance greps.
+5. **Lead only: e2e edits and the run.** No tsconfig covers `e2e/`, and one owner keeps five hands off `part-b.spec.ts`. Frozen-test edits, each with its PR-body line:
+
+   | Test | Edit | Row |
+   |---|---|---|
+   | `spec.spec.ts` "judge question 1: slot-by-slot repeats and bans against this opponent" | drop the slot assertion; rename "judge question 1: bans aimed at them, with x/n games" | M1, M5 |
+   | `spec.spec.ts` "macro context: Jungle shows the start side and scuttle follow-up with x/n" | drop line 163 (its `team-games` text goes with it); rename "macro context: Jungle shows the start side with x/n" | M16 |
+   | `part-b.spec.ts` "Vision: a phase with no kept cell is greyed with its reason in view" | the new asserted sentence (`:51`) | M26 |
+   | `spec.spec.ts` "Vision and fights: kills with no cell at 8+ say so instead of a verdict" (`:214`) | rewrite with a `page.route` that answers `team.rows: []` (the pattern of `part-b.spec.ts:42-46`) and the new empty-state wording; rename "Vision and fights: kills with no cell say so instead of a verdict" | M26 (D17) |
+   | `part-b.spec.ts:95` | `games` to `played` | contract rename, no M row |
+   | `e2e/app.ts` | remove the `/lanes` row, add the 5 rows | "What" step 5 |
+   | new "Players: a lane answers popover asks the API and shows x/n" and "Objectives: the control wards share is x/n wards and at most 100%" | add to `proof-tests.md` | "What" step 5 |
+
+   Renamed titles are updated in `proof-tests.md`. Then the E0 and E0-spec baselines, from one full-suite run.
+6. **Lead: review checklist.**
+   1. `git diff --name-only <shared-set commit>..refactor/t0-<x>` lists only that worker's files. Any other file is a violation.
+   2. `tsc` 0, lint 0 errors, unit tests, build. `generated.ts` has `TeamRecord` once and `Record` zero times.
+   3. Every acceptance grep below passes.
+   4. Every M row (M1 to M32, apart from M22) has a diff hunk. Every contract-only row is in the PR block.
+   5. Null cases: no `side` on the Jungle or Start jungle calls; `useDraftHabits` has no `opponent`.
+   6. Windows: every Head to head and Start tile `/habits` call carries `m.scope.window` (C's and A's call sites).
+   7. Silent files were edited by their owner: `filter-panel.tsx`, `error-screens.tsx` and `why-text.tsx` (lead); `draft-board.tsx` (B); `report-editor.tsx` (C); `map-explorer.tsx` (E).
+   8. Numbers read on screen, not only compiled: Objectives control wards show `placed` x/n (at most 100%); Vision area shares against the cell grid; Start's start cards; Head to head and Draft board reasons show no "undefined" (the rendered page text has none).
+   9. Visible-copy sweep: privacy, "one game", "8+", "under 8", "league facts", "team-games", "pick blind" (P5R1-09).
+   10. The second compile round leaves no `any`: `tsc` is 0 after the shim names are gone.
 
 #### Removed with main's API
 
@@ -439,7 +597,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
 | M14 | Head to head by game number (`matchup.tsx:125-140`) | `head_to_head.by_game_number` | features.md: no coach question; `side_by_game` stays | Removed | none |
 | M15 | Head to head "<team> wins their meetings" (`matchup.tsx:69`) | `HeadToHead.word` | features.md: the rating again; the record stays | Removed; the record line stays. `SeasonStrength.word` (line 58) stays. | none |
 | M16 | Jungle "Where does the first scuttle follow?" and the two follow-up KPIs (`jungle.tsx:37-38,50-51,59`) | `Jungle.follow_up` | features.md: does not repeat | Removed | `spec.spec.ts` "macro context: Jungle shows the start side and scuttle follow-up with x/n": the follow-up line goes; renamed "macro context: Jungle shows the start side with x/n" |
-| M17 | Economy "Do they win or lose turret plates?" and "Turret plates per game" (`economy.tsx:82-86,146-160`) | `plates`, `plates_lost` | features.md: one history line, `/economy` `outer_plates` | Remapped to one `outer_plates` line with x/n | none |
+| M17 | Economy "Do they win or lose turret plates?" and "Turret plates per game" (`economy.tsx:82-86,146-160`) | `plates`, `plates_lost` | features.md: one history line, `/economy` `outer_plates` | Remapped to one line, "Outer-turret plates before 14:00, per game": `team` against `league` (1.81 and 1.77 for `cloud9-kia`). It is one number for all lanes with no "lost" side; the old lines were per lane, taken and lost. Its `games` x/n is the sample ("142 of 142 games"), never shown as a plate count. | none |
 | M18 | Filter panel "Not offered: it differs from a longer window by one game" (`filter-panel.tsx:251-253`) and the "too close to another count" reason (`filter-panel.tsx:286`) | `Filters.hidden` | contract only (privacy floor dropped, `docs/decisions.md`) | Replaced: a greyed patch range from `Filters.unavailable` shows its game count, and one line states the contract's rule (under 10 games or over 3 patches). No reason per entry: the contract sends none. | none |
 | M19 | Report "Fearless: top champion by game" row and the "Fearless game N" tendency (`routes/report.tsx:91-93,99-113,127`) | `SheetOut.fearless_tracker` | contract only | Removed. Tile ids `game:<n>` stay unused (L8b). | none |
 | M20 | Report "Bans to make: their staples" row (`routes/report.tsx:83,123`) | `SheetOut.priority_by_role` | contract only | Removed. Tile ids `staple:<role>:<champion>` stay unused (L8b). | none |
@@ -447,26 +605,33 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
 | M23 | Head to head empty pools band column (`matchup.tsx:201`) | `EmptyPool.band` | contract only | Removed | none |
 | M24 | Start "Head to head" tile, "Ban aimed at them" (`routes/index.tsx:371-391`, `MatchupTile`) | `MatchupOut.bans_aimed` | features.md: `champions[].banned_against` | Remapped like M10: the top `champions[].banned_against` of the team's `/habits`, called with `window: m.scope.window` once the tile's `/matchup` answers | none |
 | M25 | Objectives "Control wards past the halfway line" (`objectives.tsx:73,171`) | `ObjectivesOut.control_wards` changed type (`MacroLine` to `ControlWards`); the share is now `placed` | contract only | Changed: the label shows `placed` (x/n wards); `team` and `league` show only as "bought per minute" with `games` x/n | none; new T0 test (step 5) |
-| M26 | Vision copy that claims the 8-spot floor and the one-game minute cut (`maps.tsx:54,85,126,141,171-179,233,239`) | `MapOut.team`, `PhaseEntry.cells_kept` and `MapOut.minutes` now keep every cell and minute | contract only | Changed: the copy says what is counted; a phase is greyed only with no cell | `part-b.spec.ts` "Vision: a phase with no kept cell is greyed with its reason in view": the asserted sentence changes from "no map cell has 8+ control wards" to the new wording; title unchanged |
+| M26 | Vision copy that claims the 8-spot floor and the one-game minute cut (`maps.tsx:54,85,126,141,171-181,233,239`), the "under 8 spots" league cell (`maps.tsx:303`, `map-explorer.tsx:122`) | `MapOut.team`, `PhaseEntry.cells_kept` and `MapOut.minutes` now keep every cell and minute | contract only | Changed: the copy says what is counted; a phase is greyed only with no cell. A league cell now exists for any cell with one spot, so "under 8 spots" shows only for a cell the league never had, and reads "no league spots". | `part-b.spec.ts` "Vision: a phase with no kept cell is greyed with its reason in view": the asserted sentence changes from "no map cell has 8+ control wards" to the new wording; title unchanged. `spec.spec.ts` "Vision and fights: kills with no cell at 8+ say so instead of a verdict" (`:214`, D17): measured on the default window (22 games), kills had 0 team rows before and 44 after (grid 5, 19 to 34 cells per phase), so the empty state (`maps.tsx:169-181`, `team.rows.length === 0`) never shows on real data. Rewritten with a `page.route` that answers `team.rows: []` and the new wording; renamed "Vision and fights: kills with no cell say so instead of a verdict" |
 | M27 | Accuracy "What is true across the league?" (four cards, 9 facts) | `ReferenceOut.league_facts` | contract only (no `tests` row carries those facts; `notes` carry no rates) | Removed | none; T0 runs the accuracy tests of `pages.spec.ts` and `part-b.spec.ts` |
 | M28 | Accuracy win-gate card "record only against record plus draft" | `ReferenceOut.win_gate` (`GateRow.record_only`, `record_plus_draft`, `verdict`) | features.md "Draft win %" (`win_draft`) | Remapped to the `tests` rows `win_gate`, `win_draft` and `win_estimate` | none |
 | M29 | Opponent field greyed under Last N, and the error reasons `last_window` and `last_with_opponent` (`lol-filters.tsx:72`, `opponent-select.tsx:19`, `error-screens.tsx:52,54`) | the old 422 for a last-N window with an opponent | contract only | Removed: the opponent field follows `Filters.opponents` in every window | none |
 | M30 | Draft board "League: x/n" after each game's new picks (`draft.tsx:526`) | `StageSummary.league` | contract only | Removed | none |
+| M31 | Vision area shares and their sentences (`maps.tsx:37-43,142-145,189-195`), heat radius (`map-explorer.tsx:75,91,137-141`), Start's Vision tile (`routes/index.tsx:349-362`) | `MapOut.grid` and `frame.grid`: 10 for wards, 5 for kills and deaths (was 20); rows capped at 50 | contract only | Changed: map cells are 10 wide (wards) and 5 wide (kills, deaths). `areaOf` moves to `lib/areas.ts` and splits each cell's count by the part of the cell inside each area; the copy names the grid. Owners: E (Vision), A (Start tile). | none |
+| M32 | Start "Which start do they take?" "won x/n" line (`habits-extra.tsx:91-95`); `after_win`, `after_loss` `combos[].won` | `won` was always hidden (0/0); now it carries counts | contract only (privacy floor dropped) | Shown: LoL's own line now draws on every start, as a record with x/n and no verdict word (§10 #30) | none |
 
 M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, so the lane answers stay whole. Row numbers are not reused. T0 adds rows for what the compiler finds beyond these (for example `PlayerLine.off`). `ComfortLeft.band` and `StreakEnded.baseline` need no row: no LoL file reads them.
 
 - **Depends on:** P1.
-- **Parallel:** none.
+- **Parallel:** no other task. Inside T0, workers A to E run in parallel after the lead's shared set ("Execution").
 - **Acceptance:**
   - `docs/refactor/proof-tests.md` is the branch's first commit and lists every §9 proof test with an exact title.
+  - The review checklist ("Execution" step 6) is in the PR body, each item ticked.
   - `grep -c "export interface Record " src/api/generated.ts` gives `0`.
   - `grep -c "export interface TeamRecord" src/api/generated.ts` gives `1`.
   - `grep -rnE "useLanes\b|useLedger|usePreviewRoute|useJungle\b|DraftHabitsOut|below_privacy_floor|game_numbers|macro_sides|league_for_sides|fearless_tracker|priority_by_role|bans_on_us|bans_aimed|league_facts|\.win_gate\b|last_with_opponent" src --exclude=generated.ts` gives no hits.
   - `grep -rnE "What repeats in their draft|By draft phase|Their specials|pick blind|When does each role get picked|scuttle follow|turret plates|Turret plates per game|Not offered|What is true across the league" src` gives no hits.
   - `grep -rniE "privacy|too close to another|one game away" src --exclude=generated.ts` gives no hits.
-  - `grep -nE "8\+|8 or more|only one game" src/routes/maps.tsx src/components/scout/map-explorer.tsx` gives no hits.
+  - `grep -nE "8\+|8 or more|8 spots|under 8|only one game" src/routes/maps.tsx src/components/scout/map-explorer.tsx` gives no hits.
   - `grep -rnE "\.games\b|games: number" e2e` gives no hits.
-  - No schema in the v71 contract has a `hidden` property, so `tsc` rejects every rate read of it. `grep -rnE "\.hidden\b|hidden\?:|hidden: (true|false)" src --exclude=generated.ts` may hit only `document.hidden` (pixel map), the report editor's own section list (`draft.hidden`, a real feature) and the filter panel's own `hidden` prop if T0 still feeds it. The `hidden?:` field in the editor's `rateBadge` type goes.
+  - `grep -rn "team-games" src e2e` gives no hits. `grep -n "Record<string, string>" src/components/scout/why-text.tsx` gives no hits.
+  - `why-text.test.tsx`, the `unitLabel` test in `rate.test.ts` and `areas.test.ts` pass. The rendered text of Head to head (`/matchup?team=cloud9-kia&opponent=lyon`) and of the Draft board after 3 bans has no "undefined".
+  - M31: a scratch script re-bins the before 20-grid `/maps` answers for `cloud9-kia` (`<scratch>/p5r2/b/maps_{wards,kills,deaths}_all.json`; the default window has no kills or deaths rows before) to the new grids. It compares the old `areaOf` on the 20 grid with the new one on the re-binned grid, on the same counts. No area share moves more than 5 points on wards and 6 on kills and deaths (this merge measured 4 and 6 with the chosen rule; `<scratch>/p5merge/areas.py`). The PR prints the table.
+  - League baselines: the PR shows the before and after league numbers above. `grep -rniE "league.*\b[0-9]{3}\b" src --exclude=generated.ts` hits no copy with a fixed league count; the PR prints the hits it read.
+  - No schema in the v71 contract has a `hidden` property, so `tsc` rejects every rate read of it. `grep -rnE "\.hidden\b|hidden\?:|hidden: (true|false)" src --exclude=generated.ts` may hit only `document.hidden` (pixel map), the report editor's own section list (`draft.hidden`, a real feature) and the filter panel's own `hidden` prop if T0 still feeds it. The `hidden?:` fields in the editor's `rateBadge` and `KeptTile` types go.
   - Every Removed row is in the PR body and `PROGRESS.md` with its source. Contract-only rows are in one block, `ObjectivesOut.control_wards` (M25) among them.
   - Every edited frozen test has a PR-body line with its M row.
   - G1 passes. G3 passes.
@@ -491,7 +656,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - Copy Val's `.oxlintrc.json` (layering and size rules) and `.oxfmtrc.json` byte for byte.
   - Add `tests` to `include` in `tsconfig.app.json`.
   - The vitest block already has Val's shape; no change there.
-  - Run `npm ci` after the merge in every worktree. From here until C3, `package.json` is frozen.
+  - Run `npm ci` after the merge in every worktree. From here until C3, no dependency changes; S2 only reorders `package.json` keys, and from the S2 merge the file is frozen.
 - **Depends on:** T0.
 - **Parallel:** none. It changes `package.json`.
 - **Acceptance:**
@@ -501,20 +666,19 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - A scratch `node` script compares `packages[*].version` in the old and new `package-lock.json` for every package kept in both: 0 changes. The lockfile diff is about 9,300 lines of removals and peer flags, too long to read, so the script stands in for the reader.
   - `diff .oxlintrc.json ../../wt-val-src/frontend/.oxlintrc.json` is empty. The same holds for `.oxfmtrc.json`.
   - `npm run lint` reports 0 errors and 0 `no-restricted-imports` hits (dry run: 0 errors, 127 warnings). `tsc -b` passes with `tests` in `include` and no `tests/` folder yet.
-  - G1 passes. Warnings are not gated until S2 writes the baseline.
+  - G1 passes. The PR gives the warning count of `npm run lint` (dry run: 127).
 - **Risk:** low. Removed packages have no importer (checked in 02-diff §2). The dry run installed, built and tested with this exact change.
 
 ### S2. One formatting pass
 
 - **Files:**
-  - every file `npm run format` changes, listed in the PR. The dry run found 86 of 88 checked files: the `ts` and `tsx` files under `frontend/src` and `frontend/e2e`, `frontend/*.config.ts`, and also `frontend/components.json`, `frontend/index.html`, `frontend/tsconfig.json` and `frontend/src/data/player-countries.json`. oxfmt's `ignorePatterns` skip `src/api/generated.ts`, `src/routeTree.gen.ts`, `*.md` and `*.css`.
-  - new `docs/refactor/lint-baseline.txt`
+  - every file `npm run format` changes, listed in the PR. The dry run found 86 of 88 checked files: the `ts` and `tsx` files under `frontend/src` and `frontend/e2e`, `frontend/*.config.ts`, and also `frontend/components.json`, `frontend/index.html`, `frontend/tsconfig.json`, `frontend/tsconfig.app.json` (17 lines), `frontend/package.json` (key order only: "private" moves below "version") and `frontend/src/data/player-countries.json`. oxfmt's `ignorePatterns` skip `src/api/generated.ts`, `src/routeTree.gen.ts`, `*.md` and `*.css`.
   - `.github/workflows/ci.yml`
   - `prek.toml`
 - **What:**
   - Run `npm run format`, then `npm run format:check`. Repeat until the check exits 0. LoL's code needs two passes today: `draft.tsx` near line 268 changes again on the second. Commit the result as `style(frontend): format with oxfmt`, with no other change.
-  - Write `docs/refactor/lint-baseline.txt`: one `<rule> <path>` line per warning of `npm run lint` at the formatted head, sorted. Expect about 140 (127 before the format; the size warnings rise from 8 to 22). From here on G1 fails on any warning not in it (§11, "Lint baseline").
-  - The PR lists the size, by the `max-lines` count, of every route and component file over 300 lines after the format. Lane sizes in §5 are dry-run estimates until then.
+  - The PR gives the warning count of `npm run lint` before and after the format, per rule and per file. The dry run measured 129 before and 143 after in `src` and `e2e`, 0 errors: `only-export-components` 89, `max-lines-per-function` 12, `complexity` 12, `max-params` 10, `max-lines` 10, `max-statements` 3, others 7. The rise comes from the size rules on the longer files the format makes, so S2 may raise the count (§11, "Lint warnings").
+  - The PR lists the size, by the `max-lines` count, of every route and component file over 300 lines after the format, and every function over 150 lines. §5 "Must split" holds the dry-run figures until then.
   - Add `npm run format:check` to the `frontend-test` job after lint.
   - Add Val's prek hook line exactly: `{ id = "oxfmt", name = "oxfmt", language = "system", entry = "npm --prefix frontend run format:check", files = '^frontend/', pass_filenames = false }`. It is local only and needs `node_modules` in `frontend/`; lane worktrees have it through the junction (§11). CI skips it.
   - Set `SKIP: no-commit-to-branch,oxfmt` in the checks job, as Val does.
@@ -524,14 +688,14 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 - **Acceptance:**
   - `npm run format:check` exits 0. One more `npm run format` changes nothing.
   - `git diff --name-only <S1 head> <format commit>` equals the list of files `npx oxfmt --check` named at the S1 head.
-  - G1 passes, with `lint-baseline.txt` in place.
+  - G1 passes: lint 0 errors.
   - Build both heads. With hashes removed, the `dist/assets` names are the same (34 in the dry run). The PR lists each name whose byte size differs, with both sizes (the dry run lost 36 bytes of JS in all). Content hashes are not compared: one changed chunk renames every importer.
   - `npm test` (30 tests), `pages.spec.ts` and `flows.spec.ts` pass.
 - **Risk:** low. Formatting is mechanical. Names, sizes, unit tests and two specs catch a change in output.
 
 ### S3. Folder move into Val's layout
 
-- **Files:** the table below, plus every importer, `frontend/components.json` (css path), `frontend/src/main.tsx`, `frontend/vite.config.ts` (if a path changes) and `docs/refactor/lint-baseline.txt` (paths only).
+- **Files:** the table below, plus every importer, `frontend/components.json` (css path), `frontend/src/main.tsx`, `frontend/vite.config.ts` (if a path changes).
 - **What:** `git mv` and import updates only. Routes stay where they are until S5a.
 
 | Old path (`frontend/src/`) | New path (`frontend/src/`) |
@@ -554,7 +718,9 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 | `lib/report-store.ts` | `lib/report/report-store.ts` |
 | `lib/team-tag.ts` | `lib/teams/team-tag.ts` |
 | `lib/window.ts` | `lib/nav/window.ts` |
+| `lib/areas.ts` (T0, M31) | `lib/map/areas.ts` (a LoL name; Val's `lib/map/` files are never copied) |
 | `lib/*.test.ts` | `tests/lib/<area>/<same name>.test.ts`, with `@/` imports |
+| `components/scout/why-text.test.tsx` (T0) | `tests/components/shared/why-text.test.tsx` |
 
 - **Depends on:** S2.
 - **Parallel:** none.
@@ -562,7 +728,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `git diff -M --name-status <S2 head>` shows `R` for every file in the table.
   - `git diff -M -U0 <S2 head> -- frontend/src frontend/tests | grep -E '^[+-][^+-]' | grep -vE "import|from '|components.json"` gives no output.
   - `ls src/components/scout` fails. `ls src/lib/*.ts` lists only `utils.ts`. `find src -name "*.test.*"` gives no output.
-  - `npm run lint` reports 0 `no-restricted-imports` hits: the move keeps the lib, hooks, components direction. `lint-baseline.txt` has the same number of lines, with the new paths.
+  - `npm run lint` reports 0 `no-restricted-imports` hits: the move keeps the lib, hooks, components direction. `npm run lint` gives the same warning count as at the S2 head.
   - G1 passes.
   - G7: the full suite gives the E0 count.
 - **Risk:** medium. About 50 paths change, but the check proves it is a pure move.
@@ -638,7 +804,6 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `frontend/src/routeTree.gen.ts`
   - new `docs/refactor/screens/pages-after.json`; `docs/refactor/screens/{capture,tokens}.mjs` (init scripts)
   - new `frontend/tests/lib/nav/{nav,page-search,redirects}.test.ts`, `frontend/tests/lib/query/api.test.ts`, `frontend/tests/components/errors/{error-notice,error-copy}.test.tsx`; edit `frontend/tests/lib/query/query.test.ts` (S5a is its only owner)
-  - `docs/refactor/lint-baseline.txt` (paths of the moved routes only)
 - **What:**
   - **Root and index:**
     - Root drops `validateSearch`.
@@ -774,6 +939,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     - LoL's `lastChoices`: the kept label ("Last 10, 8 kept"), the `N games` note and the hint.
     - The "Back to the default patch" link and the "Default: the latest patch..." text.
     - `useOpponentOff` (LoL's, from `Filters.opponents`) moves to `hooks/page-scope.ts`. Val's `useYourTeamOff` is not ported: it reads Val's `teams_with_maps`.
+    - Val's `hidden` branch in `window-fields.tsx` (line 47, "Not shown: ... too close to another count to keep a single ... private") is not ported. A greyed patch range uses the M18 line from T0.
   - **Team marks:**
     - `TeamBadge` and `TeamTag` read `colour`, `ink` and `tag` from `TeamEntry` through `useTeams()` by slug, with no `team-info.json` and no `teamInfo()`.
     - Sites that pass a `slug`, and so show a badge: sidebar TeamCard, `/teams` list, dialog cards, and Head to head `TeamPair` (L7). The report sheet passes none and keeps the neutral tag: a `--badge-N` fill on paper would be a new color in print.
@@ -799,6 +965,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `grep -n "SNOW = true" src/components/app/pixel-map.tsx` gives one hit. `ls src/components/app/pixel-field.tsx` fails.
   - `ls src/components/legacy/shell.tsx` fails.
   - `grep -rn "outline-offset" src/components/{filters,teams,app}` gives no hits.
+  - `grep -rniE "privacy|too close to another|hidden\[" src/components/filters` gives no hits.
   - `git diff <S5a head> -- frontend/index.html frontend/package.json frontend/package-lock.json` is empty.
   - G1 to G5 pass on `/teams`, `/teams/cloud9-kia/`, `/terms` and `/privacy`.
   - G9 passes for the filter chip, team card, `TeamTag` and nav (with TeamCard) pairs. G10 passes (nav, ring and focus probes as the main ones).
@@ -823,22 +990,25 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - new `frontend/src/components/shared/{layout,section,rate,bars,viz,icons}.tsx`
   - `frontend/src/lib/stats/rate.ts`
   - edit `frontend/tests/lib/stats/rate.test.ts` (S6a is its only owner)
-  - new `frontend/tests/components/shared/{bars,layout,viz,rate}.test.tsx`; Val's tests for these parts where they exist
+  - new `frontend/tests/components/shared/{bars,layout,viz,rate}.test.tsx`. All are new: Val has no test for these parts. Its one `shared/` test, `hint.test.tsx`, comes unchanged in S4. Val's `overview-body.test.tsx` is not ported: it tests an out-of-scope page and asserts "to publish".
 - **What:**
   - Val's `Line`, `Verdict`, `KpiStrip`, `Grid2`, `Block`, `Note`, `Seg`, `Section`, `EmptyState`, `RateText`, `BarItem`, `BarList`, `Kpi`, `HeatCell` and `HeatCellLegend`, with every `hidden` branch removed.
-  - LoL text stays visible (D6), and LoL call sites must fit. These Val-side changes are optional props, so Val-shaped callers do not change:
-    - `Block`: `sub` renders as a visible `mt-0.5 text-label text-faint` line, not in a Hint. `title` is optional, so LoL's untitled `Panel` sites (`draft-detail.tsx:52`, `draft.tsx:267`) become `Block`. `attn` passes through as `data-attn` (e2e reads `data-attn=sure-card`). The title keeps Val's h2 and type (§10 #29).
+  - LoL text stays visible (D6), and LoL call sites must fit. These Val-side changes are optional props, so Val-shaped callers do not change. The round 2 prototype measured them at about zero net lines:
+    - `Block`: `sub` renders as a visible `mt-0.5 text-label text-faint` line, not in a Hint. `title` is optional, so LoL's untitled `Panel` sites (`draft-detail.tsx:52`, `draft.tsx:267`) become `Block`; an untitled `Block` has no body margin (Val's `mt-3.5` applies only under a title). `attn` passes through as `data-attn`. The one LoL card with `attn` is `routes/index.tsx:150` (`repeat`); `data-attn="sure-card"` and `"not-enough"` sit on a `li` and a `details` in `start-blocks.tsx`, not on a card, and stay on their own elements (L1). The title keeps Val's h2 and type (§10 #29).
     - `Kpi`: `note` renders as LoL's visible bottom line, not in a Hint (`players.tsx:61` shows "N pro games" there, a sample size). The league tick is `bg-foreground`. The comparison prop keeps Val's name `baseline`; lanes rename LoL's `against` at the call sites they rebuild.
+    - `KpiStrip` (D21): LoL's `lg:grid-flow-col lg:auto-cols-fr` in place of Val's `lg:grid-cols-4`, so the columns follow the tile count. Jungle, Head to head and Draft detail have 5 tiles; with Val's class the fifth wraps to a second row at 1024 px and up.
     - `BarList`, `BarItem`: `RateText` without `compact`, so a row reads "3/10 games"; a `sub` slot per item (`habits-extra.tsx:92`); LoL's "League" legend line under the bars.
-    - `Verdict`: `empty` optional with LoL's default "No clear pattern in this window."; `rest` optional; no `slice(0, 3)`, so every item LoL shows still shows; empty text `font-semibold` in the foreground color. Its `image` prop goes: no LoL site passes one.
+    - `BarList` label (D21): it wraps with `leading-tight`, as LoL's `BarRows` does, and has no `truncate`. With Val's class, 4 of 5 real labels were cut at 375 px with no tooltip ("Mid lane, outer turret", "Bot lane, inhibitor turret", "League, blue side", "Cloud9 Kia: first dragon"). The right column is auto with `min-w-[7.5rem]`, as LoL's: Val's fixed 6.5rem phone column overflows by 1 px on "42% 103/245 games".
+    - `Verdict`: `empty` optional with LoL's default "No clear pattern in this window."; `rest` optional; no `slice(0, 3)`, so every item LoL shows still shows; empty text `font-semibold` in the foreground color. Its `image` prop goes: no LoL site passes one. It keeps Val's `data-attn="verdict"` as the default and takes an optional `attn`.
     - `Seg`: `disabled` and `describedBy` props, used by the Draft board's Series, Blue side and Picks first controls (`draft.tsx:146-152`).
     - `RateText` and `Kpi` keep LoL's strings: "too few X to show" (not "to publish"), and "Few games: no verdict" with no period.
+    - Units (D18): every place in these files that prints `rate.unit` (Val's `shared/rate.tsx`, `bars.tsx` and `viz.tsx` print it raw) prints `unitLabel(rate.unit)` from T0, so no raw key such as `teamgames` comes back.
   - State colors per §4a: `Seg` idle `border-input`, selected `border-primary bg-primary text-primary-foreground` with `aria-pressed`; `BarList` `tone` prop and `--chart-3` hatch at full opacity; heat hatch on `--track`; no `outline-offset-*`.
   - LoL-only parts join those files, unchanged (D7): `RateBar` in `shared/rate.tsx`; `CompareBars` in `shared/bars.tsx` (two plain numbers with a `fmt`, an `n` string and a `note`; Economy's CS per minute and plates per game); `Limited`, `TableWrap` and `KpiStat` (a non-share value in `text-gold`) in `shared/viz.tsx`.
   - `shared/section.tsx` is Val's file as is: its `Section` already equals LoL's.
   - `shared/icons.tsx`: `SideDot` only, on LoL sides (`blue` gives `bg-side-1`, `red` gives `bg-side-2`). L2 and L8b may use it.
   - Not ported: `PairBars` and `PairItem` (they take `Rate`s; `CompareBars` stays), `hooks/use-top.tsx` (lanes keep `Limited`, whose link is `text-brand-2`; Val's is `text-accent-text`), `shared/counter-lines.tsx` (it words Val's `/flags` rows, out of scope) and `hooks/use-pin.ts` (no LoL user; L5 keeps its own pin state).
-  - `lib/stats/rate.ts` takes Val's helpers and keeps LoL's `percent`, `solid` and `confident` with their current meaning. Legacy callers compile unchanged.
+  - `lib/stats/rate.ts` takes Val's helpers and keeps LoL's `percent`, `solid` and `confident` with their current meaning, and T0's `unitLabel`. Val's `live` takes `Pick<Rate, 'n'>`, with no `hidden`. Legacy callers compile unchanged.
   - Lanes use this map:
 
 | LoL part (legacy) | Shared part |
@@ -847,6 +1017,8 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 | `VerdictBand` | `Verdict` |
 | `Segmented` | `Seg` (LoL's colors, `disabled`, `describedBy`) |
 | `BarRows` | `BarList` (`tone`, units, `sub`, legend) |
+| `BarRows` item `league` (a number; 8 `rate:` sites) | `BarItem` `ref` |
+| `VerdictBand` `items` (7 sites) | `Verdict` `lines` |
 | `CompareBars` | `CompareBars` (LoL part, moved) |
 | `HeatLegend` | `HeatCellLegend` |
 | `KpiStrip`, `Kpi` | `KpiStrip`, `Kpi` (`baseline` for `against`; `note` visible) |
@@ -859,13 +1031,15 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 - **Acceptance:**
   - `grep -rnE "\.hidden\b" src/components/shared/{layout,section,rate,bars,viz}.tsx src/lib/stats/rate.ts` gives no hits. Val's `rate.hidden` branches (`shared/rate.tsx:18`, `shared/viz.tsx:92`) are gone. `aria-hidden` and the `hidden` class stay.
   - `grep -rn "outline-offset\|bg-chart-2\|var(--input) 0 3px" src/components/shared` gives no hits. `grep -rnE "PairBars|PairItem|use-top" src` gives no hits.
+  - `grep -rn "\.unit\b" src/components/shared` hits only `unitLabel(...)` calls.
   - Unit tests:
     - `confident`: (10 games, 30%) is true; (9, 50%) is false; (10, 29%) is false.
-    - `BarList` with `tone="chart-3"` paints `var(--chart-3)`; a thin rate paints the `--chart-3` hatch with no opacity below 1; a row's text matches `\d+/\d+ games`; an item's `sub` and the "League" legend render.
+    - `BarList` with `tone="chart-3"` paints `var(--chart-3)`; a thin rate paints the `--chart-3` hatch with no opacity below 1; a row's text matches `\d+/\d+ games`; an item's `sub` and the "League" legend render; the label has no `truncate` class.
+    - `KpiStrip` has `lg:grid-flow-col` and `lg:auto-cols-fr` and no `lg:grid-cols-4`.
     - `Seg` marks the chosen option `aria-pressed="true"` with `bg-primary`; with `disabled`, the group has `opacity-60` and `aria-describedby`.
-    - `Block` shows `sub` as text in the document with no Hint button, renders without `title`, and sets `data-attn`.
+    - `Block` shows `sub` as text in the document with no Hint button, renders without `title` and with no body margin then, and sets `data-attn`.
     - `Kpi` shows `note` as text with no Hint button; its tick has `bg-foreground`.
-    - `Verdict` with no `empty` shows "No clear pattern in this window."; with four items it shows four.
+    - `Verdict` with no `empty` shows "No clear pattern in this window."; with four items it shows four; it has `data-attn="verdict"` unless `attn` is passed.
     - `RateText` on an empty rate says "too few ... to show".
   - G9 passes for every S6a pair (§P1 table).
   - G1 and G3 pass.
@@ -900,8 +1074,9 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
       - the team line `{ name, league }`, with the league from the last of `TeamEntry.events`;
       - the scope line in Val's `sub` slot, visible `text-muted-foreground`: "<window label>, N games" (D6). `spec.spec.ts` reads `/All games, \d+ games/` there, and the Jungle test reads `Season \d{4}, \d+ games`;
       - the fallback-window note (feature #11) under it, `text-label text-faint`: it reads `scope.window` against the requested window, "Using X: Y has too few games for this team or the opponent.";
-      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `rate.unit` in `text-base font-medium text-faint`, so each reads "12/20 games";
+      - `TeamKpis` read `HabitsOut.record` (`TeamRecord`): "Games won", "Won on blue" and "Won on red" from `games`, `blue` and `red`. `value()` appends `unitLabel(rate.unit)` in `text-base font-medium text-faint`, so each reads "12/20 games";
       - `filters` render `page-filters` with those fields; `quick` and `defaultWindow` pass to the filter panel.
+    - Split (D21): with all of this in one function, the round 2 prototype's `PageHead` has complexity 33 (limit 20; LoL's old one is 21). `PageHead` keeps the layout. `ScopeLines` renders the scope line and the fallback note. A `useScope` hook in `hooks/page-scope.ts` works out the window label, the game count and the fallback from `answer`, `games` and the URL window. Each function stays under complexity 20 and 150 lines.
     - `HeadArt` is rewritten: one `<img src={MAP_IMAGE}>` inside Val's mask, the wrapper with no opacity, no crossfade layers, no `useSearch`. The image keeps LoL's `opacity-60 saturate-50`, light `opacity-40` (§4a). Val's wrapper `opacity-28` would stack to about 0.17.
     - `Status` is Val's 520 px skeleton, on `bg-accent-tint`.
   - **`page-filters` with LoL fields:**
@@ -917,6 +1092,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 - **Parallel:** with E1 and L8a.
 - **Acceptance:**
   - `grep -rnE "useMaps|weapons|agent-icon|usePageMap|useOperator|useOverview" src/components/{page-head,filters} src/hooks` gives no hits.
+  - `npx oxlint src/components/page-head src/hooks/page-scope.ts` gives no `complexity` or `max-lines-per-function` warning.
   - Unit tests:
     - side and game exclude each other
     - a greyed game place shows its reason as text, with no `sr-only` ancestor
@@ -984,7 +1160,9 @@ All lanes share this acceptance (call it LA) on top of their own:
   - G9 passes for the pairs the lane uses. G10 passes on the lane's page.
 - **Numbers and size:**
   - Every number shows `x/n games`. `pages.spec.ts` "puts a sample beside every percentage" passes for the page.
-  - No lane file is over 400 lines by the `max-lines` count (blank lines skipped), so `npm run lint` shows no `max-lines` warning in lane files. G1's lint baseline holds: no new warning.
+  - Units print through `unitLabel` (D18): `grep -n "\.unit\b" <lane files>` hits only `unitLabel(` calls.
+  - No lane file is over 400 lines by the `max-lines` count (blank lines skipped), and no function in a lane file is over 150 lines, so `npm run lint` shows no `max-lines` or `max-lines-per-function` warning in lane files. The files and functions in "Must split" below are split by their lane.
+  - Lint warnings (D14): the PR body gives the oxlint warning count over every file the lane touched, new split files included, at its base and at its head (`npx oxlint <files>`). The head count is not higher.
 - **Checks:**
   - G1, G2 (on the lane's page), G3, G5 and G8 pass.
   - G7: the lane's named specs pass, and before the PR the full suite passes.
@@ -994,18 +1172,36 @@ All lanes share this acceptance (call it LA) on top of their own:
   - A lane edits only tests that open its page. An edit to a frozen proof test needs a PR-body line (§11).
   - No lane changes `package.json`.
 
+**Must split** (D14). Sizes are the round 2 dry run after S2's format, by the `max-lines` count; S2's PR gives the final figures. Limits: 400 lines a file, 150 lines a function.
+
+| Lane | File after S3 (`frontend/src/`) | Lines after S2 | Functions over 150 lines |
+|---|---|---|---|
+| L1 | `routes/teams.$team.index.tsx` (Start) | 544: split | none |
+| L1 | `components/start/habits-extra.tsx`, `components/start/draft-detail.tsx` | under 400 (draft-detail 213) | `HabitsExtra` 162, `DraftDetail` 160 |
+| L2 | `routes/teams.$team.draft.tsx` | 753: split | `DraftSeries` 335 (complexity 54, 43 statements) |
+| L2 | `components/draft/draft-board.tsx` | 504: split | none |
+| L4 | `routes/teams.$team.objectives.tsx` | 395: may split; any added line crosses 400 | `Body` 227 |
+| L5 | `routes/teams.$team.maps.tsx` | 526: split | `Body` 254 |
+| L6 | `routes/teams.$team.economy.tsx` | 378 | `Body` 197 |
+| L7 | `routes/teams.$team.matchup.tsx` | 431: split | `Body` 279 |
+| L8a | `components/report/report-editor.tsx` | 1908: split into Val's 9-file shape | `Panel` 302, `Inner` 189 |
+| L8b | `routes/teams.$team.report.tsx` | 355 | `Sheet` 253 |
+| L9 | `routes/accuracy.tsx` | 391: may split; any added line crosses 400 | `Body` 246 |
+
+The twelfth function, `FilterPanel` (159) in the legacy filter panel (798 lines), is not split: S5b replaces the part, and the legacy file goes with its last importer (§11). The same holds for `legacy/team-picker.tsx` (533) and `legacy/viz.tsx` (403).
+
 | ID | Lane | Files (`frontend/src/` unless noted) | Features (§9) | Named specs | Depends on | Risk |
 |---|---|---|---|---|---|---|
-| L1 | Start | `routes/teams.$team.index.tsx`, `components/start/*` | 7, 11, 12, 13 | `spec.spec.ts` judge questions 1 and 2, side, window and evidence tests; `part-b.spec.ts` Start tests; `start.spec.ts`; `start-overview.spec.ts`; `fixes.spec.ts` "Start links carry its all-games window"; new: the Head-to-head tile's `/habits` request carries the matchup's `scope.window` (M24) | S6b, E1 | medium: densest page (393 lines by `wc -l` today, about 600 after S2, so it splits), reads map parts it does not own |
-| L2 | Draft board | `routes/teams.$team.draft.tsx`, `components/draft/*` (new split files included), `components/shared/{champion-icon,lane-leaders,why-text}.tsx` | 1, 10, 16 (Us and Them fields), 19 | `draft.spec.ts`; `spec.spec.ts` "Draft board:" tests and "counter-strategy"; `part-b.spec.ts` "light theme: a banned champion"; new: one splash at most on the Draft board | S6b, E1 | high: 509-line route by the lint count, 753 after S2 (measured), 20-step Fearless series, mutations |
+| L1 | Start | `routes/teams.$team.index.tsx`, `components/start/*` | 7, 11, 12, 13 | `spec.spec.ts` judge questions 1 and 2, side, window and evidence tests; `part-b.spec.ts` Start tests; `start.spec.ts`; `start-overview.spec.ts`; `fixes.spec.ts` "Start links carry its all-games window"; new: the Head-to-head tile's `/habits` request carries the matchup's `scope.window` (M24) | S6b, E1 | medium: densest page (373 lines by the lint count today, 544 after S2, measured, so it splits; two functions over 150 lines), reads map parts it does not own |
+| L2 | Draft board | `routes/teams.$team.draft.tsx`, `components/draft/*` (new split files included), `components/shared/{champion-icon,lane-leaders,why-text}.tsx`, new `lib/draft/series.ts`, new `hooks/use-series.ts`, new `tests/lib/draft/series.test.ts`, new `tests/hooks/use-series.test.tsx` | 1, 10, 16 (Us and Them fields), 19 | `draft.spec.ts`; `spec.spec.ts` "Draft board:" tests and "counter-strategy"; `part-b.spec.ts` "light theme: a banned champion"; new: one splash at most on the Draft board; new: the series tests in L2 details | S6b, E1 | high: 509-line route by the lint count, 753 after S2, and `draft-board.tsx` 504 (both measured); `DraftSeries` is 335 lines with complexity 54; 20-step Fearless series, mutations |
 | L3 | Players | `routes/teams.$team.players.tsx`, `components/players/*`, `lib/game/{flags.ts,player-countries.json}`, new `hooks/use-player-places.ts`, `components/shared/player-flag.tsx` (internals only, props stable), `tests/lib/game/flags.test.ts`, `e2e/app.ts` (remove the `GET /api/players` allowlist line), `lib/text/notices.ts` and `routes/terms.tsx` (player places credit only) | flags from `/api/players`, Russia and Belarus hidden; the credit names the API's `source` and `fetched` | `spec.spec.ts` "champion pools", "filters: a game place"; T0's "Players: a lane answers popover asks the API and shows x/n"; new: no `ru` or `by` flag on Players; unit: the API-fed lookup trims and lowercases the handle | S6b, E1 | medium: switches the flag source (Players is the only page with flags) |
-| L4 | Objectives and Jungle | `routes/teams.$team.{objectives,jungle}.tsx`, `components/objectives/*` | 2, 3 | `spec.spec.ts` "macro context" Jungle and Objectives tests; `part-b.spec.ts` Objectives and Jungle tests, T0's control wards test among them | S6b, E1 | medium: hand-built SVG timeline must keep its token classes |
-| L5 | Vision and fights | `routes/teams.$team.maps.tsx`, `components/map/{map-explorer,heat-layer,map-zoom}.tsx`, new split files under `components/map/` (LoL code only, never one of Val's file names) | 4 | `flows.spec.ts` map tests; `spec.spec.ts` Vision tests; `part-b.spec.ts` Vision tests; new: the Control wards view says ward spots are estimated | S6b, E1 | high: Val's map files share names and must never land here; `maps.tsx` is 317 lines today, about 480 after S2, so it splits |
+| L4 | Objectives and Jungle | `routes/teams.$team.{objectives,jungle}.tsx`, `components/objectives/*` | 2, 3 | `spec.spec.ts` "macro context" Jungle and Objectives tests; `part-b.spec.ts` Objectives and Jungle tests, T0's control wards test among them | S6b, E1 | medium: hand-built SVG timeline must keep its token classes; `objectives.tsx` is 395 after S2, so it may split |
+| L5 | Vision and fights | `routes/teams.$team.maps.tsx`, `components/map/{map-explorer,heat-layer,map-zoom}.tsx`, new split files under `components/map/` (LoL code only, never one of Val's file names) | 4 | `flows.spec.ts` map tests; `spec.spec.ts` Vision tests; `part-b.spec.ts` Vision tests; new: the Control wards view says ward spots are estimated | S6b, E1 | high: Val's map files share names and must never land here; `maps.tsx` is 304 lines by the lint count today, 526 after S2 (measured), so it splits |
 | L6 | Economy | `routes/teams.$team.economy.tsx`, `components/economy/*` | 5 | `part-b.spec.ts` "surfaced fields"; `pages.spec.ts` economy | S6b, E1 | medium: recharts colors must stay on tokens |
-| L7 | Head to head | `routes/teams.$team.matchup.tsx`, `components/matchup/*` (with `champion-lists.tsx`) | 8 | `spec.spec.ts` "Head to head"; `part-b.spec.ts` "Head to head without an opponent"; `start.spec.ts` "Head to head without your team"; new: a `gone` chip survives a reload and can be removed; new: both `/habits` requests carry the matchup's `scope.window` (M10, M11) | S6b, E1 | medium: `gone` reader and forecast route; 311 lines today, about 470 after S2 |
-| L8a | Report store and editor | `components/report/{report-editor.tsx,board.tsx,panel.tsx,own-blocks.tsx,dnd.ts,page-overflow.ts,use-templates.ts}`, `lib/report/report-store.ts`, edit `tests/lib/report/report-store.test.ts` (L8a is its only owner) | 9 (editor, tray, board), 22, storage keys | `report.spec.ts`; `flows.spec.ts` "report editor"; new seed test (details) | S5b, S6a | high: user data in localStorage, 1078-line editor by the lint count, 1908 after S2 (measured) |
-| L8b | Report sheet and page | `components/report/{report,sheet}.tsx`, `routes/teams.$team.report.tsx` | 9 (sheet), 18 (sheet notices), report draft key | `report-print.spec.ts`; `part-b.spec.ts` Match report tests; `fixes.spec.ts` "report sheet"; `start.spec.ts` Match report tests; L8a's seed test; new layout-id test (details) | L8a, S6b, E1 | high: print, A4 measure and saved layouts |
-| L9 | Accuracy and About | `routes/{accuracy,about}.tsx`, `components/{accuracy,about}/*` | 6 | `pages.spec.ts` accuracy and about; new: the "How often the real action was in our five" heading and the chart show with `x/n` | S6b, E1, L3 (player places credit) | low: two light pages, recharts kept |
+| L7 | Head to head | `routes/teams.$team.matchup.tsx`, `components/matchup/*` (with `champion-lists.tsx`) | 8 | `spec.spec.ts` "Head to head"; `part-b.spec.ts` "Head to head without an opponent"; `start.spec.ts` "Head to head without your team"; new: a `gone` chip survives a reload and can be removed; new: both `/habits` requests carry the matchup's `scope.window` (M10, M11) | S6b, E1 | medium: `gone` reader and forecast route; 302 lines by the lint count today, 431 after S2 (measured), so it splits |
+| L8a | Report store and editor | `components/report/{report-editor.tsx,board.tsx,panel.tsx,own-blocks.tsx,dnd.ts,page-overflow.ts,use-templates.ts}`, `lib/report/report-store.ts`, edit `tests/lib/report/report-store.test.ts` (L8a is its only owner), `e2e/report.spec.ts` (the seed test), new `e2e/fixtures/old-report-draft.json` | 9 (editor, tray, board), 22, storage keys | `report.spec.ts`; `flows.spec.ts` "report editor"; new seed test (details) | S5b, S6a | high: user data in localStorage, 1078-line editor by the lint count, 1908 after S2 (measured) |
+| L8b | Report sheet and page | `components/report/{report,sheet}.tsx`, `routes/teams.$team.report.tsx` | 9 (sheet), 18 (sheet notices), report draft key | `report-print.spec.ts`; `part-b.spec.ts` Match report tests; `fixes.spec.ts` "report sheet"; `start.spec.ts` Match report tests; L8a's seed test; new layout-id test and new print test (details) | L8a, S6b, E1 | high: print, A4 measure and saved layouts; `Sheet` is 253 lines |
+| L9 | Accuracy and About | `routes/{accuracy,about}.tsx`, `components/{accuracy,about}/*` | 6 | `pages.spec.ts` accuracy and about; new: the "How often the real action was in our five" heading and the chart show with `x/n` | S6b, E1, L3 (player places credit) | low: two light pages, recharts kept; `accuracy.tsx` is 391 after S2, so it may split |
 
 - **L1 details:**
   - T0 already removed M1 to M9 and remapped M5. L1 rebuilds what is left.
@@ -1013,8 +1209,23 @@ All lanes share this acceptance (call it LA) on top of their own:
   - The feature tiles keep `data-border="full"`; the lead tile keeps `border-brand/50`.
   - The Head-to-head tile (M24) waits for `/matchup` and calls `/habits` with `window: m.scope.window`.
   - The quick bar, the Last N kept label and the default-patch link come through `PageHead` `quick` and `defaultWindow` (S5b, S6b).
+  - Split the Start route (544 lines after S2) and the functions `HabitsExtra` and `DraftDetail` ("Must split").
+  - `data-attn="sure-card"` stays on each sure card's own element and `data-attn="not-enough"` on its `details` (`e2e/start-overview.spec.ts:23,47` read them). The `repeat` card passes `attn="repeat"` to `Block`.
+  - The "won x/n" line under "Which start do they take?" stays (M32).
 - **L2 details:**
-  - Split `draft.tsx` into `components/draft/*` files under 400 lines.
+  - Split `draft.tsx` and `components/draft/draft-board.tsx` (504 lines after S2) into `components/draft/*` files under 400 lines, with no function over 150 lines (`DraftSeries` is 335).
+  - Series state (D22): the pure steps move to `lib/draft/series.ts` (add an action, undo, start the next game, the gone set of a board, the pool effect; names may differ) and the React state to `hooks/use-series.ts`, so the route file only renders. The effect stays keyed on `JSON.stringify(body)`, and the series resets only when `us` or `them` change, as today (`draft.tsx:69`).
+    - Unit tests, `tests/lib/draft/series.test.ts`: undo at 0 actions reopens the previous game and clears its winner; starting the next game swaps sides and gives `first_pick` to the loser; a null champion (a missed ban) is accepted; 20 actions mark the game finished.
+    - Unit test, `tests/hooks/use-series.test.tsx`: a change of `us` or `them` resets the series; a change of the window keeps it.
+  - PageHead on the Draft board gets `filters={['window']}`, never `vs`. The Us and Them fields stay the only way to change a team, and they lock after the first step; an opponent field in the filter bar would bypass that lock and wipe a half-played series.
+  - New e2e tests in `draft.spec.ts`, on `/teams/cloud9-kia/draft?vs=lyon`:
+    - a missed ban, then Undo;
+    - game 1 finished with the other team winning: "picks first" shows for the loser, and Undo goes back across the game boundary;
+    - clicking the Game 1 tab, then "Back to game 2";
+    - after step 3, a window change keeps "Step 4 of 20" and the board;
+    - after step 3, the Us field is disabled with the lock reason (the frozen `spec.spec.ts:221` is not edited).
+    - `main.tsx` wraps the app in `StrictMode`, so effects run twice in dev: no test counts POSTs. A test reads the last `POST /api/draft/board` and `POST /api/draft/fearless` bodies and expects `games.at(-1).actions.length` to equal the step.
+  - A change L2 needs in `components/shared/{champion-icon,lane-leaders,why-text}.tsx` lands first, in its own small PR, before the route work. L1, L3, L7 and L8b import these files, and L2 is the slowest lane.
   - Keep the Fearless pool tabs, 20-step board, picker with greyed reasons, lane answers from `useLaneCounters`, winner buttons, and the Series, Plan and Ledger views from POST `useFearless`.
   - The Us and Them fields use `teams/team-field.tsx` (S5b) and keep calling the team dialog.
   - The Series, Blue side and Picks first controls use `Seg` with `disabled` and `describedBy`. Winner buttons and the lane answer role pills keep their LoL markup and classes (§4a). Undo keeps `disabled:opacity-40`. Game tabs keep `data-border="full"`.
@@ -1022,11 +1233,15 @@ All lanes share this acceptance (call it LA) on top of their own:
 - **L3 details:**
   - Player places come from `/api/players`: Leaguepedia, CC BY-SA 3.0, 283 players. The bundled JSON says Liquipedia, 176 players. Four handles differ (`brokenblade`, `busio`, `isma`, `kaze`), and the API has no `ru` or `by` entry. `HIDDEN_COUNTRIES` stays as the guard.
   - `notices.ts` builds the player places credit from the answer's `source` and `fetched`. `/terms` shows it, and L9's About reads the same export. E1's `/terms` test asserts the credit by its licence (`CC BY-SA 3.0`), which both sources share, so L3 edits no test outside its page.
+- **L4 details:**
+  - `objectives.tsx` is 395 lines after S2, and `Body` is 227: split it.
+  - G5 at 375 px on Objectives and Jungle: every `BarList` label shows in full, wrapped, with no ellipsis (D21).
+  - G8 of Jungle at 1440 px shows its 5 KPI tiles in one row (D21).
 - **L5 details:**
   - Restyle only. `RIFT_AREAS`, contours, difference ramps and the busiest cells table stay.
   - Chips in `map-zoom.tsx` and the maps route keep LoL's chip colors (§4a).
   - Check: `grep -rnE "minimap|agent|spike" src/components/map` gives no hits.
-  - T0 already changed the copy for the dropped 8-spot floor (M26). L5 keeps that wording; the Vision proof test reads it.
+  - T0 already changed the copy for the dropped 8-spot floor (M26) and the map grid (M31), with `areaOf` in `lib/map/areas.ts`. L5 keeps that wording and that file; the Vision proof tests read the wording.
   - L1 uses `MapExplorer` and `HeatLayer` read-only, so their props stay as they are.
 - **L7 details:**
   - Both `/habits` calls (M10, M11) wait for `/matchup` and pass `window: m.scope.window`.
@@ -1034,21 +1249,32 @@ All lanes share this acceptance (call it LA) on top of their own:
   - The "Vs others" column shows an empty state when `elsewhere` is null (M12).
 - **L8a details:**
   - Rebuild on Val's 9-file editor shape with LoL's champion pool, "List of champions" block and "Draft plan" board (rows Our bans, Our picks).
-  - Per feature, keep whichever editor is the superset. Val's adds template undo, `withoutBadges`, view transitions and `.ed-undo`. Keep LoL's templates, the A4 constants, print, "Reset all" with `confirm()` and localStorage drafts.
+  - Per feature, keep whichever editor is the superset. Val's adds template undo, view transitions and `.ed-undo`. Keep LoL's templates, the A4 constants, print, "Reset all" with `confirm()` and localStorage drafts. The two stores are nearly the same file: the draft shape, the `report-draft:` key, `report-templates:` and `report-sheet-theme` match, so old drafts load as they are and need no migration.
+  - `withoutBadges` is not ported (D15). Val strips board badges when it loads, applies and saves a template (`report-store.ts:146-173`, `use-templates.ts:29,35`); LoL keeps them. Unit test in `report-store.test.ts`: a template whose board row has `badges` keeps them after a save and a load.
+  - Where Val's editor calls `live({ hidden: false, ...r })` (`report-editor.tsx:177`), the port calls `live(r)`. Badge text uses `unitLabel` (D18).
+  - LA applies to the report page as it is at the L8a merge (the legacy route). The Page kit items go to L8b.
   - `report-editor.tsx` keeps its current exports and props, so the moved report route and `components/report/report.tsx` compile unchanged until L8b. L8a passes G1 without editing L8b's files.
   - `draftKey` keeps writing `none` for a missing opponent, as LoL does. Val writes an empty string, which would orphan saved drafts.
-  - Seed test (`e2e/report.spec.ts`, kept by L8b and V1): seed, in the before format, `report-draft:lol:cloud9-kia:lyon:default`, `report-draft:lol:cloud9-kia:none:default`, one `report-draft:lol:cloud9-kia:lyon:<window>` with a real window id taken from `/api/teams/cloud9-kia/filters`, and `report-templates:lol`. Each draft and the template open at `/teams/cloud9-kia/report?vs=lyon`, `/teams/cloud9-kia/report` and `/teams/cloud9-kia/report?vs=lyon&window=<window>`.
+  - Seed test (`e2e/report.spec.ts`, kept by L8b and V1), with its data in `e2e/fixtures/old-report-draft.json` in the before format (the lanes review's fixture, built from LoL's real ids):
+    - Keys: `report-draft:lol:cloud9-kia:lyon:default`, `report-draft:lol:cloud9-kia:none:default`, one `report-draft:lol:cloud9-kia:lyon:<window>` with a real window id taken from `/api/teams/cloud9-kia/filters`, `report-templates:lol` (a template "Match day" whose board row has `badges`) and `report-sheet-theme`.
+    - The draft holds a hidden section, an edited title (`tendencies/title`), `off` tiles (`row:They pick first`, `aimed:Azir`, a tendency id), an `order` list and an own board with `badges`.
+    - Preconditions per case: the `lyon` draft opens at `/teams/cloud9-kia/report?vs=lyon` with no `my-team`; the window draft at `?vs=lyon&window=<window>`; the `none` draft at `/teams/cloud9-kia/report` with `localStorage['my-team'] = 'none'`, since with a real team stored `NeedOpponent` fills `vs` first. One more case: with `my-team` set to `lyon` and no `vs`, the URL ends on `?vs=lyon` and the `lyon` draft loads.
+    - Assertions: the hidden section is absent; the edited title shows; the `off` tiles are absent; the tiles named in `order` appear in that order; the own board shows its names with the badge; the panel lists "Match day", and its badge survives (D15).
   - Unit test on `draftKey`: a missing opponent gives `none`; a missing window gives `default`.
   - The editor imports `Select` from `filters/select.tsx` (S5b), not from `legacy/filter-panel`.
 - **L8b details:**
   - The route passes the raw URL `window` (not a resolved one from `page-scope`) and `vs ?? 'none'` to the editor, which builds `draftKey`. A `vs` filled in by `NeedOpponent` counts only once it is in the URL.
-  - Every tile id and `Ed` key of `routes/report.tsx` and `components/report/report.tsx` at `c4bc668` stays byte for byte (`title`, `none`, `ban:<champion>`, `pick:<champion>`, `aimed:<champion>`, `game:<n>`, `staple:<role>:<champion>` and the rest). Ids of rows T0 removed (M19, M20) stay reserved and unused.
-  - Layout test: seed a draft with `hidden`, `order`, `text` and `off` entries that use the before ids. Open the report: the hidden tile is absent, the edited title shows, the tile order holds, and the off section stays off.
+  - No opponent (D16): the route keeps LoL's stand-in. With no `vs`, when `my-team` is `none` and the window is not `last-N`, the first `Filters.opponents` entry stands in for `/sheet`, and every part aimed at the coach's team is left out (`routes/report.tsx:29-32`). The fetch stays gated on `enabled: !!against`, and `NeedOpponent` and `NotInData` stay as today. Val's route shape, which calls `/sheet` with no opponent, is not taken: v71 requires `opponent` and answers 422.
+  - Every tile id and `Ed` key of `routes/report.tsx` and `components/report/report.tsx` at `c4bc668` stays byte for byte (`title`, `none`, `ban:<champion>`, `pick:<champion>`, `aimed:<champion>`, `game:<n>`, `staple:<role>:<champion>` and the rest). The families include section-scoped text keys `<section>/<k>`, plan row ids `row:<row title>` and `<row title>:title`, tendency ids `<label><name>`, and lineup ids (the player's name). Several embed UI strings, the opponent's display name among them (`Banned against them by ${meta.opponent}`), so those strings stay byte for byte too. `aimed:${subject}` reads `our_bans[].subject` (T0). Ids of rows T0 removed (M19, M20) stay reserved and unused.
+  - Layout test, on L8a's fixture: a draft with `hidden`, `order`, `text` and `off` entries that use the before ids, an `aimed:<champion>` id among the `off` and `order` entries. Open the report: the hidden tile is absent, the edited title shows, the tile order holds, and the off section stays off.
   - L8a's seed test passes through the final route.
+  - Print: a new test in `report-print.spec.ts` opens `/teams/cloud9-kia/report?vs=lyon` with `emulateMedia({ media: 'print' })`. Every direct child of `.page-in` other than the editor layout (`.ed-layout`) has `display: none`; `aside` and `footer` have no box; `main`'s visible text equals the `.paper`'s. `.ed-layout` stays a direct child of `.page-in`, because Val's rule `main > .page-in > :not(.paper)` and its `.ed-layout.ed-layout` override depend on it. The PR attaches one print-emulated page-1 screenshot at 794 px.
+  - Split `Sheet` (253 lines) into functions under 150 lines.
   - `DARK_PAGE` keeps only the `lol` key (C-13).
   - Side marks may use `SideDot` from `shared/icons.tsx`.
 - **L9 details:**
   - The Accuracy toggle uses `Seg` with LoL's selected colors. Bars at `accuracy.tsx:166,181` use `BarList` `tone="chart-3"`.
+  - `accuracy.tsx` is 391 lines after S2, and `Body` is 246: split it.
   - Accuracy keeps T0's data mapping (M27, M28); L9 owns the card design.
   - About drops Val's `outline-offset-*`, and reads the player places credit from `lib/text/notices.ts` (L3) in place of the hard-coded Liquipedia line (`about.tsx:38`).
 
@@ -1084,7 +1310,8 @@ All lanes share this acceptance (call it LA) on top of their own:
   - Make `fixtures.ts` and `helpers.ts` match Val's, apart from `APP`-driven values.
   - Drop the dual `openFilters` regex.
   - Port Val's generic specs to LoL pages: `e-focus`, `m-tap`, `n-nav`, `n-vs`, `n-window`, `s-p7` and `baseline`.
-  - From `fix-review.spec.ts`, port the generic tests: "an empty ?window= does not crash a page", "<path> has the filter bar", "match report with no opponent asks /sheet with no opponent, even with a remembered team", "head to head: going back to no team renders nothing stale". The rest is Val data.
+  - From `fix-review.spec.ts`, port the generic tests: "an empty ?window= does not crash a page", "<path> has the filter bar", "head to head: going back to no team renders nothing stale". The rest is Val data.
+  - Val's "match report with no opponent asks /sheet with no opponent, even with a remembered team" is inverted, not ported as is (D16): v71 requires `opponent` on `/sheet`, so Val's version asks for a 422. The LoL version: with `my-team` set and no `vs`, the URL ends on `?vs=<mine>` and every `/sheet` call carries an `opponent`; with `my-team` set to `none`, the `/sheet` call carries the stand-in and the `none` draft applies. The PR body gives the reason.
   - `m-p8` is not ported: it tests Val's overview prefetch.
 - **Depends on:** all lanes.
 - **Parallel:** with C1.
@@ -1189,7 +1416,8 @@ Lane order when a slot frees: L2, L8b (once L8a has merged), L1, L5, then L7, L3
 | Wave | Tasks | Agents | Vite | API | e2e or Junie | Total |
 |---|---|---|---|---|---|---|
 | 0 | P1 | 1 | 1 (before) | 1 (before, v25) | 1 | 4 |
-| 1 | T0 | 1 | 1 | 1 | 1 | 4 |
+| 1a | T0 lead's shared set, then workers A to E | 6 | 0 | 1 | 0 | 7 |
+| 1b | T0 lead: merge, gates, e2e | 1 | 1 | 1 | 1 | 4 |
 | 2 to 5 | S1, S2, S3, S4, one at a time | 1 | 1 | 1 | 1 | 4 |
 | 6 | S5a, S6a | 2 | 2 | 1 | 1 | 6 |
 | 7 | S5b, S6a if still open | 2 | 2 | 1 | 1 | 6 |
@@ -1202,7 +1430,7 @@ Watchers (CI or PR watch) count against the cap. Before starting one in wave 9 t
 
 Critical path: P1 → T0 → S1 → S2 → S3 → S4 → S5a → S5b → S6b (E1 beside it; the later of the two) → fan-out (9 lanes in 4 slots, about 3 rounds, L2 first) → C2 → C3 → C4 → V1.
 
-L8a leaves the path: it starts after S5b and S6a and runs beside S6b and E1. S6a runs beside S5a and S5b. T0 grows (a second compile round, seven more rows, two tests) and S6b grows (a scratch run on two team pages); both stay on the path.
+L8a leaves the path: it starts after S5b and S6a and runs beside S6b and E1. S6a runs beside S5a and S5b. T0 grows (a second compile round, nine more rows from M24 to M32, three unit tests, one more frozen-test rewrite), but its five workers cut its wall time; it stays on the path. S6b grows (a scratch run on two team pages, the PageHead split) and stays on the path. L2 grows (the series library, its hook, their tests and five e2e tests); it is already the first lane to start, so the order of the path does not change.
 
 ## 8. e2e states between S5a and E1
 
@@ -1269,15 +1497,15 @@ From 02-diff §3. Each row names the task that carries the feature and the proof
 
 | # | Feature | Carried by | Proof |
 |---|---|---|---|
-| 1 | Draft board: fields, Best of 1/3/5, Fearless tabs, 20 steps, picker, recommendations, lane answers (`LaneCounters`, with meetings and games in the role: M22 deleted), winners, Series, Plan and Ledger, 9 error sentences. The line "There is no live win chance here" stays: per pick it is still true (`draft_adds` is history), and the served pre-draft `win` is a new feature, out of scope | T0, L2 | `draft.spec.ts` (4 tests); `spec.spec.ts` "Draft board:" (6 tests) and "counter-strategy"; `wc -l components/draft/*` ≤ 400 each |
+| 1 | Draft board: fields, Best of 1/3/5, Fearless tabs, 20 steps, picker, recommendations, lane answers (`LaneCounters`, with meetings and games in the role: M22 deleted), winners, Series, Plan and Ledger, 9 error sentences. The line "There is no live win chance here" stays: per pick it is still true (`draft_adds` is history), and the served pre-draft `win` is a new feature, out of scope | T0, L2 | `draft.spec.ts` (4 tests, plus L2's new series tests); `spec.spec.ts` "Draft board:" (6 tests) and "counter-strategy"; `series.test.ts` and `use-series.test.tsx`; `wc -l components/draft/*` ≤ 400 each |
 | 2 | Jungle page: start side against the league (the scuttle follow-up went with main, M16) | T0 (`ObjectivesOut.jungle`), L4 | `spec.spec.ts` "macro context: Jungle shows the start side with x/n" (renamed by T0, M16); `part-b.spec.ts` "Jungle names the season it reads" |
 | 3 | Objectives page; the control wards share reads `placed` (M25) | T0, L4 | `spec.spec.ts` "macro context: Objectives" (2 tests); `part-b.spec.ts` "click to filter on Objectives"; T0's "Objectives: the control wards share is x/n wards and at most 100%" |
-| 4 | Vision and fights: kinds, views, phases, zoom, areas, cells table, estimated ward spots. The copy counts every cell with a spot (M26) | T0, L5 | `flows.spec.ts` map tests (2); `spec.spec.ts` Vision tests (2); `part-b.spec.ts` Vision tests (3; T0 edits one assertion for M26); new L5 test: the Control wards view says spots are estimated; `grep -n RIFT_AREAS src/components/map` gives a hit |
+| 4 | Vision and fights: kinds, views, phases, zoom, areas, cells table, estimated ward spots. The copy counts every cell with a spot (M26), and areas follow the new grid (M31) | T0, L5 | `flows.spec.ts` map tests (2); `spec.spec.ts` Vision tests (2; T0 rewrites the kills test for M26); `part-b.spec.ts` Vision tests (3; T0 edits one assertion for M26); `areas.test.ts`; new L5 test: the Control wards view says spots are estimated; `grep -n RIFT_AREAS src/components/map` gives a hit |
 | 5 | Economy with recharts; outer plates as one line (M17) | T0, L6 | `part-b.spec.ts` "surfaced fields"; `grep recharts package.json` gives a hit |
 | 6 | Accuracy content. The league facts went with main (M27); the win-gate card reads `tests` (M28) | T0, L9 | New L9 test for the heading and the chart with `x/n`; `pages.spec.ts` accuracy |
 | 7 | Start "more on their draft": champion lean and ban cards, champion pool, how they open, Fearless shift, bans aimed at them (M5). Ban phase 1 and the first pick stay as "Banned first" and "Picked first" (M1, M2). The slot card, the phase section, specials, blind picks, pick order and the early-ban tooltip went with main. The Head-to-head tile reads `banned_against` in the matchup's window (M24). | T0, L1 | `spec.spec.ts` judge question 1 (3 tests, one renamed by T0 for M1 and M5); `part-b.spec.ts` "Start:" tests (2); L1's tile window test |
 | 8 | Head to head `gone` chips; bans, first picks and banned-against remapped (M10 to M12), each `/habits` call in the matchup's window | T0, L7 | `spec.spec.ts` "Head to head"; new L7 test for `gone`; new L7 test that both `/habits` requests carry the matchup's `scope.window` |
-| 9 | Report champion tray, list block, Draft plan board, lineup, inverted `rp-opimg`, saved layouts | L8a, L8b | `report.spec.ts` (all, with the board config "Draft plan", "Our bans", "Our picks"); `report-print.spec.ts`; L8b layout-id test |
+| 9 | Report champion tray, list block, Draft plan board, lineup, saved layouts (with their badges, D15), the stand-in team when the coach's team is not in the data (D16) | L8a, L8b | `report.spec.ts` (all, with the board config "Draft plan", "Our bans", "Our picks"); `report-print.spec.ts`; L8a seed test; L8b layout-id and print tests |
 | 10 | Champion art from Data Dragon, CDN `16.24.1`, one splash per screen | S3 (move), L2 | `grep -n "16.24.1" src/components/shared/champion-icon.tsx`; new L2 test: at most one splash or HeadArt splash on the Draft board |
 | 11 | Fallback-window note | T0 (`scope.window`), S6b | S6b unit test; L1 test that rewrites `scope.window` in the API answer with `page.route` and expects the note |
 | 12 | Game filter and click to filter | S6b, L1 | `spec.spec.ts` "judge question 2: the game-in-series filter", "filters: a game place with no games is greyed"; `part-b.spec.ts` "click to filter" (2) |
@@ -1341,8 +1569,9 @@ Visual reviewers: these are intended. Do not report them as bugs.
 27. The TeamKpis strip in the page heading sits on `bg-raised` with `border-border` dividers and `text-faint` labels. New state on existing tokens.
 28. Segmented controls: each button has its own 1 px border, `--input` idle and `--primary` selected, where LoL drew one `--input` border round the group. LoL's colors on Val's shape.
 29. Card titles use Val's `Block` heading (h2, `text-base font-bold`) in place of LoL's h3 `text-section font-semibold`. The `sub` line under it stays visible.
+30. Start's "Which start do they take?" shows a "won x/n" line under every start. LoL's code always had it; the privacy floor hid it until main dropped the floor (M32). A record, with no verdict word.
 
-Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6).
+Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6); KPI strips keep one column per tile and bar labels wrap, as in LoL (D21).
 
 ## 11. Working rules for lanes
 
@@ -1350,7 +1579,7 @@ Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offs
   - `git worktree add ../wt-<task> -b refactor/<task> origin/refactor/lol-frontend`, after a `git fetch`.
   - Link dependencies: `New-Item -ItemType Junction -Path ..\wt-<task>\frontend\node_modules -Target ..\wt-lol-frontend\frontend\node_modules`. Do this only when `package.json` equals the head's. Otherwise run `npm ci` in the worktree.
   - The junction shares the Vite cache and the `tsbuildinfo` file. If `tsc` reports a stale error, run `npx tsc -b --force`.
-  - `package.json` is frozen from the S1 merge until C3. C2 adds one script and no dependency.
+  - `package.json` is frozen from the S2 merge until C3. C2 adds one script and no dependency.
 - **Branch and merge:**
   - Branch `refactor/<task>`. PR into `refactor/lol-frontend`. Never into `main`, never a commit on `main`.
   - Rebase on the latest head and wait for green CI. Then squash merge.
@@ -1364,10 +1593,11 @@ Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offs
   - Known now: S5a deletes `error-screens.tsx`; S5b deletes `shell.tsx`. `team-picker.tsx`, `opponent-select.tsx` and `team-tag.tsx` go with the last of L2, L7 and L8b to merge. `lol-filters.tsx`, `page-head.tsx`, `viz.tsx`, `section.tsx` and `rate.tsx` go with the last lane that imports them.
   - Check before the delete: `grep -rln "legacy/<name>" src` lists only files inside `legacy/`. If another open lane still imports it, leave it. C3 deletes whatever is left.
 - **Frozen proof tests:** a change to a test listed in `docs/refactor/proof-tests.md` needs one PR-body line: the test title, the reason, and the plan row (a §9 row, an M row, or a red-list row). A renamed test updates its title in `proof-tests.md` in the same PR.
-- **Lint baseline:** `docs/refactor/lint-baseline.txt` (S2) holds one `<rule> <path>` line per allowed warning. G1 fails on a warning whose rule and file are not in it, or that shows more often than listed.
-  - S3 and S5a rewrite the paths of the files they move.
-  - Tasks that copy Val files (S4 to S6b, L8a) may add the lines those files bring, naming the Val source in the PR. Lanes never add lines.
-  - On a rebase conflict, keep both sides' lines. C3 drops lines whose warning is gone.
+- **Lint warnings** (D14): there is no baseline file and no checker script; oxlint has no baseline feature. G1 gates errors only, and Val's size limits stay warnings.
+  - Every PR body gives the oxlint warning count over the files it touched, new files included, at its base and at its head (`npx oxlint <files>`).
+  - In a lane the head count is never higher. A lane that splits a file counts the old path and the new split files together.
+  - S2 may raise the count (the format lengthens files). Spine tasks that copy Val files (S4 to S6b) may raise it by the warnings those files bring, naming each Val source in the PR. S6b's own `PageHead` adds no `complexity` warning.
+  - The files and functions a lane must split are named in §5, "Must split".
 - **Colors:** a task that ports a part follows §4a and adds the pair to G9 if it is not there yet. `screens/states.json` holds one probe per line; on a rebase conflict, keep both sides' lines.
 - **Route tree:**
   - Only S5a, S5b and C3 commit `routeTree.gen.ts`.
@@ -1444,7 +1674,7 @@ Concurrency during the fan-out:
 | # | Risk | Mitigation |
 |---|---|---|
 | 1 | T0 removes a feature without a compile error (a hidden branch, a field that became optional). | T0's "Removed with main's API" table, with a source per row. Frozen proof tests (`proof-tests.md`): every edit needs a PR-body line. The full e2e suite gives E0. §9 is walked row by row at T0 and again at V1. |
-| 2 | Saved report drafts or templates stop loading (`none` against an empty string in `draftKey`, a resolved window, a filled-in `vs`). | L8a seed test with old-format keys, with and without an opponent and with a real window id. L8b passes the raw `window` and `vs ?? 'none'` and reruns the seed test through the final route. A unit test on `draftKey`. V1 reruns both. |
+| 2 | Saved report drafts or templates stop loading (`none` against an empty string in `draftKey`, a resolved window, a filled-in `vs`). | L8a seed test with old-format keys from a fixture of real ids, with and without an opponent, with a real window id and with each case's `my-team` precondition. Templates keep their badges (D15). L8b passes the raw `window` and `vs ?? 'none'` and reruns the seed test through the final route. A unit test on `draftKey`. V1 reruns both. |
 | 3 | Old links and bookmarks break (`?team=`, `opponent`, `/brief`). | One `$` splat with a tested map (§8c). The S5a acceptance prints every before and after pair. C1 unit-tests the map. C2 ports `n-nav` and `n-vs`. |
 | 4 | Lanes collide on shared files or the route tree. | `components/legacy/` keeps old and new parts apart. Each lane has a file list. Shared part owners keep props stable. The route tree is committed by three tasks only. Junie rows and probe lines: keep both. Each moved test file has one owner. |
 | 5 | Color drift: a Val literal or a palette class slips in. | G2 and G3 run on every PR that touches styles or components. Allowed new values are pinned to exact values in the script. |
@@ -1455,12 +1685,15 @@ Concurrency during the fan-out:
 | 10 | Val's card rule cuts state borders or the light hover shadow. | S4 edits 6 and 7, `data-border="full"` on every state-border card, G4 and G10 on tabs, lead tile, team cards and `.lift:hover`. |
 | 11 | Report layouts lose hidden tiles, order or edited text when tile ids change. | L8b keeps every tile and `Ed` id byte for byte, reserves the ids of removed rows, and tests a seeded layout. |
 | 12 | A legacy file is deleted while still imported, or a second dialog context leaves legacy callers dead. | The last-importer rule (§11) with a grep before each delete; G1 fails on a missing import. S5b keeps one dialog context and proves the Draft board Us field still opens it. |
-| 13 | A shared `npm ci` deletes `node_modules` under running tasks. | `package.json` frozen from S1 to C3. `motion` leaves in C3, which runs alone. |
+| 13 | A shared `npm ci` deletes `node_modules` under running tasks. | No dependency change from S1 to C3, and `package.json` frozen from S2 (which only reorders keys). `motion` leaves in C3, which runs alone. |
 | 14 | Deep links on the hosted app answer HTTP 404 with the app HTML, because the Dockerfile copies `index.html` to `404.html`. LoL's flat paths already do this today, but after S5a every shared link is a deep path, and a build without the copy answers plain "Not Found". | No backend change (D9). V1's hosted check repeats the Docker steps with the password set and opens four deep paths. C4 records in `frontend/AGENTS.md` that deep links depend on the `cp` line. |
-| 15 | A field keeps its name but changes meaning, and nothing fails: control wards per minute, the map floor, comfort pools, league baselines. | T0 step 2 "Same name, changed meaning", rows M25 and M26, T0's control wards test and its grep over the Vision files. |
+| 15 | A field keeps its name but changes meaning, and nothing fails: control wards per minute, the map floor and grid, comfort pools, league baselines, `won` records, new `WhyCode` and `Unit` values that print "undefined" or a raw key. | T0 step 2 "Same name, changed meaning" and "Every enum value has copy" (measured on 80 paired requests), rows M25, M26, M31 and M32, T0's control wards test, its grep over the Vision files, the `WhyCode`, `Unit` and `areaOf` unit tests, and the lead's check of the rendered text. |
 | 16 | e2e reads raw JSON that no type check sees (`part-b.spec.ts` read `opponents[].games`). | T0 renames it and greps `e2e` for `.games`; any later contract change greps `e2e` too. |
-| 17 | S2 grows files by 40 to 80 percent, so lane sizes and warning counts jump. | Lane sizes use the post-format counts (measured or estimated); S2's PR gives the real ones. `lint-baseline.txt` turns G1 into "no new warning". |
+| 17 | S2 grows files by 40 to 80 percent, so lane sizes and warning counts jump (129 to 143 warnings in the dry run). | §5 "Must split" names each file and function by its measured post-format size; S2's PR gives the final ones. Each lane PR gives its warning count over touched files, before and after, and it may not go up (§11). |
 | 18 | `/habits` and `/matchup` default to different windows, so Head to head mixes windows (17 of 23 pairs for `cloud9-kia`). | Every such `/habits` call passes `m.scope.window` (M10, M11, M24). L1 and L7 test the request. |
-| 19 | A Val part hides LoL text (`sr-only`, Hint), and Playwright's `toBeVisible` passes on an `sr-only` node, so a proof test stays green while the coach sees nothing. | D6. S5b, S6a and S6b unit tests check the text is in the document with no `sr-only` ancestor and no Hint. LA "Visible text". |
+| 19 | A Val part hides LoL text (`sr-only`, Hint), and Playwright's `toBeVisible` passes on an `sr-only` node, so a proof test stays green while the coach sees nothing. | D6. S5b, S6a and S6b unit tests check the text is in the document with no `sr-only` ancestor and no Hint. LA "Visible text". `BarList` labels wrap instead of cutting (D21). |
+| 20 | Splitting the 753-line Draft board loses a series reset or leaves a stale closure, and the two happy-path tests miss it (missed ban, undo across games, the other team winning). | D22: the series steps in `lib/draft/series.ts` and a hook, with unit tests; five new e2e tests; the effect keyed as today; no `vs` field in the Draft board's filter bar. |
+| 21 | The report breaks with no opponent: v71 `/sheet` requires `opponent`, and Val's route and test call it without one. | D16: L8b keeps LoL's stand-in and fetch gate; C2 inverts Val's test. L8a's seed test covers the `none` draft with its precondition. |
+| 22 | T0's five workers edit the same file or break each other's imports. | Disjoint file groups checked by reading imports; the lead's shared set and contract memo come first; the lead's checklist diffs each sub-branch against its list; the lead fixes seams after the merge. |
 
-Also considered: the scratchpad database can vanish on a reboot (rebuild steps in §12). Val's size warnings are handled by the lint baseline (row 17).
+Also considered: the scratchpad database and the before `/maps` answers can vanish on a reboot (rebuild steps in §12; P1 saves the answers again). Val's size warnings stay warnings, counted per PR (row 17).
