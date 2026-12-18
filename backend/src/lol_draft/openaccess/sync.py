@@ -233,7 +233,7 @@ class StateFields:
         if series_id not in self.versions:
             try:
                 answer = self.client.query(STATE, _state_query(series_id, "version"))
-                state = answer["data"]["seriesState"] or {}
+                state = (answer.get("data") or {}).get("seriesState") or {}
                 self.versions[series_id] = str(state["version"]) if state.get("version") else None
             except OpenAccessError:
                 self.versions[series_id] = None

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from lol_draft.openaccess.client import CENTRAL, THROTTLE_WAIT_S, Client, OpenAccessError, Schema
-from lol_draft.openaccess.sync import MINIMAL, Lister, Store, due, status, sync
+from lol_draft.openaccess.sync import MINIMAL, Lister, StateFields, Store, due, status, sync
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -250,3 +250,16 @@ def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> N
         "state-v1",
         "state-v3",
     }
+
+
+def test_a_series_without_a_state_has_no_version(tmp_path: Path) -> None:
+    class Empty(FakeClient):
+        def query(self, url: str, text: str) -> dict:
+            return {"data": {}} if url != CENTRAL else super().query(url, text)
+
+    fields = StateFields(
+        Empty([], set()), Store(tmp_path, "lol"), STATE_SCHEMA, Schema.of(STATE_SCHEMA), []
+    )
+    assert fields.version("9") is None
+    with pytest.raises(OpenAccessError, match="no state version"):
+        fields.of("9")
