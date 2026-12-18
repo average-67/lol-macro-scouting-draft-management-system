@@ -2,6 +2,7 @@
 # list from Central Data, then each series' state. A rerun lists recent series again and fetches
 # only what is new or was not finished. Nothing here may reach git, an export or the app (5.2).
 
+import hashlib
 import json
 import logging
 import os
@@ -16,6 +17,8 @@ from lol_draft.core.settings import REPO
 from lol_draft.openaccess.client import CENTRAL, STATE, Json, OpenAccessError, Schema
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from lol_draft.openaccess.client import Client
 
 log = logging.getLogger("lol_draft")
@@ -25,9 +28,11 @@ DEFAULT_DIR = REPO.parent / "grid-open-access"
 TITLE_IDS = {"lol": "3", "val": "6"}
 PAGE = 50
 NODE_DEPTH = 3
-# a rerun lists series scheduled from this long before the last run on, and fetches a series
-# again while it is unfinished and this recent: older unfinished ones were cancelled or not covered
+# A rerun lists the series Central Data changed since the last run (less OVERLAP), and fetches a
+# series again while it is unfinished and scheduled this recently: older unfinished ones were
+# cancelled or not covered.
 RECENT = timedelta(days=30)
+OVERLAP = timedelta(days=1)
 PROGRESS = 100
 
 
@@ -83,6 +88,15 @@ class Store:
     def save_schema(self, name: str, introspection: Json) -> None:
         self._write(self.root / "schema" / f"{name}.json.zst", introspection)
 
+    # what this key may read of a schema, found once per schema version (Client.allowed)
+    def selection(self, name: str, schema: Json, find: Callable[[], str]) -> str:
+        digest = hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest()
+        path = self.root / "schema" / f"{name}.{digest[:16]}.selection"
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(find())
+        return path.read_text()
+
 
 def finished(state: Json | None) -> bool:
     series = ((state or {}).get("data") or {}).get("seriesState") or {}
@@ -103,24 +117,44 @@ def due(catalog: dict[str, Json], store: Store, now: datetime) -> list[str]:
     return out
 
 
-def _list_query(schema: Schema, title_id: str, since: datetime | None, after: str | None) -> str:
-    connection = schema.child("allSeries")
-    node = schema.child("node", schema.child("edges", connection))
-    window = f"{{gte: {json.dumps(since.isoformat())}}}" if since else "{}"
+# `window`: a SeriesFilter time field, `startTimeScheduled` on a first run, `updatedAt` after
+def _list_query(
+    node: str,
+    title_id: str,
+    window: tuple[str, datetime] | None,
+    after: str | None,
+    page: int = PAGE,
+) -> str:
+    since = f", {window[0]}: {{gte: {json.dumps(window[1].isoformat())}}}" if window else ""
     cursor = f", after: {json.dumps(after)}" if after else ""
     return (
-        f"query {{ allSeries(first: {PAGE}{cursor}, filter: {{titleId: {title_id}, "
-        f"startTimeScheduled: {window}}}) {{ totalCount pageInfo {{ hasNextPage endCursor }} "
-        f"edges {{ node {{ {schema.selection(node, NODE_DEPTH)} }} }} }} }}"
+        f"query {{ allSeries(first: {page}{cursor}, orderBy: StartTimeScheduled, "
+        f"orderDirection: ASC, filter: {{titleIds: {{in: [{json.dumps(title_id)}]}}{since}}}) "
+        f"{{ totalCount pageInfo {{ hasNextPage endCursor }} "
+        f"edges {{ node {{ {node} }} }} }} }}"
     )
 
 
+def _state_query(series_id: str, selection: str) -> str:
+    return f"query {{ seriesState(id: {json.dumps(series_id)}) {{ {selection} }} }}"
+
+
+# the newest series that should have a state: the one the allowed state fields are found on
+def _sample(catalog: dict[str, Json], now: datetime) -> str | None:
+    started = [
+        (start, sid)
+        for sid, node in catalog.items()
+        if (start := _at(node.get("startTimeScheduled"))) and start < now - OVERLAP
+    ]
+    return max(started)[1] if started else None
+
+
 def list_series(
-    client: Client, schema: Schema, title_id: str, since: datetime | None
+    client: Client, node: str, title_id: str, window: tuple[str, datetime] | None
 ) -> list[Json]:
     nodes, after = [], None
     while True:
-        page = client.query(CENTRAL, _list_query(schema, title_id, since, after))["data"][
+        page = client.query(CENTRAL, _list_query(node, title_id, window, after))["data"][
             "allSeries"
         ]
         nodes += [edge["node"] for edge in page["edges"]]
@@ -146,15 +180,44 @@ def sync(
     store.save_schema("central", central)
     store.save_schema("state", state)
     central_schema, state_schema = Schema.of(central), Schema.of(state)
+    title_id = TITLE_IDS[store.title]
+    node_type = central_schema.child(
+        "node", central_schema.child("edges", central_schema.child("allSeries"))
+    )
+    fields = store.selection(
+        "central",
+        central,
+        lambda: client.allowed(
+            CENTRAL,
+            lambda s: _list_query(s, title_id, None, None, page=1),
+            central_schema,
+            node_type,
+            NODE_DEPTH,
+        ),
+    )
     last = _at(store.meta().get("listed_at"))
-    since = since or (last - RECENT if last else None)
+    window = (
+        ("startTimeScheduled", since) if since else ("updatedAt", last - OVERLAP) if last else None
+    )
     catalog = store.catalog()
-    for node in list_series(client, central_schema, TITLE_IDS[store.title], since):
+    for node in list_series(client, fields, title_id, window):
         catalog[str(node["id"])] = node
         counts["listed"] += 1
     store.save_catalog(catalog)
     store.save_meta({**store.meta(), "listed_at": now.isoformat(), "series": len(catalog)})
-    selection = state_schema.selection(state_schema.child("seriesState"))
+    sample = _sample(catalog, now)
+    if sample is None:
+        return counts
+    selection = store.selection(
+        "state",
+        state,
+        lambda: client.allowed(
+            STATE,
+            lambda s: _state_query(sample, s),
+            state_schema,
+            state_schema.child("seriesState"),
+        ),
+    )
     todo = due(catalog, store, now)[:limit]
     log.info(
         "%d series listed, %d in the catalog, %d to fetch",
@@ -164,11 +227,9 @@ def sync(
     )
     for i, sid in enumerate(todo, 1):
         try:
-            out = client.query(
-                STATE, f"query {{ seriesState(id: {json.dumps(sid)}) {{ {selection} }} }}"
-            )
+            out = client.query(STATE, _state_query(sid, selection))
         except OpenAccessError as e:
-            counts["failed"] += 1
+            counts["denied" if e.denied else "failed"] += 1
             log.warning("series %s: %s", sid, e)
             continue
         store.save_state(sid, {"fetched_at": now.isoformat(), **out})

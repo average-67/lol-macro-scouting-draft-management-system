@@ -2,14 +2,20 @@
 # The key never leaves this module: no log line, error or file carries it (terms 3.3).
 
 import json
+import logging
 import os
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 type Json = dict[str, Any]
+
+log = logging.getLogger("lol_draft")
 
 CENTRAL = "https://api-op.grid.gg/central-data/graphql"
 STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"
@@ -37,13 +43,31 @@ fragment T on __Type { kind name ofType { kind name ofType { kind name ofType { 
 
 
 class OpenAccessError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, denied: bool = False) -> None:
+        super().__init__(message)
+        self.denied = denied  # PERMISSION_DENIED: the key may not read this field or series
 
 
 def _named(t: Json) -> tuple[str, str]:
     while t.get("ofType"):
         t = t["ofType"]
     return t["name"], t["kind"]
+
+
+def _denied(errors: list[Json] | None) -> bool:
+    return any(
+        (e.get("extensions") or {}).get("errorType") == "PERMISSION_DENIED" for e in errors or []
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Part:
+    head: str  # a field name or `... on Type`
+    inner: str | None  # the type under it; None for a scalar
+    depth: int  # levels left under it
+
+    def text(self, sub: str) -> str:
+        return self.head if self.inner is None else f"{self.head} {{ {sub} }}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,23 +90,28 @@ class Schema:
 
     # Every field a request can take without arguments, `depth` levels deep: the whole record,
     # whatever GRID adds later. An interface also selects each implementation's own fields.
-    def selection(self, name: str, depth: int = DEPTH) -> str:
+    def parts(self, name: str, depth: int = DEPTH) -> list[Part]:
         t = self.types[name]
-        parts = ["__typename"] if t.get("possibleTypes") else []
+        out = [Part("__typename", None, 0)] if t.get("possibleTypes") else []
         for f in t.get("fields") or []:
             if any(a["type"]["kind"] == "NON_NULL" for a in f["args"]):
                 continue
             inner, kind = _named(f["type"])
             if kind in {"SCALAR", "ENUM"}:
-                parts.append(f["name"])
-            elif depth > 1 and (sub := self.selection(inner, depth - 1)):
-                parts.append(f"{f['name']} {{ {sub} }}")
-        parts.extend(
-            f"... on {p['name']} {{ {sub} }}"
-            for p in t.get("possibleTypes") or []
-            if (sub := self.selection(p["name"], depth))
-        )
-        return " ".join(parts)
+                out.append(Part(f["name"], None, 0))
+            elif depth > 1:
+                out.append(Part(f["name"], inner, depth - 1))
+        out += [Part(f"... on {p['name']}", p["name"], depth) for p in t.get("possibleTypes") or []]
+        return out
+
+    def selection(self, name: str, depth: int = DEPTH) -> str:
+        texts = []
+        for p in self.parts(name, depth):
+            if p.inner is None:
+                texts.append(p.head)
+            elif sub := self.selection(p.inner, p.depth):
+                texts.append(p.text(sub))
+        return " ".join(texts)
 
 
 @dataclass
@@ -108,6 +137,9 @@ class Client:
                 with urllib.request.urlopen(request, timeout=60) as r:  # noqa: S310
                     out: Json = json.load(r)
             except urllib.error.HTTPError as e:
+                if e.code == 403:  # noqa: PLR2004
+                    msg = f"{url}: HTTP 403"
+                    raise OpenAccessError(msg, denied=True) from None
                 if e.code not in RETRY_CODES or attempt == RETRIES - 1:
                     msg = f"{url}: HTTP {e.code}"
                     raise OpenAccessError(msg) from None
@@ -116,13 +148,47 @@ class Client:
                     msg = f"{url}: {e}"
                     raise OpenAccessError(msg) from None
             else:
-                if out.get("errors") and not out.get("data"):
+                if out.get("errors") and not any((out.get("data") or {}).values()):
                     msg = f"{url}: {out['errors'][0].get('message')}"
-                    raise OpenAccessError(msg)
+                    raise OpenAccessError(msg, denied=_denied(out["errors"]))
                 return out
             time.sleep(5 * 2**attempt)
         msg = f"{url}: no answer after {RETRIES} tries"
         raise OpenAccessError(msg)
+
+    def allows(self, url: str, text: str) -> bool:
+        try:
+            return not _denied(self.query(url, text).get("errors"))
+        except OpenAccessError as e:
+            if e.denied:
+                return False
+            raise
+
+    # The selection of `name` without the fields this key may not read: Open Access refuses a
+    # whole query for one such field. Tries the whole first, then field by field.
+    def allowed(
+        self, url: str, wrap: Callable[[str], str], schema: Schema, name: str, depth: int = DEPTH
+    ) -> str:
+        full = schema.selection(name, depth)
+        if not full or self.allows(url, wrap(full)):
+            return full
+        kept = []
+        for p in schema.parts(name, depth):
+            if p.inner is None:
+                sub = ""
+            elif not (sub := schema.selection(p.inner, p.depth)):
+                continue
+            if self.allows(url, wrap(p.text(sub))):
+                kept.append(p.text(sub))
+            elif p.inner is not None and (
+                part := self.allowed(
+                    url, lambda s, h=p.head: wrap(f"{h} {{ {s} }}"), schema, p.inner, p.depth
+                )
+            ):
+                kept.append(p.text(part))
+            else:
+                log.info("not open to this key: %s.%s", name, p.head)
+        return " ".join(kept)
 
     def schema(self, url: str) -> Json:
         return self.query(url, INTROSPECT)["data"]

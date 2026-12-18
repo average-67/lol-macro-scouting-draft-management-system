@@ -40,6 +40,7 @@ CENTRAL_SCHEMA = {
                 "fields": [
                     _f("id", _t("NON_NULL", None, _t("SCALAR", "ID"))),
                     _f("startTimeScheduled", STR),
+                    _f("private", STR),  # the fake API refuses it
                 ],
             },
             {"name": "String", "kind": "SCALAR", "fields": None},
@@ -90,6 +91,8 @@ class FakeClient(Client):
         return CENTRAL_SCHEMA if url == CENTRAL else STATE_SCHEMA
 
     def query(self, url: str, text: str) -> dict:
+        if "private" in text:
+            return {"errors": [{"extensions": {"errorType": "PERMISSION_DENIED"}}], "data": None}
         if url == CENTRAL:
             edges = [{"node": n} for n in self.series]
             return {
@@ -124,8 +127,9 @@ def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> N
     series = [_node("1", 400), _node("2", 5), _node("3", 200), _node("4", -3)]  # 4 is upcoming
     client = FakeClient(series, finished={"1"})
     counts = sync(client, store, now=NOW)
-    assert sorted(client.asked) == ["1", "2", "3"]
+    assert sorted(client.asked) == ["1", "2", "2", "3"]  # 2 also served to find the fields
     assert counts == {"listed": 4, "finished": 1, "unfinished": 2}
+    assert "private" not in next((tmp_path / "lol" / "schema").glob("central.*")).read_text()
     # rerun: 1 is finished, 3 is old and unfinished (cancelled), 2 is recent and unfinished
     assert due(store.catalog(), store, NOW) == ["2"]
     assert status(store)["states"] == 3
