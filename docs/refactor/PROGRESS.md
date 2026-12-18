@@ -62,3 +62,9 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - User decision (2026-12-19): `main` dropped `/habits` slots, phases, pick order, blind, specials and target bans on 2026-12-14 (`docs/features.md`, Removed). Follow main: remap where main names a replacement, remove the rest, list each in T0's "Removed with main's API" table.
 - Rule applied without asking: ported Val parts take LoL's state colors (selected, hover, chips, skeleton, bars, focus ring); the brief already says so.
 - `03-plan-v2.md` (one Opus agent): 26 tasks, 41 findings applied (3 in part), 1 rejected, each mapped in its "Changes from v1" table.
+
+### Phase 5: deeper analysis (2026-12-19)
+
+- Round 1, four deep dives, two of them dry runs in throwaway worktrees: API contract (regenerated client with the `Record` transformer: 202 tsc errors in 22 files; 3 blocker, 6 major, 6 minor, incl. `control_wards` changing meaning with no compile error), tooling (Val's oxlint 0 errors and 127 warnings on LoL code, oxfmt 86 of 88 files, gates green after the reformat; 4 major), routing and hosting (no auth beyond the hosted Basic password; deep links served through the `404.html` copy; 5 major), shared components (about 34 Val parts mapped with class swaps; 1 blocker, 9 major). Reports in `reviews/phase5-r1-*.md`.
+- `03-plan-final.md` round 1: 55 findings, 49 applied, 5 in part, 1 rejected. Defaults applied: LoL's visible text (reasons, scope line, sample sizes) stays where Val hides it; LoL's Riot notice line stays in the footer; Economy's CompareBars and KpiStat stay LoL parts.
+- Housekeeping: an orphaned `lol-draft serve` from this worktree held port 8100; stopped. `routeTree.gen.ts` shows as modified after vite runs on Windows: line endings only, `git diff -w` is empty.
