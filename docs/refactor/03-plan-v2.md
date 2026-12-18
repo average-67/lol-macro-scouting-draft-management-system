@@ -1,8 +1,6 @@
 # 03 Plan v2: port Val's frontend into LoL
 
-Date: 2026-12-18.
-Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data.
-Inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
+Date: 2026-12-18. Base: `refactor/lol-frontend` at `7fd2525` (its `frontend/` equals `c4bc668`). Val source: `../wt-val-src` at `7549fe08`. Before app: `../wt-lol-before` at `86118f8` on the v25 data. Inputs: `03-plan.md` (v1), the four phase 4 reviews (completeness, order, risk, colors), `PROGRESS.md`, `01-val-analysis.md`, `02a-lol-analysis.md`, `02-diff.md` (with the §8.1 answers), `docs/features.md` ("Removed"), `AGENTS.md`, `frontend/AGENTS.md`, `../rules.md`.
 
 This plan replaces v1. It stands alone.
 
@@ -13,49 +11,49 @@ Finding IDs: R1-01 to R1-12 are rows C1 to C12 of the completeness review. R2-01
 Five decisions of 2026-12-18 settle several findings without the user: state colors are LoL's (D1), shadows from `--shadow-ink` with full state borders kept (D2), data main removed follows main (D3), proof tests frozen at T0 (D4), no new colors beyond the approved list (D5).
 
 | Finding | Result | Where in v2 | Reason if rejected or narrowed |
-|---|---|---|---|
-| R1-01 | applied | S5b acceptance (reveal wired); E1 `reveal.spec.ts` under `no-preference`; LA "Page kit" | |
-| R1-02 | applied | S5a (`error-copy` unit test over `ErrorCode`); E1 `errors.spec.ts` | |
+| -- | -- | -- | -- |
+| R1-01 | applied | S5b acceptance (reveal wired); E1 `reveal.spec.ts` under `no-preference`; LA "Page kit" |  |
+| R1-02 | applied | S5a (`error-copy` unit test over `ErrorCode`); E1 `errors.spec.ts` |  |
 | R1-03 | applied | S6a adds `hooks/use-top.tsx` and `shared/icons.tsx` (`SideDot` only) | `counter-lines` and `use-pin` are not ported: the first words Val's `/flags` rows (out of scope, 02-diff §8.1 #10), the second has no LoL user (L5 keeps its own pin state). |
-| R1-04 | rejected | | Only `routes/matchup.tsx` imports `champion-lists` (grep at `c4bc668`). L7 owns both files. |
+| R1-04 | rejected |  | Only `routes/matchup.tsx` imports `champion-lists` (grep at `c4bc668`). L7 owns both files. |
 | R1-05 | applied in part | C2 | Generic `fix-review` tests are ported. `m-p8` is not: it tests Val's overview prefetch, and LoL has no overview. |
 | R1-06 | applied in part | S5b (`index.html` check); C2 (`playwright.config.ts` `testIgnore`) | `e2e/global-setup.ts` only clears the call log and needs no change. |
-| R1-07 | applied | L8a and L8b details; V1 | |
-| R1-08 | applied | S5b acceptance | |
-| R1-09 | applied | S5b "Notices"; C4; §10 #12 | |
-| R1-10 | applied | C4 | |
-| R1-11 | applied | S5b (`SNOW` into `pixel-map.tsx`, `pixel-field.tsx` deleted); C3 (each dependency has an importer) | |
-| R1-12 | applied | S5b acceptance (print emulation) | |
+| R1-07 | applied | L8a and L8b details; V1 |  |
+| R1-08 | applied | S5b acceptance |  |
+| R1-09 | applied | S5b "Notices"; C4; §10 #12 |  |
+| R1-10 | applied | C4 |  |
+| R1-11 | applied | S5b (`SNOW` into `pixel-map.tsx`, `pixel-field.tsx` deleted); C3 (each dependency has an importer) |  |
+| R1-12 | applied | S5b acceptance (print emulation) |  |
 | R2-01 | applied | S4 and S5b file lists; S5b owns `lib/nav/window.ts` | Narrowed: `window-fields` imports only `lib/nav/window`, `./filter-panel` and `./select`. The gap is Val's `splitWindow` and `rangeKey`, which S5b adds. |
-| R2-02 | applied | T0 step 3 (keeps `lib/team-tag.ts`); S3 table; S5a files (`team-option.ts`) | |
-| R2-03 | applied | S5a moves the team hooks; S5b deletes `legacy/shell.tsx`; §11 "Legacy files" | |
-| R2-04 | applied | P1 then T0 (§6) | |
-| R2-05 | applied | P1 (before tokens for all 12 pages, keyed by name); S5a absorbs C5 (`pages-after.json`); G2 | |
-| R2-06 | applied | §7 waves; §12 concurrency (e2e and Junie share one slot) | |
-| R2-07 | applied | S5b has no `package.json` change; C3 removes `motion`; §3 #14 | |
-| R2-08 | applied | §7 critical path and lane order | |
-| R2-09 | applied | S5a, S5b, S6a, L8a: moved test files are edits, one owner each | |
+| R2-02 | applied | T0 step 3 (keeps `lib/team-tag.ts`); S3 table; S5a files (`team-option.ts`) |  |
+| R2-03 | applied | S5a moves the team hooks; S5b deletes `legacy/shell.tsx`; §11 "Legacy files" |  |
+| R2-04 | applied | P1 then T0 (§6) |  |
+| R2-05 | applied | P1 (before tokens for all 12 pages, keyed by name); S5a absorbs C5 (`pages-after.json`); G2 |  |
+| R2-06 | applied | §7 waves; §12 concurrency (e2e and Junie share one slot) |  |
+| R2-07 | applied | S5b has no `package.json` change; C3 removes `motion`; §3 #14 |  |
+| R2-08 | applied | §7 critical path and lane order |  |
+| R2-09 | applied | S5a, S5b, S6a, L8a: moved test files are edits, one owner each |  |
 | R3-01 | applied | T0 "Removed with main's API"; §9 rows 2, 5, 7, 8, 13 | The user's sign-off is replaced by D3 ("follow main"). |
 | R3-02 | applied in part | T0 step 0 (`docs/refactor/proof-tests.md`); §11; V1 | D4: a PR-body line naming the reason and the plan row replaces the user's approval. V1 checks titles and PR lines, not assertion text. |
-| R3-03 | applied | L8b details and acceptance | |
-| R3-04 | applied | L8b details; V1 | |
-| R3-05 | applied | T0 compile map; L5 named specs | |
-| R3-06 | applied | §9 rows 9 and "Player flags"; L3 | |
-| R3-07 | applied | S6b unit tests | |
-| C-01 | applied | §4a; S6a | |
-| C-02 | applied | §4a; S6a | |
-| C-03 | applied | §4a; S5b; L5 | |
-| C-04 | applied | §4a; S6a | |
-| C-05 | applied | S4 edits 6 and 7; G4; §10 #4, #5, #22 | |
-| C-06 | applied | §4a; S4; §10 #13 | |
-| C-07 | applied | G9, G10, P1 | |
-| C-08 | applied | P1 allowlist; G2 | |
-| C-09 | applied | §4a: LoL's focus ring, no offset | |
-| C-10 | applied | §4a | |
-| C-11 | applied | §4a; S6b | |
-| C-12 | applied | §4a; S5b | |
-| C-13 | applied | L8b | |
-| C-14 | applied | §4a; S5b; §10 #10 | |
+| R3-03 | applied | L8b details and acceptance |  |
+| R3-04 | applied | L8b details; V1 |  |
+| R3-05 | applied | T0 compile map; L5 named specs |  |
+| R3-06 | applied | §9 rows 9 and "Player flags"; L3 |  |
+| R3-07 | applied | S6b unit tests |  |
+| C-01 | applied | §4a; S6a |  |
+| C-02 | applied | §4a; S6a |  |
+| C-03 | applied | §4a; S5b; L5 |  |
+| C-04 | applied | §4a; S6a |  |
+| C-05 | applied | S4 edits 6 and 7; G4; §10 #4, #5, #22 |  |
+| C-06 | applied | §4a; S4; §10 #13 |  |
+| C-07 | applied | G9, G10, P1 |  |
+| C-08 | applied | P1 allowlist; G2 |  |
+| C-09 | applied | §4a: LoL's focus ring, no offset |  |
+| C-10 | applied | §4a |  |
+| C-11 | applied | §4a; S6b |  |
+| C-12 | applied | §4a; S5b |  |
+| C-13 | applied | L8b |  |
+| C-14 | applied | §4a; S5b; §10 #10 |  |
 
 41 applied (3 of them in part), 1 rejected.
 
@@ -73,7 +71,7 @@ Not from a review, found while checking: Val's `hooks/use-teams.ts` calls `useFi
 ## 2. Phases at a glance
 
 | Phase | Tasks | Count | Runs |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Prep | P1 | 1 | first, alone (it holds port 8100 with the before API) |
 | Contract | T0 | 1 | after P1 |
 | Spine | S1, S2, S3, S4, S5a, S5b, S6a, S6b, E1 | 9 | one after another, except S6a and E1 (§6) |
@@ -87,7 +85,7 @@ Not from a review, found while checking: Val's `hooks/use-teams.ts` calls `useFi
 The order stays: T0, the spine (S1 to S5), the fan-out, then closing. These changes keep that order and make each step provable.
 
 | # | Change | Why |
-|---|---|---|
+| -- | -- | -- |
 | 1 | P1 added: token diff, color set, shadow, class-token and state-probe scripts, plus before snapshots of all 12 pages. It runs first, before T0. | The brief's acceptance needs "token diff empty apart from approved additions" and "color grep finds only allowed sites". Neither tool exists. G2 and G3 cannot see state colors (C-07). T0 uses G3, and P1 needs port 8100 for the before API. |
 | 2 | The CI step `format:check` and the prek `oxfmt` hook move from S1 to S2. | CI runs on every pull request. S1's own PR would go red on code that is not yet formatted. |
 | 3 | Unit tests move to `tests/` once, in S3. S1 only adds `tests` to `tsconfig.app.json`. | Git does not track an empty folder. Moving tests in S1 and again in S3 doubles the import churn. |
@@ -114,7 +112,7 @@ Conflict with `rules.md` §5, recorded for reviewers: Val drops the `motion` lib
 Tasks cite these by ID.
 
 | ID | Check | Command or method | Pass |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | G1 | Gates | `npm run lint`, `npm test`, `npx tsc -b`, `npm run build` in `frontend/`. From S2 on, also `npm run format:check`. | Lint 0 errors. All unit tests pass. Build exits 0. Warnings from Val's size rules are allowed and listed in the PR. |
 | G2 | Token diff | `node docs/refactor/screens/tokens.mjs <base> <scratch>/tokens-<theme>.json <theme> frontend <pages file>`, then `node docs/refactor/screens/tokens-diff.mjs docs/refactor/screens/before/tokens-<theme>.json <scratch>/tokens-<theme>.json`, for `dark` and `light`. The pages file is `screens/before/pages.json` before S5a and `screens/pages-after.json` from S5a on. | Exit 0. Pages pair by name. Every custom property whose before value is a color is unchanged. Added or changed keys are only those on the pinned allowlist (P1), each at its exact value. `body` `color` and `backgroundColor` are unchanged. Light `--positive` is `#1f8a55`. |
 | G3 | Color set | `node docs/refactor/screens/colors.mjs frontend/src --compare docs/refactor/screens/before/colors.json` | Exit 0. No color literal that is not in the before set, except the 10 badge hexes and `#16181d` (`--badge-ink`). `rgb(0 0 0 / 100%)` never appears. |
@@ -133,7 +131,7 @@ G9 runs in every task that adds a part on the pair list. G10 runs in S4, S5b, S6
 When a Val part replaces a LoL one, Val's shape, spacing, radius and type come over, and every state color is LoL's (D1). No row here needs the user.
 
 | Part | State | Classes or values (LoL tokens) | Task |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `Seg` (`shared/layout.tsx`) | idle | `border-border text-muted-foreground hover:border-input hover:text-foreground` on Val's chip shape | S6a |
 | `Seg` | selected | `aria-pressed="true"`, `border-primary bg-primary text-primary-foreground` | S6a |
 | `FilterChip`, chips in `filters/select.tsx`, `map/map-zoom.tsx`, the maps route | idle / hover / off hover / selected | `border-border` / `hover:border-input` / `hover:border-border` / `border-brand bg-accent-tint font-medium text-foreground` | S5b, L5 |
@@ -169,6 +167,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
 - **Before capture:** run the before API and Vite from `../wt-lol-before` at `86118f8` on `before-app.duckdb` (v25), as in §12 "Before server". Stop both before T0 starts.
 - **What:**
   - **tokens-diff:** compares two `tokens.mjs` outputs.
+
     - Pages pair by name (`start`, `draft`, ...), so before and after URLs may differ.
     - It ignores `--tw-*` and keys that are empty in both files.
     - It fails when a key whose before value is a color changes or disappears.
@@ -180,15 +179,19 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
       - `--shadow-1` (light): `0 0 #0000`
       - `--font-heading`, `--font-label`, `--tracking-heading`, `--radius*`, `--text-body*`: Val's exact values, read from Val's `styles/index.css`
     - It compares the `body` sample on `color` and `backgroundColor` only. Other element samples are printed for reading, never gated. G10 gates states.
+
   - **colors.mjs:** lists the distinct color literals per file type (`.css`, `.ts`, `.tsx`).
+
     - Literals counted: hex, `rgb()`, `rgba()`, `hsl()`, `oklch()` with literal channels, and palette classes such as `bg-black/50`, `text-white`, `bg-red-500`.
     - It skips `src/api/generated.ts` and `src/routeTree.gen.ts`.
     - `--compare` fails on any literal not in the given set, apart from the badge values.
+
   - **shadows.mjs:** opens Start, Draft board (Best of 3, so the game tabs show) and the team dialog. It prints the computed `box-shadow`, border widths, colors and style of: a plain card, a ringed card, the three kinds of game tab, the lead and a plain feature tile, a dialog team card, and a light `.lift` card and a ringed `.lift` card under hover. It prints the `body::before` and pixel-map z-index.
+
   - **class-tokens.mjs (G9):** reads each pair in `part-pairs.json`: a LoL original (`<path at c4bc668>#<export>`) and a port (`<path>#<export>`). It extracts the export's source, collects the color-bearing tokens (G9), and diffs the multisets. Each pair has an allowlist of exact tokens, and each entry names the §4a or §10 row that allows it. Initial pairs:
 
     | LoL original (`c4bc668`) | Port | Lands in |
-    |---|---|---|
+    | -- | -- | -- |
     | inline skeletons (`feature-tile.tsx:63`, `shell.tsx:288`) | `ui/skeleton.tsx` `Skeleton` | S4 |
     | `scout/error-screens.tsx` | `errors/{api-down,error-notice,not-found}.tsx` | S5a |
     | `scout/filter-panel.tsx` chip | `filters/filter-panel.tsx` `FilterChip`, `filters/select.tsx` | S5b |
@@ -203,10 +206,11 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
     | `scout/section.tsx` `Panel`, `Card`, `Section`, `EmptyState` | `shared/layout.tsx` `Block`, `shared/section.tsx` `Section`, `EmptyState` | S6a |
     | `scout/rate.tsx` `RateText`, `RateBar` | `shared/rate.tsx` `RateText`, `RateBar` | S6a |
     | `scout/shell.tsx` `PageHead`, `Status` | `page-head/*`, `Status` | S6b |
+
   - **states.mjs and states-diff.mjs (G10):** each probe in `states.json` names a page (by name), a locator for the before build, an optional locator for the after build, an action (with an optional per-build route pattern) and the props to read. Props: `color`, `backgroundColor`, `backgroundImage`, the four border colors and widths, `borderStyle`, `boxShadow`, `outlineColor`, `outlineWidth`, `outlineStyle`, `outlineOffset`, `opacity`. Hover uses `locator.hover()`. Focus is reached with the keyboard (`Tab`), so `:focus-visible` applies. One probe per line in the file. Probes:
 
     | Probe | Page | Element and state |
-    |---|---|---|
+    | -- | -- | -- |
     | chip | players | a window chip in the filter panel: idle, hover, selected, off (greyed), focus |
     | seg | accuracy | the toggle (`aria-pressed`): idle, hover, pressed, focus |
     | bar | start | a ban bar fill (`--chart-1`) and a thin bar (hatch) |
@@ -223,6 +227,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
     | nav | any page | the active nav item and the featured Draft board item |
 
     Pinned allowlist at P1, keyed on the element kind, not the probe name:
+
     - any probed `.bg-card.rounded-lg` without `data-border="full"`: `border-width` `1px 0px 0px` (§10 #5)
     - any probed `.bg-card.rounded-lg` at idle, light: `box-shadow` `rgb(10, 20, 40) 5px 5px 20px -5px`; dark: unchanged from before (§10 #4)
     - a ringed card at idle, light: `box-shadow` `<before ring shadow>, rgb(10, 20, 40) 5px 5px 20px -5px`; dark: unchanged (§10 #4)
@@ -253,10 +258,9 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
   - `frontend/e2e/app.ts`
   - spec files, only for the rows of the "Removed with main's API" table
   - `docs/refactor/PROGRESS.md` (Removed table and e2e baseline)
-- **What:**
-  0. **Freeze the proof tests.** First commit of the branch: `docs/refactor/proof-tests.md`, one row per proof test of §9 and its storage table, with spec file, exact title at `c4bc668` and §9 row. Generic entries in §9 ("`part-b.spec.ts` Start tests (2)") become exact titles here.
+- **What:** 0. **Freeze the proof tests.** First commit of the branch: `docs/refactor/proof-tests.md`, one row per proof test of §9 and its storage table, with spec file, exact title at `c4bc668` and §9 row. Generic entries in §9 ("`part-b.spec.ts` Start tests (2)") become exact titles here.
   1. **Rename `Record`.** In `orval.config.ts`, add an inline `input.override.transformer` function that renames `components.schemas.Record` to `TeamRecord` and rewrites every `$ref: '#/components/schemas/Record'`. orval 8.50 types it as `InputTransformerFn = (spec) => spec` (`node_modules/@orval/core/dist/index.d.mts:1921-1925`). Then run `npm run api`.
-  2. **Fix every compile error** with this map (02-diff §7.3 plus fields found since):
+  1. **Fix every compile error** with this map (02-diff §7.3 plus fields found since):
      - `useLanes` becomes `useLaneCounters`; lane answers read `LaneCounters.stronger`.
      - `useDraftHabits` now targets `/habits`, and its body is `HabitsOut`.
      - The Fearless history comes from `HabitsOut.fearless`.
@@ -271,18 +275,18 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
      - `MapOut.estimated` becomes `evidence === 'estimated'`. `MapOut.window.games` becomes `scope.played`; `window.value` becomes `scope.window`.
      - `ReferenceOut.win_gate` becomes the win-gate rows of `evaluation`. `league_facts`: remap to `notes` (`Note.code`, worded by the client) if they carry the same facts, else add a Removed row.
      - `SheetOut.bans_on_us` becomes `our_bans` (same description: the team's 5 most frequent bans against `opponent`). Its tile ids (`aimed:<champion>`) stay.
-  3. **Team tags:** use `TeamEntry.tag`. Keep `lib/team-tag.ts` and its test: Val's `use-teams.ts` falls back to `teamTag(t.name)` when a tag is empty.
-  4. **Player countries:** keep `player-countries.json` for now. L3 switches to `/api/players`.
-  5. **Coverage allowlist** in `e2e/app.ts` `unusedEndpoints`:
+  1. **Team tags:** use `TeamEntry.tag`. Keep `lib/team-tag.ts` and its test: Val's `use-teams.ts` falls back to `teamTag(t.name)` when a tag is empty.
+  1. **Player countries:** keep `player-countries.json` for now. L3 switches to `/api/players`.
+  1. **Coverage allowlist** in `e2e/app.ts` `unusedEndpoints`:
      - Remove `GET /api/champions/{champion}/lanes`.
      - Add `GET /api/teams/{team}/flags`, `/history`, `/protect`, `/replay` and `GET /api/players`.
-  6. **Removed with main's API.** Apply the table below. Complete it from the compiler: every widget, filter or sentence that loses its field gets a row. A row's source is a `docs/features.md` "Removed" row, or "contract only" when main dropped the field with no such row. Contract-only rows follow main too: removed, or rebuilt from the field the contract's own description names. The T0 PR lists the contract-only rows in one block, so the user sees them. The table goes into the PR body and `PROGRESS.md`.
-  7. **Proof test edits.** Each edit to a frozen test cites its table row in the PR body (D4).
+  1. **Removed with main's API.** Apply the table below. Complete it from the compiler: every widget, filter or sentence that loses its field gets a row. A row's source is a `docs/features.md` "Removed" row, or "contract only" when main dropped the field with no such row. Contract-only rows follow main too: removed, or rebuilt from the field the contract's own description names. The T0 PR lists the contract-only rows in one block, so the user sees them. The table goes into the PR body and `PROGRESS.md`.
+  1. **Proof test edits.** Each edit to a frozen test cites its table row in the PR body (D4).
 
 #### Removed with main's API
 
 | # | Widget at `c4bc668` | Field gone | Source | Action | Frozen test change |
-|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- |
 | M1 | Start "What repeats in their draft", slot by slot (`draft-detail.tsx:51-85`) | `HabitsOut.slots` | features.md: `slots`, `phases` duplicate ban phase 1 and the first pick; no coach question for the other slots | Remapped: ban phase 1 and the first pick live on in Start's "Banned first" and "Picked first" lists (`routes/index.tsx:153-154`, `first_bans`, `first_picks`). The other slots are removed. The card goes, since the lists already show what is left. | `spec.spec.ts` "judge question 1: slot-by-slot repeats and bans against this opponent": the slot assertion goes; the test keeps the M5 card with x/n and is renamed "judge question 1: bans aimed at them, with x/n games" |
 | M2 | Start "By draft phase" (`habits-extra.tsx:162-170`) | `phases` | same row | Remapped: ban phase 1 is "Banned first" (`first_bans`). The other phases are removed, and the section goes. | none |
 | M3 | Start sure card `pick-list`, first-phase picks (`routes/index.tsx:48-66`) | `phases` | same row (picks after the first: no coach question) | Remapped to the `first-pick` card (`first_picks`), which stays. The five-name list card goes. | none; `part-b.spec.ts` "every 'What we're sure of' card ..." loops over the cards shown |
@@ -380,7 +384,7 @@ T0 adds rows for what the compiler finds beyond these (for example `ComfortLeft.
 - **What:** `git mv` and import updates only. Routes stay where they are until S5a.
 
 | Old path (`frontend/src/`) | New path (`frontend/src/`) |
-|---|---|
+| -- | -- |
 | `components/scout/{shell,error-screens,filter-panel,lol-filters,opponent-select,viz,section,rate,team-picker,team-tag}.tsx` | `components/legacy/<same name>.tsx` |
 | `components/scout/{intro,theme-toggle,pixel-map,pixel-field}.tsx` | `components/app/<same name>.tsx` |
 | `components/scout/about.tsx` | `components/about/about.tsx` |
@@ -427,12 +431,12 @@ T0 adds rows for what the compiler finds beyond these (for example `ComfortLeft.
 - **What:**
   - **`styles/index.css`:** take Val's file, then make exactly these edits:
     1. Delete the `[data-game="val"]` blocks (02-diff §6.3 allows it). The lol blocks stay byte-identical to Val's, which are identical to LoL's.
-    2. In Val's `[data-theme="light"]` block, change `--positive: #187a47` to `#1f8a55`. The computed value is LoL's, and `#187a47` never enters the file, so G3 stays clean.
-    3. Add `--card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px` in `[data-theme="light"]` and `--card-shadow: 0 0 #0000` in `:root`. Use it in the card rule: `.bg-card.rounded-lg { border-width: 1px 0 0; box-shadow: var(--card-shadow) }`. Dark keeps no card shadow, because `--shadow-ink` exists only in light themes.
-    4. Add `.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--card-shadow) }`. Reason: the card rule is outside every layer, so it beats Tailwind's `ring-*` utilities and would hide the selected team and the next draft step.
-    5. Grain `body::before` `z-index: -5`, so it sits over the pixel map canvas (`-z-10`) and under the content (02-diff §8.1 #6).
-    6. Add `.bg-card.rounded-lg[data-border="full"] { border-width: 1px }` after the card rule. Cards with a state border keep LoL's full border (D2).
-    7. Add `@media (hover: hover) and (pointer: fine) { .bg-card.rounded-lg.lift:not(.ring-1, .ring-2):hover { box-shadow: var(--shadow-2) } }`. Light `.lift:hover` keeps LoL's shadow; the unlayered card rule would otherwise hide it. Ringed cards keep their ring on hover, as in LoL today.
+    1. In Val's `[data-theme="light"]` block, change `--positive: #187a47` to `#1f8a55`. The computed value is LoL's, and `#187a47` never enters the file, so G3 stays clean.
+    1. Add `--card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px` in `[data-theme="light"]` and `--card-shadow: 0 0 #0000` in `:root`. Use it in the card rule: `.bg-card.rounded-lg { border-width: 1px 0 0; box-shadow: var(--card-shadow) }`. Dark keeps no card shadow, because `--shadow-ink` exists only in light themes.
+    1. Add `.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--card-shadow) }`. Reason: the card rule is outside every layer, so it beats Tailwind's `ring-*` utilities and would hide the selected team and the next draft step.
+    1. Grain `body::before` `z-index: -5`, so it sits over the pixel map canvas (`-z-10`) and under the content (02-diff §8.1 #6).
+    1. Add `.bg-card.rounded-lg[data-border="full"] { border-width: 1px }` after the card rule. Cards with a state border keep LoL's full border (D2).
+    1. Add `@media (hover: hover) and (pointer: fine) { .bg-card.rounded-lg.lift:not(.ring-1, .ring-2):hover { box-shadow: var(--shadow-2) } }`. Light `.lift:hover` keeps LoL's shadow; the unlayered card rule would otherwise hide it. Ringed cards keep their ring on hover, as in LoL today.
   - **Data-border:** add `data-border="full"` to the draft game tab (`draft-board.tsx:275`), the feature tile (`feature-tile.tsx:49`) and the picker card (`legacy/team-picker.tsx:52`).
   - **Parts:**
     - `ui/skeleton.tsx`: Val's file with `bg-accent-tint` in place of `bg-track` (§4a).
@@ -616,7 +620,7 @@ T0 adds rows for what the compiler finds beyond these (for example `ComfortLeft.
   - Lanes use this map:
 
 | LoL part (legacy) | Val part |
-|---|---|
+| -- | -- |
 | `Panel`, `Card` | `Block` |
 | `VerdictBand` | `Verdict` |
 | `Segmented` | `Seg` (LoL's selected colors) |
@@ -735,7 +739,7 @@ All lanes share this acceptance (call it LA) on top of their own:
   - No lane changes `package.json`.
 
 | ID | Lane | Files (`frontend/src/` unless noted) | Features (§9) | Named specs | Depends on | Risk |
-|---|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- | -- |
 | L1 | Start | `routes/teams.$team.index.tsx`, `components/start/*` | 7, 11, 12, 13 | `spec.spec.ts` judge questions 1 and 2, side, window and evidence tests; `part-b.spec.ts` Start tests; `start.spec.ts`; `start-overview.spec.ts`; `fixes.spec.ts` "Start links carry its all-games window" | S6b, E1 | medium: densest page, reads map parts it does not own |
 | L2 | Draft board | `routes/teams.$team.draft.tsx`, `components/draft/*` (new split files included), `components/shared/{champion-icon,lane-leaders,why-text}.tsx` | 1, 10, 16 (Us and Them fields), 19 | `draft.spec.ts`; `spec.spec.ts` "Draft board:" tests and "counter-strategy"; `part-b.spec.ts` "light theme: a banned champion"; new: one splash at most on the Draft board | S6b, E1 | high: 533-line route, 20-step Fearless series, mutations |
 | L3 | Players | `routes/teams.$team.players.tsx`, `components/players/*`, `lib/game/{flags.ts,player-countries.json}`, new `hooks/use-player-places.ts`, `components/shared/player-flag.tsx` (internals only, props stable), `tests/lib/game/flags.test.ts`, `e2e/app.ts` (remove the `GET /api/players` allowlist line) | flags from `/api/players`, Russia and Belarus hidden | `spec.spec.ts` "champion pools", "filters: a game place"; new: no `ru` or `by` flag on Players; unit: the API-fed lookup trims and lowercases the handle | S6b, E1 | medium: switches the flag source (Players is the only page with flags) |
@@ -859,7 +863,7 @@ All lanes share this acceptance (call it LA) on top of their own:
 - **Depends on:** C3.
 - **Parallel:** with V1 preparation.
 - **Acceptance:**
-  - `grep -n "logo\` URLs" frontend/AGENTS.md` gives no hits.
+  - `grep -n "logo\` URLs" frontend/AGENTS.md\` gives no hits.
   - `grep -n "decorative strips\|one box level" frontend/AGENTS.md` shows the rewritten lines only.
   - Every path named in `frontend/AGENTS.md` exists (a scratch script checks).
 - **Risk:** low.
@@ -883,7 +887,7 @@ All lanes share this acceptance (call it LA) on top of their own:
 ## 6. Dependency graph
 
 | Task | Depends on | Can run with |
-|---|---|---|
+| -- | -- | -- |
 | P1 | none | none (before API on port 8100) |
 | T0 | P1 | none |
 | S1 | T0 | none |
@@ -909,7 +913,7 @@ Lane order when a slot frees: L2, L8b (once L8a has merged), L1, L5, then L7, L3
 ## 7. Waves and critical path
 
 | Wave | Tasks | Agents | Vite | API | e2e or Junie | Total |
-|---|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- | -- |
 | 0 | P1 | 1 | 1 (before) | 1 (before, v25) | 1 | 4 |
 | 1 | T0 | 1 | 1 | 1 | 1 | 4 |
 | 2 to 5 | S1, S2, S3, S4, one at a time | 1 | 1 | 1 | 1 | 4 |
@@ -933,7 +937,7 @@ Derived from the specs at `c4bc668`. A test is listed when it asserts a pathname
 ### 8a. Red list A: from the S5a merge until the E1 merge
 
 | Spec | Test | Assertion that breaks |
-|---|---|---|
+| -- | -- | -- |
 | `flows` | every sidebar link navigates and keeps team and window in the URL | `pathname === path`, `team=` |
 | `flows` | the team picker changes the team in the URL and keeps the page | `pathname === APP.anyPage`, `team=` |
 | `fixes` | the clear button on your team stays cleared: the remembered team does not fill straight back in | `opponent=` |
@@ -951,7 +955,7 @@ Derived from the specs at `c4bc668`. A test is listed when it asserts a pathname
 ### 8b. Red list B: also red from the S5b merge until the E1 merge
 
 | Spec | Test | Why |
-|---|---|---|
+| -- | -- | -- |
 | `flows` | the footer carries Riot notice, the licence line and the data cut | The footer is links only; the notices move to `/terms` |
 | `start` | the sidebar team card opens the same dialog | New TeamCard |
 | `start` | the dialog opens by itself once after the intro, not after a reload | Auto-open retired (02-diff §8.1 #3) |
@@ -966,7 +970,7 @@ From the E1 merge on, no test may be red at a merge.
 ### 8c. URL map (before → after)
 
 | Name | Before | After |
-|---|---|---|
+| -- | -- | -- |
 | start | `/?team=cloud9-kia` | `/teams/cloud9-kia/` |
 | draft | `/draft?team=cloud9-kia&opponent=lyon` | `/teams/cloud9-kia/draft?vs=lyon` |
 | players | `/players?team=cloud9-kia` | `/teams/cloud9-kia/players` |
@@ -988,7 +992,7 @@ From the E1 merge on, no test may be red at a merge.
 From 02-diff §3. Each row names the task that carries the feature and the proof that it survived. T0 freezes these proof tests in `docs/refactor/proof-tests.md` (D4); a later edit to one needs a PR-body line naming the reason and the plan row.
 
 | # | Feature | Carried by | Proof |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 1 | Draft board: fields, Best of 1/3/5, Fearless tabs, 20 steps, picker, recommendations, lane answers (`LaneCounters`), winners, Series, Plan and Ledger, 9 error sentences | T0, L2 | `draft.spec.ts` (4 tests); `spec.spec.ts` "Draft board:" (6 tests) and "counter-strategy"; `wc -l components/draft/*` ≤ 400 each |
 | 2 | Jungle page: start side against the league (the scuttle follow-up went with main, M16) | T0 (`ObjectivesOut.jungle`), L4 | `spec.spec.ts` "macro context: Jungle shows the start side with x/n" (renamed by T0, M16); `part-b.spec.ts` "Jungle names the season it reads" |
 | 3 | Objectives page | T0, L4 | `spec.spec.ts` "macro context: Objectives" (2 tests); `part-b.spec.ts` "click to filter on Objectives" |
@@ -1011,12 +1015,12 @@ From 02-diff §3. Each row names the task that carries the feature and the proof
 | 20 | TeamCard on phones | S5b (drawer) | `start.spec.ts` team card test at 375 px, rewritten in E1 to open the drawer |
 | 21 | Redirects `/brief`, `/reference`, `/summary` | S5a (`$` splat) | `start-overview.spec.ts` redirect tests (rewritten in E1) |
 | 22 | "Reset all" with `confirm()`, `report-templates:lol` | L8a | `report.spec.ts` "checklist: ... gone after reset"; L8a seed test |
-| | Player flags on Players (the only page with flags) from `/api/players`, Russia and Belarus hidden | L3 | Unit test on `flags.ts` (hidden list; handle trimmed and lowercased); new L3 test: no `ru` or `by` flag on Players |
+|  | Player flags on Players (the only page with flags) from `/api/players`, Russia and Belarus hidden | L3 | Unit test on `flags.ts` (hidden list; handle trimmed and lowercased); new L3 test: no `ru` or `by` flag on Players |
 
 Storage keys (02-diff §3):
 
 | Key | Kept by | Proof |
-|---|---|---|
+| -- | -- | -- |
 | `theme` | S5b theme store | `fixes.spec.ts` "blocked storage: the page still gets a theme" |
 | `my-team` (slug or `none`) | S5b | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" (C2) |
 | `report-sheet-theme` | L8b | `report.spec.ts` "<theme> sheet prints with its colours" |
@@ -1032,28 +1036,28 @@ Storage keys (02-diff §3):
 Visual reviewers: these are intended. Do not report them as bugs.
 
 1. Grain over the pixel map, strength 0.05 dark and 0.1 light, hidden in print.
-2. Row stripe `bg-stripe`, built from LoL's `--muted`.
-3. Team badges (shape and tag on `--badge-*` or the API colour). No team logos.
-4. Card drop shadow in light only: `rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px`. No card shadow in dark. Light `--shadow-1` is none. A hovered light `.lift` card shows LoL's `--shadow-2` instead, as today.
-5. Cards have a top border only (`1px 0 0`), except cards with a state border (draft game tabs including the dashed ones, the feature tiles with the lead tile's `--brand` edge, team cards in the dialog and on `/teams`, ringed and selected cards). Those keep LoL's full border.
-6. Radii: chips 999 px (pill chips), small and medium 8 px, large 12 px.
-7. Mono headings and labels with -0.04em tracking. The report paper keeps Inter.
-8. Body text 14 px with 1.45 line height.
-9. Page heading 35 px on phones and 56 px on desktop, with the animated heading words, the Horizon line, HeadArt with its mask, the `{ name, league }` team line and TeamKpis. Horizon and the mask are approved under 02-diff §8.1 #8 and #12, against the "no decorative strips" line in `frontend/AGENTS.md`. The map image inside HeadArt keeps LoL's `opacity-60 saturate-50` (light `opacity-40`).
-10. Sidebar 252 px with `nav-on`; the active item takes the `--accent-tint` fill. The glide marker is gone. The featured Draft board item keeps LoL's border and active colors.
-11. A phone drawer replaces the tab row. The TeamCard sits in the drawer.
-12. The footer holds links only (About, Privacy, Terms). The notices are on `/terms` and on the report sheet. The Terms link in every footer is how the Riot notice is shown in the app.
-13. Skeletons pulse on LoL's `bg-accent-tint`, with `late-in`. The page skeleton is 520 px tall.
-14. Thin scrollbars and the PageScrollbar.
-15. Cards reveal on scroll. This is the user's exception to `rules.md` §5.
-16. Val's motion classes. The `motion` library and `MotionConfig` are removed, against the library advice in `rules.md` §5. Reduced motion is handled in CSS.
-17. Print adds top margin boxes.
-18. Table cell padding from Val's `Table`.
-19. Filters: a "Filters N" button, a quick bar and a searchable select (cmdk).
-20. A first visit with no saved team lands on `/teams`. No dialog opens by itself.
-21. Val's error screens: the API banner and "Team not found".
-22. `.lift` tiles keep LoL's hover colors and light shadow (`--line-strong`, `--lift-bg`, `--shadow-2`). Val's transition list (it adds `translate`) comes over.
-23. Val's intro.
+1. Row stripe `bg-stripe`, built from LoL's `--muted`.
+1. Team badges (shape and tag on `--badge-*` or the API colour). No team logos.
+1. Card drop shadow in light only: `rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px`. No card shadow in dark. Light `--shadow-1` is none. A hovered light `.lift` card shows LoL's `--shadow-2` instead, as today.
+1. Cards have a top border only (`1px 0 0`), except cards with a state border (draft game tabs including the dashed ones, the feature tiles with the lead tile's `--brand` edge, team cards in the dialog and on `/teams`, ringed and selected cards). Those keep LoL's full border.
+1. Radii: chips 999 px (pill chips), small and medium 8 px, large 12 px.
+1. Mono headings and labels with -0.04em tracking. The report paper keeps Inter.
+1. Body text 14 px with 1.45 line height.
+1. Page heading 35 px on phones and 56 px on desktop, with the animated heading words, the Horizon line, HeadArt with its mask, the `{ name, league }` team line and TeamKpis. Horizon and the mask are approved under 02-diff §8.1 #8 and #12, against the "no decorative strips" line in `frontend/AGENTS.md`. The map image inside HeadArt keeps LoL's `opacity-60 saturate-50` (light `opacity-40`).
+1. Sidebar 252 px with `nav-on`; the active item takes the `--accent-tint` fill. The glide marker is gone. The featured Draft board item keeps LoL's border and active colors.
+1. A phone drawer replaces the tab row. The TeamCard sits in the drawer.
+1. The footer holds links only (About, Privacy, Terms). The notices are on `/terms` and on the report sheet. The Terms link in every footer is how the Riot notice is shown in the app.
+1. Skeletons pulse on LoL's `bg-accent-tint`, with `late-in`. The page skeleton is 520 px tall.
+1. Thin scrollbars and the PageScrollbar.
+1. Cards reveal on scroll. This is the user's exception to `rules.md` §5.
+1. Val's motion classes. The `motion` library and `MotionConfig` are removed, against the library advice in `rules.md` §5. Reduced motion is handled in CSS.
+1. Print adds top margin boxes.
+1. Table cell padding from Val's `Table`.
+1. Filters: a "Filters N" button, a quick bar and a searchable select (cmdk).
+1. A first visit with no saved team lands on `/teams`. No dialog opens by itself.
+1. Val's error screens: the API banner and "Team not found".
+1. `.lift` tiles keep LoL's hover colors and light shadow (`--line-strong`, `--lift-bg`, `--shadow-2`). Val's transition list (it adds `translate`) comes over.
+1. Val's intro.
 
 Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, pair bars and heat hatches keep LoL's tokens (§4a).
 
@@ -1100,11 +1104,15 @@ uv run lol-draft serve
 ```
 
 - **Port:** it listens on `127.0.0.1:8100`.
+
 - **Check:** `GET /api/teams` gives 44 teams, each with `tag`, and `GET /api/players` answers.
+
 - **The shim:** a stub for the Unix-only `resource` module. Only a log line uses it.
+
 - **If the scratchpad was cleared,** rebuild with the same four variables set, from `wt-lol-frontend`, GRID data in `STL_DATA_DIR`:
+
   1. `uv run lol-draft ingest --out <lol-data>\after-build.duckdb`
-  2. `uv run lol-draft export --build <lol-data>\after-build.duckdb --out <lol-data>\after-app.duckdb`
+  1. `uv run lol-draft export --build <lol-data>\after-build.duckdb --out <lol-data>\after-app.duckdb`
 
   Recreate `shim\resource.py` with a `getrusage` stub first.
 
@@ -1123,7 +1131,7 @@ npx playwright test e2e/<spec>.spec.ts
 Concurrency during the fan-out:
 
 | Item | Slots |
-|---|---|
+| -- | -- |
 | Lane agents (L8a counts while open) | 4 |
 | Lane Vite servers | up to 4 |
 | API server | 1 |
@@ -1135,7 +1143,7 @@ Concurrency during the fan-out:
 ## 13. Risk register
 
 | # | Risk | Mitigation |
-|---|---|---|
+| -- | -- | -- |
 | 1 | T0 removes a feature without a compile error (a hidden branch, a field that became optional). | T0's "Removed with main's API" table, with a source per row. Frozen proof tests (`proof-tests.md`): every edit needs a PR-body line. The full e2e suite gives E0. §9 is walked row by row at T0 and again at V1. |
 | 2 | Saved report drafts or templates stop loading (`none` against an empty string in `draftKey`, a resolved window, a filled-in `vs`). | L8a seed test with old-format keys, with and without an opponent and with a real window id. L8b passes the raw `window` and `vs ?? 'none'` and reruns the seed test through the final route. A unit test on `draftKey`. V1 reruns both. |
 | 3 | Old links and bookmarks break (`?team=`, `opponent`, `/brief`). | One `$` splat with a tested map (§8c). The S5a acceptance prints every before and after pair. C1 unit-tests the map. C2 ports `n-nav` and `n-vs`. |

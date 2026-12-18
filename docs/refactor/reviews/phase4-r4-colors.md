@@ -7,7 +7,7 @@ What is clean (verified): Val `[data-game="lol"]` blocks equal LoL's token for t
 ## Findings
 
 | ID | Sev | Task | Color problem | Evidence | Proposed fix |
-|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- |
 | C1 | blocker | S6a map, then L1 to L9 | `BarRows` to `BarList` swaps bar fills. LoL fills with `--chart-1` (default) or `--chart-3` (`tone="chart-3"`, 8+ call sites: ban bars, follow-ups, accuracy). Val's `BarItem` fills only with `bg-primary`, hatch uses `--primary` at opacity 0.5, no tone prop. In light, chart-1 `#0397ab` vs primary `#007c8a`; every chart-3 bar changes color in both themes. Same for `CompareBars` to `PairBars`: LoL "Them" chart-1 and "League" chart-3; Val uses chart-1 and chart-2 (gold `#c8aa6e`), and the legend swatches change too. | Val `shared/bars.tsx:61,67,144,145,156,160`; LoL `components/scout/viz.tsx:8,127,131,228,229`; tone users: `draft-detail.tsx:47`, `habits-extra.tsx:57`, `routes/accuracy.tsx:166,181`, `routes/jungle.tsx:60`; plan §5 S6a map table | Do not map these two parts one to one. Port `BarList` with a `tone` prop defaulting to `chart-1`, hatch `--chart-3` at full opacity, and `PairBars` with colors `--chart-1` and `--chart-3`, as LoL draws them. Add the tone to the S6a acceptance. |
 | C2 | major | S6a map (`Segmented` to `Seg`), L2, L9 | Selected state changes. LoL selected segment is `bg-primary text-primary-foreground` with `aria-pressed`; Val's `Seg` selected is `border-primary bg-accent-tint text-foreground` on `border-input` chips. Affects accuracy toggle, draft winner buttons, lane leaders. | Val `shared/layout.tsx:145-146`; LoL `components/scout/viz.tsx:96,104`, `routes/draft.tsx:185`, `lane-leaders.tsx:36` (02-diff 6.7 "Selected segmented") | Keep LoL's selected look in `Seg` (filled `bg-primary text-primary-foreground`, `aria-pressed`) or keep `Segmented` as its own part. |
 | C3 | major | S4 (`filters/filter-panel.tsx`), L5 (`map-zoom`, `maps.tsx`) | Chip border and hover colors change. LoL idle `border-border`, hover `border-input`, off-hover stays `border-border`. Val idle `border-input`, hover `border-line-strong`, off-hover `border-input`. Idle chips get a darker border (ink-8 vs ink-6) in both themes. S4 copies Val's file whole, so every chip in the filters changes; lanes that restyle `map-zoom.tsx:60` and `maps.tsx:61` follow it. | Val `filters/filter-panel.tsx:74-79`; LoL `components/scout/filter-panel.tsx:65-69`, `map-zoom.tsx:60`, `routes/maps.tsx:61`; 02-diff 6.7 "Hover, chip" | After copying Val's `filter-panel.tsx` and `select.tsx`, restore LoL's chip colors (`border-border`, `hover:border-input`, off `hover:border-border`). Selected chip (`border-brand bg-accent-tint`) already matches. |
@@ -28,8 +28,8 @@ What is clean (verified): Val `[data-game="lol"]` blocks equal LoL's token for t
 None are required by the port itself. Decisions to send to the user:
 
 1. Skeleton color `bg-track` instead of `bg-accent-tint` (C6).
-2. Idle and hover chip border colors if Val's `filter-panel` chip is kept (C3).
-3. Whether the light `.lift:hover` shadow may go (C5).
-4. Focus ring offsets (C9), not a color but a state look.
+1. Idle and hover chip border colors if Val's `filter-panel` chip is kept (C3).
+1. Whether the light `.lift:hover` shadow may go (C5).
+1. Focus ring offsets (C9), not a color but a state look.
 
 Everything else (badges, stripe, grain, `--card-shadow` from `--shadow-ink`, light `--positive #1f8a55`) is on the approved list and the plan applies it correctly.

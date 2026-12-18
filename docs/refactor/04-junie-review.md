@@ -23,17 +23,21 @@ For each: plan section or task ID, the problem, the evidence (file:line), and th
 ## Junie's answer (verbatim)
 
 - **T0 / LoL feature checklist:** The plan deliberately removes still-present features: Start specials, blind picks, pick order and early-ban hints; Head-to-head mirror bans and by-game-number rows; and Accuracy league facts and Report Fearless/staples rows. Evidence: `docs/refactor/03-plan-final.md:612-617,621-635`; current examples: `frontend/src/components/scout/habits-extra.tsx:74-170`, `frontend/src/routes/matchup.tsx:111-145`, `frontend/src/routes/accuracy.tsx:176-190`, `frontend/src/routes/report.tsx:82-93,123-127`. The corresponding acceptance checks do not require these widgets to remain (`03-plan-final.md:1542-1545`). Preserve equivalents through compatible data or obtain explicit exceptions; these removals do not satisfy the keep-every-feature rule.
+
 ### Changes
+
 - **S6b:** It explicitly says Jungle’s TeamKpis use the default `/habits` window, not the season shown by the page (`docs/refactor/03-plan-final.md:1101-1104`); acceptance only checks a sample label (`:1133`). Send the page’s season to `/habits` or hide those KPIs, and test that the displayed scope matches.
 - **P1 / G3:** The color scanner’s listed formats omit CSS named colors, so a new declaration such as `color: red` can pass despite the no-new-colors rule (`docs/refactor/03-plan-final.md:387-390`). Scan named-color declarations too and add a failing fixture.
 - **Plan date:** It claims completed findings and decisions dated 2026-12-19 (`docs/refactor/03-plan-final.md:3-5,13`), but the supplied current date is 2026-12-18. Verify those decisions/reviews are real before treating them as settled; correct the date or mark them pending.
+
 ### Verification
+
 - Read-only review; no tests or git commands run.
 
 ## What was done
 
 | Junie finding | Verdict | Change |
-|---|---|---|
+| -- | -- | -- |
 | T0 removes still-present features (Start specials, blind picks, pick order, early-ban hints; Head to head mirror bans and by-game rows; Accuracy league facts; Report Fearless and staples rows) | Correct as a reading, not a defect. The user decided on 2026-12-18 to follow main's removals (`docs/features.md`, Removed, 2026-12-14). | The "Removed with main's API" table now opens with a line that names the user exception. |
 | S6b: Jungle's TeamKpis use the default `/habits` window, not the season the page shows | Valid. The KPIs would show a different scope from the scope line. | TeamKpis send `answer.scope.window`; a unit test checks the request window equals the scope line window on Jungle and on a fallback page. |
 | P1 / G3: the color scanner misses CSS named colors | Valid. `color: red` would pass the no-new-colors gate. | G3 also counts CSS named colors in declarations and inline styles, with a failing fixture in P1's self-check. |

@@ -18,7 +18,7 @@ Goal: Val's structure, components, layout and patterns come into LoL. Every LoL 
 ## 2. Comparison table
 
 | Area | LoL has | Val has | What needs to change |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Tech stack and versions | react ^19.3.1, @tanstack/react-router ^1.170.46 (plugin ^1.169.0), @tanstack/react-query ^5.108.4, zustand ^5.1.0, tailwindcss ^4.3.5, vite ^8.4.0, typescript ~7.0.2, orval ^8.50.0, oxlint ^1.94.0, vitest ^5.1.2, @playwright/test ^1.66.0 | Same ranges for every one of these | No upgrade. Add oxfmt 0.83.0 (exact pin, as Val). |
 | Dependencies | Also `motion` ^14.14.0 (used: `shell.tsx` nav glide, `main.tsx` `MotionConfig`), `recharts` ^3.11.2 (used: `routes/economy.tsx`, `routes/accuracy.tsx`). Installed and never imported: `ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `zod`, `d3-scale`, `d3-scale-chromatic` (+ 2 `@types`), `class-variance-authority` | `cmdk` ^1.1.1 (searchable select). No chart library (CSS bars, canvas). No motion library | Add `cmdk`, `oxfmt`. Keep `recharts`: the Economy gold chart and the Accuracy chart are LoL features. `motion` goes once the nav marker uses Val's CSS. The 8 unused packages: §8. |
 | Folder structure | `src/`: 67 files. `components/scout/` 31 (all UI), `lib/` 8 sources + 6 tests, `routes/` 15, `data/player-countries.json`, `api/generated.ts`, CSS at the `src/` root (`index.css`, `motion.css`, `report-editor.css`). No `components/ui/`, though `components.json` points there | `src/`: 162 files. `components/{ui,app,errors,filters,page-head,shared,start,overview,report,map,teams,veto,history,matchup,habits,spots,about}`, `hooks/` (11), `lib/{query,nav,stats,game,map,teams,text,app,report}`, `styles/{index,motion}.css`, `report-editor.css` beside the report | Move every LoL file into Val's layout. One-page parts go in that page's folder (`components/draft/`, `components/maps/`, `components/objectives/` ...); parts used by two or more pages go to `shared/`. Set `components.json` css to `src/styles/index.css`. |
@@ -57,7 +57,7 @@ Goal: Val's structure, components, layout and patterns come into LoL. Every LoL 
 Pages, widgets, dialogs and interactions that Val does not have. "Risky" marks the ones the port is likely to break without a deliberate step.
 
 | # | Feature | Files | What could break it in the port | Risk |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | 1 | Draft board `/draft`: Us and Them fields, Best of 1/3/5, side and pick order, Fearless pool tabs, 20-step board, champion picker with greyed reasons, recommendations with `x/n`, lane answers, winner buttons, Series/Plan/Ledger views, FearlessHistory strip, 9 error sentences | `routes/draft.tsx` (533), `draft-board.tsx`, `draft-calls.tsx`, `champion-icon.tsx`, `lane-leaders.tsx`, `why-text.tsx` | Contract: `useLedger` becomes POST `useFearless`; the GET `useFearless` is gone (history now in `HabitsOut.fearless`); `useLanes` becomes `useLaneCounters` with a new shape. Us comes from URL `opponent` or `my-team` and the fields call the team dialog, both of which change. Over the 400-line limit. e2e `draft.spec.ts` | Risky |
 | 2 | Jungle `/jungle` (verdict, KPI strip, start and scuttle cards; `PageHead fixed`) | `routes/jungle.tsx` | `useJungle`/`JungleOut` are gone; the data is `ObjectivesOut.jungle`. Val's PageHead has no `fixed` mode | Risky |
 | 3 | Objectives `/objectives` (turrets, first objectives by side, dragons and vision, winners' firsts) | `routes/objectives.tsx` | `LolFilters macro` reads `macro_sides` (removed). Body lost `window`, `league`; gained `scope`, `jungle`, `late_game`, `competition`. Hand-built SVG timeline must keep its token classes | Risky |
@@ -84,7 +84,7 @@ Pages, widgets, dialogs and interactions that Val does not have. "Risky" marks t
 LoL storage keys (all in try/catch). The port must keep reading every one.
 
 | Key | Store | Written by | After the port |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `theme` | localStorage | `index.html:10`, `theme-toggle.tsx:17` | Same key in Val |
 | `my-team` | localStorage | `team-picker.tsx:218-232` (slug or `none`) | Same key and sentinel in Val's `lib/teams/my-team.ts` |
 | `report-sheet-theme` | localStorage | `lib/report-store.ts:39-43` | Same key in Val |
@@ -100,7 +100,7 @@ LoL storage keys (all in try/catch). The port must keep reading every one.
 ### 4a. Generic UI that should come over
 
 | Item | Val files | Note for LoL |
-|---|---|---|
+| -- | -- | -- |
 | shadcn parts | `components/ui/*` (10) | As they are. |
 | App shell | `app/shell.tsx`, `app/team-layout.tsx`, `app/theme-toggle.tsx`, `app/page-scrollbar.tsx`, `app/intro.tsx` | LoL nav entries, LoL logo (`/logo-lol.png`, `-light`), name Draftbook. |
 | Route layout and recovery | `routes/{index,$,teams.index,teams.$team}.tsx`, `lib/query/load-teams.ts`, `errors/api-down.tsx` (`TeamLayoutError`, `TeamListDown`), `TeamNotFound` | Team checked in `beforeLoad`; drop the overview prefetch (Val-only endpoint). |
@@ -121,7 +121,7 @@ LoL storage keys (all in try/catch). The port must keep reading every one.
 ### 4b. Val game features that stay out (no LoL data)
 
 | Feature | Val files | Why out |
-|---|---|---|
+| -- | -- | -- |
 | Operator, Utility, Spots, Economy (buys), Map veto, Counters, review, win chance, site read | `routes/teams.$team.{operator,utility,spots,overview,veto,counters}.tsx`; `components/{overview,veto,spots,matchup/win-chance}/*`; `hooks/{utility-view,use-weapon-rounds,use-no-map}.ts`; the map parts of `hooks/page-scope.ts` (`usePageMap`, `rankPageMaps`, `topOverviewMap`) | Endpoints exist only in the Val contract (§7.4). |
 | VALORANT Habits page (habit list per map) | `routes/teams.$team.habits.tsx` | LoL's `/habits` body is the draft habits shape; LoL shows it on Start. |
 | Minimap layers | `components/map/{map-view,map-legend}.ts(x)`, `lib/map/*` | VALORANT minimaps and utility marks. |
@@ -138,7 +138,7 @@ The new LoL contract has `/flags`, `/history`, `/protect`, `/replay` and `/api/p
 ## 5. Shared features with different implementations
 
 | Feature | Val version | LoL version | Which wins, and why |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Shell and sidebar | shadcn `Sidebar` 252 px, `nav.ts` model, `aria-current` + CSS `nav-on` | `<aside>` 248 px, nav arrays in `shell.tsx`, `motion` `layoutId` glide | Val. It is the target structure and drops the `motion` dependency. LoL's entries move into `nav.ts`. |
 | Mobile navigation | Hamburger and `Sheet` drawer | Scrolling tab row with fade mask, TeamCard in the header | Val. One nav model for both sizes; the drawer shows group labels and the TeamCard. |
 | Team picker | `/teams` page (`TeamList` with region and league filters, `from` keeps the page), `TeamCard` links to it | One dialog for scouted team, Us and opponent; first-visit dialog | Val's pattern, as replacements, not removals: choosing the scouted team moves to the `/teams` page; the first-visit question "Who are you preparing for?" becomes Val's `/` redirect to `/teams` when no team is saved; the Draft board's Us/Them fields use Val's `OpponentField` (`Control` select, `rememberMyTeam`), with LoL's `useOpponentOff` feeding `off`. The `start.spec.ts` dialog tests move to these replacements. Whether this counts as keeping the first-visit dialog is §8. |
@@ -168,7 +168,7 @@ The new LoL contract has `/flags`, `/history`, `/protect`, `/replay` and `/api/p
 ### 6.1 Ink ramp (`src/index.css`)
 
 | Token | Dark, `[data-game="lol"]` | Light, `[data-game="lol"][data-theme="light"]` |
-|---|---|---|
+| -- | -- | -- |
 | `--ink-1` | `#0a1428` (130) | `#f3f6f9` (196) |
 | `--ink-2` | `#111c2e` (131) | `#ffffff` (197) |
 | `--ink-3` | `#1a2636` (132) | `#eaf0f4` (198) |
@@ -186,7 +186,7 @@ The new LoL contract has `/flags`, `/history`, `/protect`, `/replay` and `/api/p
 ### 6.2 Semantic and game tokens (resolved)
 
 | Token | Defined at | Dark | Light |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `--background` | `var(--ink-1)` (92) | `#0a1428` | `#f3f6f9` |
 | `--foreground` | `var(--ink-12)` (93) | `#f0e6d2` | `#0a1428` |
 | `--card` | `var(--ink-2)` (94) | `#111c2e` | `#ffffff` |
@@ -226,7 +226,7 @@ The new LoL contract has `/flags`, `/history`, `/protect`, `/replay` and `/api/p
 | `--chart-3` | base `var(--ink-8)` (119); lol (154), (220) | `#0397ab` | `#6fc7c9` |
 | `--chart-4` | `var(--ink-7)` (120) | `#3c4a60` | `#bfc9d3` |
 | `--chart-5` | `var(--ink-5)` (121) | `#1e2d40` | `#dfe5eb` |
-| `color-scheme` | `dark` (125), `light` (191) | | |
+| `color-scheme` | `dark` (125), `light` (191) |  |  |
 
 Tailwind aliases `--color-*` are at `index.css:26-63` (`bg-raised`, `text-faint`, `text-accent-text`, `bg-accent-tint`, `text-brand`, `text-brand-2`, `bg-side-1`, `bg-side-2`, `text-gold`, `text-positive`, `text-negative`, `bg-track`, `border-line-strong`). Val's `@theme inline` (`styles/index.css:24-61`) has every one of them plus `--color-stripe`.
 
@@ -235,7 +235,7 @@ Tailwind aliases `--color-*` are at `index.css:26-63` (`bg-raised`, `text-faint`
 A script compared every custom property. Val `styles/index.css` `[data-game="lol"]` (lines 139-165, 25 tokens) and `[data-game="lol"][data-theme="light"]` (lines 208-235, 26 tokens) are identical to LoL's. The `:root` mappings (Val 103-134) match LoL's (92-121), plus `--stripe`. Differences outside those blocks:
 
 | Val difference | Effect on LoL | Action |
-|---|---|---|
+| -- | -- | -- |
 | `:root` adds `--badge-1..10`, `--badge-ink`, `--grain`, `--grain-strength: 0.05`, `--stripe` (88-110) | New tokens | Approved (§6.10). |
 | `[data-theme="light"]` adds `--grain-strength: 0.1` (200) | Grain strength in light | Approved. |
 | `[data-theme="light"]` sets `--positive: #187a47` (203) | LoL light would change from `#1f8a55`; LoL's lol-light block does not override it | Keep `--positive: #1f8a55`: set it in `[data-theme="light"]` or add it to the lol-light block. |
@@ -247,7 +247,7 @@ A script compared every custom property. Val `styles/index.css` `[data-game="lol
 ### 6.4 Theme mechanism and storage keys
 
 | Item | Value | Where |
-|---|---|---|
+| -- | -- | -- |
 | Game attribute | `data-game="lol"` on `<html>`, static | `index.html:2` |
 | Theme attribute | `data-theme="dark"` or `"light"` on `<html>`; no `.dark` class (`@custom-variant dark` at `index.css:9` is dead) | `index.html:11`, `theme-toggle.tsx:15` |
 | Bootstrap | inline script: `localStorage.theme` in try/catch, else `prefers-color-scheme: light`, else dark | `index.html:7-12` |
@@ -262,7 +262,7 @@ Val keeps all of this: same script, same key, same attributes, same logo classes
 ### 6.5 Report paper palette (`src/report-editor.css`)
 
 | Scope | Values | Line |
-|---|---|---|
+| -- | -- | -- |
 | `.paper` (light sheet) | `--background #fff`, `--card #fff`, `--popover #fff`, `--foreground #0e1624`, `--card-foreground #0e1624`, `--muted-foreground #3b4655`, `--faint #586372`, `--border #d8dee5`, `--line-strong #8d98a5`, `--track #e8ecf0`, `--secondary #eef1f4`, `--raised #f4f6f8`, `--accent #f1f4f7`, `--accent-tint #f4f6f8`, `--input #8d98a5`, `--primary-foreground #fff` | 4-7 |
 | `[data-game="lol"] .paper` | `--brand #8a6a2e`, `--brand-2 #007c8a`, `--chart-1 #0397ab`, `--chart-2 #b08d4a`, `--chart-3 #8d98a5`, `--side-1 #0397ab`, `--side-2 #d13650`, `--primary #8a6a2e` | 14 |
 | `[data-game="lol"] .paper[data-sheet="dark"]` | `--background #0a1428`, `--card #111c2e`, `--popover #111c2e`, `--foreground #f0e6d2`, `--card-foreground #f0e6d2`, `--muted-foreground #cdbe91`, `--faint #a09b8c`, `--border #2c3548`, `--line-strong #3c4a60`, `--track #1e2d40`, `--secondary #1a2636`, `--raised #111c2e`, `--accent #0a323c`, `--accent-tint rgb(10 200 185 / .12)`, `--input #5b6a80`, `--primary #c8aa6e`, `--primary-foreground #010a13`, `--brand #c8aa6e`, `--brand-2 #0ac8b9`, `--chart-1 #0ac8b9`, `--chart-2 #c8aa6e`, `--chart-3 #5b6a80`, `--side-1 #0ac8b9`, `--side-2 #e84057` | 203-209 |
@@ -276,7 +276,7 @@ Val's `report-editor.css` has the same `.paper` base (2-5), the same `[data-game
 Literal colors (same values in Val's copies):
 
 | Where | Color | Context | Val copy |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `index.css:284-285` | `#586372`, border `#d8dee5` | print `@page` bottom boxes | `styles/index.css:303-305` (adds top boxes, same values) |
 | `index.css:287` | `#fff` | print background | `styles/index.css:307` |
 | `report.tsx:67` | `DARK_PAGE = { lol: '#0a1428', val: '#0f1923' }` | dark sheet page colour | `report/report.tsx:80` |
@@ -293,14 +293,14 @@ New Val sites that read only tokens, so they are allowed: `Horizon` (`--brand`),
 ### 6.7 State colors
 
 | State | Look | Tokens |
-|---|---|---|
+| -- | -- | -- |
 | Focus-visible | 2 px outline `outline-ring`; base `outline-ring/50` | `--ring` (`index.css:259`); editor `outline: 2px solid var(--ring)` (`report-editor.css:108,134,167,180`) |
 | Hover, ghost | `hover:bg-accent hover:text-foreground` | `--accent`, `--foreground` |
-| Hover, text button | `text-muted-foreground` to `hover:text-foreground` | |
-| Hover, chip | `border-border` to `hover:border-input` | |
-| Hover, primary | `hover:opacity-90` | |
-| Hover, secondary | `hover:border-brand` | |
-| Hover, links | `hover:underline`, `hover:text-brand-2`, `group-hover:text-accent-text` | |
+| Hover, text button | `text-muted-foreground` to `hover:text-foreground` |  |
+| Hover, chip | `border-border` to `hover:border-input` |  |
+| Hover, primary | `hover:opacity-90` |  |
+| Hover, secondary | `hover:border-brand` |  |
+| Hover, links | `hover:underline`, `hover:text-brand-2`, `group-hover:text-accent-text` |  |
 | Hover, row and tile | `.row-live:hover` `--accent-tint`; `.lift:hover` `shadow-2`, `--line-strong`, `--lift-bg` (fine pointers only) | `index.css:269,272` |
 | Hover, editor | `.ed-btn`, `.ed-reset`, `.ed-grab` to `--secondary`; `.ed-text` to `--accent` | `report-editor.css:114,131,148,152` |
 | Selected chip | `border-brand bg-accent-tint font-medium text-foreground` | `filter-panel.tsx:67,370`, `map-zoom.tsx:60`, `routes/maps.tsx:61` |
@@ -310,7 +310,7 @@ New Val sites that read only tokens, so they are allowed: `Horizon` (`--brand`),
 | Selected nav | `text-foreground` + `.nav-ind` on `--accent-tint`; featured `border-brand bg-accent-tint` | `shell.tsx:168,182-192`, `motion.css:9` |
 | Selected map point | `ring-2 ring-foreground` | `map-explorer.tsx:110,205` |
 | Selected, editor | border and ring `--primary` | `report-editor.css:101,118,121` |
-| Disabled | `opacity-45 cursor-not-allowed`, `opacity-40`, `opacity-50`, `opacity-60`; `.ed-icon:disabled` .35; `.ed-off` .4 | |
+| Disabled | `opacity-45 cursor-not-allowed`, `opacity-40`, `opacity-50`, `opacity-60`; `.ed-icon:disabled` .35; `.ed-off` .4 |  |
 | Error text | `text-negative` | `routes/draft.tsx:241,505`, `champion-icon.tsx:23` |
 | Skeleton | `animate-pulse bg-accent-tint` (`feature-tile.tsx:63`, `shell.tsx:288`, `start-blocks.tsx:26`, `routes/matchup.tsx:246`) | Val's `Skeleton` uses `bg-track` (6.8) |
 | Placeholder | `.ed-text:empty::before` `--faint` | `report-editor.css:150` |
@@ -331,7 +331,7 @@ Val's parts use LoL's token names only, so they add no color. Checked: `Button` 
 ### 6.10 Approved additions (2026-12-18)
 
 | Addition | Tokens and values | Where it comes from |
-|---|---|---|
+| -- | -- | -- |
 | Team badges | `--badge-1 #e0558f`, `--badge-2 #14a585`, `--badge-3 #f07028`, `--badge-4 #3b8cee`, `--badge-5 #e5484d`, `--badge-6 #9bc94f`, `--badge-7 #d99a0b`, `--badge-8 #8f9cf7`, `--badge-9 #4fb8c9`, `--badge-10 #c76ff0`, `--badge-ink #16181d`; plus each team's `colour` and `ink` from `/api/teams` where present | Val `styles/index.css:88-98`, `teams/team-badge.tsx:27-28` |
 | Row stripe | `--stripe: color-mix(in oklab, var(--muted) 30%, transparent)`, from LoL's own `--muted` (`#0a323c` dark, `#e1f3f2` light); alias `--color-stripe` for `bg-stripe` | Val `styles/index.css:49,110` |
 | Grain | `--grain` (SVG fractal noise, grey matrix 0.5), `--grain-strength: 0.05` dark, `0.1` light; `body::before { position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength) }`; hidden in print | Val `styles/index.css:100-101,200,277,308` |
@@ -343,7 +343,7 @@ Grain stacking: Val's grain is at `z-index: -20`, and LoL's `PixelMap` canvas is
 Every other color must be an existing LoL token (6.1, 6.2) or one of the existing LoL sites (6.5, 6.6). Any further new color needs the user's approval first. Found so far:
 
 | Val item | Why it needs approval |
-|---|---|
+| -- | -- |
 | `.bg-card.rounded-lg` drop shadow `rgb(0 0 0 / 100%) 5px 5px 20px -5px` (`styles/index.css:291-294`) | A literal black on every card, in both themes; not a token and not one of the three approved additions. Options: approve, drop the shadow, or build it from LoL's `--shadow-ink` (light only). |
 
 ## 7. API
@@ -351,8 +351,8 @@ Every other color must be an existing LoL token (6.1, 6.2) or one of the existin
 ### 7.1 Order
 
 1. Regenerate `src/api/generated.ts` from `contract/openapi.json` (`npm run api`) and fix the `Record` clash.
-2. Make the existing LoL pages compile and pass on the new contract, still in the old structure. This keeps the contract work and the structure work in separate PRs.
-3. Then port Val's parts; they already expect the new shapes (`ScopeOut`, `played`, no `hidden`, `TeamEntry.tag`).
+1. Make the existing LoL pages compile and pass on the new contract, still in the old structure. This keeps the contract work and the structure work in separate PRs.
+1. Then port Val's parts; they already expect the new shapes (`ScopeOut`, `played`, no `hidden`, `TeamEntry.tag`).
 
 ### 7.2 Contract delta and the `Record` clash
 
@@ -363,7 +363,7 @@ Every other color must be an existing LoL token (6.1, 6.2) or one of the existin
 ### 7.3 Hooks renamed or gone after regeneration
 
 | Old hook (old contract) | New | Note |
-|---|---|---|
+| -- | -- | -- |
 | `useLanes` (GET `/champions/{c}/lanes`) | `useLaneCounters` (GET `/champions/{c}/lane-counters`, `role`) | `LaneCounters` is not the old `LaneAnswers` shape |
 | `useDraftHabits` (GET `/teams/{t}/draft-habits`) | `useDraftHabits` (GET `/teams/{t}/habits`; operationId kept) | Body `HabitsOut`; params `window`, `side`, `game_number` |
 | `useFearless` (GET `/teams/{t}/fearless`) | gone | Data now `HabitsOut.fearless` |
@@ -377,7 +377,7 @@ Field changes that break LoL pages (02a §2 lists every file): `Rate.hidden` rem
 ### 7.4 Val hooks mapped onto LoL endpoints
 
 | Val hook | LoL hook (endpoint) | Same shape? |
-|---|---|---|
+| -- | -- | -- |
 | `useHealth` | `useHealth` (`/api/health`) | Yes (`played`, `teams`, `status`, `data_cut`, `export_version`) |
 | `useTeams` | `useTeams` (`/api/teams`) | Shared: `slug`, `name`, `tag`, `played`, `country`, `region`, `colour`, `ink`, `logo`, `logo_dark`. LoL adds `season`, `events`; Val has `competition`, `series` (used by Val's PageHead and `TeamKpis`) |
 | `useFilterValues` | `useFilters` (`/teams/{t}/filters`, `window`) | Shared keys `windows`, `meta`, `seasons`, `events`, `patches`, `opponents`, `players`, `sides`, `slices`, `unavailable`, `scope`; LoL `champions`, `roles`; Val `agents`, `weapons`, `teams_with_maps`. `slices` means games of a series in LoL, maps in Val |
@@ -406,25 +406,25 @@ LoL-only hooks that stay: `useChampions`, `useLaneCounters`, `useBoard` (POST), 
 ## 8. Open questions for the plan
 
 1. `Record` fix: backend rename to `TeamRecord` (bury7) or an orval input transformer in the frontend?
-2. `opponent` mapping per page: does old `opponent` become `vs` (your team: Draft board Us, Head to head, Match report) or `against` (a filter: Start's opponent filter)? The `/teams/$team/<page>` shape itself follows Val.
-3. First visit: does Val's `/teams` page on a first visit count as keeping LoL's first-visit dialog ("Who are you preparing for?")? And with no saved team, open on `cloud9-kia` as LoL does today, or on the picker as Val does?
-4. `/jungle`: keep its own page over `objectives.jungle`, or fold it into Objectives?
-5. Val's black card shadow (`rgb(0 0 0 / 100%)` on every `.bg-card.rounded-lg`): approve, drop, or rebuild from `--shadow-ink`?
-6. Grain stacking: under the pixel map (Val's `z-index: -20` as is) or over it? And confirm that LoL's pixel map stays and Val's canvas backdrop and Konami toggle stay out.
-7. Team logos: show `logo`/`logo_dark` from the API now (badge as fallback), or badge-only like Val until the logos are on the Railway volume?
-8. `PageHead` art and KPIs: what does `HeadArt` show in LoL (the rift map image, nothing, or a champion splash that would clash with the one-splash rule on the Draft board)? What feeds `TeamKpis` (for example `HabitsOut.record`: games won, blue, red)?
-9. Player and team places: read `/api/players` and `TeamEntry.country`/`region`, or keep the bundled `data/player-countries.json`?
-10. New pages for endpoints LoL now serves (`/flags`, `/history`, `/protect`, `/replay`) using Val's `FlagsBlock`, `HistoryList`, `Protect`, `Replay`: in this port, later, or never?
-11. Remove the 8 unused packages (`ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `zod`, `d3-scale`, `d3-scale-chromatic`, `class-variance-authority`)?
-12. Non-color design changes from Val: JetBrains Mono headings and labels, 14 px body, radii 8/12/999, no light `shadow-1`, larger page heading. Val wins by default; confirm.
-13. Privacy page: LoL has none. Copy Val's text with LoL names, or write new copy?
+1. `opponent` mapping per page: does old `opponent` become `vs` (your team: Draft board Us, Head to head, Match report) or `against` (a filter: Start's opponent filter)? The `/teams/$team/<page>` shape itself follows Val.
+1. First visit: does Val's `/teams` page on a first visit count as keeping LoL's first-visit dialog ("Who are you preparing for?")? And with no saved team, open on `cloud9-kia` as LoL does today, or on the picker as Val does?
+1. `/jungle`: keep its own page over `objectives.jungle`, or fold it into Objectives?
+1. Val's black card shadow (`rgb(0 0 0 / 100%)` on every `.bg-card.rounded-lg`): approve, drop, or rebuild from `--shadow-ink`?
+1. Grain stacking: under the pixel map (Val's `z-index: -20` as is) or over it? And confirm that LoL's pixel map stays and Val's canvas backdrop and Konami toggle stay out.
+1. Team logos: show `logo`/`logo_dark` from the API now (badge as fallback), or badge-only like Val until the logos are on the Railway volume?
+1. `PageHead` art and KPIs: what does `HeadArt` show in LoL (the rift map image, nothing, or a champion splash that would clash with the one-splash rule on the Draft board)? What feeds `TeamKpis` (for example `HabitsOut.record`: games won, blue, red)?
+1. Player and team places: read `/api/players` and `TeamEntry.country`/`region`, or keep the bundled `data/player-countries.json`?
+1. New pages for endpoints LoL now serves (`/flags`, `/history`, `/protect`, `/replay`) using Val's `FlagsBlock`, `HistoryList`, `Protect`, `Replay`: in this port, later, or never?
+1. Remove the 8 unused packages (`ai`, `@ai-sdk/react`, `react-markdown`, `remark-gfm`, `zod`, `d3-scale`, `d3-scale-chromatic`, `class-variance-authority`)?
+1. Non-color design changes from Val: JetBrains Mono headings and labels, 14 px body, radii 8/12/999, no light `shadow-1`, larger page heading. Val wins by default; confirm.
+1. Privacy page: LoL has none. Copy Val's text with LoL names, or write new copy?
 
 ### 8.1 Answers (2026-12-18)
 
 The user answered 3, 5 and 10. The rest take the default below, which the plan follows.
 
 | # | Answer | By |
-|---|---|---|
+| -- | -- | -- |
 | 1 | Orval input transformer in the frontend renames `Record` to `TeamRecord`; no backend change | default |
 | 2 | Val's meaning: `vs` is the team you prepare against (Draft board, Head to head, Match report); `against` is a filter. Legacy `opponent` redirects to `vs`, as Val does | default |
 | 3 | Val's `/teams` picker: `/` goes to the saved team or `/teams`. The team dialog stays for switching | user |

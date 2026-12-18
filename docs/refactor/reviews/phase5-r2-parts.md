@@ -11,7 +11,7 @@ Dry run in a detached worktree off 1a26153 (removed after the run, junctioned no
 Net lines against Val's file (non-blank), with git numstat added/removed:
 
 | Part | Val | Prototype | Added / removed | What the visible-text props cost |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | `shared/layout.tsx` (Block, Verdict, Seg, KpiStrip) | 147 | 140 | +32 / -39 | `Block`: `sub` as a `<p>` is +1 line, `attn` +2, optional `title` +1; the Hint branch goes (-11). `Verdict`: `empty` default, `rest` optional, no `slice`, no `image` block (-13). `Seg`: `disabled` and `describedBy` +9. |
 | `shared/viz.tsx` (Kpi) | 140 | 134 | +8 / -14 | `note` becomes the visible bottom line: -8 lines of Hint, +2 lines. Tick `bg-foreground`: Val already has `bg-foreground` on BarList, but `bg-brand` on Kpi, 1 word. |
 | `shared/bars.tsx` (BarList) | 163 | 171 | +17 / -9 | `sub` slot +4, `tone` +3, "League" legend +6, not-compact `RateText` and hatch `--chart-3` at full opacity net 0. |
@@ -27,6 +27,7 @@ Total for the visible-text work on the four S6a parts: about +60 lines added, ab
 Plan's unit-test bullets for Block, Kpi, BarList, Verdict, Seg and Reasons all pass as written: `sub` text with no button, `note` text with no button and a `bg-foreground` tick, `\d+/\d+ games` row text, `sub` and "League" render, `--chart-3` tone and hatch with no opacity, default "No clear pattern in this window." with `font-semibold`, four items show four, `Seg` `aria-pressed="true"` plus `bg-primary` plus group `opacity-60` and `aria-describedby`, `Reasons` with no `.sr-only` in the tree. Radix `ToggleGroup type="multiple"` already sets `aria-pressed` on items, so `Seg` needs no explicit attribute.
 
 Val behaviours checked:
+
 - `sr-only`: only `Reasons`, the filter panel's live region and Hint's duplicate node. Only `Reasons` carries LoL text.
 - Hover only: Block `sub` and Kpi `note` (both Hint buttons, removed by the plan), BarList row tooltip, RateText range, Kpi tick tooltip. LoL used `title` for the last three, so nothing is lost.
 - `Tip` already hides its bubble when the same string is visible beside it (`shownBeside`), so a visible `Reasons` line does not double up with the chip tooltip.
@@ -49,7 +50,7 @@ Val behaviours checked:
 Non-blank lines (the `max-lines` count) before and after, LoL files only:
 
 | File | Owner lane | Before | After | Over 400 after | Plan's estimate |
-|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- |
 | `components/scout/report-editor.tsx` | L8a | 1078 | 1908 | yes | 1908 (measured) |
 | `components/scout/filter-panel.tsx` | S5b replaces | 507 | 798 | yes | n/a |
 | `routes/draft.tsx` | L2 | 509 | 753 | yes | 753 |
@@ -76,7 +77,7 @@ Lanes that must split: L1 (`index.tsx`, at least 144 lines out), L2 (`draft.tsx`
 ## Findings
 
 | ID | Severity | Finding | Evidence | Proposed plan change |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | P2-01 | major | G1's "no new warning" has no checker. `npm run lint` exits 0 on warnings, CI runs only that, oxlint 1.95 and 1.98 have no baseline or suppression feature, and `package.json` is frozen after S1 so no `lint:baseline` script can be added later. | `oxlint --help` on both versions; `--max-warnings` exit codes (0 at 131, 1 at 130) cap only the total, so a swap passes. The scratchpad script catches a new `(rule, path)` and runs in 1 s. | S2 adds `docs/refactor/screens/lint-baseline.mjs` (modes `write` and `check`, keyed `<code> <path>` with counts, `code` as oxlint prints it, `eslint(max-lines)`) and a `frontend-test` step `node ../docs/refactor/screens/lint-baseline.mjs check ../docs/refactor/lint-baseline.txt src e2e` after lint. G1 and §11 name it. S3 acceptance becomes "`write` after the move gives the same line count". No `package.json` change needed. |
 | P2-02 | major | A lane that splits a file moves its warnings to new paths. The baseline holds the old path, so G1 reports "new" warnings, while §11 says lanes never add lines. 12 functions over 150 lines and 12 over complexity 20 move with their code. | Post-format list above: `DraftSeries`, `Body` in 5 routes, report-editor `Panel` and `Inner`. | §11: a lane PR may re-path baseline lines for code it moved, but may not raise any rule's total. Script mode `check --repath` fails only when a rule's total grows or a `(rule, path)` appears that the PR did not also remove under the old path. PR body names the moved lines. |
 | P2-03 | major | `PageHead` as written in the S6b prop table is a new LoL file with complexity 33 (limit 20), so it adds a warning that §11 does not allow (it is not a copied Val file). | oxlint on the prototype: `function PageHead has a complexity of 33`. LoL's old `PageHead` is 21. | S6b: split into `PageHead` plus `ScopeLines` (scope line and fallback note) and a `useScope` hook, and add "no new baseline line" to S6b acceptance. |

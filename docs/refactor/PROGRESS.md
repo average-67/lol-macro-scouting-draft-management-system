@@ -5,7 +5,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ## Pinned refs
 
 | What | Ref |
-|---|---|
+| -- | -- |
 | LoL base | `origin/feat/design-system` @ `86118f8`, with `origin/main` @ `d481546` merged in |
 | Integration branch | `refactor/lol-frontend`, first commit `62264d5` |
 | Val source | `val-tactical-scouting-utility-placement-operator-profiler` `origin/main` @ `7549fe08` (analysed at `47187e2b`; `src/` identical), read from the detached worktree `../wt-val-src` |
@@ -34,7 +34,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Color decisions (user, 2026-12-18)
 
 | Val brings | Decision |
-|---|---|
+| -- | -- |
 | Team badges with brand colours and 10 fallback colours (`--badge-1..10`, `--badge-ink`) | Port as they are |
 | Row stripe `--stripe` = LoL `--muted` at 30% | Allowed |
 | Grain overlay (`body::before`, 5% dark, 10% light) | Add on top of LoL's background |

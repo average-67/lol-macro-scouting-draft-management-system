@@ -29,31 +29,29 @@ Scripts: `dev` = `vite`; `build` = `tsc -b && vite build`; `lint` = `oxlint`; `p
 | Fonts | @fontsource-variable/inter, @fontsource-variable/jetbrains-mono | ^5.3.1 |
 | Charts | recharts | ^3.11.2 |
 | Charts | d3-scale ^4.0.3, d3-scale-chromatic ^3.1.1 | (types in dev) |
-| AI chat | ai ^7.0.184, @ai-sdk/react ^4.0.189 | |
-| Markdown | react-markdown ^10.1.0, remark-gfm ^4.0.1 | |
-| Drag and drop | @dnd-kit/core ^6.3.1, @dnd-kit/sortable ^10.0.0, @dnd-kit/utilities ^3.2.2 | |
+| AI chat | ai ^7.0.184, @ai-sdk/react ^4.0.189 |  |
+| Markdown | react-markdown ^10.1.0, remark-gfm ^4.0.1 |  |
+| Drag and drop | @dnd-kit/core ^6.3.1, @dnd-kit/sortable ^10.0.0, @dnd-kit/utilities ^3.2.2 |  |
 | Motion | motion | ^14.14.0 |
-| Build (dev) | vite ^8.4.0, @vitejs/plugin-react ^6.3.0 | |
-| Types (dev) | typescript ~7.0.2, @types/react ^19.3.0, @types/react-dom ^19.3.0, @types/node ^26.6.6, @types/d3-scale ^4.0.9, @types/d3-scale-chromatic ^3.1.0 | |
+| Build (dev) | vite ^8.4.0, @vitejs/plugin-react ^6.3.0 |  |
+| Types (dev) | typescript ~7.0.2, @types/react ^19.3.0, @types/react-dom ^19.3.0, @types/node ^26.6.6, @types/d3-scale ^4.0.9, @types/d3-scale-chromatic ^3.1.0 |  |
 | Lint (dev) | oxlint | ^1.94.0 |
-| Unit test (dev) | vitest ^5.1.2, jsdom ^29.1.1, @testing-library/react ^16.3.3, @testing-library/dom ^10.4.2 | |
-| e2e (dev) | @playwright/test ^1.66.0, @axe-core/playwright ^4.14.1 | |
+| Unit test (dev) | vitest ^5.1.2, jsdom ^29.1.1, @testing-library/react ^16.3.3, @testing-library/dom ^10.4.2 |  |
+| e2e (dev) | @playwright/test ^1.66.0, @axe-core/playwright ^4.14.1 |  |
 
 Not present: ESLint, Prettier or any formatter (no config, no script), react-hook-form, axios, a CSS-in-JS lib. Note: `ai`/`@ai-sdk/react` are installed; I did not check whether `src/` imports them.
 
 ### Build config
 
 `vite.config.ts`:
+
 - Plugins in order: `tanstackRouter({ target: 'react', autoCodeSplitting: true })`, `react()`, `tailwindcss()` (Tailwind 4 via the Vite plugin, no tailwind.config; `components.json` has `"tailwind.config": ""`, css `src/index.css`).
 - Alias `@` = `./src`.
 - Dev proxy: `server.proxy['/api'] = 'http://localhost:8100'` (only `/api`; no `/logos` proxy). Dev port is the Vite default 5173 (no `server.port`).
 - Vitest block inside the same file: `environment: 'jsdom'`, `globals: true`, `exclude: ['e2e/**','node_modules/**']`. No setup file, no coverage config.
 - Router plugin writes `src/routeTree.gen.ts` (generated, never edited). File routes under `src/routes/`.
 
-`tsconfig.json`: `files: []`, references `tsconfig.app.json` and `tsconfig.node.json`, and repeats `paths: {"@/*": ["./src/*"]}`.
-`tsconfig.app.json` (include `src`): target es2023, lib ES2023 + DOM, module esnext, moduleResolution bundler, `types: ["vite/client"]`, jsx react-jsx, `noEmit`, `skipLibCheck`, `verbatimModuleSyntax`, `moduleDetection: force`, `allowImportingTsExtensions`, `allowArbitraryExtensions`, `erasableSyntaxOnly`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. **`strict` is not set**, so strict mode is off (no `strictNullChecks`, no `noImplicitAny`). Path alias `@/*` -> `./src/*`.
-`tsconfig.node.json` (include `vite.config.ts`): same flags, module nodenext, types node.
-TypeScript is 7.0 (`~7.0.2`); `tsc -b` is part of `npm run build`.
+`tsconfig.json`: `files: []`, references `tsconfig.app.json` and `tsconfig.node.json`, and repeats `paths: {"@/*": ["./src/*"]}`. `tsconfig.app.json` (include `src`): target es2023, lib ES2023 + DOM, module esnext, moduleResolution bundler, `types: ["vite/client"]`, jsx react-jsx, `noEmit`, `skipLibCheck`, `verbatimModuleSyntax`, `moduleDetection: force`, `allowImportingTsExtensions`, `allowArbitraryExtensions`, `erasableSyntaxOnly`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. **`strict` is not set**, so strict mode is off (no `strictNullChecks`, no `noImplicitAny`). Path alias `@/*` -> `./src/*`. `tsconfig.node.json` (include `vite.config.ts`): same flags, module nodenext, types node. TypeScript is 7.0 (`~7.0.2`); `tsc -b` is part of `npm run build`.
 
 `.oxlintrc.json`: plugins react, typescript, oxc; two rules only: `react/rules-of-hooks` error, `react/only-export-components` warn (`allowConstantExport: true`). Everything else is oxlint defaults.
 
@@ -113,10 +111,11 @@ Counts come from a grep of `test(` lines (indent allowed), so templated tests co
 ### Running locally for screenshots
 
 Backend (repo root `wt-lol-frontend`):
+
 1. `uv sync --extra local` (frontend AGENTS.md) or `uv sync`.
-2. App database is `backend/data/app.duckdb` (gitignored; **`backend/data` does not exist in this worktree**, so it must be built or copied from the main checkout). Build: `uv run lol-draft ingest` then `uv run lol-draft export`; needs the GRID data repo at `../stl-hackathon-2026-grid-starter` or `STL_DATA_DIR`. Override DB path with `LOL_DRAFT_APP_DB` or `serve --data`.
-3. `uv run lol-draft serve` -> http://127.0.0.1:8100 (API, `/docs`, demo page at `/`). It refuses to start without the app database, and exits 1 if the database is from older code (`EXPORT_VERSION`; rerun `export`).
-4. Env: `LOL_DRAFT_CORS_ORIGINS` (comma list; unset allows localhost, 127.0.0.1 and file:// only, so the proxied dev server needs nothing), `LOL_DRAFT_PASSWORD` (password gate, hosted only), `LOL_DRAFT_LOGOS` (logos folder served at `/logos`; logos are not in git). Rate limit 300 requests per minute per client.
+1. App database is `backend/data/app.duckdb` (gitignored; **`backend/data` does not exist in this worktree**, so it must be built or copied from the main checkout). Build: `uv run lol-draft ingest` then `uv run lol-draft export`; needs the GRID data repo at `../stl-hackathon-2026-grid-starter` or `STL_DATA_DIR`. Override DB path with `LOL_DRAFT_APP_DB` or `serve --data`.
+1. `uv run lol-draft serve` -> http://127.0.0.1:8100 (API, `/docs`, demo page at `/`). It refuses to start without the app database, and exits 1 if the database is from older code (`EXPORT_VERSION`; rerun `export`).
+1. Env: `LOL_DRAFT_CORS_ORIGINS` (comma list; unset allows localhost, 127.0.0.1 and file:// only, so the proxied dev server needs nothing), `LOL_DRAFT_PASSWORD` (password gate, hosted only), `LOL_DRAFT_LOGOS` (logos folder served at `/logos`; logos are not in git). Rate limit 300 requests per minute per client.
 
 Frontend (`frontend/`): `npm ci`, then `npm run dev` -> http://localhost:5173, which proxies `/api` to `http://localhost:8100`. There are no `VITE_*` or `import.meta.env` uses in `src/` or `e2e/`: the frontend uses relative `/api/...` URLs only, so the only way to repoint it is editing the proxy target in `vite.config.ts`. For e2e: both servers up, set `CHROME` to a Chrome binary path on Windows, optional `E2E_BASE_URL`, then `npm run e2e`.
 
@@ -132,6 +131,7 @@ Frontend (`frontend/`): `npm ci`, then `npm run dev` -> http://localhost:5173, w
 Target: `C:/Users/FSOS/Desktop/Hackathon/wt-lol-frontend/frontend` (app name "Draftbook", `data-game="lol"` in `index.html`). Paths below are relative to `frontend/` unless absolute. Read-only pass; nothing was run.
 
 Facts that may differ from a VAL-based plan:
+
 - There is no AI chat in LoL. No `ai` or `@ai-sdk/react` import exists in `src` (both packages are in `package.json` but unused). No `useChat`, no streaming fetch.
 - There is no `components/ui` folder. All UI is under `src/components/scout`. `components.json`, `radix-ui`, `class-variance-authority` and `shadcn` are installed.
 - Zustand is used in one file only (`src/lib/report-store.ts`, two small stores).
@@ -142,7 +142,7 @@ Facts that may differ from a VAL-based plan:
 ### 1. Folder tree of `src`
 
 | Folder | Files | Purpose and key files |
-|---|---|---|
+| -- | -- | -- |
 | `src/` (root) | 5 | `main.tsx` (router, query client, providers), `routeTree.gen.ts` (336 lines, generated), `index.css` (11 KB, tokens and Tailwind), `motion.css` (2 KB), `report-editor.css` (18 KB) |
 | `src/api` | 1 | `generated.ts` (5107 lines, 198 KB, Orval output; config `orval.config.ts`) |
 | `src/components` | 0 direct | holds only `scout/` |
@@ -160,6 +160,7 @@ Dependencies of note (`package.json`): react 19, `@tanstack/react-router`, `@tan
 ### 2. Routing
 
 Setup in `src/main.tsx`: `createRouter({ routeTree, context: { queryClient }, defaultNotFoundComponent, defaultErrorComponent: RouteError, stringifySearch, parseSearch })`. File-based routes through the TanStack router plugin (`src/routeTree.gen.ts`).
+
 - Search parsing: `parseSearchWith((v) => v)` and `stringifySearchWith((v) => typeof v === 'string' ? v : JSON.stringify(v))`. Values stay plain text in the URL (`?window=2026`, no quotes).
 - Not found: `NotFound` with one tool link to `/draft` ("Draft board") and a Start link (`components/scout/error-screens.tsx`).
 - Error: `RouteError` (render error on one page), same file.
@@ -168,7 +169,7 @@ Setup in `src/main.tsx`: `createRouter({ routeTree, context: { queryClient }, de
 Root route `src/routes/__root.tsx`: `createRootRouteWithContext<{ queryClient }>`, component `AppShell`. The one `validateSearch` for the whole app:
 
 | Param | Parsing | Default |
-|---|---|---|
+| -- | -- | -- |
 | `team` | string | `'cloud9-kia'` |
 | `window` | string or number, coerced to string | undefined; pages fall back (Start `'all'`, others the team's `filters.meta.value`, else `'all'`) |
 | `opponent` | string | undefined |
@@ -180,10 +181,10 @@ Root route `src/routes/__root.tsx`: `createRootRouteWithContext<{ queryClient }>
 Every nav link carries the whole search (`search={search}`), so team and filters persist across pages. Window strings seen in `lib/window.ts`: `all`, `2026`, `last-N`, `patches-A-B`, `<season or event>~patches-A-B`, event slug.
 
 | Path | File | Component | Search used | Notes |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | `/` | `routes/index.tsx` | `Start` | team, window (default `all`), opponent, side, game | headline page, title "Scouting <team>" |
 | `/draft` | `routes/draft.tsx` | `DraftHelper` | team, opponent (as "Us"), window | needs Us team (URL `opponent` or localStorage `my-team`) |
-| `/players` | `routes/players.tsx` | `Players` | team, window, side, game | |
+| `/players` | `routes/players.tsx` | `Players` | team, window, side, game |  |
 | `/jungle` | `routes/jungle.tsx` | `Jungle` | team, window | page reads one season whatever the window; `PageHead fixed` |
 | `/objectives` | `routes/objectives.tsx` | `Objectives` | team, window, side | `LolFilters macro` |
 | `/maps` | `routes/maps.tsx` | `Maps` | team, window | kind, side, mode, phase are local `useState`, not URL |
@@ -192,9 +193,9 @@ Every nav link carries the whole search (`search={search}`), so team and filters
 | `/report` | `routes/report.tsx` | `Report` | team, window, opponent | query enabled only with an opponent; opponent `none` allowed (`NOT_IN_DATA`) |
 | `/accuracy` | `routes/accuracy.tsx` | `Accuracy` | none | league-wide; own season `Segmented` state |
 | `/about` | `routes/about.tsx` | inline: `PageHead plain` + `AboutTeam` | none | static |
-| `/brief` | `routes/brief.tsx` | none | | `beforeLoad` redirect to `/report`, keeps search |
-| `/reference` | `routes/reference.tsx` | none | | redirect to `/accuracy`, keeps search |
-| `/summary` | `routes/summary.tsx` | none | | redirect to `/`, keeps search |
+| `/brief` | `routes/brief.tsx` | none |  | `beforeLoad` redirect to `/report`, keeps search |
+| `/reference` | `routes/reference.tsx` | none |  | redirect to `/accuracy`, keeps search |
+| `/summary` | `routes/summary.tsx` | none |  | redirect to `/`, keeps search |
 
 Shell nesting: every page renders inside `AppShell` (root component). `Page` wraps `<Outlet/>` in `<div key={pathname} className="page-in">`, so the slide-in replays on path change only, not on filter change. No pathless layouts, no nested routes. Loaders, preloading, per-route error or pending components: none (grep found only the three `beforeLoad` redirects). `Status` in `shell.tsx` is the loading skeleton (`role=status`, pulse block) and the API error notice for every page.
 
@@ -203,6 +204,7 @@ Shell nav (`components/scout/shell.tsx`): featured tool "Draft board" (`/draft`,
 ### 3. State
 
 React Query (`src/main.tsx`, `src/lib/query.ts`):
+
 - `ScoutClient extends QueryClient` overrides `defaultQueryOptions` to set `placeholderData` per key. It keeps the previous answer while a filter changes, and returns nothing when "who the answer is about" changes. `teamsOf(key)` = team from path `/teams/<slug>` plus `opponent` and `against` params; for non-team keys, the key minus object parts. So a new team or opponent shows the skeleton, never the old team's numbers.
 - `isApi(key)`: first key element starts with `/api/`. Orval keys are URL paths.
 - Defaults: `staleTime` 5 min, `refetchOnWindowFocus false`, `retry 1`, `retryDelay 400`.
@@ -215,14 +217,14 @@ React Query (`src/main.tsx`, `src/lib/query.ts`):
 Zustand (`src/lib/report-store.ts`, comment "Same file in both apps"):
 
 | Store | Fields | Persistence |
-|---|---|---|
+| -- | -- | -- |
 | `useEditMode` | `editing`, `set` | none |
 | `useSheetTheme` | `theme` ('light' or 'dark'), `set` | localStorage `report-sheet-theme` |
 
 Browser storage keys:
 
 | Key | Store | Used by |
-|---|---|---|
+| -- | -- | -- |
 | `theme` | localStorage | `index.html` inline script and `theme-toggle.tsx`; sets `data-theme` on `<html>`; default from `prefers-color-scheme` |
 | `my-team` | localStorage | `team-picker.tsx` (`rememberMyTeam`, `useMyTeam` via `useSyncExternalStore`); a slug or `none` (`NOT_IN_DATA`). `shell.tsx` migrates old key `draftbook-own-team` to it once at import |
 | `report-sheet-theme` | localStorage | report paper light or dark |
@@ -238,7 +240,7 @@ URL search state is the `Search` type above. Filters (window, opponent, side, ga
 Contexts:
 
 | Context | File | Provides |
-|---|---|---|
+| -- | -- | -- |
 | `Teams` (`TeamDialogProvider`, `useTeamDialog`) | `team-picker.tsx` | `teams: TeamOption[]` and `ask(TeamAsk)`; one shared `TeamPicker` dialog rendered by the provider. `TeamAsk` = title, hint, current, exclude, off, onPick |
 | `Portal` | `filter-panel.tsx` | portal container for filter dropdowns |
 | `Gaps` | `start-blocks.tsx` | `useGap(key, gap)` lets blocks register "we could not say X" entries, rendered together by `GapList` |
@@ -249,7 +251,7 @@ Contexts:
 All imports come from `@/api/generated` (Orval). No other API client.
 
 | File | Hooks | Types |
-|---|---|---|
+| -- | -- | -- |
 | `routes/index.tsx` | `useChampions`, `useDraftHabits`, `useEconomy`, `useJungle`, `useMaps`, `useMatchup`, `useObjectives`, `usePlayers`, `useReference` | `DraftHabitsOut`, `EvalRow`, `ReferenceOut` |
 | `routes/draft.tsx` | `useBoard` (mutation), `useLedger` (mutation), `useChampions`, `useFearless`, `useTeams` | `ActionIn`, `Board`, `BoardIn`, `Ledger`, `Option`, `Role` |
 | `routes/players.tsx` | `usePlayers` | `Player`, `PlayersOut` |
@@ -280,7 +282,7 @@ Unique hooks in use: `useBoard`, `useChampions`, `useDraftHabits`, `useEconomy`,
 Raw network calls:
 
 | Where | URL | Purpose |
-|---|---|---|
+| -- | -- | -- |
 | `components/scout/champion-icon.tsx` `Spells` | `https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion/<id>.json` via `useQuery(['ddragon-champion', id])`, `staleTime` Infinity | passive and four ability icons |
 | `<img>` URLs (not fetch) | `.../cdn/16.24.1/img/champion/<icon>`, `.../img/map/map11.png` (`MAP_IMAGE`), `.../cdn/img/champion/loading/<id>_0.jpg` (`LoadingArt`), `.../img/passive/`, `.../img/spell/` | Data Dragon art; version hard-coded |
 | Static from `public/` | `/logo-lol.png`, `/logo-lol-light.png`, `/flags/<iso2>.svg`, `/bg-map.png`, `/favicon.png` | brand, flags, intro and background |
@@ -294,7 +296,7 @@ Items marked [LoL] are LoL-specific (champions, lanes and roles, draft, Data Dra
 #### 5.1 Shell (`components/scout/shell.tsx` and related)
 
 | Item | What it does | Source and hook |
-|---|---|---|
+| -- | -- | -- |
 | Intro [LoL: map image] | Once per session, full-screen pixel field where the map image assembles from the centre; stays 0.9 to 2.6 s while first queries load (`useIsFetching`); any key skips; skipped under reduced motion. Calls `onDone` to unlock the first-visit dialog | `intro.tsx`, `intro-seen` |
 | Live pixel map background | `PixelMap` mounted in `main.tsx` behind everything: canvas of 14 px cells shaped by the map image, drifting light, pointer glow (reach 140 px), 30 fps; resize, pointermove, pointerleave and reduced-motion `change` listeners | `pixel-map.tsx` |
 | Snow | `SNOW = true` exported from `pixel-field.tsx`; `pixel-map.tsx` draws falling flake particles when true. The `PixelField` component has no importer | `pixel-field.tsx`, `pixel-map.tsx` |
@@ -316,7 +318,7 @@ Items marked [LoL] are LoL-specific (champions, lanes and roles, draft, Data Dra
 #### 5.2 Filters (on every page that reads games)
 
 | Item | What it does | Source |
-|---|---|---|
+| -- | -- | -- |
 | `LolFilters` | Chips and panel for window, opponent, side, game in series; fields chosen per page via `kinds`; `macro` swaps side counts to `macro_sides`; `quick` puts All games and Recent in the bar; each choice shows its sample and a reason when disabled ("Under 2 meetings in ...", "Not with Last N games") | `lol-filters.tsx`, `filter-panel.tsx`; `useFilters`, `useTeams` |
 | Window kinds | meta, season, event, all, range (patches), season_range, event_range, last N; patches list with season and event scopes | `filter-panel.tsx`, `splitWindow` |
 | Narrow-screen mode | `useNarrow` (matchMedia) changes the dropdown presentation | `filter-panel.tsx` |
@@ -326,7 +328,7 @@ Items marked [LoL] are LoL-specific (champions, lanes and roles, draft, Data Dra
 #### 5.3 Start `/`
 
 | Section | What it does | Hook |
-|---|---|---|
+| -- | -- | -- |
 | Header | "Scouting <team>", "Won x/n", Change team button | `useDraftHabits` (`record`) |
 | Filters | window (default all), opponent, side, game, quick | `LolFilters` |
 | "What we're sure of" cards [LoL] | Up to 3 tested findings (first-phase pick list, first pick, first ban, second-phase bans) with champion icons, `x/n`, a "held" line against a plain league list, link to Draft board. Shown only when the latest-season test beat the league list and the team rate is confident | `useDraftHabits`, `useReference` |
@@ -340,7 +342,7 @@ Items marked [LoL] are LoL-specific (champions, lanes and roles, draft, Data Dra
 #### 5.4 Draft board `/draft` [LoL: all of it]
 
 | Item | What it does | Hook |
-|---|---|---|
+| -- | -- | -- |
 | Us and Them fields | `TeamField` buttons open the team dialog; Us comes from URL `opponent` or `my-team`; picking Us calls `rememberMyTeam`; locked once a series started | `useTeams`, `useMyTeam` |
 | Missing Us state | `NeedOpponent` explains and offers the pick | `team-picker.tsx` |
 | Series controls | Segmented Best of 1/3/5, Blue side, Picks first (each disabled after first action); Undo (also steps back over a finished game); Start over; series resets when either team changes | local state |
@@ -351,29 +353,31 @@ Items marked [LoL] are LoL-specific (champions, lanes and roles, draft, Data Dra
 | Winner buttons | Mark blue or red as winner to open the next game | local |
 | "All options for step N" | Lists grouped by role or pick/ban; click enters the champion | `Board.options` |
 | Series, Plan, Ledger views | Series summary of wins, then `Plan` and `LedgerView` for the whole series | `useLedger` |
-| Error mapping | 9 draft error codes to sentences (`ERRORS` in `draft.tsx`) | |
+| Error mapping | 9 draft error codes to sentences (`ERRORS` in `draft.tsx`) |  |
 | FearlessHistory | "How does their draft shift in Fearless game 1 to 5?" sentence and `FearlessStrip` (top 5) | `useFearless` |
 | Champion art | `ChampionIcon` (with banned style), `SplashImage`, `LoadingArt`, `Spells` | `champion-icon.tsx` |
 
 #### 5.5 Players `/players`
 
 | Item | What it does | Hook |
-|---|---|---|
+| -- | -- | -- |
 | Filters | window, side, game | `LolFilters` |
 | Empty state | Remove side or game, or Show all games | `EmptyState` |
 | Per-player cards [LoL] | `<name>, <role>`: games per champion and wins, thin-sample note, flag, champion icons | `usePlayers` |
 | "Lineup" section | Role of each player in the latest game; "N of 5 stayed"; stale warning | `usePlayers` |
 
 #### 5.6 Jungle `/jungle` [LoL]
+
 Verdict band (top-half start rate), KPI strip (team, league blue, league red, two follow-up rates), cards "Where does the jungler start?" and "Where does the first scuttle follow?". Fixed to one season, so no window filter and a note says so. Hook `useJungle`.
 
 #### 5.7 Objectives `/objectives` [LoL]
+
 Filters window and side (macro counts). Cards: "When do turrets fall?", "Which turrets do they take?", "Where do they differ on dragons and vision?", "What did <league> <season> winners have first?". Sections: Turrets, "First objectives, by side" (uses `FilterBy` on side), "Dragons and vision". Hook `useObjectives`.
 
 #### 5.8 Vision and fights `/maps` [LoL]
 
 | Item | What it does |
-|---|---|
+| -- | -- |
 | Segmented Kind, Side, View | kind (`KINDS`: wards and other kinds), side (all, blue, red), mode (density, dots, difference); local state |
 | When filter | Game-phase buttons (`MapPhase`), disabled with a reason (`when-why`); minute bars of spots per minute |
 | Two `MapPanel`s | Their map and the league map over `MAP_IMAGE` (Summoner's Rift); `HeatLayer` canvas with contours, dots, difference; hover tooltip, pinned cell; `ZoomFrame` with area buttons (`RIFT_AREAS`); `MapLegend`; caption with counts |
@@ -383,12 +387,13 @@ Filters window and side (macro counts). Cards: "When do turrets fall?", "Which t
 Hook `useMaps(team, kind, {window, phase})`; cell maths in `map-explorer.tsx` (`cellsOf`, `allSpots`, `mergeDiff`). Shares use the thin rule (under 8 games or 8 spots).
 
 #### 5.9 Economy `/economy` [LoL]
+
 Filters window and side (macro). Cards: "When do they pull ahead?" (gold by minute, minutes that 8+ games reached), "Which lane wins gold?", "Who farms more than the league?" (CS per minute at 15:00), "Do they win or lose turret plates?". Sections: "Lane gold at 15:00", "Creep score per minute at 15:00", "Turret plates per game". Hook `useEconomy`.
 
 #### 5.10 Head to head `/matchup`
 
 | Item | What it does | Hook |
-|---|---|---|
+| -- | -- | -- |
 | Header | `<scouted> vs <yours>` via `useVersus`; Change team button; `TeamPair` tags | `useTeams` |
 | Not set up | `NeedOpponent`, or `NotInData` when my team is `none` | `team-picker.tsx` |
 | Preview with "gone" champions [LoL] | `usePreviewRoute(team, {opponent, gone})` returns lists with champions the coach marks as unavailable; chips in URL `gone`, each removable; picker uses `useChampions` | `usePreviewRoute` |
@@ -399,23 +404,26 @@ Filters window and side (macro). Cards: "When do they pull ahead?" (gold by minu
 #### 5.11 Match report `/report` and report editor
 
 | Item | What it does | Hook |
-|---|---|---|
+| -- | -- | -- |
 | Header and actions | Title `<team> vs <opp>`, Change team, `ReportActions`: Print / Save as PDF (`globalThis.print()`), Light or Dark sheet picker, Edit toggle | `useFilters`, `useTeams` |
 | Paper | A4-style sheet (`Paper`, `Cover`, `Topic page`, `Tiles`, `Tendencies`, `Plan`); dark paper prints its background (`DARK_PAGE` lol `#0a1428`); Riot notice and licence on paper | `report.tsx` |
 | Sections | Cover (facts, "Main calls"), "The lineup" (with flags), "Bans and picks" plan, plus the champion "Draft plan" board | `useSheet(team, {opponent, window})`, `useChampions` |
-| Missing opponent | `NeedOpponent`; `NotInData` when own team absent: report still works without the parts aimed at the coach | |
+| Missing opponent | `NeedOpponent`; `NotInData` when own team absent: report still works without the parts aimed at the coach |  |
 | `ReportEditor` (`report-editor.tsx`, 1132 lines) [LoL champion pool and board] | Edit mode: inline text edit (`Ed`; Enter commits, Escape cancels), keep checkbox per tile (`PickBox`), dnd-kit drag to reorder or copy, click moves a tile one place earlier, section show/hide and order, per-section reset, "Add block" (Note, List of champions, Checklist, Map with draggable pins when `maps` given, planning Board), page-overflow measure against A4 (`PAGE_H`, `PAGE_W`), screen-reader announcements | zustand `useEditMode`; localStorage drafts |
 | Editor keyboard | Arrow keys move pins and board tokens, Delete or Backspace removes, Enter adds a token | `report-editor.tsx` |
 | Templates | Save current layout under a name, apply, delete (`report-templates:lol`); "Reset all" asks `confirm()` | `loadTemplates`, `saveTemplates` |
 | Champion tray | Draggable champion chips from the pool prop | `Tray` |
 
 #### 5.12 Accuracy `/accuracy` and About `/about`
-Accuracy [LoL draft tests]: Season `Segmented`; cards "How often the real action was in our five" (tick = plain list of the five most picked or banned of the last 60 games), "Where in the draft do the lists hold?" (20 steps), "Does the draft add to the season record?"; "What is true across the league?" `LeagueFact` cards; collapsibles "Show all tests" and "Accuracy notes". Hook `useReference` (`staleTime` Infinity). About: `AboutTeam app="Draftbook" sibling="Roundbook, for VALORANT"` with a links list (`about.tsx`).
+
+Accuracy \[LoL draft tests\]: Season `Segmented`; cards "How often the real action was in our five" (tick = plain list of the five most picked or banned of the last 60 games), "Where in the draft do the lists hold?" (20 steps), "Does the draft add to the season record?"; "What is true across the league?" `LeagueFact` cards; collapsibles "Show all tests" and "Accuracy notes". Hook `useReference` (`staleTime` Infinity). About: `AboutTeam app="Draftbook" sibling="Roundbook, for VALORANT"` with a links list (`about.tsx`).
 
 #### 5.13 Generic building blocks (`components/scout`)
+
 `viz.tsx` (KpiStrip, Kpi, KpiStat, VerdictBand, Segmented, BarRows, Limited "show more", TableWrap, HeatCell, HeatLegend, CompareBars), `section.tsx` (Section, Panel, Card with `attn`, Grid2, EmptyState with remove buttons), `feature-tile.tsx` (Showcase, TileGrid, FeatureTile, Peek skeleton), `heat-layer.tsx` (canvas heat with contour levels, `nearestPoint`, `frameUV`), `map-zoom.tsx` (pan and zoom frame, area buttons, `MapTip`), `team-tag.tsx` (`TeamTag`, `TeamPair`), `why-text.tsx`, `start-blocks.tsx` (`SureCards`, `HeldStrip`, `GapList`).
 
 ### 6. Keyboard, motion, print notes
+
 - Global listeners: `intro.tsx` (`keydown` skips the intro); `pixel-map.tsx` (resize, pointermove, pointerleave, `matchMedia` change). No app-wide shortcuts.
 - Local keyboard: report editor (above); dropdown handling in `filter-panel.tsx`; dialog handling in `team-picker.tsx` (I did not read its key handling in detail).
 - Print: `globalThis.print()` only in `ReportActions`; `print:hidden` on aside, header, footer; `.no-print` on page actions; covered by `e2e/report-print.spec.ts`.
@@ -423,12 +431,15 @@ Accuracy [LoL draft tests]: Season `Segmented`; cards "How often the real action
 - Tests: Vitest in `src/lib` (6 files); Playwright in `e2e/` (axe included).
 
 ### 7. `components/scout` files (31, sizes in KB)
+
 about 3.4, champion-icon 4.1, champion-lists 2.2, draft-board 16.5, draft-calls 3.1, draft-detail 7.1, error-screens 10.7, feature-tile 3.6, filter-panel 27.4, habits-extra 8.2, heat-layer 7.1, intro 5.2, lane-leaders 3.2, lol-filters 6.6, map-explorer 10.8, map-zoom 6.4, opponent-select 1.9, pixel-field 2.2, pixel-map 5.4, player-flag 0.5, rate 1.7, report-editor 58.3, report 10.2, section 2.4, shell 13.4, start-blocks 7.0, team-picker 17.9, team-tag 1.5, theme-toggle 1.0, viz 11.8, why-text 1.0.
 
 ### 8. Files marked as shared with the VAL app
+
 Comments in `lib/query.ts`, `lib/report-store.ts`, `components/scout/error-screens.tsx` and `components/scout/team-picker.tsx` say "Same file in both apps" or "both contracts". These are likely identical or close to VAL's versions: diff them first.
 
 ### 9. Not verified
+
 Page bodies of `players`, `economy`, `objectives`, `accuracy`, `matchup`, `maps` were summarised from card titles, hook calls and grep, not read line by line. Whether `recharts`, `react-markdown`, `zod` are imported was not checked.
 
 ## Components, design system, styling and colors
@@ -436,13 +447,14 @@ Page bodies of `players`, `economy`, `objectives`, `accuracy`, `matchup`, `maps`
 Source: `C:/Users/FSOS/Desktop/Hackathon/wt-lol-frontend/frontend/src`, branch `refactor/lol-frontend`. Paths below are relative to that folder unless stated. `index.css` is `src/index.css`. Read only, nothing run.
 
 Two facts to know first:
+
 - The LoL app holds both game palettes. `<html data-game="lol">` is hard coded in `frontend/index.html:2`; the `[data-game="val"]` blocks (`index.css:157-183`, `223-249`) exist but are not active for LoL. Only the `lol` values are "LoL's own". The `val` rows are listed in section 1.4 for completeness.
 - No `design-system/` folder and no `tokens.css` exist anywhere in the repo (searched `wt-lol-frontend` outside node_modules). `index.css:1` says "the reference copy lives with the design research", that copy is not in this repo. Frontend docs: `docs/refactor/PROGRESS.md`, `frontend/AGENTS.md`, `docs/decisions.md`, `docs/features.md`.
 
 ### 1. Styling approach
 
 | Item | What it is | Where |
-|---|---|---|
+| -- | -- | -- |
 | Tailwind | v4 (`tailwindcss ^4.3.5`), CSS-first, no tailwind.config (`components.json` `tailwind.config: ""`) | `frontend/package.json`, `frontend/components.json:7-9` |
 | Imports | `@import "tailwindcss"`, `"tw-animate-css"`, `"shadcn/tailwind.css"`, `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono` | `index.css:2-7` |
 | Dark variant | `@custom-variant dark (&:is(.dark *))`. Nothing sets a `.dark` class and no `dark:` utility is used, so it is dead; theme runs on `data-theme` | `index.css:9` |
@@ -450,9 +462,9 @@ Two facts to know first:
 | `@theme inline` | fonts, all `--color-*` aliases to the plain vars, radii, type scale | `index.css:20-87` |
 | `@layer base` | `* { border-border outline-ring/50 }`, `html, body` overflow-x clip, body `bg-background text-foreground font-sans text-body antialiased` + tabular-nums, `.xn` sample text (`--muted-foreground`) | `index.css:258-263` |
 | `@layer components` | `.bar-fill`, `.row-live`, `.lift` (hover lift) | `index.css:266-273` |
-| `@utility` | none | |
+| `@utility` | none |  |
 | Print | `@page` margin boxes (hex literals), white body, hide aside/canvas | `index.css:281-294` |
-| style.css files | `index.css` (tokens, base, print), `motion.css` (23 lines: nav, chip, intro), `report-editor.css` (232 lines: A4 sheet, editor chrome, dark sheet). Imported in `main.tsx:6-8` | |
+| style.css files | `index.css` (tokens, base, print), `motion.css` (23 lines: nav, chip, intro), `report-editor.css` (232 lines: A4 sheet, editor chrome, dark sheet). Imported in `main.tsx:6-8` |  |
 
 Fonts: `--font-sans` "Inter Variable" then system-ui; `--font-heading` = sans; `--font-mono` "JetBrains Mono Variable" (`index.css:21-23`). `font-mono` used 4 times in TSX.
 
@@ -465,6 +477,7 @@ Shadow (`index.css:13-18`): light only, ink tint `--shadow-ink` (lol light `10 2
 Spacing: Tailwind default scale; no custom spacing tokens. Report sheet uses mm/pt.
 
 Motion:
+
 - Reduced motion: `index.css:275-277` cuts all animation and transition to 0.01ms. `motion.css:4` wraps nav-item and chip-in in `prefers-reduced-motion: no-preference`. Pixel map and heat layer check `matchMedia('(prefers-reduced-motion: reduce)')` (`pixel-map.tsx:46`, `heat-layer.tsx:124`).
 - Keyframes: `chip-in` (scale .94, 220ms), `intro-mark`, `intro-run` (`motion.css:8,20,21`). `animate-pulse` skeletons on `bg-accent-tint` (`feature-tile.tsx:63`, `shell.tsx:288`, `start-blocks.tsx:26`, `routes/matchup.tsx:246`).
 - Transitions: `.bar-fill` width 300ms, `.row-live` bg 120ms, `.lift` 150ms (`index.css:267-272`), `.nav-item` color 150ms (`motion.css:5`), intro slide 500ms (`motion.css:11`).
@@ -476,15 +489,15 @@ Scrollbars: no custom scrollbar CSS (no `scrollbar-*`, no `::-webkit-scrollbar`)
 ### 2. Theme mechanism
 
 | Item | Value | Where |
-|---|---|---|
+| -- | -- | -- |
 | Attribute | `data-theme="light"` or `"dark"` on `<html>`; game on `data-game="lol"` | `index.html:2,9`, `theme-toggle.tsx:15` |
 | Default / bootstrap | inline script reads `localStorage.getItem('theme')`, else `matchMedia('(prefers-color-scheme: light)')` gives light, else dark. try/catch for blocked storage | `frontend/index.html:6-10` |
 | Storage key | `theme` (values `dark`, `light`) | `index.html:8`, `theme-toggle.tsx:17` |
 | Toggle | `ThemeToggle` sets `dataset.theme`, writes storage, Sun/Moon icon, `hover:bg-accent hover:text-foreground`, `text-muted-foreground` | `theme-toggle.tsx:5-27` |
 | CSS | dark = no `data-theme="light"` (so `:root` + `[data-game=lol]`); light = `[data-theme="light"]` and `[data-game="lol"][data-theme="light"]` | `index.css:186-221` |
-| `color-scheme` | `dark` in `:root` (`index.css:125`), `light` in `[data-theme="light"]` (`index.css:191`) | |
-| Logos | `.logo-dark`/`.logo-light` swapped by `[data-theme="light"]` (`index.css:252-254`); files `public/logo-lol.png`, `logo-lol-light.png`; `shell.tsx:64-65`, `intro.tsx:129-130` | |
-| Report sheet theme | separate: `.paper` is light by default, `data-sheet="dark"` for a dark sheet; stored under `report-sheet-theme` (`lib/report-store.ts:40,42`); toggle in `report.tsx:50-52` | |
+| `color-scheme` | `dark` in `:root` (`index.css:125`), `light` in `[data-theme="light"]` (`index.css:191`) |  |
+| Logos | `.logo-dark`/`.logo-light` swapped by `[data-theme="light"]` (`index.css:252-254`); files `public/logo-lol.png`, `logo-lol-light.png`; `shell.tsx:64-65`, `intro.tsx:129-130` |  |
+| Report sheet theme | separate: `.paper` is light by default, `data-sheet="dark"` for a dark sheet; stored under `report-sheet-theme` (`lib/report-store.ts:40,42`); toggle in `report.tsx:50-52` |  |
 
 ### 3. Component library
 
@@ -493,7 +506,7 @@ No `components/ui` folder; `components.json` is shadcn style `radix-nova`, baseC
 House components in `components/scout` (31 files):
 
 | Component | File | Role |
-|---|---|---|
+| -- | -- | -- |
 | Shell, nav, TeamCard | `shell.tsx` | app frame, sidebar/row nav, scouted team card |
 | ThemeToggle | `theme-toggle.tsx` | light/dark button |
 | FilterPanel, chip, popovers | `filter-panel.tsx` | per-page filters, active-filter chips, all-filters popover/dialog |
@@ -519,7 +532,7 @@ Names with no per-game override are defined once in `:root` (`index.css:89-126`)
 Ink ramp (`--ink-1..12`), the source of most tokens:
 
 | Var | Dark (`[data-game="lol"]`, `index.css:129-141`) | Light (`[data-game="lol"][data-theme="light"]`, `index.css:194-207`) |
-|---|---|---|
+| -- | -- | -- |
 | --ink-1 | #0a1428 (130) | #f3f6f9 (196) |
 | --ink-2 | #111c2e (131) | #ffffff (197) |
 | --ink-3 | #1a2636 (132) | #eaf0f4 (198) |
@@ -537,7 +550,7 @@ Ink ramp (`--ink-1..12`), the source of most tokens:
 shadcn-style and Scout tokens (definition at `:root` line; resolved dark / light):
 
 | Token | Definition | Dark | Light |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | --background | `var(--ink-1)` (92) | #0a1428 | #f3f6f9 |
 | --foreground | `var(--ink-12)` (93) | #f0e6d2 | #0a1428 |
 | --card | `var(--ink-2)` (94) | #111c2e | #ffffff |
@@ -577,26 +590,26 @@ shadcn-style and Scout tokens (definition at `:root` line; resolved dark / light
 | --chart-3 | lol (154), light (220); base `var(--ink-8)` (119) | #0397ab | #6fc7c9 |
 | --chart-4 | `var(--ink-7)` (120), no override | #3c4a60 | #bfc9d3 |
 | --chart-5 | `var(--ink-5)` (121), no override | #1e2d40 | #dfe5eb |
-| --radius, --lift-bg, color-scheme | `0.5rem` (123), `dark` (125), `light` (191) | | |
+| --radius, --lift-bg, color-scheme | `0.5rem` (123), `dark` (125), `light` (191) |  |  |
 
 Not defined (shadcn names absent): `--destructive-foreground`, `--sidebar-*`, `--chart-*` beyond 5. `--color-*` aliases at `index.css:26-63` map every token above to a Tailwind color name (`bg-raised`, `text-faint`, `text-accent-text`, `bg-accent-tint`, `text-brand`, `text-brand-2`, `bg-side-1`, `bg-side-2`, `text-gold`, `text-positive`, `text-negative`, `bg-track`, `border-line-strong`). `--brand-3` and `--accent-foreground` have no `--color-*` alias and no class use. `--muted` has an alias but `bg-muted` is not used in TSX. `--snow` is read by canvas code only.
 
 #### 4.2 report-editor.css tokens (the paper). These override the same var names inside `.paper`.
 
 | Scope | Values | Line |
-|---|---|---|
+| -- | -- | -- |
 | `.paper` base (light sheet) | --background #fff, --card #fff, --popover #fff, --foreground #0e1624, --card-foreground #0e1624, --muted-foreground #3b4655, --faint #586372, --border #d8dee5, --line-strong #8d98a5, --track #e8ecf0, --secondary #eef1f4, --raised #f4f6f8, --accent #f1f4f7, --accent-tint #f4f6f8, --input #8d98a5, --primary-foreground #fff | `report-editor.css:4-7` |
 | `[data-game="lol"] .paper` | --brand #8a6a2e, --brand-2 #007c8a, --chart-1 #0397ab, --chart-2 #b08d4a, --chart-3 #8d98a5, --side-1 #0397ab, --side-2 #d13650, --primary #8a6a2e | `:14` |
 | `[data-game="lol"] .paper[data-sheet="dark"]` | --background #0a1428, --card #111c2e, --popover #111c2e, --foreground #f0e6d2, --card-foreground #f0e6d2, --muted-foreground #cdbe91, --faint #a09b8c, --border #2c3548, --line-strong #3c4a60, --track #1e2d40, --secondary #1a2636, --raised #111c2e, --accent #0a323c, --accent-tint rgb(10 200 185 / .12), --input #5b6a80, --primary #c8aa6e, --primary-foreground #010a13, --brand #c8aa6e, --brand-2 #0ac8b9, --chart-1 #0ac8b9, --chart-2 #c8aa6e, --chart-3 #5b6a80, --side-1 #0ac8b9, --side-2 #e84057 | `:203-209` |
 | `.paper[data-sheet="dark"] .rp-opimg` | `filter: invert(1) brightness(1.15)` | `:218` |
-| other literals in the file | `.ed-ghost` `box-shadow: 0 6px 16px rgb(0 0 0 / .25)` (`:109`); `.ed-lifted` and `.ed-target` use `--primary`; no other hex outside the blocks above | |
+| other literals in the file | `.ed-ghost` `box-shadow: 0 6px 16px rgb(0 0 0 / .25)` (`:109`); `.ed-lifted` and `.ed-target` use `--primary`; no other hex outside the blocks above |  |
 
 #### 4.3 Colors outside tokens (non-token color uses)
 
 Everything else in TSX uses tokens through Tailwind classes or `var(--x)`. Literals, mixes and fixed alphas:
 
 | # | Where (file:line) | Color | Context |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 1 | `index.css:284` | #586372, border #d8dee5 | print `@page` bottom-left margin box |
 | 2 | `index.css:285` | #586372, border #d8dee5 | print `@page` bottom-right margin box |
 | 3 | `index.css:287` | #fff | print html/body background |
@@ -649,7 +662,7 @@ Token class use counts in TSX (from `bg|text|border|ring|fill|stroke|outline|div
 ### 5. State colors
 
 | State | Look | Token and file:line |
-|---|---|---|
+| -- | -- | -- |
 | Focus-visible | 2px outline, `outline-ring` (#6aa8ff dark, #2f6fd6 light) on buttons, links, chips. Base rule gives every element `outline-ring/50` | `index.css:259`; 27 uses, e.g. `filter-panel.tsx:66`, `error-screens.tsx:9`, `team-picker.tsx:194` |
 | Focus (editor) | `outline: 2px solid var(--ring)`, offset 2px (1px on tokens) | `report-editor.css:108,134,167,180` |
 | Hover, ghost button | `hover:bg-accent` (#0a323c dark, #e1f3f2 light), often with `hover:text-foreground` | `theme-toggle.tsx:13`, `filter-panel.tsx:133,146,372`, `team-picker.tsx:76,129,299`, `about.tsx:52`, `routes/index.tsx:138`, `matchup.tsx:32` |
@@ -660,7 +673,7 @@ Token class use counts in TSX (from `bg|text|border|ring|fill|stroke|outline|div
 | Hover, links | `hover:underline`; `hover:text-brand-2` on team card; `group-hover:text-accent-text` icon | `shell.tsx:135`, `about.tsx:61`, `start-blocks.tsx:45` |
 | Hover, row/tile | `.row-live:hover` background `--accent-tint`; `.lift:hover` shadow-2 + `border-color: --line-strong` + `background-color: --lift-bg`, only for `(hover: hover) and (pointer: fine)` | `index.css:269,272` |
 | Hover, editor | `.ed-btn:hover`, `.ed-reset:hover`, `.ed-grab:hover` bg `--secondary` text `--foreground`; `.ed-text:hover` bg `--accent` | `report-editor.css:114,131,152,148` |
-| Active (pressed) | no `active:` utilities anywhere | |
+| Active (pressed) | no `active:` utilities anywhere |  |
 | Selected / aria-pressed, chip | `border-brand bg-accent-tint font-medium text-foreground` | `filter-panel.tsx:67`, `map-zoom.tsx:60`, `routes/maps.tsx:61`; applied filter chip `filter-panel.tsx:370` |
 | Selected, segmented | `bg-primary text-primary-foreground` (teal pill); off: `text-muted-foreground hover:text-foreground` | `viz.tsx:104`, `lane-leaders.tsx:36`, `routes/draft.tsx:185` |
 | Selected, toggle | `bg-secondary font-medium text-foreground` | `report.tsx:52`, `report-editor.tsx:125` |
@@ -668,28 +681,28 @@ Token class use counts in TSX (from `bg|text|border|ring|fill|stroke|outline|div
 | Selected, nav | active link `text-foreground` + `.nav-ind` fill `--accent-tint`; featured tile active `border-brand bg-accent-tint` | `shell.tsx:182-192,168`, `motion.css:9` |
 | Selected, map point | `ring-2 ring-foreground` | `map-explorer.tsx:110,205` |
 | Selected, editor | `.ed-tray-item[aria-pressed="true"]` border and 1px ring `--primary`; `.ed-target` outline `--primary`; `.ed-lifted` ring `--primary` | `report-editor.css:121,118,101` |
-| aria-selected (listbox) | `aria-selected` set at `draft-board.tsx:176,272` and `filter-panel.tsx:130,143`; its look follows the classes above | |
+| aria-selected (listbox) | `aria-selected` set at `draft-board.tsx:176,272` and `filter-panel.tsx:130,143`; its look follows the classes above |  |
 | Disabled / off | `opacity-45` + `cursor-not-allowed` (chips, picker cards, filters); `opacity-40` (`team-picker.tsx:76,79`, `draft.tsx:134`); `opacity-50` (`report.tsx:36`); `opacity-60` group (`viz.tsx:96`); editor `.ed-icon:disabled` opacity .35; hidden section `.ed-off` opacity .4 | `filter-panel.tsx:68`, `routes/maps.tsx:61` |
-| Check mark / row dot | `text-brand` (`filter-panel.tsx:148`); nav icon `text-brand` (`shell.tsx:170`) | |
+| Check mark / row dot | `text-brand` (`filter-panel.tsx:148`); nav icon `text-brand` (`shell.tsx:170`) |  |
 | Error text | `text-negative` (#f59896 / #c0392b) | `routes/draft.tsx:241,505`, `champion-icon.tsx:23` |
 | Skeleton | `animate-pulse bg-accent-tint` | see section 1 |
-| Placeholder | editor `.ed-text:empty::before` colour `--faint` (`report-editor.css:150`) | |
-| Selection color | none set | |
+| Placeholder | editor `.ed-text:empty::before` colour `--faint` (`report-editor.css:150`) |  |
+| Selection color | none set |  |
 
 ### 6. Data colors
 
 | Kind | Color | Where |
-|---|---|---|
+| -- | -- | -- |
 | Team colors from API | none. `TeamTag` is a neutral badge, "never a logo, never a team colour"; scouted team gets `border-brand`, others `border-line-strong text-muted-foreground`. Logos left out of frontend | `team-tag.tsx:3,9` |
 | Side, blue | `--side-1` #0ac8b9 dark / #0397ab light. Classes `border-t-side-1`, `border-side-1`, `bg-side-1`, tint 10%, text mix 65% | `draft-board.tsx:26-30`, `map-explorer.tsx:156,218` |
 | Side, red | `--side-2` #e84057 dark / #d13650 light. `bg-side-2`, `text-side-2`, `fill-side-2`, `border-side-2`, heat "fewer" ramp, losses line | `draft-board.tsx:26-30`, `map-explorer.tsx:141,156,221,233`, `economy.tsx:185,240,249`, `objectives.tsx:223,232` |
-| Role / lane | no role or lane colours. Roles are shown as text and `bg-primary` pills (`lane-leaders.tsx:36`) | |
-| Win / loss | no green/red pair. Winner pick = `bg-primary` (`draft.tsx:185`); gold line chart: wins `--chart-3` solid, losses `--side-2` dashed, lead `--brand` (`economy.tsx:240-242`); positive gold `text-gold` (`--gold` #c8aa6e / #8a6a2e). `--positive` and `--negative` exist; `--positive` unused. The rule at `index.css:113`: deltas use sign and arrow, never red/green | |
+| Role / lane | no role or lane colours. Roles are shown as text and `bg-primary` pills (`lane-leaders.tsx:36`) |  |
+| Win / loss | no green/red pair. Winner pick = `bg-primary` (`draft.tsx:185`); gold line chart: wins `--chart-3` solid, losses `--side-2` dashed, lead `--brand` (`economy.tsx:240-242`); positive gold `text-gold` (`--gold` #c8aa6e / #8a6a2e). `--positive` and `--negative` exist; `--positive` unused. The rule at `index.css:113`: deltas use sign and arrow, never red/green |  |
 | Bars | share `bg-chart-1`; league tick `bg-foreground`; thin sample hatch `--chart-3`; track `bg-track` | `rate.tsx:34`, `viz.tsx:36-37,130-131`, `routes/maps.tsx:263-264` |
-| Heat scales | default `--chart-3` > `--chart-1` > mix(brand-2 30%, chart-1) > mix(foreground 40%, chart-1) (`heat-layer.tsx:7`); diff map ramps in rows 15-16; legend row 13; table shading rows 19-20 | |
-| Gold / highlight | `text-gold` (9 uses: `lane-leaders.tsx:52`, `routes/draft.tsx:366,419,472`, `routes/economy.tsx:43,53,106,190,247`) | |
+| Heat scales | default `--chart-3` > `--chart-1` > mix(brand-2 30%, chart-1) > mix(foreground 40%, chart-1) (`heat-layer.tsx:7`); diff map ramps in rows 15-16; legend row 13; table shading rows 19-20 |  |
+| Gold / highlight | `text-gold` (9 uses: `lane-leaders.tsx:52`, `routes/draft.tsx:366,419,472`, `routes/economy.tsx:43,53,106,190,247`) |  |
 | Background art | brand-teal pixel map and snow in `--snow` (cream in dark, #9fb4c8 in light) | `pixel-map.tsx`, `pixel-field.tsx` |
-| Logo | PNG per theme, `public/logo-lol.png`, `logo-lol-light.png`; map source `public/bg-map.png` | |
+| Logo | PNG per theme, `public/logo-lol.png`, `logo-lol-light.png`; map source `public/bg-map.png` |  |
 
 Not checked: contrast ratios, and the `docs/` markdown for colour notes beyond `PROGRESS.md`. `frontend/e2e` files were not scanned for colour assertions.
 
@@ -704,7 +717,7 @@ Totals: 6 operations removed, 9 added, 4 with parameter changes, about 10 with c
 #### 1.1 Operations removed (old only)
 
 | Method + path | operationId | Replaced by |
-|---|---|---|
+| -- | -- | -- |
 | GET /api/champions/{champion}/lanes | lanes | GET /api/champions/{champion}/lane-counters (lane_counters, `role` query, schema LaneCounters, not the same shape as LaneAnswers) |
 | GET /api/teams/{team}/draft-habits | draft_habits | GET /api/teams/{team}/habits (operationId stays `draft_habits`, so the generated hook is still `useDraftHabits`; body is HabitsOut) |
 | GET /api/teams/{team}/fearless | fearless | none per team; the series ledger moved to POST /api/draft/fearless |
@@ -717,7 +730,7 @@ Trap: the operationId `fearless` now names the POST, so `useFearless` flips from
 #### 1.2 Operations added
 
 | Method + path | operationId | Response |
-|---|---|---|
+| -- | -- | -- |
 | GET /api/countries | countries | CountriesOut |
 | GET /api/teams/{team}/flags | flags | FlagsOut (params `window`) |
 | GET /api/teams/{team}/forecast | forecast_route | Forecast |
@@ -731,7 +744,7 @@ Trap: the operationId `fearless` now names the POST, so `useFearless` flips from
 #### 1.3 Parameter changes (same path)
 
 | Operation | Change |
-|---|---|
+| -- | -- |
 | GET /teams/{team}/economy | added `player` (string, max 40), `role` (Role) |
 | GET /teams/{team}/players | added `player`, `role`, `champion` (string, max 40) |
 | GET /teams/{team}/matchup | `opponent` text only: same team is 422 `same_team`, no games is 422 `invalid_opponent` (was 422 `reason`) |
@@ -740,9 +753,9 @@ Trap: the operationId `fearless` now names the POST, so `useFearless` flips from
 #### 1.4 Schema renames (old name to new name)
 
 | Old | New | Note |
-|---|---|---|
+| -- | -- | -- |
 | DraftHabitsOut | HabitsOut | fields now `record`, `scope`, `games`, `starts`, `first_picks`, `first_bans`, `champions`, `after_win`, `after_loss`, `fearless` |
-| FearlessOut | Fearless | |
+| FearlessOut | Fearless |  |
 | JungleOut | Jungle | now nested in ObjectivesOut.jungle |
 | TeamRecord | Record | shadows TS `Record` |
 | WindowUsed, ServedWindow | ScopeOut | `window` fields on outputs became `scope: ScopeOut` (window, played, side, opponent, player, role, champion, patch, game_number) |
@@ -754,50 +767,50 @@ Trap: the operationId `fearless` now names the POST, so `useFearless` flips from
 #### 1.5 Schemas changed (fields, same name)
 
 | Schema | Removed | Added | Retyped |
-|---|---|---|---|
-| Rate | `hidden` | `series_count` | |
-| HealthOut | `games` | `played` | |
-| TeamEntry | `games` | `colour`, `country`, `ink`, `logo`, `logo_dark`, `played`, `region` | |
-| WindowEntry | `games` | `also`, `first`, `last`, `played`, `thin` | |
-| PatchEntry, OpponentEntry | `games` | `played` | |
+| -- | -- | -- | -- |
+| Rate | `hidden` | `series_count` |  |
+| HealthOut | `games` | `played` |  |
+| TeamEntry | `games` | `colour`, `country`, `ink`, `logo`, `logo_dark`, `played`, `region` |  |
+| WindowEntry | `games` | `also`, `first`, `last`, `played`, `thin` |  |
+| PatchEntry, OpponentEntry | `games` | `played` |  |
 | Filters | `game_numbers`, `macro_sides`, `window` | `champions`, `players`, `roles`, `scope`, `slices` | `meta`, `opponents`, `patches`, `sides`, `unavailable`, `windows` |
 | EconomyOut | `plates`, `plates_lost`, `window` | `outer_plates`, `scope` | `closes_when_ahead`, `gd15`, `gold` |
 | ObjectivesOut | `league`, `window` | `competition`, `jungle`, `late_game`, `scope` | `control_wards`, `dragon_share`, `vision`, `wards_cleared` |
 | MapOut | `estimated`, `window` | `evidence`, `scope`, `test` | `minutes`, `team` |
 | MatchupOut | `bans_aimed`, `mirror_bans`, `preview`, `window` | `our_bans`, `their_bans`, `scope`, `win` | `empty_pools`, `head_to_head`, `strength` |
-| SheetOut | `bans_on_us`, `fearless_tracker`, `priority_by_role`, `window` | `our_bans`, `their_bans`, `scope` | |
+| SheetOut | `bans_on_us`, `fearless_tracker`, `priority_by_role`, `window` | `our_bans`, `their_bans`, `scope` |  |
 | PlayersOut | `window` | `scope` | `event`, `kept`, `stale` |
 | Player | `games` | `before`, `evidence`, `played`, `test`, `traits` | `thin` |
 | ReferenceOut | `league_facts`, `win_gate` | `tests` | `evaluation` |
 | EvalRow | `scope` | `evidence`, `gain`, `gain_high`, `gain_low`, `key`, `lists`, `team`, `team_gain`, `team_gain_high`, `team_gain_low` | `kind`, `league`, `shown` |
 | ChampionStat | `league_picked` | `ban_impact`, `league`, `shrunk` | `lift` |
-| Board | | `win` | |
-| Ledger | | `next_game`, `plan` | |
+| Board |  | `win` |  |
+| Ledger |  | `next_game`, `plan` |  |
 | ComfortLeft | `band` | `denied`, `instead` | `champions`, `left` |
-| EmptyPool | `band` | | `champions` |
-| Coverage | `short` | | `filled` |
+| EmptyPool | `band` |  | `champions` |
+| Coverage | `short` |  | `filled` |
 | HeadToHead | `by_game_number`, `word` | `evidence`, `test` | `blue`, `series_won` |
 | FirstSide, FirstTake | `league_for_sides` | `evidence`, `league`, `test` | `league_clock` (FirstTake) |
-| SideChoice, Turret, Combo, BucketRow, Option, FirstFact, PlayerLine | | `evidence`, `test` | `league*`, `won` on some |
-| StageSummary | `league` | | |
-| StreakEnded | `baseline` | | |
-| PoolChampion | | `pool` | |
-| AnswersLeft, MacroLine, PhaseEntry, SidesBaseline | | | `open`, `league_games`, `cells_kept`, `spots`, `blue` |
+| SideChoice, Turret, Combo, BucketRow, Option, FirstFact, PlayerLine |  | `evidence`, `test` | `league*`, `won` on some |
+| StageSummary | `league` |  |  |
+| StreakEnded | `baseline` |  |  |
+| PoolChampion |  | `pool` |  |
+| AnswersLeft, MacroLine, PhaseEntry, SidesBaseline |  |  | `open`, `league_games`, `cells_kept`, `spots`, `blue` |
 
 Enums:
 
 | Enum | Removed | Added |
-|---|---|---|
+| -- | -- | -- |
 | ErrorCode | `below_privacy_floor` | none |
-| EvalKind | | `instead_in_list`, `next_game_in_list` |
+| EvalKind |  | `instead_in_list`, `next_game_in_list` |
 | NoteCode | `control_wards`, `cs`, `forecast`, `streak_baseline` | none |
-| WhyCode | | `banned_against_opponent`, `most_played`, `team_banned_versus` |
+| WhyCode |  | `banned_against_opponent`, `most_played`, `team_banned_versus` |
 | Unit | 11 phrase units (`dragon 3 takes`, `dropped bans`, `first heralds`, `game-1 picks`, `game-5 picks`, `games when open`, `games won by the better record`, `picks new on stage`, `player-games`, `soul takes`, `team-games`) | `chances`, `drops`, `heralds`, `picks`, `playergames`, `players`, `snapshots`, `souls`, `takes`, `teamgames`, `teams`, `wards` |
 
 #### 1.6 TypeScript name clashes in the new contract
 
 | Schema | Clash | Effect in orval output |
-|---|---|---|
+| -- | -- | -- |
 | `Record` | global `Record<K,V>` | `export interface Record` shadows it; generated code that uses `Partial<Record<Role, string>>` (BoardLineups, line 252; line 572) stops compiling. Rename to TeamRecord via orval `override.components.schemas` or a post step (824137d did this by hand). Used by HabitsOut.record, HistoryOut.record, series_record. |
 | `Option` | DOM `Option` constructor | module-scoped export, harmless but already present in old. |
 | `Flag` | none | ok (new). |
@@ -809,7 +822,7 @@ No clash for `Evidence`, `Scope`, `Slot`, `Error` (the error schema is `ErrorOut
 Everything below is relative to `frontend/src`. "Breaks" means a TypeScript error or a dead URL after regenerating the client.
 
 | File | Uses | What breaks |
-|---|---|---|
+| -- | -- | -- |
 | components/scout/lane-leaders.tsx | `useLanes` | hook gone; 404 at /lanes; rewrite on `useLaneCounters` and LaneCounters |
 | routes/jungle.tsx | `useJungle`, `JungleOut` | hook and type gone; read `objectives.jungle` instead (route may fold into objectives) |
 | routes/index.tsx | `useJungle`, `useDraftHabits`, `DraftHabitsOut`, `useEconomy`, `useMaps`, `useMatchup`, `useObjectives`, `usePlayers`, `useReference`, `EvalRow`, `ReferenceOut` | `useJungle` gone; `DraftHabitsOut` renamed HabitsOut with new field set; every `.window` and `.games` read; EvalRow fields |
@@ -841,7 +854,7 @@ Fully affected by the Rate and `games` to `played` rename: grep shows 74 `.games
 #### 3.1 Same path and same method on both sides
 
 | Path | Response shape LoL vs Val | Query params |
-|---|---|---|
+| -- | -- | -- |
 | GET /api/countries | identical | identical |
 | GET /api/health | same fields (`played`, `teams`, `status`, `data_cut`, `export_version`), differs in nested detail | identical |
 | GET /api/teams | TeamEntry: LoL has `events`, `season`; Val has `competition`, `series`, `tag`; shared `colour`, `country`, `ink`, `logo`, `logo_dark`, `name`, `played`, `region`, `slug` | identical |
@@ -861,7 +874,7 @@ No shared path has a byte-identical response except /api/countries. Shared build
 #### 3.2 LoL only
 
 | Area | Operations |
-|---|---|
+| -- | -- |
 | Champions and draft | GET /api/champions, GET /api/champions/{champion}/lane-counters, POST /api/draft/board, POST /api/draft/fearless |
 | Team pages | GET /teams/{team}/economy, /objectives (with `jungle`), /forecast, /maps/{kind} |
 | Shapes | Board, BoardIn, Ledger, LedgerIn, SeriesState, Forecast, LaneCounters, ChampionStat, ChampionEntry, EconomyOut, ObjectivesOut, MapOut (gold curve, minute counts), Role, RoleLane, GoldCurve, BestOf |
@@ -869,23 +882,23 @@ No shared path has a byte-identical response except /api/countries. Shared build
 #### 3.3 Val only
 
 | Area | Operations |
-|---|---|
+| -- | -- |
 | Maps | GET /api/maps, /teams/{team}/maps/operator, /maps/site-read, /maps/utility |
 | Team pages | GET /teams/{team}/counters, /operator, /overview, /review, /spots, /veto, /veto/plan, /win-chance |
-| Shapes | OverviewOut, ReviewOut, ReviewIndexOut, SpotsOut, VetoOut, VetoPlanOut, OperatorOut, SiteReadOut, BuyView, UtilityLayer, Weapon*, Agent*, Counter*, MapLayer, Frame |
+| Shapes | OverviewOut, ReviewOut, ReviewIndexOut, SpotsOut, VetoOut, VetoPlanOut, OperatorOut, SiteReadOut, BuyView, UtilityLayer, Weapon\*, Agent\*, Counter\*, MapLayer, Frame |
 
 Reuse reading: Val's routes `teams.$team.habits`, `matchup`, `players`, `report`, `overview`, `index`, plus components `filters/*`, `shared/rate.tsx`, `shared/bars.tsx`, `errors/*`, `history/*`, `matchup/head-to-head.tsx`, `matchup/win-chance.tsx`, `habits/flags-block.tsx`, `shared/player-flag.tsx`, `lib/stats/rate.ts`, `lib/stats/flags.ts`, `lib/query/api.ts`, `lib/nav/window.ts`, `lib/teams/*`, `lib/report/report-store.ts` can take LoL data after a type swap for paths in 3.1 only where the field lists above agree (Rate, Filters shared keys, TeamEntry shared keys, flags, history, replay). Anything fed by agents, maps, weapons, utility, operator, veto, spots, buys, review, counters, win-chance has no LoL data. LoL pages with no Val counterpart: draft, economy, objectives, jungle (now objectives), lane-leaders, maps (gold-based), forecast.
 
 ### 4. Error and envelope conventions
 
 | Item | LoL new | Val | Old LoL |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Error body | `ErrorOut {code: ErrorCode, params: {string: string or int}}` | identical schema | identical |
 | Client wording | client words it from `code` and `params` (shell.tsx line 284, error-screens.tsx) | same (`lib/query/api.ts`: `errorOf` reads `{code, params}`; `ok` unwraps status 200) | same |
 | ErrorCode count | 20 | 13 | 21 |
-| LoL only codes | `banned_this_game`, `champion_not_found`, `game_incomplete`, `invalid_draft_action`, `invalid_winner`, `picked_earlier`, `series_over`, `too_many_actions`, `wrong_teams`, `wrong_turn` | | |
-| Val only codes | | `map_not_found`, `map_required`, `not_recorded` | |
-| Shared codes | `team_not_found`, `window_not_found`, `no_games_in_window`, `invalid_opponent`, `invalid_request`, `not_found`, `method_not_allowed`, `rate_limited`, `unauthorized`, `same_team` | | |
+| LoL only codes | `banned_this_game`, `champion_not_found`, `game_incomplete`, `invalid_draft_action`, `invalid_winner`, `picked_earlier`, `series_over`, `too_many_actions`, `wrong_teams`, `wrong_turn` |  |  |
+| Val only codes |  | `map_not_found`, `map_required`, `not_recorded` |  |
+| Shared codes | `team_not_found`, `window_not_found`, `no_games_in_window`, `invalid_opponent`, `invalid_request`, `not_found`, `method_not_allowed`, `rate_limited`, `unauthorized`, `same_team` |  |  |
 | Removed from LoL | `below_privacy_floor` | not present | present |
 | Sample size | `Rate {x, n, low, high, thin, unit, series_count}`; `thin` when n < 8; 95% Wilson range; no pagination anywhere | same plus `hidden` (always false, kept for old clients) and unit `rounds` in the example | LoL `Rate` carried a real `hidden` flag |
 | Scope echo | `scope: ScopeOut {window, played, side, opponent, player, role, champion, patch, game_number}` (replaces `window`) | `ScopeOut {window, played, side, opponent, player, ability, agent, map}` | `window: WindowUsed` |
@@ -898,7 +911,7 @@ Open point: the Val `Rate.hidden` field means Val code still tolerates the flag,
 ### Addendum: main #48 to #50 (merged into `refactor/lol-frontend` as `a20da16`)
 
 | Change | Detail |
-|---|---|
+| -- | -- |
 | Operation removed | `GET /api/countries` (schema `CountriesOut`) |
 | Operation added | `GET /api/players` (schemas `PlayerPlacesOut`, `PlayerPlace`) |
 | Schema changed | `TeamEntry` gains `tag` |

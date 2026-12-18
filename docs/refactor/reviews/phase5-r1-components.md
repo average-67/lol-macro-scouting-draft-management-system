@@ -11,7 +11,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Seg (V shared/layout.tsx:126-154) from Segmented (L viz.tsx:94-111)
 
 | State | Val class | LoL target | LoL source |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | group | none (flex gap-1) | none; LoL had container `border border-input p-0.5` | viz.tsx:96 |
 | button idle | `border border-input text-muted-foreground hover:text-foreground` | plan 4a says `border-border ... hover:border-input`. LoL idle is `text-muted-foreground hover:text-foreground` and NO button border (container `border-input`). See F6: use `border-input`, no hover border | viz.tsx:104 |
 | selected | `border-primary bg-accent-tint text-foreground` | `border-primary bg-primary text-primary-foreground` (border is NEW; LoL had none) | viz.tsx:104 |
@@ -23,7 +23,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Verdict (V layout.tsx:9-63) from VerdictBand (L viz.tsx:71-91)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | shell | Card `border-border bg-card` | same (card rule then makes top border only, approved 10 #5) |
 | image wrapper | `opacity-35` + mask | no LoL call site passes `image` (grep): delete the prop |
 | empty text | `text-muted-foreground` | none (LoL inherits foreground, adds `font-semibold`) |
@@ -32,7 +32,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Kpi (V shared/viz.tsx:12-86) from Kpi (L viz.tsx:16-54), KpiStat (viz.tsx:57-68)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | card | Card `shadow-1 p-4` | same |
 | label, note, delta | `text-muted-foreground`, `text-faint`, `font-medium text-foreground` | same |
 | fill | `bg-chart-1`, thin hatch `var(--chart-3)` | same |
@@ -43,7 +43,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### BarList / BarItem (V shared/bars.tsx:172-267) from BarRows (L viz.tsx:116-147)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | fill | `bg-primary` | `var(--chart-1)`; `tone` prop gives `var(--chart-3)` (only value used: draft-detail:47, habits-extra:57, accuracy:166,181, jungle:60) |
 | thin fill | hatch `var(--primary)` + `opacity: 0.5` | hatch `var(--chart-3)`, no opacity (viz.tsx:8) |
 | track | `bg-track` | same |
@@ -56,7 +56,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### PairBars (V bars.tsx:271-321) from CompareBars (L viz.tsx:218-243)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | series 1 | `bg-chart-1` | `var(--chart-1)` |
 | series 2 | `bg-chart-2` | `var(--chart-3)` |
 | legend swatches | `bg-chart-1`, `bg-chart-2` | `--chart-1`, `--chart-3` |
@@ -66,7 +66,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### HeatCell, HeatCellLegend (V viz.tsx:88-144) from HeatCell, HeatLegend (L viz.tsx:174-215)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | thin cell hatch | `var(--input) 0 3px` | `var(--track) 0 3px` (viz.tsx:190) |
 | legend hatch swatch | `var(--input) 0 3px` | `var(--track) 0 3px` (viz.tsx:210) |
 | fill, text | `color-mix(... var(--chart-1) ..., var(--card))`, `text-foreground`, `text-faint` | same |
@@ -74,7 +74,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Block (V layout.tsx:75-120), Section, EmptyState (V section.tsx) from Panel, Card, Section, EmptyState (L section.tsx)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | Block card | Card `border-border bg-card` | same as section.tsx:301 (LoL adds `shadow-1`, replaced by the card rule) |
 | title | `text-base font-bold` (h2) | LoL `text-section font-semibold` (h3). Type, not color |
 | sub | in a Hint bubble: `border-border bg-popover text-popover-foreground shadow-3` | LoL visible `text-label text-faint` (section.tsx:303). See F8 |
@@ -85,7 +85,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### RateText (V rate.tsx) from RateText, RateBar (L rate.tsx:250-280)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | value | `font-medium`, thin `text-faint` | same |
 | empty | `text-faint`; copy "too few X to publish" | same class; copy must stay "too few X to show" (rate.tsx:252) |
 | tooltip | Radix Tooltip (`Tip`) | LoL `title` |
@@ -94,13 +94,13 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Skeleton (V ui/skeleton.tsx) from inline skeletons (feature-tile.tsx:63, shell.tsx:288)
 
 | Val | LoL target |
-|---|---|
+| -- | -- |
 | `animate-pulse rounded-lg bg-track` | `animate-pulse ... bg-accent-tint` (plan 4a, correct) |
 
 ### Button, Card, Table, Toggle, Toggle-group, Collapsible, Sheet (V ui/)
 
 | Part | Val classes | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | Button default | `bg-primary text-primary-foreground hover:opacity-90` | same (02-diff 6.8) |
 | Button outline | `border-border bg-card hover:border-brand` | same as LoL secondary |
 | Button ghost | `hover:bg-accent` | same |
@@ -115,7 +115,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Command (V ui/command.tsx) and Options (V filters/select.tsx:111-150) from Options (L filter-panel.tsx:94-160)
 
 | State | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | search box | `border-input bg-background focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring` | same, drop `outline-offset-2` (command.tsx plan says drop; Val file has it on the wrapper, line 12 of command.tsx) |
 | search icon, empty | `text-faint` | same |
 | row hover or keyboard | `data-[selected=true]:bg-accent` | LoL `hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring` (filter-panel.tsx:145). cmdk keeps DOM focus on the input, so the focus outline never shows; the highlight is the only keyboard cue. NEW state, same token |
@@ -126,7 +126,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Filter chip family (V filters/filter-panel.tsx:55-66, 108-170) from chip, FilterChip (L filter-panel.tsx:64-70, 367-390)
 
 | State | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | chip idle | `border-input text-muted-foreground [--dot-fill:transparent]` | `border-border text-muted-foreground` |
 | chip hover | `hover:border-line-strong hover:text-foreground` | `hover:border-input hover:text-foreground` |
 | chip selected | `border-brand bg-accent-tint font-medium text-foreground` | same |
@@ -145,7 +145,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### Team parts (V teams/) from team-tag.tsx, team-picker.tsx TeamGrid (L)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | TeamTag without slug | `border-brand text-foreground` current / `border-line-strong text-muted-foreground` | identical to LoL team-tag.tsx:9 |
 | TeamTag with slug | TeamBadge SVG on `var(--badge-N)` / `ink` | approved 10 #3; reads `teamInfo(slug)` in Val, must read `TeamEntry` |
 | TeamPair | `text-faint` "against" | same |
@@ -161,7 +161,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### PageHead family (V page-head/) from PageHead, Status (L shell.tsx:255-295)
 
 | Part | Val | LoL target |
-|---|---|---|
+| -- | -- | -- |
 | head card | Card (card rule) | LoL head was an uncarded strip; approved 10 #9 |
 | team line | `text-muted-foreground`, braces `text-brand` | tokens exist in LoL |
 | TeamKpis strip | `bg-raised`, `border-border`, label `text-faint` | tokens exist; NEW element |
@@ -173,7 +173,7 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 ### use-top (V hooks/use-top.tsx) from Limited (L viz.tsx:150-166)
 
 | Val | LoL |
-|---|---|
+| -- | -- |
 | `text-accent-text hover:underline` | `text-brand-2 underline-offset-2 hover:underline` (viz.tsx:158) |
 
 ## 2. Genuinely new states (need a decision)
@@ -181,25 +181,25 @@ Only color-bearing classes. "same" means identical class in both. A row marked N
 None adds a color outside LoL's tokens. These have no LoL counterpart and no 4a row:
 
 1. Idle filter chip (`border-input text-muted-foreground`), Season and Patch "Any".
-2. cmdk selected row `data-[selected=true]:bg-accent` (replaces LoL focus outline on options).
-3. Seg selected border `border-primary` (LoL had none).
-4. BarList `hl` row `bg-accent-tint` and `onPick` row hover `hover:bg-accent` (do not enable).
-5. PairBars thin dim `opacity: 0.5` (not reachable if CompareBars stays).
-6. `Button variant="secondary"` (`bg-raised hover:bg-accent-tint`) in TeamList "Load more".
-7. TeamKpis strip on `bg-raised` with `border-border` dividers.
-8. Sidebar TeamCard `bg-raised` in place of `bg-background/60`.
+1. cmdk selected row `data-[selected=true]:bg-accent` (replaces LoL focus outline on options).
+1. Seg selected border `border-primary` (LoL had none).
+1. BarList `hl` row `bg-accent-tint` and `onPick` row hover `hover:bg-accent` (do not enable).
+1. PairBars thin dim `opacity: 0.5` (not reachable if CompareBars stays).
+1. `Button variant="secondary"` (`bg-raised hover:bg-accent-tint`) in TeamList "Load more".
+1. TeamKpis strip on `bg-raised` with `border-border` dividers.
+1. Sidebar TeamCard `bg-raised` in place of `bg-background/60`.
 
 Proposed decisions: allow 1, 2, 6, 7 as approved additions in section 10 (all LoL tokens); 8 keep LoL's `bg-background/60`; 3 allow; 4 and 5 never used.
 
 ## 3. Findings
 
 | ID | Severity | Finding | Evidence | Proposed plan change |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | F1 | blocker | The S6a map sends `CompareBars` to `PairBars`, but they take different data. CompareBars takes two plain numbers, a `fmt` function, an `n` string and a `note` (CS per minute, plates per game). PairBars takes two `Rate` objects and shows percent plus x/n. A worker cannot follow the map. The P1 `pair` probe also names the objectives page, but the only CompareBars users are on Economy. The probe will find no element. | L viz.tsx:218-243; routes/economy.tsx:70,85-86 (the only call sites); V bars.tsx:269-321 (`a: Rate, b: Rate`); plan S6a map row "CompareBars -> PairBars", P1 probe "pair / objectives" | Keep `CompareBars` as a LoL-only part in `shared/bars.tsx`, like `RateBar`, with `--chart-1` and `--chart-3` unchanged. Drop PairBars/PairItem from S6a or leave them unused. Change the `pair` probe page to economy. Change the P1 pair row to `CompareBars` kept, no port. |
 | F2 | major | `KpiStat` has no Val part, but the map says `KpiStat -> Kpi`. KpiStat shows a non-share value (gold, `text-gold`) with a free `n` slot; Kpi needs a `Rate`. | L viz.tsx:57-68; routes/economy.tsx:53; plan S6a map row 626 | Keep `KpiStat` as LoL-only in `shared/viz.tsx` next to Limited and TableWrap. Fix the map row. |
 | F3 | major | The quick bar has no port. Val's FilterPanel has no `quick` prop, no "All games" and "Recent" group, no "Back to the default patch" link and no "Default: the latest patch..." text. It also builds the Last N chips differently (no `Last 10, 8 kept` label, no `N games` note, no hint). S5b ports the panel without it, and S6b names "the quick bar" only under page-filters, which cannot hold it (it renders inside FilterPanel). A frozen test needs the group. | L filter-panel.tsx:257-277 (QuickWindows), 337-351, lastChoices; V filter-panel.tsx:56-66 has no `quick`; V window-fields.tsx:9-30; e2e/start-overview.spec.ts:36 (`group "Recent games"`, `All games` pressed); plan S6b line 662 | Add to S5b files: `filter-panel.tsx` gets `quick`, QuickWindows, LoL `lastChoices` (kept label, note, hint) and the default-patch link. State it as a Val-side generalization (optional prop, so Val-shaped callers are unchanged). Add G7 spec `start-overview.spec.ts:36` to S5b acceptance (it is only red until E1 if URLs differ, so list it in 8b). |
 | F4 | major | Val's `Reasons` is `sr-only` and the reason shows only in a hover tooltip (`Tip`). LoL shows it as visible text, and a frozen proof test says "as text, not a tooltip". Playwright `toBeVisible` passes on a 1 px sr-only node, so the test would pass while the coach sees nothing. S6b's own unit test ("a greyed game place shows its reason") needs the real behavior. | V select.tsx:36-47 (`className="sr-only"`) and :66-70 (Tip); L filter-panel.tsx:72-81 (`basis-full text-caption text-faint`); e2e/spec.spec.ts:197-204 | S5b: Val's `Reasons` renders `basis-full text-caption text-faint` text, no `sr-only`. Say so in S5b "What" and add a visibility check that rejects `sr-only` (assert `getComputedStyle(...).position !== 'absolute'` or a screenshot) to the S6b unit test. |
-| F5 | major | S6b does not fix the PageHead prop shape, yet calls a wrong shape a nine-lane cost. LoL's current props are `games`, `answer`, `children`, `title`, `plain`, `fixed`. Val's are `scope`, `filters`, `abilities`, `required`, `labels`, `art`, `artMap`, `artWait`, `yours`. The plan also drops the visible scope line ("Name, window, N games") for `{ name, league }`. Frozen tests read that line. | L shell.tsx:257-282; V page-head.tsx:19-45; e2e/spec.spec.ts:81 (`/All games, \d+ games/`); e2e/part-b.spec.ts Jungle test (`Season \d{4}, \d+ games`, "the window filter does not apply here"); L index.tsx:132 (`title`), jungle.tsx:22 (`fixed`), about.tsx:7 (`plain`) | S6b "What" gets an exact signature: `PageHead({ title?, answer?, games?, plain?, fixed?, filters?: ('window'|'opponent'|'side'|'game')[], quick?, macro?, defaultWindow?, art?, children })`. State where each renders: scope line `windowLabel, N games` goes in Val's `sub` slot (kept visible, `text-muted-foreground`); fallback note as `text-label text-faint` under it; `fixed` hides the note and the filters; `plain` hides team line, KPIs, scope line. Add a unit test per prop. |
+| F5 | major | S6b does not fix the PageHead prop shape, yet calls a wrong shape a nine-lane cost. LoL's current props are `games`, `answer`, `children`, `title`, `plain`, `fixed`. Val's are `scope`, `filters`, `abilities`, `required`, `labels`, `art`, `artMap`, `artWait`, `yours`. The plan also drops the visible scope line ("Name, window, N games") for `{ name, league }`. Frozen tests read that line. | L shell.tsx:257-282; V page-head.tsx:19-45; e2e/spec.spec.ts:81 (`/All games, \d+ games/`); e2e/part-b.spec.ts Jungle test (`Season \d{4}, \d+ games`, "the window filter does not apply here"); L index.tsx:132 (`title`), jungle.tsx:22 (`fixed`), about.tsx:7 (`plain`) | S6b "What" gets an exact signature: \`PageHead({ title?, answer?, games?, plain?, fixed?, filters?: ('window' |
 | F6 | major | Seg colors in 4a match no LoL source. LoL Segmented has a `border-input` container and borderless buttons (viz.tsx:96,104); the Draft winner buttons and lane pills use `border-input` per button. 4a says idle `border-border` with `hover:border-input` (a chip rule). It also needs `disabled` and `describedBy`, which Val's Seg lacks (draft.tsx:146,149,152 pass both). The G10 `seg` probe reads border width and color, which go from 0 to 1 px, and the P1 allowlist has no Seg entry. The G9 allowlist only lists additions, but the LoL `border-input` also disappears from the multiset. | V layout.tsx:126-154; L viz.tsx:94-111; routes/draft.tsx:146-152,185; lane-leaders.tsx:36; plan 4a rows 137-138, P1 pair row 198, P1 G10 allowlist 226-230 | Pin Seg idle as `border-input text-muted-foreground hover:text-foreground` (no hover border) and selected as `border-primary bg-primary text-primary-foreground`. Add `disabled` and `describedBy` to Seg (Val-side, optional props: group `opacity-60`, items `cursor-not-allowed`). Add to the G10 allowlist: seg border width 0 to 1 px, border color = idle `--input` and selected `--primary`. Say that winner buttons and lane pills use `Seg` only if L2 accepts the same allowlist, else keep their own classes. |
 | F7 | major | `BarList` differs from `BarRows` in ways that break LoL rules. It forces `RateText compact` (drops the unit, so "3/10" instead of "3/10 games"; AGENTS says x/n games). It has no `sub` slot (habits-extra.tsx:92 uses it). It has no "League" legend for the tick, and the explanation would sit in a hover-only `sub` (F8). | V bars.tsx:236 (`compact`); L viz.tsx:134,140-144; habits-extra.tsx:92 | S6a: add `unit` display (drop `compact`, or a `compact` prop default false), a `sub` slot per item, and the legend line (`bg-foreground` swatch, `text-caption text-faint`). Add unit test: row text matches `\d+/\d+ games`. |
 | F8 | major | Two Val parts move visible text into hover-only bubbles. `Block` puts `sub` in a Hint; `Kpi` wraps the label in a Hint when `note` is set. LoL shows both as visible lines. About 40 `sub=` sites and three `Kpi note=` sites (players.tsx:61 shows "N pro games", a sample). Hover-only text is lost on phones (the Hint button needs a tap) and for the "basis" rule. No section 10 entry covers it. `Block` also requires `title` (LoL `Panel` has none: draft-detail.tsx:52, draft.tsx:267), drops `attn` (index.tsx:150) and changes h3 to h2. | V layout.tsx:88-98; V viz.tsx:34-40; L section.tsx:299-307; players.tsx:61; objectives.tsx:56; maps.tsx:229 | Decide in the plan, not in lanes. Proposed: `Block` and `Kpi` render `sub` / `note` as visible text with LoL classes (`mt-0.5 text-label text-faint`; Kpi bottom line as today), Hint only for extra detail. List both Panel sites as `Block` with a visually plain card (or keep `Panel` LoL-only). Add `attn` pass-through. If the user prefers Val's look, add it to section 10 as approved change 24. |
@@ -217,7 +217,7 @@ Proposed decisions: allow 1, 2, 6, 7 as approved additions in section 10 (all Lo
 ## 4. Fit summary per part (call sites that switch)
 
 | Part | LoL call sites | Fit |
-|---|---|---|
+| -- | -- | -- |
 | Seg | accuracy.tsx:116; draft.tsx:146,149,152 (disabled), 185 (winners); lane-leaders.tsx:36 | needs `disabled`, `describedBy` (F6) |
 | Verdict | accuracy.tsx:113; economy.tsx:51; jungle.tsx:42; maps.tsx:226; matchup.tsx:73; objectives.tsx:50; players.tsx:58 | needs optional `empty`, no slice (F12) |
 | KpiStrip, Kpi | draft-detail.tsx:34-40; economy.tsx:52-57; maps.tsx:229; objectives.tsx:56; players.tsx:61 | tick color, visible note (F8, F11) |

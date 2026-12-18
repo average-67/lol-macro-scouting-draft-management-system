@@ -29,12 +29,12 @@ ESM (`"type": "module"`), private, name `frontend`. Versions are the declared ra
 | Styling | tailwindcss, @tailwindcss/vite | ^4.3.5 |
 | Styling | tw-animate-css | ^1.4.0 |
 | Fonts | @fontsource-variable/inter, @fontsource-variable/jetbrains-mono | ^5.3.1 |
-| Drag and drop | @dnd-kit/core ^6.3.1, @dnd-kit/sortable ^10.0.0, @dnd-kit/utilities ^3.2.2 | |
-| Charts | none. No recharts or chart library in package.json (maps and bars are hand-built) | |
-| Build (dev) | vite ^8.4.0, @vitejs/plugin-react ^6.3.0, typescript ~7.0.2, @types/node ^26.6.6 | |
-| Lint and format (dev) | oxlint ^1.94.0, oxfmt 0.83.0 (pinned exact) | |
-| Unit test (dev) | vitest ^5.1.2, jsdom ^29.1.1, @testing-library/react ^16.3.3, @testing-library/dom ^10.4.2 | |
-| E2E (dev) | @playwright/test ^1.66.0, @axe-core/playwright ^4.14.1 | |
+| Drag and drop | @dnd-kit/core ^6.3.1, @dnd-kit/sortable ^10.0.0, @dnd-kit/utilities ^3.2.2 |  |
+| Charts | none. No recharts or chart library in package.json (maps and bars are hand-built) |  |
+| Build (dev) | vite ^8.4.0, @vitejs/plugin-react ^6.3.0, typescript ~7.0.2, @types/node ^26.6.6 |  |
+| Lint and format (dev) | oxlint ^1.94.0, oxfmt 0.83.0 (pinned exact) |  |
+| Unit test (dev) | vitest ^5.1.2, jsdom ^29.1.1, @testing-library/react ^16.3.3, @testing-library/dom ^10.4.2 |  |
+| E2E (dev) | @playwright/test ^1.66.0, @axe-core/playwright ^4.14.1 |  |
 
 Scripts:
 
@@ -175,7 +175,7 @@ Source: `wt-val-src/frontend` at 47187e2b (app name "Roundbook"). Paths below ar
 ### 1. Folder tree of src
 
 | Folder | Files | Purpose and key files |
-|---|---|---|
+| -- | -- | -- |
 | `src/` | 2 | `main.tsx` (entry: query client, router, providers), `routeTree.gen.ts` (generated, never edited) |
 | `api/` | 1 | `generated.ts` (orval output, about 6200 lines: types, fetchers, `useX`, `getXQueryOptions`, `getXQueryKey`, `getXUrl`) |
 | `routes/` | 20 | One file per route, see section 2 |
@@ -209,6 +209,7 @@ Source: `wt-val-src/frontend` at 47187e2b (app name "Roundbook"). Paths below ar
 Other folders in `frontend/`: `public/` (`val/` catalog images, `flags/`, `logo-val.png`, `logo-val-light.png`, `favicon.png`, `bg-map.png`), `tests/` (vitest, mirrors `src/`: components, hooks, lib), `e2e/` (about 37 Playwright specs plus `SPEC.md`), `components.json`, `orval.config.ts`, `.oxlintrc.json`, `.oxfmtrc.json`. API contract lives outside, at repo root `contract/openapi.json`. Refactor plans: `docs/plans/frontend-refactor.md`, `widgets-plan.md`, `design-tasks.md`.
 
 Import rules (`AGENTS.md`, enforced by `.oxlintrc.json` `no-restricted-imports`, error level):
+
 - `src/lib/**` never imports `@/hooks/**` or `@/components/**`, and never imports any `use*` name from `@/api/generated`, `@tanstack/react-query`, `@tanstack/react-router`.
 - `src/hooks/**` never imports components.
 - Components may import from lib, hooks, api. No `index.ts` barrels (they pull page code into the entry chunk). Cross-folder imports use `@/`.
@@ -219,6 +220,7 @@ Import rules (`AGENTS.md`, enforced by `.oxlintrc.json` `no-restricted-imports`,
 ### 2. Routing
 
 Setup (`src/main.tsx`): `createRouter({ routeTree, context: { queryClient }, ... })` and `<RouterProvider>` inside `<QueryClientProvider>`, with `<Backdrop/>` and `<PageScrollbar/>` as siblings outside the router. Vite plugin `tanstackRouter({ target: 'react', autoCodeSplitting: true })` generates `src/routeTree.gen.ts`. Router options:
+
 - `parseSearch: parseSearchWith((v) => v)` and `stringifySearch: stringifySearchWith(v => typeof v === 'string' ? v : JSON.stringify(v))`. This keeps values as plain strings (no JSON coercion, so `window=2025` stays the string `"2025"`; the `window` reader also accepts numbers).
 - `scrollRestoration`: returns true only when the pathname changed (search-only changes do not restore scroll).
 - `defaultNotFoundComponent: () => <NotFound tools={FEATURED}/>`, `defaultErrorComponent: RouteError`.
@@ -229,26 +231,26 @@ Root: `src/routes/__root.tsx` is `createRootRouteWithContext<{ queryClient }>()`
 Search validation: each route calls `validateSearch: pageSearch(...keys)` from `src/lib/nav/page-search.ts`. It builds an object by running a per-key reader over the raw search and drops invalid values (returns `undefined`, no throw). Readers: `window` (string or number to string, empty to undefined), `vs`, `against`, `map`, `player`, `agent`, `ability` (any string), `side` (`'attacker'|'defender'` only), `weapon` (must be a key of the generated `Weapon` enum and not `'operator'`; the Operator page defaults `weapon = 'operator'` itself). Multi values (player, agent) are comma-joined strings, split in `components/filters/page-filters.tsx` (`splitCsv`).
 
 | Path | File | Search params | Loader / beforeLoad | Notes |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | `/` | `routes/index.tsx` | raw passthrough (`team?`, any) | `beforeLoad`: pick `search.team` or `getSavedTeam()`; `throw redirect(replace)` to `/teams/$team` with other search (via `dropTeam`, `renameOpponent`), or `/teams` if no team | Never renders |
 | `/$` (splat) | `routes/$.tsx` | raw passthrough | `beforeLoad`: `/method` redirects to `/accuracy`; legacy `/maps/utility` to utility, `/summary` to start, `/sheet` to report; bare names in `PAGES` (`/operator`, `/spots` ...) redirect to `/teams/<team>/<page>` using `search.team` or saved team, else `/teams?from=/<page>`; anything else `throw notFound()` | Old-URL compatibility |
 | `/teams/` | `routes/teams.index.tsx` | all 9 filter keys plus `from` (only if `/<page>` is a known page) | none | Team picker page; on pick navigates with `teamTarget(team, from, filters)` |
 | `/teams/$team` | `routes/teams.$team.tsx` | none declared | `beforeLoad` (async): (1) if `opponent` in search, redirect to same path with `opponent` renamed to `vs` (only on start, matchup, veto, report); (2) on `spots` and `utility` with no `map` and no `against`, fire-and-forget `prefetchQuery(getOverviewQueryOptions(team, {window}))`; (3) `await loadTeams(queryClient)` and `throw notFound({ data: { team } })` if slug not in list | Layout route. `component: TeamLayout` (`Outlet` plus `saveTeam(team)` effect). `errorComponent: TeamLayoutError` (team-list failure shows the API-down card with Try again, else `RouteError`). `notFoundComponent`: `TeamNotFound` when `data` set, else `NotFound` |
 | `/teams/$team/` | `routes/teams.$team.index.tsx` | `window, map, side, vs` | none | Start page. Window defaults to `'all'` (`hooks/use-start.ts`) |
-| `/teams/$team/operator` | `teams.$team.operator.tsx` | `window, map, side, against, weapon` | none | |
-| `/teams/$team/utility` | `teams.$team.utility.tsx` | `window, map, side, against, agent, player, ability` | none (prefetch in parent) | |
-| `/teams/$team/spots` | `teams.$team.spots.tsx` | `window, map, side, agent, player, ability` | none (prefetch in parent) | |
-| `/teams/$team/players` | `teams.$team.players.tsx` | `window, map, player, agent` | none | |
-| `/teams/$team/habits` | `teams.$team.habits.tsx` | `window, map` | none | |
+| `/teams/$team/operator` | `teams.$team.operator.tsx` | `window, map, side, against, weapon` | none |  |
+| `/teams/$team/utility` | `teams.$team.utility.tsx` | `window, map, side, against, agent, player, ability` | none (prefetch in parent) |  |
+| `/teams/$team/spots` | `teams.$team.spots.tsx` | `window, map, side, agent, player, ability` | none (prefetch in parent) |  |
+| `/teams/$team/players` | `teams.$team.players.tsx` | `window, map, player, agent` | none |  |
+| `/teams/$team/habits` | `teams.$team.habits.tsx` | `window, map` | none |  |
 | `/teams/$team/overview` | `teams.$team.overview.tsx` | `window` | none | Labelled "Economy" in nav |
-| `/teams/$team/veto` | `teams.$team.veto.tsx` | `window, vs` | none | |
-| `/teams/$team/counters` | `teams.$team.counters.tsx` | `window` | none | |
+| `/teams/$team/veto` | `teams.$team.veto.tsx` | `window, vs` | none |  |
+| `/teams/$team/counters` | `teams.$team.counters.tsx` | `window` | none |  |
 | `/teams/$team/matchup` | `teams.$team.matchup.tsx` | `window, vs` | none | Labelled "Head to head" |
 | `/teams/$team/report` | `teams.$team.report.tsx` | `window, vs` | none | Labelled "Match report" |
 | `/accuracy` | `routes/accuracy.tsx` | none | none | Not team scoped |
-| `/about` | `routes/about.tsx` | none | none | |
-| `/privacy` | `routes/privacy.tsx` | none | none | |
-| `/terms` | `routes/terms.tsx` | none | none | |
+| `/about` | `routes/about.tsx` | none | none |  |
+| `/privacy` | `routes/privacy.tsx` | none | none |  |
+| `/terms` | `routes/terms.tsx` | none | none |  |
 
 Shell nesting: `__root` (AppShell) wraps everything; `/teams/$team` adds `TeamLayout`; its children render inside `Outlet`. No pathless layout routes. All data fetching happens in components with hooks; the only router-level data work is `loadTeams` and the one overview prefetch. Page transitions: `<div className="page-in">` around `Outlet` in `shell.tsx`.
 
@@ -257,6 +259,7 @@ Nav model (`src/lib/nav/nav.ts`): `PAGES` list of 10 team pages; `FEATURED` (Ope
 ### 3. State
 
 React Query client (`src/main.tsx`, `src/lib/query/query.ts`):
+
 - `class ScoutClient extends QueryClient`, overriding `defaultQueryOptions` to (a) strip `undefined` params from the query key (`withoutUnset`) so `{window: undefined}` and no params share a cache entry, and (b) add a default `placeholderData` that keeps the previous data only when the new key belongs to the same team, opponent (`opponent`/`against`), and `map` (`teamsOf`). Keys without a team (`/api/reference`) compare by their non-object parts.
 - Defaults: `staleTime: staleUnlessOk(5 * 60_000)` (5 min, but 0 when the cached response has `status !== 200`, because the API returns 404 and similar as resolved values, not throws), `refetchOnWindowFocus: false`, `retry: 1`, `retryDelay: 400`.
 - `QueryCache.onError/onSuccess` flip a global api-down flag, only for keys starting with `/api/` (`isApi`). `MutationCache` does the same (no mutations exist in the app).
@@ -267,13 +270,14 @@ React Query client (`src/main.tsx`, `src/lib/query/query.ts`):
 Zustand stores (zustand 5, `create`):
 
 | Store | File | Fields | Persistence |
-|---|---|---|---|
-| `useTheme` | `lib/app/theme.ts` | `theme: 'dark'|'light'`, `setTheme` (sets `documentElement.dataset.theme`) | `localStorage['theme']`; read first by inline script in `index.html` (falls back to `prefers-color-scheme`); a MutationObserver syncs store from the attribute |
-| `useBackdrop` | `components/app/backdrop/store.ts` | `scene: 'contour'|'numbers'`, `toggle` | none; toggled by the Konami code (`hooks/use-konami.ts`) |
+| -- | -- | -- | -- |
+| `useTheme` | `lib/app/theme.ts` | \`theme: 'dark' | 'light'`, `setTheme`(sets`documentElement.dataset.theme\`) |
+| `useBackdrop` | `components/app/backdrop/store.ts` | \`scene: 'contour' | 'numbers'`, `toggle\` |
 | `useEditMode` | `lib/report/report-store.ts` | `editing`, `set` | none |
-| `useSheetTheme` | `lib/report/report-store.ts` | `theme: 'light'|'dark'` (printed sheet), `set` | `localStorage['report-sheet-theme']` |
+| `useSheetTheme` | `lib/report/report-store.ts` | \`theme: 'light' | 'dark'`(printed sheet),`set\` |
 
 Non-zustand stores and contexts:
+
 - `lib/teams/my-team.ts`: `useMyTeam()` via `useSyncExternalStore` over `localStorage['my-team']` with in-memory fallback; `rememberMyTeam(slug)`; sentinel `NOT_IN_DATA = 'none'`. This is "your team" used as the opponent default.
 - `components/errors/api-down.tsx`: module-level `down` boolean plus listener set, read with `useSyncExternalStore`.
 - `components/page-head/heading-state.ts`: module variables for last heading and team (animation continuity).
@@ -282,12 +286,12 @@ Non-zustand stores and contexts:
 Storage keys:
 
 | Key | Store | Written by |
-|---|---|---|
+| -- | -- | -- |
 | `theme` | localStorage | `lib/app/theme.ts` |
 | `team` | localStorage | `lib/teams/saved-team.ts` (last scouted team; written by `TeamLayout`; read by `/`, `/$`, shell nav) |
 | `my-team` | localStorage | `lib/teams/my-team.ts` |
 | `report-sheet-theme` | localStorage | `lib/report/report-store.ts` |
-| `report-draft:{game}:{team}:{opponent}:{window|default}` | localStorage | `draftKey`, `loadDraft`/`saveDraft`, sanitised by `cleanDraft` on read |
+| \`report-draft:{game}:{team}:{opponent}:{window | default}\` | localStorage |
 | `report-templates:{game}` | localStorage | `loadTemplates`/`saveTemplates` |
 | `intro-seen` | sessionStorage | `lib/app/intro-seen.ts` (`claimIntro`, skipped under reduced motion) |
 
@@ -306,7 +310,7 @@ Derived defaults: `useScouting()` (`hooks/use-teams.ts`) resolves the default wi
 - Endpoints (all GET, all in `generated.ts`):
 
 | Endpoint | Hook | Params | Used by |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `/api/health` | `useHealth` | none | Terms (data cut, staleTime Infinity) |
 | `/api/maps` | `useMaps` | none | `filters/page-filters.tsx` map choices |
 | `/api/reference` | `useReference` | none | Start, Accuracy, `matchup/win-chance.tsx` (win bands) |
@@ -353,7 +357,7 @@ Derived defaults: `useScouting()` (`hooks/use-teams.ts`) resolves the default wi
 Shared page parts used by team pages: `PageHead` (title from `TABS`, team name, scope line "N maps", art, `TeamKpis`, optional `PageFilters` fed by `filters={[...]}` keys, children slot for page controls), `Status`, `Block` (titled card with sub and aside), `Verdict` (lead lines), `Note`, `Hint` tooltips, `MapView` with `HeatLayer`/`MapLegend`/`MapZoom` for minimap heat. Filter widgets live per page via `PageFilters` (window, map, side, player, agent, ability, weapon, vs/against).
 
 | Page | Sections and widgets | Feed |
-|---|---|---|
+| -- | -- | -- |
 | Start `/teams/$team/` (`routes/teams.$team.index.tsx`, `components/start/*`) | Header "Scouting {team}" with map and side filters; "What we're sure of" `SureCards` (habit cards from `lib/stats/start-cards.ts`, with empty-reason `GapList` and "Try all maps" fix); `Answers`: "Where does their utility go?" and "How does the Operator player hold?"; "Tools" tile grid (Operator, Utility, Counter, Brief, Players, Maps, Habits, Veto, Spots, Matchup tiles); `HeldStrip` "Habits that held up in later maps" with league comparison | `useOverview`, `useOperator`, `useMapsOperator`, `useHabits` (top map), `useSpots`, `useVeto`, `useReference` (tests, evaluation) |
 | Operator (`routes/teams.$team.operator.tsx`) | Weapon, map, side, opponent filters; KPI and verdict for Operator holders; "Who holds it?" player table; per-map list "Which maps do they hold it on?"; "When is the holder forward?" timing with pinned map view; side/round breakdowns; weapon rounds chip counts | `useOperator`, `useMapsOperator`, `useWeaponRounds` |
 | Utility (`teams.$team.utility.tsx`, `hooks/utility-view.ts`) | Map, side, agent, player, ability, opponent filters; "Where do they cast from?" heat map; "Which abilities do they use?" list | `useMapsUtility` |
@@ -372,6 +376,7 @@ Shared page parts used by team pages: `PageHead` (title from `TABS`, team name, 
 | 404 / errors | `NotFound` (Start plus FEATURED tool buttons), `TeamNotFound`, `RouteError`, `ApiDownBanner` | router |
 
 Porting notes drawn from the code:
+
 - Replace `getSavedTeam`/`team` key semantics and the `/api/teams/{team}/...` shapes with the LoL equivalents; the fetchers return `{data,status}` unions, so any new generated client should keep that shape or the `ok`/`errorOf`/`staleUnlessOk` helpers need changes.
 - `ScoutClient.teamsOf` parses the team from the key path string (`/api/teams/{slug}`), so key format matters for placeholder data.
 - `lib/teams/team-info.json` holds team data; `public/flags/` and `public/val/` hold images (VALORANT catalog only, no team logos per `AGENTS.md`).
@@ -391,9 +396,9 @@ Key finding for the port: the Val source already carries a two-game token layer.
 Writing style: hand-written, one function per part, `ComponentProps<'tag'>` for props, `data-slot="..."` attributes, `cn()` from `@/lib/utils`. No `class-variance-authority` anywhere (grep for `cva` finds nothing). `button.tsx:4-17` uses plain class maps (`variants`, `sizes`) and an exported `buttonVariants()` function. Radix is imported from the single `radix-ui` package (`import { Dialog as SheetPrimitive } from 'radix-ui'`), not `@radix-ui/*`. `asChild` only in `card.tsx:5` via `Slot` from `radix-ui`. `cmdk` is used directly in `command.tsx`. Table, skeleton, sidebar and button are plain HTML elements with no Radix.
 
 | Part | File | Props shape | Radix/lib | Pages and components using it |
-|---|---|---|---|---|
-| Button | `ui/button.tsx` | `ComponentProps<'button'> & {variant: default\|outline\|secondary\|ghost\|link; size: default\|touch\|icon}`, `type` defaults to `button` | none | app/shell, theme-toggle, errors/*, filters/filter-panel, history-list, report, shared/section, start-blocks, need-opponent, team-list, team-picker, routes habits, operator, utility |
-| Card | `ui/card.tsx` | `ComponentProps<'div'> & {asChild?}` | `Slot` | about, errors/*, overview-body, page-head, shared/layout, shared/section, shared/viz, feature-tile, start-blocks, team-list, routes accuracy, privacy, terms, habits, matchup, operator, players, veto |
+| -- | -- | -- | -- | -- |
+| Button | `ui/button.tsx` | `ComponentProps<'button'> & {variant: default\|outline\|secondary\|ghost\|link; size: default\|touch\|icon}`, `type` defaults to `button` | none | app/shell, theme-toggle, errors/\*, filters/filter-panel, history-list, report, shared/section, start-blocks, need-opponent, team-list, team-picker, routes habits, operator, utility |
+| Card | `ui/card.tsx` | `ComponentProps<'div'> & {asChild?}` | `Slot` | about, errors/\*, overview-body, page-head, shared/layout, shared/section, shared/viz, feature-tile, start-blocks, team-list, routes accuracy, privacy, terms, habits, matchup, operator, players, veto |
 | Collapsible (+Trigger, Content) | `ui/collapsible.tsx` | passthrough of Radix props | `Collapsible` | history/series-row |
 | Command (+Input, List, Empty, Item) | `ui/command.tsx` | passthrough of cmdk props | `cmdk`, lucide `Search` | filters/select |
 | Sheet (+Trigger, Close, Title, Content) | `ui/sheet.tsx` | passthrough of Radix Dialog props | `Dialog` | app/shell (mobile nav) |
@@ -408,7 +413,7 @@ Not present: Dialog, Popover, Tooltip, Select, Input, Badge, Tabs, Separator par
 #### 1.2 House components (`src/components/<area>/`)
 
 | Area | Component (file) | Props shape (short) | Used by |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | app shell | `AppShell` (`app/shell.tsx`) | none, route-driven; sidebar on lg, Sheet on mobile | `routes/__root.tsx` |
 | app shell | `TeamLayout` (`app/team-layout.tsx`) | none | `routes/teams.$team.tsx` |
 | app shell | `Intro` (`app/intro.tsx`), `PageScrollbar` (`app/page-scrollbar.tsx`), `ThemeToggle` (`app/theme-toggle.tsx`), backdrop canvas (`app/backdrop/`) | none | shell and root |
@@ -416,20 +421,20 @@ Not present: Dialog, Popover, Tooltip, Select, Input, Badge, Tabs, Separator par
 | page-head | `Heading`, `HeadArt` (`{map, wait}`), `Horizon`, `TeamKpis` (`{team, series, still}`), `Status` | small | inside PageHead |
 | filters | `PageFilters` (`filters/page-filters.tsx`) | `{search, team, required, labels, abilities, yours, set}` | `teams.$team.index.tsx`, PageHead |
 | filters | `FilterPanel`, `FilterChip`, `Pick`, `Select`, `Control` (`filters/filter-panel.tsx`); `Segmented`, `Dropdown`, `Options`, `Reasons` (`filters/select.tsx`); `WindowChips` (`filters/window-fields.tsx`) | `Field` objects, `chipStyle` fn | PageFilters |
-| shared | `Section {title, sub, children}`, `EmptyState {what, why, remove}` (`shared/section.tsx`) | | habits, matchup, spots, utility |
-| shared | `Verdict {lines, empty, image, compact}`, `KpiStrip`, `Grid2`, `Block {title, sub, children, className, aside}`, `Note`, `Seg` (`shared/layout.tsx`) | | accuracy, counters, habits, matchup, operator, players, spots, utility, veto, plus 12 components |
-| shared | `Kpi {label, rate, league, leaguePct, note, baseline}`, `HeatCell {rate}`, `HeatCellLegend` (`shared/viz.tsx`) | | habits, matchup, operator, players, spots, utility, veto, overview-body |
+| shared | `Section {title, sub, children}`, `EmptyState {what, why, remove}` (`shared/section.tsx`) |  | habits, matchup, spots, utility |
+| shared | `Verdict {lines, empty, image, compact}`, `KpiStrip`, `Grid2`, `Block {title, sub, children, className, aside}`, `Note`, `Seg` (`shared/layout.tsx`) |  | accuracy, counters, habits, matchup, operator, players, spots, utility, veto, plus 12 components |
+| shared | `Kpi {label, rate, league, leaguePct, note, baseline}`, `HeatCell {rate}`, `HeatCellLegend` (`shared/viz.tsx`) |  | habits, matchup, operator, players, spots, utility, veto, overview-body |
 | shared (charts) | `BarList {items, hl, onHover, onPick, refName}`, `PairBars {items, names}` (`shared/bars.tsx`) | CSS bars, not a chart lib | accuracy, habits, matchup, operator, players, overview-body, site-read-block, answers |
 | shared | `Hint {tip, children, side}`, `Tip {tip, children}` (`shared/hint.tsx`) | tooltip | 6 routes and 12 components |
-| shared | `AgentIcon {name, size, className}`, `SideDot`, `AbilityIcon`, `RoleIcon`, `RoleGlyph`, `WeaponImage` (`shared/icons.tsx`), `MapImage`, `PlayerFlag`, `Flag`, `RateText {rate, className, compact, tip}`, counter-lines | | most data pages |
+| shared | `AgentIcon {name, size, className}`, `SideDot`, `AbilityIcon`, `RoleIcon`, `RoleGlyph`, `WeaponImage` (`shared/icons.tsx`), `MapImage`, `PlayerFlag`, `Flag`, `RateText {rate, className, compact, tip}`, counter-lines |  | most data pages |
 | map | `MapView` (`map/map-view.tsx`; props `map, points, max, unit, mode, side, onSide, hover, lit, onHover, selected, ...`), `HeatLayer {points, max, radius, className}`, `HeatLegend {max, unit, ramp}` (`map/heat-layer.tsx`), `ZoomFrame`, `MapTip {fx, fy}`, `useMapZoom` (`map/map-zoom.tsx`) | canvas heat plus DOM dots | matchup, operator, spots, utility, answers |
-| teams | `TeamBadge {slug, tag}` (SVG), `TeamTag {tag, slug, name, current}`, `TeamPair`, `TeamList`, `OpponentField`, `NeedOpponent` | | matchup, shell, series-row, buy-results, report, teams index |
-| matchup | `HeadToHead`, `WinChance {team, opponent}` | | matchup route |
-| overview / history / veto / habits / spots | `Body`, `Strongest`, `BuyResults`, `HistoryList`, `SeriesRow`, `Protect`, `Replay`, `FailedNote`, `FlagsBlock`, `SiteReadBlock` | | overview, veto, habits, spots routes |
-| start | `Answers`, `TileGrid`, `FeatureTile`, `Peek`, `SureCards`, `HeldStrip`, `GapList`, ten `*Tile`s (`start/start-tiles.tsx`) | | `teams.$team.index.tsx` |
-| report | `Report`, `Paper`, `Cover`, `Tiles`, `Tendencies`, `Plan`, `Sheet`, `ReportEditor`, `Board`, `Panel` (+ `report-editor.css`) | | `teams.$team.report.tsx` |
-| errors | `ErrorNotice`, `ApiDownBanner`, `NotFound`, `TeamNotFound`, `RouteError` | | page-head, win-chance, habits, spots, history, team route |
-| about | `AboutTeam` | | about route |
+| teams | `TeamBadge {slug, tag}` (SVG), `TeamTag {tag, slug, name, current}`, `TeamPair`, `TeamList`, `OpponentField`, `NeedOpponent` |  | matchup, shell, series-row, buy-results, report, teams index |
+| matchup | `HeadToHead`, `WinChance {team, opponent}` |  | matchup route |
+| overview / history / veto / habits / spots | `Body`, `Strongest`, `BuyResults`, `HistoryList`, `SeriesRow`, `Protect`, `Replay`, `FailedNote`, `FlagsBlock`, `SiteReadBlock` |  | overview, veto, habits, spots routes |
+| start | `Answers`, `TileGrid`, `FeatureTile`, `Peek`, `SureCards`, `HeldStrip`, `GapList`, ten `*Tile`s (`start/start-tiles.tsx`) |  | `teams.$team.index.tsx` |
+| report | `Report`, `Paper`, `Cover`, `Tiles`, `Tendencies`, `Plan`, `Sheet`, `ReportEditor`, `Board`, `Panel` (+ `report-editor.css`) |  | `teams.$team.report.tsx` |
+| errors | `ErrorNotice`, `ApiDownBanner`, `NotFound`, `TeamNotFound`, `RouteError` |  | page-head, win-chance, habits, spots, history, team route |
+| about | `AboutTeam` |  | about route |
 
 Other libraries in `package.json`: `radix-ui`, `cmdk`, `lucide-react`, `@dnd-kit/*` (report editor), `zustand`, `@tanstack/react-query`, `@tanstack/react-router`, `tailwindcss ^4.3.5`, `tw-animate-css`, `shadcn ^4.23.1` (provides `shadcn/tailwind.css`). No chart library: charts are CSS bars (`bars.tsx`), CSS heat cells (`viz.tsx`), SVG team badge, and canvas layers (`heat-layer.tsx`, `app/backdrop/`).
 
@@ -447,7 +452,7 @@ Other libraries in `package.json`: `radix-ui`, `cmdk`, `lucide-react`, `@dnd-kit
 #### 2.2 CSS files
 
 | File | Holds |
-|---|---|
+| -- | -- |
 | `src/styles/index.css` | imports, `@theme`, `@theme inline`, `:root` tokens (85-137), `[data-game]` and `[data-theme]` blocks (139-266), logo swap (268-270), `@layer base` (272-282), `@layer components` (283-289), card style (291-294), reduced motion (296-298), print (300-314) |
 | `src/styles/motion.css` (70 lines) | entry animations, scroll reveal, view transitions, intro overlay, all keyframes |
 | `src/components/report/report-editor.css` (216 lines) | the `.paper` report sheet and `.ed-*` editor panel; has its own hex palette (section 4.4) |
@@ -455,7 +460,7 @@ Other libraries in `package.json`: `radix-ui`, `cmdk`, `lucide-react`, `@dnd-kit
 #### 2.3 Tokens other than color
 
 | Token | Value | Where |
-|---|---|---|
+| -- | -- | -- |
 | `--font-sans` | `"Inter Variable", system-ui, sans-serif` | `index.css:18` |
 | `--font-mono` / `--font-heading` / `--font-label` | `"JetBrains Mono Variable"` (headings and labels use mono) | `index.css:19-21` |
 | `--tracking-heading` | `-0.04em`, applied to h1-h3 | `index.css:22`, `:277-ish` base rule; `.paper` resets to Inter and `normal` |
@@ -463,7 +468,7 @@ Other libraries in `package.json`: `radix-ui`, `cmdk`, `lucide-react`, `@dnd-kit
 | Body | `bg-background text-foreground font-sans text-body antialiased`, `tabular-nums` | base layer |
 | Radius | `--radius: 0.5rem` (`:131`); `chip 999px`, `sm 8`, `md 8`, `lg 12`, `xl 12` | `index.css:63-67` |
 | Shadow | `shadow-1` none, `shadow-2` four stacked layers at 5% ink, `shadow-3` five layers | `index.css:11-13`; used 30+ times as `shadow-1` or `shadow-3` |
-| Spacing | Tailwind default scale, no custom spacing tokens; `Sidebar` is `w-[252px]` | |
+| Spacing | Tailwind default scale, no custom spacing tokens; `Sidebar` is `w-[252px]` |  |
 | Grain | `--grain` SVG noise on `body::before`, opacity `--grain-strength` 0.05 dark, 0.1 light | `index.css:100-101,200`, base layer |
 | Lift | `.lift` hover raises shadow, border, background (`--lift-bg`) | `index.css:286-288` |
 | Cards | `.bg-card.rounded-lg` gets `border-width: 1px 0 0` and a black drop shadow globally | `index.css:291-294` |
@@ -498,7 +503,7 @@ Layers: (a) per-game raw ramp `--ink-1..12` per game per theme; (b) semantic sha
 Semantic tokens in `:root` (dark, shared by both games), all file `src/styles/index.css`:
 
 | Token | Dark value | Line |
-|---|---|---|
+| -- | -- | -- |
 | `--background` | `var(--ink-1)` | 103 |
 | `--foreground` | `var(--ink-12)` | 104 |
 | `--card`, `--card-foreground` | `ink-2`, `ink-12` | 105-106 |
@@ -525,7 +530,7 @@ Semantic tokens in `:root` (dark, shared by both games), all file `src/styles/in
 Game and theme blocks (value per block):
 
 | Token | LoL dark (139) | Val dark (167) | LoL light (208) | Val light (237) |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | `--ink-1` | `#0a1428` | `#000000` | `#f3f6f9` | `#eef0f3` |
 | `--ink-2` | `#111c2e` | `#0b0b0d` | `#ffffff` | `#ffffff` |
 | `--ink-3` | `#1a2636` | `#151518` | `#eaf0f4` | `#e5e8ec` |
@@ -569,7 +574,7 @@ Tokens components depend on, by Tailwind class count in TSX: `muted` 99 (mostly 
 All 14 TSX/TS findings below are the full set from regex over hex, rgb(), hsl(), oklch(), `color-mix`, Tailwind palette classes and SVG attributes. No Tailwind palette classes (`red-500`, `emerald-400`, and so on) exist. The only palette-like classes are `bg-black/50` twice. No inline `style` sets `color` to a literal. No SVG `fill`/`stroke` literals (only `currentColor`, `none`, and token vars).
 
 | # | File:line | Color | Kind | Component |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | 1 | `components/report/report.tsx:80` | `DARK_PAGE = { lol: '#0a1428', val: '#0f1923' }`, print page background for dark sheet; fallback `'#0e1624'` at line 94 | UI (per-game brand dark) | Report print `@page` |
 | 2 | `components/report/report.tsx:83` | `#a7b0bc` (dark) / `#586372` (light) text; `#3c4a60` / `#d8dee5` border | UI | Report `boxStyle` page-margin boxes |
 | 3 | `components/report/report.tsx:94` | `#fff` print page background | UI | Report `pageBoxes` |
@@ -595,7 +600,7 @@ Anti-pattern note: `frontend/AGENTS.md:24` states "Colours only from tokens, nev
 #### 4.3 Non-token colors in `src/styles/*.css`
 
 | File:line | Color | Purpose |
-|---|---|---|
+| -- | -- | -- |
 | `index.css:12-13` | `rgb(var(--shadow-ink) / 0.05)` stacks | shadows, uses a token |
 | `index.css:15` | `#0000` (`--shadow-1` base also line 11) | no shadow |
 | `index.css:100` | `--grain` SVG noise, `0.5` grey matrix | UI texture |
@@ -612,7 +617,7 @@ Anti-pattern note: `frontend/AGENTS.md:24` states "Colours only from tokens, nev
 The report sheet redefines the full token set locally so print and on-screen paper stay light regardless of app theme.
 
 | Lines | What |
-|---|---|
+| -- | -- |
 | 2-5 | `.paper` light palette: `#fff #0e1624 #3b4655 #586372 #d8dee5 #8d98a5 #e8ecf0 #eef1f4 #f4f6f8 #f1f4f7` |
 | 12 | `[data-game="lol"] .paper`: `--brand #8a6a2e`, `--brand-2 #007c8a`, `--chart-1 #0397ab`, `--chart-2 #b08d4a`, `--chart-3 #8d98a5`, `--side-1 #0397ab`, `--side-2 #d13650`, `--primary #8a6a2e` |
 | 13 | `[data-game="val"] .paper`: `--brand #c32f3e`, `--brand-2 #0f1923`, `--chart-1 #d93445`, `--chart-2 #0e8c77`, `--chart-3 #8d98a5`, `--side-1 #c32f3e`, `--side-2 #0b7664`, `--primary #c32f3e` |
