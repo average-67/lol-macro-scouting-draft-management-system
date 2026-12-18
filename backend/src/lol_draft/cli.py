@@ -102,6 +102,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--data", type=Path, default=settings.data_dir)
     p.add_argument("--out", type=Path, default=settings.build_db)
     p.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
+    p.add_argument(
+        "--open-access",
+        type=Path,
+        default=settings.open_access_dir,
+        help="the Open Access states, added as a second source when the folder exists",
+    )
     p.set_defaults(run=_job("run_ingest"))
     f = sub.add_parser(
         "evaluate", help="score the draft lists for the export's reference and docs/evaluation.md"

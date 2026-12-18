@@ -15,6 +15,7 @@ TITLE = "lol"  # GRID's short name of this app's game: the only title it downloa
 # your own GRID Open Access key; only ever read from the environment
 OPEN_ACCESS_KEY_VARS = {TITLE: "LOL_DRAFT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
+GRID = "grid"
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +35,12 @@ class Settings:
     mcp_api: str = "http://127.0.0.1:8100"  # the API `lol-draft mcp` reads
     open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
+    # the sources `evaluate` and `export` read from the build database
+    sources: tuple[str, ...] = (GRID,)
+
+    @property
+    def open_access_dir(self) -> Path:  # the LoL states `ingest` adds, when there
+        return self.open_access_root / "lol"
 
     @property
     def open_access_dir(self) -> Path:  # this game's folder under the root
@@ -58,4 +65,7 @@ class Settings:
             mcp_api=env.get("LOL_DRAFT_API") or "http://127.0.0.1:8100",
             open_access_root=Path(env.get("GRID_OA_DIR") or OPEN_ACCESS_ROOT),
             open_access_keys={t: env.get(v) or None for t, v in OPEN_ACCESS_KEY_VARS.items()},
+            sources=tuple(
+                s.strip() for s in (env.get("LOL_DRAFT_SOURCES") or GRID).split(",") if s.strip()
+            ),
         )

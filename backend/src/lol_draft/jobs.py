@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from lol_draft.core.settings import BACKEND
+from lol_draft.core.settings import BACKEND, Settings
 from lol_draft.core.stats import x_of_n
+from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION, served_markdown, to_markdown
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
@@ -30,7 +31,7 @@ def run_ingest(args: argparse.Namespace) -> int:
     if args.out.resolve().is_relative_to((BACKEND / "data").resolve()):
         log.error("ingest output must not be inside backend/data")
         return 1
-    report = ingest(args.data, args.out, workers=args.workers)
+    report = ingest(args.data, args.out, workers=args.workers, open_access=args.open_access)
     for line in report.lines():
         log.info("%s", line)
     return 0
@@ -40,6 +41,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
+    Sources.use(Settings.from_env().sources)
     build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         suite = run_suite(build, args.workers, roles=True)
@@ -92,6 +94,7 @@ def run_export(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
+    Sources.use(Settings.from_env().sources)
     build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         newest = args.build.stat().st_mtime

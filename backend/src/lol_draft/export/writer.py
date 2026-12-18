@@ -23,7 +23,7 @@ from lol_draft.core.windows import is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.app_schema import pack
-from lol_draft.dao.build_reads import seasons, team_rows
+from lol_draft.dao.build_reads import Sources, seasons, team_rows
 from lol_draft.dao.build_store import known_ids, write
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.export import answers as catalog
@@ -197,6 +197,7 @@ class Exporter:
             tables["team_champions"],
             self.series,
             self.replayed,
+            Sources.chosen,
         )
         found: dict[str, TeamRows] = {team: {f: [] for f in self.features} for team in teams}
         order: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = {}
@@ -435,6 +436,7 @@ _WORKER: dict[str, Exporter] = {}
 
 
 def _open_worker(path: str, plan: Plan) -> None:
+    Sources.use(plan.sources)
     _WORKER["exporter"] = Exporter.with_plan(
         connect(Path(path), read_only=True, limit=BUILD_LIMIT).connect(), plan
     )
