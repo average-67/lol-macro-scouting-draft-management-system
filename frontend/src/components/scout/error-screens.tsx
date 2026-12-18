@@ -14,7 +14,6 @@ type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 /** Every code in both contracts: what happened, what to do next, and the button that does it. */
 const CODES: Record<string, { text: string; fix: Fix }> = {
   no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: 'wider' },
-  below_privacy_floor: { text: 'Too few games to show for this filter. Try Season or All.', fix: 'wider' },
   window_not_found: { text: "This window doesn't exist for this team. Try Season or All.", fix: 'wider' },
   team_not_found: { text: "This team isn't in the data. Choose another team from the sidebar.", fix: 'start' },
   invalid_opponent: { text: 'No comparison: this team has no games in this window, or it is the same team. Pick another team or a wider window.', fix: 'wider' },

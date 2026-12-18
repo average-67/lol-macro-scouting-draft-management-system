@@ -216,10 +216,10 @@ export function Kept({ k, as: Tag = 'li', box = true, corner, className, childre
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; hidden?: boolean; unit?: string }) => (r && !r.hidden && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
+const rateBadge = (r?: { x: number; n: number; unit?: string }) => (r && r.n > 0 ? `${r.x}/${r.n}${r.unit ? ` ${r.unit}` : ''}` : undefined)
 
 /** A data tile: kept or not like `Kept`; while editing, its grip reorders it in its list or copies its champion, agent or map (`drag`) onto a board row with its x/n. */
-export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; hidden?: boolean; unit?: string }; className?: string; children: ReactNode }) {
+export function KeptTile({ k, label, drag, rate, className, children }: { k: string; label: string; drag?: { name: string; kind?: Kind }; rate?: { x: number; n: number; unit?: string }; className?: string; children: ReactNode }) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)

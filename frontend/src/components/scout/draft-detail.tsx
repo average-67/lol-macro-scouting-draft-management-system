@@ -1,28 +1,27 @@
 import { FilterBy } from './lol-filters'
-import type { ChampionStat, DraftHabitsOut, Role } from '@/api/generated'
+import type { ChampionStat, HabitsOut, Role } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Held, HabitsExtra } from './habits-extra'
 import { LaneLeaders } from './lane-leaders'
 import { RateBar, RateText } from './rate'
-import { Card, Grid2, Panel, Section } from './section'
+import { Card, Grid2, Section } from './section'
 import { percent, solid } from '@/lib/rate'
 import { BarRows, Kpi, KpiStrip, Limited, TableWrap } from './viz'
 
-/** The rest of the draft-habits answer, below the key calls: record, pick and ban bars, slot by slot, how they open, champion pool. Fearless lives on the Draft board. */
-export function DraftDetail({ h }: { h: DraftHabitsOut }) {
+/** The rest of the habits answer, below the key calls: record, pick and ban bars, how they open, champion pool. Fearless lives on the Draft board. */
+export function DraftDetail({ h }: { h: HabitsOut }) {
   const { record } = h
   const ban = h.first_bans[0]
   const pick = h.first_picks[0]
-  const slots = (kind: 'ban' | 'pick') => h.slots.filter((s) => s.kind === kind).sort((a, b) => a.number - b.number)
   const pool = h.champions
-    .filter((c) => !c.picked.hidden && c.picked.x > 0)
+    .filter((c) => c.picked.x > 0)
     .sort((a, b) => b.picked.x - a.picked.x)
 
   const pickBars = pool
     .slice(0, 8)
-    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} />{c.champion}</>, rate: c.picked, league: c.league_picked.n ? (100 * c.league_picked.x) / c.league_picked.n : undefined, sub: <PlayedBy c={c} /> }))
+    .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} />{c.champion}</>, rate: c.picked, league: c.league.n ? (100 * c.league.x) / c.league.n : undefined, sub: <PlayedBy c={c} /> }))
   const banBars = h.champions
-    .filter((c) => !c.banned.hidden && c.banned.x > 0)
+    .filter((c) => c.banned.x > 0)
     .sort((a, b) => b.banned.x - a.banned.x)
     .slice(0, 8)
     .map((c) => ({ key: c.champion, label: <><ChampionIcon name={c.champion} size={22} banned />{c.champion}</>, rate: c.banned }))
@@ -47,42 +46,6 @@ export function DraftDetail({ h }: { h: DraftHabitsOut }) {
           <BarRows items={banBars} tone="chart-3" />
         </Card>
       </Grid2>
-
-      <Section title="What repeats in their draft" sub="Their most common champion in each of their ban and pick slots">
-        <Panel>
-          <div className="overflow-x-auto">
-          {(['ban', 'pick'] as const).map((kind) => (
-            <div key={kind} className="grid min-w-[680px] grid-cols-[56px_repeat(5,1fr)] gap-4 py-3 first:pt-0 last:pb-0 [&+&]:border-t [&+&]:border-border">
-              <span className="self-center text-label text-faint">{kind === 'ban' ? 'Bans' : 'Picks'}</span>
-              {slots(kind).map((s) => {
-                const [top, ...rest] = s.champions
-                return (
-                  <div key={s.number} className="min-w-0">
-                    <div className="xn mb-1.5 text-faint">
-                      {kind === 'ban' ? 'Ban' : 'Pick'} {s.number}
-                    </div>
-                    {top && (
-                      <div className="flex items-center gap-2.5">
-                        <ChampionIcon name={top.champion} size={36} banned={kind === 'ban'} />
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{top.champion}</div>
-                          <RateText rate={top.rate} />
-                        </div>
-                      </div>
-                    )}
-                    <div className="mt-2 flex gap-1">
-                      {rest.slice(0, 3).map((c) => (
-                        <ChampionIcon key={c.champion} name={c.champion} size={20} banned={kind === 'ban'} />
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          ))}
-          </div>
-        </Panel>
-      </Section>
 
       <HabitsExtra h={h} />
 

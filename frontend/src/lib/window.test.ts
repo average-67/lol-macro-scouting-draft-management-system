@@ -6,6 +6,8 @@ const filters: Filters = {
   events: [{ value: 'Mid-Season Invitational' }] as never,
   patches: [],
   seasons: [],
+  scope: { window: 'all', played: 0 },
+  windows: [],
 }
 
 describe('windowLabel', () => {

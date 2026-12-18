@@ -15,7 +15,11 @@ export const APP = {
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'], // chart axis ticks
   // Endpoints no page calls on purpose, with the reason.
   unusedEndpoints: {
-    'GET /api/champions/{champion}/lanes': 'Finding: no page shows a champion\'s lane counters yet; allowlisted until the Draft board gets that view.',
+    'GET /api/teams/{team}/flags': 'No LoL page reads it yet; this port adds no page for it.',
+    'GET /api/teams/{team}/history': 'No LoL page reads it yet; this port adds no page for it.',
+    'GET /api/teams/{team}/protect': 'No LoL page reads it yet; this port adds no page for it.',
+    'GET /api/teams/{team}/replay': 'No LoL page reads it yet; this port adds no page for it.',
+    'GET /api/players': 'Player countries still come from player-countries.json; L3 moves them to this endpoint.',
   } as Record<string, string>,
   // Any report page, for the checks that need one.
   anyPage: '/players',

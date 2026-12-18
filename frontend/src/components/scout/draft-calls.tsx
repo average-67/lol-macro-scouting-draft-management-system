@@ -1,4 +1,4 @@
-import type { FearlessOut, Rate } from '@/api/generated'
+import type { BucketRow, Rate } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { percent, solid } from '@/lib/rate'
 
@@ -9,7 +9,7 @@ export const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
  * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
  * in that column (a lower bound: each row leaves out games where its champion was locked); under 8 there is no verdict.
  */
-export function fearlessSentence(rows: FearlessOut['champions']) {
+export function fearlessSentence(rows: BucketRow[]) {
   const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.n ?? 0))
   const top = (g: number) => rows.filter((r) => solid(r.team[g])).sort((a, b) => b.team[g].x / b.team[g].n - a.team[g].x / a.team[g].n)[0]
   const said = [0, 2, 3, 4].flatMap((g) => {
@@ -21,7 +21,7 @@ export function fearlessSentence(rows: FearlessOut['champions']) {
 }
 
 /** Game 1 to 5 as five small cells per champion: shade is the share, the text is x/n; hover for the sentence. */
-export function FearlessStrip({ rows }: { rows: FearlessOut['champions'] }) {
+export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
   return (
     <div className="space-y-1.5">
       <div className="grid grid-cols-[7.5rem_repeat(5,1fr)] gap-1.5 text-center text-caption text-faint">
@@ -37,7 +37,7 @@ export function FearlessStrip({ rows }: { rows: FearlessOut['champions'] }) {
             <span className="truncate">{row.champion}</span>
           </span>
           {row.team.map((r, i) => {
-            const empty = r.hidden || r.n === 0
+            const empty = r.n === 0
             return (
               <span
                 key={i}

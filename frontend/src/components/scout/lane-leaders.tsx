@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { Role } from '@/api/generated'
-import { useLanes } from '@/api/generated'
+import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { RateText } from './rate'
 
-/** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lanes). */
+/** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({ champion, role, label = 'Lane answers' }: { champion: string; role?: Role | null; label?: string }) {
   const [open, setOpen] = useState(false)
   return (
@@ -25,10 +25,10 @@ export function LaneLeaders({ champion, role, label = 'Lane answers' }: { champi
 
 function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
   const [role, setRole] = useState<Role | undefined>(start ?? undefined)
-  const q = useLanes(champion, role ? { role } : undefined, { query: { staleTime: Infinity } })
+  const q = useLaneCounters(champion, role ? { role } : undefined, { query: { staleTime: Infinity } })
   if (q.isPending) return <p className="text-label text-faint">Loading</p>
   if (q.data?.status !== 200) return <p className="text-label text-faint">No lane answers for {champion}.</p>
-  const { leaders, role: r } = q.data.data
+  const { stronger: leaders, role: r } = q.data.data
   return (
     <>
       <div role="group" aria-label="Role" className="mb-2 flex flex-wrap gap-1">

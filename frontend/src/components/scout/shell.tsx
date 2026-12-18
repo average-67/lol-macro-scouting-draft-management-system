@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/rea
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useFilters, useHealth, useTeams } from '@/api/generated'
-import { teamTag } from '@/lib/team-tag'
 import { windowLabel } from '@/lib/window'
 import { ApiDownBanner, ErrorNotice } from './error-screens'
 import { Intro } from './intro'
@@ -86,7 +85,7 @@ export function useTeamOptions(): TeamOption[] {
   const { list } = useScouting()
   return list.map((t) => {
     const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
-    return { slug: t.slug, name: t.name, tag: teamTag(t.name), sub: t.season ? `${t.games} games in Season ${t.season}` : `${t.games} games`, group: league, tags: event ? [league, event] : [league] }
+    return { slug: t.slug, name: t.name, tag: t.tag, sub: t.season ? `${t.played} games in Season ${t.season}` : `${t.played} games`, group: league, tags: event ? [league, event] : [league] }
   })
 }
 
@@ -137,7 +136,7 @@ function TeamCard() {
         <ChevronsUpDown className="size-4 shrink-0 text-faint" />
       </button>
       {/* the line keeps its room while the list loads, so the navigation below does not move */}
-      <div className="min-h-5 text-label text-muted-foreground">{team && (team.season ? `${team.games} games in Season ${team.season}` : `${team.games} games`)}</div>
+      <div className="min-h-5 text-label text-muted-foreground">{team && (team.season ? `${team.played} games in Season ${team.season}` : `${team.played} games`)}</div>
     </div>
   )
 }
@@ -243,7 +242,7 @@ export function AppShell() {
           </p>
           <p className="text-faint">
             By average-67, not affiliated with Cloud9, JetBrains or GRID. Player countries: Liquipedia, CC BY-SA 3.0.{' '}
-            {cut && cut.status === 'ok' ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.games.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.` : cut ? 'No data loaded.' : null}
+            {cut && cut.status === 'ok' ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.` : cut ? 'No data loaded.' : null}
           </p>
         </footer>
       </div>

@@ -283,7 +283,7 @@ function Games({ p }: { p: PanelProps }) {
   const all = p.windows.find((w) => w.kind === 'all')
   const patches = (p.patches ?? []).filter((x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope))
   const at = (v?: string) => patches.findIndex((x) => x.value === v)
-  const why = (key: string) => (p.hidden?.[key] !== undefined ? `Not shown: ${p.hidden[key]} ${p.unit}, too close to another count to keep single ${p.unit} private` : `No range here: too few ${p.unit}, or too long`)
+  const why = (key: string) => (p.hidden?.[key] !== undefined ? `Not shown: ${p.hidden[key]} ${p.unit}; a range needs 10 or more ${p.unit} and at most 3 patches` : `No range here: too few ${p.unit}, or too long`)
   const go = (scope: string, from?: string, to?: string) => p.onWindow(from && to ? rangeKey(scope, from, to) : scope === 'all' ? (all?.value ?? 'all') : scope)
   const scopeField = (kind: 'season' | 'event', label: string): Field => ({
     key: `window-${kind}`,

@@ -16,7 +16,7 @@ export function KpiStrip({ children }: { children: ReactNode }) {
 export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
-  const empty = rate.hidden || rate.n === 0
+  const empty = rate.n === 0
   return (
     <div className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
@@ -112,13 +112,13 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
 
 export type BarItem = { key: string; label: ReactNode; rate: Rate; league?: number; sub?: ReactNode }
 
-/** Horizontal bars of shares; a tick marks the league on the same bar; thin bars are hatched, hidden ones are not drawn. */
+/** Horizontal bars of shares; a tick marks the league on the same bar; thin bars are hatched. */
 export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 'chart-1' | 'chart-2' | 'chart-3' | 'side-1' | 'side-2' }) {
   return (
     // one grid for every row, so the bars line up whatever the width of each row's numbers
     <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
       {items.map((it) => {
-        const empty = it.rate.hidden || it.rate.n === 0
+        const empty = it.rate.n === 0
         const w = empty ? 0 : (100 * it.rate.x) / it.rate.n
         return (
           <li key={it.key} className="col-span-3 grid grid-cols-subgrid items-center">
@@ -172,10 +172,10 @@ export function TableWrap({ children }: { children: ReactNode }) {
 
 /** Heatmap cell: shade by the rate, only when there are enough games; thin cells are hatched. */
 export function HeatCell({ rate }: { rate: Rate }) {
-  if (rate.hidden || rate.n === 0)
+  if (rate.n === 0)
     return (
       <td className="p-0.5">
-        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title={rate.hidden ? `too few ${rate.unit} to show` : 'none in this window'}>
+        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title="none in this window">
           —
         </div>
       </td>

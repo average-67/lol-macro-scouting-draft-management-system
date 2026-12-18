@@ -92,7 +92,7 @@ test('Start: every "What we\'re sure of" card carries 30% or more of 10 or more 
 
 test('opponent filter: a team never met in the window is greyed with its reason', async ({ page }) => {
   const f = await (await page.request.get(`/api/teams/${APP.team}/filters?window=all`)).json()
-  const met = new Set((f.opponents as { team: string; games: number }[]).filter((o) => o.games > 0).map((o) => o.team))
+  const met = new Set((f.opponents as { team: string; played: number }[]).filter((o) => o.played > 0).map((o) => o.team))
   const teams = (await (await page.request.get('/api/teams')).json()) as { slug: string; name: string }[]
   const never = teams.find((t) => t.slug !== APP.team && !met.has(t.slug))!
   await open(page, `/?${q}&window=all`)

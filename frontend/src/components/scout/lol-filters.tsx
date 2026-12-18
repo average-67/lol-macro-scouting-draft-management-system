@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import type { WindowUsed } from '@/api/generated'
+import type { ScopeOut } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/window'
 import { FilterPanel, type Field, type WindowChoice } from './filter-panel'
@@ -33,7 +33,7 @@ export function FilterBy({ param, value, name, children, className }: { param: '
 
 /** The League of Legends filter panel; each filter is shown only on pages whose endpoint accepts it, and all of them live in the URL. */
 /** `defaultWindow`: the window this page reads when the URL has none (Start: all games); `quick`: All games and Recent sit in the bar. */
-export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWindow: pageDefault, quick }: { kinds?: Kind[]; games?: number; answer?: WindowUsed | null; macro?: boolean; defaultWindow?: string; quick?: boolean }) {
+export function LolFilters({ kinds = ['window'], games, answer, defaultWindow: pageDefault, quick }: { kinds?: Kind[]; games?: number; answer?: ScopeOut | null; defaultWindow?: string; quick?: boolean }) {
   const search = useSearch({ from: '__root__' })
   const navigate = useNavigate()
   const teams = useTeams()
@@ -45,18 +45,18 @@ export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWi
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value, f),
-    count: w.games,
+    count: w.played,
     kind: w.kind,
     also: 'also' in w ? w.also : undefined,
   }))
-  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.games, scopes: [...x.seasons, ...x.events] }))
-  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.games]))
+  const patches = (f?.patches ?? []).map((x) => ({ value: x.patch, label: x.patch, count: x.played, scopes: [...x.seasons, ...x.events] }))
+  const hidden = Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.played]))
   const isLast = current.startsWith('last-')
-  const where = windowLabel(f?.window?.value ?? current, f)
+  const where = windowLabel(f?.scope.window ?? current, f)
   const unit = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
-  const met = new Map((f?.opponents ?? []).map((o) => [o.team, o.games]))
-  const sideGames = new Map((macro ? f?.macro_sides : f?.sides)?.map((x) => [x.side as string, x.games]))
-  const placeGames = new Map(f?.game_numbers?.map((x) => [x.game_number, x.games]))
+  const met = new Map((f?.opponents ?? []).map((o) => [o.team, o.played]))
+  const sideGames = new Map(f?.sides?.map((x) => [x.value as string, x.played]))
+  const placeGames = new Map(f?.slices?.map((x) => [x.value, x.played]))
   const fields: Field[] = []
   if (kinds.includes('opponent'))
     fields.push({
@@ -99,7 +99,7 @@ export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWi
         value: String(n),
         label: String(n),
         note: placeGames.has(n) ? unit(placeGames.get(n)!) : undefined,
-        off: search.side && kinds.includes('side') ? 'Pick a side or a game in the series, not both' : f?.game_numbers && !placeGames.has(n) ? `Under 2 games at place ${n} of a series in ${where}` : undefined,
+        off: search.side && kinds.includes('side') ? 'Pick a side or a game in the series, not both' : f?.slices && !placeGames.has(n) ? `Under 2 games at place ${n} of a series in ${where}` : undefined,
       })),
       onChange: (v) => set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
     })
@@ -113,7 +113,7 @@ export function LolFilters({ kinds = ['window'], games, answer, macro, defaultWi
       quick={quick}
       lastOff={search.opponent && kinds.includes('opponent') ? 'Not with an opponent: clear the opponent first' : undefined}
       window={current}
-      answer={answer ?? f?.window}
+      answer={(s => s && { value: s.window, games: s.played })(answer ?? f?.scope)}
       defaultWindow={defaultWindow}
       onWindow={(w) => set({ window: w === defaultWindow ? undefined : w })}
       fields={fields}

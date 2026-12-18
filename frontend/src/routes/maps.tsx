@@ -159,24 +159,24 @@ function Maps() {
   const when = PHASES.find((x) => x.value === phase)
   return (
     <>
-      <PageHead answer={m?.window}>
+      <PageHead answer={m && { value: m.scope.window, games: m.scope.played }}>
         <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
         <Segmented label="Side" options={SIDES} value={side} onChange={setSide} />
         <Segmented label="View" options={MODES} value={mode} onChange={setMode} />
       </PageHead>
-      <LolFilters kinds={['window']} answer={m?.window} />
+      <LolFilters kinds={['window']} answer={m?.scope} />
       <Status pending={q.isPending} res={q.data} />
       {m && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No cell has 8+ ${info.noun} in ${when!.label.toLowerCase()} in ${m.window?.games ?? 'these'} games`}
-          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window?.value ?? window ?? '')}.`}
+          what={`No cell has 8+ ${info.noun} in ${when!.label.toLowerCase()} in ${m?.scope.played ?? 'these'} games`}
+          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.scope.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
         />
       )}
       {m && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No cell has 8+ ${info.noun} in ${m.window?.games ?? 'these'} games`}
-          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${windowLabel(m.window?.value ?? window ?? '')}. Use a wider window, such as a season or All games.`}
+          what={`No cell has 8+ ${info.noun} in ${m?.scope.played ?? 'these'} games`}
+          why={`A map cell needs 8 ${info.noun} to be drawn, and none does in ${windowLabel(m.scope.window)}. Use a wider window, such as a season or All games.`}
           remove={[{ label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) }]}
         />
       )}
@@ -236,7 +236,7 @@ function Body({ m, kind, side, mode, phase, onPhase }: { m: MapOut; kind: (typeo
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <MapLegend mode={mode} max={max} noun={kind.noun} />
         <span className="text-label text-faint">
-          Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.estimated && ' Ward spots are estimated.'}
+          Hover a cell for its numbers, click to pin it. Only cells with 8+ spots are drawn.{m.evidence === 'estimated' && ' Ward spots are estimated.'}
         </span>
       </div>
       <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />
