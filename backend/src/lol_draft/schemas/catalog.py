@@ -31,6 +31,7 @@ class TeamEntry(Out):
         "in every path, query and body."
     )
     name: str = Field(description="Display name.")
+    tag: str | None = Field(default=None, description='Team tag from Liquipedia, e.g. "T1".')
     season: int | None = Field(description="The team's latest season (year) with games.")
     events: list[str] = Field(
         description="Events (tournaments) the team played in that season, in date order, "
@@ -42,6 +43,9 @@ class TeamEntry(Out):
     )
     region: str | None = Field(
         default=None, description='Region when the team has no country, e.g. "Europe".'
+    )
+    area: str | None = Field(
+        default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'
     )
     colour: str | None = Field(default=None, description="Badge colour, #rrggbb.")
     ink: str | None = Field(default=None, description="Text colour on the badge, #rrggbb.")

@@ -95,7 +95,7 @@ Other repo commands: `uv run pytest` (unit and integration), `uv run pytest -m e
 
 - `STL_DATA_DIR`: the GRID data repo (ingest only).
 - `LOL_DRAFT_APP_DB`: the app database (default `backend/data/app.duckdb`). Paths and settings live in `core/settings.py`.
-- `LOL_DRAFT_LOGOS`: the team logo folder (default `logos/` beside the app database), served at `/logos` when it exists. `/api/teams` adds each team's `country` or `region`, `colour`, `ink` (from `data/teams.json`) and `logo`, `logo_dark` (`<slug>.<ext>`, `<slug>.dark.<ext>` in that folder); `GET /api/countries` serves `data/players.json`. Both JSON files are Liquipedia snapshots under CC BY-SA 3.0 (`dao/profiles.py`); Russia and Belarus are left out.
+- `LOL_DRAFT_LOGOS`: the team logo folder (default `logos/` beside the app database), served at `/logos` when it exists. `/api/teams` adds each team's `tag`, `country` or `region`, `area` (where it is from: North America, Europe, Korea…), `colour`, `ink` (from `data/teams.json`) and `logo`, `logo_dark` (`<slug>.<ext>`, `<slug>.dark.<ext>` in that folder); `GET /api/countries` serves `data/players.json`. Both JSON files are Liquipedia snapshots under CC BY-SA 3.0 (`dao/profiles.py`); Russia and Belarus are left out.
 
 Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from the `names` map in `data/teams.json` (GRID name to Liquipedia name; a GRID name not in the map stays). GRID IDs whose latest names end up the same are one team, kept under one ID, so a team GRID split over two IDs counts as one; slugs follow the new names.
 
