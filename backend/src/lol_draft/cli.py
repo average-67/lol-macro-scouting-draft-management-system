@@ -5,6 +5,7 @@ import json
 import logging
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 from lol_draft.api.app import contract, create_app, warm
@@ -67,6 +68,23 @@ def run_mcp(args: argparse.Namespace) -> int:
     return run(args.api or settings.mcp_api, settings.password)
 
 
+def run_open_access(args: argparse.Namespace) -> int:
+    from lol_draft.openaccess import sync  # only `open-access` needs it
+    from lol_draft.openaccess.client import Client, OpenAccessError
+
+    store = sync.Store((args.dir or sync.data_dir()) / args.title, args.title)
+    if args.action == "status":
+        sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
+        return 0
+    try:
+        counts = sync.sync(Client.from_env(), store, since=args.since, limit=args.limit)
+    except OpenAccessError as e:
+        sys.stderr.write(f"{e}\n")
+        return 1
+    log.info("open access %s: %s", args.title, dict(counts))
+    return 0
+
+
 # worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
 # each, swap on a 16 GB machine
 WORKERS = 6
@@ -115,6 +133,26 @@ def parser() -> argparse.ArgumentParser:
         "--api", default=None, help="the API address (default: LOL_DRAFT_API, else :8100)"
     )
     m.set_defaults(run=run_mcp)
+    a = sub.add_parser(
+        "open-access",
+        help="download GRID Open Access data outside the repo (sync), or show what is stored",
+    )
+    a.add_argument("action", choices=("sync", "status"))
+    a.add_argument("--title", choices=("lol", "val"), default="lol")
+    a.add_argument(
+        "--dir",
+        type=Path,
+        default=None,
+        help="where the data goes (default: GRID_OA_DIR, else ../grid-open-access)",
+    )
+    a.add_argument(
+        "--since",
+        type=lambda v: datetime.fromisoformat(v).replace(tzinfo=UTC),
+        default=None,
+        help="list series scheduled from this date (default: all on the first run)",
+    )
+    a.add_argument("--limit", type=int, default=None, help="fetch at most this many states")
+    a.set_defaults(run=run_open_access)
     return root
 
 

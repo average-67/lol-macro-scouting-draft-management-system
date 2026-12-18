@@ -1,0 +1,141 @@
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+import pytest
+
+from lol_draft.openaccess.client import CENTRAL, Client, OpenAccessError, Schema
+from lol_draft.openaccess.sync import Store, due, status, sync
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _t(kind: str, name: str | None = None, of: dict | None = None) -> dict:
+    return {"kind": kind, "name": name, "ofType": of}
+
+
+def _f(name: str, t: dict, *, required_arg: bool = False) -> dict:
+    return {
+        "name": name,
+        "args": [{"type": {"kind": "NON_NULL"}}] if required_arg else [],
+        "type": t,
+    }
+
+
+STR = _t("SCALAR", "String")
+CENTRAL_SCHEMA = {
+    "__schema": {
+        "queryType": {"name": "Query"},
+        "types": [
+            {"name": "Query", "kind": "OBJECT", "fields": [_f("allSeries", _t("OBJECT", "Conn"))]},
+            {
+                "name": "Conn",
+                "kind": "OBJECT",
+                "fields": [_f("edges", _t("LIST", None, _t("OBJECT", "Edge")))],
+            },
+            {"name": "Edge", "kind": "OBJECT", "fields": [_f("node", _t("OBJECT", "Series"))]},
+            {
+                "name": "Series",
+                "kind": "OBJECT",
+                "fields": [
+                    _f("id", _t("NON_NULL", None, _t("SCALAR", "ID"))),
+                    _f("startTimeScheduled", STR),
+                ],
+            },
+            {"name": "String", "kind": "SCALAR", "fields": None},
+            {"name": "ID", "kind": "SCALAR", "fields": None},
+        ],
+    }
+}
+STATE_SCHEMA = {
+    "__schema": {
+        "queryType": {"name": "Query"},
+        "types": [
+            {
+                "name": "Query",
+                "kind": "OBJECT",
+                "fields": [_f("seriesState", _t("OBJECT", "SeriesState"), required_arg=True)],
+            },
+            {
+                "name": "SeriesState",
+                "kind": "OBJECT",
+                "fields": [
+                    _f("id", STR),
+                    _f("finished", _t("SCALAR", "Boolean")),
+                    _f("games", _t("LIST", None, _t("INTERFACE", "Game"))),
+                    _f("byName", STR, required_arg=True),
+                ],
+            },
+            {
+                "name": "Game",
+                "kind": "INTERFACE",
+                "fields": [_f("id", STR), _f("next", _t("INTERFACE", "Game"))],
+                "possibleTypes": [{"name": "GameLol"}],
+            },
+            {"name": "GameLol", "kind": "OBJECT", "fields": [_f("id", STR), _f("dragons", STR)]},
+            {"name": "String", "kind": "SCALAR", "fields": None},
+            {"name": "Boolean", "kind": "SCALAR", "fields": None},
+        ],
+    }
+}
+NOW = datetime(2026, 12, 18, tzinfo=UTC)
+
+
+class FakeClient(Client):
+    def __init__(self, series: list[dict], finished: set[str]) -> None:
+        super().__init__("test-key")
+        self.series, self.done, self.asked = series, finished, []
+
+    def schema(self, url: str) -> dict:
+        return CENTRAL_SCHEMA if url == CENTRAL else STATE_SCHEMA
+
+    def query(self, url: str, text: str) -> dict:
+        if url == CENTRAL:
+            edges = [{"node": n} for n in self.series]
+            return {
+                "data": {
+                    "allSeries": {
+                        "totalCount": len(edges),
+                        "pageInfo": {"hasNextPage": False},
+                        "edges": edges,
+                    }
+                }
+            }
+        sid = text.split('"')[1]
+        self.asked.append(sid)
+        return {"data": {"seriesState": {"id": sid, "finished": sid in self.done}}}
+
+
+def _node(sid: str, days_ago: int) -> dict:
+    return {"id": sid, "startTimeScheduled": (NOW - timedelta(days=days_ago)).isoformat()}
+
+
+def test_selection_skips_required_arguments_and_stops_at_depth() -> None:
+    schema = Schema.of(STATE_SCHEMA)
+    text = schema.selection("SeriesState", depth=3)
+    assert "byName" not in text
+    assert "... on GameLol { id dragons }" in text
+    assert text.count("next") == 1  # the recursive field stops at the depth
+    assert schema.child("seriesState") == "SeriesState"
+
+
+def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> None:
+    store = Store(tmp_path / "lol", "lol")
+    series = [_node("1", 400), _node("2", 5), _node("3", 200), _node("4", -3)]  # 4 is upcoming
+    client = FakeClient(series, finished={"1"})
+    counts = sync(client, store, now=NOW)
+    assert sorted(client.asked) == ["1", "2", "3"]
+    assert counts == {"listed": 4, "finished": 1, "unfinished": 2}
+    # rerun: 1 is finished, 3 is old and unfinished (cancelled), 2 is recent and unfinished
+    assert due(store.catalog(), store, NOW) == ["2"]
+    assert status(store)["states"] == 3
+
+
+def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LOL_DRAFT_KEY", raising=False)
+    with pytest.raises(OpenAccessError, match="LOL_DRAFT_KEY"):
+        Client.from_env()
+
+
+def test_the_key_stays_out_of_the_repr() -> None:
+    assert "secret" not in repr(Client("secret"))
