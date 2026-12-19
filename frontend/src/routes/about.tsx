@@ -5,7 +5,7 @@ import { PageHead } from '@/components/page-head/page-head'
 export const Route = createFileRoute('/about')({
   component: () => (
     <>
-      <PageHead />
+      <PageHead plain />
       <AboutTeam app="Draftbook" sibling="Roundbook, for VALORANT" />
     </>
   ),
