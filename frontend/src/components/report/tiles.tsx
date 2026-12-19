@@ -8,6 +8,7 @@ import {
   type ReactNode,
   isValidElement,
   useContext,
+  useEffect,
   useId,
   useRef,
 } from 'react'
@@ -98,6 +99,9 @@ export function KeptTile({
     disabled: !editing || !list,
   })
   const press = useRef(false)
+  useEffect(() => {
+    if (s.isDragging) press.current = false
+  }, [s.isDragging])
   const moveEarlier = () => ed && list && earlier(ed, section, list.keys, k, label)
   const isOff = off(k)
   if (isOff && !editing) return null
@@ -126,7 +130,7 @@ export function KeptTile({
           onPointerDown={(e) => (press.current = e.button === 0)}
           onPointerLeave={() => (press.current = false)}
           onPointerUp={() => {
-            if (press.current && !s.isDragging) moveEarlier()
+            if (press.current) moveEarlier()
             press.current = false
           }}
           onClick={(e) => e.detail === 0 && moveEarlier()}
