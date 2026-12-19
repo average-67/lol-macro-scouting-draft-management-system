@@ -7,18 +7,25 @@ import {
   useForecastRoute,
   useTeams,
 } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
-import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
-import { Bans, Counts } from '@/components/scout/champion-lists'
-import { RateText } from '@/components/scout/rate'
-import { NeedOpponent, NotInData, useVersus } from '@/components/scout/team-picker'
-import { LaneLeaders } from '@/components/scout/lane-leaders'
-import { WhyText } from '@/components/scout/why-text'
-import { Card, Grid2, Section } from '@/components/scout/section'
-import { HeatCell, HeatLegend, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
-import { TeamPair } from '@/components/scout/team-tag'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { OpponentSelect, useOpponentOff } from '@/components/legacy/opponent-select'
+import { Bans, Counts } from '@/components/matchup/champion-lists'
+import { RateText } from '@/components/legacy/rate'
+import { NeedOpponent, NotInData, useVersus } from '@/components/legacy/team-picker'
+import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { WhyText } from '@/components/shared/why-text'
+import { Card, Grid2, Section } from '@/components/legacy/section'
+import {
+  HeatCell,
+  HeatLegend,
+  Kpi,
+  KpiStrip,
+  TableWrap,
+  VerdictBand,
+} from '@/components/legacy/viz'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/legacy/shell'
+import { TeamPair } from '@/components/legacy/team-tag'
 
 export const Route = createFileRoute('/matchup')({ component: Matchup })
 

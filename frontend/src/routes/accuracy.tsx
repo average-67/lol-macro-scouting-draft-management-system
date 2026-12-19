@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { CheckKey, EvalKind, EvalRow, Rate, ReferenceOut } from '@/api/generated'
 import { useReference } from '@/api/generated'
-import { noteText } from '@/components/scout/note-text'
-import { RateText } from '@/components/scout/rate'
-import { Card, Grid2 } from '@/components/scout/section'
-import { Status } from '@/components/scout/shell'
-import { BarRows, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { percent, solid } from '@/lib/rate'
+import { noteText } from '@/components/shared/note-text'
+import { RateText } from '@/components/legacy/rate'
+import { Card, Grid2 } from '@/components/legacy/section'
+import { Status } from '@/components/legacy/shell'
+import { BarRows, Segmented, TableWrap, VerdictBand } from '@/components/legacy/viz'
+import { percent, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/accuracy')({ component: Reference })
 

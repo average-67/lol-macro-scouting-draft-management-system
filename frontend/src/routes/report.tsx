@@ -2,9 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { ChampionCount, Rate, SheetOut } from '@/api/generated'
 import { useChampions, useFilters, useSheet } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { OpponentSelect, useOpponentOff } from '@/components/legacy/opponent-select'
 import {
   type Meta,
   Cover,
@@ -17,17 +17,17 @@ import {
   Tiles,
   Topic,
   useReportMeta,
-} from '@/components/scout/report'
+} from '@/components/report/report'
 import {
   type BoardDef,
   Ed,
   ReportEditor,
   type SectionDef,
   Sections,
-} from '@/components/scout/report-editor'
-import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/scout/team-picker'
-import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/scout/shell'
-import { percent, solid } from '@/lib/rate'
+} from '@/components/report/report-editor'
+import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/legacy/team-picker'
+import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/legacy/shell'
+import { percent, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/report')({ component: Brief })
 

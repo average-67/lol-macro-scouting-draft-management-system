@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { Jungle as JungleOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
-import { RateText } from '@/components/scout/rate'
-import { Card, Grid2 } from '@/components/scout/section'
-import { BarRows, Kpi, KpiStrip, VerdictBand } from '@/components/scout/viz'
-import { PageHead, Status } from '@/components/scout/shell'
-import { percent, solid } from '@/lib/rate'
+import { RateText } from '@/components/legacy/rate'
+import { Card, Grid2 } from '@/components/legacy/section'
+import { BarRows, Kpi, KpiStrip, VerdictBand } from '@/components/legacy/viz'
+import { PageHead, Status } from '@/components/legacy/shell'
+import { percent, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/jungle')({ component: Jungle })
 

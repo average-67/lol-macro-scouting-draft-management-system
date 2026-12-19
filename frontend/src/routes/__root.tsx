@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext } from '@tanstack/react-router'
-import { AppShell } from '@/components/scout/shell'
+import { AppShell } from '@/components/legacy/shell'
 
 /** Every page reads the scouted team, the window and (for matchup pages) our own team from the URL. */
 export type Search = {

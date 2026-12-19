@@ -11,12 +11,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { RateText } from '@/components/scout/rate'
-import { Card, Grid2, Section } from '@/components/scout/section'
-import { CompareBars, Kpi, KpiStat, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status } from '@/components/scout/shell'
-import { percent, solid } from '@/lib/rate'
+import { RateText } from '@/components/legacy/rate'
+import { Card, Grid2, Section } from '@/components/legacy/section'
+import {
+  CompareBars,
+  Kpi,
+  KpiStat,
+  KpiStrip,
+  TableWrap,
+  VerdictBand,
+} from '@/components/legacy/viz'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { PageHead, Status } from '@/components/legacy/shell'
+import { percent, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/economy')({ component: Economy })
 

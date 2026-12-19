@@ -1,14 +1,14 @@
-import { PlayerFlag } from '@/components/scout/player-flag'
+import { PlayerFlag } from '@/components/shared/player-flag'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { Player, PlayersOut } from '@/api/generated'
 import { usePlayers } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
-import { LaneLeaders } from '@/components/scout/lane-leaders'
-import { RateText } from '@/components/scout/rate'
-import { Card, EmptyState, Grid2, Section } from '@/components/scout/section'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status } from '@/components/scout/shell'
-import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { RateText } from '@/components/legacy/rate'
+import { Card, EmptyState, Grid2, Section } from '@/components/legacy/section'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { PageHead, Status } from '@/components/legacy/shell'
+import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/legacy/viz'
 
 export const Route = createFileRoute('/players')({ component: Players })
 

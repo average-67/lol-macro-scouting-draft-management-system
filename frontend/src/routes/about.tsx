@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AboutTeam } from '@/components/scout/about'
-import { PageHead } from '@/components/scout/shell'
+import { AboutTeam } from '@/components/about/about'
+import { PageHead } from '@/components/legacy/shell'
 
 export const Route = createFileRoute('/about')({
   component: () => (

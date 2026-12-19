@@ -11,15 +11,15 @@ import {
   usePlayers,
   useReference,
 } from '@/api/generated'
-import { ChampionIcon, MAP_IMAGE } from '@/components/scout/champion-icon'
-import { DraftDetail } from '@/components/scout/draft-detail'
-import { FeatureTile, Peek, TileGrid } from '@/components/scout/feature-tile'
-import { Held, TargetBans } from '@/components/scout/habits-extra'
-import { HeatLayer } from '@/components/scout/heat-layer'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { allSpots, cellsOf, heatRadius, heatWeight } from '@/components/scout/map-explorer'
-import { RateText } from '@/components/scout/rate'
-import { Card } from '@/components/scout/section'
+import { ChampionIcon, MAP_IMAGE } from '@/components/shared/champion-icon'
+import { DraftDetail } from '@/components/start/draft-detail'
+import { FeatureTile, Peek, TileGrid } from '@/components/start/feature-tile'
+import { Held, TargetBans } from '@/components/start/habits-extra'
+import { HeatLayer } from '@/components/map/heat-layer'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { allSpots, cellsOf, heatRadius, heatWeight } from '@/components/map/map-explorer'
+import { RateText } from '@/components/legacy/rate'
+import { Card } from '@/components/legacy/section'
 import {
   GapList,
   HeldStrip,
@@ -27,9 +27,9 @@ import {
   type Sure,
   SureCards,
   useGap,
-} from '@/components/scout/start-blocks'
-import { PageHead, Status, useChooseTeam, useTeamOptions } from '@/components/scout/shell'
-import { confident, solid } from '@/lib/rate'
+} from '@/components/start/start-blocks'
+import { PageHead, Status, useChooseTeam, useTeamOptions } from '@/components/legacy/shell'
+import { confident, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/')({ component: Start })
 
