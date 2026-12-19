@@ -30,7 +30,7 @@ export function BarList({
   tone?: 'chart-1' | 'chart-3'
 }) {
   return (
-    <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_auto]">
+    <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2">
       {items.map((it) => {
         const r = it.rate
         const has = live(r)
@@ -41,7 +41,7 @@ export function BarList({
         const range = has && !r.thin ? rangeText(r) : undefined
         return (
           <Tip key={it.key} tip={range ? `${tip}. ${range}` : tip}>
-            <li className="col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1">
+            <li className="col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1 max-sm:px-0">
               <span className="flex min-w-0 items-center gap-2 leading-tight">
                 {it.icon}
                 <span
@@ -69,8 +69,8 @@ export function BarList({
                   />
                 )}
               </span>
-              <span className="min-w-[7.5rem] text-right">
-                <RateText rate={r} />
+              <span className="text-right sm:min-w-[7.5rem] max-sm:[&_.xn]:inline-block">
+                <RateText rate={r} className="max-sm:whitespace-normal" />
                 {it.sub}
               </span>
             </li>
@@ -78,7 +78,7 @@ export function BarList({
         )
       })}
       {items.some((it) => tickOf(it.ref) !== undefined) && (
-        <li className="col-span-3 flex items-center gap-2 px-1.5 text-caption text-faint">
+        <li className="col-span-3 flex items-center gap-2 px-1.5 text-caption text-faint max-sm:px-0">
           <span aria-hidden className="h-3 w-0.5 bg-foreground" /> {capitalise(refName)}
         </li>
       )}
