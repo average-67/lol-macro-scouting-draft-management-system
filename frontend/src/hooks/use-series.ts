@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { ActionIn, BoardIn, Role } from '@/api/generated'
 import { useBoard, useFearless } from '@/api/generated'
-import { ok } from '@/lib/query/api'
+import { errorOf, ok } from '@/lib/query/api'
 import {
   addAction,
   type BestOf,
@@ -14,19 +14,24 @@ import {
   withLaneRoles,
 } from '@/lib/draft/series'
 
+export const boardError = (m: { isError: boolean; data?: { status: number; data: unknown } }) =>
+  m.isError || (m.data && m.data.status !== 200) ? (errorOf(m.data)?.code ?? 'failed') : undefined
+
 function useBoardFor(body: BoardIn) {
   const board = useBoard()
   const ledger = useFearless()
-  const post = useEffectEvent(() => {
+  const send = () => {
     board.mutate({ data: body })
     ledger.mutate({ data: body })
-  })
+  }
+  const post = useEffectEvent(send)
   const key = JSON.stringify(body)
   useEffect(() => post(), [key])
   return {
     board: ok(board.data),
     ledger: ok(ledger.data),
-    err: board.data && board.data.status !== 200 ? board.data.data.code : undefined,
+    err: boardError(board),
+    retry: send,
   }
 }
 
@@ -45,7 +50,7 @@ export function useSeries(us: string, them: string) {
     setPair(`${us}|${them}`)
     reset()
   }
-  const { board, ledger, err } = useBoardFor({
+  const { board, ledger, err, retry } = useBoardFor({
     teams: [us, them],
     best_of: bestOf,
     game1_holder: games[0].first_pick,
@@ -64,6 +69,7 @@ export function useSeries(us: string, them: string) {
     board,
     ledger,
     err,
+    retry,
     roles: withLaneRoles(roles, board, games.length),
     reset,
     setCurrent: (patch: Partial<Game>) => setGames((g) => patchCurrent(g, patch)),

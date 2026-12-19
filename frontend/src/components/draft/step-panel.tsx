@@ -1,6 +1,15 @@
 import type { Board, Role } from '@/api/generated'
+import { primary } from '@/components/errors/not-found'
 import type { Series } from '@/hooks/use-series'
-import { goneOf, isFinished, loserOf, picksOf, poolEffect, sideOf } from '@/lib/draft/series'
+import {
+  ERRORS,
+  goneOf,
+  isFinished,
+  loserOf,
+  picksOf,
+  poolEffect,
+  sideOf,
+} from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import { ChampionPicker } from './champion-picker'
 import { Recommendations } from './recommendations'
@@ -137,10 +146,32 @@ function NextStep(p: Props & { b: Board }) {
   )
 }
 
-export function StepPanel(p: Props) {
+function BoardError({ err, retry }: { err: string; retry: () => void }) {
+  return (
+    <div role="alert" className="space-y-2">
+      <p className="text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>
+      {!ERRORS[err] && (
+        <button type="button" className={primary} onClick={retry}>
+          Try again
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Step(p: Props) {
   const { s } = p
   if (!s.live) return <Finished {...p} />
   if (isFinished(s.current)) return <WhoWon {...p} />
   if (s.board?.state.next && s.board.state.next_team) return <NextStep {...p} b={s.board} />
-  return <p className="text-muted-foreground">Loading</p>
+  return s.err ? null : <p className="text-muted-foreground">Loading</p>
+}
+
+export function StepPanel(p: Props) {
+  return (
+    <>
+      <Step {...p} />
+      {p.s.err && <BoardError err={p.s.err} retry={p.s.retry} />}
+    </>
+  )
 }

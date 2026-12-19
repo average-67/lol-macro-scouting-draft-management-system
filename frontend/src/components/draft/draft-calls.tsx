@@ -39,8 +39,8 @@ export function fearlessSentence(rows: BucketRow[]) {
 export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
   return (
     <div className="space-y-1.5">
-      <div className="grid grid-cols-[7.5rem_repeat(5,1fr)] gap-1.5 text-center text-caption text-faint">
-        <span />
+      <div className="grid grid-cols-5 gap-1.5 text-center text-caption text-faint sm:grid-cols-[7.5rem_repeat(5,1fr)]">
+        <span className="hidden sm:block" />
         {[1, 2, 3, 4, 5].map((g) => (
           <span key={g}>Game {g}</span>
         ))}
@@ -48,9 +48,9 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
       {rows.map((row) => (
         <div
           key={row.champion}
-          className="grid grid-cols-[7.5rem_repeat(5,1fr)] items-center gap-1.5"
+          className="grid grid-cols-5 items-center gap-1.5 sm:grid-cols-[7.5rem_repeat(5,1fr)]"
         >
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="col-span-5 flex min-w-0 items-center gap-2 sm:col-span-1">
             <ChampionIcon name={row.champion} size={24} />
             <span className="truncate">{row.champion}</span>
           </span>

@@ -20,7 +20,7 @@ import { Section } from '@/components/shared/section'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { useSeries } from '@/hooks/use-series'
 import { useTeamList } from '@/hooks/use-teams'
-import { ERRORS, isFinished } from '@/lib/draft/series'
+import { isFinished } from '@/lib/draft/series'
 import { pickTarget } from '@/lib/nav/nav'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
@@ -123,7 +123,6 @@ function DraftSeries({
         >
           <PhaseTimeline game={game} next={next} />
           <StepPanel s={s} us={us} them={them} name={name} total={total} />
-          {s.err && <p className="text-negative">{ERRORS[s.err] ?? 'Could not read the draft.'}</p>}
         </div>
       </div>
       {b && (
