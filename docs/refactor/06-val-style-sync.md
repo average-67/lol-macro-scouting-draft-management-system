@@ -210,5 +210,5 @@ Order now: A, then B and C in parallel, then D after B. E runs beside any of the
 | A | merged | #85 (`e94afec`) |
 | B | merged | #88 (`36daa08`) |
 | C | merged | #87 (`9d1400a`) |
-| D | in review |  |
+| D | merged | #89 (`9971d60`) |
 | E | merged | #86 (`451af94`) |

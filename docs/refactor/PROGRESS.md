@@ -205,6 +205,10 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 
 - D started: the team dialog goes.
 
+- D merged as #89 (`9971d60`): the team dialog is gone. `NeedOpponent` shows Val's inline team list, the Draft board Us and Them fields are filter selects (locked after the first step, with the reason), the Change team buttons are gone. `/teams` rings the saved team, so the G4 and G10 ring probes moved there. Full e2e 287 passed; frozen-test changes in `proof-tests.md`.
+
+- The Val style sync is done: lanes A to E merged.
+
 ## Open issues at handover (2026-12-19)
 
 - The frozen "map block: an icon dropped on the minimap…" e2e test always skips on LoL (the report editor has no Map button), so it proves nothing here.
