@@ -200,12 +200,12 @@ html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
   --brand-3: #0397ab;
   --side-1: #0397ab;
   --side-2: #0be0cf;
-  --gold: #0be0cf;
+  --gold: #dfc590;
   --chart-1: #0be0cf;
   --chart-2: #2ee6c5;
-  --chart-3: #0397ab;
+  --chart-3: #dfc590;
   --positive: #5bd68a;
-  --ring: #0be0cf;
+  --ring: #dfc590;
   --track: var(--ink-3);
 }
 
