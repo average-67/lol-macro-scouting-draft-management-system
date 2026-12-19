@@ -155,3 +155,4 @@ Changing the feed readers (`game.py`, `timeline.py`, `rows.py` and the others in
 
 - [Architecture](img/2026-12-12-architecture.svg): GRID files to the React app, with the leak scan.
 - [Request flow](img/2026-12-12-request-flow.svg): a picked team to an answer, an empty state or an error.
+- [Frontend before](img/2026-12-18-frontend-before.svg) and [after](img/2026-12-18-frontend-after.svg): the LoL frontend at `c4bc668` and after the port. The same folder holds the [URL model](img/2026-12-18-url-model.svg), [color layers](img/2026-12-18-color-layers.svg), [refactor plan](img/2026-12-18-refactor-plan.svg) and [request flow after](img/2026-12-18-request-flow-after.svg).

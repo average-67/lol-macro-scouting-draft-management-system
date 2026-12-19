@@ -1,0 +1,55 @@
+import type { PageName } from './nav'
+
+export type PageSearch = {
+  window?: string
+  vs?: string
+  side?: 'blue' | 'red'
+  game?: number
+  gone?: string
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+
+const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
+  window: (v) =>
+    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined,
+  vs: text,
+  side: (v) => (v === 'blue' || v === 'red' ? v : undefined),
+  game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
+  gone: text,
+}
+
+export const PAGE_KEYS = {
+  start: ['window', 'vs', 'side', 'game'],
+  draft: ['window', 'vs'],
+  players: ['window', 'side', 'game'],
+  jungle: ['window'],
+  objectives: ['window', 'side'],
+  maps: ['window'],
+  economy: ['window', 'side'],
+  matchup: ['window', 'vs', 'gone'],
+  report: ['window', 'vs'],
+} as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
+
+export const pageSearch =
+  <K extends keyof PageSearch>(...keys: K[]) =>
+  (raw: Record<string, unknown>) =>
+    Object.fromEntries(keys.map((k) => [k, READ[k](raw[k])])) as Pick<PageSearch, K>
+
+export const searchFor = (page: PageName | undefined, raw: Record<string, unknown>) =>
+  pageSearch(...(PAGE_KEYS[page ?? 'start'] as readonly (keyof PageSearch)[]))(raw)
+
+export const dropTeam = ({ team: _team, ...rest }: Record<string, unknown>) => rest
+
+export const teamOf = ({ team }: Record<string, unknown>) =>
+  typeof team === 'string' && team ? team : undefined
+
+const VERSUS_PAGES: readonly (string | undefined)[] = [undefined, 'draft', 'matchup', 'report']
+
+export const renameOpponent = (
+  page: string | undefined,
+  { opponent, ...rest }: Record<string, unknown>,
+) =>
+  typeof opponent === 'string' && opponent && rest.vs === undefined && VERSUS_PAGES.includes(page)
+    ? { ...rest, vs: opponent }
+    : rest

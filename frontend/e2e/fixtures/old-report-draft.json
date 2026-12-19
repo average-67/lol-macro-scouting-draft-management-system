@@ -1,0 +1,161 @@
+{
+  "report-draft:lol:cloud9-kia:lyon:default": {
+    "cover": ["lineup", "own-ab12cd34", "tendencies"],
+    "later": ["plan"],
+    "hidden": ["lineup"],
+    "off": {
+      "plan": ["row:They pick first", "aimed:Nocturne"],
+      "tendencies": ["Their first banOlaf"]
+    },
+    "own": {
+      "own-ab12cd34": {
+        "kind": "board",
+        "title": "Draft plan",
+        "text": "",
+        "items": [],
+        "map": "",
+        "rows": [
+          {
+            "id": "our-bans",
+            "label": "Our bans",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Olaf", "Nocturne"],
+            "badges": { "Olaf": "7/10 games" }
+          },
+          { "id": "our-picks", "label": "Our picks", "kind": "entity", "max": 5, "items": [] },
+          { "id": "their-bans", "label": "Their bans", "kind": "entity", "max": 5, "items": [] },
+          {
+            "id": "their-picks",
+            "label": "Their picks",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Ezreal"]
+          }
+        ]
+      }
+    },
+    "text": {
+      "tendencies/title": "Their calls",
+      "lineup/none": "No lineup in this window.",
+      "plan/Banned against them by LYON:title": "Bans we expect from them"
+    },
+    "order": { "plan": ["aimed:Cassiopeia", "aimed:Olaf", "ban:Lucian"] }
+  },
+  "report-draft:lol:cloud9-kia:none:default": {
+    "cover": ["lineup", "own-ab12cd34", "tendencies"],
+    "later": ["plan"],
+    "hidden": ["lineup"],
+    "off": {
+      "plan": ["row:They pick first", "aimed:Nocturne"],
+      "tendencies": ["Their first banOlaf"]
+    },
+    "own": {
+      "own-ab12cd34": {
+        "kind": "board",
+        "title": "Draft plan",
+        "text": "",
+        "items": [],
+        "map": "",
+        "rows": [
+          {
+            "id": "our-bans",
+            "label": "Our bans",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Olaf", "Nocturne"],
+            "badges": { "Olaf": "7/10 games" }
+          },
+          { "id": "our-picks", "label": "Our picks", "kind": "entity", "max": 5, "items": [] },
+          { "id": "their-bans", "label": "Their bans", "kind": "entity", "max": 5, "items": [] },
+          {
+            "id": "their-picks",
+            "label": "Their picks",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Ezreal"]
+          }
+        ]
+      }
+    },
+    "text": {
+      "tendencies/title": "Their calls with no opponent",
+      "lineup/none": "No lineup in this window."
+    },
+    "order": { "plan": ["aimed:Cassiopeia", "aimed:Olaf", "ban:Lucian"] }
+  },
+  "report-draft:lol:cloud9-kia:lyon:lcs-split-3-2026": {
+    "cover": ["lineup", "own-ab12cd34", "tendencies"],
+    "later": ["plan"],
+    "hidden": ["lineup"],
+    "off": {
+      "plan": ["row:They pick first", "aimed:Nocturne"],
+      "tendencies": ["Their first banOlaf"]
+    },
+    "own": {
+      "own-ab12cd34": {
+        "kind": "board",
+        "title": "Draft plan",
+        "text": "",
+        "items": [],
+        "map": "",
+        "rows": [
+          {
+            "id": "our-bans",
+            "label": "Our bans",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Olaf", "Nocturne"],
+            "badges": { "Olaf": "7/10 games" }
+          },
+          { "id": "our-picks", "label": "Our picks", "kind": "entity", "max": 5, "items": [] },
+          { "id": "their-bans", "label": "Their bans", "kind": "entity", "max": 5, "items": [] },
+          {
+            "id": "their-picks",
+            "label": "Their picks",
+            "kind": "entity",
+            "max": 5,
+            "items": ["Ezreal"]
+          }
+        ]
+      }
+    },
+    "text": {
+      "tendencies/title": "Their calls in split 3",
+      "lineup/none": "No lineup in this window.",
+      "plan/Banned against them by LYON:title": "Bans we expect from them"
+    },
+    "order": { "plan": ["aimed:Cassiopeia", "aimed:Olaf", "ban:Lucian"] }
+  },
+  "report-templates:lol": [
+    {
+      "name": "Match day",
+      "layout": {
+        "cover": ["own-ab12cd34", "tendencies", "lineup"],
+        "later": ["plan"],
+        "hidden": [],
+        "off": {},
+        "own": {
+          "own-ab12cd34": {
+            "kind": "board",
+            "title": "Draft plan",
+            "text": "",
+            "items": [],
+            "map": "",
+            "rows": [
+              {
+                "id": "our-bans",
+                "label": "Our bans",
+                "kind": "entity",
+                "max": 5,
+                "items": ["Pantheon"],
+                "badges": { "Pantheon": "7/22 games" }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "report-sheet-theme": "dark"
+}

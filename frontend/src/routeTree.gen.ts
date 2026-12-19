@@ -10,33 +10,234 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccuracyRouteImport } from './routes/accuracy'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TeamsIndexRouteImport } from './routes/teams.index'
+import { Route as TeamsTeamRouteImport } from './routes/teams.$team'
+import { Route as TeamsTeamIndexRouteImport } from './routes/teams.$team.index'
+import { Route as TeamsTeamDraftRouteImport } from './routes/teams.$team.draft'
+import { Route as TeamsTeamEconomyRouteImport } from './routes/teams.$team.economy'
+import { Route as TeamsTeamJungleRouteImport } from './routes/teams.$team.jungle'
+import { Route as TeamsTeamMapsRouteImport } from './routes/teams.$team.maps'
+import { Route as TeamsTeamMatchupRouteImport } from './routes/teams.$team.matchup'
+import { Route as TeamsTeamObjectivesRouteImport } from './routes/teams.$team.objectives'
+import { Route as TeamsTeamPlayersRouteImport } from './routes/teams.$team.players'
+import { Route as TeamsTeamReportRouteImport } from './routes/teams.$team.report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccuracyRoute = AccuracyRouteImport.update({
+  id: '/accuracy',
+  path: '/accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsIndexRoute = TeamsIndexRouteImport.update({
+  id: '/teams/',
+  path: '/teams/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsTeamRoute = TeamsTeamRouteImport.update({
+  id: '/teams/$team',
+  path: '/teams/$team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsTeamIndexRoute = TeamsTeamIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamDraftRoute = TeamsTeamDraftRouteImport.update({
+  id: '/draft',
+  path: '/draft',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamEconomyRoute = TeamsTeamEconomyRouteImport.update({
+  id: '/economy',
+  path: '/economy',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamJungleRoute = TeamsTeamJungleRouteImport.update({
+  id: '/jungle',
+  path: '/jungle',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamMapsRoute = TeamsTeamMapsRouteImport.update({
+  id: '/maps',
+  path: '/maps',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamMatchupRoute = TeamsTeamMatchupRouteImport.update({
+  id: '/matchup',
+  path: '/matchup',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamObjectivesRoute = TeamsTeamObjectivesRouteImport.update({
+  id: '/objectives',
+  path: '/objectives',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamPlayersRoute = TeamsTeamPlayersRouteImport.update({
+  id: '/players',
+  path: '/players',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamReportRoute = TeamsTeamReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/teams/$team': typeof TeamsTeamRouteWithChildren
+  '/teams/': typeof TeamsIndexRoute
+  '/teams/$team/draft': typeof TeamsTeamDraftRoute
+  '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/jungle': typeof TeamsTeamJungleRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
+  '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
+  '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/players': typeof TeamsTeamPlayersRoute
+  '/teams/$team/report': typeof TeamsTeamReportRoute
+  '/teams/$team/': typeof TeamsTeamIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/teams': typeof TeamsIndexRoute
+  '/teams/$team/draft': typeof TeamsTeamDraftRoute
+  '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/jungle': typeof TeamsTeamJungleRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
+  '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
+  '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/players': typeof TeamsTeamPlayersRoute
+  '/teams/$team/report': typeof TeamsTeamReportRoute
+  '/teams/$team': typeof TeamsTeamIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/about': typeof AboutRoute
+  '/accuracy': typeof AccuracyRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/teams/$team': typeof TeamsTeamRouteWithChildren
+  '/teams/': typeof TeamsIndexRoute
+  '/teams/$team/draft': typeof TeamsTeamDraftRoute
+  '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/jungle': typeof TeamsTeamJungleRoute
+  '/teams/$team/maps': typeof TeamsTeamMapsRoute
+  '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
+  '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/players': typeof TeamsTeamPlayersRoute
+  '/teams/$team/report': typeof TeamsTeamReportRoute
+  '/teams/$team/': typeof TeamsTeamIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/$'
+    | '/about'
+    | '/accuracy'
+    | '/privacy'
+    | '/terms'
+    | '/teams/$team'
+    | '/teams/'
+    | '/teams/$team/draft'
+    | '/teams/$team/economy'
+    | '/teams/$team/jungle'
+    | '/teams/$team/maps'
+    | '/teams/$team/matchup'
+    | '/teams/$team/objectives'
+    | '/teams/$team/players'
+    | '/teams/$team/report'
+    | '/teams/$team/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/$'
+    | '/about'
+    | '/accuracy'
+    | '/privacy'
+    | '/terms'
+    | '/teams'
+    | '/teams/$team/draft'
+    | '/teams/$team/economy'
+    | '/teams/$team/jungle'
+    | '/teams/$team/maps'
+    | '/teams/$team/matchup'
+    | '/teams/$team/objectives'
+    | '/teams/$team/players'
+    | '/teams/$team/report'
+    | '/teams/$team'
+  id:
+    | '__root__'
+    | '/'
+    | '/$'
+    | '/about'
+    | '/accuracy'
+    | '/privacy'
+    | '/terms'
+    | '/teams/$team'
+    | '/teams/'
+    | '/teams/$team/draft'
+    | '/teams/$team/economy'
+    | '/teams/$team/jungle'
+    | '/teams/$team/maps'
+    | '/teams/$team/matchup'
+    | '/teams/$team/objectives'
+    | '/teams/$team/players'
+    | '/teams/$team/report'
+    | '/teams/$team/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
+  AboutRoute: typeof AboutRoute
+  AccuracyRoute: typeof AccuracyRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  TeamsTeamRoute: typeof TeamsTeamRouteWithChildren
+  TeamsIndexRoute: typeof TeamsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +249,158 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accuracy': {
+      id: '/accuracy'
+      path: '/accuracy'
+      fullPath: '/accuracy'
+      preLoaderRoute: typeof AccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/': {
+      id: '/teams/'
+      path: '/teams'
+      fullPath: '/teams/'
+      preLoaderRoute: typeof TeamsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/$team': {
+      id: '/teams/$team'
+      path: '/teams/$team'
+      fullPath: '/teams/$team'
+      preLoaderRoute: typeof TeamsTeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/$team/': {
+      id: '/teams/$team/'
+      path: '/'
+      fullPath: '/teams/$team/'
+      preLoaderRoute: typeof TeamsTeamIndexRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/draft': {
+      id: '/teams/$team/draft'
+      path: '/draft'
+      fullPath: '/teams/$team/draft'
+      preLoaderRoute: typeof TeamsTeamDraftRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/economy': {
+      id: '/teams/$team/economy'
+      path: '/economy'
+      fullPath: '/teams/$team/economy'
+      preLoaderRoute: typeof TeamsTeamEconomyRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/jungle': {
+      id: '/teams/$team/jungle'
+      path: '/jungle'
+      fullPath: '/teams/$team/jungle'
+      preLoaderRoute: typeof TeamsTeamJungleRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/maps': {
+      id: '/teams/$team/maps'
+      path: '/maps'
+      fullPath: '/teams/$team/maps'
+      preLoaderRoute: typeof TeamsTeamMapsRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/matchup': {
+      id: '/teams/$team/matchup'
+      path: '/matchup'
+      fullPath: '/teams/$team/matchup'
+      preLoaderRoute: typeof TeamsTeamMatchupRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/objectives': {
+      id: '/teams/$team/objectives'
+      path: '/objectives'
+      fullPath: '/teams/$team/objectives'
+      preLoaderRoute: typeof TeamsTeamObjectivesRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/players': {
+      id: '/teams/$team/players'
+      path: '/players'
+      fullPath: '/teams/$team/players'
+      preLoaderRoute: typeof TeamsTeamPlayersRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/report': {
+      id: '/teams/$team/report'
+      path: '/report'
+      fullPath: '/teams/$team/report'
+      preLoaderRoute: typeof TeamsTeamReportRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
   }
 }
 
+interface TeamsTeamRouteChildren {
+  TeamsTeamDraftRoute: typeof TeamsTeamDraftRoute
+  TeamsTeamEconomyRoute: typeof TeamsTeamEconomyRoute
+  TeamsTeamJungleRoute: typeof TeamsTeamJungleRoute
+  TeamsTeamMapsRoute: typeof TeamsTeamMapsRoute
+  TeamsTeamMatchupRoute: typeof TeamsTeamMatchupRoute
+  TeamsTeamObjectivesRoute: typeof TeamsTeamObjectivesRoute
+  TeamsTeamPlayersRoute: typeof TeamsTeamPlayersRoute
+  TeamsTeamReportRoute: typeof TeamsTeamReportRoute
+  TeamsTeamIndexRoute: typeof TeamsTeamIndexRoute
+}
+
+const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
+  TeamsTeamDraftRoute: TeamsTeamDraftRoute,
+  TeamsTeamEconomyRoute: TeamsTeamEconomyRoute,
+  TeamsTeamJungleRoute: TeamsTeamJungleRoute,
+  TeamsTeamMapsRoute: TeamsTeamMapsRoute,
+  TeamsTeamMatchupRoute: TeamsTeamMatchupRoute,
+  TeamsTeamObjectivesRoute: TeamsTeamObjectivesRoute,
+  TeamsTeamPlayersRoute: TeamsTeamPlayersRoute,
+  TeamsTeamReportRoute: TeamsTeamReportRoute,
+  TeamsTeamIndexRoute: TeamsTeamIndexRoute,
+}
+
+const TeamsTeamRouteWithChildren = TeamsTeamRoute._addFileChildren(
+  TeamsTeamRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SplatRoute: SplatRoute,
+  AboutRoute: AboutRoute,
+  AccuracyRoute: AccuracyRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  TeamsTeamRoute: TeamsTeamRouteWithChildren,
+  TeamsIndexRoute: TeamsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
