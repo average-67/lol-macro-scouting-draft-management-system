@@ -252,7 +252,7 @@ Phase 5 closed. Three rounds ran. Round 3 found only test-locator and copy issue
 
 | # | Decision | Applied in |
 | -- | -- | -- |
-| D26 | Val's card rule covers content cards; state-colour edges, popovers, picker rows and the map frame keep LoL's borders and shadow. The Draft side cards and the next-step card carry `data-border="full"`, which keeps LoL's own border widths, so their 2 px side-colour top edge stays. The champion list and lane answers popovers, the Draft top pick row and the map frame carry `data-card="off"`, so the card rule skips them. No colour change. | S4; §4a; §10 #5 |
+| D26 | Val's card rule covers content cards; state-colour edges, popovers, picker rows and the map frame keep LoL's borders and shadow. The Draft side cards and the next-step card carry `data-border="full"`, which keeps LoL's own border widths, so their 2 px side-colour top edge stays. The champion list and lane answers popovers, the Draft top pick row and the map frame carry `data-card="off"`, so the card rule skips them. State-edge cards keep LoL's borders; their shadow follows §10 #4 (light card shadow in LoL ink, none in dark). No colour change. | S4; §4a; §10 #4, #5 |
 
 ## 1. Goal and limits
 
@@ -1061,6 +1061,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - G9 passes for the filter chip, team card, `TeamTag` and nav (with TeamCard) pairs. G10 passes (nav, ring and focus probes as the main ones).
   - G10 `chip/off`: v71 data greys no chip in Start's filter dialog, so S4 runs `states-diff` with `--allow-missing chip`. S5b re-points the probe at a greyed patch-range chip (M18) if v71 data has one, else drops it with the reason.
   - On a fine pointer at 1440 px, `/teams/cloud9-kia/players` shows Val's `PageScrollbar` thumb: the desktop page scrollbar shows again. From S4 to S5b Val's `html { scrollbar-width: none }` hides the native one and nothing replaces it.
+  - Val's reveal selectors (`html.rv` on `.bg-card.rounded-lg`) skip `[data-card="off"]`: a popover opened after load (champion list, lane answers) is fully visible, checked by opening each on Draft board and Players after `html.rv` is set.
   - At 375 px the drawer opens and contains the TeamCard.
   - The footer of `/teams/cloud9-kia/` shows LoL's Riot notice line word for word.
   - With empty storage, `/` lands on `/teams`. After opening `/teams/lyon/`, `localStorage.team` is `lyon` and `/` lands on `/teams/lyon/`.
