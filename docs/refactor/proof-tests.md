@@ -59,6 +59,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 12 | `spec.spec.ts` | judge question 2: the game-in-series filter changes Start and the API call |
 | 12 | `spec.spec.ts` | filters: a game place with no games is greyed with its reason as text, not a tooltip |
 | 12 | `part-b.spec.ts` | click to filter on Start: the blue side record sets side and shows as a chip |
+| 12 | `part-b.spec.ts` | opponent filter: a team never met in the window is greyed with its reason |
 | 16, 20 | `start.spec.ts` | the sidebar team card opens the same dialog |
 | 16 | `fixes.spec.ts` | the team search box takes focus when the team window opens |
 | 21 | `start-overview.spec.ts` | the old address {/summary, /brief, /reference} redirects to {/teams/cloud9-kia, /teams/cloud9-kia/report, /accuracy} and keeps the search |
@@ -99,8 +100,9 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 9 | L8a, L8b | seed test; layout-id and print tests |
 | 10 | L2 | `draft.spec.ts` "Draft board: at most one splash or loading art on the screen" |
 | 11 | L1 | `start-overview.spec.ts` "Start says so when the API answers in another window than the one asked" |
-| 15, `team` | C2 | ported `n-nav.spec.ts` tests |
-| `my-team` | C2 | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" |
+| 15, `team` | C2 | `n-nav.spec.ts` "with a saved team, / and an old page link open that team" and "the last team is saved once its page has opened"; Val's "with no team and none saved, / opens the team list" is not ported twice: E1's `start.spec.ts` test of that title holds it |
+| `my-team` | C2 | `n-vs.spec.ts` "a remembered team refills vs after the team changes and my-team keeps its key" |
+| 9 (D16) | C2 | `fix-review.spec.ts` "match report with no opponent: a remembered team fills vs, and every /sheet call carries an opponent" and "match report with no opponent and your team not in the data: /sheet asks with a team they met, and the draft with no opponent applies" (Val's "/sheet with no opponent" test, inverted) |
 | 17, 15 | E1 | `start.spec.ts` "with no team and none saved, / opens the team list" |
 | 18 | E1 | `flows.spec.ts` "the footer links About, Privacy and Terms and carries the Riot notice" |
 | 18, Player flags | E1 | `flows.spec.ts` "/terms carries the Riot notice, the licence line, the credit and the data cut" |
@@ -111,3 +113,4 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 - `spec.spec.ts` "judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5": scrolls the card into view before reading its `innerText`, because `Block`'s `content-visibility: auto` leaves an off-screen card's `innerText` empty (§9 row 1); the asserted fact is unchanged (L2).
 - `part-b.spec.ts` "Head to head without an opponent: a wide team grid greys teams with no games in the window, reason shown" (not frozen): it opens the team dialog from the "Which team are you?" field, because `NeedOpponent` has no inline team grid since S5b; the asserted fact is unchanged (L7).
 - `part-b.spec.ts` "Objectives: the control wards share is x/n wards and at most 100%": scrolls the row into view before reading its `innerText`, because the row sits in a `Block` below the fold and `content-visibility: auto` leaves its `innerText` empty (§9 row 3, M25); the asserted fact is unchanged (L4).
+- The frozen tests that call `openFilters`: `spec.spec.ts` "judge question 2: the game-in-series filter changes Start and the API call" (§9 row 12), "filters: a game place with no games is greyed with its reason as text, not a tooltip" (§9 row 12) and "macro context: Objectives side filter changes the numbers" (§9 row 3); `part-b.spec.ts` "opponent filter: a team never met in the window is greyed with its reason" (§9 row 12); and L2's `draft.spec.ts` "Draft board: a window change keeps the series and its step" (§9 row 1). The helper's button locator `/^Filters( \(|\s?\d)/` becomes Val's `/^Filters \d/`, because no page shows the old "Filters (N)" label any more (`grep -rn "Filters (" src` is empty); the asserted facts are unchanged (C2). The same locator serves the unfrozen `flows.spec.ts` filter loop and the `spec.spec.ts` opponent, side and window filter tests.

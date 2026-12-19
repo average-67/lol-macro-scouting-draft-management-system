@@ -41,6 +41,7 @@ export const APP = {
   } as Record<string, string>,
   // Any report page, for the checks that need one.
   anyPage: `${TEAM}/players`,
+  sureCardTeam: 'g2-esports',
   mapPage: '/maps',
   report: {
     path: '/report',
