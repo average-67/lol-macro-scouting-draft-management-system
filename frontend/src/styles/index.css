@@ -191,21 +191,21 @@ html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
   --scroll: #2e2e30;
   --scroll-hover: #4b4b4c;
   --scroll-firefox: #3d3d3f;
-  --primary: #c8aa6e;
+  --primary: #dfc590;
   --primary-foreground: #05080c;
-  --accent-text: #c8aa6e;
-  --accent-tint: rgb(200 170 110 / 0.12);
-  --brand: #c8aa6e;
+  --accent-text: #dfc590;
+  --accent-tint: rgb(223 197 144 / 0.12);
+  --brand: #dfc590;
   --brand-2: #eef0f3;
-  --brand-3: #785a28;
-  --side-1: #c8aa6e;
+  --brand-3: #a17936;
+  --side-1: #dfc590;
   --side-2: #2ee6c5;
-  --gold: #c8aa6e;
-  --chart-1: #c8aa6e;
+  --gold: #dfc590;
+  --chart-1: #dfc590;
   --chart-2: #2ee6c5;
-  --chart-3: #785a28;
+  --chart-3: #a17936;
   --positive: #5bd68a;
-  --ring: #c8aa6e;
+  --ring: #dfc590;
   --track: var(--ink-3);
 }
 
