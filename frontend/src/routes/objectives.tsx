@@ -3,7 +3,14 @@ import type { FirstSide, MacroLine, ObjectivesOut, Rate, Turret } from '@/api/ge
 import { useObjectives } from '@/api/generated'
 import { RateText } from '@/components/legacy/rate'
 import { Card, Grid2, Section } from '@/components/legacy/section'
-import { BarRows, CompareBars, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/legacy/viz'
+import {
+  BarRows,
+  CompareBars,
+  Kpi,
+  KpiStrip,
+  TableWrap,
+  VerdictBand,
+} from '@/components/legacy/viz'
 import { FilterBy, LolFilters } from '@/components/legacy/lol-filters'
 import { PageHead, Status } from '@/components/legacy/shell'
 import { clock } from '@/lib/text/format'

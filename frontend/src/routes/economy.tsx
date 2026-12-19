@@ -13,7 +13,14 @@ import {
 } from 'recharts'
 import { RateText } from '@/components/legacy/rate'
 import { Card, Grid2, Section } from '@/components/legacy/section'
-import { CompareBars, Kpi, KpiStat, KpiStrip, TableWrap, VerdictBand } from '@/components/legacy/viz'
+import {
+  CompareBars,
+  Kpi,
+  KpiStat,
+  KpiStrip,
+  TableWrap,
+  VerdictBand,
+} from '@/components/legacy/viz'
 import { LolFilters } from '@/components/legacy/lol-filters'
 import { PageHead, Status } from '@/components/legacy/shell'
 import { percent, solid } from '@/lib/stats/rate'

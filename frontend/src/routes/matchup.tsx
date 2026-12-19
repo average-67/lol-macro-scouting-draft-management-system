@@ -15,7 +15,14 @@ import { NeedOpponent, NotInData, useVersus } from '@/components/legacy/team-pic
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { WhyText } from '@/components/shared/why-text'
 import { Card, Grid2, Section } from '@/components/legacy/section'
-import { HeatCell, HeatLegend, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/legacy/viz'
+import {
+  HeatCell,
+  HeatLegend,
+  Kpi,
+  KpiStrip,
+  TableWrap,
+  VerdictBand,
+} from '@/components/legacy/viz'
 import { LolFilters } from '@/components/legacy/lol-filters'
 import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/legacy/shell'
 import { TeamPair } from '@/components/legacy/team-tag'
