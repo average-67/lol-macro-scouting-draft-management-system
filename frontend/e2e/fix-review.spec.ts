@@ -50,8 +50,9 @@ test('head to head: going back to no team renders nothing stale', async ({ page 
   await page.goBack()
   await page.waitForTimeout(500)
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
-  expect(seen.length).toBeGreaterThan(0)
+  expect(seen.some((t) => t.includes('Head to head sets the two teams side by side'))).toBe(true)
   expect(seen.filter((t) => t.includes('undefined'))).toEqual([])
+  await expect(page).toHaveURL((u) => u.searchParams.get('vs') === 'lyon')
 })
 
 test('match report with no opponent: a remembered team fills vs, and every /sheet call carries an opponent', async ({
