@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from lol_draft.api.app import contract, create_app, warm
-from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
+from lol_draft.core.settings import CONTRACT, EVALUATION_MD, TITLE, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
 
@@ -73,18 +73,18 @@ def run_open_access(args: argparse.Namespace) -> int:
     from lol_draft.openaccess.client import Client, OpenAccessError
 
     settings = Settings.from_env()
-    store = sync.Store((args.dir or settings.open_access_root) / args.title, args.title)
+    store = sync.Store(args.dir or settings.open_access_dir, TITLE)
     if args.action == "status":
         sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
         return 0
     try:
         counts = sync.sync(
-            Client.from_settings(args.title, settings), store, since=args.since, limit=args.limit
+            Client.from_settings(TITLE, settings), store, since=args.since, limit=args.limit
         )
     except OpenAccessError as e:
         sys.stderr.write(f"{e}\n")
         return 1
-    log.info("open access %s: %s", args.title, dict(counts))
+    log.info("open access %s: %s", TITLE, dict(counts))
     return 0
 
 
@@ -138,15 +138,14 @@ def parser() -> argparse.ArgumentParser:
     m.set_defaults(run=run_mcp)
     a = sub.add_parser(
         "open-access",
-        help="download GRID Open Access data outside the repo (sync), or show what is stored",
+        help="download League of Legends GRID Open Access data outside the repo (sync), or show it",
     )
     a.add_argument("action", choices=("sync", "status"))
-    a.add_argument("--title", choices=("lol", "val"), default="lol")
     a.add_argument(
         "--dir",
         type=Path,
         default=None,
-        help="where the data goes (default: GRID_OA_DIR, else ../grid-open-access)",
+        help="where the data goes (default: GRID_OA_DIR/lol, else ../grid-open-access/lol)",
     )
     a.add_argument(
         "--since",

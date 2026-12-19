@@ -94,3 +94,17 @@ def test_dao_imports_no_service_or_command() -> None:
 
 def test_services_import_no_command() -> None:
     assert _outside("services", ("lol_draft.core", "lol_draft.schemas", "lol_draft.dao")) == []
+
+
+def test_only_the_settings_module_reads_the_environment() -> None:
+    found = []
+    for path in SRC.rglob("*.py"):
+        rel = path.relative_to(SRC).as_posix()
+        for node in ast.walk(ast.parse(path.read_text())):
+            from_os = isinstance(node, ast.ImportFrom) and node.module == "os"
+            reads = from_os and any(a.name in {"environ", "getenv"} for a in node.names)
+            if rel != "core/settings.py" and (
+                reads or (isinstance(node, ast.Attribute) and node.attr in {"environ", "getenv"})
+            ):
+                found.append(rel)
+    assert found == []

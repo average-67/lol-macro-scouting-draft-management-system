@@ -11,8 +11,9 @@ APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
 OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
-# each developer's own GRID Open Access key, one per app; only ever read from the environment
-OPEN_ACCESS_KEY_VARS = {"lol": "LOL_DRAFT_KEY", "val": "VAL_SCOUT_KEY"}
+TITLE = "lol"  # GRID's short name of this app's game: the only title it downloads
+# your own GRID Open Access key; only ever read from the environment
+OPEN_ACCESS_KEY_VARS = {TITLE: "LOL_DRAFT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
 
 
@@ -33,6 +34,10 @@ class Settings:
     mcp_api: str = "http://127.0.0.1:8100"  # the API `lol-draft mcp` reads
     open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
+
+    @property
+    def open_access_dir(self) -> Path:  # this game's folder under the root
+        return self.open_access_root / TITLE
 
     @classmethod
     def from_env(cls) -> Settings:

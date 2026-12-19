@@ -22,8 +22,8 @@ log = logging.getLogger("lol_draft")
 
 CENTRAL = "https://api-op.grid.gg/central-data/graphql"
 STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"
-# each developer's own key, one per app (one account per person, terms 2.5): two titles download
-# at once, each under its own key's limits
+# each developer's own key, one per app (one account per person, terms 2.5): an app downloads
+# its own game only, under its own key's limits
 
 REGISTER = "https://riot.grid.gg/register"
 # requests a minute, under GRID's limits (Central Data 20, Series State 180)
