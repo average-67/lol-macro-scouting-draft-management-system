@@ -172,3 +172,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - L6 Economy merged as #74 (`26c63b7`) after a review with no findings.
 - L9 Accuracy and About merged as #75 (`8412bdd`) after a review; About's places credit now names Leaguepedia; `components/legacy/` is gone.
 - All lanes are merged. Running: B1 (BarList bars on phones, found by the L9 review), C1 (unit tests), C2 (final e2e). Then C3, C4, V1.
+- C1 unit tests merged as #76 (`2dfd38f`): 254 unit tests, every logic file has a same-path test or a listed reason.
+- Clock fix merged as #77 (`8893dfb`): `clock()` rounds before it splits minutes and seconds (a bug from before the port printed `10:60`).
+- B1 merged as #78 (`6ddaa44`): BarList keeps a bar of at least 47 px on phones (the L9 review found 0.6 px).
+- C2 final e2e merged as #79 (`7846b32`) after a review: Val's generic specs on LoL pages, the D16 pair, `e2e:visual` with 72 baselines; full suite 285 passed, 0 failed. Start's two small links got Val's 44 px tap target.
+- Running: C3. Then C4 and V1.
