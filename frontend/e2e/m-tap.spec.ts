@@ -23,9 +23,10 @@ test('the error notice buttons are 44 px tall', async ({ page }) => {
   await tall(alert.locator('button, a'))
 })
 
-test.fixme('the Start links are 44 px tall', async ({ page }) => {
-  await page.goto(APP.teamPath)
+test('the Start links are 44 px tall', async ({ page }) => {
+  await page.goto('/teams/g2-esports')
   await page.getByRole('link', { name: 'How we test them' }).waitFor()
   await tall(page.getByRole('link', { name: 'How we test them' }))
+  await page.locator('[data-attn="sure-card"] a').first().waitFor()
   await tall(page.locator('[data-attn="sure-card"] a'))
 })
