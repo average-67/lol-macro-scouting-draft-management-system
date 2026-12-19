@@ -48,7 +48,7 @@ test('the sidebar team card opens the same dialog', async ({ page }) => {
 test('the dialog has no serious accessibility issue', async ({ page }) => {
   await setTheme(page, 'light')
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   await page.getByRole('button', { name: 'Change team' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(await seriousAxe(page)).toEqual([])

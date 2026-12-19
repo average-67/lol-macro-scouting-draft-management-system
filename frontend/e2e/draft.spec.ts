@@ -94,7 +94,7 @@ test('Draft board: the older own-team key moves to my-team once, and the board f
       sessionStorage.setItem('seeded', '1')
     }
   }, APP.opponent)
-  await open(page, `/draft?team=${APP.team}`)
+  await open(page, `${APP.teamPath}/draft`)
   await expect(page.getByText('Step 1 of 20')).toBeVisible()
   expect(
     await page.evaluate(() => [

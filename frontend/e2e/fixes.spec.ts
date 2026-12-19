@@ -39,7 +39,7 @@ test("a new team shows loading, never the last team's numbers under the new name
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   // the next team's answers arrive late, as from a cold server
   await page.route(
     (u) =>
@@ -102,7 +102,7 @@ test('blocked storage: the page still gets a theme, and the theme button still s
 
 test('the team search box takes focus when the team window opens', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   await page.getByRole('button', { name: 'Change team' }).click()
   await expect(
     page

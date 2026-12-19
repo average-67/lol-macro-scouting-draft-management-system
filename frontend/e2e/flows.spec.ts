@@ -174,7 +174,7 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
 test.describe('intro', () => {
   test.use({ reducedMotion: 'no-preference' })
   test('plays on a fresh session, not after a reload', async ({ page }) => {
-    await page.goto(`/?${base}`)
+    await page.goto(`${APP.teamPath}?vs=${APP.opponent}`)
     await expect(page.locator('.intro')).toBeVisible()
     await expect(page.locator('.intro')).toHaveCount(0, { timeout: 8000 })
     await page.reload()
