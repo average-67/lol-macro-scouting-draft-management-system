@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { usePlaces } from '@/hooks/use-player-places'
 import { countryName, playerCountry } from '@/lib/game/flags'
 
@@ -9,8 +10,9 @@ export function PlayerFlag({
   handle?: string | null
   className?: string
 }) {
+  const [missing, setMissing] = useState<string>()
   const code = playerCountry(usePlaces()?.players, handle)
-  if (!code) return null
+  if (!code || code === missing) return null
   const name = countryName(code)
   return (
     <img
@@ -19,6 +21,7 @@ export function PlayerFlag({
       title={name}
       width={16}
       height={12}
+      onError={() => setMissing(code)}
       className={`mr-1.5 inline-block h-3 w-4 rounded-[2px] align-baseline ${className}`}
     />
   )
