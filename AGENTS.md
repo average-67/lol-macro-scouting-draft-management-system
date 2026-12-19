@@ -36,6 +36,7 @@ Places, the same in both apps: a team and a player each have `country` (ISO 3166
 - IDs are strings.
 - Picks and bans are `team-picked-character` / `team-banned-character` events and the game's `draftActions` (sequence, pick/ban, team, champion).
 - There are no player roles and no ward events. Jungle and objective activity comes from scuttle, dragon, grub, herald and baron events.
+- A second GRID source, Riot Games Open Access, is downloaded by `lol-draft open-access sync` into `GRID_OA_DIR/lol` (outside the repo, `../grid-open-access/lol` by default, with your own key) and read by `lol-draft ingest` as `source = 'open_access'`; the rules above hold for it too (no commit, no upload, no raw or bulk form out of the machine). Details: `docs/backend-guide.md` 4.3.1 and 4.3.2.
 - Full rules: `AGENTS.md` and `README.md` in the data repo.
 
 ## Commands
