@@ -141,7 +141,7 @@ export function TeamList({
                 asChild
                 data-border="full"
                 className={cn(
-                  'lift flex h-full w-full min-w-0 items-center gap-4 p-4 text-left motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
+                  'dark-panel lift flex h-full w-full min-w-0 items-center gap-4 p-4 text-left motion-safe:hover:-translate-y-1 sm:px-6 sm:py-5',
                   on ? 'border-brand bg-card ring-1 ring-brand' : 'border-border bg-card',
                   t.off && 'cursor-not-allowed opacity-45',
                 )}

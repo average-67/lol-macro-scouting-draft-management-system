@@ -87,7 +87,8 @@
   --text-answer--line-height: 38px;
 }
 
-:root {
+:root,
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .dark-panel {
   --snow: var(--ink-12);
 
   --badge-1: #e0558f;
@@ -174,7 +175,8 @@
   --chart-3: #0397ab;
 }
 
-html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
+html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]),
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .dark-panel {
   --ink-1: #000000;
   --ink-2: #0b0b0d;
   --ink-3: #151518;
@@ -253,6 +255,41 @@ html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
   --chart-3: #6fc7c9;
 }
 
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] {
+  --shadow-ink: 15 25 35;
+  --ink-1: #c9d6e3;
+  --ink-2: #f4f7fa;
+  --ink-3: #e4ebf2;
+  --ink-4: #e1f3f2;
+  --ink-5: #d3dde7;
+  --ink-6: #b4c4d4;
+  --ink-7: #a9bbcd;
+  --ink-8: #647282;
+  --ink-9: #5f7186;
+  --ink-10: #4d5b6a;
+  --ink-11: #3f4c59;
+  --ink-12: #0f1923;
+  --primary: #007c8a;
+  --primary-foreground: #ffffff;
+  --accent-text: #007c8a;
+  --accent-tint: rgb(0 124 138 / 0.08);
+  --brand: #007c8a;
+  --brand-2: #0f1923;
+  --brand-3: #0397ab;
+  --side-1: #005a82;
+  --side-2: #007c8a;
+  --gold: #8a6a2e;
+  --chart-1: #0397ab;
+  --chart-2: #086456;
+  --chart-3: #b08d4a;
+  --ring: #8a6a2e;
+  --positive: #11683b;
+  --negative: #a8301f;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 650;
+  font-weight: 450;
+}
+
 [data-game="lol"][data-palette="b"]:not([data-theme="light"]) {
   --ink-1: #0a1428;
   --ink-2: #111c2e;
@@ -313,6 +350,12 @@ html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
   --chart-2: #b08d4a;
   --chart-3: #6fc7c9;
 }
+
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .dark-panel { color: var(--foreground); --lift-bg: var(--raised); }
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .dark-panel .logo-dark { display: inline; }
+html:not([data-palette="b"])[data-game="lol"][data-theme="light"] .dark-panel .logo-light { display: none; }
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
