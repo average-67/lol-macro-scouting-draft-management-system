@@ -138,7 +138,7 @@ test('opponent filter: a team never met in the window is greyed with its reason'
   const never = teams.find((t) => t.slug !== APP.team && !met.has(t.slug))!
   await open(page, `/?${q}&window=all`)
   await (await openFilters(page)).getByRole('button', { name: /^Opponent/ }).click()
-  await page.getByRole('textbox', { name: 'Search opponent' }).fill(never.name)
+  await page.getByRole('combobox', { name: 'Search opponent' }).fill(never.name)
   const option = page.getByRole('option', { name: new RegExp(never.name) }).first()
   await expect(option).toHaveAttribute('aria-disabled', 'true')
   await expect(option).toContainText(/Under 2 meetings in All games/)
