@@ -87,11 +87,11 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | -- | -- | -- |
 | 1 | L2 | the new series tests (`series.test.ts`, `use-series.test.tsx` and the e2e cases) |
 | 6 | L9 | Accuracy heading and the chart with x/n |
-| 7 | L1 | the Start Head-to-head tile window test |
+| 7 | L1 | `start-overview.spec.ts` "the Head-to-head tile asks /habits in the matchup's own window" |
 | 8 | L7 | `gone` chips; both `/habits` requests carry the matchup's `scope.window` |
 | 9 | L8a, L8b | seed test; layout-id and print tests |
 | 10 | L2 | at most one splash or HeadArt splash on the Draft board |
-| 11 | L1 | fallback-window note from a rewritten `scope.window` |
+| 11 | L1 | `start-overview.spec.ts` "Start says so when the API answers in another window than the one asked" |
 | 15, `team` | C2 | ported `n-nav.spec.ts` tests |
 | `my-team` | C2 | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" |
 | 17, 15 | E1 | `start.spec.ts` "with no team and none saved, / opens the team list" |
@@ -99,3 +99,5 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 18, Player flags | E1 | `flows.spec.ts` "/terms carries the Riot notice, the licence line, the credit and the data cut" |
 | `report-draft:lol:...`, `report-templates:lol` | L8a | seed test |
 | Player flags | L3 | no `ru` or `by` flag on Players |
+
+- `part-b.spec.ts` "opponent filter: a team never met in the window is greyed with its reason": locator role `textbox` to `combobox` for "Search opponent" (D23, E1 role locators, P5R3-01); the asserted fact is unchanged (L1).

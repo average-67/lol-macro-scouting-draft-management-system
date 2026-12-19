@@ -1,55 +1,32 @@
-import { FilterBy } from '../legacy/lol-filters'
 import type { ChampionStat, HabitsOut, Role } from '@/api/generated'
+import { FilterBy } from '../filters/page-filters'
+import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
-import { Held, HabitsExtra } from './habits-extra'
+import { Block, Grid2, KpiStrip } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
-import { RateBar, RateText } from '../legacy/rate'
-import { Card, Grid2, Section } from '../legacy/section'
+import { RateBar, RateText } from '../shared/rate'
+import { Section } from '../shared/section'
+import { Kpi, Limited, TableWrap } from '../shared/viz'
+import { Held, HabitsExtra } from './habits-extra'
 import { percent, solid } from '@/lib/stats/rate'
-import { BarRows, Kpi, KpiStrip, Limited, TableWrap } from '../legacy/viz'
 
-/** The rest of the habits answer, below the key calls: record, pick and ban bars, how they open, champion pool. Fearless lives on the Draft board. */
-export function DraftDetail({ h }: { h: HabitsOut }) {
+type RecordOut = HabitsOut['record']
+
+function winEdge(record: RecordOut) {
+  if (
+    !solid(record.blue) ||
+    !solid(record.red) ||
+    Math.abs(percent(record.blue) - percent(record.red)) < 15
+  )
+    return undefined
+  return percent(record.blue) > percent(record.red) ? 'blue' : 'red'
+}
+
+function RecordStrip({ h }: { h: HabitsOut }) {
   const { record } = h
   const ban = h.first_bans[0]
   const pick = h.first_picks[0]
-  const pool = h.champions.filter((c) => c.picked.x > 0).sort((a, b) => b.picked.x - a.picked.x)
-
-  const pickBars = pool.slice(0, 8).map((c) => ({
-    key: c.champion,
-    label: (
-      <>
-        <ChampionIcon name={c.champion} size={22} />
-        {c.champion}
-      </>
-    ),
-    rate: c.picked,
-    league: c.league.n ? (100 * c.league.x) / c.league.n : undefined,
-    sub: <PlayedBy c={c} />,
-  }))
-  const banBars = h.champions
-    .filter((c) => c.banned.x > 0)
-    .sort((a, b) => b.banned.x - a.banned.x)
-    .slice(0, 8)
-    .map((c) => ({
-      key: c.champion,
-      label: (
-        <>
-          <ChampionIcon name={c.champion} size={22} banned />
-          {c.champion}
-        </>
-      ),
-      rate: c.banned,
-    }))
-
-  const edge =
-    solid(record.blue) &&
-    solid(record.red) &&
-    Math.abs(percent(record.blue) - percent(record.red)) >= 15
-      ? percent(record.blue) > percent(record.red)
-        ? 'blue'
-        : 'red'
-      : undefined
+  const edge = winEdge(record)
   return (
     <>
       {edge && (
@@ -80,45 +57,91 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
         {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
         {pick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
       </KpiStrip>
+    </>
+  )
+}
 
+function LeanBars({ pool }: { pool: ChampionStat[] }) {
+  return (
+    <BarList
+      items={pool.slice(0, 8).map((c) => ({
+        key: c.champion,
+        label: c.champion,
+        icon: <ChampionIcon name={c.champion} size={22} />,
+        rate: c.picked,
+        ref: c.league.n ? (100 * c.league.x) / c.league.n : undefined,
+        sub: <PlayedBy c={c} />,
+      }))}
+    />
+  )
+}
+
+function BanBars({ h }: { h: HabitsOut }) {
+  return (
+    <BarList
+      tone="chart-3"
+      items={h.champions
+        .filter((c) => c.banned.x > 0)
+        .sort((a, b) => b.banned.x - a.banned.x)
+        .slice(0, 8)
+        .map((c) => ({
+          key: c.champion,
+          label: c.champion,
+          icon: <ChampionIcon name={c.champion} size={22} banned />,
+          rate: c.banned,
+        }))}
+    />
+  )
+}
+
+function PoolTable({ pool }: { pool: ChampionStat[] }) {
+  return (
+    <Section
+      title="Champion pool"
+      sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00"
+    >
+      <TableWrap>
+        <table className="w-full min-w-[640px] border-collapse">
+          <thead>
+            <tr className="border-b border-border text-left text-label text-muted-foreground">
+              <th className="py-1.5 font-medium">Champion</th>
+              <th className="py-1.5 font-medium">Role</th>
+              <th className="py-1.5 text-right font-medium">Picked</th>
+              <th className="py-1.5 text-right font-medium">Won</th>
+              <th className="py-1.5 text-right font-medium">Banned against them</th>
+              <th className="py-1.5 text-right font-medium">Lane</th>
+            </tr>
+          </thead>
+          <tbody>
+            <Limited items={pool} cols={6}>
+              {(c) => <PoolRow key={c.champion} c={c} />}
+            </Limited>
+          </tbody>
+        </table>
+      </TableWrap>
+    </Section>
+  )
+}
+
+/** The rest of the habits answer, below the key calls: record, pick and ban bars, how they open, champion pool. Fearless lives on the Draft board. */
+export function DraftDetail({ h }: { h: HabitsOut }) {
+  const pool = h.champions.filter((c) => c.picked.x > 0).sort((a, b) => b.picked.x - a.picked.x)
+  return (
+    <>
+      <RecordStrip h={h} />
       <Grid2>
-        <Card
+        <Block
           title="Which champions do they lean on?"
           sub="Games picked out of their games; the tick is the league's pick rate"
         >
-          <BarRows items={pickBars} />
-        </Card>
-        <Card title="Which champions do they ban?" sub="Games they banned it out of their games">
-          <BarRows items={banBars} tone="chart-3" />
-        </Card>
+          <LeanBars pool={pool} />
+        </Block>
+        <Block title="Which champions do they ban?" sub="Games they banned it out of their games">
+          <BanBars h={h} />
+        </Block>
       </Grid2>
-
       <HabitsExtra h={h} />
-
-      <Section
-        title="Champion pool"
-        sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00"
-      >
-        <TableWrap>
-          <table className="w-full min-w-[640px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Champion</th>
-                <th className="py-1.5 font-medium">Role</th>
-                <th className="py-1.5 text-right font-medium">Picked</th>
-                <th className="py-1.5 text-right font-medium">Won</th>
-                <th className="py-1.5 text-right font-medium">Banned against them</th>
-                <th className="py-1.5 text-right font-medium">Lane</th>
-              </tr>
-            </thead>
-            <tbody>
-              <Limited items={pool} cols={6}>
-                {(c) => <PoolRow key={c.champion} c={c} />}
-              </Limited>
-            </tbody>
-          </table>
-        </TableWrap>
-      </Section>
+      <PoolTable pool={pool} />
     </>
   )
 }

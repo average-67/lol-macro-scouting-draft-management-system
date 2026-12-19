@@ -96,3 +96,39 @@ test('the side navigation has no Summary and the shared pages carry the same nam
     )
   }
 })
+
+test("the Head-to-head tile asks /habits in the matchup's own window", async ({ page }) => {
+  await page.route(`**/api/teams/${APP.team}/matchup*`, async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    await route.fulfill({
+      response: res,
+      json: { ...body, scope: { ...body.scope, window: '2026' } },
+    })
+  })
+  const asked = page.waitForRequest(
+    (r) =>
+      new URL(r.url()).pathname === `/api/teams/${APP.team}/habits` &&
+      r.url().includes('window=2026'),
+  )
+  await open(page, `${APP.teamPath}?vs=${APP.opponent}`)
+  await asked
+  await expect(page.locator('main a[href*="/matchup"]')).toContainText('Ban aimed at them')
+})
+
+test('Start says so when the API answers in another window than the one asked', async ({
+  page,
+}) => {
+  await page.route(`**/api/teams/${APP.team}/habits*`, async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    await route.fulfill({
+      response: res,
+      json: { ...body, scope: { ...body.scope, window: '2026' } },
+    })
+  })
+  await open(page, `${APP.teamPath}?window=lcs-split-3-2026`)
+  await expect(page.locator('main')).toContainText(
+    'has too few games for this team or the opponent',
+  )
+})

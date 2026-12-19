@@ -9,9 +9,9 @@ import {
   useState,
 } from 'react'
 import type { Rate } from '@/api/generated'
-import { RateText } from '../legacy/rate'
-import { useLegacySearch } from '@/hooks/use-legacy-search'
-import { usePageSearch } from '@/hooks/use-teams'
+import { RateText } from '../shared/rate'
+import { Skeleton } from '../ui/skeleton'
+import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { pageOf, teamTarget } from '@/lib/nav/nav'
 import { searchFor } from '@/lib/nav/page-search'
 
@@ -39,16 +39,12 @@ export type Sure = {
 /** "What we're sure of": up to three cards, never padded; none at all when nothing qualifies. */
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
-  const { team } = useLegacySearch()
+  const team = useRouteTeam() ?? ''
   if (pending)
     return (
-      <div
-        role="status"
-        aria-label="Loading"
-        className="mt-6 h-36 animate-pulse rounded-lg bg-accent-tint"
-      >
+      <Skeleton role="status" aria-label="Loading" className="mt-6 h-36">
         <span className="sr-only">Loading what we're sure of</span>
-      </div>
+      </Skeleton>
     )
   if (cards.length === 0) return null
   return (
