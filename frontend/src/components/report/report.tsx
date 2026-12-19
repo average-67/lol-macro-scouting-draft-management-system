@@ -4,9 +4,10 @@ import { useTeams } from '@/api/generated'
 import { useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
-import { RateText } from '../legacy/rate'
+import { RateText } from '@/components/shared/rate'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
-import { TeamTag } from '../legacy/team-tag'
+import { TeamTag } from '@/components/teams/team-tag'
+import { LICENCE, riotNotice } from '@/lib/text/notices'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
@@ -88,15 +89,9 @@ function SheetThemePicker() {
   )
 }
 
-/** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
-export const riotNotice = (app: string) =>
-  `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
-export const LICENCE =
-  'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
-
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
-const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
+const DARK_PAGE: Record<string, string> = { lol: '#0a1428' }
 
 /** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
 const boxStyle = (box: string, dark: boolean) =>

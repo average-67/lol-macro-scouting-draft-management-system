@@ -82,3 +82,25 @@ test('with the planning board and a checklist added, the sheet still prints on 3
   await page.getByRole('button', { name: 'Edit report' }).click()
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
+
+test('print shows the sheet alone: the editor layout stays, the rest of the page has no box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 794, height: 1123 })
+  await open(page, `${APP.teamPath}/report?vs=lyon`)
+  await page.locator('.rp-cover .rp-tile').first().waitFor()
+  await page.emulateMedia({ media: 'print' })
+  const shown = await page
+    .locator('main .page-in > *')
+    .evaluateAll((els) =>
+      els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.className),
+    )
+  expect(shown).toEqual(['ed-layout'])
+  for (const part of ['aside', 'footer'])
+    expect(
+      await page.locator(part).evaluateAll((els) => els.filter((e) => e.getClientRects().length)),
+    ).toHaveLength(0)
+  const text = (selector: string) =>
+    page.locator(selector).evaluate((e) => (e as HTMLElement).innerText.trim())
+  expect(await text('main')).toBe(await text('.paper'))
+})

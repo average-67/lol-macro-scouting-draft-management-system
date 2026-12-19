@@ -528,3 +528,21 @@ test('a checklist item renamed with pauses keeps the caret, Escape puts it back,
   ).toBeVisible()
   await page.getByRole('button', { name: 'Reset all' }).click()
 })
+
+test('layout ids: a saved layout with the before ids keeps its hidden section, off tiles, tile order and edited titles', async ({
+  page,
+}) => {
+  await seedOldDrafts(page)
+  await open(page, `${APP.teamPath}/report?vs=lyon`)
+  const paper = page.locator('.paper')
+  const aimed = paper.locator('.rp-rows > *', { hasText: 'Bans we expect from them' })
+  await expect(paper.getByRole('heading', { name: 'Their calls', exact: true })).toBeVisible()
+  await expect(aimed.locator('.rp-name')).toHaveText(['Cassiopeia', 'Olaf', 'Lee Sin', 'Lucian'])
+  await expect(paper.getByRole('heading', { name: 'The lineup', exact: true })).toHaveCount(0)
+  await expect(paper.getByRole('heading', { name: 'They pick first', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Edit report' }).click()
+  await expect(panel(page).getByRole('checkbox', { name: 'The lineup' })).not.toBeChecked()
+  await expect(aimed.locator('.ed-off .rp-name')).toHaveText(['Nocturne'])
+  await expect(paper.locator('.rp-rows > .ed-off', { hasText: 'They pick first' })).toHaveCount(1)
+  await expect(paper.locator('.rp-tile.ed-off', { hasText: 'Their first ban' })).toHaveCount(1)
+})
