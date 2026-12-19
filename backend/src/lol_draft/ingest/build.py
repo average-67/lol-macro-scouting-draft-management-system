@@ -319,10 +319,14 @@ def _add_open_access(
     report: IngestReport,
 ) -> None:
     if not source.available():
-        log.info("open access states not found in %s: skipped", source.folder)
+        log.info("open access folder not found (%s): second source skipped", source.folder)
         return
     found = source.rows(tables, {s["series"] for s in meta.series})
     for name, extra in found.tables.items():
         rows[name] += extra
     report.counts.update(found.counts)
+    log.info(
+        "open access: %d series already in grid skipped",
+        found.counts["open_access:series_in_starter_data"],
+    )
     log.info("open access: %d games added", len(found.tables["games"]))

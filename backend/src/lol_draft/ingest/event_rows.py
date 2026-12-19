@@ -53,6 +53,8 @@ def event_rows(feeds: list[GameRows], valid: set[str]) -> dict[str, list[Row]]:
         team_of = {p.player: p.team for p in g.players}
         by_team = defaultdict(list)
         for p in g.players:
+            if p.champion is None:  # a listed substitute who did not play: zeros, not a player
+                continue
             by_team[p.team].append(p)
             out["player_checkpoints"] += [
                 {

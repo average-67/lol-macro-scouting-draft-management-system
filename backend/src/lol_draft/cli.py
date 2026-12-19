@@ -106,7 +106,7 @@ def parser() -> argparse.ArgumentParser:
         "--open-access",
         type=Path,
         default=settings.open_access_dir,
-        help="the Open Access states, added as a second source when the folder exists",
+        help="the Open Access series states, a second source (skipped when the folder is missing)",
     )
     p.set_defaults(run=_job("run_ingest"))
     f = sub.add_parser(

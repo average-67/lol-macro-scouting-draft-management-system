@@ -39,10 +39,6 @@ class Settings:
     sources: tuple[str, ...] = (GRID,)
 
     @property
-    def open_access_dir(self) -> Path:  # the LoL states `ingest` adds, when there
-        return self.open_access_root / "lol"
-
-    @property
     def open_access_dir(self) -> Path:  # this game's folder under the root
         return self.open_access_root / TITLE
 

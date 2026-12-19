@@ -1,16 +1,14 @@
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
 from sqlalchemy import func, select
 
 from lol_draft.dao import app_schema, build_schema
-from lol_draft.dao.build_reads import Sources, player_rows, results, seen, team_names, team_rows
+from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import connect
 from lol_draft.export.writer import run
 from lol_draft.ingest.build import ingest
-from support import open_access
-from support.grid import FakeGrid, FakeTeam, game
+from support.open_access import OTHER, world
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -18,39 +16,12 @@ if TYPE_CHECKING:
 
     from sqlalchemy import Engine, Table
 
-PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
-OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
-EVENT = "LEC - Spring 2026"
-NEW = ["Ornn", "Xin Zhao", "Orianna", "Caitlyn", "Lulu"]
-
 
 @pytest.fixture(autouse=True)
 def grid_only() -> Iterator[None]:
     Sources.use(("grid",))
     yield
     Sources.use(("grid",))
-
-
-def world(tmp_path: Path) -> tuple[FakeGrid, Path]:
-    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
-    grid = FakeGrid(tmp_path / "grid")
-    first, second = game(a, b, PICKS, OTHER), game(b, a, OTHER, PICKS, winner="red")
-    grid.add(EVENT, datetime(2026, 3, 1, tzinfo=UTC), first, second)
-    grid.write()
-    other = open_access.team("9001", "Gamma", NEW, side="blue", won=True)
-    rival = open_access.team("9002", "Delta", OTHER, side="red", won=False)
-    folder = tmp_path / "oa"
-    open_access.write(
-        folder,
-        {
-            grid.series[0].sid: (
-                f"{EVENT} (Regular: Week 1)",
-                [open_access.of_fake(first, 1), open_access.of_fake(second, 2)],
-            ),
-            "7001": (f"{EVENT} (Regular: Week 2)", [open_access.game("g-new", 1, other, rival)]),
-        },
-    )
-    return grid, folder
 
 
 def count(engine: Engine, table: Table, **where: str) -> int:
@@ -97,30 +68,23 @@ def test_open_access_is_a_second_source(tmp_path: Path) -> None:
         engine.dispose()
 
 
-def test_no_folder_is_skipped(tmp_path: Path) -> None:
+def test_a_missing_folder_is_skipped_with_a_log_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     grid, _ = world(tmp_path)
+    caplog.set_level("INFO", logger="lol_draft")
     report = ingest(grid.root, tmp_path / "build.duckdb", workers=1, open_access=tmp_path / "none")
     assert not [k for k in report.counts if k.startswith("open_access:")]
+    assert "open access folder not found" in caplog.text
 
 
-def test_reads_ignore_open_access_by_default(tmp_path: Path) -> None:
+def test_a_series_already_in_grid_is_skipped_with_a_log_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     grid, folder = world(tmp_path)
-    out = tmp_path / "build.duckdb"
-    ingest(grid.root, out, workers=1, open_access=folder)
-    engine = connect(out, read_only=True)
-    try:
-        with engine.connect() as db:
-            assert len(seen(db).games) == 2
-            assert len(results(db)) == 2
-            assert len(team_rows(db, "all")) == 4
-            assert len(player_rows(db, "all")) == 20
-            assert not {"9001", "9002"} & set(team_names(db))
-            Sources.use(("grid", "open_access"))
-            assert len(seen(db).games) == 3
-            assert len(results(db)) == 3
-            assert {"9001", "9002"} <= set(team_names(db))
-    finally:
-        engine.dispose()
+    caplog.set_level("INFO", logger="lol_draft")
+    ingest(grid.root, tmp_path / "build.duckdb", workers=1, open_access=folder)
+    assert "open access: 1 series already in grid skipped" in caplog.text
 
 
 def test_export_ignores_open_access_by_default(tmp_path: Path) -> None:

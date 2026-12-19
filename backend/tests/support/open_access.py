@@ -3,9 +3,12 @@
 
 import json
 from compression import zstd
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
+from support.grid import FakeGrid, FakeTeam
+from support.grid import game as grid_game
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -14,6 +17,10 @@ if TYPE_CHECKING:
 
 type Json = dict[str, Any]
 
+PICKS = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+OTHER = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+EVENT = "LEC - Spring 2026"
+NEW = ["Ornn", "Xin Zhao", "Orianna", "Caitlyn", "Lulu"]
 BANS = ["BanB0", "BanR0", "BanB1", "BanR1", "BanB2", "BanR2"]
 
 
@@ -141,3 +148,27 @@ def of_fake(g: FakeGame, number: int) -> Json:
         "teams": [side("blue"), side("red")],
         "draftActions": actions,
     }
+
+
+# two starter games (series 1) and one Open Access game in a second series
+def world(tmp_path: Path) -> tuple[FakeGrid, Path]:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path / "grid")
+    first = grid_game(a, b, PICKS, OTHER)
+    second = grid_game(b, a, OTHER, PICKS, winner="red")
+    grid.add(EVENT, datetime(2026, 3, 1, tzinfo=UTC), first, second)
+    grid.write()
+    other = team("9001", "Gamma", NEW, side="blue", won=True)
+    rival = team("9002", "Delta", OTHER, side="red", won=False)
+    folder = tmp_path / "oa"
+    write(
+        folder,
+        {
+            grid.series[0].sid: (
+                f"{EVENT} (Regular: Week 1)",
+                [of_fake(first, 1), of_fake(second, 2)],
+            ),
+            "7001": (f"{EVENT} (Regular: Week 2)", [game("g-new", 1, other, rival)]),
+        },
+    )
+    return grid, folder
