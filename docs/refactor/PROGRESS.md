@@ -141,3 +141,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - S1 merged as #54 (`32a335d`): 10 unused packages out, cmdk and oxfmt in, Val's lint and format config. Lint 0 errors, 125 warnings. Shared `node_modules` reinstalled.
 - S2 merged as #55 (`9e52bc8`): oxfmt format pass and the CI check. 5 built chunks differ by 39 bytes; all of it is text children split differently, the same rendered text.
 - S3 started.
+- S3 merged as #56 (`31754dd`): 52 files moved into Val's folders, imports only; full e2e 167 passed, 0 failed, 5 skipped.
+- Plan fix (`3fd5556`): a light `.lift` tile keeps its idle shadow on hover, as LoL shows today (P1 measured idle equal to hover).
+- S4 merged as #57 (`c904763`): Val's styles and shadcn parts in LoL's colors. G2 to G4, G9 and G10 green (chip probe allowed missing until S5b), G5 clean at 375, 768 and 1440 px, full e2e 167 passed. New decision D26: Val's card rule covers content cards; state-edge cards, popovers, picker rows and the map frame keep LoL's borders. §10 #32: design-system text sizes now apply.
+- S5a and S6a started in parallel.
