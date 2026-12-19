@@ -253,6 +253,7 @@ frontend/dist/
 node_modules
 frontend/.tanstack/
 !frontend/src/lib/
+!frontend/tests/lib/
 
 # jetbrains
 .idea/*

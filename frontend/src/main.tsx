@@ -1,12 +1,65 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { MutationCache, QueryCache, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createRouter,
+  parseSearchWith,
+  RouterProvider,
+  stringifySearchWith,
+} from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
+import './styles/index.css'
+import './components/report/report-editor.css'
+import './styles/motion.css'
+import { setApiDown } from './components/errors/api-down'
+import { NotFound, RouteError } from './components/errors/not-found'
+import { PixelMap } from './components/app/pixel-map'
+import { PageScrollbar } from './components/app/page-scrollbar'
+import { startReveal } from './lib/app/reveal'
+import { hideFocusAfterPointer } from './lib/app/pointer-focus'
+import { isApi, ScoutClient } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
+import { FEATURED } from './lib/nav/nav'
 
-const queryClient = new QueryClient()
-const router = createRouter({ routeTree, context: { queryClient } })
+// Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.
+// A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
+const queryClient = new ScoutClient({
+  queryCache: new QueryCache({
+    onError: (_, q) => isApi(q.queryKey) && setApiDown(true),
+    onSuccess: (_, q) => isApi(q.queryKey) && setApiDown(false),
+  }),
+  mutationCache: new MutationCache({
+    onError: () => setApiDown(true),
+    onSuccess: () => setApiDown(false),
+  }),
+  defaultOptions: {
+    queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 },
+  },
+})
+hideFocusAfterPointer()
+
+startReveal({
+  isFetching: () => queryClient.isFetching(),
+  subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
+})
+
+let renderedPath = window.location.pathname
+
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  scrollRestoration: ({ location }) => {
+    const newPage = location.pathname !== renderedPath
+    renderedPath = location.pathname
+    return newPage
+  },
+  defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
+  defaultErrorComponent: RouteError,
+  defaultPendingMs: 0,
+  defaultPendingMinMs: 0,
+  // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
+  stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
+  parseSearch: parseSearchWith((v) => v),
+})
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -17,6 +70,8 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
+      <PixelMap />
+      <PageScrollbar />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 640" width="1560" height="640" role="img" aria-labelledby="refactor-plan-title refactor-plan-desc">
+<title id="refactor-plan-title">LoL frontend port, task graph, target</title>
+<desc id="refactor-plan-desc">The 26 tasks of the port plus D1, grouped by phase: Prep, Contract, Spine, Fan-out in four lane slots, and Closing, with the critical path in teal and the point where the during screenshots are taken, after S5b.</desc>
+<style>.t{font:600 14px Helvetica,Arial,sans-serif;fill:#1f2933}.m{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#5f6b7a}.k{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#1f2933}.b,.be,.bd{fill:#fff;stroke:#1f2933;stroke-width:1.2}.be{fill:#e3f3f1;stroke:#0f766e}.bd{stroke:#5f6b7a;stroke-dasharray:4,3}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#5f6b7a"/></marker><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker></defs>
+<rect width="1560" height="640" fill="#f6f7f9"/>
+<text x="40" y="40" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5f6b7a">LOL REFACTOR PLAN, 26 TASKS AND D1</text>
+<text x="40" y="70" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#1f2933">Dependencies by phase, critical path in teal</text>
+<path d="M1422,384 V420" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M1422,314 V350" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M1467,234 V256 H1422 V280" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M1377,234 V256 H1422 V280" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M1294,170 H1467 V200" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M1294,257 H1330 V217 H1344" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M1067,234 V280" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M977,234 V280" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M785,222 V306" fill="none" stroke="#5f6b7a" stroke-width="1.4" stroke-dasharray="5,4"/>
+<path d="M876,257 H930" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M760,347 H930" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M727,274 V330" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M674,177 H843 V240" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M555,240 V177 H608" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M760,257 H810" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M674,257 H694" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M588,257 H608" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M502,257 H522" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M416,257 H436" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M330,257 H350" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M223,257 H264" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<path d="M113,257 H157" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#at)"/>
+<rect x="30" y="140" width="100" height="340" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="160" class="m">PREP</text>
+<rect x="140" y="140" width="100" height="340" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="152" y="160" class="m">CONTRACT</text>
+<rect x="250" y="140" width="650" height="340" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="262" y="160" class="m">SPINE</text>
+<rect x="930" y="140" width="364" height="340" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="942" y="160" class="m">FAN-OUT, AT MOST 4 LANE SLOTS</text>
+<rect x="1320" y="140" width="220" height="340" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="1332" y="160" class="m">CLOSING</text>
+<rect x="47" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="80" y="262.0" text-anchor="middle" class="t">P1</text>
+<rect x="157" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="190" y="262.0" text-anchor="middle" class="t">T0</text>
+<rect x="264" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="297" y="262.0" text-anchor="middle" class="t">S1</text>
+<rect x="350" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="383" y="262.0" text-anchor="middle" class="t">S2</text>
+<rect x="436" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="469" y="262.0" text-anchor="middle" class="t">S3</text>
+<rect x="522" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="555" y="262.0" text-anchor="middle" class="t">S4</text>
+<rect x="608" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="641" y="262.0" text-anchor="middle" class="t">S5a</text>
+<rect x="694" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="727" y="262.0" text-anchor="middle" class="t">S5b</text>
+<rect x="810" y="240" width="66" height="34" rx="6" class="be"/>
+<text x="843" y="262.0" text-anchor="middle" class="t">S6b</text>
+<rect x="608" y="160" width="66" height="34" rx="6" class="b"/>
+<text x="641" y="182.0" text-anchor="middle" class="t">S6a</text>
+<rect x="694" y="330" width="66" height="34" rx="6" class="b"/>
+<text x="727" y="352.0" text-anchor="middle" class="t">E1</text>
+<rect x="944" y="200" width="66" height="34" rx="6" class="b"/>
+<text x="977" y="222.0" text-anchor="middle" class="t">L8a</text>
+<rect x="944" y="280" width="66" height="34" rx="6" class="b"/>
+<text x="977" y="302.0" text-anchor="middle" class="t">L8b</text>
+<rect x="1034" y="200" width="66" height="34" rx="6" class="b"/>
+<text x="1067" y="222.0" text-anchor="middle" class="t">L3</text>
+<rect x="1034" y="280" width="66" height="34" rx="6" class="b"/>
+<text x="1067" y="302.0" text-anchor="middle" class="t">L9</text>
+<rect x="1124" y="200" width="66" height="34" rx="6" class="be"/>
+<text x="1157" y="222.0" text-anchor="middle" class="t">L2</text>
+<rect x="1124" y="280" width="66" height="34" rx="6" class="b"/>
+<text x="1157" y="302.0" text-anchor="middle" class="t">L1</text>
+<rect x="1124" y="360" width="66" height="34" rx="6" class="b"/>
+<text x="1157" y="382.0" text-anchor="middle" class="t">L5</text>
+<rect x="1214" y="200" width="66" height="34" rx="6" class="b"/>
+<text x="1247" y="222.0" text-anchor="middle" class="t">L7</text>
+<rect x="1214" y="280" width="66" height="34" rx="6" class="b"/>
+<text x="1247" y="302.0" text-anchor="middle" class="t">L4</text>
+<rect x="1214" y="360" width="66" height="34" rx="6" class="b"/>
+<text x="1247" y="382.0" text-anchor="middle" class="t">L6</text>
+<rect x="1344" y="200" width="66" height="34" rx="6" class="b"/>
+<text x="1377" y="222.0" text-anchor="middle" class="t">C1</text>
+<rect x="1434" y="200" width="66" height="34" rx="6" class="be"/>
+<text x="1467" y="222.0" text-anchor="middle" class="t">C2</text>
+<rect x="1389" y="280" width="66" height="34" rx="6" class="be"/>
+<text x="1422" y="302.0" text-anchor="middle" class="t">C3</text>
+<rect x="1389" y="350" width="66" height="34" rx="6" class="be"/>
+<text x="1422" y="372.0" text-anchor="middle" class="t">C4</text>
+<rect x="1389" y="420" width="66" height="34" rx="6" class="be"/>
+<text x="1422" y="442.0" text-anchor="middle" class="t">V1</text>
+<text x="793" y="300" class="m">DURING SHOTS</text>
+<text x="793" y="313" class="m">AFTER S5B MERGE</text>
+<text x="944" y="425" class="m">start order: L2, L8b, L1, L5,</text>
+<text x="944" y="440" class="m">then L7, L3, L4, L6, L9 last;</text>
+<text x="944" y="455" class="m">L8a needs S5b and S6a, and runs</text>
+<text x="944" y="470" class="m">beside S6b and E1</text>
+<rect x="30" y="520" width="330" height="90" rx="8" fill="none" stroke="#c5ccd6" stroke-dasharray="3,4"/>
+<text x="42" y="540" class="m">ANY TIME</text>
+<rect x="44" y="548" width="300" height="50" rx="6" class="bd"/>
+<text x="194" y="574" text-anchor="middle" class="t">D1 diagrams</text>
+<rect x="400" y="530" width="300" height="84" rx="6" class="be"/>
+<text x="550" y="556" text-anchor="middle" class="t">Critical path</text>
+<text x="550" y="576" text-anchor="middle" class="m">P1, T0, S1 to S4, S5a, S5b, S6b,</text>
+<text x="550" y="591" text-anchor="middle" class="m">L2 as the first lane, C2, C3, C4, V1</text>
+</svg>
