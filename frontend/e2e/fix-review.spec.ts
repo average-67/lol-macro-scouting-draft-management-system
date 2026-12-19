@@ -36,7 +36,7 @@ test('head to head: going back to no team renders nothing stale', async ({ page 
   await page.addInitScript(() => localStorage.setItem('my-team', 'none'))
   await open(page, `${APP.teamPath}/matchup`)
   await main(page).getByRole('button', { name: 'Pick your team' }).click()
-  const list = page.getByRole('dialog', { name: 'Which team are you?' })
+  const list = page.getByRole('region', { name: 'Pick your team' })
   await list.getByRole('textbox', { name: 'Search teams' }).fill('LYON')
   await list.getByRole('button', { name: /LYON/ }).first().click()
   await expect(main(page)).toContainText(/What will Cloud9 Kia ban first\?/)

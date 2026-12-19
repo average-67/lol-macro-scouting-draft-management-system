@@ -38,17 +38,13 @@ test('Start leads with 0 to 3 tested findings, each with its x/n sample, the hel
   }
 })
 
-test('Start opens on all games, asks who you prepare for and keeps the other pages on their own default', async ({
-  page,
-}) => {
+test('Start opens on all games, keeps the other pages on their own default', async ({ page }) => {
   await open(page, APP.teamPath)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
   await expect(
     page.getByRole('group', { name: 'Recent games' }).getByRole('button', { name: 'All games' }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Change team' }).click()
-  await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Change team' })).toHaveCount(0)
   await page.locator('aside nav').getByRole('link', { name: 'Players', exact: true }).click()
   await expect(page).toHaveURL(
     (u) => u.pathname === `${APP.teamPath}/players` && !u.searchParams.has('window'),

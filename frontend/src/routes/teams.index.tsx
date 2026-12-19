@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { TeamLayoutError } from '@/components/errors/api-down'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { getSavedTeam } from '@/lib/teams/saved-team'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
 import { isPage, type PageName, pickTarget } from '@/lib/nav/nav'
@@ -36,6 +37,7 @@ function Teams() {
       <section aria-label="Pick a team to scout" className="mt-4">
         <TeamList
           teams={all}
+          current={getSavedTeam() ?? undefined}
           onPick={(team) =>
             navigate(pickTarget(team, from && (from.slice(1) as PageName), filters))
           }

@@ -46,11 +46,11 @@
       { "state": "unselected", "find": "[role=tab][aria-selected=false]:not([disabled]) >> nth=0" },
       { "state": "unreached", "find": "[role=tab][aria-selected=false][disabled] >> nth=0" }
     ] },
-    { "name": "ring", "page": "start", "g4": true, "setup": [{ "before": "button.mt-1.flex.w-full", "after": "button:has-text(\"Change team\")" }], "states": [
-      { "state": "idle", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "[role=dialog] button.ring-1 >> nth=0" } },
-      { "state": "hover", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "[role=dialog] button.ring-1 >> nth=0" }, "act": "hover" },
-      { "state": "other", "find": { "before": "dialog[open] button.lift:not(.ring-1) >> nth=0", "after": "[role=dialog] button.lift:not(.ring-1) >> nth=0" } },
-      { "state": "other-hover", "find": { "before": "dialog[open] button.lift:not(.ring-1) >> nth=0", "after": "[role=dialog] button.lift:not(.ring-1) >> nth=0" }, "act": "hover" }
+    { "name": "ring", "page": { "before": "start", "after": "teams" }, "g4": true, "setup": [{ "before": "button.mt-1.flex.w-full", "after": "" }], "states": [
+      { "state": "idle", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "main button.ring-1 >> nth=0" } },
+      { "state": "hover", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "main button.ring-1 >> nth=0" }, "act": "hover" },
+      { "state": "other", "find": { "before": "dialog[open] button.lift:not(.ring-1) >> nth=0", "after": "main button.lift:not(.ring-1) >> nth=0" } },
+      { "state": "other-hover", "find": { "before": "dialog[open] button.lift:not(.ring-1) >> nth=0", "after": "main button.lift:not(.ring-1) >> nth=0" }, "act": "hover" }
     ] },
     { "name": "step", "page": "draft", "g4": true, "states": [
       { "state": "next", "find": "[class*=ring-2][class*=ring-brand] >> nth=0" }

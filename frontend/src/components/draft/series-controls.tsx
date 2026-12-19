@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import type { CountsWindow } from '@/api/generated'
 import { Seg } from '@/components/shared/layout'
-import { TeamField } from '@/components/teams/team-field'
+import { Select } from '@/components/filters/filter-panel'
 import type { Series } from '@/hooks/use-series'
 import type { BestOf } from '@/lib/draft/series'
+import type { TeamOption } from '@/lib/teams/team-option'
 
 export type Sides = {
   us: string
   them: string
+  teams: TeamOption[]
   name: (slug: string) => string
   onUs: (slug: string) => void
   onThem: (slug: string) => void
@@ -22,26 +24,38 @@ function Pair({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function TeamFields({ sides, locked }: { sides: Sides; locked?: boolean }) {
-  const { us, them } = sides
+type TeamFieldsProps = { sides: Sides; locked?: boolean }
+
+export function TeamFields({ sides, locked }: TeamFieldsProps) {
+  const { us, them, teams } = sides
+  const options = (other: string) =>
+    teams.filter((t) => t.slug !== other).map((t) => ({ value: t.slug, label: t.name }))
   return (
     <>
-      <TeamField
-        label="Us"
-        value={us}
-        exclude={them}
-        disabled={locked}
-        reason="draft-lock"
-        onPick={sides.onUs}
-      />
-      <TeamField
-        label="Them"
-        value={them}
-        exclude={us || undefined}
-        disabled={locked}
-        reason="draft-lock"
-        onPick={sides.onThem}
-      />
+      <Pair label="Us">
+        <Select
+          label="Us"
+          any="Pick a team"
+          required
+          value={us}
+          options={options(them)}
+          disabled={locked}
+          describedBy="draft-lock"
+          onChange={sides.onUs}
+        />
+      </Pair>
+      <Pair label="Them">
+        <Select
+          label="Them"
+          any="Pick a team"
+          required
+          value={them}
+          options={options(us)}
+          disabled={locked}
+          describedBy="draft-lock"
+          onChange={sides.onThem}
+        />
+      </Pair>
     </>
   )
 }

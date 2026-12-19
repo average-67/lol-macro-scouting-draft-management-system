@@ -63,12 +63,10 @@ export function TeamList({
   teams,
   current,
   onPick,
-  framed,
 }: {
   teams: TeamOption[]
   current?: string
   onPick: (slug: string) => void
-  framed?: boolean
 }) {
   const ordered = useMemo(
     () => [
@@ -132,8 +130,7 @@ export function TeamList({
       </div>
       <ul
         className={cn(
-          'mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2',
-          framed ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+          'mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4',
         )}
       >
         {matches.slice(0, shown).map((t) => {
@@ -182,11 +179,8 @@ export function TeamList({
         <div className="mt-5 flex justify-center">
           <Button
             onClick={() => setShown(shown + STEP)}
-            variant={framed ? 'ghost' : 'secondary'}
-            className={cn(
-              'min-h-11 min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent',
-              framed && 'border border-border disabled:opacity-40',
-            )}
+            variant="secondary"
+            className="min-h-11 min-w-[200px] px-6 py-2.5 font-medium hover:bg-accent disabled:opacity-40"
           >
             Load more ({left})
           </Button>

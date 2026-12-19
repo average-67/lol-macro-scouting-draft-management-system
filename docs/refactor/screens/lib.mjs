@@ -39,7 +39,7 @@ export async function openPage(browser, url, theme, { viewport = { width: 1440, 
   await ctx.addInitScript((t) => {
     localStorage.setItem('theme', t)
     sessionStorage.setItem('intro-seen', '1')
-    sessionStorage.setItem('team-dialog-seen', '1')
+    localStorage.setItem('team', 'cloud9-kia')
   }, theme)
   const page = await ctx.newPage()
   if (hold) await page.route(hold, () => {})
@@ -111,12 +111,14 @@ export async function runProbes({ base, theme, frontend, pagesFile, probes }) {
     const out = (result.probes[probe.name] = {})
     const open = new Map()
     for (const st of probe.states) {
-      const pageName = st.page ?? probe.page
+      const pageName = pick(st.page ?? probe.page, build)
       let ctxPage = open.get(pageName)
       if (!ctxPage) {
         ctxPage = await openPage(browser, base + pages[pageName], theme, { hold: pick(probe.hold, build) })
         for (const step of probe.setup ?? []) {
-          await ctxPage.page.locator(pick(step, build)).first().click()
+          const target = pick(step, build)
+          if (!target) continue
+          await ctxPage.page.locator(target).first().click()
           await ctxPage.page.waitForTimeout(500)
         }
         if (!Object.keys(result.vars).length) result.vars = await ctxPage.page.evaluate(readVars, VARS)

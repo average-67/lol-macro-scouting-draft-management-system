@@ -2,25 +2,27 @@ import { expect, test } from './fixtures'
 import { APP } from './app'
 import { VIEWPORTS, open, seriousAxe, setTheme } from './helpers'
 
-/** Shared by both apps: byte-identical. One team dialog for the whole app, the Start layout, the no-opponent empty state. */
+/** Shared by both apps: byte-identical. The Start layout, the no-opponent empty state. */
 
 const q = `team=${APP.team}`
 
-test('Start has no inline team grid; Change team opens the one dialog and a pick switches the team', async ({
+test('Start has no inline team grid and no Change team button; the sidebar card leads to the team list and a pick switches the team', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, APP.teamPath)
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Change team' }).click()
-  const dialog = page.getByRole('dialog', {
-    name: 'Who are you preparing for?',
-  })
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('a')
-  const cards = dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ })
-  await cards.nth(1).click()
-  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Change team' })).toHaveCount(0)
+  await page.locator('aside a.tap').click()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('textbox', { name: 'Search teams' }).fill('a')
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
+    .getByRole('button')
+    .filter({ hasText: /\d+ (games|maps)/ })
+    .nth(1)
+    .click()
   await expect(page).toHaveURL(
     (u) => /^\/teams\/[^/]+$/.test(u.pathname) && u.pathname !== APP.teamPath,
   )
@@ -47,12 +49,11 @@ test('the sidebar team card opens the team list', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Navigation' })).toHaveCount(0)
 })
 
-test('the dialog has no serious accessibility issue', async ({ page }) => {
+test('the team list has no serious accessibility issue', async ({ page }) => {
   await setTheme(page, 'light')
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, APP.teamPath)
-  await page.getByRole('button', { name: 'Change team' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await open(page, '/teams')
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toBeVisible()
   expect(await seriousAxe(page)).toEqual([])
 })
 
@@ -100,17 +101,15 @@ for (const vp of VIEWPORTS.concat([{ name: '1024', width: 1024, height: 800 }]))
   })
 }
 
-test('Match report without an opponent explains itself and opens the dialog "Which team are you?"', async ({
+test('Match report without an opponent explains itself and lists the teams inline', async ({
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.teamPath}/report`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
   await expect(empty).toContainText('for the desk')
-  await empty.getByRole('button', { name: 'Which team are you?' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Which team are you?' })
-  await expect(dialog).toBeVisible()
-  await dialog
+  await expect(empty.getByRole('textbox', { name: 'Search teams' })).toBeVisible()
+  await empty
     .getByRole('button')
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
@@ -119,14 +118,11 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 
-test('Head to head without your team asks "Which team are you?" in the same words', async ({
-  page,
-}) => {
+test('Head to head without your team lists the teams inline', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/matchup?${q}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
-  await empty.getByRole('button', { name: 'Which team are you?' }).click()
-  await expect(page.getByRole('dialog', { name: 'Which team are you?' })).toBeVisible()
+  await expect(empty.getByRole('textbox', { name: 'Search teams' })).toBeVisible()
 })
 
 test('your team is remembered on this device and fills in Match report and Head to head; the head reads "<them> vs <you>"', async ({
@@ -146,10 +142,6 @@ test('a pick in the prompt is remembered for the next page', async ({ page }) =>
   await open(page, `${APP.teamPath}/report`)
   await page
     .getByRole('region', { name: 'Pick your team' })
-    .getByRole('button', { name: 'Which team are you?' })
-    .click()
-  await page
-    .getByRole('dialog', { name: 'Which team are you?' })
     .getByRole('button')
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()

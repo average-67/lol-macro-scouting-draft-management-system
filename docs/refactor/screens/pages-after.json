@@ -8,6 +8,7 @@
 {"name":"economy","path":"/teams/cloud9-kia/economy"},
 {"name":"matchup","path":"/teams/cloud9-kia/matchup?vs=lyon"},
 {"name":"report","path":"/teams/cloud9-kia/report?vs=lyon"},
+{"name":"teams","path":"/teams"},
 {"name":"accuracy","path":"/accuracy"},
 {"name":"about","path":"/about"},
 {"name":"notfound","path":"/no-such-page"}

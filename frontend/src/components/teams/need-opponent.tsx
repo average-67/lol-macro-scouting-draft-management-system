@@ -4,20 +4,11 @@ import type { OffReason } from '@/hooks/page-scope'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 import { Button } from '@/components/ui/button'
-import { YOURS } from './team-dialog'
-import { TeamField } from './team-field'
+import { TeamList } from './team-list'
 
-export function NeedOpponent({
-  what,
-  title = YOURS,
-  off,
-  missing,
-}: {
-  what: string
-  title?: string
-  off?: OffReason
-  missing?: string
-}) {
+type NeedOpponentProps = { what: string; off?: OffReason; missing?: string }
+
+export function NeedOpponent({ what, off, missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
@@ -39,6 +30,11 @@ export function NeedOpponent({
       main.focus({ preventScroll: true })
     }
   }
+  const group = teams.find((t) => t.slug === team)?.group
+  const shown = teams
+    .filter((t) => t.slug !== team)
+    .map((t) => ({ ...t, off: off?.(t.slug) }))
+    .sort((a, b) => Number(b.group === group) - Number(a.group === group))
   return (
     <section
       aria-label="Pick your team"
@@ -47,7 +43,7 @@ export function NeedOpponent({
       <h2 className="text-section font-semibold">Pick your team</h2>
       <p className="mt-1 max-w-[65ch] text-muted-foreground">{what}</p>
       <div className="mt-4">
-        <TeamField label={title} value="" onPick={set} exclude={team} title={title} off={off} />
+        <TeamList teams={shown} onPick={set} />
       </div>
       {missing && (
         <p className="mt-4 text-muted-foreground">
