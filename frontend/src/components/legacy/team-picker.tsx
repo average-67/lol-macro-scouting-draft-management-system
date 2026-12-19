@@ -98,6 +98,7 @@ export function TeamGrid({
             <button
               key={t.slug}
               type="button"
+              data-border="full"
               aria-pressed={on}
               aria-disabled={!!t.off}
               title={t.off}

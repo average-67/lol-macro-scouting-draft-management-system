@@ -73,6 +73,7 @@ export function FeatureTile({
     <Link
       to={to}
       search={start as never}
+      data-border="full"
       className={cn(
         'lift flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-1',
         lead ? 'border-brand/50' : 'border-border',

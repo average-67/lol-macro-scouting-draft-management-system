@@ -214,6 +214,7 @@ function NavLinks({ row }: { row?: boolean }) {
             key={t.to}
             to={t.to}
             search={search}
+            data-border="full"
             className={
               row
                 ? 'lift flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1.5 font-medium text-foreground shadow-1'
