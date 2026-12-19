@@ -30,7 +30,7 @@ export function BarList({
   tone?: 'chart-1' | 'chart-3'
 }) {
   return (
-    <ul className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-x-3 gap-y-1 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_auto]">
+    <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_auto]">
       {items.map((it) => {
         const r = it.rate
         const has = live(r)

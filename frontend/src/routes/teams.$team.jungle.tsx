@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { Jungle as JungleOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
-import { RateText } from '@/components/legacy/rate'
-import { Card, Grid2 } from '@/components/legacy/section'
-import { BarRows, Kpi, KpiStrip, VerdictBand } from '@/components/legacy/viz'
-import { PageHead, Status } from '@/components/legacy/page-head'
-import { useLegacySearch } from '@/hooks/use-legacy-search'
+import { PageHead, Status } from '@/components/page-head/page-head'
+import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
+import { BarList } from '@/components/shared/bars'
+import { RateText } from '@/components/shared/rate'
+import { Kpi } from '@/components/shared/viz'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { ok } from '@/lib/query/api'
 import { percent, solid } from '@/lib/stats/rate'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
@@ -14,17 +15,16 @@ export const Route = createFileRoute('/teams/$team/jungle')({
   component: Jungle,
 })
 
-/** "LCS - Split 3 2026" -> "2026": the season the team's starts are counted in. */
 const seasonOf = (split: string) => split.match(/\d{4}$/)?.[0] ?? 'all'
 
 function Jungle() {
-  const { team, window } = useLegacySearch()
+  const { team } = Route.useParams()
+  const { window } = Route.useSearch()
   const q = useObjectives(team, { window })
-  const o = q.data?.status === 200 ? q.data.data : undefined
+  const o = ok(q.data)
   const j = o?.jungle ?? undefined
   return (
     <>
-      {/* the jungle read is one season, whatever the window: name that season instead of offering a window the answer ignores */}
       <PageHead fixed answer={j && { window: seasonOf(j.split), played: j.team.n }} />
       {j && (
         <p className="mt-3 text-label text-muted-foreground">
@@ -52,8 +52,8 @@ function Body({ j }: { j: JungleOut }) {
   ]
   return (
     <>
-      <VerdictBand
-        items={
+      <Verdict
+        lines={
           solid(j.team)
             ? [
                 {
@@ -78,12 +78,12 @@ function Body({ j }: { j: JungleOut }) {
       <p className="mt-2 text-label text-faint">Read against {j.split}, jungler position at 1:35</p>
 
       <Grid2>
-        <Card
+        <Block
           title="Where does the jungler start?"
           sub="Games the jungler was on the top half at 1:35, out of games with a known start"
         >
-          <BarRows items={rows} />
-        </Card>
+          <BarList items={rows} />
+        </Block>
       </Grid2>
     </>
   )
