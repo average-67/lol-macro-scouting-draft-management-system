@@ -190,7 +190,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Val style sync (2026-12-19)
 
 - The user asked to bring Val's style changes that landed during the port (`7549fe08..9c639961`, Val PRs #110 to #120) into LoL. Plan: `06-val-style-sync.md`. Lanes: A base styles, then B shell and C filters in parallel.
-- Defaults until the user answers: no new colors (float shadow on `--shadow-ink` in light, none in dark; scroll tokens on LoL's current colors). `wt-lol-frontend` and `wt-val-src` (`7549fe08`) recreated for the gates.
+- Colors (user, 2026-12-19): dark scrollbars darker from LoL's ink scale (`--ink-6` thumb, `--ink-7` hover); the float shadow is black in dark as Val, `--shadow-ink` in light. `wt-lol-frontend` and `wt-val-src` (`7549fe08`) recreated for the gates.
 
 ## Open issues at handover (2026-12-19)
 

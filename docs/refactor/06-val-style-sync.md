@@ -39,9 +39,9 @@ Not taken:
 
 | # | Decision | Why |
 | -- | -- | -- |
-| D1 | `--shadow-float` is `rgb(var(--shadow-ink) / 100%) 5px 7px 10px -10px` in light and `0 0 #0000` in dark. Val's `black` is not used. | Port rule: shadows are Val's shapes drawn with LoL's `--shadow-ink`, which exists only in light; dark has no card shadow (2026-12-18). `black` would fail G3. |
-| D2 | The scroll tokens come over with LoL's current colors in both themes: `--scroll: var(--input)`, `--scroll-hover: var(--faint)` and `--scroll-firefox: var(--input)`. The 14px handle comes over. | Val's dark hexes `#2e2e30`, `#4b4b4c` and `#3d3d3f` are new colors, so they need the user's yes (Q1). |
-| D3 | The sidebar team card stays LoL's `<button>`, which opens the team dialog. It keeps the `ChevronsUpDown` icon, the sub line and `bg-background/60`, and adds `tap`. Light: no border, `shadow-(--shadow-float)`. Dark: keeps `border border-border`. | Port §3 #13 and §4a keep the button and its color. With no float shadow in dark (D1), a card with no border would go flat. |
+| D1 | `--shadow-float` is `rgb(var(--shadow-ink) / 100%) 5px 7px 10px -10px` in light and Val's `black 5px 7px 10px -10px` in dark. G3 allows `black` for this one token. | User, 2026-12-19 (Q2): black in dark, as Val. Light keeps the port rule: Val's shapes drawn with LoL's `--shadow-ink`. |
+| D2 | The scroll tokens come over with the 14px handle. Dark: `--scroll: var(--ink-6)`, `--scroll-hover: var(--ink-7)`, `--scroll-firefox: var(--ink-7)`. Light: `--scroll: var(--input)`, `--scroll-hover: var(--faint)`, `--scroll-firefox: var(--input)`, as Val. | User, 2026-12-19 (Q1): darker like Val, from LoL's ink scale, so no new hex. |
+| D3 | The sidebar team card stays LoL's `<button>`, which opens the team dialog. It keeps the `ChevronsUpDown` icon, the sub line and `bg-background/60`, and adds `tap`. It drops its border for `shadow-(--shadow-float)` in both themes, as Val. | Port §3 #13 and §4a keep the button and its color. The float shadow shows in both themes (D1), so the card does not go flat. |
 | D4 | The sliding mark sits only behind `SidebarMenuButton` items (`[data-slot="sidebar-menu-button"][aria-current="page"]`). LoL's featured Draft board card keeps its own active state (`border-brand bg-accent-tint`). On the Draft board the mark hides. | Val's featured item is a plain nav item. LoL's is a lift card with its own state, and its opaque `bg-card` would hide a mark behind it. |
 | D5 | The user asked for these, so they are approved exceptions to `rules.md` §5: the filter row pins while scrolling, and its card fades in on an `IntersectionObserver`; the nav mark slides in 450ms with a `height` transition; the pin card runs for 450ms. Reviewers do not reject them. | The request (2026-12-19) is to port Val's style changes, and Val's main already carries them. |
 | D6 | The hover brightness and the press scale apply to LoL's buttons, nav items, `.ed-btn` and `.tap`, as in Val. Disabled controls are left out. | A filter, not a color token. The hover colors underneath stay LoL's. |
@@ -53,7 +53,7 @@ The port's shared checks (`03-plan-final.md` §4) apply. These are the differenc
 
 - **G1:** `npm run lint` with 0 errors, `npm test`, `npx tsc -b`, `npm run build` and `npm run format:check`.
 - **G2:** the new keys `--shadow-float`, `--scroll`, `--scroll-hover` and `--scroll-firefox` go on the allowlist at their LoL values, each with a line that names this plan. The radius change is not a color. The scripts read Val's CSS from `../wt-val-src`, which is recreated at `7549fe08`.
-- **G3:** passes as it is. There is no `black` and no new hex.
+- **G3:** passes with one allowlist entry: `black`, for the dark `--shadow-float` (D1). No new hex.
 - **G4:** the card shadow and borders are unchanged. A light `.bg-card.rounded-lg` still has `rgb(10, 20, 40) 5px 5px 20px -5px`.
 - **G5:** 375, 768 and 1440px on every page the lane touches. Lane C runs it on every page with a FilterPanel, the Draft board included, scrolled so the row is pinned.
 - **G9 and G10:** the sidebar menu button loses its current `bg-accent-tint` (it moves to the mark span), and the team card's class set changes. Update the pair or probe allowlist with a reason line. Do not hide these changes.
@@ -126,12 +126,12 @@ Order: A first. B and C run in parallel after A merges, because both read A's to
   - The lead squash-merges.
 - **Code style:** no code comments, no attribution lines, named `XProps` types.
 
-## 5. Open questions for the user
+## 5. Answered questions
 
-| # | Question | Default until answered |
+| # | Question | Answer (user, 2026-12-19) |
 | -- | -- | -- |
-| Q1 | Should dark scrollbars take Val's darker colors (`#2e2e30` thumb, `#4b4b4c` hover, `#3d3d3f` Firefox), or LoL ink steps such as `--ink-6` and `--ink-7`? | LoL's current colors (D2) |
-| Q2 | Should the float shadow show in dark (Val draws it in black)? | none in dark (D1) |
+| Q1 | Should dark scrollbars take Val's darker colors (`#2e2e30` thumb, `#4b4b4c` hover, `#3d3d3f` Firefox), or LoL ink steps such as `--ink-6` and `--ink-7`? | LoL ink, darker (D2) |
+| Q2 | Should the float shadow show in dark (Val draws it in black)? | Black like Val (D1) |
 
 ## 6. Progress
 
