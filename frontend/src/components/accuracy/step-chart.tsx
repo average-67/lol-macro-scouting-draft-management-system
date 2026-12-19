@@ -36,7 +36,7 @@ export function StepChart({ byStep, latest }: { byStep: StepHit[]; latest: numbe
                 tickFormatter={(v) => `${v}%`}
                 stroke="var(--border)"
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                width={40}
+                width={48}
               />
               <Tooltip
                 cursor={{ fill: 'var(--accent-tint)' }}

@@ -114,7 +114,7 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
   return (
     <Section title="Dragons and vision" sub="Their average per game beside the league's">
       <TableWrap>
-        <Table className="min-w-[560px]">
+        <Table className="min-w-[560px] [&_td]:py-1.5">
           <TableHeader>
             <TableRow>
               <TableHead>Measure</TableHead>

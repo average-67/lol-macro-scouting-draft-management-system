@@ -37,7 +37,7 @@ export function AreaShares({
               type="button"
               aria-pressed={area === r.area}
               onClick={() => onArea(area === r.area ? null : r.area)}
-              className={`grid w-full grid-cols-[minmax(0,8rem)_1fr_11rem] items-center gap-3 rounded-md px-1 py-0.5 text-left hover:bg-accent ${area === r.area ? 'bg-accent' : ''}`}
+              className={`grid w-full grid-cols-[minmax(0,8rem)_1fr_11rem] items-center gap-3 rounded-md px-1 py-0.5 text-left hover:bg-accent max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2 ${area === r.area ? 'bg-accent' : ''}`}
             >
               <span>{AREA_LABEL[r.area]}</span>
               <span className="relative h-2 rounded-[2px] bg-track">
@@ -53,7 +53,10 @@ export function AreaShares({
                   />
                 )}
               </span>
-              <RateText rate={r.rate} className="text-right" />
+              <RateText
+                rate={r.rate}
+                className="text-right max-sm:whitespace-normal max-sm:[&_.xn]:inline-block"
+              />
             </button>
           </li>
         ))}
@@ -135,7 +138,7 @@ export function BusiestCells({
                   <TableCell className="text-right tabular-nums">
                     {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                  <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">
                     {c.bySide.blue} / {c.bySide.red}
                   </TableCell>
                 </TableRow>
