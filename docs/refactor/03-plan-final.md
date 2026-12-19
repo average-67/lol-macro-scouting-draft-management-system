@@ -1708,6 +1708,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Players: on phones the "won x/n" line under each champion bar sits on its own line, so champion names do not break mid-word. The x/n is unchanged.
 1. BarList and the Vision and fights "Which area do they favour?" list on phones: the value column is a fixed 6.5rem as in Val, so a long value wraps and the bar keeps its width.
 1. Segmented controls: an unselected button is filled with `--background`, the page background, so its label keeps LoL's contrast where the control sits on HeadArt (Vision and fights, Draft board). On the plain page nothing changes. New state on an existing token.
+1. Draft board and Head to head on phones (below 640 px): the comfort and lineup tables stack, Fearless champion names get their own row above the game cells, All options reasons get their own line, and the meetings table fits 375 px. The cell padding of §10 #18 and every x/n stay.
 
 Not changes, for reviewers: popovers, the Draft top pick row and the map frame keep LoL's full border and shadow (D26); focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6); KPI strips keep one column per tile and bar labels wrap, as in LoL (D21).
 
