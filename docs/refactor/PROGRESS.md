@@ -153,3 +153,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - S6b, E1 and L8a started in parallel.
 - S6b merged as #64 (`0b733f0`) after an independent review (4 minor, fixed): Val's PageHead and page filters on LoL data; the Filters popover keeps LoL's "All games" row; a 500 on `/teams` now raises the API-down banner (was an empty list since S5b). G1 to G5, G9, G10 green.
 - L8a (#63) and E1 in their last rounds. L8a found the cause of the "data tiles" flake: dnd-kit blocks clicks for 50 ms after a drag, so the grip now moves on pointer up.
+- E1 merged as #65 (`eb31226`): the suite runs on Val's URLs; full run 190 passed, 0 failed, 5 skipped (195 tests: E0 plus reveal, errors, Back and footer tests). Every red of lists A and B is green again.
+
+### Fan-out (2026-12-19)
+
+- Lanes started in slots: L8a (fix round, rebasing on E1), L2 Draft board, L5 Vision and fights, L1 Start. Order after that: L8b, L7, L3, L4, L6, L9.
