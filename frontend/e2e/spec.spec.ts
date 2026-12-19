@@ -50,6 +50,7 @@ test('judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and 
   await open(page, `/draft?${q}`)
   const c = card(page, /How does their draft shift in Fearless game 1 to 5\?/)
   for (const g of [1, 2, 3, 4, 5]) await expect(c).toContainText(`Game ${g}`)
+  await c.scrollIntoViewIfNeeded()
   await has(c, /\d+%\s+\d+\/\d+/)
   await expect(main(page)).toContainText(/Only \d+ games went to game 3/)
   await expect(main(page)).toContainText(/too few for a verdict/)
