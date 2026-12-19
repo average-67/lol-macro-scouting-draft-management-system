@@ -180,3 +180,6 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - C2 final e2e merged as #79 (`7846b32`) after a review: Val's generic specs on LoL pages, the D16 pair, `e2e:visual` with 72 baselines; full suite 285 passed, 0 failed. Start's two small links got Val's 44 px tap target.
 - Running: C3. Then C4 and V1.
 - C3 merged as #80 (`d1b4a0a`): `use-legacy-search.ts`, `shared/icons.tsx` and unused exports deleted, `motion` uninstalled; Tailwind no longer scans `tests/` and `e2e/`, so a test's class string stops adding CSS (it had failed G2). Shared `node_modules` reinstalled.
+- C3 merged as #80 (`d1b4a0a`): dead code and `motion` removed; Tailwind skips `tests/` and `e2e/`. C4 merged as #81 (`b6db5e9`): `frontend/AGENTS.md` and the four after diagrams.
+- V1 (Phase 7 final gate) at `d1b4a0a`: G1, G3, G4, G5 (72/72), G9 (15/15), G10 (both themes), proof tests (61 frozen rows) and the hosted check pass. G2 passes on dev; the production build differs only by minifier rewrites, the same as before the port. Full suite 286 passed, 0 failed, 5 skipped. 48 after shots in `screens/after/`.
+- Phase 8 started: four visual reviewers (A shell, Start, About, terms; B Draft, Head to head, report; C Players, Jungle, Objectives; D Vision and fights, Economy, Accuracy).
