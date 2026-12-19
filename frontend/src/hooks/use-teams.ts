@@ -15,6 +15,7 @@ export function useTeamList() {
       tag: t.tag || teamTag(t.name),
       sub: t.season ? `${t.played} games in Season ${t.season}` : `${t.played} games`,
       group: league,
+      region: t.region ?? undefined,
       tags: event ? [league, event] : [league],
     }
   })

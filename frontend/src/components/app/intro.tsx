@@ -1,27 +1,15 @@
 import { useIsFetching } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { claimIntro } from '@/lib/app/intro-seen'
 
-// One brand moment per browser session, on the first load only: a full-screen pixel field with the game map assembling in the middle,
-// the stripe running while the first data loads; then the cover lifts. Any click or key skips.
-const KEY = 'intro-seen'
-const MIN = 900 // ms on screen at least, so the moment reads
-const MAX = 2600 // never hold the data back longer than this
+const MIN = 900
+const MAX = 2600
 const OUT = 520
 const CELL = 14
-const play = (() => {
-  try {
-    if (sessionStorage.getItem(KEY) || matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return false
-    sessionStorage.setItem(KEY, '1')
-    return true
-  } catch {
-    return false
-  }
-})()
+const play = claimIntro()
 
 type Px = { x: number; y: number; map: boolean; d: number; tw: number }
 
-/** Every grid cell of the screen; cells on the map image are marked and assemble from the centre outwards. */
 function field(W: number, H: number, img: HTMLImageElement): Px[] {
   const side = Math.round(Math.min(W, H) * 0.86)
   const left = Math.round((W - side) / 2)
@@ -51,6 +39,7 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
   const [minDone, setMinDone] = useState(false)
   const fetching = useIsFetching()
   const canvas = useRef<HTMLCanvasElement>(null)
+  const live = phase !== 'done'
 
   useEffect(() => {
     if (phase !== 'in') return
@@ -65,14 +54,14 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     }
   }, [phase])
 
-  // lift as soon as the first data is in (and the moment has had its minimum time)
   useEffect(() => {
     if (phase === 'in' && minDone && fetching === 0) setPhase('out')
   }, [phase, minDone, fetching])
 
+  const finish = useEffectEvent(() => onDone?.())
   useEffect(() => {
-    if (phase === 'done') onDone?.()
-  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (phase === 'done') finish()
+  }, [phase])
 
   useEffect(() => {
     if (phase !== 'out') return
@@ -83,7 +72,8 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
   useEffect(() => {
     const cv = canvas.current
     const ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !play) return
+    if (!cv || !ctx || !play || !live) return
+    let gone = false
     const { innerWidth: W, innerHeight: H } = window
     cv.width = W
     cv.height = H
@@ -95,7 +85,7 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     const t0 = performance.now()
     const draw = (now: number) => {
       const t = now - t0
-      const scan = ((t / 1400) % 1) * (H + 200) - 100 // a soft band sweeping down while loading
+      const scan = ((t / 1400) % 1) * (H + 200) - 100
       ctx.clearRect(0, 0, W, H)
       for (const c of cells) {
         const a = Math.min(1, (t - c.d) / 180)
@@ -116,11 +106,14 @@ export function Intro({ name, logo, onDone }: { name: string; logo: string; onDo
     const img = new Image()
     img.onload = () => {
       cells = field(W, H, img)
-      frame = requestAnimationFrame(draw)
+      if (!gone) frame = requestAnimationFrame(draw)
     }
     img.src = '/bg-map.png'
-    return () => cancelAnimationFrame(frame)
-  }, [])
+    return () => {
+      gone = true
+      cancelAnimationFrame(frame)
+    }
+  }, [live])
 
   if (phase === 'done') return null
   return (

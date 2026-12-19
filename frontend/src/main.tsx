@@ -5,7 +5,6 @@ import {
   RouterProvider,
   stringifySearchWith,
 } from '@tanstack/react-router'
-import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
@@ -14,6 +13,8 @@ import './styles/motion.css'
 import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
 import { PixelMap } from './components/app/pixel-map'
+import { PageScrollbar } from './components/app/page-scrollbar'
+import { startReveal } from './lib/app/reveal'
 import { isApi, ScoutClient } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav/nav'
@@ -33,6 +34,11 @@ const queryClient = new ScoutClient({
     queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 },
   },
 })
+startReveal({
+  isFetching: () => queryClient.isFetching(),
+  subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),
+})
+
 let renderedPath = window.location.pathname
 
 const router = createRouter({
@@ -60,9 +66,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <PixelMap />
-      <MotionConfig reducedMotion="user">
-        <RouterProvider router={router} />
-      </MotionConfig>
+      <PageScrollbar />
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
 )

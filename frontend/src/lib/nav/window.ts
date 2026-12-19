@@ -26,3 +26,15 @@ export function windowLabel(value: string, filters?: Filters) {
     return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`
   return filters?.events.find((e) => slugOf(e.value) === value)?.value ?? value
 }
+
+export function splitWindow(value: string): { scope: string; from?: string; to?: string } {
+  const [head, tail] = value.includes('~')
+    ? value.split('~')
+    : value.startsWith('patches-')
+      ? ['all', value]
+      : [value, undefined]
+  const m = tail?.match(/^patches-(.+)-(.+)$/)
+  return { scope: head, from: m?.[1], to: m?.[2] }
+}
+export const rangeKey = (scope: string, from: string, to: string) =>
+  `${scope === 'all' ? '' : `${scope}~`}patches-${from}-${to}`

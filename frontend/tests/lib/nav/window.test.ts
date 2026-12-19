@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Filters } from '@/api/generated'
-import { windowLabel } from '@/lib/nav/window'
+import { rangeKey, splitWindow, windowLabel } from '@/lib/nav/window'
 
 const filters: Filters = {
   events: [{ value: 'Mid-Season Invitational' }] as never,
@@ -36,5 +36,25 @@ describe('windowLabel', () => {
 
   it('labels recent-game windows', () => {
     expect(windowLabel('last-10')).toBe('Last 10 games')
+  })
+})
+
+describe('splitWindow and rangeKey', () => {
+  it('splits a window into its scope and patch range', () => {
+    expect(splitWindow('2026~patches-16.2-16.4')).toEqual({
+      scope: '2026',
+      from: '16.2',
+      to: '16.4',
+    })
+    expect(splitWindow('patches-16.17-16.17')).toEqual({ scope: 'all', from: '16.17', to: '16.17' })
+    expect(splitWindow('2026')).toEqual({ scope: '2026', from: undefined, to: undefined })
+    expect(splitWindow('last-10')).toEqual({ scope: 'last-10', from: undefined, to: undefined })
+  })
+
+  it('builds the key back, with no scope for all games', () => {
+    expect(rangeKey('all', '16.2', '16.4')).toBe('patches-16.2-16.4')
+    expect(rangeKey('msi', '16.2', '16.4')).toBe('msi~patches-16.2-16.4')
+    const { scope, from, to } = splitWindow('2026~patches-16.2-16.4')
+    expect(rangeKey(scope, from!, to!)).toBe('2026~patches-16.2-16.4')
   })
 })

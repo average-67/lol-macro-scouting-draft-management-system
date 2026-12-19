@@ -93,8 +93,9 @@ const PAGES: Row[] = [
   ['/brief?team=a&opponent=b', '/teams/a/report', '/teams/$team/report', { vs: 'b' }],
   ['/reference?team=a&window=2026', '/accuracy', '/accuracy', {}],
   ['/draft?window=2026', '/teams/b/draft', '/teams/$team/draft', { window: '2026' }, 'b'],
-  ['/draft?window=2026', '/teams/cloud9-kia/draft', '/teams/$team/draft', { window: '2026' }],
-  ['/', '/teams/cloud9-kia', '/teams/$team/', {}, 'zzz'],
+  ['/draft?window=2026', '/teams', '/teams/', { from: '/draft', window: '2026' }],
+  ['/', '/teams', '/teams/', {}, 'zzz'],
+  ['/', '/teams', '/teams/', {}],
   ['/', '/teams/b', '/teams/$team/', {}, 'b'],
 ]
 
