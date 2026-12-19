@@ -37,6 +37,10 @@ describe('windowLabel', () => {
   it('labels recent-game windows', () => {
     expect(windowLabel('last-10')).toBe('Last 10 games')
   })
+
+  it('does not throw on an empty window', () => {
+    expect(windowLabel('')).toBe('')
+  })
 })
 
 describe('splitWindow and rangeKey', () => {

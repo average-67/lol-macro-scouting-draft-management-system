@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { dropTeam, pageSearch, renameOpponent, searchFor } from '@/lib/nav/page-search'
+import { dropTeam, pageSearch, renameOpponent, searchFor, teamOf } from '@/lib/nav/page-search'
 
 it('keeps only the keys a page names and reads an empty window as none', () => {
   const read = pageSearch('window', 'side')
@@ -24,11 +24,21 @@ it('gives each page its own keys, and Start the default ones', () => {
   expect(searchFor('players', all)).toEqual({ window: 'all', side: 'red', game: 2 })
   expect(searchFor('economy', all)).toEqual({ window: 'all', side: 'red' })
   expect(searchFor('jungle', all)).toEqual({ window: 'all' })
+  expect(searchFor('objectives', all)).toEqual({ window: 'all', side: 'red' })
+  expect(searchFor('maps', all)).toEqual({ window: 'all' })
+  expect(searchFor('report', all)).toEqual({ window: 'all', vs: 'b' })
   expect(searchFor('matchup', all)).toEqual({ window: 'all', vs: 'b', gone: 'Ahri' })
 })
 
 it('drops team from an old query', () => {
   expect(dropTeam({ team: 'a', window: 'all' })).toEqual({ window: 'all' })
+})
+
+it('reads the team of an old query, and none when it is empty or not text', () => {
+  expect(teamOf({ team: 'a', window: 'all' })).toBe('a')
+  expect(teamOf({ team: '' })).toBeUndefined()
+  expect(teamOf({ team: 3 })).toBeUndefined()
+  expect(teamOf({})).toBeUndefined()
 })
 
 it('turns opponent into vs on Start, Draft board, Head to head and Match report and drops it elsewhere', () => {
