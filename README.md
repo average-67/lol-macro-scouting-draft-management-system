@@ -20,6 +20,7 @@ League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains 
 ```sh
 uv sync
 uv run lol-draft ingest        # builds the build database .cache/build.duckdb
+uv run lol-draft open-access sync  # downloads League of Legends Open Access data to ../grid-open-access/lol (needs LOL_DRAFT_KEY)
 uv run lol-draft evaluate      # walk-forward evaluation of the draft lists
 uv run lol-draft export        # the app database backend/data/app.duckdb, leak-scanned
 uv run lol-draft serve         # needs export first; http://127.0.0.1:8100 over the app database, built frontend at /, docs at /docs
@@ -37,6 +38,8 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | Variable | Default | Meaning |
 | -- | -- | -- |
 | `STL_DATA_DIR` | `../stl-hackathon-2026-grid-starter` | GRID data repo (read only) |
+| `GRID_OA_DIR` | `../grid-open-access` | Where `open-access sync` downloads GRID Open Access data (this app uses its `lol` folder); never in git |
+| `LOL_DRAFT_KEY` | unset | Your own GRID Open Access key, for `open-access sync` only; read from the environment, never from a file |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
 | `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the hosted app |
@@ -74,7 +77,7 @@ Team names, countries, regions and badge colours are facts from Liquipedia and L
 
 The MIT licence covers our code only; these files keep their owners' terms.
 
-- Match data: provided by GRID, licensed for this hackathon only. Never in this repository; the app shows only statistics built from it.
+- Match data: provided by GRID, licensed for this hackathon only: the starter data and the Riot Games Open Access data each developer downloads with their own key (`open-access sync`). Never in this repository; the app shows only statistics built from it.
 - Riot Games: champion images from Data Dragon.
 - Team names and logos: trademarks of their owners, shown only to identify teams in match statistics. No licence was granted to us.
 - `backend/src/lol_draft/data/teams.json`, `players.json`: Liquipedia and Logopedia, CC BY-SA 3.0, not MIT.

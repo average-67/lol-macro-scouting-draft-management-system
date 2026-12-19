@@ -102,11 +102,24 @@ Team names: ingest (`ingest/teams.py`) gives each team its Liquipedia name from 
 - `LOL_DRAFT_PASSWORD`: when set, HTTP Basic (any user name) in front of normal page and API requests but `/api/health` (the host's health check); CORS preflights are handled separately.
 - `LOL_DRAFT_CORS_ORIGINS`: comma-separated browser origins allowed to call the API. Unset: local pages only.
 - `LOL_DRAFT_RATE_LIMIT`: requests per minute per client (default 1200, kept in the process, so per instance).
+- `LOL_DRAFT_KEY`: your own GRID Open Access key, for `lol-draft open-access sync` (4.3.1). `GRID_OA_DIR`: the folder Open Access data goes to (default `../grid-open-access`; this app uses its `lol` folder).
 - `LOL_DRAFT_CLIENT_IP_HEADER`: the header that names the client behind a proxy (`x-real-ip` in the image, for Railway). Unset: the socket peer, forwarded headers ignored.
 
 ### 4.3 Railway ([Dockerfile](../Dockerfile), [.railway/railway.ts](../.railway/railway.ts))
 
 One image from the root `Dockerfile`: the React app and the API on one origin, health check `/api/health`. Deploys are manual: no workflow deploys or calls Railway. The app database, git-ignored and built only where the GRID data is, goes to the service's volume with the manual script `deploy/railway-data.sh <service>` after `lol-draft export`. See the README and [decisions.md](decisions.md).
+
+### 4.3.1 GRID Open Access: download (`lol-draft open-access`, `openaccess/`)
+
+A second, optional GRID source: Riot Games Open Access (Central Data and Series State, no event stream). Each app downloads its own game only: this one League of Legends, into `GRID_OA_DIR/lol`.
+
+- **Key:** each developer registers at `riot.grid.gg/register` (one account per person) and sets `LOL_DRAFT_KEY` in their own shell. It is read in `core/settings.py` only, never from a file; the key never goes into git, a log, a prompt or Railway.
+- **Download:** `uv run lol-draft open-access sync [--since 2025-01-01] [--limit N] [--dir DIR]` writes `GRID_OA_DIR/lol` (default `../grid-open-access/lol`), or `DIR`: `catalog.json.zst` (every series Central Data lists), `state/<series>.json.zst` (each series' full state: every field the schema offers for League of Legends, its own and GRID's default types, that the key may read; all titles' types exceed GRID's 15,000-token query limit), `schema/` (both schemas, and the fields the key may read, found once per schema version: Open Access refuses a whole query for one closed field) and `sync.json`. It keeps under GRID's limits (Central Data 15 and Series State 150 requests a minute); a rate-limit answer waits 65 s and retries, as do 429 and 5xx answers.
+- **Closed fields:** some fields are closed only on some tournaments' series, and GRID refuses a whole page for one of them. The tool halves the page until that series is alone, finds the fields closed on it, drops them for every series (saved beside the schema) and goes on; a series still refused keeps its id and time with `closed: true`. The catalog is saved every 20 pages; a first run that stopped resumes from its first closed series, else its latest one.
+- **Data model versions:** each series state has a data model version, and fields come and go between versions (`headshots` until 1.9, ability `charges` from 3.21). The state fields are found per version (`schema/state-v<version>.*.selection`); a series whose version rejects the current fields is fetched with its own version's fields. A version's field checks go round 30 series of that version: GRID allows 6 requests a minute on one series.
+- **Updates:** run `sync` again. It lists the series Central Data changed since the last run (`updatedAt`), and fetches a series that has no state yet, or one that was unfinished and scheduled in the last 30 days. `uv run lol-draft open-access status` prints the counts and the last run.
+- **Railway:** the key and the downloads stay on the developer's machine. As with the starter data, the app database is built locally and copied to the volume (4.3).
+- **Terms:** no raw or bulk form leaves the machine (5.2): no commit, export, download route or file in the app. AI tools may process the data only under a business or enterprise plan with no training rights (8.2). No model is fitted or evaluated on it without GRID's written approval (8.3). When the app shows it: "Official Riot Esports Data powered by GRID" with GRID's logo and "Draftbook and any product on it are not endorsed or sponsored by Riot Games or GRID." Delete the folder when access ends.
 
 ### 4.4 The `.http` files ([backend/http/](../backend/http/))
 

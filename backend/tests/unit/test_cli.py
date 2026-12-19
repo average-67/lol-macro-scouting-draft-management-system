@@ -29,3 +29,15 @@ def test_openapi_check_and_paths_do_not_depend_on_the_cwd(
         assert cli.parser().parse_args(["export"]).out == settings.APP_DB
     assert settings.APP_DB == settings.REPO / "backend" / "data" / "app.duckdb"
     assert settings.Settings.from_env().build_db == settings.REPO / ".cache" / "build.duckdb"
+
+
+def test_open_access_has_no_title_choice_and_names_the_missing_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("LOL_DRAFT_KEY", raising=False)
+    monkeypatch.setenv("GRID_OA_DIR", str(tmp_path))
+    assert not hasattr(cli.parser().parse_args(["open-access", "status"]), "title")
+    assert main(["open-access", "sync"]) == 1
+    assert "LOL_DRAFT_KEY" in capsys.readouterr().err
+    assert main(["open-access", "status", "--dir", str(tmp_path / "lol")]) == 0
+    assert '"states": 0' in capsys.readouterr().out
