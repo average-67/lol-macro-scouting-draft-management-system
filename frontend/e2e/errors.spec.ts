@@ -52,12 +52,13 @@ test('layout error: a team page with the team list answering 500 shows the API s
   await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
-test('loading: a team page and /teams show the shell, the Riot notice and a skeleton while the team list loads', async ({
+test('loading: /, a team page and /teams show the shell, the Riot notice and a skeleton while the team list loads', async ({
   page,
 }) => {
+  await page.addInitScript((team) => localStorage.setItem('team', team), APP.team)
   const held: Route[] = []
   await page.route('**/api/teams', (r) => void held.push(r))
-  for (const path of [`${APP.teamPath}/`, '/teams']) {
+  for (const path of ['/', `${APP.teamPath}/`, '/teams']) {
     await page.goto(path)
     await expect(page.getByRole('main').getByRole('status', { name: 'Loading' })).toBeVisible()
     await expect(
