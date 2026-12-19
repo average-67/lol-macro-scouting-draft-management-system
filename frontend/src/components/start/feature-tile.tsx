@@ -1,7 +1,8 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import { Skeleton } from '../ui/skeleton'
+import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import { pageOf, teamTarget } from '@/lib/nav/nav'
 import { searchFor } from '@/lib/nav/page-search'
 import { useGap, useStartSearch } from './start-blocks'
@@ -50,10 +51,10 @@ export function FeatureTile({
   empty?: boolean
   children: ReactNode
 }) {
-  const search = useLegacySearch()
-  const { team } = search
+  const search = usePageSearch()
+  const team = useRouteTeam() ?? ''
   const start = useStartSearch()
-  const go = useLegacyNavigate()
+  const navigate = useNavigate()
   const wide = !search.window || search.window === 'all'
   useGap(
     name,
@@ -67,7 +68,7 @@ export function FeatureTile({
             ? undefined
             : {
                 label: 'Try all games',
-                run: () => go({ ...search, window: undefined }),
+                run: () => navigate({ to: '.', search: { ...search, window: undefined } }),
               },
         }
       : undefined,
@@ -100,14 +101,7 @@ export function Peek<T>({
   data: T | undefined
   children: (d: T) => ReactNode
 }) {
-  if (pending)
-    return (
-      <div
-        role="status"
-        aria-label="Loading"
-        className="h-20 animate-pulse rounded-md bg-accent-tint"
-      />
-    )
+  if (pending) return <Skeleton role="status" aria-label="Loading" className="h-20 rounded-md" />
   if (data === undefined)
     return <p className="text-label text-muted-foreground">Too few games to show in this window.</p>
   return <>{children(data)}</>
