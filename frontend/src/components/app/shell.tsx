@@ -220,7 +220,7 @@ export function AppShell() {
         </SidebarHeader>
         {team && <TeamCard team={team} />}
         <NavLinks />
-        <SidebarFooter className="items-center justify-end gap-3">
+        <SidebarFooter className="items-center justify-center gap-3">
           <PaletteToggle />
           <ThemeToggle />
         </SidebarFooter>
