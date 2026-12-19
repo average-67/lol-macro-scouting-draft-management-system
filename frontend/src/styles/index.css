@@ -1,4 +1,3 @@
-/* Scout design system tokens; the reference copy lives with the design research. Dark only; <html data-game="lol"> or "val". */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -8,10 +7,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Depth: layered shadows, each a stack of small ones tinted with the ink (light theme). Dark uses a lighter surface and a hairline instead.
-   1 card, 2 raised (filter panel, hovered tile), 3 floating (popovers, menus, dialogs). Utilities: shadow-1, shadow-2, shadow-3. */
 @theme {
-  --shadow-1: 0 1px 1px rgb(var(--shadow-ink) / 0.04), 0 2px 2px rgb(var(--shadow-ink) / 0.04), 0 4px 4px rgb(var(--shadow-ink) / 0.03);
+  --shadow-1: 0 0 #0000;
   --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
   --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
 }
@@ -19,10 +16,11 @@
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-heading: var(--font-sans);
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--font-mono);
+  --font-label: var(--font-mono);
+  --tracking-heading: -0.04em;
 
-  /* shadcn semantic colours */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -47,8 +45,8 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Scout additions: bg-raised, text-faint, text-accent-text, bg-side-1, text-gold, ... */
   --color-raised: var(--raised);
+  --color-stripe: var(--stripe);
   --color-line-strong: var(--line-strong);
   --color-faint: var(--faint);
   --color-accent-text: var(--accent-text);
@@ -62,20 +60,18 @@
   --color-negative: var(--negative);
   --color-track: var(--track);
 
-  /* Radii by element, not one radius everywhere */
-  --radius-chip: 3px;
-  --radius-sm: 4px;   /* icons, badges, round cells */
-  --radius-md: 6px;   /* buttons, inputs, tabs */
-  --radius-lg: 8px;   /* panels */
-  --radius-xl: 10px;  /* popovers, dialogs */
+  --radius-chip: 999px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
 
-  /* Type scale: 12 caption and label, 13 body, 15 section, 20 KPI, 28 page, 32 answer */
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-body: 13px;
-  --text-body--line-height: 20px;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
   --text-section: 15px;
   --text-section--line-height: 22px;
   --text-kpi: 20px;
@@ -89,6 +85,21 @@
 :root {
   --snow: var(--ink-12);
 
+  --badge-1: #e0558f;
+  --badge-2: #14a585;
+  --badge-3: #f07028;
+  --badge-4: #3b8cee;
+  --badge-5: #e5484d;
+  --badge-6: #9bc94f;
+  --badge-7: #d99a0b;
+  --badge-8: #8f9cf7;
+  --badge-9: #4fb8c9;
+  --badge-10: #c76ff0;
+  --badge-ink: #16181d;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 2 0 0 0 -0.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-strength: 0.05;
+
   --background: var(--ink-1);
   --foreground: var(--ink-12);
   --card: var(--ink-2);
@@ -96,24 +107,24 @@
   --popover: var(--ink-3);
   --popover-foreground: var(--ink-12);
   --raised: var(--ink-3);
+  --stripe: color-mix(in oklab, var(--muted) 30%, transparent);
   --secondary: var(--ink-4);
   --secondary-foreground: var(--ink-12);
   --muted: var(--ink-4);
   --muted-foreground: var(--ink-11);
   --faint: var(--ink-10);
-  --accent: var(--ink-4);             /* shadcn hover surface */
+  --accent: var(--ink-4);
   --accent-foreground: var(--ink-12);
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
-  --input: var(--ink-8);              /* control borders need 3:1 */
+  --input: var(--ink-8);
   --ring: #6aa8ff;
-  --track: var(--ink-5);              /* bar background */
+  --track: var(--ink-5);
 
   --positive: #56c68c;
-  --negative: #f59896;                /* status text only; deltas use sign + arrow, never red/green */
+  --negative: #f59896;
   --destructive: var(--negative);
 
-  /* Bars and charts stay neutral; colour is for sides and the one highlight */
   --chart-1: var(--ink-11);
   --chart-2: var(--ink-9);
   --chart-3: var(--ink-8);
@@ -122,69 +133,42 @@
 
   --radius: 0.5rem;
   --lift-bg: var(--card);
+  --card-shadow: 0 0 #0000;
   color-scheme: dark;
 }
 
-/* Each game brings its exact palette: LoL its Runeterra navy, hextech teal and gold; VALORANT its ink, red and bone. */
 [data-game="lol"] {
-  --ink-1: #0a1428;   /* page: Runeterra night */
-  --ink-2: #111c2e;   /* panel: Nexus slate */
-  --ink-3: #1a2636;   /* raised: Summoner blue */
-  --ink-4: #0a323c;   /* hover: hextech dark */
-  --ink-5: #1e2d40;   /* bar track */
-  --ink-6: #2c3548;   /* line: Baron border */
+  --ink-1: #0a1428;
+  --ink-2: #111c2e;
+  --ink-3: #1a2636;
+  --ink-4: #0a323c;
+  --ink-5: #1e2d40;
+  --ink-6: #2c3548;
   --ink-7: #3c4a60;
-  --ink-8: #5b6a80;   /* control border */
+  --ink-8: #5b6a80;
   --ink-9: #785a28;
-  --ink-10: #96a0b0;  /* faint: cool grey */
-  --ink-11: #c3cbd7;  /* muted: cool light grey */
-  --ink-12: #f0e6d2;  /* text: cream */
-  --primary: #0ac8b9;               /* hextech teal: buttons, brand; gold only for the one highlight */
+  --ink-10: #96a0b0;
+  --ink-11: #c3cbd7;
+  --ink-12: #f0e6d2;
+  --primary: #0ac8b9;
   --primary-foreground: #010a13;
-  --accent-text: #0ac8b9;           /* hextech teal: links, selection, live */
+  --accent-text: #0ac8b9;
   --accent-tint: rgb(10 200 185 / 0.12);
   --brand: #0ac8b9;
   --brand-2: #0ac8b9;
   --brand-3: #0397ab;
-  --side-1: #0ac8b9;                /* blue side reads as hextech */
-  --side-2: #e84057;                /* red side */
+  --side-1: #0ac8b9;
+  --side-2: #e84057;
   --gold: #c8aa6e;
   --chart-1: #0ac8b9;
   --chart-2: #c8aa6e;
   --chart-3: #0397ab;
 }
 
-[data-game="val"] {
-  --ink-1: #0f1923;   /* page: the game's ink */
-  --ink-2: #1b2733;
-  --ink-3: #243341;
-  --ink-4: #2c1f29;   /* hover: red-tinted ink */
-  --ink-5: #2a3644;
-  --ink-6: #2e3d4d;
-  --ink-7: #445466;
-  --ink-8: #607186;
-  --ink-9: #7a8a9e;
-  --ink-10: #9ea9b6;
-  --ink-11: #c9c4bc;
-  --ink-12: #ece8e1;  /* text: bone */
-  --primary: #ff4655;
-  --primary-foreground: #0f1923;
-  --accent-text: #ff4655;
-  --accent-tint: rgb(255 70 85 / 0.12);
-  --brand: #ff4655;
-  --brand-2: #ece8e1;
-  --brand-3: #ba3a46;
-  --side-1: #ff4655;                /* attack */
-  --side-2: #3ad6b8;                /* defence */
-  --gold: var(--ink-12);
-  --chart-1: #ff4655;
-  --chart-2: #3ad6b8;
-  --chart-3: #ba3a46;
-}
-
-/* Light theme: neutral to cool greys, the game colours darkened where they carry text. <html data-theme="light"> */
 [data-theme="light"] {
-  --snow: #9fb4c8;   /* icy blue-grey flakes */
+  --grain-strength: 0.1;
+  --card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px;
+  --snow: #9fb4c8;
   --ring: #2f6fd6;
   --positive: #1f8a55;
   --negative: #c0392b;
@@ -196,7 +180,7 @@
   --ink-1: #f3f6f9;
   --ink-2: #ffffff;
   --ink-3: #eaf0f4;
-  --ink-4: #e1f3f2;   /* hover: hextech tint */
+  --ink-4: #e1f3f2;
   --ink-5: #dfe5eb;
   --ink-6: #d9e0e7;
   --ink-7: #bfc9d3;
@@ -205,7 +189,7 @@
   --ink-10: #5c6878;
   --ink-11: #3a4656;
   --ink-12: #0a1428;
-  --primary: #007c8a;  /* teal dark enough for white text */
+  --primary: #007c8a;
   --primary-foreground: #ffffff;
   --accent-text: #007c8a;
   --accent-tint: rgb(3 151 171 / 0.1);
@@ -220,67 +204,45 @@
   --chart-3: #6fc7c9;
 }
 
-[data-game="val"][data-theme="light"] {
-  --shadow-ink: 15 25 35;
-  --ink-1: #f4f5f7;
-  --ink-2: #ffffff;
-  --ink-3: #eef0f3;
-  --ink-4: #fdecee;   /* hover: red tint */
-  --ink-5: #e3e6ea;
-  --ink-6: #dde1e6;
-  --ink-7: #c5cbd3;
-  --ink-8: #8a94a3;
-  --ink-9: #6b7685;
-  --ink-10: #5f6b7a;
-  --ink-11: #3d4856;
-  --ink-12: #0f1923;
-  --primary: #ff4655;
-  --primary-foreground: #0f1923;
-  --accent-text: #c8303f;
-  --accent-tint: rgb(255 70 85 / 0.1);
-  --brand: #d63a48;
-  --brand-2: #0f1923;
-  --brand-3: #ba3a46;
-  --side-1: #e03a49;
-  --side-2: #12a58c;
-  --chart-1: #ff4655;
-  --chart-2: #12a58c;
-  --chart-3: #f07a85;
-}
-
-/* Logo: white cloud on dark, ink cloud on light. */
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
 [data-theme="light"] .logo-light { display: inline; }
 
-/* Page background: the game map in pixels, drawn by PixelMap (components/scout/pixel-map.tsx). */
-
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  @media (pointer: fine) { html { scrollbar-width: none; } }
   html, body { overflow-x: clip; }
+  :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
-  .xn { font-size: var(--text-label); color: var(--muted-foreground); }  /* the x/n sample, always right after its value */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -5; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
+  h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); }
+  .paper :is(h1, h2, h3) { font-family: var(--font-sans); letter-spacing: normal; }
+  .xn { font-size: var(--text-label); color: var(--muted-foreground); }
 }
 
-/* Motion: only what answers an action (hover, a pick, a bar changing with a filter); nothing enters on load or on scroll. Cut by reduced motion below. */
 @layer components {
   .bar-fill { transition: width 300ms ease-out; }
   .row-live { transition: background-color 120ms; }
   .row-live:hover { background: var(--accent-tint); }
-  /* a clickable tile lifts: one shadow step on light, one surface step on dark; only where a real pointer hovers */
-  .lift { transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  .lift { transition: translate 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+.bg-card.rounded-lg { 
+  border-width: 1px 0 0;
+  box-shadow: var(--card-shadow);
 }
+.bg-card.rounded-lg[data-border="full"] { border-width: 1px; }
+.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), var(--card-shadow); }
 
-/* The match report's sheet lives in report-editor.css. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 
 @media print {
   @page {
     size: A4 portrait; margin: 20mm 15mm 22mm;
+    @top-left, @top-right { font: 500 7.5pt "Inter Variable", sans-serif; color: #586372; vertical-align: bottom; padding-bottom: 3mm; border-bottom: 1px solid #d8dee5; }
     @bottom-left { font: 6pt/1.35 "Inter Variable", sans-serif; color: #586372; width: 86%; vertical-align: top; padding-top: 3mm; border-top: 1px solid #d8dee5; }
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt "Inter Variable", sans-serif; color: #586372; vertical-align: top; padding-top: 3mm; border-top: 1px solid #d8dee5; }
   }

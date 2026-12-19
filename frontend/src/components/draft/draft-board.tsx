@@ -458,6 +458,7 @@ export function FearlessPool({
           key={c.n}
           type="button"
           role="tab"
+          data-border="full"
           aria-selected={view === c.n - 1}
           disabled={!c.reached}
           onClick={() => onView(c.n - 1)}
