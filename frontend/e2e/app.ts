@@ -1,30 +1,33 @@
 import type { Page } from '@playwright/test'
 import { openFilters } from './helpers'
 
+const TEAM = '/teams/cloud9-kia'
+
 /** What differs between the two apps; the specs next to this file are shared. */
 export const APP = {
   name: 'Draftbook',
   team: 'cloud9-kia',
   opponent: 'team-liquid-alienware',
+  teamPath: TEAM,
   // Every page in the side navigation.
   routes: [
-    '/',
-    '/draft',
-    '/players',
-    '/objectives',
-    '/jungle',
-    '/economy',
-    '/maps',
-    '/matchup',
-    '/report',
+    TEAM,
+    `${TEAM}/draft`,
+    `${TEAM}/players`,
+    `${TEAM}/objectives`,
+    `${TEAM}/jungle`,
+    `${TEAM}/economy`,
+    `${TEAM}/maps`,
+    `${TEAM}/matchup`,
+    `${TEAM}/report`,
     '/accuracy',
     '/about',
   ],
   // Old addresses and where they lead.
   redirects: [
-    ['/summary', '/'],
-    ['/brief', '/report'],
-    ['/reference', '/accuracy'],
+    ['/summary', TEAM, '/teams'],
+    ['/brief', `${TEAM}/report`, '/teams?from=/report'],
+    ['/reference', '/accuracy', '/accuracy'],
   ],
   tools: ['Draft board'],
   // Percentages with no x/n beside them, and why.
@@ -39,7 +42,7 @@ export const APP = {
       'Player countries still come from player-countries.json; L3 moves them to this endpoint.',
   } as Record<string, string>,
   // Any report page, for the checks that need one.
-  anyPage: '/players',
+  anyPage: `${TEAM}/players`,
   mapPage: '/maps',
   report: {
     path: '/report',

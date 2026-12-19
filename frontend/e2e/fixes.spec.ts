@@ -16,11 +16,11 @@ test('the clear button on your team stays cleared: the remembered team does not 
       sessionStorage.setItem('seeded', '1')
     }
   }, APP.opponent)
-  await open(page, `${APP.report.path}?${q}`)
-  await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
+  await open(page, `${APP.teamPath}/report`)
+  await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
   await page.getByRole('button', { name: 'Clear your team' }).click()
   await expect(page.getByRole('region', { name: 'Pick your team' })).toBeVisible()
-  await expect(page).not.toHaveURL(/opponent=/)
+  await expect(page).not.toHaveURL(/vs=/)
   expect(await page.evaluate(() => localStorage.getItem('my-team'))).toBeNull()
 })
 
@@ -39,7 +39,7 @@ test("a new team shows loading, never the last team's numbers under the new name
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   // the next team's answers arrive late, as from a cold server
   await page.route(
     (u) =>
@@ -56,7 +56,7 @@ test("a new team shows loading, never the last team's numbers under the new name
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
     .click()
-  await expect(page).not.toHaveURL(new RegExp(`team=${APP.team}(&|$)`))
+  await expect(page).not.toHaveURL((u) => u.pathname === APP.teamPath)
   await expect(page.getByLabel('Loading').first()).toBeVisible()
 })
 
@@ -102,7 +102,7 @@ test('blocked storage: the page still gets a theme, and the theme button still s
 
 test('the team search box takes focus when the team window opens', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   await page.getByRole('button', { name: 'Change team' }).click()
   await expect(
     page
