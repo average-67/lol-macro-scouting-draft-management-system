@@ -62,9 +62,9 @@ function Brand() {
   )
 }
 
-function TeamCard({ team }: { team: string }) {
+function TeamCard({ team, onPicked }: { team: string; onPicked?: () => void }) {
   const current = useTeamList().options.find((t) => t.slug === team)
-  const choose = useChooseTeam()
+  const choose = useChooseTeam(onPicked)
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
       <div className="font-label text-label font-medium text-faint">Scouting</div>
@@ -113,7 +113,10 @@ function NavItem({
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild className="aria-[current=page]:text-muted-foreground">
+      <SidebarMenuButton
+        asChild
+        className="aria-[current=page]:text-muted-foreground aria-[current=page]:hover:text-foreground"
+      >
         {to.includes('$team') && team ? (
           <Link
             to={to}
@@ -202,7 +205,7 @@ function PhoneNav() {
               </Button>
             </SheetClose>
           </SidebarHeader>
-          {team && <TeamCard team={team} />}
+          {team && <TeamCard team={team} onPicked={() => setOpen(false)} />}
           <NavLinks />
         </Sidebar>
       </SheetContent>

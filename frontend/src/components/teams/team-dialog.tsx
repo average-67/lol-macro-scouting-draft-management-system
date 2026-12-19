@@ -76,6 +76,7 @@ export function TeamDialogProvider({
           </div>
           <div className="p-5">
             <TeamList
+              framed
               teams={shown}
               current={asked?.current}
               onPick={(slug) => {
@@ -90,7 +91,7 @@ export function TeamDialogProvider({
   )
 }
 
-export function useChooseTeam() {
+export function useChooseTeam(then?: () => void) {
   const scouted = useRouteTeam() ?? getSavedTeam() ?? undefined
   const search = usePageSearch()
   const page = useLocation({ select: (l) => pageOf(l.pathname) })
@@ -101,6 +102,9 @@ export function useChooseTeam() {
       title: 'Who are you preparing for?',
       hint: 'Every page then scouts this team.',
       current: scouted,
-      onPick: (team) => navigate(pickTarget(team, page, search)),
+      onPick: (team) => {
+        then?.()
+        navigate(pickTarget(team, page, search))
+      },
     })
 }

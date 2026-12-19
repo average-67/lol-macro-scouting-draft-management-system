@@ -47,7 +47,7 @@ export function NeedOpponent({
       <h2 className="text-section font-semibold">Pick your team</h2>
       <p className="mt-1 max-w-[65ch] text-muted-foreground">{what}</p>
       <div className="mt-4">
-        <TeamField label="Your team" value="" onPick={set} exclude={team} title={title} off={off} />
+        <TeamField label={title} value="" onPick={set} exclude={team} title={title} off={off} />
       </div>
       {missing && (
         <p className="mt-4 text-muted-foreground">

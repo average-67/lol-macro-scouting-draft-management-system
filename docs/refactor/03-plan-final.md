@@ -1059,7 +1059,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `git diff <S5a head> -- frontend/index.html frontend/package.json frontend/package-lock.json` is empty.
   - G1 to G5 pass on `/teams`, `/teams/cloud9-kia/`, `/terms` and `/privacy`.
   - G9 passes for the filter chip, team card, `TeamTag` and nav (with TeamCard) pairs. G10 passes (nav, ring and focus probes as the main ones).
-  - G10 `chip/off`: v71 data greys no chip in Start's filter dialog, so S4 runs `states-diff` with `--allow-missing chip`. S5b re-points the probe at a greyed patch-range chip (M18) if v71 data has one, else drops it with the reason.
+  - G10 `chip/off`: v71 data greys no chip in Start's filter dialog, so S4 runs `states-diff` with `--allow-missing chip`. S5b re-points the probe at a greyed patch-range chip (M18) if v71 data has one, else drops it with the reason. Done in S5b: v71 greys M18 ranges only as option rows in the patch dropdown (`role=option`, no border), never as chips, so the probe opens Filters on Start, picks side Blue and reads a game chip greyed by "Pick a side or a game in the series, not both".
   - On a fine pointer at 1440 px, `/teams/cloud9-kia/players` shows Val's `PageScrollbar` thumb: the desktop page scrollbar shows again. From S4 to S5b Val's `html { scrollbar-width: none }` hides the native one and nothing replaces it.
   - Val's reveal selectors (`html.rv` on `.bg-card.rounded-lg`) skip `[data-card="off"]`: a popover opened after load (champion list, lane answers) is fully visible, checked by opening each on Draft board and Players after `html.rv` is set.
   - At 375 px the drawer opens and contains the TeamCard.

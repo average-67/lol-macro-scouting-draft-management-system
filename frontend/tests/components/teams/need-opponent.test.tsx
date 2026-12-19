@@ -56,7 +56,7 @@ describe('NeedOpponent', () => {
   it('opens the team dialog with the question, without the scouted team', () => {
     state.mine = ''
     render(<NeedOpponent what="x" />)
-    fireEvent.click(screen.getByRole('button', { name: /Your team/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Which team are you\?/ }))
     expect(state.ask).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Which team are you?', exclude: 'c9' }),
     )

@@ -21,7 +21,6 @@
     "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid,TeamPicker"],
     "port": ["frontend/src/components/teams/team-list.tsx", "frontend/src/components/teams/team-dialog.tsx"],
     "allow": [
-      { "token": "disabled:opacity-40", "ref": "§10 #26 (Load more replaces the pager)" },
       { "token": "backdrop:bg-black/50", "ref": "§5 S5b (dialog on ui/sheet, overlay bg-black/50)" },
       { "token": "bg-raised", "ref": "§10 #26" },
       { "token": "hover:bg-accent", "ref": "§10 #26" }
@@ -40,7 +39,8 @@
       { "token": "bg-accent-tint", "ref": "§10 #10" },
       { "token": "aria-[current=page]:bg-accent-tint", "ref": "§10 #10" },
       { "token": "aria-[current=page]:text-foreground", "ref": "§10 #10 (ui/sidebar.tsx; the shell overrides it)" },
-      { "token": "aria-[current=page]:text-muted-foreground", "ref": "§4a (LoL's rendered active text, G10 nav/active)" }
+      { "token": "aria-[current=page]:text-muted-foreground", "ref": "§4a (LoL's rendered active text, G10 nav/active)" },
+      { "token": "aria-[current=page]:hover:text-foreground", "ref": "§4a (LoL's active item hover)" }
     ] },
   { "name": "seg", "lands": "S6a",
     "lol": ["frontend/src/components/scout/viz.tsx#Segmented"],
