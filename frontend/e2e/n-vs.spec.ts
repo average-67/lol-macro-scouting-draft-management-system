@@ -128,8 +128,23 @@ test('a remembered team refills vs after the team changes and my-team keeps its 
   page,
 }) => {
   await page.addInitScript((t) => localStorage.setItem('my-team', t), vs)
-  await open(page, `/teams/${team}/matchup?window=all`)
-  await expect(page).toHaveURL((u) => u.searchParams.get('vs') === vs)
+  await open(page, `/teams/${vs}/matchup?window=all`)
+  await expect(page).toHaveURL((u) => u.pathname === `/teams/${vs}/matchup`)
+  expect(new URL(page.url()).searchParams.has('vs')).toBe(false)
+  await page
+    .locator('aside')
+    .getByRole('button', { name: new RegExp(`^${vs}`, 'i') })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
+  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('Cloud9 Kia')
+  await dialog
+    .getByRole('button', { name: /Cloud9 Kia/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(
+    (u) => u.pathname === `/teams/${team}/matchup` && u.searchParams.get('vs') === vs,
+  )
   expect(await page.evaluate(() => localStorage.getItem('my-team'))).toBe(vs)
   expect(await page.evaluate(() => localStorage.getItem('team'))).toBe(team)
 })

@@ -24,7 +24,7 @@ test('the error notice buttons are 44 px tall', async ({ page }) => {
 })
 
 test('the Start links are 44 px tall', async ({ page }) => {
-  await page.goto('/teams/g2-esports')
+  await page.goto(`/teams/${APP.sureCardTeam}`)
   await page.getByRole('link', { name: 'How we test them' }).waitFor()
   await tall(page.getByRole('link', { name: 'How we test them' }))
   await page.locator('[data-attn="sure-card"] a').first().waitFor()

@@ -6,6 +6,17 @@ import { VIEWPORTS, open } from './helpers'
 const team = APP.team
 const pages = ['draft', 'players', 'jungle', 'objectives', 'maps', 'economy', 'matchup', 'report']
 const teamsApi = (u: URL) => u.pathname === '/api/teams'
+const kept: Record<string, Record<string, string>> = {
+  start: { vs: 'lyon', side: 'blue' },
+  draft: { vs: 'lyon' },
+  players: { side: 'blue' },
+  jungle: {},
+  objectives: { side: 'blue' },
+  maps: {},
+  economy: { side: 'blue' },
+  matchup: { vs: 'lyon' },
+  report: { vs: 'lyon' },
+}
 const teamCard = (page: Page) =>
   page
     .locator('aside')
@@ -214,7 +225,7 @@ test('a report draft saved under the key of today is found through the old link'
 })
 
 for (const name of ['start', ...pages]) {
-  test(`changing team on ${name} keeps the page and drops the window of the old team`, async ({
+  test(`changing team on ${name} keeps the page and its own filters, and drops the window of the old team`, async ({
     page,
   }) => {
     const here = name === 'start' ? `/teams/${team}` : `/teams/${team}/${name}`
@@ -224,7 +235,7 @@ for (const name of ['start', ...pages]) {
     await dialog.getByRole('textbox', { name: 'Search teams' }).fill('T1')
     await dialog.getByRole('button', { name: /T1/ }).first().click()
     await expect(page).toHaveURL((u) => u.pathname === here.replace(team, 't1'))
-    expect(new URL(page.url()).searchParams.has('window')).toBe(false)
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual(kept[name])
   })
 }
 
