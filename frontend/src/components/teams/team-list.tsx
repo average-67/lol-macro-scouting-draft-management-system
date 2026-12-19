@@ -130,7 +130,12 @@ export function TeamList({
           />
         </label>
       </div>
-      <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
+      <ul
+        className={cn(
+          'mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2',
+          framed ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+        )}
+      >
         {matches.slice(0, shown).map((t) => {
           const on = t.slug === current
           return (

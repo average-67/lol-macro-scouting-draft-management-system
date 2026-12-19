@@ -133,7 +133,7 @@ export function Seg<T extends string>({
             'rounded-chip border px-2 py-1 font-label text-label font-medium focus-visible:outline-2 focus-visible:outline-ring',
             value === v
               ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input text-muted-foreground hover:text-foreground',
+              : 'border-input bg-background text-muted-foreground hover:text-foreground',
             disabled && 'cursor-not-allowed',
           )}
         >

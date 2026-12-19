@@ -141,6 +141,16 @@ it('plain: no team line, no KPIs and no scope line', () => {
   expect(screen.queryByText(/40 games/)).toBeNull()
 })
 
+it('sub: a plain page puts its sub line inside the head, under the heading', () => {
+  const { container } = render(
+    <PageHead title="Can you trust the draft lists?" sub="Each list is tested." plain />,
+  )
+  const sub = screen.getByText('Each list is tested.')
+  expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
+  expect(scopeLine()).toBe(sub)
+  expect(sub.className).toContain('text-muted-foreground')
+})
+
 it('filters: shows the page filters, with the quick bar only when asked', () => {
   const { unmount } = render(<PageHead filters={['window', 'side']} />)
   expect(screen.getByRole('group', { name: 'Filters' })).toBeTruthy()

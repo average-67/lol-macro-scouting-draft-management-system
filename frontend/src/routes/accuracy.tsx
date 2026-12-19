@@ -11,10 +11,11 @@ function Reference() {
   const r = ok(q.data)
   return (
     <>
-      <PageHead title="Can you trust the draft lists?" plain />
-      <p className="mt-4 text-muted-foreground">
-        Each list is tested against real later games, across every team in the data.
-      </p>
+      <PageHead
+        title="Can you trust the draft lists?"
+        sub="Each list is tested against real later games, across every team in the data."
+        plain
+      />
       <Status pending={q.isPending} res={q.data} />
       {r && <AccuracyBody r={r} />}
     </>

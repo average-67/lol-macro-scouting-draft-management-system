@@ -4,6 +4,7 @@ import { useState, type MouseEvent } from 'react'
 import { FEATURED, NAV, pageOf, UNSCOUTED } from '@/lib/nav/nav'
 import { searchFor, type PageSearch } from '@/lib/nav/page-search'
 import { getSavedTeam } from '@/lib/teams/saved-team'
+import { teamTag } from '@/lib/teams/team-tag'
 import { riotNotice } from '@/lib/text/notices'
 import { ApiDownBanner } from '@/components/errors/api-down'
 import { Button } from '@/components/ui/button'
@@ -74,7 +75,7 @@ function TeamCard({ team, onPicked }: { team: string; onPicked?: () => void }) {
         className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2 max-lg:min-h-11"
       >
         <TeamTag
-          tag={current?.tag ?? team}
+          tag={current?.tag ?? teamTag(team.replaceAll('-', ' '))}
           slug={team}
           name={current?.name ?? team}
           current
