@@ -63,15 +63,25 @@ Diagrams in SVG: [before](../img/2026-12-18-frontend-before.svg), [after](../img
 
 ## Screenshots
 
-Before is the design-system build on its own API (v25). During is the production build right after the S5b merge (`5ad3304`, Val's shell and team pages, page bodies still LoL's), on the v71 API. After is taken at V1. Cloud9 Kia, dark and light, phone (375) and desktop (1440).
+Before is the design-system build on its own API (v25). During is the production build right after the S5b merge (`5ad3304`, Val's shell and team pages, page bodies still LoL's), on the v71 API. After is the production build after the Phase 8 fixes (`9245e90`), on the v71 API. Cloud9 Kia, dark and light, phone (375) and desktop (1440).
 
 | Page | Before | During | After |
 | -- | -- | -- | -- |
-| Start | ![](screens/before/start-dark-desktop.png) | ![](screens/during/start-dark-desktop.png) |  |
-| Draft board | ![](screens/before/draft-dark-desktop.png) | ![](screens/during/draft-dark-desktop.png) |  |
-| Players | ![](screens/before/players-dark-desktop.png) | ![](screens/during/players-dark-desktop.png) |  |
-| Vision and fights | ![](screens/before/maps-dark-desktop.png) | ![](screens/during/maps-dark-desktop.png) |  |
-| Match report | ![](screens/before/report-dark-desktop.png) | ![](screens/during/report-dark-desktop.png) |  |
+| Start | ![](screens/before/start-dark-desktop.png) | ![](screens/during/start-dark-desktop.png) | ![](screens/after/start-dark-desktop.png) |
+| Draft board | ![](screens/before/draft-dark-desktop.png) | ![](screens/during/draft-dark-desktop.png) | ![](screens/after/draft-dark-desktop.png) |
+| Players | ![](screens/before/players-dark-desktop.png) | ![](screens/during/players-dark-desktop.png) | ![](screens/after/players-dark-desktop.png) |
+| Vision and fights | ![](screens/before/maps-dark-desktop.png) | ![](screens/during/maps-dark-desktop.png) | ![](screens/after/maps-dark-desktop.png) |
+| Match report | ![](screens/before/report-dark-desktop.png) | ![](screens/during/report-dark-desktop.png) | ![](screens/after/report-dark-desktop.png) |
+
+Phone (375 px), light theme:
+
+| Page | Before | After |
+| -- | -- | -- |
+| Start | ![](screens/before/start-light-phone.png) | ![](screens/after/start-light-phone.png) |
+| Draft board | ![](screens/before/draft-light-phone.png) | ![](screens/after/draft-light-phone.png) |
+| Vision and fights | ![](screens/before/maps-light-phone.png) | ![](screens/after/maps-light-phone.png) |
+
+Every page in both themes and both sizes is in `screens/before/`, `screens/during/` and `screens/after/` under the same file names.
 
 ## Key decisions
 
