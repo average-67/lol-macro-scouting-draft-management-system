@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import type { MatchupOut, Option } from '@/api/generated'
 import {
   useChampions,
@@ -24,14 +24,20 @@ import {
   VerdictBand,
 } from '@/components/legacy/viz'
 import { LolFilters } from '@/components/legacy/lol-filters'
-import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/legacy/shell'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useChooseTeam } from '@/components/legacy/team-picker'
+import { useLegacyNavigate, useLegacySearch, useTeamOption } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { TeamPair } from '@/components/legacy/team-tag'
 
-export const Route = createFileRoute('/matchup')({ component: Matchup })
+export const Route = createFileRoute('/teams/$team/matchup')({
+  validateSearch: pageSearch(...PAGE_KEYS.matchup),
+  component: Matchup,
+})
 
 function Matchup() {
   const off = useOpponentOff()
-  const { team, window, opponent, gone } = Route.useSearch()
+  const { team, window, opponent, gone } = useLegacySearch()
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
@@ -349,12 +355,11 @@ function Rec({ r }: { r?: MatchupOut['strength']['records'][string] }) {
 
 /** Champions already gone in a Fearless series: the preview lists drop them. Lives in the URL as `gone`. */
 function GonePicker({ gone }: { gone: string[] }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const go = useLegacyNavigate()
   const champs = useChampions({ query: { staleTime: Infinity } })
   const names = champs.data?.status === 200 ? champs.data.data.map((c) => c.name) : []
-  const set = (next: string[]) =>
-    navigate({ to: '.', search: { ...search, gone: next.length ? next.join(',') : undefined } })
+  const set = (next: string[]) => go({ ...search, gone: next.length ? next.join(',') : undefined })
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card shadow-1 px-3 py-2 text-label text-muted-foreground">
       <span>Fearless: already gone in this series</span>

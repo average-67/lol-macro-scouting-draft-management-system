@@ -6,7 +6,7 @@ import { useReference } from '@/api/generated'
 import { noteText } from '@/components/shared/note-text'
 import { RateText } from '@/components/legacy/rate'
 import { Card, Grid2 } from '@/components/legacy/section'
-import { Status } from '@/components/legacy/shell'
+import { Status } from '@/components/legacy/page-head'
 import { BarRows, Segmented, TableWrap, VerdictBand } from '@/components/legacy/viz'
 import { percent, solid } from '@/lib/stats/rate'
 

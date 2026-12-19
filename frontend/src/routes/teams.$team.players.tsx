@@ -1,5 +1,5 @@
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import type { Player, PlayersOut } from '@/api/generated'
 import { usePlayers } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -7,17 +7,22 @@ import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { RateText } from '@/components/legacy/rate'
 import { Card, EmptyState, Grid2, Section } from '@/components/legacy/section'
 import { LolFilters } from '@/components/legacy/lol-filters'
-import { PageHead, Status } from '@/components/legacy/shell'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { BarRows, Kpi, KpiStrip, TableWrap, VerdictBand } from '@/components/legacy/viz'
 
-export const Route = createFileRoute('/players')({ component: Players })
+export const Route = createFileRoute('/teams/$team/players')({
+  validateSearch: pageSearch(...PAGE_KEYS.players),
+  component: Players,
+})
 
 const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as const
 
 function Players() {
-  const search = Route.useSearch()
+  const search = useLegacySearch()
   const { team, window, side, game } = search
-  const navigate = useNavigate()
+  const go = useLegacyNavigate()
   const q = usePlayers(team, { window, side, game_number: game })
   const p = q.data?.status === 200 ? q.data.data : undefined
   return (
@@ -34,7 +39,7 @@ function Players() {
               ? [
                   {
                     label: `Remove Game in series: ${game}`,
-                    run: () => navigate({ to: '.', search: { ...search, game: undefined } }),
+                    run: () => go({ ...search, game: undefined }),
                   },
                 ]
               : []),
@@ -42,13 +47,13 @@ function Players() {
               ? [
                   {
                     label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`,
-                    run: () => navigate({ to: '.', search: { ...search, side: undefined } }),
+                    run: () => go({ ...search, side: undefined }),
                   },
                 ]
               : []),
             {
               label: 'Show all games',
-              run: () => navigate({ to: '.', search: { ...search, window: 'all' } }),
+              run: () => go({ ...search, window: 'all' }),
             },
           ]}
         />

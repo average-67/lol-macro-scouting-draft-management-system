@@ -1,6 +1,9 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import type { ComponentProps, ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageOf, teamTarget } from '@/lib/nav/nav'
+import { searchFor } from '@/lib/nav/page-search'
 import { useGap, useStartSearch } from './start-blocks'
 
 /** The start page's key tools: one column on phones, a row as tall as its tallest tile. `three` puts three side by side from 1280; a last tile alone in its row spans it. */
@@ -40,16 +43,17 @@ export function FeatureTile({
   empty,
   children,
 }: {
-  to: ComponentProps<typeof Link>['to']
+  to: string
   name: string
   line: string
   lead?: boolean
   empty?: boolean
   children: ReactNode
 }) {
-  const search = useSearch({ from: '__root__' }) as { window?: string }
+  const search = useLegacySearch()
+  const { team } = search
   const start = useStartSearch()
-  const navigate = useNavigate()
+  const go = useLegacyNavigate()
   const wide = !search.window || search.window === 'all'
   useGap(
     name,
@@ -63,7 +67,7 @@ export function FeatureTile({
             ? undefined
             : {
                 label: 'Try all games',
-                run: () => navigate({ to: '.', search: { ...search, window: undefined } as never }),
+                run: () => go({ ...search, window: undefined }),
               },
         }
       : undefined,
@@ -71,8 +75,7 @@ export function FeatureTile({
   if (empty) return null
   return (
     <Link
-      to={to}
-      search={start as never}
+      {...teamTarget(team, pageOf(to), searchFor(pageOf(to), start))}
       data-border="full"
       className={cn(
         'lift flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-1',

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import type { MapKind, MapLayer, MapOut, MapPhase, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
@@ -18,11 +18,16 @@ import { AreaButtons } from '@/components/map/map-zoom'
 import { cn } from '@/lib/utils'
 import { RateText } from '@/components/legacy/rate'
 import { LolFilters } from '@/components/legacy/lol-filters'
-import { PageHead, Status } from '@/components/legacy/shell'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 import { type Area, AREAS, areaCounts, areaOf } from '@/lib/map/areas'
 
-export const Route = createFileRoute('/maps')({ component: Maps })
+export const Route = createFileRoute('/teams/$team/maps')({
+  validateSearch: pageSearch(...PAGE_KEYS.maps),
+  component: Maps,
+})
 
 const KINDS: { value: MapKind; label: string; noun: string; sub: string }[] = [
   {
@@ -226,9 +231,9 @@ function shares(
 }
 
 function Maps() {
-  const search = Route.useSearch()
+  const search = useLegacySearch()
   const { team, window } = search
-  const navigate = useNavigate()
+  const go = useLegacyNavigate()
   const [kind, setKind] = useState<MapKind>('wards')
   const [side, setSide] = useState<Side>('all')
   const [mode, setMode] = useState<MapMode>('density')
@@ -260,7 +265,7 @@ function Maps() {
           remove={[
             {
               label: 'Show all games',
-              run: () => navigate({ to: '.', search: { ...search, window: 'all' } }),
+              run: () => go({ ...search, window: 'all' }),
             },
           ]}
         />

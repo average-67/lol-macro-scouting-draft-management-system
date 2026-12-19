@@ -25,11 +25,22 @@ import {
   type SectionDef,
   Sections,
 } from '@/components/report/report-editor'
-import { NeedOpponent, NOT_IN_DATA, NotInData, useVersus } from '@/components/legacy/team-picker'
-import { PageHead, Status, useChooseTeam, useTeamOption } from '@/components/legacy/shell'
+import {
+  NeedOpponent,
+  NOT_IN_DATA,
+  NotInData,
+  useChooseTeam,
+  useVersus,
+} from '@/components/legacy/team-picker'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useLegacySearch, useTeamOption } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { percent, solid } from '@/lib/stats/rate'
 
-export const Route = createFileRoute('/report')({ component: Brief })
+export const Route = createFileRoute('/teams/$team/report')({
+  validateSearch: pageSearch(...PAGE_KEYS.report),
+  component: Brief,
+})
 
 const CREDIT = 'League of Legends and its images (Data Dragon) belong to Riot Games.'
 // A tendency must be solid (published, n >= 8) and a real habit: at least 1 game in 5.
@@ -38,7 +49,7 @@ const title = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 
 function Brief() {
   const off = useOpponentOff()
-  const { team, window, opponent } = Route.useSearch()
+  const { team, window, opponent } = useLegacySearch()
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
   const filters = useFilters(team)

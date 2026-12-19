@@ -1,6 +1,5 @@
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
-  type ComponentProps,
   createContext,
   type ReactNode,
   useCallback,
@@ -11,14 +10,16 @@ import {
 } from 'react'
 import type { Rate } from '@/api/generated'
 import { RateText } from '../legacy/rate'
+import { useLegacySearch } from '@/hooks/use-legacy-search'
+import { usePageSearch } from '@/hooks/use-teams'
+import { pageOf, teamTarget } from '@/lib/nav/nav'
+import { searchFor } from '@/lib/nav/page-search'
 
 /** Shared by both apps: byte-identical. Start's blocks: the tested findings first, the held strip, and what has too little data, last. */
 
-type To = ComponentProps<typeof Link>['to']
-
 /** Start reads all games when the URL names no window; its links carry that window, so the page they open counts the same x/n. */
 export function useStartSearch() {
-  const search = useSearch({ from: '__root__' }) as { window?: string }
+  const search = usePageSearch()
   return { ...search, window: search.window ?? 'all' }
 }
 
@@ -31,13 +32,14 @@ export type Sure = {
   sentence: ReactNode
   rate: Rate
   held?: ReactNode
-  to: To
+  to: string
   more: string
 }
 
 /** "What we're sure of": up to three cards, never padded; none at all when nothing qualifies. */
 export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean }) {
   const search = useStartSearch()
+  const { team } = useLegacySearch()
   if (pending)
     return (
       <div
@@ -72,8 +74,7 @@ export function SureCards({ cards, pending }: { cards: Sure[]; pending?: boolean
             <RateText rate={c.rate} />
             {c.held && <p className="text-label text-muted-foreground">{c.held}</p>}
             <Link
-              to={c.to}
-              search={search as never}
+              {...teamTarget(team, pageOf(c.to), searchFor(pageOf(c.to), search))}
               className="mt-auto text-label text-accent-text hover:underline"
             >
               {c.more}
@@ -90,7 +91,6 @@ export type HeldItem = { key: string; label: string; ours: ReactNode; league?: R
 
 /** "How often these held": the tested wins in one strip, with the way to the Accuracy page. */
 export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) {
-  const search = useStartSearch()
   if (items.length === 0) return null
   return (
     <section aria-labelledby="held-h" className="mt-8 border-t border-border pt-5">
@@ -98,11 +98,7 @@ export function HeldStrip({ items, note }: { items: HeldItem[]; note: string }) 
         <h2 id="held-h" className="text-section font-semibold">
           How often these held
         </h2>
-        <Link
-          to="/accuracy"
-          search={search as never}
-          className="text-label text-accent-text hover:underline"
-        >
+        <Link to="/accuracy" className="text-label text-accent-text hover:underline">
           How we test them
         </Link>
       </div>
