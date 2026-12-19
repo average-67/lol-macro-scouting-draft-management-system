@@ -274,6 +274,7 @@ test('Objectives: the control wards share is x/n wards and at most 100%', async 
   await open(page, `/objectives?${q}`)
   const share = page.locator('main li', { hasText: 'Control wards past the halfway line' }).first()
   await expect(share).toContainText(/\d+% \d+\/\d+ wards/)
+  await share.scrollIntoViewIfNeeded()
   const [, pct, x, n] = (await share.innerText()).match(/(\d+)% (\d+)\/(\d+) wards/)!
   expect(Number(pct)).toBeLessThanOrEqual(100)
   expect(Number(x)).toBeLessThanOrEqual(Number(n))
