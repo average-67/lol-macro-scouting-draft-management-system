@@ -1,3 +1,4 @@
+import { Popover } from 'radix-ui'
 import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
@@ -14,25 +15,23 @@ export function LaneLeaders({
   role?: Role | null
   label?: string
 }) {
-  const [open, setOpen] = useState(false)
   return (
-    <details
-      className="relative inline-block text-left"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-      onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}
-    >
-      <summary className="cursor-pointer list-none rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">
+    <Popover.Root>
+      <Popover.Trigger className="cursor-pointer rounded-md border border-input px-2 py-0.5 text-label text-muted-foreground hover:text-foreground">
         {label}
-      </summary>
-      {open && (
-        <div
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
           data-card="off"
-          className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-card p-3 shadow-3"
+          align="end"
+          sideOffset={4}
+          collisionPadding={12}
+          className="z-20 w-72 rounded-lg border border-border bg-card p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
-        </div>
-      )}
-    </details>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 

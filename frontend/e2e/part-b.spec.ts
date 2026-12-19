@@ -241,12 +241,12 @@ test('Players: a lane answers popover asks the API and shows x/n', async ({ page
   const errors = watch(page)
   await open(page, `/players?${q}`)
   const asked = page.waitForRequest((r) => r.url().includes('/lane-counters'))
-  const popover = page
-    .locator('details', { has: page.locator('summary', { hasText: / answers$/ }) })
+  await page
+    .getByRole('button', { name: / answers$/ })
     .first()
-  await popover.locator('summary').click()
+    .click()
   await asked
-  await expect(popover).toContainText(/\d+% \d+\/\d+/)
+  await expect(page.getByRole('dialog')).toContainText(/\d+% \d+\/\d+/)
   expect(errors).toEqual([])
 })
 
