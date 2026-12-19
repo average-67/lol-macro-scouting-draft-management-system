@@ -248,6 +248,12 @@ One review, measured in a throwaway worktree off `9ac407b` on the v71 client, no
 
 Phase 5 closed. Three rounds ran. Round 3 found only test-locator and copy issues and no design change, so there is no further round.
 
+## Changes during S4
+
+| # | Decision | Applied in |
+| -- | -- | -- |
+| D26 | Val's card rule covers content cards; state-colour edges, popovers, picker rows and the map frame keep LoL's borders and shadow. The Draft side cards and the next-step card carry `data-border="full"`, which keeps LoL's own border widths, so their 2 px side-colour top edge stays. The champion list and lane answers popovers, the Draft top pick row and the map frame carry `data-card="off"`, so the card rule skips them. No colour change. | S4; §4a; §10 #5 |
+
 ## 1. Goal and limits
 
 - LoL ends with Val's frontend layout: folders, shell, routing, shadcn parts, page kit, styling and patterns.
@@ -350,12 +356,13 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
 | featured Draft board nav item | idle / active | `data-border="full"`, `lift border border-border bg-card shadow-1`, icon `text-brand`, label `text-foreground`, sub `text-faint` / `border-brand bg-accent-tint`, on Val's NavItem shape | S5b |
 | `HeadArt` map image | default | one `<img>` under Val's mask; the wrapper has no opacity; the image has `opacity-60 saturate-50`, light `opacity-40` | S6b |
 | `TeamKpis` | strip | `bg-raised`, `border-border` dividers, labels `text-faint` (new state on existing tokens, §10 #27) | S6b |
-| `.bg-card.rounded-lg` | card | `--card-shadow`; top border only, except `data-border="full"` (all four borders, LoL's colors) | S4 |
+| `.bg-card.rounded-lg` | card | `--card-shadow`; top border only, except `data-border="full"` (LoL's own border widths and colors, so the Draft side cards keep their 2 px side-colour top edge) | S4 |
+| popovers, Draft top pick row, map frame | every state | `data-card="off"`: not cards, so the card rule skips them; LoL's full border and `shadow-3` or no shadow (D26) | S4 |
 | `.bg-card.rounded-lg.lift` | hover, fine pointer | no shadow change on hover: the card keeps its idle shadow, as before (P1 measured idle equal to hover); a ringed card keeps its ring | S4 |
 | report `DARK_PAGE` | dark sheet | `lol` key only; the `val: '#0f1923'` key goes | L8b |
 | `TeamTag`, `TeamBadge` (`components/teams`) | badge | `TeamEntry.colour` and `ink`, looked up by slug through `useTeams()`, else `--badge-N` and `--badge-ink` (approved, §10 #3). A badge shows only where a `slug` is passed: sidebar TeamCard, `/teams` list, dialog cards, Head to head `TeamPair`. The report sheet keeps the neutral tag. | S5b |
 
-`data-border="full"` goes on every card with a state border: the draft game tabs, the feature tiles (the lead tile's `border-brand/50` is its state; the plain tiles share the component and keep their full `border-border`, as today), the team cards in the dialog and on `/teams`, the featured Draft board nav item, and any lane card LoL draws with `border-brand`.
+`data-border="full"` goes on every card with a state border: the draft game tabs, the Draft side cards and the next-step card (D26), the feature tiles (the lead tile's `border-brand/50` is its state; the plain tiles share the component and keep their full `border-border`, as today), the team cards in the dialog and on `/teams`, the featured Draft board nav item, and any lane card LoL draws with `border-brand`.
 
 ## 5. Tasks
 
@@ -818,12 +825,12 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - **`styles/index.css`:** take Val's file, then make exactly these edits:
     1. Delete the `[data-game="val"]` blocks (02-diff §6.3 allows it). The lol blocks stay byte-identical to Val's, which are identical to LoL's.
     1. In Val's `[data-theme="light"]` block, change `--positive: #187a47` to `#1f8a55`. The computed value is LoL's, and `#187a47` never enters the file, so G3 stays clean.
-    1. Add `--card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px` in `[data-theme="light"]` and `--card-shadow: 0 0 #0000` in `:root`. Use it in the card rule: `.bg-card.rounded-lg { border-width: 1px 0 0; box-shadow: var(--card-shadow) }`. Dark keeps no card shadow, because `--shadow-ink` exists only in light themes.
+    1. Add `--card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px` in `[data-theme="light"]` and `--card-shadow: 0 0 #0000` in `:root`. Use it in the card rule: `.bg-card.rounded-lg:not([data-card="off"]) { border-width: 1px 0 0; box-shadow: var(--card-shadow) }` (D26). Dark keeps no card shadow, because `--shadow-ink` exists only in light themes.
     1. Add `.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--card-shadow) }`. Reason: the card rule is outside every layer, so it beats Tailwind's `ring-*` utilities and would hide the selected team and the next draft step.
     1. Grain `body::before` `z-index: -5`, so it sits over the pixel map canvas (`-z-10`) and under the content (02-diff §8.1 #6).
-    1. Add `.bg-card.rounded-lg[data-border="full"] { border-width: 1px }` after the card rule. Cards with a state border keep LoL's full border (D2).
+    1. Add `.bg-card.rounded-lg[data-border="full"] { border-width: revert-layer }` after the card rule. Cards with a state border keep LoL's own border widths (D2, D26).
     1. No hover shadow rule. P1 measured that LoL's light `.lift` tiles show no shadow change on hover today, so a hovered card keeps its idle shadow (G4, `lift-hover-shadow` in `states.json`).
-  - **Data-border:** add `data-border="full"` to the draft game tab (`draft-board.tsx:275`), the feature tile (`feature-tile.tsx:49`) and the picker card (`legacy/team-picker.tsx:52`).
+  - **Data-border:** add `data-border="full"` to the draft game tab (`draft-board.tsx:275`), the feature tile (`feature-tile.tsx:49`), the picker card (`legacy/team-picker.tsx:52`), the Draft side cards (`draft-board.tsx:136`) and the next-step card (`routes/draft.tsx:387`). Add `data-card="off"` to the champion list (`draft-board.tsx:289`), the top pick row (`draft-board.tsx:352`), the lane answers popover (`lane-leaders.tsx:28`) and the map frame (`map-explorer.tsx:149`) (D26).
   - **Parts:**
     - `ui/skeleton.tsx`: Val's file with `bg-accent-tint` in place of `bg-track` (§4a).
     - `ui/command.tsx`, `ui/toggle.tsx`: drop Val's `outline-offset-*` classes (§4a), the search box wrapper's included. The cmdk row keeps `data-[selected=true]:bg-accent` (§10 #25).
@@ -1052,6 +1059,8 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
   - `git diff <S5a head> -- frontend/index.html frontend/package.json frontend/package-lock.json` is empty.
   - G1 to G5 pass on `/teams`, `/teams/cloud9-kia/`, `/terms` and `/privacy`.
   - G9 passes for the filter chip, team card, `TeamTag` and nav (with TeamCard) pairs. G10 passes (nav, ring and focus probes as the main ones).
+  - G10 `chip/off`: v71 data greys no chip in Start's filter dialog, so S4 runs `states-diff` with `--allow-missing chip`. S5b re-points the probe at a greyed patch-range chip (M18) if v71 data has one, else drops it with the reason.
+  - On a fine pointer at 1440 px, `/teams/cloud9-kia/players` shows Val's `PageScrollbar` thumb: the desktop page scrollbar shows again. From S4 to S5b Val's `html { scrollbar-width: none }` hides the native one and nothing replaces it.
   - At 375 px the drawer opens and contains the TeamCard.
   - The footer of `/teams/cloud9-kia/` shows LoL's Riot notice line word for word.
   - With empty storage, `/` lands on `/teams`. After opening `/teams/lyon/`, `localStorage.team` is `lyon` and `/` lands on `/teams/lyon/`.
@@ -1662,7 +1671,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Row stripe `bg-stripe`, built from LoL's `--muted`.
 1. Team badges (shape and tag on `--badge-*` or the API colour). No team logos.
 1. Card drop shadow in light only: `rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px`. No card shadow in dark. Light `--shadow-1` is none. A hovered `.lift` card keeps its idle shadow: LoL shows no shadow change on hover today.
-1. Cards have a top border only (`1px 0 0`), except cards with a state border (draft game tabs including the dashed ones, the feature tiles with the lead tile's `--brand` edge, team cards in the dialog and on `/teams`, ringed and selected cards). Those keep LoL's full border.
+1. Cards have a top border only (`1px 0 0`), except cards with a state border (draft game tabs including the dashed ones, the Draft side cards and the next-step card with their 2 px side-colour top edge, the feature tiles with the lead tile's `--brand` edge, team cards in the dialog and on `/teams`, ringed and selected cards). Those keep LoL's full border.
 1. Radii: chips 999 px (pill chips), small and medium 8 px, large 12 px.
 1. Mono headings and labels with -0.04em tracking. The report paper keeps Inter.
 1. Body text 14 px with 1.45 line height.
@@ -1689,8 +1698,9 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Card titles use Val's `Block` heading (h2, `text-base font-bold`) in place of LoL's h3 `text-section font-semibold`. The `sub` line under it stays visible.
 1. The scouting chip and team badges show main's `TeamEntry.tag` ("CK" for Cloud9 Kia, was "C9K"), as T0's "Team tags" step sets; `teamTag(name)` fills only an empty tag.
 1. Start's "Which start do they take?" shows a "won x/n" line under every start. LoL's code always had it; the privacy floor hid it until main dropped the floor (M32). A record, with no verdict word.
+1. Design-system text sizes apply where LoL's `cn` dropped them; colours unchanged. `text-label` and `text-caption` are 12 px (were 13 px): filter chips on Start, Players, Objectives, Vision and fights, Economy, Head to head and Match report; the Vision and fights map controls; the Draft board step numbers and side tags; Head to head's faint labels; Match report's sheet buttons. `text-kpi` is 20 px (was 13 px) on a thin-sample KPI value on Economy and Head to head.
 
-Not changes, for reviewers: focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6); KPI strips keep one column per tile and bar labels wrap, as in LoL (D21).
+Not changes, for reviewers: popovers, the Draft top pick row and the map frame keep LoL's full border and shadow (D26); focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6); KPI strips keep one column per tile and bar labels wrap, as in LoL (D21).
 
 ## 11. Working rules for lanes
 
