@@ -90,6 +90,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 
 - D1 added on the user's request: architecture diagrams in SVG (before, after, URL model, color layers, plan graph, request flow after).
 
+- D1 merged as #52 (`1fb30bd`): six SVGs in `docs/img/`, linked from `02-diff.md` and `backend-guide.md`.
+
 ### T0: every page on the v71 contract (2026-12-18)
 
 - Branch `refactor/t0-contract`. Started from the local refactor/t0 work, reconciled with the final plan. The earlier session's notes (its casualty list and its own baselines) are in the PR body.
@@ -177,3 +179,4 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - B1 merged as #78 (`6ddaa44`): BarList keeps a bar of at least 47 px on phones (the L9 review found 0.6 px).
 - C2 final e2e merged as #79 (`7846b32`) after a review: Val's generic specs on LoL pages, the D16 pair, `e2e:visual` with 72 baselines; full suite 285 passed, 0 failed. Start's two small links got Val's 44 px tap target.
 - Running: C3. Then C4 and V1.
+- C3 merged as #80 (`d1b4a0a`): `use-legacy-search.ts`, `shared/icons.tsx` and unused exports deleted, `motion` uninstalled; Tailwind no longer scans `tests/` and `e2e/`, so a test's class string stops adding CSS (it had failed G2). Shared `node_modules` reinstalled.

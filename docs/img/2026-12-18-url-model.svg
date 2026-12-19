@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 786" width="1260" height="786" role="img" aria-labelledby="url-model-title url-model-desc">
-<title id="url-model-title">LoL URL model, old to new, target</title>
+<title id="url-model-title">LoL URL model, old to new</title>
 <desc id="url-model-desc">Every page URL before and after the refactor: the team moves from the team query key into the path, opponent becomes vs, the old aliases land on the new pages, and a first visit goes to the team list.</desc>
 <style>.t{font:600 14px Helvetica,Arial,sans-serif;fill:#1f2933}.m{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#5f6b7a}.k{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#1f2933}.b,.be,.bd{fill:#fff;stroke:#1f2933;stroke-width:1.2}.be{fill:#e3f3f1;stroke:#0f766e}.bd{stroke:#5f6b7a;stroke-dasharray:4,3}</style>
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#5f6b7a"/></marker><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker></defs>
 <rect width="1260" height="786" fill="#f6f7f9"/>
-<text x="40" y="40" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5f6b7a">LOL URL MODEL, TARGET</text>
+<text x="40" y="40" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5f6b7a">LOL URL MODEL</text>
 <text x="40" y="70" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#1f2933">From ?team= to /teams/$team/&lt;page&gt;</text>
 <path d="M450,747 H500" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
 <path d="M450,713 H500" fill="none" stroke="#5f6b7a" stroke-width="1.4" marker-end="url(#ar)"/>
