@@ -190,7 +190,12 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Val style sync (2026-12-19)
 
 - The user asked to bring Val's style changes that landed during the port (`7549fe08..9c639961`, Val PRs #110 to #120) into LoL. Plan: `06-val-style-sync.md`. Lanes: A base styles, then B shell and C filters in parallel.
+
 - Colors (user, 2026-12-19): dark scrollbars darker from LoL's ink scale (`--ink-6` thumb, `--ink-7` hover); the float shadow is black in dark as Val, `--shadow-ink` in light. `wt-lol-frontend` and `wt-val-src` (`7549fe08`) recreated for the gates.
+
+- A merged as #85 (`e94afec`): squircle, 20px radius, float shadow token, button motion, scroll tokens, keyboard-only focus rings; full e2e 287 passed. `gh pr merge --delete-branch` then removed the lane worktree through its `node_modules` junction and emptied most of the shared packages; reinstalled with `npm ci`. Lane junctions are now unlinked before a merge, and merges run without `--delete-branch`.
+
+- User additions (2026-12-19): no team dialog, Val's footer, sidebar and About, `x/n` in the header, a gold favicon (`06-val-style-sync.md` §4b). B, C and E running; D after B.
 
 ## Open issues at handover (2026-12-19)
 
