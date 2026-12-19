@@ -148,3 +148,6 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - S6a merged as #60 (`bc79455`): Val's shared blocks in LoL's colors; G9 proves each part's classes, full e2e 167 passed. An empty rate keeps LoL's "none in this window".
 - S5a merged as #61 (`695084a`): Val's URL model and `/teams/$team/...` routes, every old URL redirects with its search. Full e2e 154 passed, 13 failed (exactly red list A, fixed by E1), 5 skipped.
 - S5b started.
+- S5b merged as #62 (`5ad3304`) after an independent Opus review (2 major, 4 minor, fixed in a second round): Val's shell, `/teams` picker, team dialog and drawer, filter parts and theme store in LoL's colors. G1 to G5, G9, G10 green; e2e reds exactly lists A and B. During the task an agent deleted part of the shared `node_modules` through a junction; reinstalled, and the brief now forbids removing a worktree over a junction.
+- During screenshots (`3bb0172`): 48 shots of the production build after the S5b merge, in `screens/during/`. The dev server first crashed Economy, Report and Accuracy with "Invalid hook call": several Vites shared the junctioned `node_modules/.vite` cache. Each lane now runs Vite with its own cache directory.
+- S6b, E1 and L8a started in parallel.
