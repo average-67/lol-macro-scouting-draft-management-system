@@ -186,3 +186,18 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - Phase 8: four visual reviewers found no blocker and no colour change; 5 major and 8 minor port regressions and 7 bugs from before the port (`05-visual-review.md`). All fixed in three lanes: F1 shell and page head #84 (`6241bbf`), F2 Draft board and Head to head #82 (`9245e90`), F3 page bodies #83 (`fe626df`). The clock fix #77 and the BarList phone fix #78 came from reviews in Phase 7.
 - V1 rerun at `9245e90`: G1 (261 unit tests), G2 (dev, 12 pages, both themes), G3, G4, G5 (72/72), G9 (15/15), G10 (both themes), proof tests (61 frozen rows) and the hosted check pass. Full suite 287 passed, 0 failed, 5 skipped. After shots retaken into `screens/after/` (48, 0 console errors) and shown in `HACKATHON.md`.
 - Phase 9: every task branch is merged into `refactor/lol-frontend`; nothing was pushed to or merged into `main`.
+
+## Open issues at handover (2026-12-19)
+
+- The frozen "map block: an icon dropped on the minimap…" e2e test always skips on LoL (the report editor has no Map button), so it proves nothing here.
+- G10 never finds the tab "unselected" state, on the before build or after, so the state check does not cover it.
+- The `e2e:visual` baselines are local only (git ignores them) and were built from the final build: they show the build matches itself, not that it matches before.
+- `tests/lib/nav/redirects.test.ts` can time out once on a cold first `npm test` on Windows; it passes alone, on rerun and in CI.
+- The production minifier rounds `--accent-tint` alpha (0.12 to about 0.122); the before build does the same.
+- The sub line on Accuracy and `/teams` sits over the head art: median contrast 7.4:1, worst pixels 3.4:1 at 375 px; LoL's colour kept.
+- Seg buttons are 26 px tall on phones (LoL's were 24 px), under the 44 px tap guideline.
+- The Start head shows the record twice: in the KPI strip and in LoL's own line.
+- Jungle values with long "team games" counts wrap to three lines on phones; the x/n stays whole.
+- From before the port, not changed: the Economy gold legend is gold while its line is brand colour.
+- Not run: a Railway deploy (deploys are manual).
+- Worktrees left: `wt-lol-before` and `wt-val-src` for comparisons; `wt-t0` and `refactor/t0` belong to another session.
