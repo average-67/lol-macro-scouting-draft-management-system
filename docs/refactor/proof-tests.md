@@ -86,12 +86,18 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 
 | §9 row | Task | Test |
 | -- | -- | -- |
-| 1 | L2 | the new series tests (`series.test.ts`, `use-series.test.tsx` and the e2e cases) |
+| 1 | L2 | `tests/lib/draft/series.test.ts`: every test |
+| 1 | L2 | `tests/hooks/use-series.test.tsx`: every test |
+| 1 | L2 | `draft.spec.ts` "Draft board: a missed ban takes its step with no champion, and Undo gives it back" |
+| 1 | L2 | `draft.spec.ts` "Draft board: when the other team wins game 1 the loser picks first in game 2, and Undo goes back across the games" |
+| 1 | L2 | `draft.spec.ts` "Draft board: the Game 1 tab shows the finished draft, and "Back to game 2" returns to the live one" |
+| 1 | L2 | `draft.spec.ts` "Draft board: a window change keeps the series and its step" |
+| 1 | L2 | `draft.spec.ts` "Draft board: after step 3 the Us field is disabled and says why" |
 | 6 | L9 | Accuracy heading and the chart with x/n |
 | 7 | L1 | `start-overview.spec.ts` "the Head-to-head tile asks /habits in the matchup's own window" |
 | 8 | L7 | `gone` chips; both `/habits` requests carry the matchup's `scope.window` |
 | 9 | L8a, L8b | seed test; layout-id and print tests |
-| 10 | L2 | at most one splash or HeadArt splash on the Draft board |
+| 10 | L2 | `draft.spec.ts` "Draft board: at most one splash or loading art on the screen" |
 | 11 | L1 | `start-overview.spec.ts` "Start says so when the API answers in another window than the one asked" |
 | 15, `team` | C2 | ported `n-nav.spec.ts` tests |
 | `my-team` | C2 | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" |
