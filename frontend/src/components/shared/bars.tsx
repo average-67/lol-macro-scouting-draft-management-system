@@ -30,7 +30,7 @@ export function BarList({
   tone?: 'chart-1' | 'chart-3'
 }) {
   return (
-    <ul className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-x-3 gap-y-1 max-sm:grid-cols-[minmax(0,6rem)_1fr_auto]">
+    <ul className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-x-3 gap-y-1 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_auto]">
       {items.map((it) => {
         const r = it.rate
         const has = live(r)
@@ -44,7 +44,12 @@ export function BarList({
             <li className="col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1">
               <span className="flex min-w-0 items-center gap-2 leading-tight">
                 {it.icon}
-                <span>{it.label}</span>
+                <span
+                  className="min-w-0 break-words"
+                  title={typeof it.label === 'string' ? it.label : undefined}
+                >
+                  {it.label}
+                </span>
               </span>
               <span className="relative h-2 rounded-full bg-track">
                 {has && (
