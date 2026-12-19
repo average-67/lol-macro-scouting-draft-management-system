@@ -63,6 +63,7 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-track: var(--track);
+  --color-switch-thumb: var(--switch-thumb);
 
   --radius-chip: 999px;
   --radius-sm: 8px;
@@ -127,6 +128,7 @@
   --scroll-firefox: var(--ink-7);
   --ring: #6aa8ff;
   --track: var(--ink-5);
+  --switch-thumb: #0b0b0d;
 
   --positive: #56c68c;
   --negative: #f59896;
@@ -174,6 +176,7 @@
 
 [data-theme="light"] {
   --grain-strength: 0.1;
+  --switch-thumb: var(--background);
   --card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px;
   --snow: #9fb4c8;
   --ring: #2f6fd6;
