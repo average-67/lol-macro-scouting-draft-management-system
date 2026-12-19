@@ -187,6 +187,11 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - V1 rerun at `9245e90`: G1 (261 unit tests), G2 (dev, 12 pages, both themes), G3, G4, G5 (72/72), G9 (15/15), G10 (both themes), proof tests (61 frozen rows) and the hosted check pass. Full suite 287 passed, 0 failed, 5 skipped. After shots retaken into `screens/after/` (48, 0 console errors) and shown in `HACKATHON.md`.
 - Phase 9: every task branch is merged into `refactor/lol-frontend`; nothing was pushed to or merged into `main`.
 
+### Val style sync (2026-12-19)
+
+- The user asked to bring Val's style changes that landed during the port (`7549fe08..9c639961`, Val PRs #110 to #120) into LoL. Plan: `06-val-style-sync.md`. Lanes: A base styles, then B shell and C filters in parallel.
+- Defaults until the user answers: no new colors (float shadow on `--shadow-ink` in light, none in dark; scroll tokens on LoL's current colors). `wt-lol-frontend` and `wt-val-src` (`7549fe08`) recreated for the gates.
+
 ## Open issues at handover (2026-12-19)
 
 - The frozen "map block: an icon dropped on the minimap…" e2e test always skips on LoL (the report editor has no Map button), so it proves nothing here.
