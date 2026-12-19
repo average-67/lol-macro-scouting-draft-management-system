@@ -248,3 +248,17 @@ test('a save says whether the browser kept it', () => {
   expect(saveDraft('report-draft:t', cleanDraft({}))).toBe(false)
   full.mockRestore()
 })
+
+test('the sheet colours load from and save to report-sheet-theme', async () => {
+  localStorage.setItem('report-sheet-theme', JSON.stringify('dark'))
+  vi.resetModules()
+  const store = await import('@/lib/report/report-store')
+  expect(store.useSheetTheme.getState().theme).toBe('dark')
+  store.useSheetTheme.getState().set('light')
+  expect(store.useSheetTheme.getState().theme).toBe('light')
+  expect(localStorage.getItem('report-sheet-theme')).toBe(JSON.stringify('light'))
+  localStorage.setItem('report-sheet-theme', 'not json')
+  vi.resetModules()
+  const fresh = await import('@/lib/report/report-store')
+  expect(fresh.useSheetTheme.getState().theme).toBe('light')
+})

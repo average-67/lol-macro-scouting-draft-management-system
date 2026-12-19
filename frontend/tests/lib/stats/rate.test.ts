@@ -38,6 +38,7 @@ describe('Val helpers', () => {
     expect(live(rate(0, 4))).toBe(true)
     expect(percentText(rate(0, 0))).toBe('–')
     expect(percentText(rate(3, 10))).toBe('30%')
+    expect(percentText(rate(1, 3))).toBe('33%')
   })
 
   it('makes a rate that is thin under 8 and carries no hidden flag', () => {
