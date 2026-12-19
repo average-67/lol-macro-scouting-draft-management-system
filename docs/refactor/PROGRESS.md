@@ -200,4 +200,4 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - Jungle values with long "team games" counts wrap to three lines on phones; the x/n stays whole.
 - From before the port, not changed: the Economy gold legend is gold while its line is brand colour.
 - Not run: a Railway deploy (deploys are manual).
-- Worktrees left: `wt-lol-before` and `wt-val-src` for comparisons; `wt-t0` and `refactor/t0` belong to another session.
+- Worktrees left: `wt-t0` and `refactor/t0` belong to another session. `wt-lol-before` and `wt-val-src` were removed at handover.
