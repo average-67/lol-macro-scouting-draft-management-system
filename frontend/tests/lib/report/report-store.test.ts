@@ -1,8 +1,11 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import oldDrafts from '../../../e2e/fixtures/old-report-draft.json'
 import {
   type BoardRow,
+  type Template,
   addToken,
   cleanDraft,
+  draftKey,
   loadDraft,
   loadTemplates,
   dropSection,
@@ -16,6 +19,8 @@ import {
   reconcile,
   removeToken,
   reorderIn,
+  saveDraft,
+  saveTemplates,
 } from '@/lib/report/report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
@@ -190,4 +195,56 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
   expect(loadTemplates('t')).toEqual([
     { name: 'A', layout: { cover: ['x'], later: [], hidden: [], off: {}, own: {} } },
   ])
+})
+
+test('draftKey writes none for a missing opponent and default for a missing window', () => {
+  expect(draftKey('lol', 'cloud9-kia', undefined)).toBe('report-draft:lol:cloud9-kia:none:default')
+  expect(draftKey('lol', 'cloud9-kia', 'lyon', 'lcs-split-3-2026')).toBe(
+    'report-draft:lol:cloud9-kia:lyon:lcs-split-3-2026',
+  )
+})
+
+test('every old saved draft and template loads unchanged', () => {
+  for (const [key, value] of Object.entries(oldDrafts)) {
+    if (!key.startsWith('report-draft:')) continue
+    localStorage.setItem(key, JSON.stringify(value))
+    expect(loadDraft(key)).toEqual(value)
+  }
+  localStorage.setItem('report-templates:lol', JSON.stringify(oldDrafts['report-templates:lol']))
+  expect(loadTemplates('lol')).toEqual(oldDrafts['report-templates:lol'])
+})
+
+test('a template keeps the x/n badges of its board after a save and a load', () => {
+  const rows: BoardRow[] = [
+    { id: 'our-bans', label: 'Our bans', kind: 'entity', max: 5, items: ['Olaf'] },
+  ]
+  const layout: Template['layout'] = {
+    cover: ['own-1'],
+    later: [],
+    hidden: [],
+    off: {},
+    own: {
+      'own-1': {
+        kind: 'board',
+        title: 'Draft plan',
+        text: '',
+        items: [],
+        map: '',
+        rows: addToken(rows, 'our-bans', 'Nocturne', undefined, '6/10 games'),
+      },
+    },
+  }
+  expect(saveTemplates('test', [{ name: 'Match day', layout }])).toBe(true)
+  expect(loadTemplates('test')[0].layout.own['own-1'].rows?.[0].badges).toEqual({
+    Nocturne: '6/10 games',
+  })
+})
+
+test('a save says whether the browser kept it', () => {
+  expect(saveDraft('report-draft:t', cleanDraft({}))).toBe(true)
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  expect(saveDraft('report-draft:t', cleanDraft({}))).toBe(false)
+  full.mockRestore()
 })
