@@ -26,12 +26,15 @@ beforeEach(() => {
 })
 
 describe('useSeries', () => {
-  it('a change of the window keeps the series', () => {
+  it('a window change re-renders with the same teams and keeps the series and its POSTs', () => {
     const { result, rerender } = mount()
     act(() => result.current.add(ban('lyon')))
-    rerender({ us: 'lyon', them: 'cloud9-kia', window: 'w2' })
+    const sent = posts.board.length
+    rerender({ us: 'lyon', them: 'cloud9-kia', window: 'all' })
     expect(result.current.current.actions).toHaveLength(1)
     expect(result.current.started).toBe(true)
+    expect(posts.board).toHaveLength(sent)
+    expect(posts.board.at(-1)?.games?.at(-1)?.actions).toHaveLength(1)
   })
 
   it('a change of them resets the series', () => {
