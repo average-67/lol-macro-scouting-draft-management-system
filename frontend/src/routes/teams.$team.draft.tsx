@@ -1,13 +1,18 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { ScopeOut } from '@/api/generated'
-import { useChampions, useDraftHabits } from '@/api/generated'
+import { useChampions, useDraftHabits, useTeams } from '@/api/generated'
 import { AllOptions } from '@/components/draft/all-options'
 import { FearlessHistory } from '@/components/draft/fearless-history'
 import { FearlessPool } from '@/components/draft/fearless-pool'
 import { LedgerView, Plan } from '@/components/draft/ledger'
 import { PhaseTimeline } from '@/components/draft/phase-timeline'
 import { SeriesCard } from '@/components/draft/series-card'
-import { SeriesControls, type Sides, TeamFields } from '@/components/draft/series-controls'
+import {
+  SampleNote,
+  SeriesControls,
+  type Sides,
+  TeamFields,
+} from '@/components/draft/series-controls'
 import { SideColumn } from '@/components/draft/side-column'
 import { StepPanel } from '@/components/draft/step-panel'
 import { PageHead } from '@/components/page-head/page-head'
@@ -31,6 +36,7 @@ function DraftHelper() {
   const search = Route.useSearch()
   const navigate = useNavigate()
   const teams = useTeamList()
+  const pending = useTeams().isPending
   const mine = useMyTeam()
   const habits = ok(useDraftHabits(them, { window: search.window }).data)
   const own = search.vs ?? mine
@@ -53,7 +59,7 @@ function DraftHelper() {
             <TeamFields sides={sides} />
           </div>
         </PageHead>
-        {teams.list.length > 0 && (
+        {!pending && (
           <NeedOpponent
             what={`Pick your team as Us to plan the series against ${teams.name(them)}: what is locked, and what to ban and pick next.`}
           />
@@ -83,6 +89,7 @@ function DraftSeries({
   return (
     <>
       <PageHead answer={answer} filters={['window']}>
+        <SampleNote w={b?.window} />
         <SeriesControls s={s} sides={sides} />
       </PageHead>
       <div className="mt-3">

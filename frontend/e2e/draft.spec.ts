@@ -226,3 +226,14 @@ test('Draft board: at most one splash or loading art on the screen', async ({ pa
   expect(await art.count()).toBeLessThanOrEqual(1)
   await expect(page.locator('[data-head] img').first()).toHaveAttribute('src', /\/img\/map\//)
 })
+
+test('Draft board: the heading names the sample behind the draft lists apart from the window', async ({
+  page,
+}) => {
+  await open(page, VS)
+  const note = page.locator('[data-head] [data-sample]')
+  await expect(note).toContainText('The record and the Fearless history count these games.')
+  await expect(note).toContainText(
+    /The draft lists count each team's latest \d+ games, each player's latest \d+ and the league's latest \d+\./,
+  )
+})

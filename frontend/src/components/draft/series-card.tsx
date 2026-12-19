@@ -8,10 +8,12 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
   const { state: s } = b
   const slugs = Object.keys(b.lineups)
   return (
-    <Block
-      title="What is locked in the series?"
-      sub="Fearless: champions picked in a finished game are gone for both teams for the rest of the series"
-    >
+    <Block>
+      <h3 className="text-base font-bold">What is locked in the series?</h3>
+      <p className="mt-0.5 mb-3.5 text-label text-faint">
+        Fearless: champions picked in a finished game are gone for both teams for the rest of the
+        series
+      </p>
       <p className="mb-3 text-muted-foreground">
         {slugs.map((t) => `${name(t)} ${s.wins[t] ?? 0}`).join(' – ')}
       </p>

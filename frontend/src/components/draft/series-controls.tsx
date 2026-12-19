@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { CountsWindow } from '@/api/generated'
 import { Seg } from '@/components/shared/layout'
 import { TeamField } from '@/components/teams/team-field'
 import type { Series } from '@/hooks/use-series'
@@ -42,6 +43,16 @@ export function TeamFields({ sides, locked }: { sides: Sides; locked?: boolean }
         onPick={sides.onThem}
       />
     </>
+  )
+}
+
+export function SampleNote({ w }: { w?: CountsWindow | null }) {
+  return (
+    <p data-sample className="basis-full text-label text-muted-foreground">
+      The record and the Fearless history count these games.
+      {w &&
+        ` The draft lists count each team's latest ${w.team_games} games, each player's latest ${w.player_games} and the league's latest ${w.league_games}.`}
+    </p>
   )
 }
 
