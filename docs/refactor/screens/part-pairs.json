@@ -1,7 +1,8 @@
 [
   { "name": "skeleton", "lands": "S4", "sets": true,
     "lol": ["frontend/src/components/scout/feature-tile.tsx#Peek", "frontend/src/components/scout/shell.tsx#Status"],
-    "port": ["frontend/src/components/ui/skeleton.tsx#Skeleton"], "allow": [] },
+    "port": ["frontend/src/components/ui/skeleton.tsx#Skeleton"],
+    "allow": [{ "token": "text-muted-foreground", "ref": "§4a Skeleton: Peek's empty-state line, not the skeleton" }] },
   { "name": "errors", "lands": "S5a",
     "lol": ["frontend/src/components/scout/error-screens.tsx"],
     "port": ["frontend/src/components/errors/api-down.tsx", "frontend/src/components/errors/error-notice.tsx", "frontend/src/components/errors/not-found.tsx"], "allow": [] },

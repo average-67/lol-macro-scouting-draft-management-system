@@ -14,7 +14,7 @@
       { "state": "focus", "kind": "seg", "find": "[role=group][aria-label=Season] button[aria-pressed=false] >> nth=0", "act": "focus" }
     ] },
     { "name": "bar", "page": "start", "states": [
-      { "state": "fill", "find": ".bar-fill >> nth=0" },
+      { "state": "fill", "find": "div.bar-fill.bg-chart-1:not([style*=repeating]) >> nth=0" },
       { "state": "thin", "page": "economy", "find": ".bar-fill[style*=repeating] >> nth=0" }
     ] },
     { "name": "bar3", "page": "accuracy", "states": [
@@ -28,8 +28,8 @@
       { "state": "thin", "find": "td > div[style*=repeating] >> nth=0" },
       { "state": "legend", "find": "span[style*=repeating] >> nth=0" }
     ] },
-    { "name": "skeleton", "page": "start", "hold": { "before": "**/api/teams/*/draft-habits*", "after": "**/api/teams/*/habits*" }, "states": [
-      { "state": "fill", "find": { "before": "[role=status][aria-label=Loading] >> nth=0", "after": "[data-slot=skeleton] >> nth=0" } }
+    { "name": "skeleton", "page": "start", "hold": { "before": "**/api/teams/*/*habits*", "after": "**/api/teams/*/habits*" }, "states": [
+      { "state": "fill", "kind": "skeleton", "find": { "before": "[role=status][aria-label=Loading] >> nth=0", "after": "[data-slot=skeleton] >> nth=0" } }
     ] },
     { "name": "card", "page": "start", "g4": true, "states": [
       { "state": "idle", "find": "main .bg-card.rounded-lg:not(.lift):not([class*=ring-]) >> nth=0" }
@@ -72,10 +72,16 @@
       "set": { "borderTopWidth": "1px", "borderRightWidth": "0px", "borderBottomWidth": "0px", "borderLeftWidth": "0px" } },
     { "id": "card-shadow-light", "ref": "§10 #4", "when": { "card": true, "ringed": false, "theme": "light", "notState": ["hover"] },
       "set": { "boxShadow": "rgb(10, 20, 40) 5px 5px 20px -5px" } },
-    { "id": "ringed-shadow-light", "ref": "§10 #4", "when": { "card": true, "ringed": true, "theme": "light", "state": ["idle"] },
+    { "id": "ringed-shadow-light", "ref": "§10 #4", "when": { "card": true, "ringed": true, "theme": "light", "state": ["idle", "hover"] },
       "set": { "boxShadow": "{before}, rgb(10, 20, 40) 5px 5px 20px -5px" } },
+    { "id": "card-shadow-dark", "ref": "§10 #4, G4", "when": { "card": true, "ringed": false, "theme": "dark" },
+      "set": { "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px" } },
+    { "id": "ringed-shadow-dark", "ref": "§10 #4, G4", "when": { "card": true, "ringed": true, "theme": "dark" },
+      "set": { "boxShadow": "{before}, rgba(0, 0, 0, 0) 0px 0px 0px 0px" } },
     { "id": "lift-hover-shadow", "ref": "§10 #4, #22", "when": { "card": true, "lift": true, "ringed": false, "theme": "light", "state": ["hover"] },
       "set": { "boxShadow": "rgb(10, 20, 40) 5px 5px 20px -5px" } },
+    { "id": "skeleton-reduced-motion", "ref": "§10 #13, #16", "when": { "kind": "skeleton" },
+      "set": { "opacity": "1", "opacityChain": "1" } },
     { "id": "nav-active-fill", "ref": "§10 #10", "when": { "kind": "nav-active" },
       "set": { "backgroundColor": "{var:--accent-tint}" } },
     { "id": "seg-border", "ref": "§4a, §10 #28", "when": { "kind": "seg", "notState": ["pressed"] },

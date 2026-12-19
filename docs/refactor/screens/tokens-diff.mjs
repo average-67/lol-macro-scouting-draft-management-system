@@ -5,7 +5,7 @@ const norm = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const isColor = (v) => COLOR.test(norm(v))
 
 const VAL_CSS = process.env.VAL_CSS ?? 'C:/Users/FSOS/Desktop/Hackathon/wt-val-src/frontend/src/styles/index.css'
-const VAL_EXACT = /^--(grain|font-heading|font-label|tracking-heading|radius(-[\w]+)?|text-body(--[\w-]+)?)$/
+const VAL_EXACT = /^--(grain|font-heading|font-label|font-mono|tracking-heading|radius(-[\w]+)?|text-body(--[\w-]+)?)$/
 
 const valDeclarations = () => {
   const css = readFileSync(VAL_CSS, 'utf8')
