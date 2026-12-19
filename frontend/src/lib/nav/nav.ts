@@ -60,7 +60,8 @@ export const TABS: readonly { to: string; label: string }[] = [
 ]
 
 export const UNSCOUTED = [
-  { group: 'Other', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] },
+  { group: 'Scout', items: [{ to: '/teams', label: 'Choose team' }] },
+  NAV[2],
 ] as const
 
 export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]
