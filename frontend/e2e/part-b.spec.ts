@@ -246,6 +246,26 @@ test('Players: a lane answers popover asks the API and shows x/n', async ({ page
   expect(errors).toEqual([])
 })
 
+test('Players: flags come from /api/players, and Russia and Belarus never show', async ({
+  page,
+}) => {
+  const lineup = await (await page.request.get(`/api/teams/${APP.team}/players?window=all`)).json()
+  const [ru, by, ...rest] = (lineup.players as { name: string }[]).map((p) => p.name)
+  await page.route('**/api/players', async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    body.players[ru.toLowerCase()] = { country: 'ru', region: 'Europe' }
+    body.players[by.toLowerCase()] = { country: 'by', region: 'Europe' }
+    await route.fulfill({ response: res, json: body })
+  })
+  await open(page, `/players?${q}&window=all`)
+  const row = (name: string) => page.locator('main tbody tr').filter({ hasText: name })
+  await expect(row(rest[0])).toBeVisible()
+  await expect(page.locator('main tbody img[src^="/flags/"]').first()).toBeVisible()
+  await expect(page.locator('img[src$="/ru.svg"], img[src$="/by.svg"]')).toHaveCount(0)
+  for (const name of [ru, by]) await expect(row(name).locator('img[src^="/flags/"]')).toHaveCount(0)
+})
+
 test('Objectives: the control wards share is x/n wards and at most 100%', async ({ page }) => {
   await open(page, `/objectives?${q}`)
   const share = page.locator('main li', { hasText: 'Control wards past the halfway line' }).first()

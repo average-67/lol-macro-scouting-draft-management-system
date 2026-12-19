@@ -1,3 +1,4 @@
+import { usePlaces } from '@/hooks/use-player-places'
 import { countryName, playerCountry } from '@/lib/game/flags'
 
 /** The flag of a player's country before their handle; nothing when unknown or hidden. */
@@ -8,7 +9,7 @@ export function PlayerFlag({
   handle?: string | null
   className?: string
 }) {
-  const code = playerCountry(handle)
+  const code = playerCountry(usePlaces()?.players, handle)
   if (!code) return null
   const name = countryName(code)
   return (

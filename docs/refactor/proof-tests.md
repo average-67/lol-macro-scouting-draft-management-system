@@ -105,7 +105,7 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 18 | E1 | `flows.spec.ts` "the footer links About, Privacy and Terms and carries the Riot notice" |
 | 18, Player flags | E1 | `flows.spec.ts` "/terms carries the Riot notice, the licence line, the credit and the data cut" |
 | `report-draft:lol:...`, `report-templates:lol` | L8a | seed test |
-| Player flags | L3 | no `ru` or `by` flag on Players |
+| Player flags | L3 | `part-b.spec.ts` "Players: flags come from /api/players, and Russia and Belarus never show"; unit `flags.test.ts` "trims and lowercases the handle before the lookup" and "never shows Russia or Belarus, whatever the case of the code" |
 
 - `part-b.spec.ts` "opponent filter: a team never met in the window is greyed with its reason": locator role `textbox` to `combobox` for "Search opponent" (D23, E1 role locators, P5R3-01); the asserted fact is unchanged (L1).
 - `spec.spec.ts` "judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5": scrolls the card into view before reading its `innerText`, because `Block`'s `content-visibility: auto` leaves an off-screen card's `innerText` empty (§9 row 1); the asserted fact is unchanged (L2).
