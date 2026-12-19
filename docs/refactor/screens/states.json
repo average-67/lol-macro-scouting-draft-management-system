@@ -3,7 +3,7 @@
     { "name": "chip", "page": "start", "setup": [{ "before": "button[data-chip]", "after": "role=button[name=/^Filters/]" }, { "before": "[role=dialog] button[aria-pressed=true] >> nth=0", "after": "[role=dialog] button[aria-pressed=false]:has-text(\"Blue\")" }], "states": [
       { "state": "idle", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0" },
       { "state": "hover", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0", "act": "hover" },
-      { "state": "selected", "find": "[role=dialog] button[aria-pressed=true] >> nth=0" },
+      { "state": "selected", "kind": "chip", "find": "[role=dialog] button[aria-pressed=true] >> nth=0" },
       { "state": "off", "find": "[role=dialog] button[aria-disabled=true] >> nth=0" },
       { "state": "focus", "find": "[role=dialog] button[aria-pressed=false][aria-disabled=false] >> nth=0", "act": "focus" }
     ] },
@@ -94,6 +94,10 @@
       "set": { "backgroundColor": "rgb(10, 20, 40)" } },
     { "id": "seg-fill-light", "ref": "§10 #37 (--background, the before body colour)", "when": { "kind": "seg", "notState": ["pressed"], "theme": "light" },
       "set": { "backgroundColor": "rgb(243, 246, 249)" } },
+    { "id": "chip-selected-pointer-dark", "ref": "06-val-style-sync.md §1 lane A, Val #110: after a mouse pick html[data-pointer] sets outline: none, so outline-color falls back to the text colour; no ring shows either way", "when": { "kind": "chip", "state": ["selected"], "theme": "dark" },
+      "set": { "outlineColor": "rgb(240, 230, 210)" } },
+    { "id": "chip-selected-pointer-light", "ref": "06-val-style-sync.md §1 lane A, Val #110: after a mouse pick html[data-pointer] sets outline: none, so outline-color falls back to the text colour; no ring shows either way", "when": { "kind": "chip", "state": ["selected"], "theme": "light" },
+      "set": { "outlineColor": "rgb(10, 20, 40)" } },
     { "id": "seg-focus-dark", "ref": "§4a every ported part: focus (LoL's ring, the before chip/focus value)", "when": { "kind": "seg", "state": ["focus"], "theme": "dark" },
       "set": { "outlineColor": "rgb(106, 168, 255)", "outlineWidth": "2px", "outlineStyle": "solid" } },
     { "id": "seg-focus-light", "ref": "§4a every ported part: focus (LoL's ring, the before chip/focus value)", "when": { "kind": "seg", "state": ["focus"], "theme": "light" },
