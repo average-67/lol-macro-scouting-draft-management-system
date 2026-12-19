@@ -1,8 +1,17 @@
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { THEMES, VIEWPORTS, open, percentsWithoutSample, seriousAxe, setTheme, watch } from './helpers'
+import {
+  THEMES,
+  VIEWPORTS,
+  open,
+  percentsWithoutSample,
+  seriousAxe,
+  setTheme,
+  watch,
+} from './helpers'
 
-const url = (path: string, extra = '') => `${path}?team=${APP.team}&opponent=${APP.opponent}${extra}`
+const url = (path: string, extra = '') =>
+  `${path}?team=${APP.team}&opponent=${APP.opponent}${extra}`
 
 for (const route of APP.routes) {
   for (const vp of VIEWPORTS) {
@@ -16,7 +25,9 @@ for (const route of APP.routes) {
         await expect(page.locator('h1').first()).not.toBeEmpty()
         expect(errors).toEqual([])
         if (vp.width === 390) {
-          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+          const wide = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          )
           expect(wide, 'page scrolls sideways').toBeLessThanOrEqual(0)
         }
       })

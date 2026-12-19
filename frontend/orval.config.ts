@@ -7,9 +7,15 @@ export default defineConfig({
       override: {
         transformer: (spec) => {
           const { Record: record, ...schemas } = spec.components?.schemas ?? {}
-          const renamed = { ...spec, components: { ...spec.components, schemas: { ...schemas, TeamRecord: record } } }
+          const renamed = {
+            ...spec,
+            components: { ...spec.components, schemas: { ...schemas, TeamRecord: record } },
+          }
           return JSON.parse(
-            JSON.stringify(renamed).replaceAll('"#/components/schemas/Record"', '"#/components/schemas/TeamRecord"'),
+            JSON.stringify(renamed).replaceAll(
+              '"#/components/schemas/Record"',
+              '"#/components/schemas/TeamRecord"',
+            ),
           )
         },
       },

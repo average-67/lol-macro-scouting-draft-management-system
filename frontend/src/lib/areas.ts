@@ -16,11 +16,17 @@ export function areaParts(u: number, v: number, grid: number): Record<Area, numb
   const parts: Record<Area, number> = { top: 0, mid: 0, bot: 0, jungle: 0, base: 0 }
   const side = 1 / grid
   for (let i = 0; i < STEPS; i++)
-    for (let j = 0; j < STEPS; j++) parts[at(u - side / 2 + ((i + 0.5) * side) / STEPS, v - side / 2 + ((j + 0.5) * side) / STEPS)] += 1 / STEPS ** 2
+    for (let j = 0; j < STEPS; j++)
+      parts[
+        at(u - side / 2 + ((i + 0.5) * side) / STEPS, v - side / 2 + ((j + 0.5) * side) / STEPS)
+      ] += 1 / STEPS ** 2
   return parts
 }
 
-export function areaCounts(cells: { u: number; v: number; count: number }[], grid: number): Record<Area, number> {
+export function areaCounts(
+  cells: { u: number; v: number; count: number }[],
+  grid: number,
+): Record<Area, number> {
   const raw: Record<Area, number> = { top: 0, mid: 0, bot: 0, jungle: 0, base: 0 }
   for (const c of cells) {
     const parts = areaParts(c.u, c.v, grid)
@@ -29,7 +35,8 @@ export function areaCounts(cells: { u: number; v: number; count: number }[], gri
   const out: Record<Area, number> = { top: 0, mid: 0, bot: 0, jungle: 0, base: 0 }
   for (const a of AREAS) out[a] = Math.floor(raw[a] + 1e-9)
   const left = cells.reduce((t, c) => t + c.count, 0) - AREAS.reduce((t, a) => t + out[a], 0)
-  for (const a of [...AREAS].sort((p, q) => raw[q] - out[q] - (raw[p] - out[p])).slice(0, left)) out[a] += 1
+  for (const a of [...AREAS].sort((p, q) => raw[q] - out[q] - (raw[p] - out[p])).slice(0, left))
+    out[a] += 1
   return out
 }
 

@@ -13,13 +13,16 @@ export function windowLabel(value: string, filters?: Filters) {
   const combined = value.match(/^(?:(\d{4})|(.+))~patches-(.+)-(.+)$/)
   if (combined) {
     const [, season, event, start, end] = combined
-    const prefix = season ? `Season ${season}` : filters?.events.find((e) => slugOf(e.value) === event)?.value ?? event
+    const prefix = season
+      ? `Season ${season}`
+      : (filters?.events.find((e) => slugOf(e.value) === event)?.value ?? event)
     const label = start === end ? `Patch ${start}` : `Patches ${start}–${end}`
     return `${prefix}, ${label}`
   }
   const last = value.match(/^last-(\d+)$/)
   if (last) return `Last ${last[1]} games`
   const patches = value.match(/^patches-(.+)-(.+)$/)
-  if (patches) return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`
+  if (patches)
+    return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`
   return filters?.events.find((e) => slugOf(e.value) === value)?.value ?? value
 }

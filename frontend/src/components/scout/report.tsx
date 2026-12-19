@@ -17,14 +17,25 @@ export type WindowList = { meta?: { value: string } | null }
  * Names for the cover and the running header; falls back to the slugs while the lists load. `used`: the window the answer counted (its echo), so the
  * sheet names the same window as the page head; without it the asked window, else the team's default. No opponent: "your team".
  */
-export function useReportMeta(team: string, opponent: string | undefined, window: string | undefined, f: WindowList | undefined, used?: string) {
+export function useReportMeta(
+  team: string,
+  opponent: string | undefined,
+  window: string | undefined,
+  f: WindowList | undefined,
+  used?: string,
+) {
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
   const win = used ?? window ?? f?.meta?.value ?? 'all'
   // the local date, read when the sheet renders: a tab left open overnight prints today
   const date = new Date().toLocaleDateString('en-CA')
-  return { team: name(team), opponent: opponent ? name(opponent) : 'your team', window: windowLabel(win, f as Parameters<typeof windowLabel>[1]), date }
+  return {
+    team: name(team),
+    opponent: opponent ? name(opponent) : 'your team',
+    window: windowLabel(win, f as Parameters<typeof windowLabel>[1]),
+    date,
+  }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>
@@ -33,7 +44,12 @@ export type Meta = ReturnType<typeof useReportMeta>
 export function ReportActions({ ready = true }: { ready?: boolean }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <button type="button" disabled={!ready} onClick={() => globalThis.print()} className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={() => globalThis.print()}
+        className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+      >
         Print / Save as PDF
       </button>
       <SheetThemePicker />
@@ -47,9 +63,24 @@ function SheetThemePicker() {
   const theme = useSheetTheme((s) => s.theme)
   const set = useSheetTheme((s) => s.set)
   return (
-    <div role="group" aria-label="Sheet colours" className="inline-flex rounded-md border border-input p-0.5">
+    <div
+      role="group"
+      aria-label="Sheet colours"
+      className="inline-flex rounded-md border border-input p-0.5"
+    >
       {(['light', 'dark'] as const).map((t) => (
-        <button key={t} type="button" aria-pressed={theme === t} onClick={() => set(t)} className={cn('rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring', theme === t ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+        <button
+          key={t}
+          type="button"
+          aria-pressed={theme === t}
+          onClick={() => set(t)}
+          className={cn(
+            'rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
+            theme === t
+              ? 'bg-secondary font-medium text-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
           {t === 'light' ? 'Light sheet' : 'Dark sheet'}
         </button>
       ))}
@@ -60,7 +91,8 @@ function SheetThemePicker() {
 /** Riot's required notice, word for word, with the app's name; and the data licence sentence, on screen and on paper. */
 export const riotNotice = (app: string) =>
   `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
-export const LICENCE = 'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
+export const LICENCE =
+  'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
@@ -69,10 +101,17 @@ const DARK_PAGE: Record<string, string> = { lol: '#0a1428', val: '#0f1923' }
 /** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
 const boxStyle = (box: string, dark: boolean) =>
   `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
-  (box.startsWith('top') ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;' : '')
+  (box.startsWith('top')
+    ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;'
+    : '')
 
 /** On a dark sheet the whole page, margins included, takes the ink and the margin text turns light. */
-const pageBoxes = (meta: Meta, credit: string, app: string, dark: boolean) => `@media print { @page {
+const pageBoxes = (
+  meta: Meta,
+  credit: string,
+  app: string,
+  dark: boolean,
+) => `@media print { @page {
 ${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
@@ -81,7 +120,17 @@ ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${bo
 }${dark ? ' html, body { background: transparent !important; }' : ''} }`
 
 /** The sheet, light or dark as the coach picked, the same on screen and on paper; the running header and footer repeat on every printed page. */
-export function Paper({ meta, credit, app, children }: { meta: Meta; credit: string; app: string; children: ReactNode }) {
+export function Paper({
+  meta,
+  credit,
+  app,
+  children,
+}: {
+  meta: Meta
+  credit: string
+  app: string
+  children: ReactNode
+}) {
   const theme = useSheetTheme((s) => s.theme)
   return (
     <article className="paper" data-sheet={theme} aria-label="Match report">
@@ -89,7 +138,9 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
-        <p>{credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.</p>
+        <p>
+          {credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.
+        </p>
       </div>
     </article>
   )
@@ -98,7 +149,24 @@ export function Paper({ meta, credit, app, children }: { meta: Meta; credit: str
 export type Fact = { label: string; value: ReactNode }
 
 /** Page 1: who against whom, over what window; the hero sits at the right, dimmed. No kicker above the title: `kicker` is accepted and not shown. */
-export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { kicker?: string; team: string; forTeam: string; tag?: string; forTag?: string; facts: Fact[]; hero?: ReactNode; children: ReactNode }) {
+export function Cover({
+  team,
+  forTeam,
+  tag,
+  forTag,
+  facts,
+  hero,
+  children,
+}: {
+  kicker?: string
+  team: string
+  forTeam: string
+  tag?: string
+  forTag?: string
+  facts: Fact[]
+  hero?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="rp-cover">
       <header className="rp-head">
@@ -114,7 +182,11 @@ export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { k
           </div>
           <div>
             <span className="rp-vs">vs</span>
-            {forTag ? <TeamTag tag={forTag} name={forTeam} className="rp-foe" /> : <strong className="rp-foe">{forTeam}</strong>}
+            {forTag ? (
+              <TeamTag tag={forTag} name={forTeam} className="rp-foe" />
+            ) : (
+              <strong className="rp-foe">{forTeam}</strong>
+            )}
           </div>
         </div>
         <dl className="rp-facts">
@@ -132,7 +204,23 @@ export function Cover({ team, forTeam, tag, forTag, facts, hero, children }: { k
 }
 
 /** One glance: a large icon, a short label, the name and one value with its x/n. `drag`: the champion, agent or map a coach may copy onto the planning board. */
-export function Tile({ k, icon, label, name, sub, rate, drag }: { k: string; icon: ReactNode; label?: string; name: string; sub?: ReactNode; rate?: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }) {
+export function Tile({
+  k,
+  icon,
+  label,
+  name,
+  sub,
+  rate,
+  drag,
+}: {
+  k: string
+  icon: ReactNode
+  label?: string
+  name: string
+  sub?: ReactNode
+  rate?: Rate
+  drag?: { name: string; kind?: 'entity' | 'map' }
+}) {
   return (
     <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
       {label && <span className="rp-lab">{label}</span>}
@@ -158,7 +246,14 @@ export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNo
 }
 
 /** The 3 to 5 calls of the report, each a tile. */
-export type Tendency = { icon: ReactNode; label: string; name: string; sub?: ReactNode; rate: Rate; drag?: { name: string; kind?: 'entity' | 'map' } }
+export type Tendency = {
+  icon: ReactNode
+  label: string
+  name: string
+  sub?: ReactNode
+  rate: Rate
+  drag?: { name: string; kind?: 'entity' | 'map' }
+}
 
 export function Tendencies({ items }: { items: Tendency[] }) {
   const shown = items.slice(0, 5)
@@ -166,11 +261,25 @@ export function Tendencies({ items }: { items: Tendency[] }) {
     <div className="rp-block">
       <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <Ed k="none" text="No habit stands out in this window." as="p" className="mt-3 text-muted-foreground" />
+        <Ed
+          k="none"
+          text="No habit stands out in this window."
+          as="p"
+          className="mt-3 text-muted-foreground"
+        />
       ) : (
         <Tiles>
           {shown.map((t) => (
-            <Tile key={t.label + t.name} k={t.label + t.name} icon={t.icon} label={t.label} name={t.name} sub={t.sub} rate={t.rate} drag={t.drag} />
+            <Tile
+              key={t.label + t.name}
+              k={t.label + t.name}
+              icon={t.icon}
+              label={t.label}
+              name={t.name}
+              sub={t.sub}
+              rate={t.rate}
+              drag={t.drag}
+            />
           ))}
         </Tiles>
       )}
@@ -193,7 +302,15 @@ export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] 
 }
 
 /** One topic after the cover; `page` starts it on a new printed page. */
-export function Topic({ title, page, children }: { title: string; page?: boolean; children: ReactNode }) {
+export function Topic({
+  title,
+  page,
+  children,
+}: {
+  title: string
+  page?: boolean
+  children: ReactNode
+}) {
   return (
     <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
       <Ed k="title" text={title} as="h2" className="rp-h2" />

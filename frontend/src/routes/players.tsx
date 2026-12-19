@@ -30,9 +30,26 @@ function Players() {
           what="No champion on record for this cut"
           why={`No player has a champion in ${p.scope.played} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
           remove={[
-            ...(game !== undefined ? [{ label: `Remove Game in series: ${game}`, run: () => navigate({ to: '.', search: { ...search, game: undefined } }) }] : []),
-            ...(side ? [{ label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`, run: () => navigate({ to: '.', search: { ...search, side: undefined } }) }] : []),
-            { label: 'Show all games', run: () => navigate({ to: '.', search: { ...search, window: 'all' } }) },
+            ...(game !== undefined
+              ? [
+                  {
+                    label: `Remove Game in series: ${game}`,
+                    run: () => navigate({ to: '.', search: { ...search, game: undefined } }),
+                  },
+                ]
+              : []),
+            ...(side
+              ? [
+                  {
+                    label: `Remove Side: ${side === 'blue' ? 'Blue' : 'Red'}`,
+                    run: () => navigate({ to: '.', search: { ...search, side: undefined } }),
+                  },
+                ]
+              : []),
+            {
+              label: 'Show all games',
+              run: () => navigate({ to: '.', search: { ...search, window: 'all' } }),
+            },
           ]}
         />
       ) : (
@@ -46,25 +63,48 @@ function Body({ players: p }: { players: PlayersOut }) {
   const rookies = p.players.filter((pl) => pl.rookie || pl.tags?.includes('new_to_pro'))
   const thin = p.players.filter((pl) => pl.thin)
   const items: { lead: string; rest?: React.ReactNode }[] = []
-  if (p.stale) items.push({ lead: `Check the lineup: they have not played since ${p.event}.`, rest: 'The league has played a later event without them.' })
+  if (p.stale)
+    items.push({
+      lead: `Check the lineup: they have not played since ${p.event}.`,
+      rest: 'The league has played a later event without them.',
+    })
   else if (p.kept !== null)
-    items.push({ lead: `${p.kept} of 5 players stayed from the previous event's core.`, rest: <>Lineup from {p.event}.</> })
+    items.push({
+      lead: `${p.kept} of 5 players stayed from the previous event's core.`,
+      rest: <>Lineup from {p.event}.</>,
+    })
   else items.push({ lead: `Lineup from ${p.event}.`, rest: 'No earlier event to compare it with.' })
-  if (rookies.length > 0) items.push({ lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`, rest: 'Little history to scout: expect picks outside the shown pool.' })
+  if (rookies.length > 0)
+    items.push({
+      lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`,
+      rest: 'Little history to scout: expect picks outside the shown pool.',
+    })
   if (thin.length > 0)
-    items.push({ lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`, rest: <>Their pools below rest on fewer than 8 games; no verdict from them.</> })
+    items.push({
+      lead: `Few games on ${thin.map((t) => t.name).join(', ')}.`,
+      rest: <>Their pools below rest on fewer than 8 games; no verdict from them.</>,
+    })
   return (
     <>
       <VerdictBand items={items.slice(0, 3)} />
       <KpiStrip>
         {p.players.map((pl) => (
-          <Kpi key={pl.name} label={`${pl.role ?? 'Player'}: ${pl.name}`} rate={pl.played} note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined} />
+          <Kpi
+            key={pl.name}
+            label={`${pl.role ?? 'Player'}: ${pl.name}`}
+            rate={pl.played}
+            note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined}
+          />
         ))}
       </KpiStrip>
 
       <Grid2>
         {p.players.map((pl) => (
-          <Card key={pl.name} title={`${pl.name}, ${pl.role ?? 'role unknown'}`} sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}>
+          <Card
+            key={pl.name}
+            title={`${pl.name}, ${pl.role ?? 'role unknown'}`}
+            sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}
+          >
             <BarRows
               items={pl.champions
                 .filter((c) => c.games.x > 0)
@@ -78,7 +118,11 @@ function Body({ players: p }: { players: PlayersOut }) {
                     </>
                   ),
                   rate: c.games,
-                  sub: <span className="ml-2 text-label text-muted-foreground">won <RateText rate={c.won} compact /></span>,
+                  sub: (
+                    <span className="ml-2 text-label text-muted-foreground">
+                      won <RateText rate={c.won} compact />
+                    </span>
+                  ),
                 }))}
             />
           </Card>
@@ -87,37 +131,50 @@ function Body({ players: p }: { players: PlayersOut }) {
 
       <Section title="Lineup" sub="Role of each player in their latest game in this window">
         <TableWrap>
-        <table className="w-full min-w-[560px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Role</th>
-              <th className="py-1.5 font-medium">Player</th>
-              <th className="py-1.5 font-medium">Flags</th>
-              <th className="py-1.5 text-right font-medium">Pro games</th>
-              <th className="py-1.5 text-right font-medium">Played for the team</th>
-              <th className="py-1.5 text-right font-medium">Top champion lane</th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.players.map((pl) => (
-              <tr key={pl.name} className="h-9 border-b border-border row-live">
-                <td className="text-muted-foreground capitalize">{pl.role ?? '—'}</td>
-                <td className="font-medium"><PlayerFlag handle={pl.name} />{pl.name}</td>
-                <td className="text-label text-muted-foreground">{flags(pl) || '—'}</td>
-                <td className="xn text-right">{pl.career ?? '—'}</td>
-                <td className="text-right">
-                  <RateText rate={pl.played} />
-                </td>
-                <td className="text-right">
-                  {pl.champions[0] ? <LaneLeaders champion={pl.champions[0].champion} role={pl.role} label={`${pl.champions[0].champion} answers`} /> : '—'}
-                </td>
+          <table className="w-full min-w-[560px] border-collapse">
+            <thead>
+              <tr className="border-b border-border text-left text-label text-muted-foreground">
+                <th className="py-1.5 font-medium">Role</th>
+                <th className="py-1.5 font-medium">Player</th>
+                <th className="py-1.5 font-medium">Flags</th>
+                <th className="py-1.5 text-right font-medium">Pro games</th>
+                <th className="py-1.5 text-right font-medium">Played for the team</th>
+                <th className="py-1.5 text-right font-medium">Top champion lane</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {p.players.map((pl) => (
+                <tr key={pl.name} className="h-9 border-b border-border row-live">
+                  <td className="text-muted-foreground capitalize">{pl.role ?? '—'}</td>
+                  <td className="font-medium">
+                    <PlayerFlag handle={pl.name} />
+                    {pl.name}
+                  </td>
+                  <td className="text-label text-muted-foreground">{flags(pl) || '—'}</td>
+                  <td className="xn text-right">{pl.career ?? '—'}</td>
+                  <td className="text-right">
+                    <RateText rate={pl.played} />
+                  </td>
+                  <td className="text-right">
+                    {pl.champions[0] ? (
+                      <LaneLeaders
+                        champion={pl.champions[0].champion}
+                        role={pl.role}
+                        label={`${pl.champions[0].champion} answers`}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </TableWrap>
         {p.also_played.length > 0 && (
-          <p className="mt-3 text-label text-faint">Also played in their last five games: {p.also_played.map((a) => a.name).join(', ')}</p>
+          <p className="mt-3 text-label text-faint">
+            Also played in their last five games: {p.also_played.map((a) => a.name).join(', ')}
+          </p>
         )}
       </Section>
     </>
@@ -126,5 +183,8 @@ function Body({ players: p }: { players: PlayersOut }) {
 
 const flags = (pl: Player) => {
   const tags = pl.tags ?? []
-  return [...(pl.rookie && !tags.includes('new_to_pro') ? ['New to pro'] : []), ...tags.map((t) => TAGS[t])].join(', ')
+  return [
+    ...(pl.rookie && !tags.includes('new_to_pro') ? ['New to pro'] : []),
+    ...tags.map((t) => TAGS[t]),
+  ].join(', ')
 }

@@ -6,7 +6,9 @@ import { VIEWPORTS, open, watch } from './helpers'
 
 const q = `team=${APP.team}`
 
-test('the clear button on your team stays cleared: the remembered team does not fill straight back in', async ({ page }) => {
+test('the clear button on your team stays cleared: the remembered team does not fill straight back in', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await page.addInitScript((t) => {
     if (!sessionStorage.getItem('seeded')) {
@@ -22,19 +24,26 @@ test('the clear button on your team stays cleared: the remembered team does not 
   expect(await page.evaluate(() => localStorage.getItem('my-team'))).toBeNull()
 })
 
-test('Start links carry its all-games window, so the page they open counts the same games', async ({ page }) => {
+test('Start links carry its all-games window, so the page they open counts the same games', async ({
+  page,
+}) => {
   await open(page, `/?${q}`)
-  const hrefs = await page.locator('main a.lift, main [data-attn=sure-card] a').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
+  const hrefs = await page
+    .locator('main a.lift, main [data-attn=sure-card] a')
+    .evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))
   expect(hrefs.length).toBeGreaterThan(3)
   for (const h of hrefs) expect(new URL(h).searchParams.get('window')).toBe('all')
 })
 
-test('a new team shows loading, never the last team\'s numbers under the new name', async ({ page }) => {
+test("a new team shows loading, never the last team's numbers under the new name", async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
   // the next team's answers arrive late, as from a cold server
   await page.route(
-    (u) => u.pathname.startsWith('/api/teams/') && !u.pathname.startsWith(`/api/teams/${APP.team}/`),
+    (u) =>
+      u.pathname.startsWith('/api/teams/') && !u.pathname.startsWith(`/api/teams/${APP.team}/`),
     async (route) => {
       await new Promise((r) => setTimeout(r, 1500))
       await route.fallback()
@@ -42,12 +51,18 @@ test('a new team shows loading, never the last team\'s numbers under the new nam
   )
   await page.getByRole('button', { name: 'Change team' }).click()
   const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
-  await dialog.getByRole('button', { pressed: false }).filter({ hasText: /\d+ (games|maps)/ }).first().click()
+  await dialog
+    .getByRole('button', { pressed: false })
+    .filter({ hasText: /\d+ (games|maps)/ })
+    .first()
+    .click()
   await expect(page).not.toHaveURL(new RegExp(`team=${APP.team}(&|$)`))
   await expect(page.getByLabel('Loading').first()).toBeVisible()
 })
 
-test('report sheet: no kicker above the title, and the printed head names your team when it is not in the data', async ({ page }) => {
+test('report sheet: no kicker above the title, and the printed head names your team when it is not in the data', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.path}?${q}&opponent=${APP.opponent}`)
   await expect(page.locator('.paper')).toBeVisible()
@@ -60,7 +75,9 @@ test('report sheet: no kicker above the title, and the printed head names your t
   expect(head).not.toMatch(/ vs "/)
 })
 
-test('blocked storage: the page still gets a theme, and the theme button still switches it', async ({ page }) => {
+test('blocked storage: the page still gets a theme, and the theme button still switches it', async ({
+  page,
+}) => {
   const errors = watch(page)
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
@@ -73,8 +90,13 @@ test('blocked storage: the page still gets a theme, and the theme button still s
   await page.locator('h1').first().waitFor()
   const theme = await page.evaluate(() => document.documentElement.dataset.theme)
   expect(theme).toMatch(/^(dark|light)$/)
-  await page.getByRole('button', { name: /^Switch to (light|dark) theme$/ }).first().click()
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(theme)
+  await page
+    .getByRole('button', { name: /^Switch to (light|dark) theme$/ })
+    .first()
+    .click()
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+    .not.toBe(theme)
   expect(errors.filter((e) => /storage blocked/.test(e))).toEqual([])
 })
 
@@ -82,5 +104,9 @@ test('the team search box takes focus when the team window opens', async ({ page
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?${q}`)
   await page.getByRole('button', { name: 'Change team' }).click()
-  await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' }).getByRole('textbox', { name: 'Search teams' })).toBeFocused()
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Who are you preparing for?' })
+      .getByRole('textbox', { name: 'Search teams' }),
+  ).toBeFocused()
 })

@@ -1,7 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { EconomyOut, GoldCurve } from '@/api/generated'
 import { useEconomy } from '@/api/generated'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { RateText } from '@/components/scout/rate'
 import { Card, Grid2, Section } from '@/components/scout/section'
 import { CompareBars, Kpi, KpiStat, KpiStrip, TableWrap, VerdictBand } from '@/components/scout/viz'
@@ -41,17 +50,31 @@ function Body({ e }: { e: EconomyOut }) {
       lead: TREND[trend],
       rest: (
         <>
-          Gold lead at 15:00 <span className="font-medium text-gold">{gold(gd15.shrunk)}</span> <span className="xn">{gd15.games.x}/{gd15.games.n} games</span>, pulled toward the league's zero when games are few.
+          Gold lead at 15:00 <span className="font-medium text-gold">{gold(gd15.shrunk)}</span>{' '}
+          <span className="xn">
+            {gd15.games.x}/{gd15.games.n} games
+          </span>
+          , pulled toward the league's zero when games are few.
         </>
       ),
     })
   if (solid(closes))
-    items.push({ lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(closes)}% of those games.`, rest: <RateText rate={closes} /> })
+    items.push({
+      lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(closes)}% of those games.`,
+      rest: <RateText rate={closes} />,
+    })
   return (
     <>
       <VerdictBand items={items} empty="Too few games for a verdict on their early gold." />
       <KpiStrip>
-        {gd15 && <KpiStat label="Gold lead at 15:00" value={<span className="text-gold">{gold(gd15.shrunk)}</span>} n={`${gd15.games.x}/${gd15.games.n} games`} note="League: 0, gold is zero-sum" />}
+        {gd15 && (
+          <KpiStat
+            label="Gold lead at 15:00"
+            value={<span className="text-gold">{gold(gd15.shrunk)}</span>}
+            n={`${gd15.games.x}/${gd15.games.n} games`}
+            note="League: 0, gold is zero-sum"
+          />
+        )}
         {curve && <Kpi label="Ahead in gold at 15:00" rate={curve.ahead.at_15} />}
         {curve && <Kpi label="Ahead in gold at 20:00" rate={curve.ahead.at_20} />}
         {closes && <Kpi label="Won when 2,000+ ahead at 15:00" rate={closes} />}
@@ -59,18 +82,31 @@ function Body({ e }: { e: EconomyOut }) {
       <p className="mt-2 text-label text-faint">Games of 10:00 or longer</p>
 
       <Grid2>
-        <Card title="When do they pull ahead?" sub="Mean gold against the opponent by minute, only minutes that 8+ games reached">
+        <Card
+          title="When do they pull ahead?"
+          sub="Mean gold against the opponent by minute, only minutes that 8+ games reached"
+        >
           <GoldChart g={curve} />
         </Card>
-        <Card title="Which lane wins gold?" sub="Mean gold against the opposing laner at 15:00; the games are those with a value">
+        <Card
+          title="Which lane wins gold?"
+          sub="Mean gold against the opposing laner at 15:00; the games are those with a value"
+        >
           <LaneBars roles={e.roles} />
         </Card>
-        <Card title="Who farms more than the league?" sub="Creep score per minute at 15:00, each role's main player, pulled toward the league when few games">
+        <Card
+          title="Who farms more than the league?"
+          sub="Creep score per minute at 15:00, each role's main player, pulled toward the league when few games"
+        >
           <ul className="space-y-4">
             {e.players.map((p) => (
               <CompareBars
                 key={p.role}
-                name={<><span className="capitalize">{p.role}</span>, {p.name}</>}
+                name={
+                  <>
+                    <span className="capitalize">{p.role}</span>, {p.name}
+                  </>
+                }
                 them={p.line.shrunk}
                 league={p.line.league}
                 fmt={(v) => v.toFixed(1)}
@@ -80,15 +116,27 @@ function Body({ e }: { e: EconomyOut }) {
           </ul>
         </Card>
         {plates && (
-          <Card title="How many plates do they take?" sub="One number for all three lanes, beside the league's; the games are those with a value">
+          <Card
+            title="How many plates do they take?"
+            sub="One number for all three lanes, beside the league's; the games are those with a value"
+          >
             <ul className="space-y-4">
-              <CompareBars name="Outer-turret plates before 14:00, per game" them={plates.line.team} league={plates.line.league} fmt={(v) => v.toFixed(2)} n={`${plates.line.games.x}/${plates.line.games.n} games`} />
+              <CompareBars
+                name="Outer-turret plates before 14:00, per game"
+                them={plates.line.team}
+                league={plates.line.league}
+                fmt={(v) => v.toFixed(2)}
+                n={`${plates.line.games.x}/${plates.line.games.n} games`}
+              />
             </ul>
           </Card>
         )}
       </Grid2>
 
-      <Section title="Lane gold at 15:00" sub="Mean gold against the opposing laner; the games are those with a value">
+      <Section
+        title="Lane gold at 15:00"
+        sub="Mean gold against the opposing laner; the games are those with a value"
+      >
         <TableWrap>
           <table className="w-full min-w-[420px] border-collapse">
             <thead>
@@ -102,7 +150,9 @@ function Body({ e }: { e: EconomyOut }) {
               {e.roles.map((r) => (
                 <tr key={r.role} className="h-9 border-b border-border row-live">
                   <td className="capitalize">{r.role}</td>
-                  <td className="text-right font-medium text-gold">{r.gd15 === null ? '—' : gold(r.gd15)}</td>
+                  <td className="text-right font-medium text-gold">
+                    {r.gd15 === null ? '—' : gold(r.gd15)}
+                  </td>
                   <td className="xn text-right">{r.games} games</td>
                 </tr>
               ))}
@@ -111,7 +161,10 @@ function Body({ e }: { e: EconomyOut }) {
         </TableWrap>
       </Section>
 
-      <Section title="Creep score per minute at 15:00" sub="Each role's main player, pulled toward the league when they have few games; Raw is their own average before that">
+      <Section
+        title="Creep score per minute at 15:00"
+        sub="Each role's main player, pulled toward the league when they have few games; Raw is their own average before that"
+      >
         <TableWrap>
           <table className="w-full min-w-[560px] border-collapse">
             <thead>
@@ -130,7 +183,9 @@ function Body({ e }: { e: EconomyOut }) {
                   <td className="capitalize">{p.role}</td>
                   <td>{p.name}</td>
                   <td className="text-right font-medium">{p.line.shrunk.toFixed(1)}</td>
-                  <td className="text-right text-muted-foreground">{p.cs_min === null ? 'under 2 games' : p.cs_min.toFixed(1)}</td>
+                  <td className="text-right text-muted-foreground">
+                    {p.cs_min === null ? 'under 2 games' : p.cs_min.toFixed(1)}
+                  </td>
                   <td className="text-right text-muted-foreground">{p.line.league.toFixed(1)}</td>
                   <td className="xn text-right">{p.games} games</td>
                 </tr>
@@ -149,19 +204,29 @@ function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
   return (
     <ul className="space-y-3">
       {roles.map((r) => (
-        <li key={r.role} className="grid grid-cols-[4.5rem_1fr_6rem] items-center gap-3" title={`${r.gd15 === null ? 'no value' : gold(r.gd15)} gold over ${r.games} games`}>
+        <li
+          key={r.role}
+          className="grid grid-cols-[4.5rem_1fr_6rem] items-center gap-3"
+          title={`${r.gd15 === null ? 'no value' : gold(r.gd15)} gold over ${r.games} games`}
+        >
           <span className="capitalize">{r.role}</span>
           <span className="relative block h-2.5 rounded-[2px] bg-track">
             <span className="absolute inset-y-[-3px] left-1/2 w-px bg-border" />
             {r.gd15 !== null && (
               <span
                 className="bar-fill absolute h-full"
-                style={{ background: r.gd15 >= 0 ? 'var(--chart-3)' : 'var(--side-2)', width: `${(50 * Math.abs(r.gd15)) / max}%`, [r.gd15 >= 0 ? 'left' : 'right']: '50%', transformOrigin: r.gd15 >= 0 ? 'left' : 'right' }}
+                style={{
+                  background: r.gd15 >= 0 ? 'var(--chart-3)' : 'var(--side-2)',
+                  width: `${(50 * Math.abs(r.gd15)) / max}%`,
+                  [r.gd15 >= 0 ? 'left' : 'right']: '50%',
+                  transformOrigin: r.gd15 >= 0 ? 'left' : 'right',
+                }}
               />
             )}
           </span>
           <span className="text-right">
-            <span className="font-medium text-gold">{r.gd15 === null ? '—' : gold(r.gd15)}</span> <span className="xn">{r.games} games</span>
+            <span className="font-medium text-gold">{r.gd15 === null ? '—' : gold(r.gd15)}</span>{' '}
+            <span className="xn">{r.games} games</span>
           </span>
         </li>
       ))}
@@ -174,15 +239,36 @@ function GoldChart({ g }: { g: GoldCurve | null }) {
   if (!g) return <p className="text-muted-foreground">Too few games to draw a curve.</p>
   const last = g.games.findLastIndex((n) => n >= 8)
   if (last < 1) return <p className="text-muted-foreground">Too few games to draw a curve.</p>
-  const data = Array.from({ length: last + 1 }, (_, i) => ({ minute: i + 1, lead: g.lead[i], wins: g.wins[i], losses: g.losses[i], games: g.games[i] }))
+  const data = Array.from({ length: last + 1 }, (_, i) => ({
+    minute: i + 1,
+    lead: g.lead[i],
+    wins: g.wins[i],
+    losses: g.losses[i],
+    games: g.games[i],
+  }))
   return (
     <>
-      <div role="img" aria-label="Mean gold lead by minute, overall, in wins and in losses" className="h-64">
+      <div
+        role="img"
+        aria-label="Mean gold lead by minute, overall, in wins and in losses"
+        className="h-64"
+      >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="var(--border)" vertical={false} />
-            <XAxis dataKey="minute" tickFormatter={(m) => `${m}:00`} stroke="var(--border)" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} interval={4} />
-            <YAxis tickFormatter={(v) => gold(v)} stroke="var(--border)" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={52} />
+            <XAxis
+              dataKey="minute"
+              tickFormatter={(m) => `${m}:00`}
+              stroke="var(--border)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+              interval={4}
+            />
+            <YAxis
+              tickFormatter={(v) => gold(v)}
+              stroke="var(--border)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+              width={52}
+            />
             <ReferenceLine y={0} stroke="var(--line-strong)" />
             <ReferenceLine x={15} stroke="var(--line-strong)" strokeDasharray="2 3" />
             <Tooltip
@@ -192,17 +278,44 @@ function GoldChart({ g }: { g: GoldCurve | null }) {
                 if (!d) return null
                 return (
                   <div className="rounded-md border border-border bg-card p-2 text-label shadow-3">
-                    <div className="font-medium">{d.minute}:00, <span className="xn">{d.games} games</span></div>
+                    <div className="font-medium">
+                      {d.minute}:00, <span className="xn">{d.games} games</span>
+                    </div>
                     <div>All games: {gold(d.lead ?? 0)}</div>
-                    <div>Wins: {gold(d.wins ?? 0)} <span className="xn">{g.win_games[d.minute - 1]} games</span></div>
-                    <div>Losses: {gold(d.losses ?? 0)} <span className="xn">{g.loss_games[d.minute - 1]} games</span></div>
+                    <div>
+                      Wins: {gold(d.wins ?? 0)}{' '}
+                      <span className="xn">{g.win_games[d.minute - 1]} games</span>
+                    </div>
+                    <div>
+                      Losses: {gold(d.losses ?? 0)}{' '}
+                      <span className="xn">{g.loss_games[d.minute - 1]} games</span>
+                    </div>
                   </div>
                 )
               }}
             />
-            <Line dataKey="losses" stroke="var(--side-2)" strokeDasharray="5 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-            <Line dataKey="wins" stroke="var(--chart-3)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-            <Line dataKey="lead" stroke="var(--brand)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+            <Line
+              dataKey="losses"
+              stroke="var(--side-2)"
+              strokeDasharray="5 4"
+              strokeWidth={1.5}
+              dot={false}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="wins"
+              stroke="var(--chart-3)"
+              strokeWidth={1.5}
+              dot={false}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="lead"
+              stroke="var(--brand)"
+              strokeWidth={2.5}
+              dot={false}
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -210,7 +323,9 @@ function GoldChart({ g }: { g: GoldCurve | null }) {
         <span className="text-gold">Gold: all games</span>
         <span>Teal: wins</span>
         <span className="text-side-2">Dashed red: losses</span>
-        <span className="xn">Wins {g.win_games[0]}, losses {g.loss_games[0]} games</span>
+        <span className="xn">
+          Wins {g.win_games[0]}, losses {g.loss_games[0]} games
+        </span>
       </p>
     </>
   )

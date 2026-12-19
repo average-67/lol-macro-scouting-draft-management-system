@@ -8,7 +8,9 @@ describe('teamsOf', () => {
   })
 
   it('tells two champions or two outside answers apart', () => {
-    expect(teamsOf(['/api/champions/Ahri/lanes', { role: 'mid' }])).not.toBe(teamsOf(['/api/champions/Azir/lanes', { role: 'mid' }]))
+    expect(teamsOf(['/api/champions/Ahri/lanes', { role: 'mid' }])).not.toBe(
+      teamsOf(['/api/champions/Azir/lanes', { role: 'mid' }]),
+    )
     expect(teamsOf(['ddragon-champion', 'Ahri'])).not.toBe(teamsOf(['ddragon-champion', 'Azir']))
   })
 })
@@ -21,7 +23,11 @@ describe('isApi', () => {
 })
 
 describe('ScoutClient placeholder', () => {
-  const placeholder = (key: unknown[]) => new ScoutClient().defaultQueryOptions({ queryKey: key }).placeholderData as (prev: unknown, q?: { queryKey: unknown[] }) => unknown
+  const placeholder = (key: unknown[]) =>
+    new ScoutClient().defaultQueryOptions({ queryKey: key }).placeholderData as (
+      prev: unknown,
+      q?: { queryKey: unknown[] },
+    ) => unknown
 
   it('keeps the last answer while a filter of the same team changes', () => {
     const keep = placeholder(['/api/teams/a/players', { window: '2026' }])
@@ -29,7 +35,15 @@ describe('ScoutClient placeholder', () => {
   })
 
   it('drops it when the team or the opponent changes', () => {
-    expect(placeholder(['/api/teams/b/players', { window: 'all' }])('old', { queryKey: ['/api/teams/a/players', { window: 'all' }] })).toBeUndefined()
-    expect(placeholder(['/api/teams/a/sheet', { opponent: 'c' }])('old', { queryKey: ['/api/teams/a/sheet', { opponent: 'b' }] })).toBeUndefined()
+    expect(
+      placeholder(['/api/teams/b/players', { window: 'all' }])('old', {
+        queryKey: ['/api/teams/a/players', { window: 'all' }],
+      }),
+    ).toBeUndefined()
+    expect(
+      placeholder(['/api/teams/a/sheet', { opponent: 'c' }])('old', {
+        queryKey: ['/api/teams/a/sheet', { opponent: 'b' }],
+      }),
+    ).toBeUndefined()
   })
 })

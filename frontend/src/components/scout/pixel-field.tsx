@@ -37,7 +37,13 @@ export function PixelField({ density = 0.035, fade = true }: { density?: number;
       canvas.height = canvas.clientHeight
       cols = Math.ceil(canvas.width / CELL)
       const rows = Math.ceil(canvas.height / CELL)
-      cells = Array.from({ length: cols * rows }, () => ({ a: Math.random() < density ? Math.random() : 0, c: SNOW && Math.random() < 0.7 ? css.getPropertyValue('--snow').trim() : colours[(Math.random() * 3) | 0] }))
+      cells = Array.from({ length: cols * rows }, () => ({
+        a: Math.random() < density ? Math.random() : 0,
+        c:
+          SNOW && Math.random() < 0.7
+            ? css.getPropertyValue('--snow').trim()
+            : colours[(Math.random() * 3) | 0],
+      }))
       draw()
     }
     resize()

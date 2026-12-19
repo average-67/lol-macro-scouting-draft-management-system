@@ -1,6 +1,12 @@
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import type { MatchupOut, Option } from '@/api/generated'
-import { useChampions, useDraftHabits, useMatchup, useForecastRoute, useTeams } from '@/api/generated'
+import {
+  useChampions,
+  useDraftHabits,
+  useMatchup,
+  useForecastRoute,
+  useTeams,
+} from '@/api/generated'
 import { ChampionIcon } from '@/components/scout/champion-icon'
 import { OpponentSelect, useOpponentOff } from '@/components/scout/opponent-select'
 import { Bans, Counts } from '@/components/scout/champion-lists'
@@ -22,34 +28,77 @@ function Matchup() {
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
-  const q = useMatchup(team, { opponent: opponent ?? '', window }, { query: { enabled: !!opponent } })
+  const q = useMatchup(
+    team,
+    { opponent: opponent ?? '', window },
+    { query: { enabled: !!opponent } },
+  )
   const m = q.data?.status === 200 ? q.data.data : undefined
   const { missing, title } = useVersus()
   const choose = useChooseTeam()
   return (
     <>
       <PageHead title={title} answer={m?.scope}>
-        <button type="button" onClick={choose} className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+        <button
+          type="button"
+          onClick={choose}
+          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
           Change their team
         </button>
         <OpponentSelect />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
       <LolFilters kinds={['window']} answer={m?.scope} />
-      {missing && <NotInData what="there is nothing to set side by side here. The match report still works without it." />}
-      {!opponent && !missing && <NeedOpponent off={off} missing="If your team is not in the list, head to head has nothing to compare, but the match report still works." what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet." />}
+      {missing && (
+        <NotInData what="there is nothing to set side by side here. The match report still works without it." />
+      )}
+      {!opponent && !missing && (
+        <NeedOpponent
+          off={off}
+          missing="If your team is not in the list, head to head has nothing to compare, but the match report still works."
+          what="Head to head sets the two teams side by side: the bans aimed at each other and how they meet."
+        />
+      )}
       {opponent && <Status pending={q.isPending} res={q.data} />}
-      {m && opponent && <Body m={m} team={name(team)} opponent={name(opponent)} slugs={{ team, opponent }} gone={gone ? gone.split(',') : []} />}
+      {m && opponent && (
+        <Body
+          m={m}
+          team={name(team)}
+          opponent={name(opponent)}
+          slugs={{ team, opponent }}
+          gone={gone ? gone.split(',') : []}
+        />
+      )}
     </>
   )
 }
 
-function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string; opponent: string; slugs: { team: string; opponent: string }; gone: string[] }) {
+function Body({
+  m,
+  team,
+  opponent,
+  slugs,
+  gone,
+}: {
+  m: MatchupOut
+  team: string
+  opponent: string
+  slugs: { team: string; opponent: string }
+  gone: string[]
+}) {
   const s = m.strength
   const h = m.head_to_head
   const better = s.favourite === slugs.team ? team : opponent
-  const reasons = { too_few_games: 'one of them has under 10 games this season', no_shared_league: 'they have not played in the same league this season' } as const
-  const preview = useForecastRoute(slugs.team, { opponent: slugs.opponent, gone: gone.length ? gone : undefined }, undefined)
+  const reasons = {
+    too_few_games: 'one of them has under 10 games this season',
+    no_shared_league: 'they have not played in the same league this season',
+  } as const
+  const preview = useForecastRoute(
+    slugs.team,
+    { opponent: slugs.opponent, gone: gone.length ? gone : undefined },
+    undefined,
+  )
   const pv = preview.data?.status === 200 ? preview.data.data : undefined
   const ours = useDraftHabits(slugs.team, { window: m.scope.window })
   const theirs = useDraftHabits(slugs.opponent, { window: m.scope.window })
@@ -60,27 +109,43 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
     .map((c) => ({ champion: c.champion, rate: c.banned_against }))
   const firsts = theirs.data?.status === 200 ? theirs.data.data.first_picks.slice(0, 5) : []
   const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
-  const recordLine = () => `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
+  const recordLine = () =>
+    `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   const items: { lead: string; rest?: React.ReactNode }[] = [
     {
-      lead: s.word === 'clear_edge' ? `${better} has the clearly better season record.` : s.word === 'close' ? 'The two season records are close.' : recordLine(),
+      lead:
+        s.word === 'clear_edge'
+          ? `${better} has the clearly better season record.`
+          : s.word === 'close'
+            ? 'The two season records are close.'
+            : recordLine(),
       rest:
         s.word === 'none' && s.reason ? (
           `Side by side only: ${reasons[s.reason]}.`
         ) : (
           <>
-            {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share counts as a clear edge.
+            {team} <Rec r={s.records[slugs.team]} />, {opponent}{' '}
+            <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share
+            counts as a clear edge.
           </>
         ),
     },
   ]
-  if (pv?.bans[0]) items.push({ lead: `Expect a first ban on ${pv.bans[0].champion} from ${team}.`, rest: pv.bans[0].why[0] ? <WhyText w={pv.bans[0].why[0]} /> : undefined })
+  if (pv?.bans[0])
+    items.push({
+      lead: `Expect a first ban on ${pv.bans[0].champion} from ${team}.`,
+      rest: pv.bans[0].why[0] ? <WhyText w={pv.bans[0].why[0]} /> : undefined,
+    })
   return (
     <>
       <VerdictBand items={items} />
       <KpiStrip>
-        {s.records[slugs.team] && <Kpi label={`${team}, ${s.season} season`} rate={s.records[slugs.team]!} />}
-        {s.records[slugs.opponent] && <Kpi label={`${opponent}, ${s.season} season`} rate={s.records[slugs.opponent]!} />}
+        {s.records[slugs.team] && (
+          <Kpi label={`${team}, ${s.season} season`} rate={s.records[slugs.team]!} />
+        )}
+        {s.records[slugs.opponent] && (
+          <Kpi label={`${opponent}, ${s.season} season`} rate={s.records[slugs.opponent]!} />
+        )}
         {h ? (
           <>
             <Kpi label={`${team} won their meetings`} rate={h.games} />
@@ -88,33 +153,50 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
             <Kpi label={`${team} picked first`} rate={h.first_pick} />
           </>
         ) : (
-          <div className="col-span-3 rounded-lg border border-border bg-card shadow-1 p-4 text-muted-foreground">Under 2 meetings in this window: no head-to-head.</div>
+          <div className="col-span-3 rounded-lg border border-border bg-card shadow-1 p-4 text-muted-foreground">
+            Under 2 meetings in this window: no head-to-head.
+          </div>
         )}
       </KpiStrip>
 
       <GonePicker gone={gone} />
       <Grid2>
-        <Card title={`What will ${team} ban first?`} sub="Likeliest bans at the first step, from counted rates">
+        <Card
+          title={`What will ${team} ban first?`}
+          sub="Likeliest bans at the first step, from counted rates"
+        >
           <Options options={pv?.bans} pending={preview.isPending} />
         </Card>
-        <Card title={`What will ${team} pick first?`} sub="Likeliest first picks over all five roles">
+        <Card
+          title={`What will ${team} pick first?`}
+          sub="Likeliest first picks over all five roles"
+        >
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Card>
         {(m.our_bans.length > 0 || m.their_bans.length > 0) && (
-          <Card title="Which bans did they aim at each other?" sub="Their past meetings in this window, with the rate against all other opponents beside it">
+          <Card
+            title="Which bans did they aim at each other?"
+            sub="Their past meetings in this window, with the rate against all other opponents beside it"
+          >
             <div className="grid gap-6">
               <Bans title={`${team} banned`} bans={m.our_bans} />
               <Bans title={`${opponent} banned`} bans={m.their_bans} />
             </div>
           </Card>
         )}
-        <Card title={`What does ${opponent} open with?`} sub="Their first pick of the game, and what every opponent banned most against the scouted team">
+        <Card
+          title={`What does ${opponent} open with?`}
+          sub="Their first pick of the game, and what every opponent banned most against the scouted team"
+        >
           <div className="grid gap-6 sm:grid-cols-2">
             <Counts title={`${opponent} first picks`} rows={firsts} />
             <Counts title={`Banned against ${team}`} rows={aimed} banned />
           </div>
         </Card>
-        <Card title={`How do ${opponent}'s side and pick order shift by game?`} sub="Over every series of theirs in this window">
+        <Card
+          title={`How do ${opponent}'s side and pick order shift by game?`}
+          sub="Over every series of theirs in this window"
+        >
           <table className="w-full border-separate border-spacing-0">
             <thead>
               <tr className="text-left text-label text-muted-foreground">
@@ -137,9 +219,14 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
         </Card>
       </Grid2>
 
-      <Section title={`${opponent} players a ban can leave without a comfort pick`} sub="Players with at most one of their pool champions (recent games, weighted) still open">
+      <Section
+        title={`${opponent} players a ban can leave without a comfort pick`}
+        sub="Players with at most one of their pool champions (recent games, weighted) still open"
+      >
         {m.empty_pools.length === 0 ? (
-          <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
+          <p className="text-muted-foreground">
+            No player is down to one comfort champion or none.
+          </p>
         ) : (
           <TableWrap>
             <table className="w-full min-w-[420px] border-collapse">
@@ -211,16 +298,28 @@ function Body({ m, team, opponent, slugs, gone }: { m: MatchupOut; team: string;
 
 /** Preview options: champion, the role it fills, and the first two reasons with their counts. */
 function Options({ options, pending }: { options?: Option[]; pending: boolean }) {
-  if (pending) return <div role="status" className="h-24 animate-pulse rounded-lg bg-accent-tint" aria-label="Loading" />
-  if (!options || options.length === 0) return <p className="text-muted-foreground">No list for this matchup in this window.</p>
+  if (pending)
+    return (
+      <div
+        role="status"
+        className="h-24 animate-pulse rounded-lg bg-accent-tint"
+        aria-label="Loading"
+      />
+    )
+  if (!options || options.length === 0)
+    return <p className="text-muted-foreground">No list for this matchup in this window.</p>
   return (
     <ul className="divide-y divide-border">
       {options.map((o) => (
-        <li key={`${o.champion}${o.role}`} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+        <li
+          key={`${o.champion}${o.role}`}
+          className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
+        >
           <ChampionIcon name={o.champion} size={32} />
           <div className="min-w-0 flex-1">
             <div className="font-medium">
-              {o.champion} <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
+              {o.champion}{' '}
+              <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
             </div>
             <ul className="text-label text-muted-foreground">
               {o.why.slice(0, 2).map((w, i) => (
@@ -247,7 +346,8 @@ function GonePicker({ gone }: { gone: string[] }) {
   const navigate = useNavigate()
   const champs = useChampions({ query: { staleTime: Infinity } })
   const names = champs.data?.status === 200 ? champs.data.data.map((c) => c.name) : []
-  const set = (next: string[]) => navigate({ to: '.', search: { ...search, gone: next.length ? next.join(',') : undefined } })
+  const set = (next: string[]) =>
+    navigate({ to: '.', search: { ...search, gone: next.length ? next.join(',') : undefined } })
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card shadow-1 px-3 py-2 text-label text-muted-foreground">
       <span>Fearless: already gone in this series</span>
@@ -269,7 +369,13 @@ function GonePicker({ gone }: { gone: string[] }) {
         ))}
       </datalist>
       {gone.map((c) => (
-        <button key={c} type="button" onClick={() => set(gone.filter((g) => g !== c))} className="flex items-center gap-1.5 rounded-md border border-input px-1.5 py-0.5 text-foreground hover:bg-accent" title="Remove">
+        <button
+          key={c}
+          type="button"
+          onClick={() => set(gone.filter((g) => g !== c))}
+          className="flex items-center gap-1.5 rounded-md border border-input px-1.5 py-0.5 text-foreground hover:bg-accent"
+          title="Remove"
+        >
           <ChampionIcon name={c} size={20} banned />
           {c} ×
         </button>

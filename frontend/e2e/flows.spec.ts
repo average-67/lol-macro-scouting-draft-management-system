@@ -9,11 +9,18 @@ test('every sidebar link navigates and keeps team and window in the URL', async 
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/?team=${APP.team}&window=all`)
   const links = page.locator('aside nav a')
-  const hrefs = (await links.evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname))).filter((p) => p !== '/')
+  const hrefs = (
+    await links.evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname))
+  ).filter((p) => p !== '/')
   expect(hrefs.length).toBeGreaterThanOrEqual(APP.routes.length - 2)
   for (const path of hrefs) {
     await page.locator(`aside nav a[href^="${path}"]`).first().click()
-    await expect(page).toHaveURL((u) => u.pathname === path && u.searchParams.get('team') === APP.team && u.searchParams.get('window') === 'all')
+    await expect(page).toHaveURL(
+      (u) =>
+        u.pathname === path &&
+        u.searchParams.get('team') === APP.team &&
+        u.searchParams.get('window') === 'all',
+    )
     await expect(page.locator('h1').first()).toBeVisible()
   }
 })
@@ -21,18 +28,31 @@ test('every sidebar link navigates and keeps team and window in the URL', async 
 test('the team picker changes the team in the URL and keeps the page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.anyPage}?team=${APP.team}&opponent=${APP.opponent}`)
-  await page.locator('aside').getByRole('button', { name: /Scouting|^[A-Z0-9]/ }).first().click()
+  await page
+    .locator('aside')
+    .getByRole('button', { name: /Scouting|^[A-Z0-9]/ })
+    .first()
+    .click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ }).nth(1).click()
-  await expect(page).toHaveURL((u) => u.pathname === APP.anyPage && u.searchParams.get('team') !== APP.team)
+  await dialog
+    .getByRole('button')
+    .filter({ hasText: /\d+ (games|maps)/ })
+    .nth(1)
+    .click()
+  await expect(page).toHaveURL(
+    (u) => u.pathname === APP.anyPage && u.searchParams.get('team') !== APP.team,
+  )
 })
 
 for (const f of APP.filters) {
   test(`the ${f.name} filter changes the URL and the API request`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS[0])
     await open(page, `${f.path}?${base}`)
-    const request = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/api/') && new URL(r.url()).searchParams.has(f.param))
+    const request = page.waitForRequest(
+      (r) =>
+        new URL(r.url()).pathname.startsWith('/api/') && new URL(r.url()).searchParams.has(f.param),
+    )
     await f.act(page)
     await expect(page).toHaveURL((u) => u.searchParams.has(f.param))
     const value = new URL(page.url()).searchParams.get(f.param)
@@ -84,7 +104,11 @@ test('map: area buttons zoom to a named area and "Whole map" resets', async ({ p
   const whole = bar.getByRole('button', { name: 'Whole map' })
   await expect(whole).toHaveAttribute('aria-pressed', 'true')
   expect(await bar.getByRole('button').count()).toBeGreaterThan(2)
-  const layer = page.locator('[role=group][aria-label*="Zoom with the buttons"]').first().locator('> div').first()
+  const layer = page
+    .locator('[role=group][aria-label*="Zoom with the buttons"]')
+    .first()
+    .locator('> div')
+    .first()
   const area = bar.getByRole('button').nth(1)
   await area.click()
   await expect(area).toHaveAttribute('aria-pressed', 'true')
@@ -94,11 +118,16 @@ test('map: area buttons zoom to a named area and "Whole map" resets', async ({ p
   await expect(layer).toHaveAttribute('style', /--s: 1;/)
 })
 
-test('report editor: hide a section and edit a sentence, the draft survives a reload, print has no editor', async ({ page }) => {
+test('report editor: hide a section and edit a sentence, the draft survives a reload, print has no editor', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.report.path}?${base}`)
   await page.getByRole('button', { name: 'Edit report' }).click()
-  const panel = page.getByRole('region', { name: 'Cover page' }).or(page.getByLabel('Report editor')).first()
+  const panel = page
+    .getByRole('region', { name: 'Cover page' })
+    .or(page.getByLabel('Report editor'))
+    .first()
   await expect(panel).toBeVisible()
   // the last section, so the sentence edited below stays on the page
   const box = page.locator('.ed-title input[type=checkbox]').last()
@@ -121,7 +150,9 @@ test('report editor: hide a section and edit a sentence, the draft survives a re
   await expect(page.locator('aside nav')).toBeHidden()
   await expect(page.getByText(sentence)).toBeVisible()
   // the printed report carries Riot's notice and the data licence
-  await expect(page.locator('.rp-foot')).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games`)
+  await expect(page.locator('.rp-foot')).toContainText(
+    `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games`,
+  )
   await expect(page.locator('.rp-foot')).toContainText('© 2026 Cloud9 Esports')
   // put the saved draft back so the next run starts clean
   await page.emulateMedia({ media: 'screen' })
@@ -151,20 +182,27 @@ test('intro is absent when the system asks for reduced motion', async ({ page })
 test('the footer carries Riot notice, the licence line and the data cut', async ({ page }) => {
   await open(page, `/?${base}`)
   const footer = page.locator('footer')
-  await expect(footer).toContainText(`${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`)
+  await expect(footer).toContainText(
+    `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`,
+  )
   await expect(footer).toContainText('for this hackathon only, aggregates only')
-  await expect(footer).toContainText('By average-67, not affiliated with Cloud9, JetBrains or GRID.')
+  await expect(footer).toContainText(
+    'By average-67, not affiliated with Cloud9, JetBrains or GRID.',
+  )
   await expect(footer).toContainText(/Data up to .+: [\d,]+ (games|maps), [\d,]+ teams/)
   await expect(footer).not.toContainText(/Data up to [^:]* - /)
 })
 
-test('an unknown address shows the 404 page with links to Start and the headline tools', async ({ page }) => {
+test('an unknown address shows the 404 page with links to Start and the headline tools', async ({
+  page,
+}) => {
   const errors = watch(page)
   await page.goto(`/no-such-page?team=${APP.team}`)
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   const main = page.locator('main')
   await expect(main.getByRole('link', { name: 'Start', exact: true })).toBeVisible()
-  for (const tool of APP.tools) await expect(main.getByRole('link', { name: tool, exact: true })).toBeVisible()
+  for (const tool of APP.tools)
+    await expect(main.getByRole('link', { name: tool, exact: true })).toBeVisible()
   expect(errors.filter((e) => !e.includes('404'))).toEqual([])
 })
 
@@ -173,7 +211,9 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
   const isApi = (u: URL) => u.pathname.startsWith('/api/')
   await page.route(isApi, (r) => r.abort())
   await page.goto(`${APP.anyPage}?${base}`)
-  await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'API not reachable' })).toBeVisible({
+    timeout: 20_000,
+  })
   await page.unroute(isApi)
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'API not reachable' })).toHaveCount(0)
@@ -181,7 +221,9 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
 
 test('a page that throws shows the route error screen, and a reload recovers', async ({ page }) => {
   // Break one page's data on purpose: a team list that is not a list makes the shell's consumers throw.
-  await page.route('**/api/teams', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"oops":1}' }))
+  await page.route('**/api/teams', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: '{"oops":1}' }),
+  )
   await page.goto(`${APP.anyPage}?${base}`)
   const error = page.getByRole('heading', { name: 'Something went wrong on this page' })
   await expect(error).toBeVisible()

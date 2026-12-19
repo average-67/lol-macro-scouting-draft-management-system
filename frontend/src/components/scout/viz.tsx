@@ -9,11 +9,27 @@ const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparen
 
 /** The first-screen row of tiles: 2 columns on phones, all in one row from 1024. */
 export function KpiStrip({ children }: { children: ReactNode }) {
-  return <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-flow-col lg:auto-cols-fr">{children}</div>
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-flow-col lg:auto-cols-fr">{children}</div>
+  )
 }
 
 /** Dashboard tile: label, the big value with its x/n, and an optional line against the league. */
-export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }: { label: ReactNode; rate: Rate; league?: Rate; leaguePct?: number; note?: ReactNode; against?: string }) {
+export function Kpi({
+  label,
+  rate,
+  league,
+  leaguePct,
+  note,
+  against = 'league',
+}: {
+  label: ReactNode
+  rate: Rate
+  league?: Rate
+  leaguePct?: number
+  note?: ReactNode
+  against?: string
+}) {
   const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
   const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
   const empty = rate.n === 0
@@ -25,7 +41,9 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
           <RateText rate={rate} />
         ) : (
           <>
-            <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>{percent(rate)}%</span>
+            <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>
+              {percent(rate)}%
+            </span>
             <span className="xn">
               {rate.x}/{rate.n} {unitLabel(rate.unit)}
             </span>
@@ -33,14 +51,30 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
         )}
       </div>
       <div className="relative mt-2 h-1 rounded-[2px] bg-track">
-        {!empty && <div className="bar-fill absolute inset-y-0 left-0 bg-chart-1" style={{ width: `${(100 * rate.x) / rate.n}%`, ...(rate.thin ? { background: HATCH } : {}) }} />}
-        {lg !== undefined && <span className="absolute -top-1 h-3 w-0.5 bg-foreground" style={{ left: `${lg}%` }} title={`${against} ${Math.round(lg)}%`} />}
+        {!empty && (
+          <div
+            className="bar-fill absolute inset-y-0 left-0 bg-chart-1"
+            style={{
+              width: `${(100 * rate.x) / rate.n}%`,
+              ...(rate.thin ? { background: HATCH } : {}),
+            }}
+          />
+        )}
+        {lg !== undefined && (
+          <span
+            className="absolute -top-1 h-3 w-0.5 bg-foreground"
+            style={{ left: `${lg}%` }}
+            title={`${against} ${Math.round(lg)}%`}
+          />
+        )}
       </div>
       <div className="mt-2 text-label text-faint">
         {delta !== undefined ? (
           <>
             {/* sign and arrow carry the direction in one ink in both apps; zero has no arrow */}
-            <span className="font-medium text-foreground">{delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}</span>{' '}
+            <span className="font-medium text-foreground">
+              {delta === 0 ? 'Even' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} pts`}
+            </span>{' '}
             vs {against} {Math.round(lg!)}%
           </>
         ) : rate.thin && !empty ? (
@@ -54,7 +88,19 @@ export function Kpi({ label, rate, league, leaguePct, note, against = 'league' }
 }
 
 /** Tile for a number that is not a share (gold, minutes, per game); `n` is its sample. */
-export function KpiStat({ label, value, n, delta, note }: { label: string; value: ReactNode; n: ReactNode; delta?: ReactNode; note?: ReactNode }) {
+export function KpiStat({
+  label,
+  value,
+  n,
+  delta,
+  note,
+}: {
+  label: string
+  value: ReactNode
+  n: ReactNode
+  delta?: ReactNode
+  note?: ReactNode
+}) {
   return (
     <div className="rounded-lg border border-border bg-card shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
@@ -68,18 +114,41 @@ export function KpiStat({ label, value, n, delta, note }: { label: string; value
 }
 
 /** The page's answer: one headline at 32px, any further finding at body size under it; an optional dimmed image on the right third. */
-export function VerdictBand({ items, empty, image, attn }: { attn?: string; items: { lead: string; rest?: ReactNode }[]; empty?: string; image?: ReactNode }) {
+export function VerdictBand({
+  items,
+  empty,
+  image,
+  attn,
+}: {
+  attn?: string
+  items: { lead: string; rest?: ReactNode }[]
+  empty?: string
+  image?: ReactNode
+}) {
   return (
-    <div data-attn={attn} className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1">
+    <div
+      data-attn={attn}
+      className="relative mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-1"
+    >
       {image}
       <div className="relative p-4 sm:p-6 md:max-w-[66%]">
         {items.length === 0 ? (
-          <p className="max-w-[65ch] text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold">{empty ?? 'No clear pattern in this window.'}</p>
+          <p className="max-w-[65ch] text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold">
+            {empty ?? 'No clear pattern in this window.'}
+          </p>
         ) : (
           <ol className="space-y-3">
             {items.map((v, i) => (
               <li key={v.lead} className="max-w-[65ch]">
-                <div className={i === 0 ? 'text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold tracking-[-0.01em]' : 'font-semibold'}>{v.lead}</div>
+                <div
+                  className={
+                    i === 0
+                      ? 'text-[22px] leading-7 sm:text-answer sm:leading-[38px] font-semibold tracking-[-0.01em]'
+                      : 'font-semibold'
+                  }
+                >
+                  {v.lead}
+                </div>
                 {v.rest && <div className="mt-1 text-muted-foreground">{v.rest}</div>}
               </li>
             ))}
@@ -91,9 +160,28 @@ export function VerdictBand({ items, empty, image, attn }: { attn?: string; item
 }
 
 /** Segmented buttons: aria-pressed, keyboard reachable, focus ring from the base outline. */
-export function Segmented<T extends string>({ options, value, onChange, label, disabled, describedBy }: { options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; disabled?: boolean; describedBy?: string }) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  disabled,
+  describedBy,
+}: {
+  options: readonly { value: T; label: string }[]
+  value: T
+  onChange: (v: T) => void
+  label: string
+  disabled?: boolean
+  describedBy?: string
+}) {
   return (
-    <div role="group" aria-label={label} aria-describedby={disabled ? describedBy : undefined} className={cn('flex rounded-md border border-input p-0.5', disabled && 'opacity-60')}>
+    <div
+      role="group"
+      aria-label={label}
+      aria-describedby={disabled ? describedBy : undefined}
+      className={cn('flex rounded-md border border-input p-0.5', disabled && 'opacity-60')}
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -101,7 +189,13 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           disabled={disabled}
-          className={cn('min-h-6 rounded-[4px] px-2.5 py-0.5 text-label', value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground', disabled && 'cursor-not-allowed')}
+          className={cn(
+            'min-h-6 rounded-[4px] px-2.5 py-0.5 text-label',
+            value === o.value
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+            disabled && 'cursor-not-allowed',
+          )}
         >
           {o.label}
         </button>
@@ -110,10 +204,22 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
   )
 }
 
-export type BarItem = { key: string; label: ReactNode; rate: Rate; league?: number; sub?: ReactNode }
+export type BarItem = {
+  key: string
+  label: ReactNode
+  rate: Rate
+  league?: number
+  sub?: ReactNode
+}
 
 /** Horizontal bars of shares; a tick marks the league on the same bar; thin bars are hatched. */
-export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 'chart-1' | 'chart-2' | 'chart-3' | 'side-1' | 'side-2' }) {
+export function BarRows({
+  items,
+  tone = 'chart-1',
+}: {
+  items: BarItem[]
+  tone?: 'chart-1' | 'chart-2' | 'chart-3' | 'side-1' | 'side-2'
+}) {
   return (
     // one grid for every row, so the bars line up whatever the width of each row's numbers
     <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,6.5rem)_1fr_auto]">
@@ -125,10 +231,24 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
             <span className="flex min-w-0 items-center gap-2 leading-tight">{it.label}</span>
             <span
               className="relative block h-2 rounded-[2px] bg-track"
-              title={empty ? undefined : `${percent(it.rate)}%, ${it.rate.x}/${it.rate.n} ${unitLabel(it.rate.unit)}${it.rate.thin ? ', few games' : ''}${it.league !== undefined ? `, league ${Math.round(it.league)}%` : ''}`}
+              title={
+                empty
+                  ? undefined
+                  : `${percent(it.rate)}%, ${it.rate.x}/${it.rate.n} ${unitLabel(it.rate.unit)}${it.rate.thin ? ', few games' : ''}${it.league !== undefined ? `, league ${Math.round(it.league)}%` : ''}`
+              }
             >
-              {!empty && <span className="bar-fill block h-full" style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }} />}
-              {it.league !== undefined && <span className="absolute -top-0.5 h-3.5 w-0.5 bg-foreground" style={{ left: `${it.league}%` }} />}
+              {!empty && (
+                <span
+                  className="bar-fill block h-full"
+                  style={{ width: `${w}%`, background: it.rate.thin ? HATCH : `var(--${tone})` }}
+                />
+              )}
+              {it.league !== undefined && (
+                <span
+                  className="absolute -top-0.5 h-3.5 w-0.5 bg-foreground"
+                  style={{ left: `${it.league}%` }}
+                />
+              )}
             </span>
             <span className="min-w-[7.5rem] text-right">
               <RateText rate={it.rate} compact={false} />
@@ -147,7 +267,17 @@ export function BarRows({ items, tone = 'chart-1' }: { items: BarItem[]; tone?: 
 }
 
 /** Rows of a table body: the first `limit` and a toggle for the rest. */
-export function Limited<T>({ items, limit = 10, cols, children }: { items: T[]; limit?: number; cols: number; children: (item: T, i: number) => ReactNode }) {
+export function Limited<T>({
+  items,
+  limit = 10,
+  cols,
+  children,
+}: {
+  items: T[]
+  limit?: number
+  cols: number
+  children: (item: T, i: number) => ReactNode
+}) {
   const [all, setAll] = useState(false)
   return (
     <>
@@ -155,7 +285,11 @@ export function Limited<T>({ items, limit = 10, cols, children }: { items: T[]; 
       {items.length > limit && (
         <tr>
           <td colSpan={cols} className="pt-2">
-            <button type="button" className="text-label text-brand-2 underline-offset-2 hover:underline" onClick={() => setAll(!all)}>
+            <button
+              type="button"
+              className="text-label text-brand-2 underline-offset-2 hover:underline"
+              onClick={() => setAll(!all)}
+            >
               {all ? 'Show fewer' : `Show all ${items.length}`}
             </button>
           </td>
@@ -175,7 +309,10 @@ export function HeatCell({ rate }: { rate: Rate }) {
   if (rate.n === 0)
     return (
       <td className="p-0.5">
-        <div className="grid h-10 place-items-center rounded-sm text-label text-faint" title="none in this window">
+        <div
+          className="grid h-10 place-items-center rounded-sm text-label text-faint"
+          title="none in this window"
+        >
           —
         </div>
       </td>
@@ -187,8 +324,13 @@ export function HeatCell({ rate }: { rate: Rate }) {
         className="grid h-10 place-items-center rounded-sm text-label text-foreground"
         style={
           rate.thin
-            ? { background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }
-            : { background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))` }
+            ? {
+                background:
+                  'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)',
+              }
+            : {
+                background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))`,
+              }
         }
         title={`${p}%, ${rate.x}/${rate.n} ${unitLabel(rate.unit)}${rate.thin ? ', few games' : ''}`}
       >
@@ -205,9 +347,20 @@ export function HeatLegend() {
   return (
     <div className="mt-2 flex items-center gap-3 text-caption text-faint">
       <span>0%</span>
-      <span className="h-2 w-28 rounded-[2px]" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 8%, var(--card)), color-mix(in srgb, var(--chart-1) 45%, var(--card)))' }} />
+      <span
+        className="h-2 w-28 rounded-[2px]"
+        style={{
+          background:
+            'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 8%, var(--card)), color-mix(in srgb, var(--chart-1) 45%, var(--card)))',
+        }}
+      />
       <span>100%</span>
-      <span className="ml-3 h-2 w-4 rounded-[2px]" style={{ background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)' }} />
+      <span
+        className="ml-3 h-2 w-4 rounded-[2px]"
+        style={{
+          background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)',
+        }}
+      />
       <span>fewer than 8 games</span>
       <span className="ml-3">— none or hidden</span>
     </div>
@@ -215,7 +368,21 @@ export function HeatLegend() {
 }
 
 /** Them against the league on one measure: two bars on a shared scale, the sample on the right. */
-export function CompareBars({ name, them, league, fmt, n, note }: { name: ReactNode; them: number; league: number; fmt: (v: number) => string; n: ReactNode; note?: ReactNode; }) {
+export function CompareBars({
+  name,
+  them,
+  league,
+  fmt,
+  n,
+  note,
+}: {
+  name: ReactNode
+  them: number
+  league: number
+  fmt: (v: number) => string
+  n: ReactNode
+  note?: ReactNode
+}) {
   const max = Math.max(them, league, 1e-9)
   return (
     <li title={`Them ${fmt(them)}, league ${fmt(league)}`}>
@@ -229,10 +396,16 @@ export function CompareBars({ name, them, league, fmt, n, note }: { name: ReactN
           ['League', league, 'var(--chart-3)'],
         ] as const
       ).map(([who, v, colour]) => (
-        <div key={who} className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label">
+        <div
+          key={who}
+          className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label"
+        >
           <span className="text-muted-foreground">{who}</span>
           <span className="block h-2 rounded-[2px] bg-track">
-            <span className="bar-fill block h-full" style={{ width: `${(100 * v) / max}%`, background: colour }} />
+            <span
+              className="bar-fill block h-full"
+              style={{ width: `${(100 * v) / max}%`, background: colour }}
+            />
           </span>
           <span className="text-right font-medium">{fmt(v)}</span>
         </div>

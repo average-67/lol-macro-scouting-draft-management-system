@@ -14,7 +14,16 @@ type Cell = { x: number; y: number; glow: number }
 type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }
 
 const flakes = (W: number, H: number): Flake[] =>
-  SNOW ? Array.from({ length: Math.round((W * H) / 26000) }, () => ({ x: Math.random() * W, y: Math.random() * H, size: 3 + ((Math.random() * 3) | 0), a: 0.2 + Math.random() * 0.35, speed: 6 + Math.random() * 14, sway: Math.random() * 6.28 })) : []
+  SNOW
+    ? Array.from({ length: Math.round((W * H) / 26000) }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: 3 + ((Math.random() * 3) | 0),
+        a: 0.2 + Math.random() * 0.35,
+        speed: 6 + Math.random() * 14,
+        sway: Math.random() * 6.28,
+      }))
+    : []
 
 function cells(W: number, H: number, img: HTMLImageElement): Cell[] {
   const side = Math.round(Math.max(W, H) * 1.15)
@@ -138,5 +147,11 @@ export function PixelMap() {
     }
   }, [])
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10 print:hidden" />
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none fixed inset-0 -z-10 print:hidden"
+    />
+  )
 }
