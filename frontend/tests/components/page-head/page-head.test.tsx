@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Rate } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { MAP_IMAGE } from '@/components/shared/champion-icon'
 
 const rate = (x: number, n: number): Rate => ({
   x,
@@ -181,16 +180,9 @@ it('defaultWindow: the filters ask the page default when the URL has no window',
   )
 })
 
-it('art: one image under the mask, the Rift map by default, with no opacity on the wrapper', () => {
-  const { container, unmount } = render(<PageHead />)
-  const map = container.querySelector('img')!
-  expect(map.getAttribute('src')).toBe(MAP_IMAGE)
-  expect(map.className).toContain('opacity-60')
-  expect(map.parentElement?.className).not.toMatch(/opacity/)
-  unmount()
-  const other = render(<PageHead art="splash.jpg" />)
-  expect(other.container.querySelectorAll('img')).toHaveLength(1)
-  expect(other.container.querySelector('img')?.getAttribute('src')).toBe('splash.jpg')
+it('shows no picture in the head', () => {
+  const { container } = render(<PageHead />)
+  expect(container.querySelector('img')).toBeNull()
 })
 
 it('Status: a 520 px skeleton while loading', () => {

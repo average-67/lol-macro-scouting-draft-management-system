@@ -2,39 +2,19 @@ import { create } from 'zustand'
 
 export type Theme = 'dark' | 'light'
 
-export const Palette = { a: 'a', b: 'b' } as const
-export type Palette = (typeof Palette)[keyof typeof Palette]
-
-const root = document.documentElement
-
-const current = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark')
-const currentPalette = (): Palette => (root.dataset.palette === Palette.b ? Palette.b : Palette.a)
-
-const save = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value)
-  } catch {}
-}
+const current = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
 
 export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void }>(() => ({
   theme: current(),
   setTheme: (theme) => {
-    root.dataset.theme = theme
-    save('theme', theme)
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {}
   },
 }))
 
-export const usePalette = create<{ palette: Palette; setPalette: (palette: Palette) => void }>(
-  () => ({
-    palette: currentPalette(),
-    setPalette: (palette) => {
-      root.dataset.palette = palette
-      save('palette', palette)
-    },
-  }),
+new MutationObserver(() => useTheme.setState({ theme: current() })).observe(
+  document.documentElement,
+  { attributes: true, attributeFilter: ['data-theme'] },
 )
-
-new MutationObserver(() => {
-  useTheme.setState({ theme: current() })
-  usePalette.setState({ palette: currentPalette() })
-}).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] })

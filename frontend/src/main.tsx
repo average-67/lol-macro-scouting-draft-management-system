@@ -12,7 +12,7 @@ import './components/report/report-editor.css'
 import './styles/motion.css'
 import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
-import { Background } from './components/app/background'
+import { Backdrop } from './components/app/backdrop/backdrop'
 import { PageScrollbar } from './components/app/page-scrollbar'
 import { startReveal } from './lib/app/reveal'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
@@ -70,7 +70,7 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <Background />
+      <Backdrop />
       <PageScrollbar />
       <RouterProvider router={router} />
     </QueryClientProvider>
