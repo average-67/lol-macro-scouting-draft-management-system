@@ -208,7 +208,11 @@ test('Match report: one window everywhere, no false "no games" line, a raw windo
   await open(page, `/report?team=fuego&opponent=${APP.team}`)
   await expect(page.locator('.paper')).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/no games in the selected window/)
-  const sub = await page.locator('h1').first().locator('xpath=following-sibling::p[1]').innerText()
+  const sub = await page
+    .locator('h1')
+    .first()
+    .locator('xpath=../following-sibling::p[1]')
+    .innerText()
   const fact = await page
     .locator('.rp-facts div')
     .filter({ hasText: 'Window' })

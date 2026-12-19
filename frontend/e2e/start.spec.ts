@@ -144,6 +144,10 @@ test('a pick in the prompt is remembered for the next page', async ({ page }) =>
   await open(page, `${APP.teamPath}/report`)
   await page
     .getByRole('region', { name: 'Pick your team' })
+    .getByRole('button', { name: 'Which team are you?' })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Which team are you?' })
     .getByRole('button')
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
