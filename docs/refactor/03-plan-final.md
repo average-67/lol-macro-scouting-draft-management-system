@@ -307,7 +307,7 @@ Tasks cite these by ID.
 | G1 | Gates | `npm run lint`, `npm test`, `npx tsc -b`, `npm run build` in `frontend/`. From S2 on, also `npm run format:check`. | Lint 0 errors. Warnings are not gated here; the PR body gives the warning count over the touched files (§11, "Lint warnings"). All unit tests pass. Build exits 0. |
 | G2 | Token diff | `node docs/refactor/screens/tokens.mjs <base> <scratch>/tokens-<theme>.json <theme> frontend <pages file>`, then `node docs/refactor/screens/tokens-diff.mjs docs/refactor/screens/before/tokens-<theme>.json <scratch>/tokens-<theme>.json`, for `dark` and `light`. The pages file is `screens/before/pages.json` before S5a and `screens/pages-after.json` from S5a on. | Exit 0. Pages pair by name. Every custom property whose before value is a color is unchanged. Added or changed keys are only those on the pinned allowlist (P1), each at its exact value. `body` `color` and `backgroundColor` are unchanged. Light `--positive` is `#1f8a55`. |
 | G3 | Color set | `node docs/refactor/screens/colors.mjs frontend/src --compare docs/refactor/screens/before/colors.json` | Exit 0. No color literal that is not in the before set, except the 10 badge hexes and `#16181d` (`--badge-ink`). `rgb(0 0 0 / 100%)` never appears. |
-| G4 | Shadow, borders and stacking | `node docs/refactor/screens/shadows.mjs <base> <theme> frontend` | Light: a plain `.bg-card.rounded-lg` has `box-shadow: rgb(10, 20, 40) 5px 5px 20px -5px` and `border-width: 1px 0px 0px`. Dark: the shadow is `none` or fully transparent. Both themes: the ringed cards (selected team in the dialog, the next draft step) show their `--brand` ring; the draft game tabs (selected, unselected, dashed unreached), the feature tiles (lead and plain) and the dialog team cards have `border-width: 1px` on all sides with the before border colors and style; a hovered light `.lift` card has the before computed `box-shadow` (the before build shows no hover shadow on today's tiles), and a hovered ringed `.lift` card keeps its ring. Grain `body::before` z-index is `-5`; the pixel map canvas is `-10`. |
+| G4 | Shadow, borders and stacking | `node docs/refactor/screens/shadows.mjs <base> <theme> frontend` | Light: a plain `.bg-card.rounded-lg` has `box-shadow: rgb(10, 20, 40) 5px 5px 20px -5px` and `border-width: 1px 0px 0px`. Dark: the shadow is `none` or fully transparent. Both themes: the ringed cards (selected team in the dialog, the next draft step) show their `--brand` ring; the draft game tabs (selected, unselected, dashed unreached), the feature tiles (lead and plain) and the dialog team cards have `border-width: 1px` on all sides with the before border colors and style; a hovered light `.lift` card keeps its idle `box-shadow` (`rgb(10, 20, 40) 5px 5px 20px -5px`), because the before build shows no shadow change on hover (P1 measured idle equal to hover), and a hovered ringed `.lift` card keeps its ring. Grain `body::before` z-index is `-5`; the pixel map canvas is `-10`. |
 | G5 | Phone fit | Playwright at 375, 768 and 1440 px, both themes. | `document.documentElement.scrollWidth <= clientWidth` on every page the task touches. Tap targets of new controls at least 44 px. |
 | G6 | Route tree | See §11, "Route tree". | `routeTree.gen.ts` is committed only by S5a, S5b and C3. |
 | G7 | e2e | `npx playwright test <specs>` against the task's Vite. | The named specs pass. Before a PR: the full suite passes, apart from the tests §8 allows red at that point. |
@@ -345,13 +345,13 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
 | every ported part | focus | `focus-visible:outline-2 focus-visible:outline-ring`, no `outline-offset-*`. LoL's own offsets stay (`map-explorer` point, `report-editor.css`). | every task that ports a part |
 | `Button` | disabled | the LoL site's own opacity, passed in `className` (`disabled:opacity-40` on Draft board Undo, `opacity-45` on an off filter, 50 and 60 where LoL has them) | lanes |
 | `Button` | LoL's outlined secondary | `variant="outline"` (`border-border bg-card hover:border-brand`) at every LoL site. Val's `secondary` only on the `/teams` "Load more" button: `bg-raised hover:bg-accent` (new state on an existing token, §10 #26) | lanes, S5b |
-| team cards (dialog and `/teams` list) | hover / current team | `.lift` (`--line-strong`, `--lift-bg`, light `--shadow-2`), without Val's `hover:border-border` / `border-brand ring-1 ring-brand`, "Scouting now" in `text-caption text-brand-2` | S5b |
+| team cards (dialog and `/teams` list) | hover / current team | `.lift` (`--line-strong`, `--lift-bg`), without Val's `hover:border-border` / `border-brand ring-1 ring-brand`, "Scouting now" in `text-caption text-brand-2` | S5b |
 | sidebar TeamCard | card | `bg-background/60` (LoL's `shell.tsx:133`), not Val's `bg-raised` | S5b |
 | featured Draft board nav item | idle / active | `data-border="full"`, `lift border border-border bg-card shadow-1`, icon `text-brand`, label `text-foreground`, sub `text-faint` / `border-brand bg-accent-tint`, on Val's NavItem shape | S5b |
 | `HeadArt` map image | default | one `<img>` under Val's mask; the wrapper has no opacity; the image has `opacity-60 saturate-50`, light `opacity-40` | S6b |
 | `TeamKpis` | strip | `bg-raised`, `border-border` dividers, labels `text-faint` (new state on existing tokens, §10 #27) | S6b |
 | `.bg-card.rounded-lg` | card | `--card-shadow`; top border only, except `data-border="full"` (all four borders, LoL's colors) | S4 |
-| `.bg-card.rounded-lg.lift` | hover, fine pointer | `--shadow-2` (light value as before, none in dark); a ringed card keeps its ring | S4 |
+| `.bg-card.rounded-lg.lift` | hover, fine pointer | no shadow change on hover: the card keeps its idle shadow, as before (P1 measured idle equal to hover); a ringed card keeps its ring | S4 |
 | report `DARK_PAGE` | dark sheet | `lol` key only; the `val: '#0f1923'` key goes | L8b |
 | `TeamTag`, `TeamBadge` (`components/teams`) | badge | `TeamEntry.colour` and `ink`, looked up by slug through `useTeams()`, else `--badge-N` and `--badge-ink` (approved, §10 #3). A badge shows only where a `slug` is passed: sidebar TeamCard, `/teams` list, dialog cards, Head to head `TeamPair`. The report sheet keeps the neutral tag. | S5b |
 
@@ -438,7 +438,7 @@ When a Val part replaces a LoL one, Val's shape, spacing, radius and type come o
     - any probed `.bg-card.rounded-lg` without `data-border="full"`: `border-width` `1px 0px 0px` (§10 #5)
     - any probed `.bg-card.rounded-lg` at idle, light: `box-shadow` `rgb(10, 20, 40) 5px 5px 20px -5px`; dark: unchanged from before (§10 #4)
     - a ringed card at idle, light: `box-shadow` `<before ring shadow>, rgb(10, 20, 40) 5px 5px 20px -5px`; dark: unchanged (§10 #4)
-    - an unringed `.lift` card under hover: the before computed `box-shadow`, unchanged (§10 #4, #22)
+    - an unringed `.lift` card under hover, light: `box-shadow` `rgb(10, 20, 40) 5px 5px 20px -5px`, the same as at idle, as before (§10 #4, #22)
     - active nav item `backgroundColor`: the before `--accent-tint` (§10 #10, the marker becomes the item's own fill)
     - `Seg` buttons, in every probed state: `border-width` `1px` on all sides (before 0); border color the before `--input` when idle, hovered or focused, and the before `--primary` when pressed (§4a, §10 #28)
 
@@ -822,7 +822,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     1. Add `.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--card-shadow) }`. Reason: the card rule is outside every layer, so it beats Tailwind's `ring-*` utilities and would hide the selected team and the next draft step.
     1. Grain `body::before` `z-index: -5`, so it sits over the pixel map canvas (`-z-10`) and under the content (02-diff §8.1 #6).
     1. Add `.bg-card.rounded-lg[data-border="full"] { border-width: 1px }` after the card rule. Cards with a state border keep LoL's full border (D2).
-    1. Add `@media (hover: hover) and (pointer: fine) { .bg-card.rounded-lg.lift:not(.ring-1, .ring-2):hover { box-shadow: var(--shadow-2) } }`. Light `.lift:hover` keeps LoL's shadow; the unlayered card rule would otherwise hide it. Ringed cards keep their ring on hover, as in LoL today.
+    1. No hover shadow rule. P1 measured that LoL's light `.lift` tiles show no shadow change on hover today, so a hovered card keeps its idle shadow (G4, `lift-hover-shadow` in `states.json`).
   - **Data-border:** add `data-border="full"` to the draft game tab (`draft-board.tsx:275`), the feature tile (`feature-tile.tsx:49`) and the picker card (`legacy/team-picker.tsx:52`).
   - **Parts:**
     - `ui/skeleton.tsx`: Val's file with `bg-accent-tint` in place of `bg-track` (§4a).
@@ -1661,7 +1661,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Grain over the pixel map, strength 0.05 dark and 0.1 light, hidden in print.
 1. Row stripe `bg-stripe`, built from LoL's `--muted`.
 1. Team badges (shape and tag on `--badge-*` or the API colour). No team logos.
-1. Card drop shadow in light only: `rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px`. No card shadow in dark. Light `--shadow-1` is none. A hovered light `.lift` card shows LoL's `--shadow-2` instead, as today.
+1. Card drop shadow in light only: `rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px`. No card shadow in dark. Light `--shadow-1` is none. A hovered `.lift` card keeps its idle shadow: LoL shows no shadow change on hover today.
 1. Cards have a top border only (`1px 0 0`), except cards with a state border (draft game tabs including the dashed ones, the feature tiles with the lead tile's `--brand` edge, team cards in the dialog and on `/teams`, ringed and selected cards). Those keep LoL's full border.
 1. Radii: chips 999 px (pill chips), small and medium 8 px, large 12 px.
 1. Mono headings and labels with -0.04em tracking. The report paper keeps Inter.
@@ -1679,7 +1679,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Filters: a "Filters N" button, a quick bar and a searchable select (cmdk).
 1. A first visit with no saved team lands on `/teams`. No dialog opens by itself.
 1. Val's error screens: the API banner and "Team not found".
-1. `.lift` tiles keep LoL's hover colors and light shadow (`--line-strong`, `--lift-bg`, `--shadow-2`). Val's transition list (it adds `translate`) comes over.
+1. `.lift` tiles keep LoL's hover colors (`--line-strong`, `--lift-bg`) and, as today, no shadow change on hover. Val's transition list (it adds `translate`) comes over.
 1. Val's intro.
 1. Idle filter chips ("Season: Any", "Patch: Any") are `border-input text-muted-foreground`. New state on an existing token.
 1. The highlighted option in a searchable select is `bg-accent` (`data-[selected=true]`). It replaces LoL's focus outline on options, which cannot show because cmdk keeps focus in the search box. New state on an existing token.
@@ -1805,7 +1805,7 @@ Concurrency during the fan-out:
 | 7 | The machine runs out of slots or memory (agents, Vite, e2e, Junie). | §7 counts every wave. 4 lane slots. Vite only while checking. One e2e suite at a time; e2e and Junie share one slot. Stop idle servers. |
 | 8 | S2 and S3 make rebase pain for any open branch. | Nothing else is in flight during S1 to S4. They are serial and merge in a row. |
 | 9 | State colors drift under LoL token names (selected segment, chip borders, bar tones, heat hatch, skeleton, focus offset). G2 and G3 cannot see this. | §4a fixes each state. G9 diffs class tokens per replaced part; G10 probes computed styles against the before build with exact pinned values. |
-| 10 | Val's card rule cuts state borders or the light hover shadow. | S4 edits 6 and 7, `data-border="full"` on every state-border card, G4 and G10 on tabs, lead tile, team cards and `.lift:hover`. |
+| 10 | Val's card rule cuts state borders or the light hover shadow. | S4 edit 6, `data-border="full"` on every state-border card, G4 and G10 on tabs, lead tile, team cards and `.lift:hover`. |
 | 11 | Report layouts lose hidden tiles, order or edited text when tile ids change. | L8b keeps every tile and `Ed` id byte for byte, reserves the ids of removed rows, and tests a seeded layout. |
 | 12 | A legacy file is deleted while still imported, or a second dialog context leaves legacy callers dead. | The last-importer rule (§11) with a grep before each delete; G1 fails on a missing import. S5b keeps one dialog context and proves the Draft board Us field still opens it. |
 | 13 | A shared `npm ci` deletes `node_modules` under running tasks. | No dependency change from S1 to C3, and `package.json` frozen from S2 (which only reorders keys). `motion` leaves in C3, which runs alone. |
