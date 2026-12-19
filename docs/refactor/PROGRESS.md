@@ -163,3 +163,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - L5 Vision and fights merged as #68 (`7824d49`) after a review: route split into LoL-only map files, heat look kept, full e2e 196 passed.
 - `capture.mjs` (`dc9092f`) turns off `content-visibility` for full-page shots, so cards below the fold are not blank on phones.
 - Running: L8b, L2, L7, L3. Next: L4, L6, L9.
+- L2 Draft board merged as #66 (shared RateText step) and #69 (`2761d20`) after a review: the head now names the board's own sample apart from the window; "Clear all" keeps the series.
+- L7 Head to head merged as #71 (`1acb24b`) after a review: both `/habits` calls carry the matchup's window; `HeatCell` hover titles restored.
+- L3 Players merged as #72 (`698cb2b`) after a review: player places from `/api/players`, 7 flags added, a missing flag file hides its image.
+- L8b report page merged as #70 (`b7a7a4b`) after a review: sheet ids, keys and saved reports unchanged; three legacy picker files deleted.
+- Running: L4, L6, L9. Then C1 to C4 and V1.
