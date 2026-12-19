@@ -1133,7 +1133,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     - `Block` shows `sub` as text in the document with no Hint button, renders without `title` and with no body margin then, and sets `data-attn`.
     - `Kpi` shows `note` as text with no Hint button; its tick has `bg-foreground`.
     - `Verdict` with no `empty` shows "No clear pattern in this window."; with four items it shows four; it has `data-attn="verdict"` unless `attn` is passed.
-    - `RateText` on an empty rate says "too few ... to show".
+    - `RateText` on an empty rate keeps LoL's text, "none in this window". The "too few ... to show" string belonged to the `hidden` branch T0 removed (S6a). `BarList` has no `hl`, `onHover` or `onPick`: no LoL bar filters on click.
   - G9 passes for every S6a pair (§P1 table).
   - G1 and G3 pass.
 - **Risk:** medium. Two rate libraries live side by side until C3.
