@@ -116,7 +116,7 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
         title="Comfort picks left"
         sub="Each player's pool champions (recent games, weighted) that are still open in the series"
       >
-        <div className="grid grid-cols-2 gap-8">
+        <div className="grid gap-8 sm:grid-cols-2">
           {slugs.map((t) => (
             <div key={t}>
               <p className="mb-1 text-label text-muted-foreground">

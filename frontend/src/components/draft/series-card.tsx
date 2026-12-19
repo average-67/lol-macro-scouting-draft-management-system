@@ -48,7 +48,7 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
           </table>
         </>
       )}
-      <div className="grid grid-cols-2 gap-8">
+      <div className="grid gap-8 sm:grid-cols-2">
         {slugs.map((t) => (
           <div key={t}>
             <p className="mb-1 text-label text-muted-foreground">{name(t)} lineup</p>

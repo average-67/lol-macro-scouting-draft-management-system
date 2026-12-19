@@ -58,7 +58,7 @@ export function FearlessPool({
               {c.ready && total ? c.open : '–'}
             </span>
             <span className="xn">
-              {c.ready ? `of ${total} open` : 'opens after game ' + (c.n - 1)}
+              {c.ready ? (total ? `of ${total} open` : null) : 'opens after game ' + (c.n - 1)}
             </span>
           </span>
           <span className="relative mt-1.5 block h-1.5 rounded-[2px] bg-track">

@@ -7,11 +7,27 @@ import { RateText } from '@/components/shared/rate'
 import { Section } from '@/components/shared/section'
 import { HeatCell, HeatCellLegend, TableWrap } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
+import { primary } from '@/components/errors/not-found'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
 import { Bans, Counts } from './champion-lists'
 
 type Pair = { m: MatchupOut; team: string; opponent: string }
+
+type HabitsQuery = { isPending: boolean; data?: { status: number }; refetch: () => unknown }
+
+function listState(q: HabitsQuery) {
+  if (q.isPending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
+  if (q.data?.status === 200) return undefined
+  return (
+    <div role="alert" className="space-y-2">
+      <p className="text-muted-foreground">Could not load this list.</p>
+      <button type="button" className={primary} onClick={() => q.refetch()}>
+        Try again
+      </button>
+    </div>
+  )
+}
 
 export function Options({ options, pending }: { options?: Option[]; pending: boolean }) {
   if (pending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
@@ -73,15 +89,19 @@ export function OpenWith({
     .sort((a, b) => b.banned_against.x - a.banned_against.x)
     .slice(0, 5)
     .map((c) => ({ champion: c.champion, rate: c.banned_against }))
-  const firsts = ok(theirs.data)?.first_picks.slice(0, 5) ?? []
+  const firsts = ok(theirs.data)?.first_picks ?? []
   return (
     <Block
       title={`What does ${opponent} open with?`}
       sub="Their first pick of the game, and what every opponent banned most against the scouted team"
     >
       <div className="grid gap-6 sm:grid-cols-2">
-        <Counts title={`${opponent} first picks`} rows={firsts} />
-        <Counts title={`Banned against ${team}`} rows={aimed} banned />
+        <Counts title={`${opponent} first picks`} rows={firsts}>
+          {listState(theirs)}
+        </Counts>
+        <Counts title={`Banned against ${team}`} rows={aimed} banned>
+          {listState(ours)}
+        </Counts>
       </div>
     </Block>
   )
@@ -183,7 +203,7 @@ export function Meetings({
   return (
     <Section title="Their meetings" sub="Games in this window, from the scouted team's side">
       <TableWrap>
-        <table className="w-full min-w-[420px] border-collapse">
+        <table className="w-full border-collapse">
           <tbody>
             {rows.map(([label, rate]) => (
               <tr key={label} className="h-9 border-b border-border">
