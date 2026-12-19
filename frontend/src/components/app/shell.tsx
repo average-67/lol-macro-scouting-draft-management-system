@@ -71,7 +71,7 @@ function TeamCard({ team }: { team: string }) {
       <button
         type="button"
         onClick={choose}
-        className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2"
+        className="mt-1 flex w-full items-center justify-between gap-2 text-left hover:text-brand-2 max-lg:min-h-11"
       >
         <TeamTag
           tag={current?.tag ?? team}
@@ -113,7 +113,7 @@ function NavItem({
   const activeOptions = { exact: true, includeSearch: false }
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild>
+      <SidebarMenuButton asChild className="aria-[current=page]:text-muted-foreground">
         {to.includes('$team') && team ? (
           <Link
             to={to}

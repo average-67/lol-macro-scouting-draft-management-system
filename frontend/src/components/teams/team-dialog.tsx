@@ -69,7 +69,7 @@ export function TeamDialogProvider({
               {asked?.hint && <p className="text-label text-muted-foreground">{asked.hint}</p>}
             </div>
             <SheetClose asChild>
-              <Button aria-label="Close" variant="ghost" size="icon">
+              <Button aria-label="Close" variant="ghost" size="icon" className="max-lg:size-11">
                 <X className="size-4" />
               </Button>
             </SheetClose>

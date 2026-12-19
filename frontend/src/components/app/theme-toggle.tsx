@@ -12,7 +12,7 @@ export function ThemeToggle() {
         aria-label={`Switch to ${next} theme`}
         variant="ghost"
         size="icon"
-        className="text-muted-foreground hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground max-lg:size-11"
         onClick={() => setTheme(next)}
       >
         {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
