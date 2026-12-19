@@ -14,7 +14,7 @@
   --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
   --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
 }
-:root:not([data-theme="light"]) { --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --shadow-3: 0 0 #0000; --lift-bg: var(--raised); }
+:root:not([data-theme="light"]) { --shadow-float: black 5px 7px 10px -10px; --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --shadow-3: 0 0 #0000; --lift-bg: var(--raised); }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -40,6 +40,8 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-scroll: var(--scroll);
+  --color-scroll-hover: var(--scroll-hover);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -65,8 +67,8 @@
   --radius-chip: 999px;
   --radius-sm: 8px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 20px;
 
   --text-caption: 12px;
   --text-caption--line-height: 16px;
@@ -120,6 +122,9 @@
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
   --input: var(--ink-8);
+  --scroll: var(--ink-6);
+  --scroll-hover: var(--ink-7);
+  --scroll-firefox: var(--ink-7);
   --ring: #6aa8ff;
   --track: var(--ink-5);
 
@@ -178,7 +183,11 @@
 }
 
 [data-game="lol"][data-theme="light"] {
+  --scroll: var(--input);
+  --scroll-hover: var(--faint);
+  --scroll-firefox: var(--input);
   --shadow-ink: 10 20 40;
+  --shadow-float: rgb(var(--shadow-ink) / 100%) 5px 7px 10px -10px;
   --ink-1: #f3f6f9;
   --ink-2: #ffffff;
   --ink-3: #eaf0f4;
@@ -208,10 +217,14 @@
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
+html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
 [data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
-  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+  *, ::before, ::after { corner-shape: squircle; }
+  :is(.rounded-full, .rounded-chip) { corner-shape: round; }
+  @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
   html, body { overflow-x: clip; }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }

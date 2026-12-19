@@ -15,6 +15,7 @@ import { NotFound, RouteError } from './components/errors/not-found'
 import { PixelMap } from './components/app/pixel-map'
 import { PageScrollbar } from './components/app/page-scrollbar'
 import { startReveal } from './lib/app/reveal'
+import { hideFocusAfterPointer } from './lib/app/pointer-focus'
 import { isApi, ScoutClient } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
 import { FEATURED } from './lib/nav/nav'
@@ -34,6 +35,8 @@ const queryClient = new ScoutClient({
     queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 },
   },
 })
+hideFocusAfterPointer()
+
 startReveal({
   isFetching: () => queryClient.isFetching(),
   subscribe: (fn) => queryClient.getQueryCache().subscribe(fn),

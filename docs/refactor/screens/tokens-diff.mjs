@@ -15,6 +15,12 @@ const valDeclarations = () => {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [v, resolve(v)]]))
 }
 
+export const PIN_REASONS = {
+  '--shadow-float': '06-val-style-sync.md D1: LoL --shadow-ink in light; black in dark, approved by the user (2026-12-19)',
+  '--scroll': '06-val-style-sync.md D2: LoL --input and --faint in light, LoL --ink-6 and --ink-7 in dark (user answer 2026-12-19)',
+  '--radius-lg': '06-val-style-sync.md section 1, Val #112: large radius is 20px',
+}
+
 const pinned = (theme, beforeVars, val) => {
   const pins = {
     '--badge-1': '#e0558f',
@@ -36,6 +42,14 @@ const pinned = (theme, beforeVars, val) => {
   const stripe = `color-mix(in oklab, ${norm(beforeVars['--muted'])} 30%, transparent)`
   pins['--stripe'] = stripe
   pins['--color-stripe'] = stripe
+  pins['--shadow-float'] = theme === 'light' ? 'rgb(10 20 40 / 100%) 5px 7px 10px -10px' : 'black 5px 7px 10px -10px'
+  pins['--scroll'] = norm(beforeVars[theme === 'light' ? '--input' : '--ink-6'])
+  pins['--color-scroll'] = norm(beforeVars[theme === 'light' ? '--input' : '--ink-6'])
+  pins['--scroll-firefox'] = norm(beforeVars[theme === 'light' ? '--input' : '--ink-7'])
+  pins['--scroll-hover'] = norm(beforeVars[theme === 'light' ? '--faint' : '--ink-7'])
+  pins['--color-scroll-hover'] = norm(beforeVars[theme === 'light' ? '--faint' : '--ink-7'])
+  pins['--radius-lg'] = '20px'
+  pins['--radius-xl'] = '20px'
   if (theme === 'light') pins['--shadow-1'] = '0 0 #0000'
   return { pins, val }
 }
