@@ -2,7 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.ingest import metrics
+from lol_draft.ingest import metrics, timeline
 from lol_draft.ingest.align import align
 from lol_draft.ingest.rows import DraftStep, GameRows, PlayerFeed, Spot, TeamFeed
 from lol_draft.ingest.stream import merge_into, read_events
@@ -19,7 +19,7 @@ START_S = 20  # first positions: the players stand at their fountain
 CONTROL_WARD = "Control Ward"
 PURCHASE = "player-purchased-item"
 DRAFT_EVENTS = {"team-picked-character": "pick", "team-banned-character": "ban"}
-DRAGON_SUFFIX = "Drake"
+DRAGON_SUFFIX = timeline.DRAGON_SUFFIX
 ELDER = "player-completed-slayElderDragon"
 EARLY_S = (120, 420)  # lane-phase positions for the early heatmap
 INVADE_UNTIL_S = 90
@@ -61,12 +61,17 @@ class GameState:
     items: dict[str, str] = field(default_factory=dict)  # item id -> name, from named events
     xp: dict[str, list[Worth]] = field(default_factory=lambda: defaultdict(list))
     late: dict[str, dict[int, Point]] = field(default_factory=lambda: defaultdict(dict))
-    bought: list[tuple[str, str, int]] = field(default_factory=list)  # item id, team, clock
+    # item id, team, clock, player
+    bought: list[tuple[str, str, int, str]] = field(default_factory=list)
     # item, team, spot, clock, player
     lost: list[tuple[str, str, Point | None, int, str]] = field(default_factory=list)
     # clock, killer team, killer, victim team, victim, victim's spot, assisting players
     kill_spots: list[tuple[int, str, str, str, str, Point, list[str]]] = field(default_factory=list)
-    plates: list[tuple[int, str, str]] = field(default_factory=list)  # clock, team, lane
+    plates: list[timeline.Plate] = field(default_factory=list)
+    plate_players: list[timeline.PlateTake] = field(default_factory=list)
+    takes: list[timeline.MonsterTake] = field(default_factory=list)
+    tower_player: dict[str, str] = field(default_factory=dict)  # turret -> the player who took it
+    kill_events: list[timeline.KillEvent] = field(default_factory=list)
     towers: list[tuple[int, str, str]] = field(default_factory=list)  # clock, taker team, turret
     start: dict[str, Point] = field(default_factory=dict)  # player -> x, y at start
     kills: list[tuple[int, str]] = field(default_factory=list)  # clock, killer's team
@@ -106,13 +111,24 @@ class GameState:
             self._action(etype, actor, reversed_=reversed_)
         if etype == KILL or etype in TOWER_EVENTS:
             self._spot(etype, event, reversed_=reversed_)
-        if etype.startswith("team") and PLATE in etype:
-            lane = etype.split(PLATE, 1)[1].lower()
+        if PLATE in etype:
+            self._plate(etype, actor, reversed_=reversed_)
+
+    def _plate(self, etype: str, actor: Json, *, reversed_: bool) -> None:
+        lane = etype.split(PLATE, 1)[1].lower()
+        if etype.startswith("team"):
             plate = (self.clock, str(actor.get("id", "")), lane)
             if reversed_:
                 _undo(self.plates, plate)
             else:
                 self.plates.append(plate)
+            return
+        team = str((actor.get("state") or {}).get("teamId", ""))
+        credit = (self.clock, team, lane, str(actor.get("id", "")))
+        if reversed_:
+            _undo(self.plate_players, credit)
+        else:
+            self.plate_players.append(credit)
 
     def _draft_event(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         action = (
@@ -143,10 +159,13 @@ class GameState:
                 _undo(self.dragons, key, clock=1)
         kind = etype.removeprefix(SLAY)
         monster = (self.clock, kind, team)
+        taken = (self.clock, kind, team, str(actor.get("id", "")))
         if not reversed_:
             self.monsters.append(monster)
+            self.takes.append(taken)
         else:
             _undo(self.monsters, monster)
+            _undo(self.takes, taken)
 
     def _spot(self, etype: str, raw: Json, *, reversed_: bool) -> None:
         actor, target = raw.get("actor") or {}, raw.get("target") or {}
@@ -158,6 +177,11 @@ class GameState:
                 _undo(self.towers, tower)
             else:
                 self.towers.append(tower)
+            if actor.get("type") == "player":
+                if reversed_:
+                    self.tower_player.pop(tower[2], None)
+                else:
+                    self.tower_player[tower[2]] = str(actor.get("id", ""))
             return
         victim = target.get("state") or {}
         pos = (victim.get("game") or {}).get("position")
@@ -165,6 +189,21 @@ class GameState:
         helpers = [
             str(a.get("playerId", "")) for a in delta.get("killAssistsReceivedFromPlayer") or []
         ]
+        mover = ((actor.get("state") or {}).get("game") or {}).get("position")
+        event = (
+            self.clock,
+            str((actor.get("state") or {}).get("teamId", "")),
+            str(actor.get("id", "")),
+            str(victim.get("teamId", "")),
+            str(target.get("id", "")),
+            None if not mover else (float(mover["x"]), float(mover["y"])),
+            None if not pos else (float(pos["x"]), float(pos["y"])),
+            helpers,
+        )
+        if reversed_:
+            _undo(self.kill_events, event)
+        else:
+            self.kill_events.append(event)
         if pos:
             spot = (
                 self.clock,
@@ -191,7 +230,12 @@ class GameState:
                 self.items[target["id"]] = name
         if etype == PURCHASE and target.get("id"):
             team = str(((raw.get("actor") or {}).get("state") or {}).get("teamId", ""))
-            bought = (str(target["id"]), team, self.clock)
+            bought = (
+                str(target["id"]),
+                team,
+                self.clock,
+                str((raw.get("actor") or {}).get("id", "")),
+            )
             if reversed_:
                 _undo(self.bought, bought, clock=2)
             else:
@@ -242,7 +286,15 @@ class GameState:
             for p in team.get("players") or []
             if p.get("id")
         ]
+        frames = {t.get("id", ""): self._frame(teams_state, t) for t in teams_state}
+        ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
         return GameRows(
+            kills=timeline.kills(self.kill_events, frames),
+            takes=timeline.takes(
+                self.takes, self.towers, self.tower_player, self.plates, self.plate_players
+            ),
+            wards=timeline.wards(self.lost, self.bought, ward_ids, frames),
+            level_ups=timeline.level_ups(self.levels),
             game=self.game,
             duration_s=(self.state.get("clock") or {}).get("currentSeconds"),
             draft=self._draft(),
@@ -342,6 +394,9 @@ class GameState:
         experience = self.xp.get(pid, [])
         damage = p.get("damagePercentage")
         return PlayerFeed(
+            checkpoints=timeline.checkpoints(
+                (self.state.get("clock") or {}).get("currentSeconds"), worth, experience, creeps
+            ),
             cs_at_10=metrics.line_at(creeps, 600),
             cs_at_15=metrics.line_at(creeps, 900),
             cs_at_20=metrics.line_at(creeps, 1200),
@@ -403,7 +458,7 @@ class GameState:
 
     def _wards_bought(self, tid: str) -> int:
         ward_ids = {i for i, name in self.items.items() if name == CONTROL_WARD}
-        return sum(1 for item, team, _ in self.bought if item in ward_ids and team == tid)
+        return sum(1 for item, team, _, _ in self.bought if item in ward_ids and team == tid)
 
     def _late(self, team: Json) -> tuple[int, int]:
         base = self._start(team)

@@ -62,3 +62,4 @@ class Plan:
     champions: list[dict[str, Any]]
     series: dict[str, str]
     replayed: frozenset[str]
+    sources: tuple[str, ...]

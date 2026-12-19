@@ -15,6 +15,54 @@ class Spot:
     assists: list[str] = field(default_factory=list)  # kills only
 
 
+# a player's state at the minute of a checkpoint; none where the feed has no sample near it
+@dataclass(frozen=True, slots=True)
+class Checkpoint:
+    minute: int
+    net_worth: float | None
+    xp: float | None
+    cs: float | None
+
+
+# positions in the killer's team view (see Spot), none when the feed gives no position
+@dataclass(frozen=True, slots=True)
+class Kill:
+    t: int
+    killer: str
+    victim: str
+    killer_team: str
+    victim_team: str
+    assists: list[str]
+    killer_at: tuple[float, float] | None
+    victim_at: tuple[float, float] | None
+
+
+@dataclass(frozen=True, slots=True)
+class Take:
+    t: int
+    kind: str  # dragon, grubs, herald, baron, atakhan, scuttle, tower, plate
+    variant: str | None  # dragon type, scuttle river side
+    team: str
+    player: str | None  # the credited player, none when only the team event was seen
+    lane: str | None  # towers and plates
+
+
+@dataclass(frozen=True, slots=True)
+class WardEvent:
+    t: int
+    kind: str  # bought, placed
+    team: str
+    player: str
+    at: tuple[float, float] | None  # placed only, in the team's view
+
+
+@dataclass(frozen=True, slots=True)
+class LevelUp:
+    player: str
+    level: int
+    t: int
+
+
 @dataclass(frozen=True, slots=True)
 class DraftStep:
     seq: int
@@ -46,6 +94,7 @@ class PlayerFeed:
     xp_at_15: float | None = None
     xp_at_20: float | None = None
     damage_share: float | None = None  # of the team's damage to champions, 0 to 1, whole game
+    checkpoints: list[Checkpoint] = field(default_factory=list)  # each minute the game reached
 
 
 @dataclass(slots=True)
@@ -93,4 +142,8 @@ class GameRows:
     players: list[PlayerFeed]
     teams: list[TeamFeed]
     positions: dict[str, list[Sample]]  # player -> samples up to 10:00, for the role rule
+    kills: list[Kill] = field(default_factory=list)
+    takes: list[Take] = field(default_factory=list)
+    wards: list[WardEvent] = field(default_factory=list)
+    level_ups: list[LevelUp] = field(default_factory=list)
     draft_check: str = "none"  # agree, differ, actions_only, events_only, none

@@ -134,6 +134,12 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
         "rows:players": 10,
         "rows:teams": 2,
         "rows:names": 2,
+        "rows:player_checkpoints": 60,
+        "rows:team_checkpoints": 12,
+        "rows:kills": 1,
+        "rows:level_ups": 20,
+        "rows:objective_takes": 0,
+        "rows:control_wards": 6,
     }
     assert report.counts["games:without_feed"] == 0
     assert report.counts["check:draft_agree"] == 1
@@ -157,7 +163,7 @@ def _check_rows(engine: Engine) -> None:
     with engine.connect() as db:
         for table in build_schema.metadata.sorted_tables:
             sources = db.execute(select(table.c.source).distinct()).scalars().all()
-            assert sources == ["grid"]
+            assert set(sources) <= {"grid"}
         assert db.execute(select(func.count()).select_from(build_schema.draft)).scalar() == 20
         # the spot lists of structs round-trip
         teams = build_schema.teams.c
@@ -202,3 +208,77 @@ def test_a_feed_is_read_again_only_when_it_changes(
     os.utime(feed, ns=(0, feed.stat().st_mtime_ns + 1))  # a new write, as a data drop would make
     assert feed_games(job) == first
     assert reads == [feed]
+
+
+def test_event_tables(tmp_path: Path) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    full = game(
+        a,
+        b,
+        PICKS,
+        OTHER,
+        dragons={"blue": 1},
+        kills=[("blue", 240)],
+        monsters=[("blue", "VoidGrub", 400)],
+        towers=[("blue", "red-turret-bot-1", 600)],
+        plates=[("blue", "top", 300)],
+        control_wards={"blue": (1, 1)},
+    )
+    short = game(a, b, PICKS, OTHER, minutes=17)
+    grid = FakeGrid(tmp_path / "grid")
+    grid.add("LEC - Spring 2026", datetime(2026, 3, 1, tzinfo=UTC), full, short)
+    grid.write()
+    ingest(grid.root, tmp_path / "build.duckdb", workers=1)
+    top = a.players[0].pid
+    engine = connect(tmp_path / "build.duckdb", read_only=True)
+    try:
+        with engine.connect() as db:
+            checkpoints = db.execute(
+                select(build_schema.player_checkpoints).where(
+                    build_schema.player_checkpoints.c.player == top
+                )
+            ).mappings()
+            by_game: dict[str, dict[int, dict]] = {}
+            for r in checkpoints:
+                by_game.setdefault(r["game"], {})[r["minute"]] = dict(r)
+            kills = db.execute(select(build_schema.kills)).mappings().all()
+            takes = {
+                (r.kind, r.variant): r
+                for r in db.execute(select(build_schema.objective_takes)).all()
+                if r.game == full.gid
+            }
+            wards = db.execute(
+                select(build_schema.control_wards.c.kind, build_schema.control_wards.c.spot_x)
+                .where(build_schema.control_wards.c.game == full.gid)
+                .order_by(build_schema.control_wards.c.kind)
+            ).all()
+            leads = (
+                db.execute(
+                    select(build_schema.team_checkpoints.c.minute).where(
+                        build_schema.team_checkpoints.c.game == short.gid,
+                        build_schema.team_checkpoints.c.team == a.tid,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+    finally:
+        engine.dispose()
+    assert sorted(by_game[short.gid]) == [5, 10, 15]
+    assert sorted(by_game[full.gid]) == [5, 10, 15, 20, 25, 30]
+    assert by_game[full.gid][5]["net_worth"] == 2000
+    assert by_game[full.gid][5]["xp"] == 1000
+    assert by_game[full.gid][10]["cs"] == 72
+    assert by_game[full.gid][30]["net_worth"] == 9500
+    assert by_game[full.gid][25]["xp"] is None  # no sample within 6 minutes of it
+    assert sorted(leads) == [5, 10, 15]
+    assert len(kills) == 1
+    assert kills[0]["killer"] == a.players[1].pid
+    assert kills[0]["victim"] == b.players[2].pid
+    assert kills[0]["assists"] == [a.players[2].pid]
+    assert None not in (kills[0]["killer_x"], kills[0]["victim_y"])
+    assert set(takes) == {("dragon", "ocean"), ("grubs", None), ("tower", "1"), ("plate", None)}
+    assert takes["dragon", "ocean"].player == a.players[1].pid
+    assert (takes["tower", "1"].lane, takes["tower", "1"].player) == ("bot", None)
+    assert takes["plate", None].lane == "top"
+    assert [w.kind for w in wards] == ["bought", "bought", "placed", "placed"]

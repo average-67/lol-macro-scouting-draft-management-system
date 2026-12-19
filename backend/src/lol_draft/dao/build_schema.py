@@ -12,7 +12,7 @@ from sqlalchemy import (
     Table,
 )
 
-# Each row's source identifies its data feed ("grid").
+# Each row's source identifies its data feed ("grid", or "open_access" for the series states).
 metadata = MetaData()
 
 SPOT = Struct(
@@ -149,5 +149,89 @@ ingest_report = Table(
     metadata,
     Column("metric", String),
     Column("value", BigInteger),
+    _source(),
+)
+
+
+# One row per player (and per team) at each of 5, 10, 15, 20, 25 and 30 minutes the game reached.
+# Positions in the tables below are in the acting team's map view (own base at 0, 0, enemy base at
+# 1, 1), the same as the spots of `teams`.
+player_checkpoints = Table(
+    "player_checkpoints",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("player", String),
+    Column("minute", Integer),
+    Column("net_worth", Double),
+    Column("xp", Double),
+    Column("cs", Double),
+    _source(),
+)
+
+team_checkpoints = Table(
+    "team_checkpoints",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("minute", Integer),
+    Column("net_worth", Double),
+    Column("xp", Double),
+    Column("cs", Double),
+    Column("gold_lead", Double),
+    _source(),
+)
+
+kills = Table(
+    "kills",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("killer", String),
+    Column("victim", String),
+    Column("killer_team", String),
+    Column("victim_team", String),
+    Column("assists", ARRAY(String)),
+    Column("killer_x", Double),
+    Column("killer_y", Double),
+    Column("victim_x", Double),
+    Column("victim_y", Double),
+    _source(),
+)
+
+level_ups = Table(
+    "level_ups",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("player", String),
+    Column("level", Integer),
+    Column("t", Integer),
+    _source(),
+)
+
+objective_takes = Table(
+    "objective_takes",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("kind", String),
+    Column("variant", String),
+    Column("team", String),
+    Column("player", String),
+    Column("lane", String),
+    _source(),
+)
+
+control_wards = Table(
+    "control_wards",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("kind", String),
+    Column("team", String),
+    Column("player", String),
+    Column("spot_x", Double),
+    Column("spot_y", Double),
     _source(),
 )

@@ -9,6 +9,7 @@ from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.maps import BASE, EDGE, GRIDS, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
+from lol_draft.core.settings import GRID as GRID_SOURCE
 from lol_draft.core.windows import (
     ALL,
     LAST,
@@ -20,6 +21,7 @@ from lol_draft.core.windows import (
     split_team_last,
 )
 from lol_draft.dao import build_schema as bs
+from lol_draft.dao import run_cache
 from lol_draft.dao.build_schema import draft, games, players, teams
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
@@ -33,6 +35,21 @@ SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
+
+
+# The sources the reads below keep: the build database may hold more than the GRID starter data
+# (`source` of each row), and the export and the evaluation read only what `use` was given.
+class Sources:
+    chosen: tuple[str, ...] = (GRID_SOURCE,)
+
+    @classmethod
+    def use(cls, sources: tuple[str, ...]) -> None:
+        cls.chosen = sources
+        run_cache.clear()
+
+    @classmethod
+    def of(cls, table: Table) -> ColumnElement[bool]:
+        return table.c.source.in_(cls.chosen)
 
 
 # the rows of a query as dicts; the big reads come through here, and fetching all of them at once
@@ -56,7 +73,7 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
     if window.isdigit():
         return games.c.season == int(window)
     if span := patch_range(window):
-        found = conn.execute(select(games.c.patch).distinct()).scalars()
+        found = conn.execute(select(games.c.patch).distinct().where(Sources.of(games))).scalars()
         return games.c.patch.in_(
             [p for p in found if p is not None and span[0] <= patch_version(p) <= span[1]]
         )
@@ -67,8 +84,8 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 @per_run
 def event_window_keys(conn: Connection) -> dict[str, str]:
     # fetched at once: DuckDB gives one open result per connection
-    events = conn.execute(select(games.c.event).distinct()).scalars().all()
-    years = conn.execute(select(games.c.season).distinct()).scalars().all()
+    events = conn.execute(select(games.c.event).distinct().where(Sources.of(games))).scalars().all()
+    years = conn.execute(select(games.c.season).distinct().where(Sources.of(games))).scalars().all()
     return event_keys(
         [e for e in events if e is not None], {ALL, *(str(s) for s in years if s is not None)}
     )
@@ -83,7 +100,7 @@ def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
     found = []
     mine = [or_(games.c.blue == team, games.c.red == team) for team in window_teams]
     for own in mine:
-        query = select(games.c.game, games.c.season).where(own).order_by(*order)
+        query = select(games.c.game, games.c.season).where(own, Sources.of(games)).order_by(*order)
         found += conn.execute(query.limit(last_n(key) or 0)).all()
     chosen = games.c.game.in_([g for g, _ in found])
     if len(mine) > 1:
@@ -100,7 +117,10 @@ class WindowGames(NamedTuple):
 
 def window_games(conn: Connection, window: str) -> WindowGames:
     where = and_(
-        in_window(conn, window), games.c.winner.is_not(None), games.c.first_pick_team.is_not(None)
+        in_window(conn, window),
+        Sources.of(games),
+        games.c.winner.is_not(None),
+        games.c.first_pick_team.is_not(None),
     )
     found = conn.execute(
         select(games).where(where).order_by(games.c.started_at, games.c.game_number, games.c.game)
@@ -122,7 +142,7 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     query = (
         select(*columns, *(games.c[c] for c in GAME_COLUMNS))
         .join_from(teams, games, teams.c.game == games.c.game)
-        .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES)
+        .where(in_window(conn, window), Sources.of(games), teams.c.minutes >= MIN_MINUTES)
         .order_by(teams.c.started_at, teams.c.game, teams.c.team)
     )
     return _dicts(conn, query)
@@ -137,7 +157,7 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
             *columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, games.c.minutes, red
         )
         .join_from(players, games, players.c.game == games.c.game)
-        .where(in_window(conn, window))
+        .where(in_window(conn, window), Sources.of(games))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
     )
     return _dicts(conn, query)
@@ -148,7 +168,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
     columns = ("started_at", "game", "series", "season", "league", "blue", "red", "winner")
     query = (
         select(*(games.c[c] for c in columns))
-        .where(games.c.winner.is_not(None), games.c.league.is_not(None))
+        .where(Sources.of(games), games.c.winner.is_not(None), games.c.league.is_not(None))
         .order_by(games.c.started_at, games.c.game_number, games.c.game)
     )
     return _dicts(conn, query)
@@ -158,7 +178,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     query = select(draft.c.game, draft.c.team, draft.c.champion).where(
-        draft.c.kind == "pick", draft.c.champion.is_not(None)
+        Sources.of(draft), draft.c.kind == "pick", draft.c.champion.is_not(None)
     )
     for game, team, champion in conn.execute(query.order_by(draft.c.game, draft.c.seq)):
         out[game][team].append(champion)
@@ -174,7 +194,11 @@ class Seen:
 
 def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
     def read(table: Table, *order: ColumnElement[Any]) -> list[dict[str, Any]]:
-        cut = true() if as_of is None else table.c.started_at < as_of
+        cut = (
+            Sources.of(table)
+            if as_of is None
+            else and_(Sources.of(table), table.c.started_at < as_of)
+        )
         columns = [c for c in table.c if c.name != "source"]
         query = select(*columns).where(cut).order_by(*order)
         return _dicts(conn, query)
@@ -189,16 +213,23 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
 
 
 def game_count(conn: Connection) -> int:
-    return conn.execute(select(func.count()).select_from(games)).scalar_one()
+    return conn.execute(
+        select(func.count()).select_from(games).where(Sources.of(games))
+    ).scalar_one()
 
 
 def latest_event(conn: Connection) -> str | None:
-    latest = select(games.c.event).order_by(games.c.started_at.desc(), games.c.game).limit(1)
+    latest = (
+        select(games.c.event)
+        .where(Sources.of(games))
+        .order_by(games.c.started_at.desc(), games.c.game)
+        .limit(1)
+    )
     return conn.execute(latest).scalar_one_or_none()
 
 
 def seasons(conn: Connection) -> list[int]:
-    query = select(games.c.season).distinct().where(games.c.season.is_not(None))
+    query = select(games.c.season).distinct().where(games.c.season.is_not(None), Sources.of(games))
     return sorted(conn.execute(query).scalars())
 
 
@@ -214,46 +245,55 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
             games.c.game_number,
             games.c.started_at,
         )
-        .where(or_(games.c.blue == team, games.c.red == team))
+        .where(or_(games.c.blue == team, games.c.red == team), Sources.of(games))
         .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
     )
     return list(conn.execute(query))
 
 
 def game_events(conn: Connection) -> list[Row]:
-    return list(conn.execute(select(games.c.game, games.c.season, games.c.event, games.c.patch)))
+    query = select(games.c.game, games.c.season, games.c.event, games.c.patch)
+    return list(conn.execute(query.where(Sources.of(games))))
 
 
 # (team, latest game start) pairs for slug collisions, oldest activity first
 def team_names_by_activity(conn: Connection) -> list[Row]:
-    active = select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last")).group_by(
-        bs.teams.c.team
+    active = (
+        select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last"))
+        .where(Sources.of(bs.teams))
+        .group_by(bs.teams.c.team)
     )
     found = active.subquery()
     query = (
         select(bs.names.c.team, bs.names.c.name)
         .join_from(bs.names, found, bs.names.c.team == found.c.team)
+        .where(Sources.of(bs.names))
         .order_by(found.c.last, bs.names.c.team)
     )
     return list(conn.execute(query))
 
 
 def team_names(conn: Connection) -> dict[str, str]:
-    return dict(conn.execute(select(bs.names.c.team, bs.names.c.name)).all())
+    query = select(bs.names.c.team, bs.names.c.name).where(Sources.of(bs.names))
+    return dict(conn.execute(query).all())
 
 
 def team_seasons(conn: Connection, ids: list[str]) -> list[Row]:
     query = (
         select(bs.teams.c.team, bs.games.c.season, bs.games.c.event)
         .join_from(bs.teams, bs.games, bs.teams.c.game == bs.games.c.game)
-        .where(bs.teams.c.team.in_(ids))
+        .where(bs.teams.c.team.in_(ids), Sources.of(bs.teams))
         .order_by(bs.teams.c.started_at, bs.teams.c.game)
     )
     return list(conn.execute(query))
 
 
 def champion_names(conn: Connection) -> list[str]:
-    query = select(bs.draft.c.champion).distinct().where(bs.draft.c.champion.is_not(None))
+    query = (
+        select(bs.draft.c.champion)
+        .distinct()
+        .where(bs.draft.c.champion.is_not(None), Sources.of(bs.draft))
+    )
     return sorted(conn.execute(query).scalars())
 
 
@@ -288,7 +328,7 @@ def _spots(
             teams.c.game, teams.c.team, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s")
         )
         .join_from(teams, games, teams.c.game == games.c.game)
-        .where(in_window(conn, window), teams.c.minutes >= MIN_MINUTES, which)
+        .where(in_window(conn, window), Sources.of(games), teams.c.minutes >= MIN_MINUTES, which)
         .subquery()
     )
     x, y = func.struct_extract(spots.c.s, "x"), func.struct_extract(spots.c.s, "y")

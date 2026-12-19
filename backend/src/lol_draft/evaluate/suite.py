@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.evaluation import Report, evaluate
@@ -72,7 +73,8 @@ class Suite:
     roles: RoleAccuracy | None
 
 
-def _stage(path: str, name: str) -> object:
+def _stage(path: str, name: str, sources: tuple[str, ...]) -> object:
+    Sources.use(sources)
     build = connect(Path(path), read_only=True, limit=BUILD_LIMIT)
     try:
         return STAGES[name](build)
@@ -88,7 +90,7 @@ def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
         found = {n: STAGES[n](build) for n in names}
     else:
         with ProcessPoolExecutor(min(workers, len(names))) as pool:
-            futures = {n: pool.submit(_stage, path, n) for n in names}
+            futures = {n: pool.submit(_stage, path, n, Sources.chosen) for n in names}
             found = {n: f.result() for n, f in futures.items()}
     evaluation, report = found["draft"]
     repeats = found["repeat"]

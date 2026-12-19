@@ -11,8 +11,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.draft import ORDER
 from lol_draft.dao import build_store
+from lol_draft.dao.build_schema import metadata
+from lol_draft.ingest.event_rows import event_rows
 from lol_draft.ingest.game import parse_feed
 from lol_draft.ingest.meta import Meta
+from lol_draft.ingest.open_access import OpenAccess
 from lol_draft.ingest.report import IngestReport
 from lol_draft.ingest.roles import game_roles, vote
 from lol_draft.ingest.teams import liquipedia_names, rename
@@ -48,6 +51,8 @@ READERS = (
     "ingest/stream.py",
     "ingest/metrics.py",
     "ingest/align.py",
+    "ingest/rows.py",
+    "ingest/timeline.py",
     "core/draft.py",
 )
 
@@ -271,18 +276,57 @@ def assemble(meta: Meta, feeds: list[GameRows]) -> dict[str, list[Row]]:
     }
 
 
-def ingest(data_dir: Path, out: Path, workers: int = 1) -> IngestReport:
+# every column of every table in each row, so rows of two sources insert together
+def _complete(rows: dict[str, list[Row]]) -> dict[str, list[Row]]:
+    return {
+        name: [{**dict.fromkeys(metadata.tables[name].c.keys()), **r} for r in found]
+        for name, found in rows.items()
+    }
+
+
+def ingest(
+    data_dir: Path, out: Path, workers: int = 1, open_access: Path | None = None
+) -> IngestReport:
     meta = Meta.load(data_dir)
     feeds = read_feeds(meta, data_dir, out.with_name("series"), workers)
     log.info("parsed %d games from feeds", len(feeds))
     tables = assemble(meta, feeds)
     rename(tables, liquipedia_names())
+    events = event_rows(feeds, {g["game"] for g in meta.games})
     report = IngestReport()
     report.add_catalog(len(meta.series), meta.games, len(feeds))
     report.add_tables(tables)
     report.add_checks([g.draft_check for g in feeds], tables)
-    tables["ingest_report"] = report.rows()
-    rows = {name: [{**r, "source": "grid"} for r in found] for name, found in tables.items()}
+    report.add_tables(events)
+    rows = {
+        name: [{**r, "source": "grid"} for r in found]
+        for name, found in {**tables, **events}.items()
+    }
+    if open_access is not None:
+        _add_open_access(OpenAccess(open_access), tables, meta, rows, report)
+    rows["ingest_report"] = [{**r, "source": "grid"} for r in report.rows()]
+    rows = _complete(rows)
     build_store.write(rows, out)
     report.write(out.with_name("ingest_report.json"))
     return report
+
+
+def _add_open_access(
+    source: OpenAccess,
+    tables: dict[str, list[Row]],
+    meta: Meta,
+    rows: dict[str, list[Row]],
+    report: IngestReport,
+) -> None:
+    if not source.available():
+        log.info("open access folder not found (%s): second source skipped", source.folder)
+        return
+    found = source.rows(tables, {s["series"] for s in meta.series})
+    for name, extra in found.tables.items():
+        rows[name] += extra
+    report.counts.update(found.counts)
+    log.info(
+        "open access: %d series already in grid skipped",
+        found.counts["open_access:series_in_starter_data"],
+    )
+    log.info("open access: %d games added", len(found.tables["games"]))
