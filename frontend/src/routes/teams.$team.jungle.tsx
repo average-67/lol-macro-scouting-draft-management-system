@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { Jungle as JungleOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
+import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import { RateText } from '@/components/shared/rate'
 import { Kpi } from '@/components/shared/viz'
@@ -77,14 +77,13 @@ function Body({ j }: { j: JungleOut }) {
       </KpiStrip>
       <p className="mt-2 text-label text-faint">Read against {j.split}, jungler position at 1:35</p>
 
-      <Grid2>
-        <Block
-          title="Where does the jungler start?"
-          sub="Games the jungler was on the top half at 1:35, out of games with a known start"
-        >
-          <BarList items={rows} />
-        </Block>
-      </Grid2>
+      <Block
+        className="mt-[18px]"
+        title="Where does the jungler start?"
+        sub="Games the jungler was on the top half at 1:35, out of games with a known start"
+      >
+        <BarList items={rows} />
+      </Block>
     </>
   )
 }
