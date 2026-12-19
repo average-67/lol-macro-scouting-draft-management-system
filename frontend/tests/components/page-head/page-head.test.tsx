@@ -83,6 +83,13 @@ beforeEach(() => {
   state.filters.mockReset()
   state.filters.mockReturnValue({ data: { status: 200, data: FILTERS }, isLoading: false })
   HTMLCanvasElement.prototype.getContext = () => null
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},
