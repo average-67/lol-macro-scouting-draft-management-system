@@ -134,3 +134,10 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - Contract-only rows, in one block: M6, M18, M19, M20, M21, M23, M25 (`ObjectivesOut.control_wards`), M26, M27, M29, M30, M31, M32, M33, M34.
 - E0, the full suite on the v71 API, final run on `refactor/t0-contract`: 166 passed, 1 failed, 5 skipped (4 `test.fixme` and one `test.skip`), 172 tests. The red test is `report.spec.ts` "data tiles: copied onto a board row ...": the grip click right after a drop does not move the tile (`report.spec.ts:213`). It failed in 2 of 3 full runs and in 3 of 5 runs alone, and passed 5 of 5 with a 1 s pause before the click. T0 does not touch the editor's drag code, and the test fails 3 of 5 on the before build too, so it is a known flake (plan §8d).
 - E0-spec, `npx playwright test --list e2e/spec.spec.ts`: 28 tests, 4 `test.fixme`.
+
+### Spine (2026-12-19)
+
+- T0 merged as #53 (`0c9bef2`), after a second round: heat radius 0.7 cells with squared weights (plan line 548 was wrong that the radius already follows the grid), words for the blank Accuracy notes, plan §8d flake and §10 team tag notes.
+- S1 merged as #54 (`32a335d`): 10 unused packages out, cmdk and oxfmt in, Val's lint and format config. Lint 0 errors, 125 warnings. Shared `node_modules` reinstalled.
+- S2 merged as #55 (`9e52bc8`): oxfmt format pass and the CI check. 5 built chunks differ by 39 bytes; all of it is text children split differently, the same rendered text.
+- S3 started.
