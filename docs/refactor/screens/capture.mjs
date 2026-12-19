@@ -35,6 +35,7 @@ for (const p of pages) {
         await page
           .waitForFunction(() => !document.querySelector('[class*="skeleton"],[aria-busy="true"],[role="progressbar"]'), null, { timeout: 15000 })
           .catch(() => {})
+        await page.addStyleTag({ content: '*, *::before, *::after { content-visibility: visible !important; }' })
         await page.waitForTimeout(500)
         await page.screenshot({ path: join(out, file), fullPage: true })
         files.push(file)
