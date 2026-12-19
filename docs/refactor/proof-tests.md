@@ -108,3 +108,4 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | Player flags | L3 | no `ru` or `by` flag on Players |
 
 - `part-b.spec.ts` "opponent filter: a team never met in the window is greyed with its reason": locator role `textbox` to `combobox` for "Search opponent" (D23, E1 role locators, P5R3-01); the asserted fact is unchanged (L1).
+- `spec.spec.ts` "judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5": scrolls the card into view before reading its `innerText`, because `Block`'s `content-visibility: auto` leaves an off-screen card's `innerText` empty (§9 row 1); the asserted fact is unchanged (L2).
