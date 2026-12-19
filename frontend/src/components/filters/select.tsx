@@ -246,6 +246,7 @@ export function Select({
     return (
       <span
         role="button"
+        tabIndex={0}
         aria-disabled
         aria-describedby={describedBy}
         className={cn(chipStyle(false, true), 'max-w-[16rem]', className)}
