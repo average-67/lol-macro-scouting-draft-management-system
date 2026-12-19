@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
-import { VIEWPORTS, open, watch } from './helpers'
+import { VIEWPORTS, open, openFilters, watch } from './helpers'
 
 // us = the opponent in the URL, them = the scouted team; the default series is best of 3.
 const US = 'Cloud9 Kia'
@@ -115,4 +115,125 @@ test('Draft board: the older own-team key moves to my-team once, and the board f
     .click()
   await expect(field(page, 'Them')).toContainText('G2 Esports')
   await expect(page.getByText('Step 1 of 20')).toBeVisible()
+})
+
+const VS = `${APP.teamPath}/draft?vs=lyon`
+const THEM = 'Cloud9 Kia'
+
+function lastPosts(page: Page) {
+  const last: Record<string, { games?: { actions?: unknown[]; winner?: string | null }[] }> = {}
+  page.on('request', (r) => {
+    const kind = r.url().match(/\/api\/draft\/(board|fearless)$/)?.[1]
+    if (kind && r.method() === 'POST') last[kind] = r.postDataJSON()
+  })
+  return () => [last.board, last.fearless].map((b) => b?.games?.at(-1)?.actions?.length)
+}
+
+async function takeSteps(page: Page, steps: number) {
+  for (let step = 1; step <= steps; step += 1) {
+    await expect(page.getByText(`Step ${step} of 20`)).toBeVisible()
+    await page.locator('[data-rec=top]').click()
+  }
+}
+
+test('Draft board: a missed ban takes its step with no champion, and Undo gives it back', async ({
+  page,
+}) => {
+  const sent = lastPosts(page)
+  await open(page, VS)
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+  await page.getByRole('button', { name: 'Missed ban' }).click()
+  await expect(page.getByText('Step 2 of 20')).toBeVisible()
+  await expect(page.locator('[title="Ban, step 1: missed ban"]')).toBeVisible()
+  await expect.poll(sent).toEqual([1, 1])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+  await expect(page.locator('[title="Ban, step 1: missed ban"]')).toHaveCount(0)
+  await expect.poll(sent).toEqual([0, 0])
+})
+
+test('Draft board: when the other team wins game 1 the loser picks first in game 2, and Undo goes back across the games', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const sent = lastPosts(page)
+  await open(page, VS)
+  await takeSteps(page, 20)
+  await page.getByRole('button', { name: `${THEM} won` }).click()
+  await expect(page.getByText('LYON lost, so it picks first.')).toBeVisible()
+  await page.getByRole('button', { name: 'Start game 2' }).click()
+  await expect(page.getByText('Step 1 of 20')).toBeVisible()
+  await expect(page.getByText('Red side, us, first pick')).toBeVisible()
+  await expect(
+    page.getByRole('group', { name: 'Picks first' }).getByRole('button', { name: 'LYON' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('LYON bans next')).toBeVisible()
+  await expect.poll(sent).toEqual([0, 0])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Game 1 is drafted. Who won?')).toBeVisible()
+  await expect(page.getByRole('button', { name: `${THEM} won` })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  await expect(page.getByRole('tab', { name: /Game 2/ })).toContainText('not reached')
+  await expect.poll(sent).toEqual([20, 20])
+})
+
+test('Draft board: the Game 1 tab shows the finished draft, and "Back to game 2" returns to the live one', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await open(page, VS)
+  await takeSteps(page, 20)
+  await page.getByRole('button', { name: 'LYON won' }).click()
+  await page.getByRole('button', { name: 'Start game 2' }).click()
+  await takeSteps(page, 2)
+  await page.getByRole('tab', { name: /Game 1/ }).click()
+  await expect(page.getByText('Game 1 is finished: LYON won')).toBeVisible()
+  await expect(page.getByText('Step 3 of 20')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to game 2' }).click()
+  await expect(page.getByText('Step 3 of 20')).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Game 2/ })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('Draft board: a window change keeps the series and its step', async ({ page }) => {
+  const sent = lastPosts(page)
+  await open(page, VS)
+  await takeSteps(page, 3)
+  await expect(page.getByText('Step 4 of 20')).toBeVisible()
+  await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
+  await expect(page).toHaveURL((u) => u.searchParams.get('window') === 'all')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Step 4 of 20')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled()
+  await expect.poll(sent).toEqual([3, 3])
+})
+
+test('Draft board: after step 3 the Us field is disabled and says why', async ({ page }) => {
+  await open(page, VS)
+  await takeSteps(page, 3)
+  const us = page.locator('main').getByRole('button', { name: /^Us / })
+  await expect(us).toHaveAttribute('aria-disabled', 'true')
+  await expect(us).toHaveAccessibleDescription(/Us and Them are locked: the draft has started\./)
+  await us.click({ force: true })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Draft board: at most one splash or loading art on the screen', async ({ page }) => {
+  await open(page, VS)
+  await expect(page.locator('[data-rec=top] img').first()).toBeVisible()
+  const art = page.locator('img[src*="/champion/splash/"], img[src*="/champion/loading/"]')
+  expect(await art.count()).toBeLessThanOrEqual(1)
+  await expect(page.locator('[data-head] img').first()).toHaveAttribute('src', /\/img\/map\//)
+})
+
+test('Draft board: the heading names the sample behind the draft lists apart from the window', async ({
+  page,
+}) => {
+  await open(page, VS)
+  const note = page.locator('[data-head] [data-sample]')
+  await expect(note).toContainText('The record and the Fearless history count these games.')
+  await expect(note).toContainText(
+    /The draft lists count each team's latest \d+ games, each player's latest \d+ and the league's latest \d+\./,
+  )
 })

@@ -166,7 +166,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     total: fields.every((x) => x.values.length === 0) ? winCount : undefined,
     unit: 'games',
     loading: q.isLoading,
-    onClear: () => set({ window: undefined, vs: undefined, side: undefined, game: undefined }),
+    onClear: () => set(Object.fromEntries(['window', ...keys].map((k) => [k, undefined]))),
   }
 }
 

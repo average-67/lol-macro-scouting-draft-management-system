@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import type { ActionIn, Board } from '@/api/generated'
+import {
+  addAction,
+  type Game,
+  goneOf,
+  isFinished,
+  KIND,
+  newGame,
+  newSeries,
+  nextGame,
+  poolColumns,
+  poolEffect,
+  teamAt,
+  undo,
+} from '@/lib/draft/series'
+
+const step = (g: Game, seq: number, champion: string | null = `C${seq}`): ActionIn => ({
+  kind: KIND(seq),
+  team: teamAt(g, seq),
+  champion,
+})
+
+const play = (games: Game[], steps: number) => {
+  let out = games
+  for (let i = 0; i < steps; i += 1) {
+    const g = out[out.length - 1]
+    out = addAction(out, step(g, g.actions.length + 1, `G${out.length}C${g.actions.length + 1}`))
+  }
+  return out
+}
+
+describe('series steps', () => {
+  it('undo at 0 actions reopens the previous game and clears its winner', () => {
+    const won = [{ ...play(newSeries('us', 'them'), 20)[0], winner: 'them' }]
+    const two = nextGame(won)
+    expect(two).toHaveLength(2)
+    const back = undo(two)
+    expect(back).toHaveLength(1)
+    expect(back[0].winner).toBeNull()
+    expect(back[0].actions).toHaveLength(20)
+    expect(undo(back)[0].actions).toHaveLength(19)
+  })
+
+  it('undo on an empty first game changes nothing', () => {
+    const fresh = newSeries('us', 'them')
+    expect(undo(fresh)).toEqual(fresh)
+  })
+
+  it('starting the next game swaps sides and gives first_pick to the loser', () => {
+    const won = [{ ...play(newSeries('us', 'them'), 20)[0], winner: 'them' }]
+    expect(nextGame(won)[1]).toEqual({
+      blue: 'them',
+      red: 'us',
+      first_pick: 'us',
+      actions: [],
+      winner: null,
+    })
+    const usWon = [{ ...won[0], winner: 'us' }]
+    expect(nextGame(usWon)[1].first_pick).toBe('them')
+  })
+
+  it('no next game without a winner', () => {
+    const drafted = play(newSeries('us', 'them'), 20)
+    expect(nextGame(drafted)).toBe(drafted)
+  })
+
+  it('a null champion (a missed ban) is accepted', () => {
+    const g = newGame('us', 'them')
+    const out = addAction([g], step(g, 1, null))
+    expect(out[0].actions).toEqual([{ kind: 'ban', team: 'us', champion: null }])
+  })
+
+  it('20 actions mark the game finished', () => {
+    expect(isFinished(play(newSeries('us', 'them'), 19)[0])).toBe(false)
+    expect(isFinished(play(newSeries('us', 'them'), 20)[0])).toBe(true)
+  })
+
+  it('follows the tournament order with the first pick on side A', () => {
+    const g = newGame('us', 'them', 'them')
+    expect([1, 2, 7, 8, 9, 13, 17, 18].map((s) => teamAt(g, s))).toEqual([
+      'them',
+      'us',
+      'them',
+      'us',
+      'us',
+      'us',
+      'us',
+      'them',
+    ])
+    expect([1, 6, 7, 12, 13, 16, 17, 20].map(KIND)).toEqual([
+      'ban',
+      'ban',
+      'pick',
+      'pick',
+      'ban',
+      'ban',
+      'pick',
+      'pick',
+    ])
+  })
+})
+
+describe('the pool and the picker', () => {
+  it('locks the picks of finished games going into the next ones', () => {
+    const won = [{ ...play(newSeries('us', 'them'), 20)[0], winner: 'us' }]
+    const cols = poolColumns(nextGame(won), 3, 156)
+    expect(cols.map((c) => c.going.length)).toEqual([0, 10, 10])
+    expect(cols.map((c) => [c.reached, c.ready, c.done])).toEqual([
+      [true, true, true],
+      [true, true, false],
+      [false, false, false],
+    ])
+    expect(cols[1].open).toBe(146)
+  })
+
+  it('says how far a pick shrinks the pool, and nothing in the last game', () => {
+    const games = play(newSeries('us', 'them'), 8)
+    expect(poolEffect(156, 0, games, 3)).toEqual({ open: 154, after: 153, later: 2 })
+    expect(poolEffect(156, 0, games, 1)).toBeNull()
+  })
+
+  it('gives each champion that cannot be taken its reason', () => {
+    const b = {
+      state: { locked: ['Ahri'], picked_now: { us: ['Azir'] }, banned_now: ['Vi'] },
+    } as unknown as Board
+    expect([...goneOf(b)]).toEqual([
+      ['Ahri', 'Locked by Fearless'],
+      ['Azir', 'Picked this game'],
+      ['Vi', 'Banned this game'],
+    ])
+    expect(goneOf(undefined).size).toBe(0)
+  })
+})
