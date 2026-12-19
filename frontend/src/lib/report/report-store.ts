@@ -62,8 +62,10 @@ const read = <T>(key: string, fallback: T): T => {
 const write = (key: string, value: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
     // storage full or blocked: the edits stay in memory for this visit
+    return false
   }
 }
 
@@ -77,8 +79,8 @@ export const useSheetTheme = create<{ theme: SheetTheme; set: (t: SheetTheme) =>
   },
 }))
 
-export const draftKey = (game: string, team: string, opponent: string, window?: string) =>
-  `report-draft:${game}:${team}:${opponent}:${window ?? 'default'}`
+export const draftKey = (game: string, team: string, opponent?: string, window?: string) =>
+  `report-draft:${game}:${team}:${opponent ?? 'none'}:${window ?? 'default'}`
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
 const strings = (v: unknown) =>

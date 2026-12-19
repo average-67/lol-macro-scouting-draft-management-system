@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { APP } from './app'
@@ -415,3 +416,115 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Light sheet' }).click()
   })
 }
+
+const OLD_DRAFTS = JSON.parse(
+  readFileSync(new URL('./fixtures/old-report-draft.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>
+
+async function seedOldDrafts(page: Page, myTeam?: string) {
+  await page.addInitScript(
+    ({ entries, mine }) => {
+      for (const [key, value] of Object.entries(entries))
+        localStorage.setItem(key, JSON.stringify(value))
+      if (mine) localStorage.setItem('my-team', mine)
+    },
+    { entries: OLD_DRAFTS, mine: myTeam },
+  )
+}
+
+async function expectOldDraft(page: Page, title: string, versus: boolean) {
+  const paper = page.locator('.paper')
+  await expect(paper).toHaveAttribute('data-sheet', 'dark')
+  await expect(paper.getByRole('heading', { name: title, exact: true })).toBeVisible()
+  await expect(paper.getByRole('heading', { name: 'Main calls', exact: true })).toHaveCount(0)
+  await expect(paper.getByRole('heading', { name: 'The lineup', exact: true })).toHaveCount(0)
+  await expect(paper.locator('.rp-tile', { hasText: 'Their first ban' })).toHaveCount(0)
+  await expect(paper.getByRole('heading', { name: 'They pick first', exact: true })).toHaveCount(0)
+  const row = (heading: string) =>
+    paper.locator('.rp-rows > *', {
+      has: page.getByRole('heading', { name: heading, exact: true }),
+    })
+  await expect(row('They ban first').locator('.rp-name').first()).toHaveText('Lucian')
+  if (versus)
+    await expect(row('Bans we expect from them').locator('.rp-name')).toHaveText([
+      'Cassiopeia',
+      'Olaf',
+      'Lee Sin',
+      'Lucian',
+    ])
+  const bans = paper.getByRole('list', { name: 'Our bans', exact: true })
+  await expect(bans.locator('.ed-tname')).toHaveText(['Olaf', 'Nocturne'])
+  await expect(bans.locator('.ed-badge')).toHaveText(['7/10 games'])
+  await expect(
+    paper.getByRole('list', { name: 'Their picks', exact: true }).locator('.ed-tname'),
+  ).toHaveText(['Ezreal'])
+}
+
+test('an old saved draft loads as it was, and its template keeps the board badge', async ({
+  page,
+}) => {
+  await seedOldDrafts(page)
+  await open(page, `${APP.teamPath}/report?vs=lyon`)
+  await expectOldDraft(page, 'Their calls', true)
+  await page.getByRole('button', { name: 'Edit report' }).click()
+  const templates = panel(page).getByRole('region', { name: 'Templates' })
+  await expect(templates.locator('.ed-title')).toHaveText(['Match day'])
+  await templates.getByRole('button', { name: 'Apply', exact: true }).click()
+  const bans = page.getByRole('list', { name: 'Our bans', exact: true })
+  await expect(bans.locator('.ed-tname')).toHaveText(['Pantheon'])
+  await expect(bans.locator('.ed-badge')).toHaveText(['7/22 games'])
+})
+
+test('an old saved draft for a window loads with that window', async ({ page }) => {
+  await seedOldDrafts(page)
+  await open(page, `${APP.teamPath}/report?vs=lyon&window=lcs-split-3-2026`)
+  await expectOldDraft(page, 'Their calls in split 3', true)
+})
+
+test('an old saved draft with no opponent loads when your team is not in the data', async ({
+  page,
+}) => {
+  await seedOldDrafts(page, 'none')
+  await open(page, `${APP.teamPath}/report`)
+  await expectOldDraft(page, 'Their calls with no opponent', false)
+})
+
+test('a remembered team fills the opponent in and its old draft loads', async ({ page }) => {
+  await seedOldDrafts(page, 'lyon')
+  await open(page, `${APP.teamPath}/report`)
+  await expect(page).toHaveURL(/\/teams\/cloud9-kia\/report\?vs=lyon$/)
+  await expectOldDraft(page, 'Their calls', true)
+})
+
+test('a checklist item renamed with pauses keeps the caret, Escape puts it back, the name stays after a reload', async ({
+  page,
+}) => {
+  await start(page)
+  await panel(page).getByRole('button', { name: 'Checklist' }).click()
+  await page.getByRole('textbox', { name: 'New checklist item' }).fill('Confirm side')
+  await page.getByRole('textbox', { name: 'New checklist item' }).press('Enter')
+  const item = page.getByRole('textbox', { name: 'Checklist item', exact: true })
+  await item.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' choice')
+  await page.waitForTimeout(800)
+  await page.keyboard.type(' first')
+  await expect(item).toBeFocused()
+  await expect(item).toHaveText('Confirm side choice first')
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('checkbox', { name: 'Done: Confirm side choice first' }),
+  ).toBeVisible()
+  await item.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' now')
+  await page.waitForTimeout(800)
+  await page.keyboard.press('Escape')
+  await expect(item).toHaveText('Confirm side choice first')
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit report' }).click()
+  await expect(
+    page.getByRole('checkbox', { name: 'Done: Confirm side choice first' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Reset all' }).click()
+})
