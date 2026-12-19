@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
-import { RateText } from '../legacy/rate'
+import { RateText } from './rate'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({

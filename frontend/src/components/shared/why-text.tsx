@@ -1,5 +1,5 @@
 import type { Why, WhyCode } from '@/api/generated'
-import { RateText } from '../legacy/rate'
+import { RateText } from './rate'
 
 /** Each reason code in words, with its count. */
 export function WhyText({ w }: { w: Why }) {
