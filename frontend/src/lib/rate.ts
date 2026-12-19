@@ -7,7 +7,8 @@ export const solid = (rate: Rate | null | undefined): rate is Rate =>
   !!rate && rate.n > 0 && !rate.thin
 
 /** A team-level number worth a headline: published, 10+ chances and at least 30%. Below it a finding may hold league-wide but not say much about this team. */
-export const confident = (rate: Rate | null | undefined): rate is Rate => solid(rate) && rate.n >= 10 && rate.x / rate.n >= 0.3
+export const confident = (rate: Rate | null | undefined): rate is Rate =>
+  solid(rate) && rate.n >= 10 && rate.x / rate.n >= 0.3
 
 const UNIT_LABELS: Record<Unit, string> = {
   games: 'games',

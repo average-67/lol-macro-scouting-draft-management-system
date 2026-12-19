@@ -1,4 +1,8 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 // Old address: kept so saved links still open the page, with team and filters.
-export const Route = createFileRoute('/brief')({ beforeLoad: ({ search }) => { throw redirect({ to: '/report', search }) } })
+export const Route = createFileRoute('/brief')({
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/report', search })
+  },
+})

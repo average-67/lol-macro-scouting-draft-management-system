@@ -37,7 +37,15 @@ export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
   )
 }
 
-export function Counts({ title, rows, banned }: { title: string; rows: ChampionCount[]; banned?: boolean }) {
+export function Counts({
+  title,
+  rows,
+  banned,
+}: {
+  title: string
+  rows: ChampionCount[]
+  banned?: boolean
+}) {
   return (
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>

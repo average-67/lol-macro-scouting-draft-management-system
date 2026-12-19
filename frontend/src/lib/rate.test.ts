@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { type Rate, Unit } from '@/api/generated'
 import { confident, unitLabel } from './rate'
 
-const rate = (x: number, n: number, more: Partial<Rate> = {}) => ({ x, n, unit: 'games', low: null, high: null, thin: false, ...more }) as Rate
+const rate = (x: number, n: number, more: Partial<Rate> = {}) =>
+  ({ x, n, unit: 'games', low: null, high: null, thin: false, ...more }) as Rate
 
 describe('confident', () => {
   it('takes 30% or more of 10 or more', () => {

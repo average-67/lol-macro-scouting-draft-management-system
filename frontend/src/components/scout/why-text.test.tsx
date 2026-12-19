@@ -8,15 +8,27 @@ const rate = { x: 8, n: 15, unit: 'games', low: null, high: null, thin: false } 
 
 describe('WhyText', () => {
   it.each(Object.values(WhyCode))('words %s', (code) => {
-    const words = render(<WhyText w={{ code, subject: 'Ahri', phase: null, edge_gold: 120, n: 7 }} />).container.textContent ?? ''
+    const words =
+      render(<WhyText w={{ code, subject: 'Ahri', phase: null, edge_gold: 120, n: 7 }} />).container
+        .textContent ?? ''
     expect(words.trim()).not.toBe('')
     expect(words).not.toMatch(/undefined/)
-    expect(render(<WhyText w={{ code, subject: 'Ahri', phase: 1, edge_gold: -80, rate }} />).container.textContent).not.toMatch(/undefined/)
+    expect(
+      render(<WhyText w={{ code, subject: 'Ahri', phase: 1, edge_gold: -80, rate }} />).container
+        .textContent,
+    ).not.toMatch(/undefined/)
   })
 })
 
 describe('noteText', () => {
-  const values = { first_season: 2025, last_season: 2026, r_below: 0.1, season: 2025, from_month: 7, to_month: 12 }
+  const values = {
+    first_season: 2025,
+    last_season: 2026,
+    r_below: 0.1,
+    season: 2025,
+    from_month: 7,
+    to_month: 12,
+  }
 
   it.each(Object.values(NoteCode))('words %s', (code) => {
     const words = noteText({ code, values })

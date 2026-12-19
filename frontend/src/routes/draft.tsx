@@ -7,7 +7,19 @@ import { LaneLeaders } from '@/components/scout/lane-leaders'
 import { RateText } from '@/components/scout/rate'
 import { Card, Panel, Section } from '@/components/scout/section'
 import { fearlessSentence, FearlessStrip } from '@/components/scout/draft-calls'
-import { ChampionPicker, FearlessPool, type Game, PhaseTimeline, type PoolEffect, Recommendations, type Roles, SideColumn, TEXT, TOP, sideOf } from '@/components/scout/draft-board'
+import {
+  ChampionPicker,
+  FearlessPool,
+  type Game,
+  PhaseTimeline,
+  type PoolEffect,
+  Recommendations,
+  type Roles,
+  SideColumn,
+  TEXT,
+  TOP,
+  sideOf,
+} from '@/components/scout/draft-board'
 import { NeedOpponent, rememberMyTeam, TeamField, useMyTeam } from '@/components/scout/team-picker'
 import { Segmented } from '@/components/scout/viz'
 import { WhyText } from '@/components/scout/why-text'
@@ -21,14 +33,20 @@ const ERRORS: Record<string, string> = {
   invalid_draft_action: 'That step does not fit the draft order.',
   picked_earlier: 'Already picked in an earlier game: locked by Fearless.',
   banned_this_game: 'Already banned in this game.',
-  wrong_turn: 'It is not that team\'s turn.',
+  wrong_turn: "It is not that team's turn.",
   too_many_actions: 'A draft has 20 steps.',
   invalid_winner: 'The winner must be one of the two teams.',
   series_over: 'The series is over.',
   game_incomplete: 'Finish the 20 steps of the game first.',
   champion_not_found: 'Unknown champion name.',
 }
-const ROLES: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', bot: 'Bot', support: 'Support' }
+const ROLES: Record<Role, string> = {
+  top: 'Top',
+  jungle: 'Jungle',
+  mid: 'Mid',
+  bot: 'Bot',
+  support: 'Support',
+}
 
 function DraftHelper() {
   const search = Route.useSearch()
@@ -49,20 +67,48 @@ function DraftHelper() {
       <>
         <h1 className="text-page font-semibold tracking-[-0.02em]">Draft board</h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
-          <TeamField label="Us" value="" exclude={them} onPick={(v) => (rememberMyTeam(v), navigate({ to: '.', search: { ...search, opponent: v } }))} />
-          <TeamField label="Them" value={them} onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })} />
+          <TeamField
+            label="Us"
+            value=""
+            exclude={them}
+            onPick={(v) => (
+              rememberMyTeam(v),
+              navigate({ to: '.', search: { ...search, opponent: v } })
+            )}
+          />
+          <TeamField
+            label="Them"
+            value={them}
+            onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })}
+          />
         </div>
-        {!teams.isPending && <NeedOpponent what={`Pick your team as Us to plan the series against ${name(them)}: what is locked, and what to ban and pick next.`} />}
+        {!teams.isPending && (
+          <NeedOpponent
+            what={`Pick your team as Us to plan the series against ${name(them)}: what is locked, and what to ban and pick next.`}
+          />
+        )}
       </>
     )
   return <DraftSeries us={us} them={them} name={name} total={total} />
 }
 
-function DraftSeries({ us, them, name, total }: { us: string; them: string; name: (slug: string) => string; total: number }) {
+function DraftSeries({
+  us,
+  them,
+  name,
+  total,
+}: {
+  us: string
+  them: string
+  name: (slug: string) => string
+  total: number
+}) {
   const search = Route.useSearch()
   const navigate = useNavigate()
   const [bestOf, setBestOf] = useState<BestOf>(3)
-  const [games, setGames] = useState<Game[]>([{ blue: us, red: them, first_pick: us, actions: [], winner: null }])
+  const [games, setGames] = useState<Game[]>([
+    { blue: us, red: them, first_pick: us, actions: [], winner: null },
+  ])
   const [view, setView] = useState<number | null>(null)
   const [roles, setRoles] = useState<Roles>({})
   // a new team on either side starts a new series
@@ -72,7 +118,10 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
   const live = vi === games.length - 1
   const started = games.length > 1 || current.actions.length > 0
 
-  const body: BoardIn = useMemo(() => ({ teams: [us, them], best_of: bestOf, game1_holder: games[0].first_pick, games }), [us, them, bestOf, games])
+  const body: BoardIn = useMemo(
+    () => ({ teams: [us, them], best_of: bestOf, game1_holder: games[0].first_pick, games }),
+    [us, them, bestOf, games],
+  )
   const board = useBoard()
   const ledger = useFearless()
   const key = JSON.stringify(body)
@@ -87,26 +136,31 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
   const l = ledger.data?.status === 200 ? ledger.data.data : undefined
   const err = board.data && board.data.status !== 200 ? board.data.data.code : undefined
 
-  const setCurrent = (patch: Partial<Game>) => setGames((g) => [...g.slice(0, -1), { ...g[g.length - 1], ...patch }])
+  const setCurrent = (patch: Partial<Game>) =>
+    setGames((g) => [...g.slice(0, -1), { ...g[g.length - 1], ...patch }])
   const reset = (nextUs = us, nextThem = them) => {
     setGames([{ blue: nextUs, red: nextThem, first_pick: nextUs, actions: [], winner: null }])
     setView(null)
     setRoles({})
   }
   const add = (action: ActionIn, role?: Role | null) => {
-    if (role && action.champion) setRoles((r) => ({ ...r, [`${games.length}|${action.champion}`]: role }))
+    if (role && action.champion)
+      setRoles((r) => ({ ...r, [`${games.length}|${action.champion}`]: role }))
     setCurrent({ actions: [...current.actions, action] })
   }
   const undo = () => {
     if (current.actions.length > 0) setCurrent({ actions: current.actions.slice(0, -1) })
-    else if (games.length > 1) setGames((g) => [...g.slice(0, -2), { ...g[g.length - 2], winner: null }])
+    else if (games.length > 1)
+      setGames((g) => [...g.slice(0, -2), { ...g[g.length - 2], winner: null }])
     setView(null)
   }
   const other = (slug: string) => (slug === us ? them : us)
   const wins = b?.state.wins ?? {}
   // Typed picks carry no role; the lanes the board already matched (both laners picked) tell it.
   const shownRoles: Roles = { ...roles }
-  b?.lanes?.forEach((ln) => Object.values(ln.champions).forEach((c) => (shownRoles[`${games.length}|${c}`] ??= ln.role)))
+  b?.lanes?.forEach((ln) =>
+    Object.values(ln.champions).forEach((c) => (shownRoles[`${games.length}|${c}`] ??= ln.role)),
+  )
 
   const next = b?.state.next
   const team = b?.state.next_team
@@ -114,15 +168,23 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
   const gone = new Map<string, string>()
   if (b) {
     b.state.locked.forEach((c) => gone.set(c, 'Locked by Fearless'))
-    Object.values(b.state.picked_now).flat().forEach((c) => gone.set(c, 'Picked this game'))
+    Object.values(b.state.picked_now)
+      .flat()
+      .forEach((c) => gone.set(c, 'Picked this game'))
     b.state.banned_now.forEach((c) => gone.set(c, 'Banned this game'))
   }
   const picksNow = current.actions.filter((a) => a.kind === 'pick' && a.champion).length
   const laterGames = bestOf - games.length
   const openNow = total - (b?.state.locked.length ?? 0) - picksNow
-  const effect: PoolEffect = laterGames > 0 && total ? { open: openNow, after: openNow - 1, later: laterGames } : null
+  const effect: PoolEffect =
+    laterGames > 0 && total ? { open: openNow, after: openNow - 1, later: laterGames } : null
   const enter = (champion: string, role?: Role | null) =>
-    next && team && add({ kind: next.kind, team, champion }, role ?? b?.options?.options.find((x) => x.champion === champion)?.role)
+    next &&
+    team &&
+    add(
+      { kind: next.kind, team, champion },
+      role ?? b?.options?.options.find((x) => x.champion === champion)?.role,
+    )
   const turnSide = next && team ? sideOf(current, team) : 'blue'
   const loser = current.winner ? other(current.winner) : undefined
 
@@ -131,49 +193,136 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-page font-semibold tracking-[-0.02em]">Draft board</h1>
         <div className="flex gap-2 text-label">
-          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40" disabled={!started} onClick={undo}>
+          <button
+            type="button"
+            className="rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
+            disabled={!started}
+            onClick={undo}
+          >
             Undo
           </button>
-          <button type="button" className="rounded-md border border-input px-2.5 py-1 row-live" onClick={() => reset()}>
+          <button
+            type="button"
+            className="rounded-md border border-input px-2.5 py-1 row-live"
+            onClick={() => reset()}
+          >
             Start over
           </button>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
-        <TeamField label="Us" value={us} exclude={them} disabled={started} reason="draft-lock" onPick={(v) => (rememberMyTeam(v), navigate({ to: '.', search: { ...search, opponent: v } }))} />
-        <TeamField label="Them" value={them} exclude={us} disabled={started} reason="draft-lock" onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })} />
+        <TeamField
+          label="Us"
+          value={us}
+          exclude={them}
+          disabled={started}
+          reason="draft-lock"
+          onPick={(v) => (
+            rememberMyTeam(v),
+            navigate({ to: '.', search: { ...search, opponent: v } })
+          )}
+        />
+        <TeamField
+          label="Them"
+          value={them}
+          exclude={us}
+          disabled={started}
+          reason="draft-lock"
+          onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })}
+        />
         <Pair label="Series">
-          <Segmented label="Series" value={String(bestOf)} disabled={games.length > 1} describedBy="draft-lock" onChange={(v) => setBestOf(Number(v) as BestOf)} options={[1, 3, 5].map((n) => ({ value: String(n), label: `Best of ${n}` }))} />
+          <Segmented
+            label="Series"
+            value={String(bestOf)}
+            disabled={games.length > 1}
+            describedBy="draft-lock"
+            onChange={(v) => setBestOf(Number(v) as BestOf)}
+            options={[1, 3, 5].map((n) => ({ value: String(n), label: `Best of ${n}` }))}
+          />
         </Pair>
         <Pair label="Blue side">
-          <Segmented label="Blue side" value={current.blue} disabled={current.actions.length > 0} describedBy="draft-lock" onChange={(v) => setCurrent({ blue: v, red: other(v) })} options={[us, them].map((s) => ({ value: s, label: name(s) }))} />
+          <Segmented
+            label="Blue side"
+            value={current.blue}
+            disabled={current.actions.length > 0}
+            describedBy="draft-lock"
+            onChange={(v) => setCurrent({ blue: v, red: other(v) })}
+            options={[us, them].map((s) => ({ value: s, label: name(s) }))}
+          />
         </Pair>
         <Pair label="Picks first">
-          <Segmented label="Picks first" value={current.first_pick} disabled={current.actions.length > 0} describedBy="draft-lock" onChange={(v) => setCurrent({ first_pick: v })} options={[us, them].map((s) => ({ value: s, label: name(s) }))} />
+          <Segmented
+            label="Picks first"
+            value={current.first_pick}
+            disabled={current.actions.length > 0}
+            describedBy="draft-lock"
+            onChange={(v) => setCurrent({ first_pick: v })}
+            options={[us, them].map((s) => ({ value: s, label: name(s) }))}
+          />
         </Pair>
       </div>
       {started && (
         <p id="draft-lock" className="mt-1.5 text-label text-faint">
-          {games.length > 1 ? 'Us, Them and Series are locked' : 'Us and Them are locked'}: the draft has started.{current.actions.length > 0 && ' Blue side and Picks first are locked for this game.'} Start over to change.
+          {games.length > 1 ? 'Us, Them and Series are locked' : 'Us and Them are locked'}: the
+          draft has started.
+          {current.actions.length > 0 &&
+            ' Blue side and Picks first are locked for this game.'}{' '}
+          Start over to change.
         </p>
       )}
 
       <div className="mt-3">
-        <FearlessPool games={games} bestOf={bestOf} view={vi} onView={(i) => setView(i === games.length - 1 ? null : i)} name={name} />
+        <FearlessPool
+          games={games}
+          bestOf={bestOf}
+          view={vi}
+          onView={(i) => setView(i === games.length - 1 ? null : i)}
+          name={name}
+        />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
         <div data-attn="draft-board" className="contents">
-          <SideColumn game={games[vi]} side="blue" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />
-          <SideColumn game={games[vi]} side="red" name={name} us={us} next={live ? current.actions.length + 1 : 21} board={b} roles={shownRoles} gameNo={vi + 1} />
+          <SideColumn
+            game={games[vi]}
+            side="blue"
+            name={name}
+            us={us}
+            next={live ? current.actions.length + 1 : 21}
+            board={b}
+            roles={shownRoles}
+            gameNo={vi + 1}
+          />
+          <SideColumn
+            game={games[vi]}
+            side="red"
+            name={name}
+            us={us}
+            next={live ? current.actions.length + 1 : 21}
+            board={b}
+            roles={shownRoles}
+            gameNo={vi + 1}
+          />
         </div>
-        <div className="order-first col-span-2 min-w-0 space-y-3 lg:order-none lg:col-span-1 lg:row-start-1 lg:col-start-2" data-attn="recommendations">
+        <div
+          className="order-first col-span-2 min-w-0 space-y-3 lg:order-none lg:col-span-1 lg:row-start-1 lg:col-start-2"
+          data-attn="recommendations"
+        >
           <PhaseTimeline game={games[vi]} next={live ? current.actions.length + 1 : 21} />
           {!live ? (
             <div className="rounded-lg border border-border p-3">
-              <p className="font-semibold">Game {vi + 1} is finished{games[vi].winner ? `: ${name(games[vi].winner as string)} won` : ''}</p>
-              <p className="mt-0.5 text-label text-muted-foreground">You are looking at a finished draft. Its picks are locked for the games after it.</p>
-              <button type="button" className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground" onClick={() => setView(null)}>
+              <p className="font-semibold">
+                Game {vi + 1} is finished
+                {games[vi].winner ? `: ${name(games[vi].winner as string)} won` : ''}
+              </p>
+              <p className="mt-0.5 text-label text-muted-foreground">
+                You are looking at a finished draft. Its picks are locked for the games after it.
+              </p>
+              <button
+                type="button"
+                className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
+                onClick={() => setView(null)}
+              >
                 Back to game {games.length}
               </button>
             </div>
@@ -182,26 +331,47 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
               <p className="text-section font-semibold">Game {games.length} is drafted. Who won?</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {[us, them].map((s) => (
-                  <button key={s} type="button" aria-pressed={current.winner === s} className={cn('rounded-md border border-input px-3 py-1.5 row-live', current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary')} onClick={() => setCurrent({ winner: s })}>
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={current.winner === s}
+                    className={cn(
+                      'rounded-md border border-input px-3 py-1.5 row-live',
+                      current.winner === s && 'bg-primary text-primary-foreground hover:bg-primary',
+                    )}
+                    onClick={() => setCurrent({ winner: s })}
+                  >
                     {name(s)} won
                   </button>
                 ))}
               </div>
               {current.winner && b?.state.over && (
                 <p className="mt-3 font-semibold">
-                  Series over: {name(current.winner)} {wins[current.winner] ?? 0} to {wins[other(current.winner)] ?? 0}.
+                  Series over: {name(current.winner)} {wins[current.winner] ?? 0} to{' '}
+                  {wins[other(current.winner)] ?? 0}.
                 </p>
               )}
               {current.winner && b && !b.state.over && (
                 <div className="mt-3">
                   <p className="text-label text-muted-foreground">
-                    Sides swap: {name(current.red)} on blue, {name(current.blue)} on red. {name(loser as string)} lost, so it picks first. {b.state.locked.length + picksNow} champions are locked.
+                    Sides swap: {name(current.red)} on blue, {name(current.blue)} on red.{' '}
+                    {name(loser as string)} lost, so it picks first.{' '}
+                    {b.state.locked.length + picksNow} champions are locked.
                   </p>
                   <button
                     type="button"
                     className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
                     onClick={() => {
-                      setGames((g) => [...g, { blue: current.red, red: current.blue, first_pick: loser as string, actions: [], winner: null }])
+                      setGames((g) => [
+                        ...g,
+                        {
+                          blue: current.red,
+                          red: current.blue,
+                          first_pick: loser as string,
+                          actions: [],
+                          winner: null,
+                        },
+                      ])
                       setView(null)
                     }}
                   >
@@ -212,7 +382,12 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
             </div>
           ) : b && next && team ? (
             <>
-              <div className={cn('rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[turnSide])}>
+              <div
+                className={cn(
+                  'rounded-lg border border-t-2 border-border bg-card shadow-1 p-3',
+                  TOP[turnSide],
+                )}
+              >
                 <div className="text-caption text-faint">
                   Step {next.seq} of 20, phase {next.phase}
                 </div>
@@ -220,7 +395,9 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
                   {name(team)} {next.kind === 'ban' ? 'bans' : 'picks'} next
                 </div>
                 <div className="text-label text-muted-foreground">
-                  {team === us ? 'Our options, best first, ranked by counted rates.' : 'A forecast of what they will do, from their counted habits.'}
+                  {team === us
+                    ? 'Our options, best first, ranked by counted rates.'
+                    : 'A forecast of what they will do, from their counted habits.'}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -228,7 +405,11 @@ function DraftSeries({ us, them, name, total }: { us: string; them: string; name
                   <ChampionPicker gone={gone} kind={next.kind} onChoose={(c) => enter(c)} />
                 </div>
                 {next.kind === 'ban' && (
-                  <button type="button" className="shrink-0 rounded-md border border-input px-3 row-live" onClick={() => add({ kind: 'ban', team, champion: null })}>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-md border border-input px-3 row-live"
+                    onClick={() => add({ kind: 'ban', team, champion: null })}
+                  >
                     Missed ban
                   </button>
                 )}
@@ -263,7 +444,10 @@ function FearlessHistory({ team, name, window }: { team: string; name: string; w
   const rows = q.data?.status === 200 ? (q.data.data.fearless?.champions ?? []) : []
   if (rows.length === 0) return null
   return (
-    <Section title="How does their draft shift in Fearless game 1 to 5?" sub={`${name}'s past series: picked or banned in that game of a series, out of their games where it was still open`}>
+    <Section
+      title="How does their draft shift in Fearless game 1 to 5?"
+      sub={`${name}'s past series: picked or banned in that game of a series, out of their games where it was still open`}
+    >
       <Panel>
         <p className="mb-3 text-muted-foreground">{fearlessSentence(rows)}</p>
         <FearlessStrip rows={rows.slice(0, 5)} />
@@ -282,27 +466,54 @@ function Pair({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Who acts next and the lists for that step; click a champion to enter it. */
-function Next({ b, us, onAdd }: { b: Board; us: string; onAdd: (a: ActionIn, role?: Role | null) => void }) {
+function Next({
+  b,
+  us,
+  onAdd,
+}: {
+  b: Board
+  us: string
+  onAdd: (a: ActionIn, role?: Role | null) => void
+}) {
   const { next, next_team: team } = b.state
   if (!next || !team || !b.options) return null
   const o = b.options
   const ours = team === us
   const groups: { title: string; items: Option[] }[] =
-    o.kind === 'pick' ? (o.role_order ?? []).map((r) => ({ title: ROLES[r], items: o.options.filter((x) => x.role === r) })) : [{ title: 'Bans', items: o.options }]
-  const add = (champion: string | null, role?: Role | null) => onAdd({ kind: next.kind, team, champion }, role)
+    o.kind === 'pick'
+      ? (o.role_order ?? []).map((r) => ({
+          title: ROLES[r],
+          items: o.options.filter((x) => x.role === r),
+        }))
+      : [{ title: 'Bans', items: o.options }]
+  const add = (champion: string | null, role?: Role | null) =>
+    onAdd({ kind: next.kind, team, champion }, role)
   return (
     <Section
       title={`All options for step ${next.seq}`}
-      sub={ours ? 'Our options, best first: each score adds up counted rates.' : 'A forecast of what they will do, from their counted habits.'}
+      sub={
+        ours
+          ? 'Our options, best first: each score adds up counted rates.'
+          : 'A forecast of what they will do, from their counted habits.'
+      }
     >
       <div className={cn('grid gap-x-8', o.kind === 'pick' ? 'grid-cols-1' : 'grid-cols-1')}>
         {groups.map((g) => (
           <div key={g.title} className="mb-4">
-            {o.kind === 'pick' && <h3 className="mb-1 text-label text-muted-foreground">{g.title}</h3>}
+            {o.kind === 'pick' && (
+              <h3 className="mb-1 text-label text-muted-foreground">{g.title}</h3>
+            )}
             <ul className="border-t border-border">
               {g.items.map((x) => (
-                <li key={`${x.champion}${x.role}`} className="flex items-start gap-2 border-b border-border row-live">
-                  <button type="button" className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left" onClick={() => add(x.champion, x.role)}>
+                <li
+                  key={`${x.champion}${x.role}`}
+                  className="flex items-start gap-2 border-b border-border row-live"
+                >
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left"
+                    onClick={() => add(x.champion, x.role)}
+                  >
                     <ChampionIcon name={x.champion} size={32} />
                     <span className="w-40 shrink-0">
                       <span className="block font-medium">{x.champion}</span>
@@ -343,7 +554,10 @@ function Series({ b, name }: { b: Board; name: (s: string) => string }) {
   const { state: s } = b
   const slugs = Object.keys(b.lineups)
   return (
-    <Card title="What is locked in the series?" sub="Fearless: champions picked in a finished game are gone for both teams for the rest of the series">
+    <Card
+      title="What is locked in the series?"
+      sub="Fearless: champions picked in a finished game are gone for both teams for the rest of the series"
+    >
       <p className="mb-3 text-muted-foreground">
         {slugs.map((t) => `${name(t)} ${s.wins[t] ?? 0}`).join(' – ')}
       </p>
@@ -356,7 +570,9 @@ function Series({ b, name }: { b: Board; name: (s: string) => string }) {
       </div>
       {(b.lanes?.length ?? 0) > 0 && (
         <>
-          <p className="mb-1 text-label text-muted-foreground">Lanes picked so far: expected gold at 15:00 for the first team in the series</p>
+          <p className="mb-1 text-label text-muted-foreground">
+            Lanes picked so far: expected gold at 15:00 for the first team in the series
+          </p>
           <table className="mb-4 w-full border-collapse">
             <tbody>
               {b.lanes?.map((ln) => (
@@ -402,7 +618,10 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
   if (rows.length === 0) return null
   return (
-    <Section title="Counter-plan" sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00.">
+    <Section
+      title="Counter-plan"
+      sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00."
+    >
       <ul className="space-y-2">
         {rows.map((a) => {
           const o = a.open[0]
@@ -416,18 +635,28 @@ function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => str
               <ChampionIcon name={o.champion} size={20} />
               <strong className="font-semibold">{o.champion}</strong>
               <span className="text-muted-foreground">
-                : expected to lead the lane by <span className="text-gold">{o.edge_gold}</span> gold at 15:00
-                {a.open.length > 1 && `; next ${a.open.slice(1, 3).map((x) => x.champion).join(', ')}`}.
+                : expected to lead the lane by <span className="text-gold">{o.edge_gold}</span> gold
+                at 15:00
+                {a.open.length > 1 &&
+                  `; next ${a.open
+                    .slice(1, 3)
+                    .map((x) => x.champion)
+                    .join(', ')}`}
+                .
               </span>
               <span className="xn">
-                {o.lane_games} games in the role{o.met.n > 0 ? `, ${a.champion} behind in ${o.met.x}/${o.met.n} meetings` : ', never met'}
+                {o.lane_games} games in the role
+                {o.met.n > 0
+                  ? `, ${a.champion} behind in ${o.met.x}/${o.met.n} meetings`
+                  : ', never met'}
               </span>
             </li>
           )
         })}
       </ul>
       <p className="mt-3 text-label text-faint">
-        There is no live win chance here: on the Accuracy page, calling winners from the draft did no better than the season record alone.
+        There is no live win chance here: on the Accuracy page, calling winners from the draft did
+        no better than the season record alone.
       </p>
     </Section>
   )
@@ -437,7 +666,10 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
   const slugs = Object.keys(l.comfort_left)
   return (
     <>
-      <Section title="Lane answers still open" sub="For each pick in this game: champions expected to lead its lane by 250+ gold at 15:00">
+      <Section
+        title="Lane answers still open"
+        sub="For each pick in this game: champions expected to lead its lane by 250+ gold at 15:00"
+      >
         {l.answers_left.length === 0 ? (
           <p className="text-muted-foreground">No pick in this game yet.</p>
         ) : (
@@ -467,10 +699,16 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
                   <td className="py-2">
                     <ul className="flex flex-wrap gap-x-4 gap-y-1">
                       {a.open.map((o) => (
-                        <li key={o.champion} className="flex items-center gap-1.5" title={`${o.lane_games} games in the role`}>
+                        <li
+                          key={o.champion}
+                          className="flex items-center gap-1.5"
+                          title={`${o.lane_games} games in the role`}
+                        >
                           <ChampionIcon name={o.champion} size={20} />
                           {o.champion} <span className="text-gold">+{o.edge_gold}</span>
-                          <span className="xn">{o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : 'never met'}</span>
+                          <span className="xn">
+                            {o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : 'never met'}
+                          </span>
                         </li>
                       ))}
                       {a.open.length === 0 && <li className="text-faint">none open</li>}
@@ -484,7 +722,10 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
         )}
       </Section>
 
-      <Section title="Comfort picks left" sub="Each player's pool champions (recent games, weighted) that are still open in the series">
+      <Section
+        title="Comfort picks left"
+        sub="Each player's pool champions (recent games, weighted) that are still open in the series"
+      >
         <div className="grid grid-cols-2 gap-8">
           {slugs.map((t) => (
             <div key={t}>
@@ -520,8 +761,12 @@ function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
             </p>
           ))}
           {l.new_on_stage.map((n) => (
-            <p key={`${n.game_number}${n.team}`} className="border-b border-border py-2 text-muted-foreground">
-              Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage{n.new.length > 0 && ` (${n.new.join(', ')})`}.
+            <p
+              key={`${n.game_number}${n.team}`}
+              className="border-b border-border py-2 text-muted-foreground"
+            >
+              Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage
+              {n.new.length > 0 && ` (${n.new.join(', ')})`}.
             </p>
           ))}
         </Section>
