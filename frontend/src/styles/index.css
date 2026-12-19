@@ -174,6 +174,41 @@
   --chart-3: #0397ab;
 }
 
+html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
+  --ink-1: #000000;
+  --ink-2: #0b0b0d;
+  --ink-3: #151518;
+  --ink-4: #32281e;
+  --stripe: #1c1c1f;
+  --ink-5: #2a3644;
+  --ink-6: #1f1f23;
+  --ink-7: #445466;
+  --ink-8: #607186;
+  --ink-9: #7a8a9e;
+  --ink-10: #868e99;
+  --ink-11: #b4bac2;
+  --ink-12: #eef0f3;
+  --scroll: #2e2e30;
+  --scroll-hover: #4b4b4c;
+  --scroll-firefox: #3d3d3f;
+  --primary: #c8aa6e;
+  --primary-foreground: #05080c;
+  --accent-text: #c8aa6e;
+  --accent-tint: rgb(200 170 110 / 0.12);
+  --brand: #c8aa6e;
+  --brand-2: #eef0f3;
+  --brand-3: #785a28;
+  --side-1: #c8aa6e;
+  --side-2: #2ee6c5;
+  --gold: #c8aa6e;
+  --chart-1: #c8aa6e;
+  --chart-2: #2ee6c5;
+  --chart-3: #785a28;
+  --positive: #5bd68a;
+  --ring: #c8aa6e;
+  --track: var(--ink-3);
+}
+
 [data-theme="light"] {
   --grain-strength: 0.1;
   --switch-thumb: var(--background);
