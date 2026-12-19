@@ -230,3 +230,23 @@ export function QuickWindows({ p }: { p: PanelProps }) {
     </li>
   )
 }
+
+export function AllGames({ p }: { p: PanelProps }) {
+  const all = p.windows.find((w) => w.kind === 'all')
+  if (!all) return null
+  return (
+    <div>
+      <span className="wipe-in text-label text-muted-foreground">Window</span>
+      <Pick
+        solo
+        c={{
+          value: all.value,
+          label: 'All games',
+          note: all.count === undefined ? undefined : `${all.count} ${p.unit}`,
+        }}
+        on={p.window === all.value || !!all.also?.includes(p.window)}
+        onPick={() => p.onWindow(all.value)}
+      />
+    </div>
+  )
+}

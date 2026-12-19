@@ -1,6 +1,7 @@
+import type { ScopeOut } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
-import { usePageSearch, useRouteTeam } from './use-teams'
+import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
 
 export type OffReason = (slug: string) => string | undefined
 
@@ -29,4 +30,23 @@ export function useOpponentOff(): OffReason | undefined {
     ok.has(slug)
       ? undefined
       : `No games for ${name(slug)} in ${where}${season ? ` or ${windowLabel(season)}` : ''}`
+}
+
+export function useScope(answer?: ScopeOut | null, games?: number, fixed?: boolean) {
+  const { search, f, window } = useScouting()
+  const used = answer?.window ?? window
+  const count = games ?? answer?.played
+  const asked =
+    search.window && !fixed
+      ? f?.windows?.find((w) => w.value === window || w.also?.includes(window))
+      : undefined
+  const swapped = !!answer && !!asked && ![asked.value, ...(asked.also ?? [])].includes(used)
+  return {
+    line: [windowLabel(used, f), count === undefined ? undefined : `${count} games`]
+      .filter(Boolean)
+      .join(', '),
+    note: swapped
+      ? `Using ${windowLabel(used, f)}: ${windowLabel(window, f)} has too few games for this team or the opponent.`
+      : undefined,
+  }
 }

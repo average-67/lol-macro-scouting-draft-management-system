@@ -1,9 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { PageHead } from '@/components/legacy/page-head'
+import { useEffect } from 'react'
+import { setApiDown, TeamLayoutError } from '@/components/errors/api-down'
+import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
 import { isPage, type PageName, pickTarget } from '@/lib/nav/nav'
 import { pageSearch } from '@/lib/nav/page-search'
+import { loadTeams } from '@/lib/query/load-teams'
 
 const everyFilter = pageSearch('window', 'vs', 'side', 'game', 'gone')
 
@@ -15,6 +18,10 @@ export const Route = createFileRoute('/teams/')({
       ...(from && isPage(from.slice(1)) ? { from: from as `/${PageName}` } : {}),
     }
   },
+  beforeLoad: async ({ context }) => {
+    await loadTeams(context.queryClient)
+  },
+  errorComponent: TeamLayoutError,
   component: Teams,
 })
 
@@ -22,6 +29,7 @@ function Teams() {
   const navigate = useNavigate()
   const { from, ...filters } = Route.useSearch()
   const all = useTeamList().options
+  useEffect(() => setApiDown(false), [])
 
   return (
     <div className="mx-auto max-w-[1300px]">

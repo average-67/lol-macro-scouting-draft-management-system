@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHead } from '@/components/legacy/page-head'
+import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 
 export const Route = createFileRoute('/privacy')({ component: Privacy })
