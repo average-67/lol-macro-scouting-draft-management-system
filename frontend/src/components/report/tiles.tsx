@@ -9,6 +9,7 @@ import {
   isValidElement,
   useContext,
   useId,
+  useRef,
 } from 'react'
 import { ordered, reorderIn } from '@/lib/report/report-store'
 import { live, unitLabel } from '@/lib/stats/rate'
@@ -96,6 +97,8 @@ export function KeptTile({
     } satisfies Spot,
     disabled: !editing || !list,
   })
+  const press = useRef(false)
+  const moveEarlier = () => ed && list && earlier(ed, section, list.keys, k, label)
   const isOff = off(k)
   if (isOff && !editing) return null
   if (!editing) return <li className={className}>{children}</li>
@@ -120,7 +123,13 @@ export function KeptTile({
           data-kind={drag && (drag.kind ?? 'entity')}
           {...s.attributes}
           {...s.listeners}
-          onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
+          onPointerDown={(e) => (press.current = e.button === 0)}
+          onPointerLeave={() => (press.current = false)}
+          onPointerUp={() => {
+            if (press.current && !s.isDragging) moveEarlier()
+            press.current = false
+          }}
+          onClick={(e) => e.detail === 0 && moveEarlier()}
         >
           <GripVertical className="size-3.5" aria-hidden />
         </button>
