@@ -1,4 +1,3 @@
-import { useDraggable } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS as Css } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
@@ -18,7 +17,7 @@ import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot, useKept } from './dnd'
 
-export function PickBox({ k }: { k: string }) {
+function PickBox({ k }: { k: string }) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   if (!ed?.editing) return null
@@ -170,37 +169,5 @@ export function TileList({ children }: { children: ReactNode }) {
         {sorted.map((k) => byKey.get(k))}
       </SortableContext>
     </ListCtx.Provider>
-  )
-}
-
-export function DragChip({
-  name,
-  kind = 'entity',
-  children,
-}: {
-  name: string
-  kind?: Kind
-  children: ReactNode
-}) {
-  const ed = useContext(EditorCtx)
-  const d = useDraggable({
-    id: `chip:${useId()}`,
-    data: { type: 'copy', label: name, name, kind } satisfies Spot,
-    disabled: !ed?.editing,
-  })
-  if (!ed?.editing) return children
-  return (
-    <button
-      type="button"
-      ref={d.setNodeRef}
-      className="ed-chip"
-      aria-label={`Drag ${name}`}
-      data-name={name}
-      data-kind={kind}
-      {...d.attributes}
-      {...d.listeners}
-    >
-      {children}
-    </button>
   )
 }

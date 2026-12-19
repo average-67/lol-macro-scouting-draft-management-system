@@ -44,9 +44,7 @@ import { OwnView, Editable } from './own-blocks'
 import { Panel } from './panel'
 import { usePageOverflow } from './page-overflow'
 
-export { draftKey } from '@/lib/report/report-store'
-export { useKept } from './dnd'
-export { DragChip, Kept, KeptTile, PickBox, TileList } from './tiles'
+export { Kept, KeptTile, TileList } from './tiles'
 
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
@@ -261,4 +259,4 @@ function Inner({
   )
 }
 
-export type { SectionDef, Entity, MapChoice, BoardDef } from './dnd'
+export type { SectionDef, BoardDef } from './dnd'

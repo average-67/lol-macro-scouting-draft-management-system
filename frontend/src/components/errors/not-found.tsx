@@ -10,7 +10,7 @@ export const button =
 export const primary =
   'inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring'
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mx-auto mt-16 max-w-xl rounded-lg border border-border bg-card shadow-1 p-6">
       <h1 className="text-page leading-tight font-semibold tracking-[-0.02em]">{title}</h1>

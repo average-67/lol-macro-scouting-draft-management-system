@@ -25,7 +25,7 @@ const Teams = createContext<{ teams: TeamOption[]; ask: (a: TeamAsk) => void }>(
   ask: () => {},
 })
 
-export function leagueFirst(teams: TeamOption[], scouted?: string) {
+function leagueFirst(teams: TeamOption[], scouted?: string) {
   const group = teams.find((t) => t.slug === scouted)?.group
   return teams
     .filter((t) => t.slug !== scouted)

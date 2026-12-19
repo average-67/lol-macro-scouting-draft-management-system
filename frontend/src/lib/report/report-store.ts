@@ -26,7 +26,7 @@ export type OwnBlock = {
   pins?: Pin[]
 }
 /** The shape of a report: saved in templates. `order` holds the coach's tile order per section; absent means the data order. */
-export type Layout = {
+type Layout = {
   cover: string[]
   later: string[]
   hidden: string[]
@@ -239,7 +239,7 @@ export function reorderIn(stored: string[] = [], keys: string[], id: string, tar
   ]
 }
 
-export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
+const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
 
 /** Place a new pin, or move pin `index`, kept inside the image. */
 export function placePin(pins: Pin[] = [], name: string, x: number, y: number, index?: number) {

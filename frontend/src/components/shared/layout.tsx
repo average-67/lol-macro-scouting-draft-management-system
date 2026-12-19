@@ -101,10 +101,6 @@ export function Block({
   )
 }
 
-export const Note = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground">{children}</p>
-)
-
 export function Seg<T extends string>({
   label,
   value,

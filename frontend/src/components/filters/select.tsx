@@ -39,7 +39,7 @@ export type SelectProps = {
   className?: string
 }
 
-export function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
+function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
   const why = new Map<string, string[]>()
   choices
     .filter((c) => c.off)

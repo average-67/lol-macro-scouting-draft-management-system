@@ -10,15 +10,12 @@ import {
   Dropdown as SelectDropdown,
   Options,
   Pick as SelectPick,
-  Reasons,
   Segmented as SelectSegmented,
   Select as SelectControl,
   type PickProps,
   type SelectProps,
 } from './select'
 import { Button } from '@/components/ui/button'
-
-export { Reasons }
 
 export type Choice = {
   value: string
@@ -30,7 +27,7 @@ export type Choice = {
   off?: string
   hint?: string
 }
-export type WindowKind =
+type WindowKind =
   | 'meta'
   | 'season'
   | 'event'

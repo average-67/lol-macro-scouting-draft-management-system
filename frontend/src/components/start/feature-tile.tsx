@@ -7,22 +7,6 @@ import { pageOf, teamTarget } from '@/lib/nav/nav'
 import { searchFor } from '@/lib/nav/page-search'
 import { useGap, useStartSearch } from './start-blocks'
 
-/** The start page's key tools: one column on phones, a row as tall as its tallest tile. `three` puts three side by side from 1280; a last tile alone in its row spans it. */
-export function Showcase({ children, three }: { children: ReactNode; three?: boolean }) {
-  return (
-    <div
-      className={cn(
-        'mt-3 grid gap-4 md:grid-cols-2',
-        three
-          ? 'md:max-xl:[&>:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-3 xl:[&>:last-child:nth-child(3n+1)]:col-span-3 xl:[&>:last-child:nth-child(3n+2)]:col-span-2'
-          : 'md:[&>:last-child:nth-child(odd)]:col-span-2',
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
 /** The other pages as tiles: one column on phones, three from 768; a last row with one or two tiles fills its width. */
 export function TileGrid({ children }: { children: ReactNode }) {
   return (

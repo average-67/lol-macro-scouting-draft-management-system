@@ -1,9 +1,6 @@
-import type { BucketRow, Rate } from '@/api/generated'
+import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
 import { percent, solid } from '@/lib/stats/rate'
-
-// A verdict needs a solid rate and a real habit, not one game in five.
-export const strong = (rate: Rate) => solid(rate) && percent(rate) >= 25
 
 /**
  * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
