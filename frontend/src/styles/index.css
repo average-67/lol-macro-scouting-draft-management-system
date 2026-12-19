@@ -198,8 +198,8 @@ html:not([data-palette="b"])[data-game="lol"]:not([data-theme="light"]) {
   --brand: #dfc590;
   --brand-2: #eef0f3;
   --brand-3: #a17936;
-  --side-1: #dfc590;
-  --side-2: #2ee6c5;
+  --side-1: #2ee6c5;
+  --side-2: #dfc590;
   --gold: #dfc590;
   --chart-1: #dfc590;
   --chart-2: #2ee6c5;
