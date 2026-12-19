@@ -118,9 +118,7 @@ test('Match report without an opponent explains itself and lists the teams inlin
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 
-test('Head to head without your team lists the teams inline', async ({
-  page,
-}) => {
+test('Head to head without your team lists the teams inline', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `/matchup?${q}`)
   const empty = page.getByRole('region', { name: 'Pick your team' })

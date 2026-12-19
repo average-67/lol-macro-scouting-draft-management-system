@@ -38,9 +38,7 @@ test('Start leads with 0 to 3 tested findings, each with its x/n sample, the hel
   }
 })
 
-test('Start opens on all games, keeps the other pages on their own default', async ({
-  page,
-}) => {
+test('Start opens on all games, keeps the other pages on their own default', async ({ page }) => {
   await open(page, APP.teamPath)
   await expect(page.locator('h1').first()).toHaveText(/^Scouting /)
   await expect(
