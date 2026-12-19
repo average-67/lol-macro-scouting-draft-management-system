@@ -38,8 +38,6 @@ export const APP = {
     'GET /api/teams/{team}/history': 'No LoL page reads it yet; this port adds no page for it.',
     'GET /api/teams/{team}/protect': 'No LoL page reads it yet; this port adds no page for it.',
     'GET /api/teams/{team}/replay': 'No LoL page reads it yet; this port adds no page for it.',
-    'GET /api/players':
-      'Player countries still come from player-countries.json; L3 moves them to this endpoint.',
   } as Record<string, string>,
   // Any report page, for the checks that need one.
   anyPage: `${TEAM}/players`,

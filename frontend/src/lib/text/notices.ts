@@ -1,4 +1,4 @@
-import type { HealthOut } from '@/api/generated'
+import type { HealthOut, PlayerPlacesOut } from '@/api/generated'
 
 export const riotNotice = (app: string) =>
   `${app} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
@@ -6,7 +6,8 @@ export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, aggregates only.'
 export const CREDIT = 'League of Legends and its images (Data Dragon) belong to Riot Games.'
 export const AUTHORS = 'By average-67, not affiliated with Cloud9, JetBrains or GRID.'
-export const PLACES = 'Player countries: Liquipedia, CC BY-SA 3.0.'
+export const placesCredit = (places: PlayerPlacesOut) =>
+  `Player countries: ${places.source}, as of ${places.fetched}.`
 
 export const dataCut = (cut: HealthOut) =>
   cut.status === 'ok'
