@@ -39,7 +39,7 @@ export function TeamKpis({
       {shown.map((k, i) => (
         <div
           key={k.label}
-          className="flex flex-col-reverse border-l border-border px-3 first:border-0 max-sm:odd:border-0 md:px-[22px]"
+          className="flex flex-col-reverse border-l border-border px-3 first:border-0 max-sm:first:col-span-2 max-sm:even:border-0 md:px-[22px]"
         >
           <dt className="mt-1.5 font-label text-[11px] font-medium text-faint">{k.label}</dt>
           <dd

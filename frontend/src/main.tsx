@@ -51,6 +51,8 @@ const router = createRouter({
   },
   defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
+  defaultPendingMs: 0,
+  defaultPendingMinMs: 0,
   // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
   parseSearch: parseSearchWith((v) => v),

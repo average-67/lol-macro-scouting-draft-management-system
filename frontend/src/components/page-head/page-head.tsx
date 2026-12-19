@@ -17,6 +17,7 @@ import { TeamKpis } from './team-kpis'
 
 type HeadProps = {
   title?: string
+  sub?: ReactNode
   answer?: ScopeOut | null
   games?: number
   plain?: boolean
@@ -51,6 +52,7 @@ function TeamLine({ name, league, fresh }: { name: string; league?: string; fres
 
 export function PageHead({
   title,
+  sub,
   answer,
   games,
   plain,
@@ -93,6 +95,7 @@ export function PageHead({
             )}
           </div>
           {!plain && <ScopeLines answer={answer} games={games} fixed={fixed} />}
+          {sub && <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{sub}</p>}
         </div>
         {children && (
           <div className="head-sub no-print relative mt-5 flex flex-wrap items-center gap-2 [--hd:760ms]">

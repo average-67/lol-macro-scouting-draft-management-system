@@ -48,6 +48,7 @@
     "allow": [
       { "token": "border-primary", "ref": "§4a" },
       { "token": "border-input", "ref": "§4a, §10 #28" },
+      { "token": "bg-background", "ref": "§10 #36" },
       { "token": "focus-visible:outline-2", "ref": "§4a" },
       { "token": "focus-visible:outline-ring", "ref": "§4a" }
     ] },

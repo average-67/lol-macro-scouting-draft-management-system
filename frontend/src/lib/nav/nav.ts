@@ -47,7 +47,7 @@ export const NAV = [
     ],
   },
   {
-    group: 'Other',
+    group: 'Help',
     items: [
       { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },

@@ -1707,6 +1707,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Draft board: Undo and Start over leave the right of the `h1` and sit at the end of the page heading's control row, after the Us, Them and series fields, because `PageHead` takes page controls as `children` under the scope line (S6b). Their LoL markup and colours stay (§4a).
 1. Players: on phones the "won x/n" line under each champion bar sits on its own line, so champion names do not break mid-word. The x/n is unchanged.
 1. BarList and the Vision and fights "Which area do they favour?" list on phones: the value column is a fixed 6.5rem as in Val, so a long value wraps and the bar keeps its width.
+1. Segmented controls: an unselected button is filled with `--background`, the page background, so its label keeps LoL's contrast where the control sits on HeadArt (Vision and fights, Draft board). On the plain page nothing changes. New state on an existing token.
 
 Not changes, for reviewers: popovers, the Draft top pick row and the map frame keep LoL's full border and shadow (D26); focus rings stay LoL's (2 px `outline-ring`, no offset); selected segments stay filled `bg-primary`; chip borders, bar fills, `CompareBars` and heat hatches keep LoL's tokens (§4a); the sidebar TeamCard stays `bg-background/60`; filter reasons, card subs, KPI notes, the Last N kept label and the default-patch link stay visible text (D6); KPI strips keep one column per tile and bar labels wrap, as in LoL (D21).
 
