@@ -7,7 +7,7 @@ Groups: A shell, Start, `/teams`, About, `/terms`, not found. B Draft board, Hea
 ## Result
 
 - No blocker. No colour change: sampled and frequent-colour diffs match the before build in both themes, apart from the API's own team badge colours (approved). No horizontal page overflow at 375, 768 or 1440. The Riot notice is in every footer. Every x/n that showed before still shows.
-- Port regressions: 5 major, 10 minor (two of them reported twice). Bugs from before the port: 1 major, 5 minor.
+- Port regressions: 5 major and 8 minor (A-02 and B-02 are one issue, as are A-05 and C-04). Bugs from before the port: 1 major (B-05) and 6 minor.
 
 ## Findings
 
