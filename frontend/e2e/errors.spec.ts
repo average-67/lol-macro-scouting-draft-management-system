@@ -52,7 +52,7 @@ test('layout error: a team page with the team list answering 500 shows the API s
   await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
-test('loading: /, a team page and /teams show the shell, the Riot notice and a skeleton while the team list loads', async ({
+test('loading: /, a team page and /teams show the shell and a skeleton while the team list loads', async ({
   page,
 }) => {
   await page.addInitScript((team) => localStorage.setItem('team', team), APP.team)
@@ -64,7 +64,7 @@ test('loading: /, a team page and /teams show the shell, the Riot notice and a s
     await expect(
       page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Accuracy' }),
     ).toBeVisible()
-    await expect(page.locator('footer')).toContainText("isn't endorsed by Riot Games")
+    await expect(page.locator('footer').getByRole('link', { name: 'Terms' })).toBeVisible()
   }
   await page.unroute('**/api/teams')
   await Promise.all(held.map((r) => r.continue().catch(() => {})))

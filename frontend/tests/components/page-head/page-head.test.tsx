@@ -77,11 +77,16 @@ beforeEach(() => {
   state.habits.mockReturnValue({
     data: {
       status: 200,
-      data: { record: { games: rate(12, 20), blue: rate(7, 10), red: rate(5, 10) } },
+      data: {
+        record: { games: rate(12, 20), blue: rate(7, 10), red: rate(5, 10) },
+      },
     },
   })
   state.filters.mockReset()
-  state.filters.mockReturnValue({ data: { status: 200, data: FILTERS }, isLoading: false })
+  state.filters.mockReturnValue({
+    data: { status: 200, data: FILTERS },
+    isLoading: false,
+  })
   HTMLCanvasElement.prototype.getContext = () => null
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
@@ -119,7 +124,7 @@ it('notes the fallback window and asks /habits in the window the answer used', (
     ),
   ).toBeTruthy()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
-  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12/20 games')
+  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12/20')
 })
 
 it('fixed: reads its own window with no fallback note and no filters, and the KPIs follow it', () => {

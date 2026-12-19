@@ -208,5 +208,5 @@ Order now: A, then B and C in parallel, then D after B. E runs beside any of the
 | Lane | State | PR |
 | -- | -- | -- |
 | A | planned |  |
-| B | planned |  |
+| B | PR open (D8 to D11 done; the team dialog stays until D) |  |
 | C | planned |  |

@@ -133,12 +133,14 @@ test('a remembered team refills vs after the team changes and my-team keeps its 
   expect(new URL(page.url()).searchParams.has('vs')).toBe(false)
   await page
     .locator('aside')
-    .getByRole('button', { name: new RegExp(`^${vs}`, 'i') })
+    .getByRole('link', { name: new RegExp(`^${vs}`, 'i') })
     .first()
     .click()
-  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
-  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('Cloud9 Kia')
-  await dialog
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('textbox', { name: 'Search teams' }).fill('Cloud9 Kia')
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
     .getByRole('button', { name: /Cloud9 Kia/ })
     .first()
     .click()

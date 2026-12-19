@@ -2,15 +2,13 @@ import type { Rate } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
 import { RateText } from '@/components/shared/rate'
 import { ok } from '@/lib/query/api'
-import { live, unitLabel } from '@/lib/stats/rate'
+import { live } from '@/lib/stats/rate'
 
 const value = (rate: Rate) =>
   live(rate) ? (
     <>
       {rate.x}
-      <span className="text-base font-medium text-faint">
-        /{rate.n} {unitLabel(rate.unit)}
-      </span>
+      <span className="text-base font-medium text-faint">/{rate.n}</span>
     </>
   ) : (
     <RateText rate={rate} className="font-medium" />
@@ -34,7 +32,7 @@ export function TeamKpis({
   ]
   return (
     <dl
-      className={`${still ? '' : 'head-sub '}grid grid-cols-2 gap-y-3 rounded-md bg-raised py-3.5 [--hd:640ms] sm:flex`}
+      className={`${still ? '' : 'head-sub '}grid grid-cols-2 gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) [--hd:640ms] sm:flex`}
     >
       {shown.map((k, i) => (
         <div

@@ -13,7 +13,9 @@ test('Start has no inline team grid; Change team opens the one dialog and a pick
   await open(page, APP.teamPath)
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Change team' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
+  const dialog = page.getByRole('dialog', {
+    name: 'Who are you preparing for?',
+  })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('textbox', { name: 'Search teams' }).fill('a')
   const cards = dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ })
@@ -24,25 +26,25 @@ test('Start has no inline team grid; Change team opens the one dialog and a pick
   )
 })
 
-test('the sidebar team card opens the same dialog', async ({ page }) => {
+test('the sidebar team card opens the team list', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, APP.teamPath)
   await page
     .locator('aside')
-    .getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
+    .getByRole('link', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
     .first()
     .click()
-  await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.goto(APP.teamPath)
   await page.setViewportSize({ width: 375, height: 812 })
   await page.getByRole('button', { name: 'Open navigation' }).click()
   await page
     .getByRole('dialog', { name: 'Navigation' })
-    .getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
+    .getByRole('link', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
     .last()
     .click()
-  await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await expect(page.getByRole('dialog', { name: 'Navigation' })).toHaveCount(0)
 })
 
 test('the dialog has no serious accessibility issue', async ({ page }) => {

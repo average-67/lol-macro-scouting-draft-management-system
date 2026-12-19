@@ -106,10 +106,12 @@ test('Draft board: the older own-team key moves to my-team once, and the board f
   await page.locator('[data-rec=top]').click()
   await expect(page.getByText('Step 2 of 20')).toBeVisible()
   // a new scouted team from the sidebar starts a new series against it, without a reload
-  await page.locator('aside').getByRole('button').first().click()
-  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
-  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('G2 Esports')
-  await dialog
+  await page.locator('aside a.tap').click()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('textbox', { name: 'Search teams' }).fill('G2 Esports')
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
     .getByRole('button', { name: /G2 Esports/ })
     .first()
     .click()
