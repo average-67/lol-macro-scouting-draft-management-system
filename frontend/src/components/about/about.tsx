@@ -26,7 +26,7 @@ const LINKS = [
         text: 'linkedin.com/in/vladyslav-chelyk',
       },
       {
-        name: 'bury7',
+        name: 'Artem Nizhyvenko',
         href: 'https://www.linkedin.com/in/bury7',
         text: 'linkedin.com/in/bury7',
       },
