@@ -207,6 +207,8 @@ Order now: A, then B and C in parallel, then D after B. E runs beside any of the
 
 | Lane | State | PR |
 | -- | -- | -- |
-| A | planned |  |
-| B | PR open (D8 to D11 done; the team dialog stays until D) |  |
-| C | planned |  |
+| A | merged | #85 (`e94afec`) |
+| B | merged | #88 (`36daa08`) |
+| C | merged | #87 (`9d1400a`) |
+| D | running |  |
+| E | merged | #86 (`451af94`) |
