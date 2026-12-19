@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 export type HeatPoint = { u: number; v: number; w: number }
 
 /** Dark to bright: pale at the edge of a hot area, game colour in the middle, near-foreground at the peak. */
-export const HEAT_RAMP = [
+const HEAT_RAMP = [
   'var(--chart-3)',
   'var(--chart-1)',
   'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))',
@@ -28,12 +28,6 @@ export function nearestPoint<T extends { u: number; v: number }>(
     }
   }
   return best
-}
-
-/** The u, v of a pointer event inside `el`. */
-export function frameUV(e: { clientX: number; clientY: number }, el: HTMLElement) {
-  const r = el.getBoundingClientRect()
-  return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }
 }
 
 /** Any CSS colour (including var() and color-mix()) to rgb, by letting the canvas element resolve it. */

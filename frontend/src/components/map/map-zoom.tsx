@@ -13,12 +13,12 @@ import { cn } from '@/lib/utils'
 export type ZoomView = { s: number; tx: number; ty: number }
 /** A named place to zoom to: its centre in map units (0..1, u across, v down). */
 export type MapArea = { name: string; u: number; v: number }
-export const AREA_ZOOM = 2
+const AREA_ZOOM = 2
 const HOME: ZoomView = { s: 1, tx: 0, ty: 0 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 
 /** The view that centres an area at AREA_ZOOM, held inside the map; no area, the whole map. */
-export function viewOf(area?: MapArea): ZoomView {
+function viewOf(area?: MapArea): ZoomView {
   if (!area) return HOME
   const s = AREA_ZOOM
   return { s, tx: clamp(0.5 - area.u * s, 1 - s, 0), ty: clamp(0.5 - area.v * s, 1 - s, 0) }

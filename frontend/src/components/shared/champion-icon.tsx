@@ -52,23 +52,6 @@ export function ChampionIcon({
   )
 }
 
-/** The one splash per screen, dimmed on the right third so the verdict text keeps the eye. */
-export function SplashImage({ name }: { name: string }) {
-  const { data } = useChampions({ query: { staleTime: Infinity } })
-  const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
-  if (!icon) return null
-  return (
-    <>
-      <img
-        src={`https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${icon}_0.jpg`}
-        alt=""
-        className="absolute inset-y-0 right-0 hidden h-full w-1/3 object-cover object-[50%_20%] opacity-35 grayscale-[40%] md:block"
-      />
-      <div className="absolute inset-y-0 right-0 hidden w-1/3 bg-[linear-gradient(90deg,var(--card),transparent_70%)] md:block" />
-    </>
-  )
-}
-
 function useIconId(name: string) {
   const { data } = useChampions({ query: { staleTime: Infinity } })
   return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined

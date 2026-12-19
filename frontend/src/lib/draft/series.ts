@@ -6,7 +6,7 @@ export type BestOf = 1 | 3 | 5
 export type Side = 'blue' | 'red'
 export type PoolEffect = { open: number; after: number; later: number } | null
 
-export const STEPS = 20
+const STEPS = 20
 const ORDER = 'ABABAB' + 'ABBAAB' + 'BABA' + 'BAAB'
 
 export const KIND = (seq: number) => (seq <= 6 || (seq >= 13 && seq <= 16) ? 'ban' : 'pick')
