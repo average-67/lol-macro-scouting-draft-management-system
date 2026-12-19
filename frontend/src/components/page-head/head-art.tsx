@@ -1,8 +1,11 @@
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { Palette, usePalette } from '@/lib/app/theme'
 
 const FADE = 'linear-gradient(90deg, transparent 10%, black 70%)'
 
 export function HeadArt({ src = MAP_IMAGE }: { src?: string }) {
+  const palette = usePalette((s) => s.palette)
+  if (palette === Palette.a) return null
   return (
     <div
       aria-hidden
