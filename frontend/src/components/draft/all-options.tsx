@@ -51,7 +51,7 @@ export function AllOptions({
                 >
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-3 py-2 text-left max-sm:flex-wrap"
                     onClick={() => add(x.champion, x.role)}
                   >
                     <ChampionIcon name={x.champion} size={32} />
@@ -67,7 +67,7 @@ export function AllOptions({
                           .join(', ')}
                       </span>
                     </span>
-                    <ul className="min-w-0 flex-1 text-label text-muted-foreground">
+                    <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">
                       {x.why.map((w, i) => (
                         <li key={i}>
                           <WhyText w={w} />
