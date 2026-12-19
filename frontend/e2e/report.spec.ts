@@ -464,7 +464,7 @@ test('an old saved draft loads as it was, and its template keeps the board badge
   page,
 }) => {
   await seedOldDrafts(page)
-  await open(page, '/teams/cloud9-kia/report?vs=lyon')
+  await open(page, `${APP.teamPath}/report?vs=lyon`)
   await expectOldDraft(page, 'Their calls', true)
   await page.getByRole('button', { name: 'Edit report' }).click()
   const templates = panel(page).getByRole('region', { name: 'Templates' })
@@ -477,7 +477,7 @@ test('an old saved draft loads as it was, and its template keeps the board badge
 
 test('an old saved draft for a window loads with that window', async ({ page }) => {
   await seedOldDrafts(page)
-  await open(page, '/teams/cloud9-kia/report?vs=lyon&window=lcs-split-3-2026')
+  await open(page, `${APP.teamPath}/report?vs=lyon&window=lcs-split-3-2026`)
   await expectOldDraft(page, 'Their calls in split 3', true)
 })
 
@@ -485,13 +485,13 @@ test('an old saved draft with no opponent loads when your team is not in the dat
   page,
 }) => {
   await seedOldDrafts(page, 'none')
-  await open(page, '/teams/cloud9-kia/report')
+  await open(page, `${APP.teamPath}/report`)
   await expectOldDraft(page, 'Their calls with no opponent', false)
 })
 
 test('a remembered team fills the opponent in and its old draft loads', async ({ page }) => {
   await seedOldDrafts(page, 'lyon')
-  await open(page, '/teams/cloud9-kia/report')
+  await open(page, `${APP.teamPath}/report`)
   await expect(page).toHaveURL(/\/teams\/cloud9-kia\/report\?vs=lyon$/)
   await expectOldDraft(page, 'Their calls', true)
 })
