@@ -7,9 +7,12 @@
     <script>
       // storage may be blocked: the system theme still applies
       let saved = null
+      let palette = null
       try {
         saved = localStorage.getItem('theme')
+        palette = localStorage.getItem('palette')
       } catch {}
+      if (palette) document.documentElement.dataset.palette = palette
       document.documentElement.dataset.theme =
         saved ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
     </script>
