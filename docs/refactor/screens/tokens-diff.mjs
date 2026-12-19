@@ -30,6 +30,8 @@ const pinned = (theme, beforeVars, val) => {
     '--badge-ink': '#16181d',
     '--grain-strength': theme === 'light' ? '0.1' : '0.05',
     '--card-shadow': theme === 'light' ? 'rgb(10 20 40 / 100%) 5px 5px 20px -5px' : '0 0 #0000',
+    '--text-base': '1rem',
+    '--text-base--line-height': 'calc(1.5 / 1)',
   }
   const stripe = `color-mix(in oklab, ${norm(beforeVars['--muted'])} 30%, transparent)`
   pins['--stripe'] = stripe

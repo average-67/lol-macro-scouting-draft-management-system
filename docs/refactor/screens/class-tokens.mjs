@@ -50,7 +50,7 @@ export function colorBearing(token, names) {
 
 export function tokensOf(source, names) {
   const out = []
-  for (const m of source.matchAll(/(['"`])((?:\\.|(?!\1)[^\\])*)\1/gs)) {
+  for (const m of source.replace(/^\s*\/\/.*$/gm, '').matchAll(/(['"`])((?:\\.|(?!\1)[^\\])*)\1/gs)) {
     const text = m[2].replace(/\$\{[^}]*\}/g, ' ')
     for (const v of text.matchAll(/var\(--[\w-]+\)/g)) out.push(v[0])
     for (const t of text.split(/\s+/)) {
