@@ -95,7 +95,7 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 1 | L2 | `draft.spec.ts` "Draft board: after step 3 the Us field is disabled and says why" |
 | 6 | L9 | Accuracy heading and the chart with x/n |
 | 7 | L1 | `start-overview.spec.ts` "the Head-to-head tile asks /habits in the matchup's own window" |
-| 8 | L7 | `gone` chips; both `/habits` requests carry the matchup's `scope.window` |
+| 8 | L7 | `matchup.spec.ts` "a gone champion survives a reload, reaches the preview and can be removed"; `matchup.spec.ts` "Head to head asks both teams' /habits in the matchup's own window" |
 | 9 | L8a, L8b | seed test; layout-id and print tests |
 | 10 | L2 | `draft.spec.ts` "Draft board: at most one splash or loading art on the screen" |
 | 11 | L1 | `start-overview.spec.ts` "Start says so when the API answers in another window than the one asked" |
@@ -109,3 +109,4 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 
 - `part-b.spec.ts` "opponent filter: a team never met in the window is greyed with its reason": locator role `textbox` to `combobox` for "Search opponent" (D23, E1 role locators, P5R3-01); the asserted fact is unchanged (L1).
 - `spec.spec.ts` "judge question 2: the Fearless shift table runs game 1 to 5 with x/n, and says when too few reached game 3 to 5": scrolls the card into view before reading its `innerText`, because `Block`'s `content-visibility: auto` leaves an off-screen card's `innerText` empty (§9 row 1); the asserted fact is unchanged (L2).
+- `part-b.spec.ts` "Head to head without an opponent: a wide team grid greys teams with no games in the window, reason shown" (not frozen): it opens the team dialog from the "Which team are you?" field, because `NeedOpponent` has no inline team grid since S5b; the asserted fact is unchanged (L7).

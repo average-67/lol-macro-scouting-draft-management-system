@@ -128,6 +128,7 @@ export function HeatCell({ rate }: { rate: Rate }) {
                 background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))`,
               }
         }
+        title={`${p}%, ${rate.x}/${rate.n} ${unitLabel(rate.unit)}${rate.thin ? ', few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
         <span className="text-caption">

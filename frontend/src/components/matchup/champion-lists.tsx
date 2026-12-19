@@ -1,6 +1,6 @@
 import type { ChampionCount, Suggestion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { RateText } from '@/components/legacy/rate'
+import { RateText } from '@/components/shared/rate'
 
 export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
   return (
