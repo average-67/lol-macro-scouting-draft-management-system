@@ -168,3 +168,7 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - L3 Players merged as #72 (`698cb2b`) after a review: player places from `/api/players`, 7 flags added, a missing flag file hides its image.
 - L8b report page merged as #70 (`b7a7a4b`) after a review: sheet ids, keys and saved reports unchanged; three legacy picker files deleted.
 - Running: L4, L6, L9. Then C1 to C4 and V1.
+- L4 Objectives and Jungle merged as #73 (`6081274`) after a review; it also restored LoL's BarList desktop spacing (11rem labels, `gap-y-2.5`).
+- L6 Economy merged as #74 (`26c63b7`) after a review with no findings.
+- L9 Accuracy and About merged as #75 (`8412bdd`) after a review; About's places credit now names Leaguepedia; `components/legacy/` is gone.
+- All lanes are merged. Running: B1 (BarList bars on phones, found by the L9 review), C1 (unit tests), C2 (final e2e). Then C3, C4, V1.
