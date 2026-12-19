@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useHealth } from '@/api/generated'
-import { PageHead } from '@/components/legacy/page-head'
+import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
 import { AUTHORS, CREDIT, dataCut, LICENCE, PLACES, riotNotice } from '@/lib/text/notices'

@@ -105,3 +105,20 @@ it('keeps served Last N chips enabled, as an opponent no longer greys them', () 
       .getAttribute('aria-disabled'),
   ).toBe('false')
 })
+
+it('puts All games in the Filters popover, pressed on the all window, when there is no quick bar', () => {
+  const onWindow = vi.fn()
+  render(<FilterPanel {...games({ window: 'last-20', defaultWindow: 'last-20', onWindow })} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+  const all = screen.getByRole('button', { name: /^All games/ })
+  expect(all.textContent).toContain('40 games')
+  expect(all.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(all)
+  expect(onWindow).toHaveBeenCalledWith('all')
+})
+
+it('keeps All games out of the Filters popover when the quick bar has it', () => {
+  render(<FilterPanel {...games({ quick: true })} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+  expect(screen.getAllByRole('button', { name: /^All games/ })).toHaveLength(1)
+})

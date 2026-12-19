@@ -5,7 +5,7 @@ import { useStagger } from '@/hooks/use-stagger'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
-import { QuickWindows, WindowChips, windowFields } from './window-fields'
+import { AllGames, QuickWindows, WindowChips, windowFields } from './window-fields'
 import {
   Dropdown as SelectDropdown,
   Options,
@@ -238,6 +238,7 @@ export function FilterPanel(p: PanelProps) {
   }
   const body = (
     <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
+      {timed && !p.quick && <AllGames p={p} />}
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}

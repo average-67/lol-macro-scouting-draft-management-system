@@ -4,7 +4,6 @@ import type { ScopeOut } from '@/api/generated'
 import { useScouting } from '@/hooks/use-teams'
 import { TABS } from '@/lib/nav/nav'
 import { windowLabel } from '@/lib/nav/window'
-import { ErrorNotice } from '../errors/error-notice'
 
 /** Page head: what this page is and over which games; the window and its count come from the answer's `window` echo, never from a guess. Page controls on the right. */
 /** `plain`: a page about the app or the whole league, so no team or window line. `fixed`: the page reads its own window, so no fallback note. */
@@ -63,25 +62,4 @@ export function PageHead({
   )
 }
 
-/** Loading and error in one place, from the API's ErrorOut codes and params; `res` is the query's data (status and body). */
-export function Status({
-  pending,
-  res,
-}: {
-  pending: boolean
-  res?: { status: number; data: unknown }
-}) {
-  if (pending)
-    return (
-      <div
-        role="status"
-        aria-label="Loading"
-        className="mt-10 h-24 animate-pulse rounded-lg bg-accent-tint"
-      />
-    )
-  if (res && res.status !== 200) {
-    const e = res.data as { code?: string; params?: Record<string, string | number> }
-    return <ErrorNotice code={e.code} params={e.params} />
-  }
-  return null
-}
+export { Status } from '../page-head/page-head'

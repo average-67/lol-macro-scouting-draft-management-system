@@ -79,12 +79,15 @@
   { "name": "rate", "lands": "S6a",
     "lol": ["frontend/src/components/scout/rate.tsx#RateText,RateBar"],
     "port": ["frontend/src/components/shared/rate.tsx#RateText,RateBar"], "allow": [] },
-  { "name": "page-head", "lands": "S6b",
+  { "name": "page-head", "lands": "S6b", "sets": true,
     "lol": ["frontend/src/components/scout/shell.tsx#PageHead,Status"],
-    "port": ["frontend/src/components/page-head/"],
+    "port": ["frontend/src/components/page-head/", "frontend/src/components/ui/skeleton.tsx#Skeleton"],
     "allow": [
       { "token": "bg-raised", "ref": "§10 #27" },
       { "token": "border-border", "ref": "§10 #27" },
-      { "token": "text-faint", "ref": "§10 #27" }
+      { "token": "text-faint", "ref": "§10 #27" },
+      { "token": "text-brand", "ref": "§10 #9 (the braces of the { name, league } team line)" },
+      { "token": "opacity-60", "ref": "§4a HeadArt" },
+      { "token": "[[data-theme=light]_&]:opacity-40", "ref": "§4a HeadArt" }
     ] }
 ]
