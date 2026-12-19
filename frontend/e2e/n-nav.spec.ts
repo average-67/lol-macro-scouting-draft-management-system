@@ -6,21 +6,10 @@ import { VIEWPORTS, open } from './helpers'
 const team = APP.team
 const pages = ['draft', 'players', 'jungle', 'objectives', 'maps', 'economy', 'matchup', 'report']
 const teamsApi = (u: URL) => u.pathname === '/api/teams'
-const kept: Record<string, Record<string, string>> = {
-  start: { vs: 'lyon', side: 'blue' },
-  draft: { vs: 'lyon' },
-  players: { side: 'blue' },
-  jungle: {},
-  objectives: { side: 'blue' },
-  maps: {},
-  economy: { side: 'blue' },
-  matchup: { vs: 'lyon' },
-  report: { vs: 'lyon' },
-}
 const teamCard = (page: Page) =>
   page
     .locator('aside')
-    .getByRole('button', { name: new RegExp(`^${team.slice(0, 2)}`, 'i') })
+    .getByRole('link', { name: new RegExp(`^${team.slice(0, 2)}`, 'i') })
     .first()
 
 const pickT1 = async (page: Page) => {
@@ -225,17 +214,16 @@ test('a report draft saved under the key of today is found through the old link'
 })
 
 for (const name of ['start', ...pages]) {
-  test(`changing team on ${name} keeps the page and its own filters, and drops the window of the old team`, async ({
+  test(`changing team on ${name} keeps the page and drops the filters and window of the old team`, async ({
     page,
   }) => {
     const here = name === 'start' ? `/teams/${team}` : `/teams/${team}/${name}`
     await open(page, `${here}?window=all&side=blue&vs=lyon`)
     await teamCard(page).click()
-    const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
-    await dialog.getByRole('textbox', { name: 'Search teams' }).fill('T1')
-    await dialog.getByRole('button', { name: /T1/ }).first().click()
+    await expect(page).toHaveURL((u) => u.pathname === '/teams')
+    await pickT1(page)
     await expect(page).toHaveURL((u) => u.pathname === here.replace(team, 't1'))
-    expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual(kept[name])
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({})
   })
 }
 

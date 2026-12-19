@@ -46,7 +46,7 @@
       { "state": "unselected", "find": "[role=tab][aria-selected=false]:not([disabled]) >> nth=0" },
       { "state": "unreached", "find": "[role=tab][aria-selected=false][disabled] >> nth=0" }
     ] },
-    { "name": "ring", "page": "start", "g4": true, "setup": ["button.mt-1.flex.w-full"], "states": [
+    { "name": "ring", "page": "start", "g4": true, "setup": [{ "before": "button.mt-1.flex.w-full", "after": "button:has-text(\"Change team\")" }], "states": [
       { "state": "idle", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "[role=dialog] button.ring-1 >> nth=0" } },
       { "state": "hover", "find": { "before": "dialog[open] button.ring-1 >> nth=0", "after": "[role=dialog] button.ring-1 >> nth=0" }, "act": "hover" },
       { "state": "other", "find": { "before": "dialog[open] button.lift:not(.ring-1) >> nth=0", "after": "[role=dialog] button.lift:not(.ring-1) >> nth=0" } },
@@ -60,8 +60,8 @@
     ] },
     { "name": "nav", "page": "start", "states": [
       { "state": "active", "kind": "nav-active", "find": ".nav-item[aria-current=page]:visible >> nth=0" },
-      { "state": "featured-idle", "find": { "before": "aside a.lift[href^=\"/draft\"]:visible >> nth=0", "after": "aside a.lift[href*=\"/draft\"]:visible >> nth=0" } },
-      { "state": "featured-hover", "find": { "before": "aside a.lift[href^=\"/draft\"]:visible >> nth=0", "after": "aside a.lift[href*=\"/draft\"]:visible >> nth=0" }, "act": "hover" }
+      { "state": "featured-idle", "kind": "featured", "find": { "before": "aside a.lift[href^=\"/draft\"]:visible >> nth=0", "after": "aside a[href*=\"/draft\"]:visible >> nth=0" } },
+      { "state": "featured-hover", "kind": "featured", "find": { "before": "aside a.lift[href^=\"/draft\"]:visible >> nth=0", "after": "aside a[href*=\"/draft\"]:visible >> nth=0" }, "act": "hover" }
     ] },
     { "name": "head-art", "page": "start", "states": [
       { "state": "image", "find": "img[alt=\"Summoner's Rift map\"] >> nth=0" }
@@ -80,6 +80,12 @@
       "set": { "boxShadow": "{before}, rgba(0, 0, 0, 0) 0px 0px 0px 0px" } },
     { "id": "lift-hover-shadow", "ref": "§10 #4, #22", "when": { "card": true, "lift": true, "ringed": false, "theme": "light", "state": ["hover"] },
       "set": { "boxShadow": "rgb(10, 20, 40) 5px 5px 20px -5px" } },
+    { "id": "featured-plain-frame", "ref": "06-val-style-sync.md D8 (the featured Draft board item is Val's plain NavItem, not LoL's lift card)", "when": {"kind": "featured"},
+      "set": {"borderTopWidth": "0px", "borderRightWidth": "0px", "borderBottomWidth": "0px", "borderLeftWidth": "0px", "backgroundColor": "rgba(0, 0, 0, 0)", "boxShadow": "none"} },
+    { "id": "featured-idle-text-dark", "ref": "06-val-style-sync.md D8 (the featured Draft board item is Val's plain NavItem, not LoL's lift card): text-muted-foreground until hover", "when": {"kind": "featured", "state": ["featured-idle"], "theme": "dark"},
+      "set": {"color": "rgb(195, 203, 215)"} },
+    { "id": "featured-idle-text-light", "ref": "06-val-style-sync.md D8 (the featured Draft board item is Val's plain NavItem, not LoL's lift card): text-muted-foreground until hover", "when": {"kind": "featured", "state": ["featured-idle"], "theme": "light"},
+      "set": {"color": "rgb(58, 70, 86)"} },
     { "id": "skeleton-reduced-motion", "ref": "§10 #13, #16", "when": { "kind": "skeleton" },
       "set": { "opacity": "1", "opacityChain": "1" } },
     { "id": "nav-active-fill", "ref": "§10 #10", "when": { "kind": "nav-active" },

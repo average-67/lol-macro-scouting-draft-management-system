@@ -21,7 +21,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 - Team routes live under `/api/teams/{team}/` (`filters`, `players`, `habits`, `matchup`, ...); the team list is `/api/teams`; player places are `/api/players`; the draft board and the Fearless view are `POST /api/draft/board` and `POST /api/draft/fearless`.
 - The backend returns values and codes only; the frontend builds every sentence and label. Read `/docs` on the running API (or the contract) for each field's meaning: it is written to be enough to build the page.
-- Every rate is a `Rate` `{x, n, unit, low, high, thin, series_count}`. Show it as `x/n` with its unit (`unitLabel` in `src/lib/stats/rate.ts`); when `thin` is true (n < 8) show the count without a verdict. `n` is 0: show "none in this window", never "0%".
+- Every rate is a `Rate` `{x, n, unit, low, high, thin, series_count}`. Show it as `x/n` with its unit (`unitLabel` in `src/lib/stats/rate.ts`), except in the page head's `TeamKpis`, which reads `x/n` and lets its label name the unit; when `thin` is true (n < 8) show the count without a verdict. `n` is 0: show "none in this window", never "0%".
 - 404 `no_games_in_window` (params: team, window): show "no games for this filter".
 - Errors are `ErrorOut {code, params}` for every 4xx; map each `code` to a message in one place (`src/components/errors/error-copy.ts`).
 - Run the API locally: from the repo root, `uv sync --extra local`, then `uv run lol-draft serve` on port 8100. Allowed browser origins come from `LOL_DRAFT_CORS_ORIGINS`.
@@ -30,7 +30,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 - Images only from Riot's Data Dragon (champion, item, rune and spell images, splash art, the map image); one splash per screen at most, the rest at data size. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI.
 - Teams show as badges only: `TeamTag` and `TeamBadge` (`src/components/teams/`) draw `TeamEntry.tag` on its `colour` and `ink`, else on `--badge-N`. The frontend never reads `TeamEntry.logo` or `logo_dark`.
-- Riot's legal notice (`riotNotice` in `src/lib/text/notices.ts`) sits in every footer, on `/terms` and on the report sheet. `/terms` also carries the GRID licence line, the credits and the data cut. Player places come from `/api/players`; `/terms` and About credit them with `placesCredit()`, which names the API's `source` and `fetched`.
+- Riot's legal notice (`riotNotice` in `src/lib/text/notices.ts`) sits on `/terms` and on the report sheet, not in the footer, which has links only. `/terms` also carries the GRID licence line, the credits and the data cut. Player places come from `/api/players`; `/terms` and About credit them with `placesCredit()`, which names the API's `source` and `fetched`.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, no glass. The only decorative strip is in the page head: the Horizon pixel line along its bottom, with HeadArt, a masked map or splash image, behind the heading (Val's look, approved in `../docs/refactor/03-plan-final.md` §10 #9). A card may hold one inner box: the page head holds the TeamKpis strip, and the Draft step card holds its bordered pick rows.
 

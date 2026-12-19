@@ -28,18 +28,13 @@ test('every sidebar link navigates and keeps team and window in the URL', async 
 test('the team picker changes the team in the URL and keeps the page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, `${APP.anyPage}?window=2026`)
+  await page.locator('aside a.tap').click()
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await page.getByRole('textbox', { name: 'Search teams' }).fill('T1')
   await page
-    .locator('aside')
-    .getByRole('button', { name: /Scouting|^[A-Z0-9]/ })
-    .first()
-    .click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('T1')
-  await dialog
-    .getByRole('button')
-    .filter({ hasText: /\d+ (games|maps) in Season 2025/ })
-    .filter({ hasText: 'T1' })
+    .getByRole('main')
+    .getByRole('listitem')
+    .getByRole('button', { name: /T1/ })
     .first()
     .click()
   await expect(page).toHaveURL(
@@ -191,7 +186,7 @@ test('intro is absent when the system asks for reduced motion', async ({ page })
 
 const RIOT = `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
 
-test('the footer links About, Privacy and Terms and carries the Riot notice', async ({ page }) => {
+test('the footer links About, Privacy and Terms', async ({ page }) => {
   await open(page, APP.teamPath)
   const footer = page.locator('footer')
   for (const [name, path] of [
@@ -200,7 +195,7 @@ test('the footer links About, Privacy and Terms and carries the Riot notice', as
     ['Terms', '/terms'],
   ])
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
-  await expect(footer).toContainText(RIOT)
+  await expect(footer).not.toContainText('Riot Games')
 })
 
 test('/terms carries the Riot notice, the licence line, the credit and the data cut', async ({
@@ -247,10 +242,16 @@ test('a blocked API shows "API not reachable" and recovers on retry', async ({ p
 test('a page that throws shows the route error screen, and a reload recovers', async ({ page }) => {
   // Break one page's data on purpose: a team list that is not a list makes the shell's consumers throw.
   await page.route('**/api/teams', (r) =>
-    r.fulfill({ status: 200, contentType: 'application/json', body: '{"oops":1}' }),
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"oops":1}',
+    }),
   )
   await page.goto(`${APP.anyPage}?${base}`)
-  const error = page.getByRole('heading', { name: 'Something went wrong on this page' })
+  const error = page.getByRole('heading', {
+    name: 'Something went wrong on this page',
+  })
   await expect(error).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy details' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Go to Start' })).toBeVisible()
@@ -259,4 +260,22 @@ test('a page that throws shows the route error screen, and a reload recovers', a
   await page.reload()
   await expect(page.locator('h1').first()).toBeVisible()
   await expect(error).toHaveCount(0)
+})
+
+test('the sidebar mark sits behind the current page and moves with it', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, `${APP.teamPath}/players`)
+  const mark = page.locator('aside .nav-mark')
+  const at = (name: string) =>
+    page.locator('aside nav').getByRole('link', { name, exact: true }).boundingBox()
+  await expect(mark).toBeVisible()
+  expect((await mark.boundingBox())?.y).toBeCloseTo((await at('Players'))!.y, 0)
+  await page.locator('aside nav').getByRole('link', { name: 'Jungle', exact: true }).click()
+  await expect
+    .poll(async () => (await mark.boundingBox())?.y)
+    .toBeCloseTo((await at('Jungle'))!.y, 0)
+  const duration = () => mark.evaluate((m) => parseFloat(getComputedStyle(m).transitionDuration))
+  expect(await duration()).toBeLessThan(0.01)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  expect(await duration()).toBe(0.45)
 })
