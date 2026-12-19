@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useDraftHabits, useFearless, useTeams } from '@/api/generated'
@@ -24,8 +24,13 @@ import { NeedOpponent, rememberMyTeam, TeamField, useMyTeam } from '@/components
 import { Segmented } from '@/components/legacy/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { cn } from '@/lib/utils'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 
-export const Route = createFileRoute('/draft')({ component: DraftHelper })
+export const Route = createFileRoute('/teams/$team/draft')({
+  validateSearch: pageSearch(...PAGE_KEYS.draft),
+  component: DraftHelper,
+})
 
 type BestOf = 1 | 3 | 5
 
@@ -49,17 +54,17 @@ const ROLES: Record<Role, string> = {
 }
 
 function DraftHelper() {
-  const search = Route.useSearch()
+  const search = useLegacySearch()
   const teams = useTeams()
   const champions = useChampions({ query: { staleTime: Infinity } })
   const total = champions.data?.status === 200 ? champions.data.data.length : 0
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug
 
-  const navigate = useNavigate()
+  const go = useLegacyNavigate()
   const mine = useMyTeam()
   // the scouted team is always "Them"; "Us" is the coach's team (the URL's opponent, else the one remembered), never the scouted team
-  const them = search.team
+  const { team: them } = search
   const own = search.opponent ?? mine
   const us = own && own !== them && list.some((t) => t.slug === own) ? own : undefined
   if (!us)
@@ -71,15 +76,12 @@ function DraftHelper() {
             label="Us"
             value=""
             exclude={them}
-            onPick={(v) => (
-              rememberMyTeam(v),
-              navigate({ to: '.', search: { ...search, opponent: v } })
-            )}
+            onPick={(v) => (rememberMyTeam(v), go({ ...search, opponent: v }))}
           />
           <TeamField
             label="Them"
             value={them}
-            onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })}
+            onPick={(v) => go({ ...search, team: v, window: undefined })}
           />
         </div>
         {!teams.isPending && (
@@ -103,8 +105,8 @@ function DraftSeries({
   name: (slug: string) => string
   total: number
 }) {
-  const search = Route.useSearch()
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const go = useLegacyNavigate()
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [games, setGames] = useState<Game[]>([
     { blue: us, red: them, first_pick: us, actions: [], winner: null },
@@ -217,10 +219,7 @@ function DraftSeries({
           exclude={them}
           disabled={started}
           reason="draft-lock"
-          onPick={(v) => (
-            rememberMyTeam(v),
-            navigate({ to: '.', search: { ...search, opponent: v } })
-          )}
+          onPick={(v) => (rememberMyTeam(v), go({ ...search, opponent: v }))}
         />
         <TeamField
           label="Them"
@@ -228,7 +227,7 @@ function DraftSeries({
           exclude={us}
           disabled={started}
           reason="draft-lock"
-          onPick={(v) => navigate({ to: '.', search: { ...search, team: v, window: undefined } })}
+          onPick={(v) => go({ ...search, team: v, window: undefined })}
         />
         <Pair label="Series">
           <Segmented

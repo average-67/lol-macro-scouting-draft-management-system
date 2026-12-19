@@ -1,9 +1,9 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { ScopeOut } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
 import { FilterPanel, type Field, type WindowChoice } from './filter-panel'
 
 type Kind = 'window' | 'opponent' | 'side' | 'game'
@@ -25,8 +25,8 @@ export function FilterBy({
   children: ReactNode
   className?: string
 }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const go = useLegacyNavigate()
   const on = search[param] === value
   const other = param === 'side' ? 'game' : 'side'
   return (
@@ -35,12 +35,7 @@ export function FilterBy({
       aria-pressed={on}
       aria-label={`Filter by ${name}`}
       title={on ? `Showing ${name} only: click to show all` : `Show ${name} only`}
-      onClick={() =>
-        navigate({
-          to: '.',
-          search: { ...search, [param]: on ? undefined : value, [other]: undefined },
-        })
-      }
+      onClick={() => go({ ...search, [param]: on ? undefined : value, [other]: undefined })}
       className={cn(
         'cursor-pointer rounded-sm text-left underline decoration-dotted decoration-1 underline-offset-4 hover:text-foreground hover:decoration-solid focus-visible:outline-2 focus-visible:outline-ring',
         on && 'font-medium text-foreground decoration-solid',
@@ -65,13 +60,13 @@ export function LolFilters({
   defaultWindow?: string
   quick?: boolean
 }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const { team } = search
+  const go = useLegacyNavigate()
   const teams = useTeams()
-  const filters = useFilters(search.team, { window: search.window ?? pageDefault })
+  const filters = useFilters(team, { window: search.window ?? pageDefault })
   const f = filters.data?.status === 200 ? filters.data.data : undefined
-  const set = (patch: Record<string, string | number | undefined>) =>
-    navigate({ to: '.', search: { ...search, ...patch } })
+  const set = (patch: Record<string, string | number | undefined>) => go({ ...search, ...patch })
   const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
   const current = search.window ?? defaultWindow
   const windows: WindowChoice[] = (f?.windows ?? []).map((w) => ({
@@ -101,7 +96,7 @@ export function LolFilters({
       any: 'Any team',
       values: search.opponent ? [search.opponent] : [],
       choices: (teams.data?.status === 200 ? teams.data.data : [])
-        .filter((t) => t.slug !== search.team)
+        .filter((t) => t.slug !== team)
         .map((t) => ({
           value: t.slug,
           label: t.name,

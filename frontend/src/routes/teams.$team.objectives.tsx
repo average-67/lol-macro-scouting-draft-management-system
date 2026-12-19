@@ -12,11 +12,16 @@ import {
   VerdictBand,
 } from '@/components/legacy/viz'
 import { FilterBy, LolFilters } from '@/components/legacy/lol-filters'
-import { PageHead, Status } from '@/components/legacy/shell'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { clock } from '@/lib/text/format'
 import { percent, solid, unitLabel } from '@/lib/stats/rate'
 
-export const Route = createFileRoute('/objectives')({ component: Objectives })
+export const Route = createFileRoute('/teams/$team/objectives')({
+  validateSearch: pageSearch(...PAGE_KEYS.objectives),
+  component: Objectives,
+})
 
 const FIRST = {
   tower: 'turret',
@@ -29,7 +34,7 @@ const TURRET = (t: string) =>
   `${t.slice(0, -1) === 'bot' ? 'Bot' : t.startsWith('top') ? 'Top' : 'Mid'} lane, ${['outer', 'inner', 'inhibitor'][Number(t.slice(-1)) - 1]} turret`
 
 function Objectives() {
-  const { team, window, side } = Route.useSearch()
+  const { team, window, side } = useLegacySearch()
   const q = useObjectives(team, { window, side })
   const o = q.data?.status === 200 ? q.data.data : undefined
   return (

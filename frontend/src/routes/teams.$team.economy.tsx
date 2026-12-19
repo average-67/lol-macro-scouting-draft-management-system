@@ -22,13 +22,18 @@ import {
   VerdictBand,
 } from '@/components/legacy/viz'
 import { LolFilters } from '@/components/legacy/lol-filters'
-import { PageHead, Status } from '@/components/legacy/shell'
+import { PageHead, Status } from '@/components/legacy/page-head'
+import { useLegacySearch } from '@/hooks/use-legacy-search'
+import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { percent, solid } from '@/lib/stats/rate'
 
-export const Route = createFileRoute('/economy')({ component: Economy })
+export const Route = createFileRoute('/teams/$team/economy')({
+  validateSearch: pageSearch(...PAGE_KEYS.economy),
+  component: Economy,
+})
 
 function Economy() {
-  const { team, window, side } = Route.useSearch()
+  const { team, window, side } = useLegacySearch()
   const q = useEconomy(team, { window, side })
   const e = q.data?.status === 200 ? q.data.data : undefined
   return (

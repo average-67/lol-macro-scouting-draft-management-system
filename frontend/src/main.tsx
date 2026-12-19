@@ -11,10 +11,12 @@ import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import './components/report/report-editor.css'
 import './styles/motion.css'
-import { NotFound, RouteError, setApiDown } from './components/legacy/error-screens'
+import { setApiDown } from './components/errors/api-down'
+import { NotFound, RouteError } from './components/errors/not-found'
 import { PixelMap } from './components/app/pixel-map'
 import { isApi, ScoutClient } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
+import { FEATURED } from './lib/nav/nav'
 
 // Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.
 // A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
@@ -31,10 +33,17 @@ const queryClient = new ScoutClient({
     queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 },
   },
 })
+let renderedPath = window.location.pathname
+
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  defaultNotFoundComponent: () => <NotFound tools={[{ to: '/draft', label: 'Draft board' }]} />,
+  scrollRestoration: ({ location }) => {
+    const newPage = location.pathname !== renderedPath
+    renderedPath = location.pathname
+    return newPage
+  },
+  defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
   // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),

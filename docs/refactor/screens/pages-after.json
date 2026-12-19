@@ -1,0 +1,14 @@
+[
+{"name":"start","path":"/teams/cloud9-kia/"},
+{"name":"draft","path":"/teams/cloud9-kia/draft?vs=lyon"},
+{"name":"players","path":"/teams/cloud9-kia/players"},
+{"name":"jungle","path":"/teams/cloud9-kia/jungle"},
+{"name":"objectives","path":"/teams/cloud9-kia/objectives"},
+{"name":"maps","path":"/teams/cloud9-kia/maps"},
+{"name":"economy","path":"/teams/cloud9-kia/economy"},
+{"name":"matchup","path":"/teams/cloud9-kia/matchup?vs=lyon"},
+{"name":"report","path":"/teams/cloud9-kia/report?vs=lyon"},
+{"name":"accuracy","path":"/accuracy"},
+{"name":"about","path":"/about"},
+{"name":"notfound","path":"/no-such-page"}
+]

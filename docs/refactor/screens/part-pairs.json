@@ -5,7 +5,11 @@
     "allow": [{ "token": "text-muted-foreground", "ref": "§4a Skeleton: Peek's empty-state line, not the skeleton" }] },
   { "name": "errors", "lands": "S5a",
     "lol": ["frontend/src/components/scout/error-screens.tsx"],
-    "port": ["frontend/src/components/errors/api-down.tsx", "frontend/src/components/errors/error-notice.tsx", "frontend/src/components/errors/not-found.tsx"], "allow": [] },
+    "port": ["frontend/src/components/errors/api-down.tsx", "frontend/src/components/errors/error-notice.tsx", "frontend/src/components/errors/not-found.tsx"],
+    "allow": [
+      { "token": "text-foreground", "ref": "in LoL's file too (ErrorNotice line); the quote scan loses it there, after an apostrophe in a code text" },
+      { "token": "text-muted-foreground", "ref": "in LoL's file too (404, route error, API banner lines); the quote scan loses them there; Team not found adds one (§10 #21)" }
+    ] },
   { "name": "filter-panel", "lands": "S5b",
     "lol": ["frontend/src/components/scout/filter-panel.tsx#chip,Pick,Reasons,Options,FilterChip"],
     "port": ["frontend/src/components/filters/filter-panel.tsx#FilterChip", "frontend/src/components/filters/select.tsx"],

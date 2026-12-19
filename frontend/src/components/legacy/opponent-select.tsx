@@ -1,6 +1,6 @@
-import { useSearch } from '@tanstack/react-router'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
+import { useLegacySearch } from '@/hooks/use-legacy-search'
 import { OpponentField, type OffReason } from './team-picker'
 
 /**
@@ -8,7 +8,7 @@ import { OpponentField, type OffReason } from './team-picker'
  * With no window in the URL, a team missing from the default patch falls back to the latest season, so either list counts.
  */
 export function useOpponentOff(): OffReason | undefined {
-  const { team, window } = useSearch({ from: '__root__' })
+  const { team, window } = useLegacySearch()
   const teams = useTeams()
   const f = useFilters(team, { window })
   const fd = f.data?.status === 200 ? f.data.data : undefined

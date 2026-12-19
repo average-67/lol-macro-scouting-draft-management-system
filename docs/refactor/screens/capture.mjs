@@ -26,6 +26,7 @@ for (const p of pages) {
           localStorage.setItem('theme', t)
           sessionStorage.setItem('intro-seen', '1')
           sessionStorage.setItem('team-dialog-seen', '1')
+          localStorage.setItem('team', 'cloud9-kia')
         }, theme)
         const page = await ctx.newPage()
         page.on('console', (m) => m.type() === 'error' && errors.push(`${file}: ${m.text().slice(0, 160)}`))

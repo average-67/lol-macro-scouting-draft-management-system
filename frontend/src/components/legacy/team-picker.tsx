@@ -1,4 +1,3 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Search, X } from 'lucide-react'
 import {
   createContext,
@@ -13,19 +12,12 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { cn } from '@/lib/utils'
+import { useLegacyNavigate, useLegacySearch } from '@/hooks/use-legacy-search'
+import type { TeamOption } from '@/lib/teams/team-option'
 import { Select } from './filter-panel'
 import { TeamTag } from './team-tag'
 
-/** One team to choose: `tag` its short name, `sub` its sample (games or maps, record), `tags` plain text facts (league, latest event); `off` is the reason it cannot be chosen now (shown, never hidden). */
-export type TeamOption = {
-  slug: string
-  name: string
-  tag: string
-  sub: string
-  group: string
-  tags?: string[]
-  off?: string
-}
+export type { TeamOption }
 
 // one screen of cards: 3 x 3 from 480 px, 4 in one column on a phone, so the window never scrolls
 const pageSize = () => (matchMedia('(min-width: 480px)').matches ? 9 : 4)
@@ -289,6 +281,26 @@ export function TeamDialogProvider({
   )
 }
 
+/** Opens the one team dialog for the scouted team; a pick keeps the page and resets the window. */
+export function useChooseTeam() {
+  const { team: scouted, ...search } = useLegacySearch()
+  const go = useLegacyNavigate()
+  const { ask } = useTeamDialog()
+  return () =>
+    ask({
+      title: 'Who are you preparing for?',
+      hint: 'Every page then scouts this team.',
+      current: scouted,
+      onPick: (team) =>
+        go({
+          ...search,
+          team,
+          window: undefined,
+          opponent: search.opponent === team ? undefined : search.opponent,
+        }),
+    })
+}
+
 /** One team of a pair, chosen in the team dialog: a labelled button; `reason` is the visible text of why it cannot change now. */
 export function TeamField({
   label,
@@ -383,25 +395,26 @@ export function useMyTeam() {
  * scouted team alone, without the parts aimed at them.
  */
 export function useVersus() {
-  const search = useSearch({ from: '__root__' })
+  const { team, opponent } = useLegacySearch()
   const { teams } = useTeamDialog()
   const mine = useMyTeam()
   const name = (slug: string) => teams.find((t) => t.slug === slug)?.name ?? slug
-  const missing = !search.opponent && mine === NOT_IN_DATA
+  const missing = !opponent && mine === NOT_IN_DATA
   return {
     missing,
-    title: search.opponent
-      ? `${name(search.team)} vs ${name(search.opponent)}`
+    title: opponent
+      ? `${name(team)} vs ${name(opponent)}`
       : missing
-        ? `${name(search.team)} vs your team`
+        ? `${name(team)} vs your team`
         : undefined,
   }
 }
 
 /** Shown when the coach's team is not in the data: the page works without it, and a team can still be picked. */
 export function NotInData({ what }: { what: string }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const { team } = search
+  const go = useLegacyNavigate()
   const { ask } = useTeamDialog()
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
@@ -411,11 +424,8 @@ export function NotInData({ what }: { what: string }) {
         onClick={() =>
           ask({
             title: YOURS,
-            exclude: search.team,
-            onPick: (opponent) => (
-              rememberMyTeam(opponent),
-              navigate({ to: '.', search: { ...search, opponent } })
-            ),
+            exclude: team,
+            onPick: (opponent) => (rememberMyTeam(opponent), go({ ...search, opponent })),
           })
         }
         className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
@@ -438,23 +448,22 @@ export function OpponentField({
   required?: boolean
   off?: OffReason
 }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const { team } = search
+  const go = useLegacyNavigate()
   const { teams, ask } = useTeamDialog()
   const now = teams.find((t) => t.slug === search.opponent)
   const set = (opponent?: string) => {
     // a clear forgets the team too, or the page would fill it straight back in
     rememberMyTeam(opponent ?? '')
-    navigate({ to: '.', search: { ...search, opponent } })
+    go({ ...search, opponent })
   }
   return (
     <div className="flex items-center gap-2 text-label text-muted-foreground">
       <span>{label}</span>
       <button
         type="button"
-        onClick={() =>
-          ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })
-        }
+        onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
         className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground"
       >
         {now ? (
@@ -490,19 +499,19 @@ export function NeedOpponent({
   off?: OffReason
   missing?: string
 }) {
-  const search = useSearch({ from: '__root__' })
-  const navigate = useNavigate()
+  const search = useLegacySearch()
+  const { team } = search
+  const go = useLegacyNavigate()
   const { teams, ask } = useTeamDialog()
   const mine = useMyTeam()
-  const remembered = teams.find((t) => t.slug === mine && t.slug !== search.team && !off?.(t.slug))
+  const remembered = teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))
   // the team remembered on this device fills in by itself; the header's Change still picks another
   useEffect(() => {
-    if (remembered)
-      navigate({ to: '.', search: { ...search, opponent: remembered.slug }, replace: true })
+    if (remembered) go({ ...search, opponent: remembered.slug }, { replace: true })
   }, [remembered?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (opponent: string) => {
     rememberMyTeam(opponent)
-    navigate({ to: '.', search: { ...search, opponent } })
+    go({ ...search, opponent })
     // this panel disappears with the pick; keep keyboard focus on the page instead of dropping it
     const main = document.querySelector<HTMLElement>('main')
     if (main) {
@@ -510,7 +519,7 @@ export function NeedOpponent({
       main.focus({ preventScroll: true })
     }
   }
-  const shown = leagueFirst(teams, search.team).map((t) => ({ ...t, off: off?.(t.slug) }))
+  const shown = leagueFirst(teams, team).map((t) => ({ ...t, off: off?.(t.slug) }))
   return (
     <section
       aria-label="Pick your team"
@@ -523,9 +532,7 @@ export function NeedOpponent({
         </div>
         <button
           type="button"
-          onClick={() =>
-            ask({ title, current: search.opponent, exclude: search.team, off, onPick: set })
-          }
+          onClick={() => ask({ title, current: search.opponent, exclude: team, off, onPick: set })}
           className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {title}
