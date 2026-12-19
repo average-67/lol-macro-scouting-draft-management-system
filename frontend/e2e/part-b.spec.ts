@@ -179,6 +179,15 @@ test('Vision: the When chips, the map note and the map captions count the same c
   expect(new Set(areas).size).toBe(areas.length)
 })
 
+test('Vision: the Control wards view says ward spots are estimated', async ({ page }) => {
+  await open(page, `${APP.mapPage}?${q}&window=all`)
+  const note = page.getByText(/Ward spots are estimated\./)
+  await expect(note).toBeVisible()
+  await page.getByRole('button', { name: 'Kills', exact: true }).click()
+  await expect(page.locator('main')).toContainText(/kills in \d+ games/)
+  await expect(note).toHaveCount(0)
+})
+
 test('light theme: a banned champion stays at full opacity, marked by a corner badge', async ({
   page,
 }) => {
