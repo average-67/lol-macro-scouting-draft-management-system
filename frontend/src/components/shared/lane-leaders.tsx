@@ -25,7 +25,10 @@ export function LaneLeaders({
         {label}
       </summary>
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-card p-3 shadow-3">
+        <div
+          data-card="off"
+          className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-card p-3 shadow-3"
+        >
           <Leaders champion={champion} role={role} />
         </div>
       )}

@@ -228,11 +228,11 @@
   @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
 }
 
-.bg-card.rounded-lg { 
+.bg-card.rounded-lg:not([data-card="off"]) { 
   border-width: 1px 0 0;
   box-shadow: var(--card-shadow);
 }
-.bg-card.rounded-lg[data-border="full"] { border-width: 1px; }
+.bg-card.rounded-lg[data-border="full"] { border-width: revert-layer; }
 .bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), var(--card-shadow); }
 
 @media (prefers-reduced-motion: reduce) {

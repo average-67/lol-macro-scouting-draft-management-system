@@ -132,6 +132,7 @@ export function SideColumn({
   const lineup = board?.lineups[slug]
   return (
     <div
+      data-border="full"
       className={cn(
         'min-w-0 rounded-lg border border-t-2 border-border bg-card shadow-1 p-3',
         TOP[side],
@@ -286,6 +287,7 @@ export function ChampionPicker({
         <ul
           id="champion-hits"
           role="listbox"
+          data-card="off"
           className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-3"
         >
           {hits.map((c, i) => {
@@ -348,6 +350,7 @@ export function Recommendations({
         <button
           type="button"
           data-rec="top"
+          data-card="off"
           onClick={() => onPick(top.champion, top.role)}
           className="row-live flex w-full gap-3 overflow-hidden rounded-lg border border-border bg-card p-2.5 text-left"
         >

@@ -383,6 +383,7 @@ function DraftSeries({
           ) : b && next && team ? (
             <>
               <div
+                data-border="full"
                 className={cn(
                   'rounded-lg border border-t-2 border-border bg-card shadow-1 p-3',
                   TOP[turnSide],
