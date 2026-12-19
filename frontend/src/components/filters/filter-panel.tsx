@@ -2,6 +2,7 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStagger } from '@/hooks/use-stagger'
+import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
@@ -199,6 +200,7 @@ export function FilterPanel(p: PanelProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger<HTMLElement>()
+  const stuck = useStuck(stagger)
   const focusAt = useRef<number | null>(null)
   const { winCount, winText } = windowCount(p)
   const baked = (f: Field) => !f.segmented && (f.required || f.key === 'map')
@@ -294,7 +296,13 @@ export function FilterPanel(p: PanelProps) {
       </Popover.Root>
     )
   return (
-    <section ref={stagger} role="group" aria-label="Filters" className="no-print mt-[18px]">
+    <section
+      ref={stagger}
+      role="group"
+      aria-label="Filters"
+      data-stuck={stuck || undefined}
+      className="pin no-print mt-[18px]"
+    >
       <div className="flex items-center gap-2">
         <span className="sr-only" aria-live="polite">
           {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
@@ -305,23 +313,27 @@ export function FilterPanel(p: PanelProps) {
         <ul
           ref={list}
           aria-label="Active filters"
-          className="flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap"
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap',
+            p.loading && 'min-h-6.5 max-sm:min-h-7.5',
+          )}
         >
           {!narrow && all && <li className="shrink-0">{all}</li>}
           {timed && <WindowChips p={p} />}
           {timed && p.quick && <QuickWindows p={p} />}
-          {pinned.map((f) => (
-            <FilterChip
-              key={f.key}
-              label={f.label.toLowerCase()}
-              text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
-              idle={f.values.length === 0}
-              remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
-              removeLabel={`Reset ${f.label.toLowerCase()}`}
-            >
-              <FieldBody f={f} done={() => {}} />
-            </FilterChip>
-          ))}
+          {!p.loading &&
+            pinned.map((f) => (
+              <FilterChip
+                key={f.key}
+                label={f.label.toLowerCase()}
+                text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+                idle={f.values.length === 0}
+                remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+                removeLabel={`Reset ${f.label.toLowerCase()}`}
+              >
+                <FieldBody f={f} done={() => {}} />
+              </FilterChip>
+            ))}
           {active.flatMap((f) =>
             f.values.map((v) => {
               const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
@@ -343,7 +355,13 @@ export function FilterPanel(p: PanelProps) {
         {narrow && clear}
       </div>
       {rows.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div
+          key={p.loading ? 'wait' : 'ready'}
+          className={cn(
+            'mt-3 flex flex-wrap items-center gap-x-6 gap-y-3',
+            p.loading && 'invisible',
+          )}
+        >
           {rows.map((f) => (
             <Control key={f.key} f={f} />
           ))}
