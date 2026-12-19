@@ -503,7 +503,7 @@ test('a checklist item renamed with pauses keeps the caret, Escape puts it back,
   await panel(page).getByRole('button', { name: 'Checklist' }).click()
   await page.getByRole('textbox', { name: 'New checklist item' }).fill('Confirm side')
   await page.getByRole('textbox', { name: 'New checklist item' }).press('Enter')
-  const item = page.getByRole('textbox', { name: 'Checklist item' })
+  const item = page.getByRole('textbox', { name: 'Checklist item', exact: true })
   await item.click()
   await page.keyboard.press('End')
   await page.keyboard.type(' choice')
