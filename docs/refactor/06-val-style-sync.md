@@ -41,8 +41,8 @@ Not taken:
 | -- | -- | -- |
 | D1 | `--shadow-float` is `rgb(var(--shadow-ink) / 100%) 5px 7px 10px -10px` in light and Val's `black 5px 7px 10px -10px` in dark. G3 allows `black` for this one token. | User, 2026-12-19 (Q2): black in dark, as Val. Light keeps the port rule: Val's shapes drawn with LoL's `--shadow-ink`. |
 | D2 | The scroll tokens come over with the 14px handle. Dark: `--scroll: var(--ink-6)`, `--scroll-hover: var(--ink-7)`, `--scroll-firefox: var(--ink-7)`. Light: `--scroll: var(--input)`, `--scroll-hover: var(--faint)`, `--scroll-firefox: var(--input)`, as Val. | User, 2026-12-19 (Q1): darker like Val, from LoL's ink scale, so no new hex. |
-| D3 | The sidebar team card stays LoL's `<button>`, which opens the team dialog. It keeps the `ChevronsUpDown` icon, the sub line and `bg-background/60`, and adds `tap`. It drops its border for `shadow-(--shadow-float)` in both themes, as Val. | Port §3 #13 and §4a keep the button and its color. The float shadow shows in both themes (D1), so the card does not go flat. |
-| D4 | The sliding mark sits only behind `SidebarMenuButton` items (`[data-slot="sidebar-menu-button"][aria-current="page"]`). LoL's featured Draft board card keeps its own active state (`border-brand bg-accent-tint`). On the Draft board the mark hides. | Val's featured item is a plain nav item. LoL's is a lift card with its own state, and its opaque `bg-card` would hide a mark behind it. |
+| D3 | Replaced by D8. The sidebar team card stays LoL's `<button>`, which opens the team dialog. It keeps the `ChevronsUpDown` icon, the sub line and `bg-background/60`, and adds `tap`. It drops its border for `shadow-(--shadow-float)` in both themes, as Val. | Port §3 #13 and §4a keep the button and its color. The float shadow shows in both themes (D1), so the card does not go flat. |
+| D4 | Replaced by D9. The sliding mark sits only behind `SidebarMenuButton` items (`[data-slot="sidebar-menu-button"][aria-current="page"]`). LoL's featured Draft board card keeps its own active state (`border-brand bg-accent-tint`). On the Draft board the mark hides. | Val's featured item is a plain nav item. LoL's is a lift card with its own state, and its opaque `bg-card` would hide a mark behind it. |
 | D5 | The user asked for these, so they are approved exceptions to `rules.md` §5: the filter row pins while scrolling, and its card fades in on an `IntersectionObserver`; the nav mark slides in 450ms with a `height` transition; the pin card runs for 450ms. Reviewers do not reject them. | The request (2026-12-19) is to port Val's style changes, and Val's main already carries them. |
 | D6 | The hover brightness and the press scale apply to LoL's buttons, nav items, `.ed-btn` and `.tap`, as in Val. Disabled controls are left out. | A filter, not a color token. The hover colors underneath stay LoL's. |
 | D7 | `--pin-top` on phones is LoL's measured header height. The expected value is 57px: a 44px button, `py-1.5` and a 1px border, the same as Val's. Lane C measures it at 375px before it writes the value. | The pinned row must sit under the sticky header. |
@@ -125,6 +125,76 @@ Order: A first. B and C run in parallel after A merges, because both read A's to
   - CI green.
   - The lead squash-merges.
 - **Code style:** no code comments, no attribution lines, named `XProps` types.
+
+## 4b. Additions (user, 2026-12-19)
+
+The user asked for more after the first lanes started:
+
+- Remove the team dialog ("Who are you preparing for?"), as Val has none.
+- Clean the footer as on Val, with no Riot line.
+- Drop the word "games" from the header numbers ("44/102 games").
+- Make the sidebar look as on Val.
+- Use the LoL logo where the generic blue one still shows (About and the favicon).
+- Make the whole About page look like Val's.
+
+| # | Decision | Why |
+| -- | -- | -- |
+| D8 | The sidebar follows Val's `shell.tsx` at `9c639961`. The team card is Val's `Link` to `chooseTarget(page, { window })` (the `/teams` picker), with `tap`, `rounded-lg bg-raised p-3 shadow-(--shadow-float)` and no border. It has no `ChevronsUpDown` and no sub line. The featured Draft board item is Val's `NavItem` with the star, not LoL's lift card. LoL keeps its app name, logo, nav entries and `Intro`. | User: "update visual of side bar as in val". `bg-raised` is an existing LoL token. |
+| D9 | The sliding mark finds `[aria-current="page"]` as in Val, so it also sits behind the featured item. | The featured item is a plain nav item now (D8). |
+| D10 | The footer is Val's: the About, Privacy and Terms links only. Riot's notice stays on `/terms` and on the report sheet, as in Val, so the app still shows it (AGENTS.md). | User. The frozen E1 test "the footer links About, Privacy and Terms and carries the Riot notice" changes to "the footer links About, Privacy and Terms"; the `/terms` notice test stays. Logged in `proof-tests.md`. |
+| D11 | The header numbers (`TeamKpis`) read `x/n`, as in Val, with no unit word. The label names the unit ("Games won"). | User. The sample size stays. |
+| D12 | The team dialog goes. A team is switched only on `/teams`, through the sidebar card. In-page team fields follow Val: `NeedOpponent` shows Val's inline `TeamList`; the Draft board Us and Them fields use a filter `Control` of teams, as Val's `OpponentField` in `teams/team-picker.tsx`; the "Change team" buttons on Start, Head to head and Match report go, since Val has none. | User: "should be removed as old logic same as on val". Port §9 row 16 (team dialog for switching) is retired; its proof tests are logged as retired in `proof-tests.md`, with the reason. |
+| D13 | `favicon.png` is LoL's gold mark, made from `logo-lol.png` the way Val's `favicon.png` matches `logo-val.png` (64 by 64, transparent). About follows Val's `components/about/about.tsx` and `routes/about.tsx` at `9c639961`, with LoL's names and links: `logo-lol.png` and `logo-lol-light.png` in place of the favicon, Val's card and list layout, and Val's `PageHead` call. | User. No new color: the mark is the existing LoL logo. |
+
+### B. `refactor/val-style-shell`, revised
+
+- **Rows:** the lane B rows of §1, plus D8, D9, D10 and D11.
+- **Files:**
+  - `frontend/src/components/app/shell.tsx`, `frontend/src/components/ui/sidebar.tsx`
+  - `frontend/src/components/page-head/team-kpis.tsx`
+  - `frontend/src/lib/nav/nav.ts` if `chooseTarget` or the featured entry needs it
+  - new `frontend/src/hooks/use-active-mark.ts` and its test
+  - `frontend/src/styles/motion.css`
+  - e2e for the footer and the team card
+- **Team card:** it becomes a link, but the `TeamDialogProvider` stays in `shell.tsx` until lane D.
+- **Acceptance:**
+  - G1, G5, G9 and G10 pass, with reasons for the allowlist lines.
+  - A side by side with Val's sidebar at 1440 and 375px shows the same structure.
+  - The footer has no notice, and `/terms` still has it.
+  - The header reads `x/n`.
+
+### D. `refactor/val-style-team-dialog` (after B)
+
+- **Rows:** D12.
+- **Files:**
+  - delete `frontend/src/components/teams/team-dialog.tsx`
+  - `team-field.tsx`, `team-picker.tsx`, `need-opponent.tsx` and their tests
+  - `components/draft/series-controls.tsx`
+  - `routes/teams.$team.index.tsx`, `teams.$team.matchup.tsx`, `teams.$team.report.tsx`
+  - the provider lines in `shell.tsx`
+  - e2e that open the dialog
+- **Acceptance:**
+  - G1 and G5 pass.
+  - `grep -rn "team-dialog\|TeamDialog\|useChooseTeam" src e2e tests` is empty.
+  - The Draft board still sets Us and Them, locks them after the first step and says why.
+  - Head to head and the report still get an opponent with no team remembered.
+  - The `my-team` key and the `draftbook-own-team` migration still work.
+  - The full e2e suite passes, and each changed frozen test has a `proof-tests.md` line.
+
+### E. `refactor/val-style-about` (any time)
+
+- **Rows:** D13.
+- **Files:**
+  - `frontend/public/favicon.png`
+  - `frontend/src/components/about/about.tsx`, `frontend/src/routes/about.tsx`
+  - their tests and e2e
+- **Acceptance:**
+  - G1 and G5 pass.
+  - About at 375 and 1440px in both themes, side by side with Val's About, shows the same layout.
+  - The tab icon is gold.
+  - The places credit still names Leaguepedia (L9).
+
+Order now: A, then B and C in parallel, then D after B. E runs beside any of them.
 
 ## 5. Answered questions
 
