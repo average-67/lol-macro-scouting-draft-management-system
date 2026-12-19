@@ -1,0 +1,119 @@
+import type { ReactNode } from 'react'
+import { Seg } from '@/components/shared/layout'
+import { TeamField } from '@/components/teams/team-field'
+import type { Series } from '@/hooks/use-series'
+import type { BestOf } from '@/lib/draft/series'
+
+export type Sides = {
+  us: string
+  them: string
+  name: (slug: string) => string
+  onUs: (slug: string) => void
+  onThem: (slug: string) => void
+}
+
+function Pair({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      {label}
+      {children}
+    </div>
+  )
+}
+
+export function TeamFields({ sides, locked }: { sides: Sides; locked?: boolean }) {
+  const { us, them } = sides
+  return (
+    <>
+      <TeamField
+        label="Us"
+        value={us}
+        exclude={them}
+        disabled={locked}
+        reason="draft-lock"
+        onPick={sides.onUs}
+      />
+      <TeamField
+        label="Them"
+        value={them}
+        exclude={us || undefined}
+        disabled={locked}
+        reason="draft-lock"
+        onPick={sides.onThem}
+      />
+    </>
+  )
+}
+
+function LockNote({ s }: { s: Series }) {
+  if (!s.started) return null
+  return (
+    <p id="draft-lock" className="mt-1.5 basis-full text-label text-faint">
+      {s.games.length > 1 ? 'Us, Them and Series are locked' : 'Us and Them are locked'}: the draft
+      has started.
+      {s.current.actions.length > 0 && ' Blue side and Picks first are locked for this game.'} Start
+      over to change.
+    </p>
+  )
+}
+
+export function SeriesControls({ s, sides }: { s: Series; sides: Sides }) {
+  const { us, them, name } = sides
+  const teams = [us, them].map((t) => [t, name(t)] as const)
+  const sideLocked = s.current.actions.length > 0
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
+        <TeamFields sides={sides} locked={s.started} />
+        <Pair label="Series">
+          <Seg
+            label="Series"
+            value={String(s.bestOf)}
+            disabled={s.games.length > 1}
+            describedBy="draft-lock"
+            onChange={(v) => s.setBestOf(Number(v) as BestOf)}
+            options={[1, 3, 5].map((n) => [String(n), `Best of ${n}`] as const)}
+          />
+        </Pair>
+        <Pair label="Blue side">
+          <Seg
+            label="Blue side"
+            value={s.current.blue}
+            disabled={sideLocked}
+            describedBy="draft-lock"
+            onChange={(v) => s.setCurrent({ blue: v, red: v === us ? them : us })}
+            options={teams}
+          />
+        </Pair>
+        <Pair label="Picks first">
+          <Seg
+            label="Picks first"
+            value={s.current.first_pick}
+            disabled={sideLocked}
+            describedBy="draft-lock"
+            onChange={(v) => s.setCurrent({ first_pick: v })}
+            options={teams}
+          />
+        </Pair>
+      </div>
+      <div className="flex gap-2 text-label">
+        <button
+          type="button"
+          className="rounded-md border border-input px-2.5 py-1 row-live disabled:opacity-40"
+          disabled={!s.started}
+          onClick={s.undo}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="rounded-md border border-input px-2.5 py-1 row-live"
+          onClick={s.reset}
+        >
+          Start over
+        </button>
+      </div>
+      <LockNote s={s} />
+    </>
+  )
+}
