@@ -158,3 +158,8 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 ### Fan-out (2026-12-19)
 
 - Lanes started in slots: L8a (fix round, rebasing on E1), L2 Draft board, L5 Vision and fights, L1 Start. Order after that: L8b, L7, L3, L4, L6, L9.
+- L8a merged as #63 (`e10bf1a`) after a review: two regressions from Val's `Editable` (save while typing lost focus on checklist renames; Escape no longer cancelled) fixed back to LoL's save-on-blur; the §8d flake is fixed at its cause.
+- L1 Start merged as #67 (`f2ff5f3`) after a review (3 minor fixed, incl. the shared `BarList` label column at 375 px). Full e2e 191 passed before the last locator fix.
+- L5 Vision and fights merged as #68 (`7824d49`) after a review: route split into LoL-only map files, heat look kept, full e2e 196 passed.
+- `capture.mjs` (`dc9092f`) turns off `content-visibility` for full-page shots, so cards below the fold are not blank on phones.
+- Running: L8b, L2, L7, L3. Next: L4, L6, L9.
