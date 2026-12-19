@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 RATE = 1200  # requests per client a minute
@@ -10,6 +10,9 @@ REPO = BACKEND.parent
 APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
+OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
+# each developer's own GRID Open Access key, one per app; only ever read from the environment
+OPEN_ACCESS_KEY_VARS = {"lol": "LOL_DRAFT_KEY", "val": "VAL_SCOUT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
 
 
@@ -28,6 +31,8 @@ class Settings:
     # socket peer. Only a proxy that overwrites it may be trusted, or a client picks its own key.
     client_ip_header: str | None
     mcp_api: str = "http://127.0.0.1:8100"  # the API `lol-draft mcp` reads
+    open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
+    open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -46,4 +51,6 @@ class Settings:
             rate_limit=int(env.get("LOL_DRAFT_RATE_LIMIT") or RATE),
             client_ip_header=(env.get("LOL_DRAFT_CLIENT_IP_HEADER") or "").lower() or None,
             mcp_api=env.get("LOL_DRAFT_API") or "http://127.0.0.1:8100",
+            open_access_root=Path(env.get("GRID_OA_DIR") or OPEN_ACCESS_ROOT),
+            open_access_keys={t: env.get(v) or None for t, v in OPEN_ACCESS_KEY_VARS.items()},
         )

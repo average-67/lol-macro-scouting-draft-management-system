@@ -3,15 +3,18 @@
 
 import json
 import logging
-import os
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.settings import OPEN_ACCESS_KEY_VARS
+
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from lol_draft.core.settings import Settings
 
 type Json = dict[str, Any]
 
@@ -21,7 +24,7 @@ CENTRAL = "https://api-op.grid.gg/central-data/graphql"
 STATE = "https://api-op.grid.gg/live-data-feed/series-state/graphql"
 # each developer's own key, one per app (one account per person, terms 2.5): two titles download
 # at once, each under its own key's limits
-KEY_VARS = {"lol": "LOL_DRAFT_KEY", "val": "VAL_SCOUT_KEY"}
+
 REGISTER = "https://riot.grid.gg/register"
 # requests a minute, under GRID's limits (Central Data 20, Series State 180)
 PER_MINUTE = {CENTRAL: 15, STATE: 150}
@@ -81,7 +84,7 @@ class Part:
     inner: str | None  # the type under it; None for a scalar
     depth: int  # levels left under it
 
-    def text(self, sub: str) -> str:
+    def render(self, sub: str) -> str:
         return self.head if self.inner is None else f"{self.head} {{ {sub} }}"
 
 
@@ -142,7 +145,7 @@ class Schema:
             if p.inner is None:
                 texts.append(p.head)
             elif sub := self.selection(p.inner, p.depth):
-                texts.append(p.text(sub))
+                texts.append(p.render(sub))
         return " ".join(texts)
 
 
@@ -152,14 +155,15 @@ class Client:
     last: dict[str, float] = field(default_factory=dict)
 
     @classmethod
-    def from_env(cls, title: str) -> Client:
-        key = os.environ.get(KEY_VARS[title])
+    def from_settings(cls, title: str, settings: Settings) -> Client:
+        key = settings.open_access_keys.get(title)
         if not key:
-            msg = f"{KEY_VARS[title]} is not set: register at {REGISTER} and export your own key"
+            var = OPEN_ACCESS_KEY_VARS[title]
+            msg = f"{var} is not set: register at {REGISTER} and export your own key"
             raise OpenAccessError(msg)
         return cls(key)
 
-    def query(self, url: str, text: str) -> Json:
+    def ask(self, url: str, text: str) -> Json:
         body = json.dumps({"query": text}).encode()
         headers = {"Content-Type": "application/json", "x-api-key": self.key}
         for attempt in range(RETRIES):
@@ -194,7 +198,7 @@ class Client:
 
     def allows(self, url: str, text: str) -> bool:
         try:
-            return not _denied(self.query(url, text).get("errors"))
+            return not _denied(self.ask(url, text).get("errors"))
         except OpenAccessError as e:
             if e.denied or e.rejected:
                 return False
@@ -215,19 +219,19 @@ class Client:
                 sub = ""
             elif not (sub := schema.selection(p.inner, p.depth)):
                 continue
-            if self.allows(url, wrap(p.text(sub))):
-                kept.append(p.text(sub))
+            if self.allows(url, wrap(p.render(sub))):
+                kept.append(p.render(sub))
             elif (
                 p.inner is not None
                 # a field the data model lacks: one check, not one per field under it
-                and self.allows(url, wrap(p.text("__typename")))
+                and self.allows(url, wrap(p.render("__typename")))
                 and (
                     part := self.allowed(
                         url, lambda s, h=p.head: wrap(f"{h} {{ {s} }}"), schema, p.inner, p.depth
                     )
                 )
             ):
-                kept.append(p.text(part))
+                kept.append(p.render(part))
             else:
                 log.info(
                     "left out (closed to this key or not in this data model): %s.%s", name, p.head
@@ -236,7 +240,7 @@ class Client:
 
     # GRID's id of a title, found by its short name (`lol`, `val`)
     def title_id(self, short: str) -> str:
-        titles = self.query(CENTRAL, "query { titles { id nameShortened } }")["data"]["titles"]
+        titles = self.ask(CENTRAL, "query { titles { id nameShortened } }")["data"]["titles"]
         for t in titles:
             if t["nameShortened"] == short:
                 return str(t["id"])
@@ -244,7 +248,7 @@ class Client:
         raise OpenAccessError(msg)
 
     def schema(self, url: str) -> Json:
-        return self.query(url, INTROSPECT)["data"]
+        return self.ask(url, INTROSPECT)["data"]
 
     def _wait(self, url: str) -> None:
         gap = 60 / PER_MINUTE[url]

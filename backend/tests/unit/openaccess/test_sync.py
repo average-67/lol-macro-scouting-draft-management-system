@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Self
 
 import pytest
 
+from lol_draft.core.settings import Settings
 from lol_draft.openaccess.client import (
     CENTRAL,
     STATE,
@@ -114,7 +115,7 @@ class FakeClient(Client):
     def schema(self, url: str) -> dict:
         return CENTRAL_SCHEMA if url == CENTRAL else STATE_SCHEMA
 
-    def query(self, url: str, text: str) -> dict:
+    def ask(self, url: str, text: str) -> dict:
         if "private" in text:
             return {"errors": [{"extensions": {"errorType": "PERMISSION_DENIED"}}], "data": None}
         if "titles" in text:
@@ -169,7 +170,7 @@ def test_sync_fetches_new_and_recent_unfinished_series_only(tmp_path: Path) -> N
 def test_missing_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("LOL_DRAFT_KEY", raising=False)
     with pytest.raises(OpenAccessError, match="LOL_DRAFT_KEY"):
-        Client.from_env("lol")
+        Client.from_settings("lol", Settings.from_env())
 
 
 def test_the_key_stays_out_of_the_repr() -> None:
@@ -197,7 +198,7 @@ def test_a_rate_limit_answer_waits_and_retries(monkeypatch: pytest.MonkeyPatch) 
         "lol_draft.openaccess.client.urllib.request.urlopen", lambda *_, **__: Reply()
     )
     monkeypatch.setattr("lol_draft.openaccess.client.json.load", lambda _: next(answers))
-    assert Client("k").query(CENTRAL, "query { titles { id } }") == {"data": {"titles": []}}
+    assert Client("k").ask(CENTRAL, "query { titles { id } }") == {"data": {"titles": []}}
     assert THROTTLE_WAIT_S in waits
 
 
@@ -208,7 +209,7 @@ class PagedClient(Client):
         super().__init__("test-key")
         self.ids, self.closed_field = ids, closed_field
 
-    def query(self, url: str, text: str) -> dict:
+    def ask(self, url: str, text: str) -> dict:
         assert url == CENTRAL
         first = int(re.findall(r"first: (\d+)", text)[0])
         after = re.search(r'after: "(\d+)"', text)
@@ -251,14 +252,14 @@ def test_a_field_closed_on_one_series_is_dropped_and_the_series_kept() -> None:
 class VersionedClient(FakeClient):
     """Series `old` is on a data model without `finished`: asking for it rejects the query."""
 
-    def query(self, url: str, text: str) -> dict:
+    def ask(self, url: str, text: str) -> dict:
         if url != CENTRAL and '"old"' in text:
             if "{ version }" in text:
                 return {"data": {"seriesState": {"version": "1.9"}}}
             if "finished" in text:
                 msg = "Requested field is only available until version 1.9"
                 raise OpenAccessError(msg, rejected=True)
-        return super().query(url, text)
+        return super().ask(url, text)
 
 
 def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> None:
@@ -276,8 +277,8 @@ def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> N
 
 def test_a_series_without_a_state_has_no_version(tmp_path: Path) -> None:
     class Empty(FakeClient):
-        def query(self, url: str, text: str) -> dict:
-            return {"data": {}} if url != CENTRAL else super().query(url, text)
+        def ask(self, url: str, text: str) -> dict:
+            return {"data": {}} if url != CENTRAL else super().ask(url, text)
 
     fields = StateFields(
         Empty([], set()), Store(tmp_path, "lol"), STATE_SCHEMA, Schema.of(STATE_SCHEMA), []
@@ -293,7 +294,7 @@ def test_a_field_the_data_model_lacks_costs_one_check_not_one_per_child() -> Non
             super().__init__([], set())
             self.refused = 0
 
-        def query(self, url: str, text: str) -> dict:
+        def ask(self, url: str, text: str) -> dict:
             assert url == STATE
             if "games" in text:
                 self.refused += 1

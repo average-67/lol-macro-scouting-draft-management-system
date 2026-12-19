@@ -6,27 +6,23 @@ import hashlib
 import itertools
 import json
 import logging
-import os
 import time
 from collections import Counter
 from compression import zstd
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from lol_draft.core.settings import REPO
 from lol_draft.openaccess.client import CENTRAL, STATE, Json, OpenAccessError, Schema
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from pathlib import Path
 
     from lol_draft.openaccess.client import Client
 
 log = logging.getLogger("lol_draft")
 
-DIR_VAR = "GRID_OA_DIR"
-DEFAULT_DIR = REPO.parent / "grid-open-access"
 PAGE = 50
 NODE_DEPTH = 3
 # A rerun lists the series Central Data changed since the last run (less OVERLAP), and fetches a
@@ -47,10 +43,6 @@ def _paced(probes: list[str]) -> Iterator[str]:
         time.sleep(max(0.0, last.get(sid, -SERIES_GAP_S) + SERIES_GAP_S - time.monotonic()))
         last[sid] = time.monotonic()
         yield sid
-
-
-def data_dir() -> Path:
-    return Path(os.environ.get(DIR_VAR) or DEFAULT_DIR)
 
 
 def _at(text: str | None) -> datetime | None:
@@ -186,7 +178,7 @@ class Lister:
 
     def _page(self, fields: str, after: str | None, first: int) -> Json:
         text = _list_query(fields, self.title_id, self.window, after, page=first)
-        return self.client.query(CENTRAL, text)["data"]["allSeries"]
+        return self.client.ask(CENTRAL, text)["data"]["allSeries"]
 
     # `first` series after `after`, the last one's cursor and whether more follow. A page the
     # key may not read is halved until the closed series is alone; then the fields closed on it
@@ -244,7 +236,7 @@ class StateFields:
     def version(self, series_id: str) -> str | None:
         if series_id not in self.versions:
             try:
-                answer = self.client.query(STATE, _state_query(series_id, "version"))
+                answer = self.client.ask(STATE, _state_query(series_id, "version"))
                 state = (answer.get("data") or {}).get("seriesState") or {}
                 self.versions[series_id] = str(state["version"]) if state.get("version") else None
             except OpenAccessError:
@@ -339,12 +331,12 @@ def _fetch(
     for i, sid in enumerate(todo, 1):
         try:
             try:
-                out = client.query(STATE, _state_query(sid, selection))
+                out = client.ask(STATE, _state_query(sid, selection))
             except OpenAccessError as e:
                 if e.denied or not e.rejected:
                     raise
                 selection = fields.of(sid)  # an older or newer data model: its own fields
-                out = client.query(STATE, _state_query(sid, selection))
+                out = client.ask(STATE, _state_query(sid, selection))
         except OpenAccessError as e:
             counts["denied" if e.denied else "failed"] += 1
             log.warning("series %s: %s", sid, e)

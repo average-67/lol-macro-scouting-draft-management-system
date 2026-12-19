@@ -72,12 +72,15 @@ def run_open_access(args: argparse.Namespace) -> int:
     from lol_draft.openaccess import sync  # only `open-access` needs it
     from lol_draft.openaccess.client import Client, OpenAccessError
 
-    store = sync.Store((args.dir or sync.data_dir()) / args.title, args.title)
+    settings = Settings.from_env()
+    store = sync.Store((args.dir or settings.open_access_root) / args.title, args.title)
     if args.action == "status":
         sys.stdout.write(json.dumps(sync.status(store), indent=2) + "\n")
         return 0
     try:
-        counts = sync.sync(Client.from_env(args.title), store, since=args.since, limit=args.limit)
+        counts = sync.sync(
+            Client.from_settings(args.title, settings), store, since=args.since, limit=args.limit
+        )
     except OpenAccessError as e:
         sys.stderr.write(f"{e}\n")
         return 1
