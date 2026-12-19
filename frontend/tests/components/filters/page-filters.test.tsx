@@ -75,6 +75,13 @@ beforeEach(() => {
   state.search = {}
   state.calls = []
   state.navigate.mockClear()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},
