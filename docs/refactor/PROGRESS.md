@@ -145,3 +145,6 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 - Plan fix (`3fd5556`): a light `.lift` tile keeps its idle shadow on hover, as LoL shows today (P1 measured idle equal to hover).
 - S4 merged as #57 (`c904763`): Val's styles and shadcn parts in LoL's colors. G2 to G4, G9 and G10 green (chip probe allowed missing until S5b), G5 clean at 375, 768 and 1440 px, full e2e 167 passed. New decision D26: Val's card rule covers content cards; state-edge cards, popovers, picker rows and the map frame keep LoL's borders. §10 #32: design-system text sizes now apply.
 - S5a and S6a started in parallel.
+- S6a merged as #60 (`bc79455`): Val's shared blocks in LoL's colors; G9 proves each part's classes, full e2e 167 passed. An empty rate keeps LoL's "none in this window".
+- S5a merged as #61 (`695084a`): Val's URL model and `/teams/$team/...` routes, every old URL redirects with its search. Full e2e 154 passed, 13 failed (exactly red list A, fixed by E1), 5 skipped.
+- S5b started.
