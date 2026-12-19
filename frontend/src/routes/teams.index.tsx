@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
-import { setApiDown, TeamLayoutError } from '@/components/errors/api-down'
+import { TeamLayoutError } from '@/components/errors/api-down'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
@@ -29,7 +28,6 @@ function Teams() {
   const navigate = useNavigate()
   const { from, ...filters } = Route.useSearch()
   const all = useTeamList().options
-  useEffect(() => setApiDown(false), [])
 
   return (
     <div className="mx-auto max-w-[1300px]">

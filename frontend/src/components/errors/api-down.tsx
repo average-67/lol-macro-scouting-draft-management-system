@@ -7,11 +7,21 @@ import { API_DOWN_TEXT, API_DOWN_TITLE } from './error-copy'
 import { primary, RouteError } from './not-found'
 
 export function TeamLayoutError(props: ErrorComponentProps) {
-  return props.error instanceof TeamListFailed ? <TeamListDown /> : <RouteError {...props} />
+  return props.error instanceof TeamListFailed ? (
+    <TeamListDown error={props.error} />
+  ) : (
+    <RouteError {...props} />
+  )
 }
 
-function TeamListDown() {
-  useEffect(() => setApiDown(true), [])
+const raised = new WeakSet<Error>()
+
+function TeamListDown({ error }: { error: Error }) {
+  useEffect(() => {
+    if (raised.has(error)) return
+    raised.add(error)
+    setApiDown(true)
+  }, [error])
   return null
 }
 

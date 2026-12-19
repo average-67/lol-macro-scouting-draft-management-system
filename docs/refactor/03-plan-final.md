@@ -1160,7 +1160,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     | `quick` | `boolean` | All games and Recent in the filter bar (Start) |
     | `defaultWindow` | `string` | the window when the URL has none (Start: `all`) |
     | `art` | `string` | one splash, only when nothing else on screen is a splash; default the Rift map |
-    | `children` | `ReactNode` | page controls on the right, `no-print` |
+    | `children` | `ReactNode` | page controls under the heading and scope line, as in Val's PageHead (TeamKpis take the right), `no-print` |
 
     LoL's `macro` prop is not carried: T0 removed `macro_sides`, its only use.
 
@@ -1206,7 +1206,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
     - the `HeadArt` wrapper has no opacity class
   - G9 passes for the PageHead pair. G10's `head-art` probe passes on Start once L1 has merged; until then it compares the legacy Start.
   - G1 to G5 and G10 pass on the pilot pages.
-  - Scratch run, not merged: the new PageHead with filters on `/teams/cloud9-kia/economy` and `/teams/cloud9-kia/players`. The `spec.spec.ts` filter and window tests and G10 pass there, and the PR carries the screenshots. The pilot pages alone have no team, filters, KPIs or fallback note, which are the riskiest props.
+  - Scratch run, not merged: the new PageHead with filters on `/teams/cloud9-kia/economy` and `/teams/cloud9-kia/players`. The `spec.spec.ts` filter and window tests and G10 pass there, with screenshots in the task's scratch folder; `screens/during/` and `screens/after/` carry the record in git. The pilot pages alone have no team, filters, KPIs or fallback note, which are the riskiest props.
 - **Risk:** high. Every lane builds on it, and a wrong prop shape costs rework in nine lanes.
 
 ### E1. e2e harness on the new URLs
@@ -1679,7 +1679,7 @@ Visual reviewers: these are intended. Do not report them as bugs.
 1. Radii: chips 999 px (pill chips), small and medium 8 px, large 12 px.
 1. Mono headings and labels with -0.04em tracking. The report paper keeps Inter.
 1. Body text 14 px with 1.45 line height.
-1. Page heading 35 px on phones and 56 px on desktop, with the animated heading words, the Horizon line, HeadArt with its mask, the `{ name, league }` team line and TeamKpis. Horizon and the mask are approved under 02-diff §8.1 #8 and #12, against the "no decorative strips" line in `frontend/AGENTS.md`. The map image inside HeadArt keeps LoL's `opacity-60 saturate-50` (light `opacity-40`). The scope line ("<window>, N games") and the fallback note stay visible under the team line (D6).
+1. Page heading 35 px on phones and 56 px on desktop, with the animated heading words, the Horizon line, HeadArt with its mask, the `{ name, league }` team line and TeamKpis. Horizon and the mask are approved under 02-diff §8.1 #8 and #12, against the "no decorative strips" line in `frontend/AGENTS.md`. The map image inside HeadArt keeps LoL's `opacity-60 saturate-50` (light `opacity-40`). The braces of the team line are `text-brand`, a Val part on a LoL token. The scope line ("<window>, N games") and the fallback note stay visible under the team line (D6).
 1. Sidebar 252 px with `nav-on`; the active item takes the `--accent-tint` fill. The glide marker is gone. The featured Draft board item keeps LoL's border and active colors.
 1. A phone drawer replaces the tab row. The TeamCard sits in the drawer.
 1. The footer holds the About, Privacy and Terms links and LoL's Riot notice line, word for word (D10). The licence line, the credits and the data cut move to `/terms`. The report sheet keeps its notices.
