@@ -61,8 +61,8 @@ export function TeamNotFound() {
         That team isn't in the data. Choose another team.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/" className={primary}>
-          Go to Start
+        <Link to="/teams" className={primary}>
+          Choose team
         </Link>
       </div>
     </Panel>

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { SNOW } from './pixel-field'
 
 // App background: the game's map in 14px pixels, large enough that only fragments show between the panels, in the game colour.
 // Low motion: a slow light drifts across the map, the pixels under the pointer glow and pixel snow falls slowly; all still under reduced motion.
@@ -9,6 +8,7 @@ const DRIFT = 0.035 // extra alpha at the crest of the drifting light
 const GLOW = 0.16 // extra alpha right under the pointer
 const REACH = 140 // pointer glow radius in px
 const FPS = 30
+const SNOW = true
 
 type Cell = { x: number; y: number; glow: number }
 type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }

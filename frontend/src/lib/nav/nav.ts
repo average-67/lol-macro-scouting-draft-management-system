@@ -1,5 +1,5 @@
 import { Swords } from 'lucide-react'
-import type { PageSearch } from './page-search'
+import { searchFor, type PageSearch } from './page-search'
 
 const START = '/teams/$team'
 const PAGES = [
@@ -47,7 +47,7 @@ export const NAV = [
     ],
   },
   {
-    group: 'Help',
+    group: 'Other',
     items: [
       { to: '/accuracy', label: 'Accuracy' },
       { to: '/about', label: 'About' },
@@ -58,6 +58,10 @@ export const TABS: readonly { to: string; label: string }[] = [
   ...FEATURED,
   ...NAV.flatMap((g) => [...g.items]),
 ]
+
+export const UNSCOUTED = [
+  { group: 'Other', items: [{ to: '/teams', label: 'Choose team' }, ...NAV[2].items] },
+] as const
 
 export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]
 
@@ -75,3 +79,14 @@ export const teamTarget = (
   params: { team },
   search: search as PageSearch,
 })
+
+export const chooseTarget = (page?: PageName, search: Record<string, unknown> = {}) => ({
+  to: '/teams' as const,
+  search: { ...search, ...(page ? { from: `/${page}` } : {}) } as PageSearch,
+})
+
+export const pickTarget = (
+  team: string,
+  page: PageName | undefined,
+  { window: _window, vs, ...rest }: Record<string, unknown>,
+) => teamTarget(team, page, searchFor(page, vs === team ? rest : { ...rest, vs }))

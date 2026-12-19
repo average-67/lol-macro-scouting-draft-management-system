@@ -6,20 +6,22 @@
   { "name": "errors", "lands": "S5a",
     "lol": ["frontend/src/components/scout/error-screens.tsx"],
     "port": ["frontend/src/components/errors/api-down.tsx", "frontend/src/components/errors/error-notice.tsx", "frontend/src/components/errors/not-found.tsx"], "allow": [] },
-  { "name": "filter-panel", "lands": "S5b",
+  { "name": "filter-panel", "lands": "S5b", "sets": true,
     "lol": ["frontend/src/components/scout/filter-panel.tsx#chip,Pick,Reasons,Options,FilterChip"],
-    "port": ["frontend/src/components/filters/filter-panel.tsx#FilterChip", "frontend/src/components/filters/select.tsx"],
+    "port": ["frontend/src/components/filters/filter-panel.tsx#chip,FilterChip", "frontend/src/components/filters/select.tsx#Reasons,Pick,Options", "frontend/src/components/ui/command.tsx#CommandInput,CommandItem,CommandEmpty"],
     "allow": [
+      { "token": "data-[disabled=true]:opacity-45", "ref": "§4a cmdk option row, disabled" },
       { "token": "border-input", "ref": "§10 #24" },
       { "token": "hover:bg-accent", "ref": "§10 #25" },
       { "token": "data-[selected=true]:bg-accent", "ref": "§10 #25" },
       { "token": "focus-visible:outline-2", "ref": "§10 #25" },
       { "token": "focus-visible:outline-ring", "ref": "§10 #25" }
     ] },
-  { "name": "team-card", "lands": "S5b",
-    "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid"],
+  { "name": "team-card", "lands": "S5b", "sets": true,
+    "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid,TeamPicker"],
     "port": ["frontend/src/components/teams/team-list.tsx", "frontend/src/components/teams/team-dialog.tsx"],
     "allow": [
+      { "token": "backdrop:bg-black/50", "ref": "§5 S5b (dialog on ui/sheet, overlay bg-black/50)" },
       { "token": "bg-raised", "ref": "§10 #26" },
       { "token": "hover:bg-accent", "ref": "§10 #26" }
     ] },
@@ -30,10 +32,16 @@
       { "token": "var(--badge-ink)", "ref": "§10 #3" },
       { "token": "var(--badge-1)", "ref": "§10 #3" }
     ] },
-  { "name": "shell-nav", "lands": "S5b",
+  { "name": "shell-nav", "lands": "S5b", "sets": true,
     "lol": ["frontend/src/components/scout/shell.tsx#NavLinks,TeamCard"],
-    "port": ["frontend/src/components/app/shell.tsx"],
-    "allow": [{ "token": "bg-accent-tint", "ref": "§10 #10" }] },
+    "port": ["frontend/src/components/app/shell.tsx#TeamCard,NavItem,Featured,NavLinks", "frontend/src/components/ui/sidebar.tsx#SidebarMenuButton,SidebarGroupLabel"],
+    "allow": [
+      { "token": "bg-accent-tint", "ref": "§10 #10" },
+      { "token": "aria-[current=page]:bg-accent-tint", "ref": "§10 #10" },
+      { "token": "aria-[current=page]:text-foreground", "ref": "§10 #10 (ui/sidebar.tsx; the shell overrides it)" },
+      { "token": "aria-[current=page]:text-muted-foreground", "ref": "§4a (LoL's rendered active text, G10 nav/active)" },
+      { "token": "aria-[current=page]:hover:text-foreground", "ref": "§4a (LoL's active item hover)" }
+    ] },
   { "name": "seg", "lands": "S6a",
     "lol": ["frontend/src/components/scout/viz.tsx#Segmented"],
     "port": ["frontend/src/components/shared/layout.tsx#Seg"],
