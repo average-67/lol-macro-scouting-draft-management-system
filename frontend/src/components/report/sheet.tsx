@@ -20,12 +20,10 @@ import {
 } from './report'
 import { type BoardDef, Ed, ReportEditor, type SectionDef, Sections } from './report-editor'
 
-// A tendency must be solid (published, n >= 8) and a real habit: at least 1 game in 5.
 const habit = (r: Rate) => solid(r) && percent(r) >= 20
 
 type Aimed = { champion: string; rate: Rate }
 
-/** The one hero of the cover: the splash of the champion they open the draft with. */
 function Splash({ name }: { name?: string }) {
   const { data } = useChampions({ query: { staleTime: Infinity } })
   const id = name && data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
@@ -34,7 +32,6 @@ function Splash({ name }: { name?: string }) {
   ) : null
 }
 
-/** Large icons: the sheet is read at a glance. */
 const Champ = ({ name, banned }: { name: string; banned?: boolean }) => (
   <ChampionIcon name={name} size={44} banned={banned} />
 )
@@ -113,7 +110,6 @@ function tendencies({ ban, pick, aimed, pool }: Firsts, meta: Meta): Tendency[] 
   return items
 }
 
-// `kind` keeps the keys of each list apart, so hiding or ordering one list leaves the others alone
 const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') =>
   rows
     .filter((c) => c.rate.n > 0)
@@ -129,7 +125,6 @@ const cells = (rows: ChampionCount[], kind: 'ban' | 'pick' | 'aimed') =>
       />
     ))
 
-// a row with no tile is left out: a printed heading with nothing under it reads as a mistake
 const rowOf = (title: string, tiles: ReactNode[]) =>
   tiles.length > 0 ? [{ title, children: <Tiles>{tiles}</Tiles> }] : []
 
