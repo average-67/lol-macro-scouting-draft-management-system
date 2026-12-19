@@ -201,6 +201,10 @@ Port Val's new frontend (structure, components, layout, patterns) into LoL. LoL 
 
 - C merged as #87 (`9d1400a`): the filter row pins (`--pin-top` 57px measured, 12px on desktop), chips and rows wait for the filter load, a changed window chip reading Any looks active; full e2e 287 passed. G10 had one failure from lane A, `chip/selected outlineColor` after a mouse pick; allowed in `states.json` (`6f7fd8b`).
 
+- B merged as #88 (`36daa08`): Val's sidebar (Scouting label, team card links to `/teams`, Draft board as a starred nav item), sliding nav mark, footer links only (Riot notice stays on `/terms` and the sheet), header `x/n`. Full e2e 288 passed; frozen-test changes in `proof-tests.md`.
+
+- D started: the team dialog goes.
+
 ## Open issues at handover (2026-12-19)
 
 - The frozen "map block: an icon dropped on the minimap…" e2e test always skips on LoL (the report editor has no Map button), so it proves nothing here.
