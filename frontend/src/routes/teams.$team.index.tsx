@@ -23,7 +23,6 @@ import {
   PlayersTile,
 } from '@/components/start/start-tiles'
 import { TheirDraft } from '@/components/start/their-draft'
-import { useChooseTeam } from '@/components/teams/team-dialog'
 import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -41,7 +40,6 @@ function Start() {
   const h = ok(habits.data)
   const r = ok(ref.data)
   const cards = h ? sureCards(h, r) : []
-  const choose = useChooseTeam()
   const name = useTeamList().name(team)
   return (
     <>
@@ -57,13 +55,6 @@ function Start() {
             Won <RateText rate={h.record.games} />
           </span>
         )}
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-3 py-1.5 text-label font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change team
-        </button>
       </PageHead>
       <Status pending={habits.isPending || ref.isPending} res={habits.data} />
       {!habits.isPending && !ref.isPending && (

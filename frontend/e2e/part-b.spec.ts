@@ -74,15 +74,11 @@ test('Vision: a phase with no kept cell is greyed with its reason in view', asyn
   await expect(late).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('Head to head without an opponent: a wide team grid greys teams with no games in the window, reason shown', async ({
+test('Head to head without an opponent: the inline team list greys teams with no games in the window, reason shown', async ({
   page,
 }) => {
   await open(page, `/matchup?${q}&window=2026`)
-  await page
-    .getByRole('region', { name: 'Pick your team' })
-    .getByRole('button', { name: 'Which team are you?' })
-    .click()
-  const grid = page.getByRole('dialog', { name: 'Which team are you?' })
+  const grid = page.getByRole('region', { name: 'Pick your team' })
   await grid.getByRole('textbox', { name: 'Search teams' }).fill('T1')
   const t1 = grid.getByRole('button', { name: /^T1\b/ }).first()
   await expect(t1).toHaveAttribute('aria-disabled', 'true')

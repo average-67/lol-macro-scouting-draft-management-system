@@ -1,10 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronsUpDown, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { Control } from '@/components/filters/filter-panel'
+import { Button } from '@/components/ui/button'
 import type { OffReason } from '@/hooks/page-scope'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
-import { useTeamDialog, YOURS } from './team-dialog'
-import { TeamTag } from './team-tag'
 
 export function useVersus() {
   const team = useRouteTeam() ?? ''
@@ -18,80 +18,63 @@ export function useVersus() {
   }
 }
 
-function useSetVersus() {
-  const search = usePageSearch()
-  const navigate = useNavigate()
-  return (vs?: string) => navigate({ to: '.', search: { ...search, vs } })
-}
+type NotInDataProps = { what: string }
 
-export function NotInData({ what }: { what: string }) {
-  const team = useRouteTeam() ?? ''
-  const setVersus = useSetVersus()
-  const { ask } = useTeamDialog()
+export function NotInData({ what }: NotInDataProps) {
   return (
     <p role="status" className="no-print mt-4 text-muted-foreground">
       Your team is not in the data, so {what}{' '}
-      <button
-        type="button"
-        onClick={() =>
-          ask({
-            title: YOURS,
-            exclude: team,
-            onPick: (vs) => (rememberMyTeam(vs), setVersus(vs)),
-          })
-        }
-        className="font-medium text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      <Button
+        onClick={() => rememberMyTeam('')}
+        variant="link"
+        className="font-medium underline-offset-2"
       >
         Pick your team
-      </button>
+      </Button>
     </p>
   )
 }
 
+type OpponentFieldProps = { off?: OffReason; label?: string; any?: string }
+
 export function OpponentField({
-  label = 'Your team',
-  title = YOURS,
-  required,
   off,
-}: {
-  label?: string
-  title?: string
-  required?: boolean
-  off?: OffReason
-}) {
+  label = 'Your team',
+  any = 'Choose a team',
+}: OpponentFieldProps) {
   const team = useRouteTeam() ?? ''
-  const { vs } = usePageSearch()
-  const setVersus = useSetVersus()
-  const { teams, ask } = useTeamDialog()
-  const now = teams.find((t) => t.slug === vs)
-  const set = (pick?: string) => {
-    rememberMyTeam(pick ?? '')
-    setVersus(pick)
+  const search = usePageSearch()
+  const navigate = useNavigate()
+  const teams = useTeamList().options
+  const set = (vs?: string) => {
+    rememberMyTeam(vs ?? '')
+    navigate({ to: '.', search: { ...search, vs } })
   }
   return (
-    <div className="flex items-center gap-2 text-label text-muted-foreground">
-      <span>{label}</span>
-      <button
-        type="button"
-        onClick={() => ask({ title, current: vs, exclude: team, off, onPick: set })}
-        className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 text-foreground"
-      >
-        {now ? (
-          <TeamTag tag={now.tag} name={now.name} />
-        ) : (
-          <span className="text-muted-foreground">Pick a team</span>
-        )}
-        <ChevronsUpDown aria-hidden className="size-3.5 text-faint" />
-      </button>
-      {now && !required && (
-        <button
-          type="button"
+    <div className="flex items-center gap-2">
+      <Control
+        f={{
+          key: 'vs',
+          label,
+          any,
+          required: true,
+          values: search.vs ? [search.vs] : [],
+          choices: teams
+            .filter((t) => t.slug !== team)
+            .map((t) => ({ value: t.slug, label: t.name, off: off?.(t.slug) }))
+            .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
+          onChange: (v) => set(v[0]),
+        }}
+      />
+      {search.vs && (
+        <Button
           aria-label={`Clear ${label.toLowerCase()}`}
           onClick={() => set(undefined)}
-          className="grid size-6 place-items-center rounded-md hover:bg-accent"
+          variant="ghost"
+          className="grid size-6 place-items-center"
         >
           <X aria-hidden className="size-3.5" />
-        </button>
+        </Button>
       )}
     </div>
   )

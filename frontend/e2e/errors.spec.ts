@@ -110,7 +110,7 @@ test('same team: the Draft board with vs equal to the scouted team shows the Us 
   page,
 }) => {
   await open(page, `${APP.teamPath}/draft?vs=${APP.team}`)
-  await expect(page.locator('main').getByRole('button', { name: /^Us / })).toContainText(
+  await expect(page.locator('main').getByRole('button', { name: /^Us:/ })).toContainText(
     'Pick a team',
   )
   await expect(page.getByText(/Pick your team as Us/)).toBeVisible()

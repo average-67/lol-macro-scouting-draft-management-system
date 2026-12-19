@@ -44,6 +44,7 @@ function DraftHelper() {
   const sides: Sides = {
     us: us ?? '',
     them,
+    teams: teams.options,
     name: teams.name,
     onUs: (v) => {
       rememberMyTeam(v)

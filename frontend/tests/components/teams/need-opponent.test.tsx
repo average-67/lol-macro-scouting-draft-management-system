@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 
-const state = vi.hoisted(() => ({ navigate: vi.fn(), ask: vi.fn(), mine: 'g2' }))
+const state = vi.hoisted(() => ({ navigate: vi.fn(), mine: 'g2' }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@/lib/teams/my-team', () => ({
@@ -14,20 +14,15 @@ vi.mock('@/hooks/use-teams', () => ({
   useRouteTeam: () => 'c9',
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({
+    list: [],
     options: [
       { slug: 'c9', name: 'C9', tag: 'C9', sub: '', group: 'x' },
       { slug: 'g2', name: 'G2', tag: 'G2', sub: '', group: 'x' },
     ],
   }),
 }))
-vi.mock('@/components/teams/team-dialog', () => ({
-  YOURS: 'Which team are you?',
-  useTeamDialog: () => ({ teams: [], ask: state.ask }),
-}))
-
 beforeEach(() => {
   state.navigate.mockClear()
-  state.ask.mockClear()
 })
 
 describe('NeedOpponent', () => {
@@ -53,12 +48,11 @@ describe('NeedOpponent', () => {
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
-  it('opens the team dialog with the question, without the scouted team', () => {
+  it('lists the other teams inline and sets the picked one as opponent', () => {
     state.mine = ''
     render(<NeedOpponent what="x" />)
-    fireEvent.click(screen.getByRole('button', { name: /Which team are you\?/ }))
-    expect(state.ask).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Which team are you?', exclude: 'c9' }),
-    )
+    expect(screen.queryByRole('button', { name: /C9/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /G2/ }))
+    expect(state.navigate).toHaveBeenCalledWith({ to: '.', search: { window: 'all', vs: 'g2' } })
   })
 })

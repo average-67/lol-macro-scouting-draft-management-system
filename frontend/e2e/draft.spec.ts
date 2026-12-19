@@ -63,7 +63,7 @@ test('Draft board: plays a best of 3 from the top recommendations, locks picks, 
 })
 
 const field = (page: Page, label: string) =>
-  page.locator('main').getByRole('button', { name: new RegExp(`^${label} `) })
+  page.locator('main').getByRole('button', { name: new RegExp(`^${label}:`) })
 
 test('Draft board: with no team of yours the scouted team is Them and Us waits for a pick', async ({
   page,
@@ -214,11 +214,12 @@ test('Draft board: a window change keeps the series and its step', async ({ page
 test('Draft board: after step 3 the Us field is disabled and says why', async ({ page }) => {
   await open(page, VS)
   await takeSteps(page, 3)
-  const us = page.locator('main').getByRole('button', { name: /^Us / })
+  const us = page.locator('main').getByRole('button', { name: /^Us:/ })
   await expect(us).toHaveAttribute('aria-disabled', 'true')
   await expect(us).toHaveAccessibleDescription(/Us and Them are locked: the draft has started\./)
   await us.click({ force: true })
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('option')).toHaveCount(0)
 })
 
 test('Draft board: at most one splash or loading art on the screen', async ({ page }) => {

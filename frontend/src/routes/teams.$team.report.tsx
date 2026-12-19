@@ -4,7 +4,6 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { NeedOpponent } from '@/components/teams/need-opponent'
-import { useChooseTeam } from '@/components/teams/team-dialog'
 import { NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
 import { useOpponentOff } from '@/hooks/page-scope'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -19,7 +18,6 @@ function Brief() {
   const { team } = Route.useParams()
   const { window, vs: opponent } = Route.useSearch()
   const { missing, title } = useVersus()
-  const choose = useChooseTeam()
   const filters = useFilters(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
@@ -31,13 +29,6 @@ function Brief() {
   return (
     <>
       <PageHead title={title} answer={s?.scope} filters={['window']}>
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change their team
-        </button>
         <OpponentField off={off} />
         {against && <ReportActions ready={!!s} />}
       </PageHead>

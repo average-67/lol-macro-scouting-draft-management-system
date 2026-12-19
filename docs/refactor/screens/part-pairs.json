@@ -18,10 +18,9 @@
       { "token": "focus-visible:outline-ring", "ref": "§10 #25" }
     ] },
   { "name": "team-card", "lands": "S5b", "sets": true,
-    "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid,TeamPicker"],
-    "port": ["frontend/src/components/teams/team-list.tsx", "frontend/src/components/teams/team-dialog.tsx"],
+    "lol": ["frontend/src/components/scout/team-picker.tsx#TeamGrid"],
+    "port": ["frontend/src/components/teams/team-list.tsx"],
     "allow": [
-      { "token": "backdrop:bg-black/50", "ref": "§5 S5b (dialog on ui/sheet, overlay bg-black/50)" },
       { "token": "bg-raised", "ref": "§10 #26" },
       { "token": "hover:bg-accent", "ref": "§10 #26" }
     ] },

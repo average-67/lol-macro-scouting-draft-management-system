@@ -49,9 +49,10 @@ test("a new team shows loading, never the last team's numbers under the new name
       await route.fallback()
     },
   )
-  await page.getByRole('button', { name: 'Change team' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
-  await dialog
+  await page.locator('aside a.tap').click()
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
     .getByRole('button', { pressed: false })
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
@@ -98,15 +99,4 @@ test('blocked storage: the page still gets a theme, and the theme button still s
     .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
     .not.toBe(theme)
   expect(errors.filter((e) => /storage blocked/.test(e))).toEqual([])
-})
-
-test('the team search box takes focus when the team window opens', async ({ page }) => {
-  await page.setViewportSize(VIEWPORTS[0])
-  await open(page, APP.teamPath)
-  await page.getByRole('button', { name: 'Change team' }).click()
-  await expect(
-    page
-      .getByRole('dialog', { name: 'Who are you preparing for?' })
-      .getByRole('textbox', { name: 'Search teams' }),
-  ).toBeFocused()
 })

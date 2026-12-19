@@ -21,7 +21,6 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { Intro } from './intro'
-import { TeamDialogProvider } from '@/components/teams/team-dialog'
 import { TeamTag } from '@/components/teams/team-tag'
 import { ThemeToggle } from './theme-toggle'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
@@ -211,50 +210,47 @@ function PhoneNav() {
 
 export function AppShell() {
   const team = useNavTeam()
-  const teams = useTeamList().options
   return (
-    <TeamDialogProvider teams={teams}>
-      <div className="flex min-h-svh">
-        <Intro name={APP.name} logo={APP.logo} />
-        <Sidebar className="sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
-          <SidebarHeader>
-            <Brand />
-          </SidebarHeader>
-          {team && <TeamCard team={team} />}
-          <NavLinks />
-          <SidebarFooter className="justify-end">
-            <ThemeToggle />
-          </SidebarFooter>
-        </Sidebar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
-            <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
-              <div className="flex items-center gap-1">
-                <PhoneNav />
-                <Brand />
-              </div>
-              <ThemeToggle />
+    <div className="flex min-h-svh">
+      <Intro name={APP.name} logo={APP.logo} />
+      <Sidebar className="sticky top-0 hidden h-svh w-[252px] shrink-0 overflow-y-auto border-r border-border px-4 py-5 lg:flex print:hidden">
+        <SidebarHeader>
+          <Brand />
+        </SidebarHeader>
+        {team && <TeamCard team={team} />}
+        <NavLinks />
+        <SidebarFooter className="justify-end">
+          <ThemeToggle />
+        </SidebarFooter>
+      </Sidebar>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 border-b border-border bg-card lg:hidden print:hidden">
+          <div className="flex items-center justify-between gap-3 py-1.5 pr-4 pl-2">
+            <div className="flex items-center gap-1">
+              <PhoneNav />
+              <Brand />
             </div>
-          </header>
-          <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
-            <ApiDownBanner />
-            <Page />
-          </main>
-          <footer className="border-t border-border px-6 py-4 text-label lg:px-10 print:hidden">
-            <nav aria-label="Site" className="mx-auto flex max-w-[1300px] gap-5">
-              {FOOTER.map((l) => (
-                <Link
-                  key={l.to}
-                  to={l.to}
-                  className="text-faint hover:text-foreground max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-          </footer>
-        </div>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-16 lg:px-[30px]">
+          <ApiDownBanner />
+          <Page />
+        </main>
+        <footer className="border-t border-border px-6 py-4 text-label lg:px-10 print:hidden">
+          <nav aria-label="Site" className="mx-auto flex max-w-[1300px] gap-5">
+            {FOOTER.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className="text-faint hover:text-foreground max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        </footer>
       </div>
-    </TeamDialogProvider>
+    </div>
   )
 }

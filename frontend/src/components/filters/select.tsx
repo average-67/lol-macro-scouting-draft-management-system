@@ -36,6 +36,7 @@ export type SelectProps = {
   any?: string
   required?: boolean
   disabled?: boolean
+  describedBy?: string
   className?: string
 }
 
@@ -227,6 +228,7 @@ export function Select({
   any,
   required,
   disabled,
+  describedBy,
   className,
   chipStyle,
   container,
@@ -243,7 +245,9 @@ export function Select({
   if (disabled)
     return (
       <span
+        role="button"
         aria-disabled
+        aria-describedby={describedBy}
         className={cn(chipStyle(false, true), 'max-w-[16rem]', className)}
         aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? f.any}`}
       >

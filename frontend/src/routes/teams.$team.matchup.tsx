@@ -3,7 +3,6 @@ import { useMatchup } from '@/api/generated'
 import { MatchupBody } from '@/components/matchup/matchup-body'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { NeedOpponent } from '@/components/teams/need-opponent'
-import { useChooseTeam } from '@/components/teams/team-dialog'
 import { NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
 import { TeamPair } from '@/components/teams/team-tag'
 import { useOpponentOff } from '@/hooks/page-scope'
@@ -28,17 +27,9 @@ function Matchup() {
   )
   const m = ok(q.data)
   const { missing, title } = useVersus()
-  const choose = useChooseTeam()
   return (
     <>
       <PageHead title={title} answer={m?.scope} filters={['window']}>
-        <button
-          type="button"
-          onClick={choose}
-          className="rounded-md border border-border px-2 py-1 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Change their team
-        </button>
         <OpponentField off={off} />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />
