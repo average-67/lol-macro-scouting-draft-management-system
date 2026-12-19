@@ -93,7 +93,7 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 1 | L2 | `draft.spec.ts` "Draft board: the Game 1 tab shows the finished draft, and "Back to game 2" returns to the live one" |
 | 1 | L2 | `draft.spec.ts` "Draft board: a window change keeps the series and its step" |
 | 1 | L2 | `draft.spec.ts` "Draft board: after step 3 the Us field is disabled and says why" |
-| 6 | L9 | Accuracy heading and the chart with x/n |
+| 6 | L9 | `accuracy.spec.ts` "Accuracy: "How often the real action was in our five" shows each list with x/n, and the step chart gives x/n on hover" |
 | 7 | L1 | `start-overview.spec.ts` "the Head-to-head tile asks /habits in the matchup's own window" |
 | 8 | L7 | `matchup.spec.ts` "a gone champion survives a reload, reaches the preview and can be removed"; `matchup.spec.ts` "Head to head asks both teams' /habits in the matchup's own window" |
 | 9 | L8a, L8b | seed test; layout-id and print tests |
