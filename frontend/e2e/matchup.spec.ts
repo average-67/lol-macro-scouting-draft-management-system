@@ -9,23 +9,28 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("Head to head asks both teams' /habits in the matchup's own window", async ({ page }) => {
+  let answered = false
   await page.route(`**/api/teams/${APP.team}/matchup*`, async (route) => {
     const res = await route.fetch()
     const body = await res.json()
+    answered = true
     await route.fulfill({
       response: res,
       json: { ...body, scope: { ...body.scope, window: '2025' } },
     })
   })
-  const asked = new Set<string>()
+  const asked: string[] = []
   page.on('request', (r) => {
     const u = new URL(r.url())
     const hit = u.pathname.match(/^\/api\/teams\/([^/]+)\/habits$/)
-    if (hit) asked.add(`${hit[1]} ${u.searchParams.get('window')}`)
+    if (hit)
+      asked.push(`${hit[1]} ${u.searchParams.get('window')}${answered ? '' : ' before /matchup'}`)
   })
   await open(page, path)
   await expect(page.getByRole('heading', { name: /open with\?$/ })).toBeVisible()
-  expect([...asked].sort()).toEqual([`${APP.team} 2025`, `${APP.opponent} 2025`].sort())
+  await expect
+    .poll(() => [...new Set(asked)].sort())
+    .toEqual([`${APP.team} 2025`, `${APP.opponent} 2025`].sort())
 })
 
 test('a gone champion survives a reload, reaches the preview and can be removed', async ({
