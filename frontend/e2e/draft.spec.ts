@@ -215,7 +215,7 @@ test('Draft board: after step 3 the Us field is disabled and says why', async ({
   const us = page.locator('main').getByRole('button', { name: /^Us / })
   await expect(us).toHaveAttribute('aria-disabled', 'true')
   await expect(us).toHaveAccessibleDescription(/Us and Them are locked: the draft has started\./)
-  await us.click()
+  await us.click({ force: true })
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
