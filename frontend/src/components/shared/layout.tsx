@@ -19,7 +19,7 @@ export function Verdict({
   return (
     <Card
       asChild
-      className={cn('relative mt-[18px] overflow-hidden', compact ? 'px-5 py-4' : 'p-6')}
+      className={cn('relative mt-[18px] overflow-hidden shadow-1', compact ? 'px-5 py-4' : 'p-6')}
     >
       <section data-attn={attn}>
         {lines.length === 0 ? (
@@ -81,7 +81,7 @@ export function Block({
     <Card
       asChild
       className={cn(
-        'min-w-0 px-5 pt-[18px] pb-4 not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
+        'min-w-0 shadow-1 px-5 pt-[18px] pb-4 not-print:[contain-intrinsic-block-size:auto_320px] not-print:[content-visibility:auto]',
         className,
       )}
     >
