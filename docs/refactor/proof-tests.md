@@ -60,7 +60,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 12 | `part-b.spec.ts` | click to filter on Start: the blue side record sets side and shows as a chip |
 | 16, 20 | `start.spec.ts` | the sidebar team card opens the same dialog |
 | 16 | `fixes.spec.ts` | the team search box takes focus when the team window opens |
-| 21 | `start-overview.spec.ts` | the old address {/summary, /brief, /reference} redirects to {/, /report, /accuracy} and keeps the search |
+| 21 | `start-overview.spec.ts` | the old address {/summary, /brief, /reference} redirects to {/teams/cloud9-kia, /teams/cloud9-kia/report, /accuracy} and keeps the search |
 | 23 | `z-api-coverage.spec.ts` | every endpoint in the contract is called by some page |
 | 23 | `part-b.spec.ts` | Players: a lane answers popover asks the API and shows x/n |
 | 3 | `part-b.spec.ts` | Objectives: the control wards share is x/n wards and at most 100% |
@@ -75,6 +75,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | T0 | M1, M5 | judge question 1: slot-by-slot repeats and bans against this opponent | judge question 1: bans aimed at them, with x/n games |
 | T0 | M16 | macro context: Jungle shows the start side and scuttle follow-up with x/n | macro context: Jungle shows the start side with x/n |
 | T0 | M26 (D17) | Vision and fights: kills with no cell at 8+ say so instead of a verdict | Vision and fights: kills with no cell say so instead of a verdict |
+| E1 | red list A (`start-overview`), §8c | the old address {/summary, /brief, /reference} redirects to {/, /report, /accuracy} and keeps the search | the old address {/summary, /brief, /reference} redirects to {/teams/cloud9-kia, /teams/cloud9-kia/report, /accuracy} and keeps the search |
 
 T0 also added the Players lane answers test and the Objectives control wards test to the Tests table ("What" step 5).
 
@@ -93,6 +94,8 @@ These do not exist at `c4bc668`. The task that adds one writes its exact title h
 | 11 | L1 | fallback-window note from a rewritten `scope.window` |
 | 15, `team` | C2 | ported `n-nav.spec.ts` tests |
 | `my-team` | C2 | ported `n-vs.spec.ts` "a remembered team refills vs ... and my-team keeps its key" |
-| 16, 17, 18, 20 | E1 | rewritten team card, replacement first-visit test, footer and `/terms` tests |
+| 17, 15 | E1 | `start.spec.ts` "with no team and none saved, / opens the team list" |
+| 18 | E1 | `flows.spec.ts` "the footer links About, Privacy and Terms and carries the Riot notice" |
+| 18, Player flags | E1 | `flows.spec.ts` "/terms carries the Riot notice, the licence line, the credit and the data cut" |
 | `report-draft:lol:...`, `report-templates:lol` | L8a | seed test |
 | Player flags | L3 | no `ru` or `by` flag on Players |

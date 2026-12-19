@@ -68,7 +68,7 @@ test('judge question 2: the game-in-series filter changes Start and the API call
 })
 
 test('opponent filter: choosing a team adds the opponent block with x/n', async ({ page }) => {
-  await open(page, `/?team=${APP.team}`)
+  await open(page, APP.teamPath)
   await expect(main(page)).not.toContainText('What they ban against this opponent')
   await (await openFilters(page)).getByRole('button', { name: /^Opponent/ }).click()
   await page
@@ -77,7 +77,7 @@ test('opponent filter: choosing a team adds the opponent block with x/n', async 
     .locator('[role=option]:not([aria-disabled=true])')
     .nth(3)
     .click()
-  await expect(page).toHaveURL(/opponent=/)
+  await expect(page).toHaveURL(/vs=/)
 })
 
 test('side filter: Blue on Start changes the numbers and carries the side in the URL', async ({

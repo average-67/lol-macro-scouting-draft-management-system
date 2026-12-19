@@ -7,19 +7,19 @@ const base = `team=${APP.team}&opponent=${APP.opponent}`
 
 test('every sidebar link navigates and keeps team and window in the URL', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?team=${APP.team}&window=all`)
+  await open(page, `${APP.teamPath}?window=all`)
   const links = page.locator('aside nav a')
   const hrefs = (
     await links.evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname))
   ).filter((p) => p !== '/')
   expect(hrefs.length).toBeGreaterThanOrEqual(APP.routes.length - 2)
   for (const path of hrefs) {
-    await page.locator(`aside nav a[href^="${path}"]`).first().click()
+    await page.locator(`aside nav a[href="${path}"], aside nav a[href^="${path}?"]`).first().click()
     await expect(page).toHaveURL(
       (u) =>
         u.pathname === path &&
-        u.searchParams.get('team') === APP.team &&
-        u.searchParams.get('window') === 'all',
+        (!path.startsWith('/teams/') ||
+          (path.startsWith(APP.teamPath) && u.searchParams.get('window') === 'all')),
     )
     await expect(page.locator('h1').first()).toBeVisible()
   }
@@ -27,7 +27,7 @@ test('every sidebar link navigates and keeps team and window in the URL', async 
 
 test('the team picker changes the team in the URL and keeps the page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.anyPage}?team=${APP.team}&opponent=${APP.opponent}`)
+  await open(page, `${APP.anyPage}?window=2026`)
   await page
     .locator('aside')
     .getByRole('button', { name: /Scouting|^[A-Z0-9]/ })
@@ -35,14 +35,24 @@ test('the team picker changes the team in the URL and keeps the page', async ({ 
     .click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
+  await dialog.getByRole('textbox', { name: 'Search teams' }).fill('T1')
   await dialog
     .getByRole('button')
-    .filter({ hasText: /\d+ (games|maps)/ })
-    .nth(1)
+    .filter({ hasText: /\d+ (games|maps) in Season 2025/ })
+    .filter({ hasText: 'T1' })
+    .first()
     .click()
   await expect(page).toHaveURL(
-    (u) => u.pathname === APP.anyPage && u.searchParams.get('team') !== APP.team,
+    (u) => u.pathname === APP.anyPage.replace(APP.team, 't1') && !u.searchParams.has('window'),
   )
+})
+
+test('after a redirect, Back leaves the app', async ({ page }) => {
+  await page.goto('data:text/html,<h1>Outside</h1>')
+  await page.goto(`/draft?team=${APP.team}&opponent=lyon`)
+  await expect(page).toHaveURL((u) => u.pathname === `${APP.teamPath}/draft`)
+  await page.goBack()
+  await expect(page).toHaveURL(/^data:/)
 })
 
 for (const f of APP.filters) {
@@ -179,18 +189,33 @@ test('intro is absent when the system asks for reduced motion', async ({ page })
   await expect(page.locator('.intro')).toHaveCount(0)
 })
 
-test('the footer carries Riot notice, the licence line and the data cut', async ({ page }) => {
-  await open(page, `/?${base}`)
+const RIOT = `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
+
+test('the footer links About, Privacy and Terms and carries the Riot notice', async ({ page }) => {
+  await open(page, APP.teamPath)
   const footer = page.locator('footer')
-  await expect(footer).toContainText(
-    `${APP.name} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`,
-  )
-  await expect(footer).toContainText('for this hackathon only, aggregates only')
-  await expect(footer).toContainText(
-    'By average-67, not affiliated with Cloud9, JetBrains or GRID.',
-  )
-  await expect(footer).toContainText(/Data up to .+: [\d,]+ (games|maps), [\d,]+ teams/)
-  await expect(footer).not.toContainText(/Data up to [^:]* - /)
+  for (const [name, path] of [
+    ['About', '/about'],
+    ['Privacy', '/privacy'],
+    ['Terms', '/terms'],
+  ])
+    await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+  await expect(footer).toContainText(RIOT)
+})
+
+test('/terms carries the Riot notice, the licence line, the credit and the data cut', async ({
+  page,
+}) => {
+  const errors = watch(page)
+  await open(page, '/terms')
+  const terms = page.locator('main')
+  await expect(terms).toContainText(RIOT)
+  await expect(terms).toContainText('for this hackathon only, aggregates only')
+  await expect(terms).toContainText('By average-67, not affiliated with Cloud9, JetBrains or GRID.')
+  await expect(terms).toContainText('CC BY-SA 3.0')
+  await expect(terms).toContainText(/Data up to .+: [\d,]+ (games|maps), [\d,]+ teams/)
+  await expect(terms).not.toContainText(/Data up to [^:]* - /)
+  expect(errors).toEqual([])
 })
 
 test('an unknown address shows the 404 page with links to Start and the headline tools', async ({

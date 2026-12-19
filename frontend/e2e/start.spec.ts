@@ -10,7 +10,7 @@ test('Start has no inline team grid; Change team opens the one dialog and a pick
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Change team' }).click()
   const dialog = page.getByRole('dialog', { name: 'Who are you preparing for?' })
@@ -19,12 +19,14 @@ test('Start has no inline team grid; Change team opens the one dialog and a pick
   const cards = dialog.getByRole('button').filter({ hasText: /\d+ (games|maps)/ })
   await cards.nth(1).click()
   await expect(dialog).toBeHidden()
-  await expect(page).toHaveURL((u) => u.pathname === '/' && u.searchParams.get('team') !== APP.team)
+  await expect(page).toHaveURL(
+    (u) => /^\/teams\/[^/]+$/.test(u.pathname) && u.pathname !== APP.teamPath,
+  )
 })
 
 test('the sidebar team card opens the same dialog', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `/?${q}`)
+  await open(page, APP.teamPath)
   await page
     .locator('aside')
     .getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
@@ -33,6 +35,14 @@ test('the sidebar team card opens the same dialog', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page
+    .getByRole('dialog', { name: 'Navigation' })
+    .getByRole('button', { name: new RegExp(`^${APP.team.slice(0, 2)}`, 'i') })
+    .last()
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible()
 })
 
 test('the dialog has no serious accessibility issue', async ({ page }) => {
@@ -44,19 +54,22 @@ test('the dialog has no serious accessibility issue', async ({ page }) => {
   expect(await seriousAxe(page)).toEqual([])
 })
 
-test.describe('first visit', () => {
-  test.use({ reducedMotion: 'no-preference' })
-  test('the dialog opens by itself once after the intro, not after a reload', async ({ page }) => {
-    await page.goto(`/?${q}`)
-    await expect(page.getByRole('dialog', { name: 'Who are you preparing for?' })).toBeVisible({
-      timeout: 12_000,
-    })
-    await page.keyboard.press('Escape')
-    await page.reload()
-    await page.locator('h1').first().waitFor()
-    await page.waitForTimeout(1500)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
+test('with no team and none saved, / opens the team list', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0])
+  await open(page, '/')
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
+  await expect(page.locator('h1').first()).toHaveText('Who are you preparing for?')
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  for (const [from, , to] of APP.redirects) {
+    const want = new URL(to, page.url())
+    await page.goto(`${from}?window=all`)
+    await expect(page).toHaveURL(
+      (u) =>
+        u.pathname === want.pathname &&
+        [...want.searchParams].every(([k, v]) => u.searchParams.get(k) === v),
+    )
+  }
 })
 
 for (const vp of VIEWPORTS.concat([{ name: '1024', width: 1024, height: 800 }])) {
@@ -89,7 +102,7 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
   page,
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.path}?${q}`)
+  await open(page, `${APP.teamPath}/report`)
   const empty = page.getByRole('region', { name: 'Pick your team' })
   await expect(empty).toContainText('for the desk')
   await empty.getByRole('button', { name: 'Which team are you?' }).click()
@@ -100,7 +113,7 @@ test('Match report without an opponent explains itself and opens the dialog "Whi
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
     .click()
-  await expect(page).toHaveURL(/opponent=/)
+  await expect(page).toHaveURL(/vs=/)
   await expect(page.getByRole('region', { name: 'Pick your team' })).toHaveCount(0)
 })
 
@@ -119,26 +132,26 @@ test('your team is remembered on this device and fills in Match report and Head 
 }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await page.addInitScript((t) => localStorage.setItem('my-team', t), APP.opponent)
-  for (const path of [APP.report.path, '/matchup']) {
-    await open(page, `${path}?${q}`)
-    await expect(page).toHaveURL(new RegExp(`opponent=${APP.opponent}`))
+  for (const path of [`${APP.teamPath}/report`, `${APP.teamPath}/matchup`]) {
+    await open(page, path)
+    await expect(page).toHaveURL(new RegExp(`vs=${APP.opponent}`))
     await expect(page.locator('h1').first()).toHaveText(/ vs /)
   }
 })
 
 test('a pick in the prompt is remembered for the next page', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
-  await open(page, `${APP.report.path}?${q}`)
+  await open(page, `${APP.teamPath}/report`)
   await page
     .getByRole('region', { name: 'Pick your team' })
     .getByRole('button')
     .filter({ hasText: /\d+ (games|maps)/ })
     .first()
     .click()
-  await expect(page).toHaveURL(/opponent=/)
-  const picked = new URL(page.url()).searchParams.get('opponent')
-  await open(page, `/matchup?${q}`)
-  await expect(page).toHaveURL(new RegExp(`opponent=${picked}`))
+  await expect(page).toHaveURL(/vs=/)
+  const picked = new URL(page.url()).searchParams.get('vs')
+  await open(page, `${APP.teamPath}/matchup`)
+  await expect(page).toHaveURL(new RegExp(`vs=${picked}`))
 })
 
 test('your team not in the data: the report says so and still renders without the parts aimed at you', async ({
