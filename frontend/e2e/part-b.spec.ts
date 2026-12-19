@@ -250,18 +250,18 @@ test('Players: flags come from /api/players, and Russia and Belarus never show',
   page,
 }) => {
   const lineup = await (await page.request.get(`/api/teams/${APP.team}/players?window=all`)).json()
-  const [ru, by, ...rest] = (lineup.players as { name: string }[]).map((p) => p.name)
+  const [ru, by, cl] = (lineup.players as { name: string }[]).map((p) => p.name)
   await page.route('**/api/players', async (route) => {
     const res = await route.fetch()
     const body = await res.json()
     body.players[ru.toLowerCase()] = { country: 'ru', region: 'Europe' }
     body.players[by.toLowerCase()] = { country: 'by', region: 'Europe' }
+    body.players[cl.toLowerCase()] = { country: 'cl', region: 'Latin America' }
     await route.fulfill({ response: res, json: body })
   })
   await open(page, `/players?${q}&window=all`)
   const row = (name: string) => page.locator('main tbody tr').filter({ hasText: name })
-  await expect(row(rest[0])).toBeVisible()
-  await expect(page.locator('main tbody img[src^="/flags/"]').first()).toBeVisible()
+  await expect(row(cl).locator('img[src="/flags/cl.svg"]')).toBeVisible()
   await expect(page.locator('img[src$="/ru.svg"], img[src$="/by.svg"]')).toHaveCount(0)
   for (const name of [ru, by]) await expect(row(name).locator('img[src^="/flags/"]')).toHaveCount(0)
 })
