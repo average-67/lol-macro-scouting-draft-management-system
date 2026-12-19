@@ -47,31 +47,10 @@ export function Editable({
   placeholder?: string
 }) {
   const ref = useRef<HTMLElement>(null)
-  const timer = useRef<number>(undefined)
-  const flush = () => {
-    window.clearTimeout(timer.current)
-    const el = ref.current
-    const t = (el?.textContent ?? '').trim()
-    if (el && (t || placeholder) && t !== value) onCommit(t)
-  }
-  const latest = useRef(flush)
-  useLayoutEffect(() => {
-    latest.current = flush
-  })
   useLayoutEffect(() => {
     const el = ref.current
-    if (el && (el.textContent ?? '').trim() !== value) el.textContent = value
+    if (el && el.textContent !== value) el.textContent = value
   }, [value])
-  useLayoutEffect(() => {
-    const hide = () => latest.current()
-    window.addEventListener('pagehide', hide)
-    document.addEventListener('visibilitychange', hide)
-    return () => {
-      window.removeEventListener('pagehide', hide)
-      document.removeEventListener('visibilitychange', hide)
-      latest.current()
-    }
-  }, [])
   return (
     <Tag
       ref={ref}
@@ -82,12 +61,7 @@ export function Editable({
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       className={cn(className, 'ed-text')}
-      onInput={() => {
-        window.clearTimeout(timer.current)
-        timer.current = window.setTimeout(() => latest.current(), 600)
-      }}
       onBlur={(e: FocusEvent<HTMLElement>) => {
-        window.clearTimeout(timer.current)
         const t = (e.currentTarget.textContent ?? '').trim()
         if ((t || placeholder) && t !== value) onCommit(t)
         else e.currentTarget.textContent = value
@@ -241,7 +215,7 @@ function Checklist({
     <>
       <ul className="ed-check">
         {b.items.map((t, i) => (
-          <li key={t}>
+          <li key={i}>
             <input
               type="checkbox"
               checked={checked.includes(t)}

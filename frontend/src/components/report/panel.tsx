@@ -160,12 +160,11 @@ function Templates({ game }: { game: string }) {
   const ed = useContext(EditorCtx)!
   const { order } = useContext(OrderCtx)
   const heading = useRef<HTMLHeadingElement>(null)
-  const { templates, name, setName, save, apply, remove, undoApply, applied } = useTemplates({
+  const { templates, kept, name, setName, save, apply, remove, undoApply, applied } = useTemplates({
     game,
     draft: ed.draft,
     update: ed.update,
     say: ed.say,
-    keep: ed.keep,
     order,
   })
   return (
@@ -225,6 +224,12 @@ function Templates({ game }: { game: string }) {
           >
             Undo
           </button>
+        </p>
+      )}
+      {!kept && (
+        <p className="ed-overflow" role="alert">
+          Templates are not saved: this browser's storage is full or blocked. They stay until you
+          close this page.
         </p>
       )}
       {templates.length === 0 && <p className="ed-help">No template saved yet.</p>}

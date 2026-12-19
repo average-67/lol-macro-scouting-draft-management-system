@@ -495,3 +495,36 @@ test('a remembered team fills the opponent in and its old draft loads', async ({
   await expect(page).toHaveURL(/\/teams\/cloud9-kia\/report\?vs=lyon$/)
   await expectOldDraft(page, 'Their calls', true)
 })
+
+test('a checklist item renamed with pauses keeps the caret, Escape puts it back, the name stays after a reload', async ({
+  page,
+}) => {
+  await start(page)
+  await panel(page).getByRole('button', { name: 'Checklist' }).click()
+  await page.getByRole('textbox', { name: 'New checklist item' }).fill('Confirm side')
+  await page.getByRole('textbox', { name: 'New checklist item' }).press('Enter')
+  const item = page.getByRole('textbox', { name: 'Checklist item' })
+  await item.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' choice')
+  await page.waitForTimeout(800)
+  await page.keyboard.type(' first')
+  await expect(item).toBeFocused()
+  await expect(item).toHaveText('Confirm side choice first')
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('checkbox', { name: 'Done: Confirm side choice first' }),
+  ).toBeVisible()
+  await item.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' now')
+  await page.waitForTimeout(800)
+  await page.keyboard.press('Escape')
+  await expect(item).toHaveText('Confirm side choice first')
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit report' }).click()
+  await expect(
+    page.getByRole('checkbox', { name: 'Done: Confirm side choice first' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Reset all' }).click()
+})

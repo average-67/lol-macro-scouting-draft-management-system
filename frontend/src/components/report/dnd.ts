@@ -40,7 +40,6 @@ export type Api = {
   update: (fn: (d: Draft) => Draft) => void
   say: (s: string) => void
   saved: boolean
-  keep: (ok: boolean) => void
   setText: (id: string, value?: string, orig?: string) => void
   toggleItem: (section: string, key: string) => void
   pool: Entity[]

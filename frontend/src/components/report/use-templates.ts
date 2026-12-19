@@ -6,17 +6,17 @@ type Params = {
   draft: Draft
   update: (f: (d: Draft) => Draft) => void
   say: (s: string) => void
-  keep: (ok: boolean) => void
   order: (g: 'cover' | 'later') => string[]
 }
 
-export function useTemplates({ game, draft, update, say, keep, order }: Params) {
+export function useTemplates({ game, draft, update, say, order }: Params) {
   const [templates, setTemplates] = useState(() => loadTemplates(game))
   const [name, setName] = useState('')
+  const [kept, setKept] = useState(true)
   const [undo, setUndo] = useState<{ name: string; before: Draft; after: Draft }>()
   const keepTemplates = (next: Template[]) => {
     setTemplates(next)
-    keep(saveTemplates(game, next))
+    setKept(saveTemplates(game, next))
   }
   const apply = (t: Template) => {
     let after = draft
@@ -46,6 +46,7 @@ export function useTemplates({ game, draft, update, say, keep, order }: Params) 
   }
   return {
     templates,
+    kept,
     name,
     setName,
     save,

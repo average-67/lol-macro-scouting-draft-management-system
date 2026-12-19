@@ -192,7 +192,6 @@ function Inner({
     update,
     say,
     saved,
-    keep,
     pool,
     maps,
     board,
