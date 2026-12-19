@@ -33,7 +33,6 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
   if (top && !top.rate.thin) {
     const same = gapHere?.area === top.area
     items.push({
-      // "most" only when it is a majority; otherwise the largest share
       lead: `${top.rate.x * 2 > top.rate.n ? `Most of their ${noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${noun}`}${same ? `, ${more} the league` : ''}.`,
       rest: (
         <>
@@ -104,7 +103,6 @@ export function Body({
   const grid = m.team.grid
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
   const pin = (id: number) => setPinned((p) => (p === id ? null : id))
-  // grouped by area, busiest area first, so each area name is printed once
   const rank = new Map([...rows].sort((a, b) => b.rate.x - a.rate.x).map((r, i) => [r.area, i]))
   const listed = mineCells
     .filter((c) => !out(c) && (pinned === null || c.id === pinned))

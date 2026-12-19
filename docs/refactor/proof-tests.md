@@ -30,6 +30,7 @@ Titles are exact. A title with `{a, b}` is one test per value of its loop.
 | 4 | `part-b.spec.ts` | Vision: picking a phase asks the API for it, and the minute chart has x/n |
 | 4 | `part-b.spec.ts` | Vision: a phase with no kept cell is greyed with its reason in view |
 | 4 | `part-b.spec.ts` | Vision: the When chips, the map note and the map captions count the same control-ward total |
+| 4 | `part-b.spec.ts` | Vision: the Control wards view says ward spots are estimated |
 | 5 | `part-b.spec.ts` | surfaced fields: Economy shows raw CS per minute, Start pick bars name who plays it with x/n |
 | 6 | `pages.spec.ts` | /accuracy loads clean at {1440, 390} in {dark, light} |
 | 6 | `pages.spec.ts` | /accuracy puts a sample beside every percentage |

@@ -57,7 +57,6 @@ function dotsOf(layer: MapLayer, side: Side) {
   })
 }
 
-/** Shares by area of the drawn cells, each cell's count split by the part of its square in the area and rounded so the areas add up to the total; with fewer than 8 games or spots there is no verdict. */
 export function shares(
   layer: MapLayer,
   side: Side,

@@ -3,7 +3,6 @@ import { Block } from '@/components/shared/layout'
 import { cn } from '@/lib/utils'
 import { PHASES } from './vision-data'
 
-/** When in the game: the whole game or one phase, each with its share of the team's spots; a phase with no cell is greyed with the reason under the control. */
 export function When({
   m,
   noun,
@@ -78,7 +77,6 @@ export function When({
   )
 }
 
-/** The team's spots per minute of the game, the chosen phase lit; display only (the phase control above picks). */
 export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase }) {
   const minutes = m.minutes ?? []
   if (minutes.length === 0) return null
