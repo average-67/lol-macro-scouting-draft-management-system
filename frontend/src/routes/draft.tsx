@@ -2,11 +2,11 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ActionIn, Board, BoardIn, Ledger, Option, Role } from '@/api/generated'
 import { useBoard, useChampions, useDraftHabits, useFearless, useTeams } from '@/api/generated'
-import { ChampionIcon } from '@/components/scout/champion-icon'
-import { LaneLeaders } from '@/components/scout/lane-leaders'
-import { RateText } from '@/components/scout/rate'
-import { Card, Panel, Section } from '@/components/scout/section'
-import { fearlessSentence, FearlessStrip } from '@/components/scout/draft-calls'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { RateText } from '@/components/legacy/rate'
+import { Card, Panel, Section } from '@/components/legacy/section'
+import { fearlessSentence, FearlessStrip } from '@/components/draft/draft-calls'
 import {
   ChampionPicker,
   FearlessPool,
@@ -19,10 +19,10 @@ import {
   TEXT,
   TOP,
   sideOf,
-} from '@/components/scout/draft-board'
-import { NeedOpponent, rememberMyTeam, TeamField, useMyTeam } from '@/components/scout/team-picker'
-import { Segmented } from '@/components/scout/viz'
-import { WhyText } from '@/components/scout/why-text'
+} from '@/components/draft/draft-board'
+import { NeedOpponent, rememberMyTeam, TeamField, useMyTeam } from '@/components/legacy/team-picker'
+import { Segmented } from '@/components/legacy/viz'
+import { WhyText } from '@/components/shared/why-text'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/draft')({ component: DraftHelper })

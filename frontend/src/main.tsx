@@ -8,12 +8,12 @@ import {
 import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import './report-editor.css'
-import './motion.css'
-import { NotFound, RouteError, setApiDown } from './components/scout/error-screens'
-import { PixelMap } from './components/scout/pixel-map'
-import { isApi, ScoutClient } from './lib/query'
+import './styles/index.css'
+import './components/report/report-editor.css'
+import './styles/motion.css'
+import { NotFound, RouteError, setApiDown } from './components/legacy/error-screens'
+import { PixelMap } from './components/app/pixel-map'
+import { isApi, ScoutClient } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
 
 // Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.

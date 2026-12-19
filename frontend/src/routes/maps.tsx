@@ -2,9 +2,9 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import type { MapKind, MapLayer, MapOut, MapPhase, Rate } from '@/api/generated'
 import { useMaps } from '@/api/generated'
-import { MAP_IMAGE } from '@/components/scout/champion-icon'
-import { Card, EmptyState } from '@/components/scout/section'
-import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/scout/viz'
+import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { Card, EmptyState } from '@/components/legacy/section'
+import { Kpi, KpiStrip, Limited, Segmented, TableWrap, VerdictBand } from '@/components/legacy/viz'
 import {
   allSpots,
   type Cell,
@@ -13,14 +13,14 @@ import {
   MapLegend,
   MapPanel,
   RIFT_AREAS,
-} from '@/components/scout/map-explorer'
-import { AreaButtons } from '@/components/scout/map-zoom'
+} from '@/components/map/map-explorer'
+import { AreaButtons } from '@/components/map/map-zoom'
 import { cn } from '@/lib/utils'
-import { RateText } from '@/components/scout/rate'
-import { LolFilters } from '@/components/scout/lol-filters'
-import { PageHead, Status } from '@/components/scout/shell'
-import { windowLabel } from '@/lib/window'
-import { type Area, AREAS, areaCounts, areaOf } from '@/lib/areas'
+import { RateText } from '@/components/legacy/rate'
+import { LolFilters } from '@/components/legacy/lol-filters'
+import { PageHead, Status } from '@/components/legacy/shell'
+import { windowLabel } from '@/lib/nav/window'
+import { type Area, AREAS, areaCounts, areaOf } from '@/lib/map/areas'
 
 export const Route = createFileRoute('/maps')({ component: Maps })
 
