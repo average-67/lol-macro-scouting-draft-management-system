@@ -10,7 +10,7 @@ Hackathon brief, Category 2, one row per point. A point is "done" only when a te
 | Patch data | Window field "Patch" (single patch) | partial | window filter: All games widens the sample |
 | Exact patch ranges from-to | Window field | blocked by backend, in progress | fixme: Exact patch ranges |
 | Recent games | Window field and Event/Season choices; no "last N games" list | partial | window filter: All games widens the sample |
-| Opponent pick/ban against Cloud9 | Head to head | done | judge question 1: slot-by-slot ...; opponent filter ... |
+| Opponent pick/ban against Cloud9 | Head to head | done | judge question 1: bans aimed at them, with x/n games; opponent filter ... |
 | Recommended C9-specific draft strategy | Head to head advice; Draft board recommendations | done | Head to head: advice in words ...; Draft board: ... recommendations with reasons |
 | Draft board: modular, Fearless ready, pick/ban phases | Draft board: 20 steps, undo, start over | done | Draft board: the board shows 20 steps ...; each pick updates ... |
 | Fearless: shrinking pools in game 3 and game 5 | Draft board game tabs: "N of 156 open", locked list, Best of 1/3/5 | done (game 2 played in test; games 3 to 5 by series length) | Draft board: Fearless pool shrinks ...; series length ... |
