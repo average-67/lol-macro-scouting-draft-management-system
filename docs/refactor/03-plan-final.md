@@ -1261,6 +1261,7 @@ M22 was deleted in Phase 5 round 1: `LaneCounter` keeps `met` and `lane_games`, 
 - **Parallel:** with S6a (if still open), S6b and L8a.
 - **Acceptance:**
   - G7: the full suite passes on the S5b head with no allowed reds.
+  - An e2e visits `/terms`, so `GET /api/health` is covered again.
   - `npx playwright test --list` count equals E0 plus the new tests in `reveal.spec.ts`, `errors.spec.ts` and the Back test in `flows.spec.ts`. Retired tests are replaced one for one, and the PR lists the pairs and the new tests.
 - **Risk:** medium. Wrong rewrites could hide a real regression, so the PR lists old and new assertions side by side.
 
@@ -1588,6 +1589,7 @@ Derived from the specs at `c4bc668`. A test is listed when it asserts a pathname
 | `fixes` | the team search box takes focus when the team window opens (may) | Same |
 | `draft` | the older own-team key moves to my-team once, and the board follows a team change (may) | Team change now moves the path |
 | `flows` | intro plays on a fresh session, not after a reload (may) | Val's intro |
+| `z-api-coverage` | every endpoint in the contract is called by some page | `GET /api/health` fed only the old footer's data cut, which moves to `/terms`; no e2e visits `/terms` until E1 |
 
 From the E1 merge on, no test may be red at a merge.
 
