@@ -2459,13 +2459,10 @@
             "type": "integer"
           },
           "flex": {
-            "default": [],
-            "description": "Other roles the league plays it in (20%+ of its recent league picks).",
-            "items": {
-              "$ref": "#/components/schemas/Role"
-            },
+            "default": false,
+            "description": "More than one role holds over 10% of the champion's league picks.",
             "title": "Flex",
-            "type": "array"
+            "type": "boolean"
           },
           "role": {
             "anyOf": [
@@ -2477,6 +2474,15 @@
               }
             ],
             "description": "Picks: the role it would fill. Bans: the enemy role whose player wants it most. Null when no role applies."
+          },
+          "roles": {
+            "default": [],
+            "description": "The roles the league plays it in, most picks first. Picks: only the roles the team still has open. A record, not a tested call.",
+            "items": {
+              "$ref": "#/components/schemas/RoleCount"
+            },
+            "title": "Roles",
+            "type": "array"
           },
           "total": {
             "description": "The sample of the headline count; see `count`.",
@@ -3132,6 +3138,32 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "RoleCount": {
+        "description": "How often the league plays a champion in one role: `count` of `total` role-known picks.",
+        "properties": {
+          "count": {
+            "description": "Picks of the champion in this role in the league window.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "Role."
+          },
+          "total": {
+            "description": "Picks of the champion in any role in the league window.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "count",
+          "total"
+        ],
+        "title": "RoleCount",
+        "type": "object"
       },
       "RoleLane": {
         "description": "The team's lane gold at 15:00 in one role against the opposing laner.",
@@ -4060,7 +4092,7 @@
         "properties": {
           "code": {
             "$ref": "#/components/schemas/WhyCode",
-            "description": "player_plays: `subject` plays it (rate: of their last games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings)."
+            "description": "player_plays: `subject` plays it (rate: of their last games); in_player_pool: the same for a ban, the enemy player `subject` plays it; banned_against_us: the enemy was banned it in phase 1 (rate: times, of its games); league_priority: the league bans it in `phase` (rate: of the latest 60 games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings)."
           },
           "phase": {
             "anyOf": [
@@ -4115,7 +4147,10 @@
           "team_bans_phase",
           "team_banned_series",
           "banned_against_opponent",
-          "team_banned_versus"
+          "team_banned_versus",
+          "in_player_pool",
+          "banned_against_us",
+          "league_priority"
         ],
         "title": "WhyCode",
         "type": "string"

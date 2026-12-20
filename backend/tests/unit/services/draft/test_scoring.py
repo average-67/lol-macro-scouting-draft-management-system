@@ -89,8 +89,23 @@ def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
         modified = {**OURS, "mid": "Gnar"}
         c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     d = Drafter(c)
-    assert d.flex("Gnar", "top") == ["mid"]
-    assert d.flex("Aatrox", "top") == []
+    roles, flex = d.roles("Gnar")
+    assert flex
+    assert [(r.role, r.count, r.total) for r in roles][:2] == [("top", 9, 12), ("mid", 3, 12)]
+    assert not d.roles("Aatrox")[1]
+
+
+def test_pick_roles_keep_only_the_roles_the_team_has_open() -> None:
+    c = counts()
+    for i in range(3):
+        modified = {**OURS, "mid": "Gnar"}
+        c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+    d = Drafter(c)
+    s = situation("pick")
+    assert {r.role for r in d.roles("Gnar", s)[0]} == {"top", "mid"}
+    filled = replace(s, picked={**s.picked, US: [("Ahri", "mid")]})
+    assert [r.role for r in d.roles("Gnar", filled)[0]] == ["top"]
+    assert d.roles("Gnar", filled)[1]
 
 
 def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> None:
@@ -217,7 +232,7 @@ def test_scoring_with_fake_counts() -> None:
     assert [o.champion for o in bans] == ["Syndra", "Zed"]
     zed = bans[1]
     assert zed.role is None
-    assert [(w.code, w.phase) for w in zed.why] == [(WhyCode.league_bans_phase, 1)]
+    assert [(w.code, w.phase) for w in zed.why] == [(WhyCode.league_priority, 1)]
 
 
 class BannedAgainstCounts(FakeCounts):
@@ -240,7 +255,10 @@ def test_phase_one_bans_add_banned_against_head_to_head_and_recent_bans() -> Non
     options = d.options(one)
     assert [o.champion for o in options] == ["Ahri", "Zed", "Lux", "Kayn", "Syndra"]
     why = {o.champion: [(w.code, x_of_n(w.rate)) for w in o.why if w.rate] for o in options}
-    assert (WhyCode.banned_against_opponent, "6/10") in why["Lux"]
+    assert (WhyCode.banned_against_us, "6/10") in why["Lux"]
     assert (WhyCode.team_banned_versus, "2/2") in why["Kayn"]
+    phases = {w.code: w.phase for o in options for w in o.why}
+    assert phases[WhyCode.banned_against_us] == 1
+    assert phases[WhyCode.team_banned_versus] == 1
     plain = Drafter(FakeCounts()).options(two)
     assert [o.champion for o in d.options(two)] == [o.champion for o in plain]

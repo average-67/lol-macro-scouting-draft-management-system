@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
-from lol_draft.schemas.drafter import Option, Why
+from lol_draft.schemas.drafter import Option, RoleCount, Why
 from lol_draft.schemas.enums import Role, WhyCode
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ VERSUS_WEIGHT = 0.5
 RECENT_WEIGHT = 0.5
 FACES_OWN_PICK = 1.3
 PHASE_TWO = 2
-FLEX_SHARE = 0.2
+FLEX_SHARE = 0.1
 PRESENCE_SHOWN = 0.2  # a pick's ban rate is named as a reason from here
 SURE_SHARE = 0.74  # top fifth of 2025 H2 pick lists by top-5 share of the score
 OPEN_SHARE = 0.60  # bottom fifth
@@ -99,7 +99,7 @@ class Drafter:
             out[role] = [
                 (
                     round(score[c], 4),
-                    _option(c, Role(role), self._pick_why(s, lane, c, team), self.flex(c, role)),
+                    _option(c, Role(role), self._pick_why(s, lane, c, team), self.roles(c, s)),
                 )
                 for c in top
             ]
@@ -136,14 +136,18 @@ class Drafter:
             why.append(Why(code=WhyCode.league_picks_role, rate=rate))
         return why
 
-    def flex(self, champion: str, role: str | None) -> list[Role]:
+    # picks: the roles the team has not filled yet; bans: every role
+    def roles(self, champion: str, s: Situation | None = None) -> tuple[list[RoleCount], bool]:
         meta = self.c.role_meta()
         total = sum(meta[r][champion] for r in meta)
-        return [
-            Role(r)
-            for r in ROLES
-            if r != role and total and meta.get(r, Counter())[champion] / total >= FLEX_SHARE
-        ]
+        found = sorted(
+            ((meta[r][champion], r) for r in ROLES if r in meta and meta[r][champion]),
+            key=lambda x: (-x[0], ROLES.index(x[1])),
+        )
+        flex = sum(k / total > FLEX_SHARE for k, _ in found) > 1
+        open_ = None if s is None or s.kind == "ban" else self.open_roles(s, s.team)
+        rows = [RoleCount(role=Role(r), count=k, total=total) for k, r in found]
+        return [x for x in rows if open_ is None or x.role in open_], flex
 
     # k/n is this champion's share of picks in the role beside that teammate.
     def _pairs(self, s: Situation, role: str) -> dict[str, tuple[str, int, int]]:
@@ -178,7 +182,9 @@ class Drafter:
             tally.add(champion, HABIT_WEIGHT * k / (n + TEAM_PRIOR), why)
         if s.phase == 1:
             for champion in s.series_bans.get(s.team, frozenset()):
-                tally.add(champion, SERIES_BAN_WEIGHT, Why(code=WhyCode.team_banned_series))
+                tally.add(
+                    champion, SERIES_BAN_WEIGHT, Why(code=WhyCode.team_banned_series, phase=1)
+                )
             self._phase_one_bans(s, tally)
         league = self.c.league_bans(s.phase)
         games_seen = self.c.games()
@@ -187,20 +193,20 @@ class Drafter:
         out = []
         for c in tally.top(shown, s.gone):
             rate = Share(count=league[c], total=games_seen)
-            why = [*tally.why[c], Why(code=WhyCode.league_bans_phase, phase=s.phase, rate=rate)]
+            why = [*tally.why[c], Why(code=WhyCode.league_priority, phase=s.phase, rate=rate)]
             role = tally.role.get(c)
-            out.append(_option(c, Role(role) if role else None, why, self.flex(c, role)))
+            out.append(_option(c, Role(role) if role else None, why, self.roles(c, s)))
         return out
 
     # held out 2026: 1693 of 2658 phase-1 bans in the top 5, docs/evaluation.md
     def _phase_one_bans(self, s: Situation, tally: _Tally) -> None:
         shot, n = self.c.bans_against(s.opponent, 1)
         for champion, k in shot.items():
-            why = Why(code=WhyCode.banned_against_opponent, rate=Share(count=k, total=n))
+            why = Why(code=WhyCode.banned_against_us, phase=1, rate=Share(count=k, total=n))
             tally.add(champion, AGAINST_WEIGHT * k / n, why)
         met, n = self.c.versus_bans(s.team, s.opponent, 1)
         for champion, k in met.items():
-            why = Why(code=WhyCode.team_banned_versus, rate=Share(count=k, total=n))
+            why = Why(code=WhyCode.team_banned_versus, phase=1, rate=Share(count=k, total=n))
             tally.add(champion, VERSUS_WEIGHT * k / n, why)
         for champion, share in self.c.recent_bans(s.team, 1).items():
             tally.add(champion, RECENT_WEIGHT * share)
@@ -215,7 +221,9 @@ class Drafter:
             boost = FACES_OWN_PICK if phase_two and role in mine_filled else 1.0
             for champion, rate in self.c.player_rates(seat.player, role, s.gone).items():
                 played = self.c.shown_games(seat.player, champion)
-                why = Why(code=WhyCode.player_plays, subject=seat.name, rate=played)
+                why = Why(
+                    code=WhyCode.in_player_pool, subject=seat.name, phase=s.phase, rate=played
+                )
                 tally.add(champion, boost * rate, why if played.count else None)
                 tally.claim(champion, role, rate)
 
@@ -256,10 +264,18 @@ class _Tally:
 
 
 # the row's x of n: the first reason that carries a count
-def _option(champion: str, role: Role | None, why: list[Why], flex: list[Role]) -> Option:
+def _option(
+    champion: str, role: Role | None, why: list[Why], roles: tuple[list[RoleCount], bool]
+) -> Option:
     head = next((w.rate for w in why if w.rate), Share(count=0, total=0))
     return Option(
-        champion=champion, role=role, why=why, count=head.count, total=head.total, flex=flex
+        champion=champion,
+        role=role,
+        why=why,
+        count=head.count,
+        total=head.total,
+        roles=roles[0],
+        flex=roles[1],
     )
 
 
