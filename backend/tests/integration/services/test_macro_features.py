@@ -281,10 +281,19 @@ def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_g
         Side("tl", list("FGHIJ")),
         when=june,
     )
+    db.game(
+        Side("c9", list("ABCDE"), takes=[("dragon", 600)]),
+        Side("tl", list("FGHIJ")),
+        when=july + timedelta(days=2),
+    )
+    undated = db.games[-1]["game"]
+    for row in db.teams:
+        if row["game"] == undated and row["team"] == "c9":
+            row["started_at"] = None
     out = objectives.build(connect(db), "c9", "2026")
     assert out is not None
     rows = {v.objective: v for v in out.vision_before}
     assert list(rows) == ["dragon", "baron", "atakhan", "grubs"]
     assert (rows["dragon"].with_ward.count, rows["dragon"].with_ward.total) == (1, 2)
     assert (rows["baron"].with_ward.count, rows["baron"].with_ward.total) == (1, 2)  # red view
-    assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 1)
+    assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 2)

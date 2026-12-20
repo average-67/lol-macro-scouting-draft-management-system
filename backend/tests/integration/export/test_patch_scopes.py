@@ -76,6 +76,9 @@ def test_leagues_and_markers_of_a_team(tmp_path: Path) -> None:
     for row in db.players:
         if row["game"] == "g2" and row["team"] == "a" and row["role"] == "jungle":
             row["name"] = "newcomer"
+        if row["game"] == "g1" and row["team"] == "a" and row["role"] == "jungle":
+            row["name"] = "undated"
+            row["started_at"] = None
 
     found = _filters_of(tmp_path, db)
 

@@ -158,6 +158,8 @@ def _markers(mine: list[Row], played: list[Row]) -> list[Marker]:
             last_patch = r.patch
     by_game: dict[str, tuple[str, set[str]]] = {}
     for r in played:
+        if r.started_at is None:
+            continue
         day, names = by_game.setdefault(r.game, (r.started_at.date().isoformat(), set()))
         names.add(r.name)
     before: set[str] | None = None

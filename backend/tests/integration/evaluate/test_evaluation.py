@@ -19,7 +19,7 @@ from lol_draft.evaluate.evaluation import (
     to_markdown,
 )
 from lol_draft.evaluate.shrink import _season, shrink_test
-from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
+from lol_draft.evaluate.win_estimate import _draft_gaps, win_draft_test, win_estimate_test
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
 from lol_draft.schemas.evaluation import EvalRow, TestNote
@@ -386,6 +386,50 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     assert note.baseline is not None
     assert note.score < note.baseline
     assert note.evidence == Evidence.estimated
+
+
+def test_win_estimate_is_untested_when_called_games_have_no_season(tmp_path: Path) -> None:
+    db = BuildDb()
+    for _ in range(20):
+        db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+        db.games[-1]["season"] = None
+
+    note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
+
+    assert (note.key, note.evidence) == (CheckKey.win_estimate, Evidence.untested)
+
+
+def test_draft_gaps_do_not_share_champion_results_at_the_same_start_time() -> None:
+    rows = [
+        {
+            "started_at": START + timedelta(days=i),
+            "game": f"history-{i}",
+            "series": f"history-{i}",
+            "season": 2026,
+            "blue": "a",
+            "red": "b",
+            "winner": "b",
+        }
+        for i in range(10)
+    ]
+    at = START + timedelta(days=10)
+    rows.extend(
+        {
+            "started_at": at,
+            "game": game,
+            "series": game,
+            "season": 2026,
+            "blue": "a",
+            "red": "b",
+            "winner": "a",
+        }
+        for game in ("same-1", "same-2")
+    )
+    drafts = {row["game"]: {"a": ["Aatrox"]} for row in rows}
+
+    gaps = {called.game: gap for called, gap in _draft_gaps(rows, drafts)}
+
+    assert gaps["same-1"] == gaps["same-2"]
 
 
 def test_the_draft_term_is_untested_with_one_season_to_score_and_none_to_fit(
