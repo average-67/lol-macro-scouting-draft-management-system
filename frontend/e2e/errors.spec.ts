@@ -68,7 +68,7 @@ test('loading: /, a team page and /teams show the shell and a skeleton while the
   }
   await page.unroute('**/api/teams')
   await Promise.all(held.map((r) => r.continue().catch(() => {})))
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Who are you preparing for?')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the team to scout')
 })
 
 test('page error: Players shows the error notice for a failed answer and the API banner for no answer, each with a retry that shows the page', async ({

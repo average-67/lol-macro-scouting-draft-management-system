@@ -61,7 +61,7 @@ test('with no team and none saved, / opens the team list', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0])
   await open(page, '/')
   await expect(page).toHaveURL((u) => u.pathname === '/teams')
-  await expect(page.locator('h1').first()).toHaveText('Who are you preparing for?')
+  await expect(page.locator('h1').first()).toHaveText('Choose the team to scout')
   await expect(page.getByRole('main').getByRole('textbox', { name: 'Search teams' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   for (const [from, , to] of APP.redirects) {
