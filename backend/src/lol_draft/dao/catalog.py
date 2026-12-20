@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import PATCHES
+from lol_draft.core.windows import ALL, PATCHES, is_last, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
 from lol_draft.dao.app_schema import (
     catalog_champions,
@@ -28,9 +28,14 @@ from lol_draft.schemas.catalog import (
 )
 from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, WindowKind
 from lol_draft.schemas.presence import ChampionPresenceOut, PresenceEntry
+from lol_draft.schemas.window import Window
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
+
+
+# first and last day of the months GRID undercounts Control Ward placements (2026-01 to 2026-06)
+WARD_GAP = ("2026-01-01", "2026-06-30")
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +136,55 @@ class Catalog:
         meta = Filters.model_validate(found).meta
         return meta.value if meta else None
 
+    # the window by name: kind from the key, the event name and the meta key from the stored filters
+    # (a team without them, as in a bare test database, keeps the event slug and has no meta)
+    def window(self, team: str, key: str) -> Window:
+        found = self.answers.find(Feature.filters, team_key(team))
+        stored = Filters.model_validate(found) if found is not None else None
+        slugs = [w.value for w in stored.windows if w.kind == WindowKind.event] if stored else []
+        names = dict(zip(slugs, (e.value for e in stored.events), strict=False)) if stored else {}
+        scope = window_scope(key)
+        span = patch_range(key)
+        if key == ALL:
+            kind = WindowKind.all
+        elif is_last(key):
+            kind = WindowKind.last
+        elif stored and stored.meta and stored.meta.value == key:
+            kind = WindowKind.meta
+        elif is_range(key):
+            kind = (
+                WindowKind.range
+                if scope == ALL
+                else WindowKind.season_range
+                if scope.isdigit()
+                else WindowKind.event_range
+            )
+        else:
+            kind = WindowKind.season if key.isdigit() else WindowKind.event
+        season = scope if scope.isdigit() else None
+        event = None if season or scope == ALL or is_last(key) or kind == WindowKind.meta else scope
+        return Window(
+            key=key,
+            kind=kind,
+            season=season,
+            event=names.get(event, event) if event else None,
+            patches=[".".join(map(str, v)) for v in span] if span else [],
+        )
+
+    # a window whose games all fall in the months the ward placements were undercounted
+    def in_ward_gap(self, team: str, key: str) -> bool:
+        found = self.answers.find(Feature.filters, team_key(team))
+        if found is None:
+            return False
+        entry = next((w for w in Filters.model_validate(found).windows if w.value == key), None)
+        return bool(
+            entry
+            and entry.first
+            and entry.last
+            and WARD_GAP[0] <= entry.first
+            and entry.last <= WARD_GAP[1]
+        )
+
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
 
@@ -167,7 +221,9 @@ class Catalog:
             ],
         )
 
-    def filter_values(self, team: str, window: str, games: int) -> FiltersOut:
+    def filter_values(
+        self, team: str, window: str, games: int, named: Window | None = None
+    ) -> FiltersOut:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.find(Feature.filters, team_key(team))
@@ -175,7 +231,7 @@ class Catalog:
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
         stored = Filters.model_validate(found)
         return FiltersOut(
-            window=window,
+            window=named or self.window(team, window),
             games=games,
             seasons=[ValueGames(value=w.value, games=w.played) for w in stored.seasons],
             # the stored event entries carry the event name; the `window` key is in `windows`

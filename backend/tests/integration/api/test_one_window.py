@@ -43,7 +43,10 @@ def test_every_route_defaults_to_the_meta_window_and_echoes_it(
     assert r.status_code == 200, r.text
     body = r.json()
     assert (body["window"], body["games"]) == (meta["window"], meta["games"])
-    assert _get(client, route, window="all").json()["window"] == "all"
+    assert body["window"]["kind"] == "meta"
+    assert body["window"]["patches"] == ["16.1", "16.1"]
+    whole = _get(client, route, window="all").json()["window"]
+    assert whole == {"key": "all", "kind": "all", "season": None, "event": None, "patches": []}
 
 
 def test_filters_echo_the_window_they_count(client: TestClient) -> None:
@@ -51,7 +54,7 @@ def test_filters_echo_the_window_they_count(client: TestClient) -> None:
     shown = _get(client, "players").json()
     assert (body["window"], body["games"]) == (shown["window"], shown["games"])
     whole = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()
-    assert (whole["window"], whole["games"]) == ("all", 24)
+    assert (whole["window"]["key"], whole["games"]) == ("all", 24)
     missing = client.get(f"/api/teams/{A}/filters", params={"window": "nowhere"})
     assert (missing.status_code, missing.json()["code"]) == (404, "window_not_found")
 

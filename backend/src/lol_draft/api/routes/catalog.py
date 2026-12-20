@@ -120,6 +120,6 @@ def scoped() -> APIRouter:
         team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
     ) -> FiltersOut:
         f = policy.filters(team, window, None, meta=True)
-        return catalog.filter_values(team, f.window, f.games)
+        return catalog.filter_values(team, f.window, f.games, f.named)
 
     return r
