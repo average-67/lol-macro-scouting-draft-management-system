@@ -167,18 +167,26 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
     assert (win.records[A].count, win.records[A].total) == (12, 12)
 
 
-def test_options_say_what_the_team_picked_after_the_enemy_pick_before(counts: CounterDao) -> None:
+def test_the_board_lists_the_teams_picks_after_the_enemy_pick_and_the_previous_action(
+    counts: CounterDao,
+) -> None:
     first = ActionIn(kind="pick", team=A, champion="Aatrox")
     board = build_board(counts, series([*bans(6), first]))
     assert board.options is not None
     assert board.options.team == B
-    gnar = next(o for o in board.options.options if o.champion == "Gnar")
-    assert gnar.after is not None
-    assert (gnar.after.trigger, gnar.after.count, gnar.after.total) == ("Aatrox", 6, 6)
+    for after in (board.options.after_pick, board.options.after_action):
+        assert 0 < len(after) <= 5
+        assert "Aatrox" not in [a.champion for a in after]
+        gnar = next(a for a in after if a.champion == "Gnar")
+        assert (gnar.count, gnar.total) == (6, 6)
 
 
-def test_options_have_no_after_when_no_trigger_is_known(counts: CounterDao) -> None:
+def test_the_board_has_no_pick_list_before_an_enemy_pick_and_none_on_a_ban(
+    counts: CounterDao,
+) -> None:
+    ban_step = build_board(counts, series([]))
+    assert ban_step.options is not None
+    assert (ban_step.options.after_pick, ban_step.options.after_action) == ([], [])
     board = build_board(counts, series(bans(6)))
     assert board.options is not None
-    assert board.options.kind == "pick"
-    assert all(o.after is None for o in board.options.options)
+    assert board.options.after_pick == []

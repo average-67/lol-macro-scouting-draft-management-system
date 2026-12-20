@@ -7,6 +7,7 @@ from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
+from lol_draft.services.draft.replies import reply_rows
 from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None =
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, slugs)
     out |= lane_rows(t)
+    out["pick_reply"] = reply_rows(t, slugs)
     out |= rating_rows(t, slugs)
     return out
 
@@ -56,7 +58,6 @@ def counter_rows(
         "team_versus": [],
         "team_recent": [],
         "role_slots": [],
-        "pick_reply": [],
     }
     for team, games in c.team_picks.items():
         if len(games) < MIN_COUNT or team not in teams:
@@ -85,7 +86,6 @@ def counter_rows(
             {"team": key, "phase": ph, "champion": ch, "share": round(w / total, 2)}
             for (ph, ch), w in c.recent.get(team, {}).items()
         ]
-        out["pick_reply"] += _replies(key, c.replies.get(team, ()))
         slots = Counter((at, r) for g in c.role_slots.get(team, ()) for at, r in g)
         games_at = Counter()
         for (at, _), k in slots.items():
@@ -124,27 +124,6 @@ def counter_rows(
             if by_role[r] >= MIN_COUNT
         ]
     return out
-
-
-# per trigger: the games it came up in, and the games each reply followed it
-def _replies(key: str, games: Iterable[list[tuple[str, str, str | None]]]) -> list[dict[str, Any]]:
-    seen: Counter[tuple[str, str]] = Counter()
-    followed: Counter[tuple[str, str, str]] = Counter()
-    for g in games:
-        seen.update({(kind, trigger) for kind, trigger, _ in g})
-        followed.update({(kind, trigger, reply) for kind, trigger, reply in g if reply})
-    return [
-        {
-            "team": key,
-            "trigger_kind": kind,
-            "trigger_champion": trigger,
-            "champion": reply,
-            "k": k,
-            "games": seen[kind, trigger],
-        }
-        for (kind, trigger, reply), k in followed.items()
-        if k >= MIN_COUNT
-    ]
 
 
 def _pool(c: Counts, handles: dict[str, str]) -> list[dict[str, Any]]:

@@ -172,26 +172,26 @@
         "type": "object"
       },
       "After": {
-        "description": "The team's reply history: `count` of `total` games it picked this after `trigger`.",
+        "description": "One champion of a list the team's own habit gives: it picked it `count` of `total` games.",
         "properties": {
+          "champion": {
+            "description": "Champion name.",
+            "title": "Champion",
+            "type": "string"
+          },
           "count": {
-            "description": "Games it picked this champion after the trigger.",
+            "description": "Games of the team's current event it picked it in that spot.",
             "title": "Count",
             "type": "integer"
           },
           "total": {
-            "description": "Games the trigger came up in.",
+            "description": "Games of the team's current event the spot came up in.",
             "title": "Total",
             "type": "integer"
-          },
-          "trigger": {
-            "description": "The champion the team answered: the enemy pick just before, or the enemy ban of one of its own champions.",
-            "title": "Trigger",
-            "type": "string"
           }
         },
         "required": [
-          "trigger",
+          "champion",
           "count",
           "total"
         ],
@@ -2832,17 +2832,6 @@
       "Option": {
         "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\n`test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.",
         "properties": {
-          "after": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/After"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Picks: the most repeated trigger of this champion for the acting team, an enemy pick just made (pick-into-pick) or an enemy ban of its champion (ban-shield); null when none."
-          },
           "champion": {
             "description": "Champion name.",
             "title": "Champion",
@@ -4141,6 +4130,24 @@
       "StepOptions": {
         "description": "The lists for one draft step: up to 5 per open role for a pick, 5 for a ban.",
         "properties": {
+          "after_action": {
+            "default": [],
+            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step.",
+            "items": {
+              "$ref": "#/components/schemas/After"
+            },
+            "title": "After Action",
+            "type": "array"
+          },
+          "after_pick": {
+            "default": [],
+            "description": "Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it.",
+            "items": {
+              "$ref": "#/components/schemas/After"
+            },
+            "title": "After Pick",
+            "type": "array"
+          },
           "kind": {
             "$ref": "#/components/schemas/Kind",
             "description": "pick or ban."

@@ -42,14 +42,11 @@ class Why(Out):
 
 
 class After(Out):
-    """The team's reply history: `count` of `total` games it picked this after `trigger`."""
+    """One champion of a list the team's own habit gives: it picked it `count` of `total` games."""
 
-    trigger: str = Field(
-        description="The champion the team answered: the enemy pick just before, or the enemy "
-        "ban of one of its own champions."
-    )
-    count: int = Field(description="Games it picked this champion after the trigger.")
-    total: int = Field(description="Games the trigger came up in.")
+    champion: str = Field(description="Champion name.")
+    count: int = Field(description="Games of the team's current event it picked it in that spot.")
+    total: int = Field(description="Games of the team's current event the spot came up in.")
 
 
 class Option(Out):
@@ -72,12 +69,6 @@ class Option(Out):
         description="The reasons behind it (player, lane answer, teammate pair, team habit, "
         "league), each with its count; no ordering by strength."
     )
-    after: After | None = Field(
-        default=None,
-        description="Picks: the most repeated trigger of this champion for the acting team, an "
-        "enemy pick just made (pick-into-pick) or an enemy ban of its champion (ban-shield); "
-        "null when none.",
-    )
     flex: list[Role] = Field(
         default=[],
         description="Other roles the league plays it in (20%+ of its recent league picks).",
@@ -95,6 +86,17 @@ class StepOptions(Out):
     options: list[Option] = Field(
         description="Pick: per open role in `role_order`, up to 5 options, best first. Ban: up "
         "to 5 options, best first."
+    )
+    after_pick: list[After] = Field(
+        default=[],
+        description="Pick: up to 5 names the team picked right after the enemy's last pick was "
+        "the one now, then the league's, then the team's and the league's usual picks; none "
+        "before an enemy pick. Beside `options`, never reordering it.",
+    )
+    after_action: list[After] = Field(
+        default=[],
+        description="Pick: the same list for the previous draft action of either team and kind "
+        "(a ban or a pick); none at the first step.",
     )
     role_order: list[Role] = Field(
         default=[],

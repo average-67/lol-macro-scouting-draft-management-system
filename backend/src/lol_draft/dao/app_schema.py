@@ -131,9 +131,10 @@ role_answers = Table(
 pick_reply = Table(
     "pick_reply",
     metadata,
+    Column("event", String),
     Column("team", String),
-    Column("trigger_kind", String),
-    Column("trigger_champion", String),
+    Column("rule", String),
+    Column("trigger", String),
     Column("champion", String),
     Column("k", BigInteger),
     Column("games", BigInteger),
