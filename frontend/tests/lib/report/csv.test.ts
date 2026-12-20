@@ -5,7 +5,7 @@ import { emptyDraft } from '@/lib/report/report-store'
 import { BLOCKS } from '@/components/report/blocks'
 import type { SheetOut } from '@/api/generated'
 
-const rate = (x: number, n: number) => ({ x, n, unit: 'games', low: null, high: null, thin: n < 8 })
+const rate = (count: number, total: number) => ({ count, total })
 const sheet = {
   first_bans: [{ champion: 'Azir', rate: rate(12, 20) }],
   first_picks: [{ champion: 'Ahri', rate: rate(3, 20) }],

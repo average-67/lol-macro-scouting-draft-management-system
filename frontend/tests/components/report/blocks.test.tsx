@@ -27,7 +27,7 @@ test('reorder: blocks move by one and cross from cover to later pages', () => {
   })
 })
 
-const rate = (x: number, n: number) => ({ x, n, unit: 'games', low: null, high: null, thin: n < 8 })
+const rate = (count: number, total: number) => ({ count, total })
 const extra = {
   state: { wins: { c9: 1, t1: 0 }, game_number: 2, over: false, locked: ['Azir'] },
   objectives: {
@@ -39,7 +39,7 @@ const extra = {
   matchup: {
     head_to_head: {
       games: rate(3, 5),
-      series_won: { ...rate(1, 2), unit: 'series' },
+      series_won: rate(1, 2),
       blue: rate(2, 3),
       red: rate(1, 2),
       first_pick: rate(0, 0),
@@ -47,8 +47,8 @@ const extra = {
   },
   flags: {
     flags: [
-      { subject: 'Azir', why: 'ban_line', evidence: 'repeats', rate: rate(6, 10) },
-      { subject: 'Ahri', why: 'pick_line', evidence: 'history', rate: rate(5, 10) },
+      { kind: 'ban_line', subject: 'Azir', count: 6, total: 10, league: null },
+      { kind: 'gd15', subject: null, count: 5, total: 10, league: null, value: 300 },
     ],
   },
 }

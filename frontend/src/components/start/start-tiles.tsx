@@ -13,7 +13,7 @@ import { allSpots, cellsOf, heatRadius, heatWeight } from '@/components/map/map-
 import { useRouteTeam } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { ChampionIcon, MAP_IMAGE } from '../shared/champion-icon'
-import { RateText } from '../shared/rate'
+import { Share } from '../shared/count'
 import { FeatureTile, Peek } from './feature-tile'
 import { useStartSearch } from './start-blocks'
 
@@ -51,7 +51,7 @@ export function DraftTile() {
 export function CounterTile() {
   const { team, window } = useStart()
   const q = useDraftHabits(team, { window })
-  const pick = ok(q.data)?.first_picks.find((c) => c.rate.n > 0)
+  const pick = ok(q.data)?.first_picks.find((c) => c.rate.total > 0)
   return (
     <FeatureTile
       to="/teams/$team/draft"
@@ -65,7 +65,7 @@ export function CounterTile() {
           <div className="flex items-center gap-2">
             <ChampionIcon name={c.champion} size={28} />
             <span className="min-w-0 flex-1">Likeliest first pick: {c.champion}</span>
-            <RateText rate={c.rate} compact />
+            <Share value={c.rate} compact />
           </div>
         )}
       </Peek>
@@ -76,7 +76,7 @@ export function CounterTile() {
 export function BriefTile() {
   const { team, window } = useStart()
   const q = useDraftHabits(team, { window })
-  const ban = ok(q.data)?.first_bans.find((c) => c.rate.n > 0)
+  const ban = ok(q.data)?.first_bans.find((c) => c.rate.total > 0)
   return (
     <FeatureTile
       to="/teams/$team/report"
@@ -90,7 +90,7 @@ export function BriefTile() {
           <div className="flex items-center gap-2">
             <ChampionIcon name={c.champion} size={28} banned />
             <span className="min-w-0 flex-1">First ban: {c.champion}</span>
-            <RateText rate={c.rate} compact />
+            <Share value={c.rate} compact />
           </div>
         )}
       </Peek>
@@ -142,7 +142,7 @@ export function ObjectivesTile() {
         {(o) => (
           <>
             <div className="text-label text-muted-foreground">First turret taken</div>
-            <RateText rate={o.first_turret.took} className="text-kpi" />
+            <Share value={o.first_turret.took} className="text-kpi" />
           </>
         )}
       </Peek>
@@ -167,7 +167,7 @@ export function JungleTile() {
             <div className="text-label text-muted-foreground">
               Top-half starts, season {j.split.match(/\d{4}$/)?.[0]}
             </div>
-            <RateText rate={j.team} className="text-kpi" />
+            <Share value={j.team} className="text-kpi" />
           </>
         )}
       </Peek>
@@ -196,7 +196,7 @@ export function EconomyTile() {
                 {Math.abs(g)}
               </span>
               <span className="xn">
-                gold at 15:00, {e.games.x}/{e.games.n} games
+                gold at 15:00, {e.games.count}/{e.games.total} games
               </span>
             </div>
           )
@@ -249,10 +249,10 @@ export function MatchupTile() {
   const { team, window, vs } = useStart()
   const q = useMatchup(team, { opponent: vs ?? '', window }, { query: { enabled: !!vs } })
   const m = ok(q.data)
-  const habits = useDraftHabits(team, { window: m?.scope.window }, { query: { enabled: !!m } })
+  const habits = useDraftHabits(team, { window: m?.window }, { query: { enabled: !!m } })
   const aimed = ok(habits.data)
-    ?.champions.filter((c) => c.banned_against.x > 0)
-    .sort((a, b) => b.banned_against.x - a.banned_against.x)[0]
+    ?.champions.filter((c) => c.banned_against.count > 0)
+    .sort((a, b) => b.banned_against.count - a.banned_against.count)[0]
   return (
     <FeatureTile
       to="/teams/$team/matchup"
@@ -267,7 +267,7 @@ export function MatchupTile() {
             <div className="flex items-center gap-2">
               <ChampionIcon name={a.champion} size={28} banned />
               <span>Ban aimed at them: {a.champion}</span>
-              <RateText rate={a.banned_against} compact />
+              <Share value={a.banned_against} compact />
             </div>
           )}
         </Peek>

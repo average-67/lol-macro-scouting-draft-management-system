@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ChampionCount, Suggestion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 
 export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
   return (
@@ -25,10 +25,10 @@ export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
                 </span>
               </td>
               <td className="pl-4 text-right">
-                <RateText rate={b.rate} compact />
+                <Share value={b.rate} compact />
               </td>
               <td className="pl-4 text-right text-muted-foreground">
-                {b.elsewhere ? <RateText rate={b.elsewhere} compact /> : '—'}
+                {b.elsewhere ? <Share value={b.elsewhere} compact /> : '—'}
               </td>
             </tr>
           ))}
@@ -67,7 +67,7 @@ export function Counts({
                     </span>
                   </td>
                   <td className="text-right">
-                    <RateText rate={r.rate} />
+                    <Share value={r.rate} />
                   </td>
                 </tr>
               ))}

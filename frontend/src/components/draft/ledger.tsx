@@ -36,8 +36,8 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
               </span>
               <span className="xn">
                 {o.lane_games} games in the role
-                {o.met.n > 0
-                  ? `, ${a.champion} behind in ${o.met.x}/${o.met.n} meetings`
+                {o.met.total > 0
+                  ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
                   : ', never met'}
               </span>
             </li>
@@ -97,7 +97,9 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
                           <ChampionIcon name={o.champion} size={20} />
                           {o.champion} <span className="text-gold">+{o.edge_gold}</span>
                           <span className="xn">
-                            {o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : 'never met'}
+                            {o.met.total > 0
+                              ? `${o.met.count}/${o.met.total} meetings`
+                              : 'never met'}
                           </span>
                         </li>
                       ))}

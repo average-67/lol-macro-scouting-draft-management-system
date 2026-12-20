@@ -19,12 +19,12 @@ function Players() {
   const p = ok(q.data)
   return (
     <>
-      <PageHead answer={p?.scope} filters={['window', 'side', 'game']} />
+      <PageHead answer={p} filters={['window', 'side', 'game']} />
       <Status pending={q.isPending} res={q.data} />
-      {p && p.players.every((pl) => pl.champions.every((c) => c.games.x === 0)) ? (
+      {p && p.players.every((pl) => pl.champions.every((c) => c.games.count === 0)) ? (
         <EmptyState
           what="No champion on record for this cut"
-          why={`No player has a champion in ${p.scope.played} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
+          why={`No player has a champion in ${p.games} games${game !== undefined ? ` at game ${game} of a series` : ''}${side ? ` on ${side} side` : ''}.`}
           remove={[
             ...(game !== undefined
               ? [

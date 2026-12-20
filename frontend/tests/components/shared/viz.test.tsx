@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Rate } from '@/api/generated'
+import type { Share } from '@/api/generated'
 import { Kpi } from '@/components/shared/viz'
 
-const rate = (x: number, n: number, unit = 'games') =>
-  ({ x, n, unit, low: null, high: null, thin: n < 8 }) as Rate
+const rate = (count: number, total: number): Share => ({ count, total })
 
 describe('Kpi', () => {
   it('shows its note as text, with no Hint button', () => {
@@ -21,9 +20,9 @@ describe('Kpi', () => {
     expect(container.textContent).toContain('vs league 40%')
   })
 
-  it('spells out the unit and keeps the few-games line', () => {
-    const { container } = render(<Kpi label="Dragons" rate={rate(2, 5, 'teamgames')} />)
-    expect(container.textContent).toContain('2/5 team games')
+  it('spells out x of n and keeps the few-games line', () => {
+    const { container } = render(<Kpi label="Dragons" rate={rate(2, 5)} />)
+    expect(container.textContent).toContain('2 of 5 games')
     expect(container.textContent).toContain('Few games: no verdict')
     expect(container.textContent).not.toContain('no verdict.')
   })

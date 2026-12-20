@@ -3,19 +3,17 @@ import type {
   FlagsOut,
   MatchupOut,
   ObjectivesOut,
-  Rate,
   SeriesState,
+  Share,
   SheetOut,
-  Unit,
 } from '@/api/generated'
-import { solid } from '@/lib/stats/rate'
+import { enough, xOfN } from '@/lib/stats/count'
 import { capitalise } from '@/lib/text/format'
 
 /**
- * The one place the planner reads the API. Blocks take `PlanData` only, so when the API's numbers become `{count,total}` shares, only this file changes.
- * Today it reads `/sheet`; `Rate` is turned into a `Share` here.
+ * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
+ * Today it reads `/sheet`.
  */
-export type Share = { count: number; total: number }
 /** One line of a block. `key` is the tile key the editor keeps or drops; `champion` draws the icon. */
 export type Entry = {
   key: string
@@ -27,9 +25,8 @@ export type Entry = {
   champion?: string
   banned?: boolean
   share?: Share
-  unit?: Unit
-  /** n under 8: the number stays, nothing is said about it. */
-  grey?: boolean
+  /** What the share counts, when not games. */
+  unit?: string
 }
 export type PlanData = {
   opponent: string
@@ -57,16 +54,16 @@ export const USES_OPEN_ACCESS = true
 /** The data line for the sheet and the CSV: only when the numbers include Open Access games. */
 export const dataLine = () => (USES_OPEN_ACCESS ? GRID_LINE : undefined)
 
-const asShare = (r: Rate) => ({ share: { count: r.x, total: r.n }, unit: r.unit, grey: r.thin })
-const habit = (r: Rate) => solid(r) && (100 * r.x) / r.n >= 20
+const asShare = (share: Share) => ({ share })
+const habit = (r: Share) => enough(r) && (100 * r.count) / r.total >= 20
 
 /** "12 of 20 games": every number with its sample. */
-export const shareText = (s: Share, unit = 'games') => `${s.count} of ${s.total} ${unit}`
+export const shareText = xOfN
 
-type Counted = { champion: string; rate: Rate }[]
+type Counted = { champion: string; rate: Share }[]
 const cells = (rows: Counted, kind: string): Entry[] =>
   rows
-    .filter((c) => c.rate.n > 0)
+    .filter((c) => c.rate.total > 0)
     .slice(0, 5)
     .map((c) => ({
       key: `${kind}:${c.champion}`,
@@ -79,15 +76,15 @@ const cells = (rows: Counted, kind: string): Entry[] =>
 function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
   const pool = s.players
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
-    .filter((c) => solid(c.games))
-    .sort((a, b) => b.games.x / b.games.n - a.games.x / a.games.n)[0]
-  const one = (label: string, champion: string, r: Rate, banned?: boolean): Entry[] =>
+    .filter((c) => enough(c.games))
+    .sort((a, b) => b.games.count / b.games.total - a.games.count / a.games.total)[0]
+  const one = (label: string, champion: string, r: Share, banned?: boolean): Entry[] =>
     habit(r)
       ? [{ key: label + champion, label, name: champion, champion, banned, ...asShare(r) }]
       : []
-  const ban = s.first_bans.find((c) => solid(c.rate))
-  const pick = s.first_picks.find((c) => solid(c.rate))
-  const hit = aimed.find((c) => solid(c.rate))
+  const ban = s.first_bans.find((c) => enough(c.rate))
+  const pick = s.first_picks.find((c) => enough(c.rate))
+  const hit = aimed.find((c) => enough(c.rate))
   return [
     ...(ban ? one('Their first ban', ban.champion, ban.rate, true) : []),
     ...(pick ? one('Their first pick', pick.champion, pick.rate) : []),
@@ -96,7 +93,7 @@ function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
   ]
 }
 
-const live = (r?: Rate | null): r is Rate => !!r && r.n > 0
+const live = (r?: Share | null): r is Share => !!r && r.total > 0
 const gold = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} gold`
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
@@ -111,8 +108,6 @@ function seriesEntries(st: SeriesState | undefined, team: string, opponent: stri
       label: 'Series score',
       detail: st.over ? `Over after game ${st.game_number}` : `Game ${st.game_number} next`,
       share: { count: mine, total: played },
-      unit: 'games' as Unit,
-      grey: played < 8,
     },
     ...st.locked.map((c) => ({
       key: `locked:${c}`,
@@ -186,17 +181,17 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
     .map((x) => ({ key: x.key, name: x.name, ...asShare(x.rate) }))
 }
 
-// shortcut: "held up" reads today's `evidence === 'repeats'` marker. Upgrade: the contract's tested-call marker.
+/** The calls that held up: `/flags` rows that are counts of a champion; measures read as their own tiles. */
 function heldEntries(f?: FlagsOut): Entry[] {
   return (f?.flags ?? [])
-    .filter((x) => x.evidence === 'repeats' && live(x.rate))
+    .filter((x) => (x.kind === 'ban_line' || x.kind === 'protect') && x.subject && x.total > 0)
     .map((x) => ({
-      key: `held:${x.why}:${x.subject}`,
-      name: x.subject,
-      champion: x.subject,
-      label: x.why === 'ban_line' ? 'They ban it' : 'They pick it',
-      banned: x.why === 'ban_line',
-      ...asShare(x.rate),
+      key: `held:${x.kind}:${x.subject}`,
+      name: x.subject!,
+      champion: x.subject!,
+      label: x.kind === 'ban_line' ? 'They ban it' : 'Opponents ban it',
+      banned: true,
+      share: { count: x.count, total: x.total },
     }))
 }
 
@@ -223,7 +218,7 @@ export function planData(
     headToHead: headToHeadEntries(extra.matchup),
     held: heldEntries(extra.flags),
     lineup: s.players.map((p) => {
-      const main = p.champions.find((c) => c.games.x > 0)
+      const main = p.champions.find((c) => c.games.count > 0)
       return {
         key: p.name,
         name: p.name,

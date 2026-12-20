@@ -1,5 +1,4 @@
 import type { Draft } from '@/lib/report/report-store'
-import { unitLabel } from '@/lib/stats/rate'
 import { type Entry, shareText } from '@/lib/report/adapters'
 
 /** The spreadsheet form of a block: one row per line, the number split into count and total with its sample text. */
@@ -18,7 +17,7 @@ export const entryRows = (entries: Entry[]): BlockRow[] =>
     item: e.name,
     detail: [e.label, e.detail, e.value].filter(Boolean).join(' - ') || undefined,
     share: e.share,
-    unit: e.unit && unitLabel(e.unit),
+    unit: e.unit,
   }))
 
 /** A cell is quoted when needed, and one that starts like a formula is made text so a spreadsheet never runs it. */

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
-import { RateText } from './rate'
+import { Share as ShareText } from './count'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
@@ -73,7 +73,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               <span className="flex-1">{l.champion}</span>
               <span className="text-gold">+{l.edge_gold}</span>
               <span className="xn" title="Meetings where the asked champion was behind at 15:00">
-                {l.met.n > 0 ? <RateText rate={l.met} compact /> : 'never met'}
+                {l.met.total > 0 ? <ShareText value={l.met} compact /> : 'never met'}
               </span>
             </li>
           ))}

@@ -2,9 +2,9 @@ import type { FirstSide, MacroLine, ObjectivesOut } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
 import { BarList, CompareBars } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
-import { percent, solid } from '@/lib/stats/rate'
+import { enough, isSmall, percent } from '@/lib/stats/count'
 import { capitalise, clock } from '@/lib/text/format'
 import { FIRST, TURRET } from './objective-data'
 import { FirstsTable, TurretTable, VisionTable } from './objectives-tables'
@@ -14,7 +14,7 @@ const THRESHOLD = 10
 
 function verdict(name: string, s: FirstSide) {
   const lg = s.league
-  if (!solid(s.took) || !lg) return null
+  if (!enough(s.took) || !lg) return null
   const diff = percent(s.took) - Math.round(lg.share * 100)
   if (Math.abs(diff) < THRESHOLD) return null
   return {
@@ -33,7 +33,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
         first: 'tower' as const,
         took: o.first_turret.took,
         league: o.first_turret.league,
-        evidence: o.first_turret.evidence,
       },
     },
     ...o.first_takes.map((s) => ({ name: `the first ${FIRST[s.first]}`, side: s })),
@@ -42,9 +41,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
   return (
     <>
       <Verdict
-        lines={verdicts
-          .slice(0, 3)
-          .map((v) => ({ lead: v.lead, rest: <RateText rate={v.rate} /> }))}
+        lines={verdicts.slice(0, 3).map((v) => ({ lead: v.lead, rest: <Share value={v.rate} /> }))}
         empty="They take the first objectives about as often as the league does."
       />
       <KpiStrip>
@@ -95,7 +92,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
             />
             <li className="flex items-baseline justify-between gap-3">
               <span>Control wards past the halfway line</span>
-              <RateText rate={o.control_wards.placed} />
+              <Share value={o.control_wards.placed} />
             </li>
             <Compare
               name="Control wards bought per minute"
@@ -125,10 +122,8 @@ export function Body({ o }: { o: ObjectivesOut }) {
             <FilterBy param="side" value="blue" name="blue side">
               Blue side
             </FilterBy>{' '}
-            won <RateText rate={o.blue_wins.rate} /> over {o.blue_wins.series_count} series.{' '}
-            {o.blue_wins.verdict === 'within_chance'
-              ? 'No more often than chance would explain.'
-              : `${o.blue_wins.verdict === 'blue' ? 'Blue' : 'Red'} side wins more often than chance would explain.`}
+            won <Share value={o.blue_wins.rate} />, all leagues <Share value={o.blue_wins.pooled} />
+            .
           </p>
         </Block>
       </Grid2>
@@ -152,10 +147,10 @@ function Compare({
   return (
     <CompareBars
       name={name}
-      them={line.games.thin ? line.shrunk : line.team}
+      them={isSmall(line.games) ? line.shrunk : line.team}
       league={line.league}
       fmt={fmt}
-      n={`${line.games.x}/${line.games.n} games`}
+      n={`${line.games.count}/${line.games.total} games`}
     />
   )
 }

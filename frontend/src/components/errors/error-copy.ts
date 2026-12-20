@@ -22,6 +22,7 @@ export const CODES: Record<string, { text: string; fix: Fix }> = {
     text: "That one isn't in the data. Pick another from the list.",
     fix: 'none',
   },
+  league_not_found: { text: "That league isn't in the data. Pick another league.", fix: 'reset' },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: 'reset' },
   map_required: { text: 'Pick a map first.', fix: 'none' },
   invalid_request: {

@@ -72,11 +72,11 @@ export function Sheet({
   const board = useBoard()
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
-  const extra = usePlanExtras(team, opponent, s.scope.window)
+  const extra = usePlanExtras(team, opponent, s.window)
   const data = planData(s, meta.opponent, !!opponent, extra, { team, opponent })
   const line = dataLine()
-  const games = Math.max(0, ...s.players.map((p) => p.played.n))
-  const meetings = s.our_bans[0]?.rate.n ?? 0
+  const games = Math.max(0, ...s.players.map((p) => p.played.total))
+  const meetings = s.our_bans[0]?.rate.total ?? 0
   const sections = sectionsOf(data)
   const hero = data.calls.find((c) => c.champion)?.champion
   const known = Object.fromEntries(
