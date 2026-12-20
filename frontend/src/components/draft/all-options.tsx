@@ -1,5 +1,6 @@
 import type { ActionIn, Board, Option, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Holds } from '@/components/shared/holds'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Section } from '@/components/shared/section'
 import { WhyText } from '@/components/shared/why-text'
@@ -31,6 +32,7 @@ export function AllOptions({
   return (
     <Section
       title={`All options for step ${next.seq}`}
+      aside={<Holds kind={o.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
       sub={
         ours
           ? 'Our options, best first: each score adds up counted rates.'

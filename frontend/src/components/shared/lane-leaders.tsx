@@ -4,6 +4,7 @@ import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './count'
+import { Holds } from './holds'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
@@ -79,7 +80,9 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
           ))}
         </ul>
       )}
-      <p className="mt-2 text-caption text-faint">Counted lane gold at 15:00.</p>
+      <p className="mt-2 text-caption text-faint">
+        Counted lane gold at 15:00. <Holds kind="lane_flag" />
+      </p>
     </>
   )
 }

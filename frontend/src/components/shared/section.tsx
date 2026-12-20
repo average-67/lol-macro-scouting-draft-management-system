@@ -5,15 +5,20 @@ import { Card } from '@/components/ui/card'
 export function Section({
   title,
   sub,
+  aside,
   children,
 }: {
   title: string
   sub?: string
+  aside?: ReactNode
   children: ReactNode
 }) {
   return (
     <section className="mt-8">
-      <h2 className="text-section font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h2 className="text-section font-semibold">{title}</h2>
+        {aside}
+      </div>
       {sub && <p className="mt-0.5 text-label text-faint">{sub}</p>}
       <div className="mt-3">{children}</div>
     </section>
