@@ -126,7 +126,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # rank (S7), bans on players and open picks (S8)
 # 80: tower vision zone is a circle around the taken tower; since 2025-01-01 and page leagues
 # by default (only page teams get answers); change markers
-EXPORT_VERSION = 80
+# 81: no tower row in vision before; the board's win chance counts the draft (tested weight)
+EXPORT_VERSION = 81
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
