@@ -16,7 +16,7 @@ from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
 from lol_draft.evaluate.suite import run as run_suite
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
-from lol_draft.schemas.reference import Evaluation
+from lol_draft.schemas.evaluation import Evaluation
 
 if TYPE_CHECKING:
     import argparse

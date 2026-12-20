@@ -26,7 +26,7 @@ class Trait(Claimed):
         "cleared per minute; damage_share: share of the team's damage to champions (0 to 1); "
         "cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, "
         "experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is "
-        "trait_<trait> in /api/reference: it repeats when the player's value in one event "
+        "trait_<trait> in /api/accuracy: it repeats when the player's value in one event "
         "ranks the same at his next event beyond his win share."
     )
     value: float = Field(

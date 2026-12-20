@@ -9,7 +9,7 @@ from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.stats import cluster_gain
 from lol_draft.dao.build_reads import results
 from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.matchup import SeasonRecords
 
 if TYPE_CHECKING:

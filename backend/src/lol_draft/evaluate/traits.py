@@ -17,7 +17,7 @@ from lol_draft.core.traits import MIN_GAMES, SPECS, TraitSpec, residuals, spearm
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.traits import measures
 
 if TYPE_CHECKING:

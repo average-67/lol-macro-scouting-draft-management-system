@@ -9,7 +9,7 @@ from lol_draft.core.rules import SERVED
 from lol_draft.core.settings import Settings
 from lol_draft.evaluate.evaluation import evaluate
 from lol_draft.export import writer
-from lol_draft.schemas.reference import Evaluation, TestNote
+from lol_draft.schemas.evaluation import Evaluation, TestNote
 from support.grid import A5, B5, START, FakeGrid, FakeTeam, build_of, game
 
 type World = tuple[TestClient, Evaluation]

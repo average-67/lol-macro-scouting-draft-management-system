@@ -6,7 +6,7 @@ from lol_draft.core.evidence import Claimed, Evidence, Rate
 class WinEstimate(Claimed):
     """The team's chance of winning a game before the draft, from both teams' ratings and the side.
 
-    `test` is win_estimate: in /api/reference its `rates` give, per band, how often a team in that
+    `test` is win_estimate: in /api/accuracy its `rates` give, per band, how often a team in that
     band won (`band_<low>_<high>`) and how often the favourite won. The draft adds nothing to it.
     """
 

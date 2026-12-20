@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence, Rate
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.schemas.reference import TestBand, TestNote
+from lol_draft.schemas.evaluation import TestBand, TestNote
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:

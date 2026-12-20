@@ -12,7 +12,7 @@ from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows, team_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services import economy
 from lol_draft.services.objectives import K, line, measured, with_opponent
 from lol_draft.services.pools import proven_bans

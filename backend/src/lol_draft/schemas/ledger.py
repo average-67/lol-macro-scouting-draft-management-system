@@ -26,7 +26,7 @@ class ComfortLeft(Out):
     instead: list[str] = Field(
         description="The 3 open champions the player is likeliest to pick in his role (the "
         "draft board's pick rate), likeliest first; empty when no pool champion is denied. "
-        "Held out: /api/reference `evaluation[]` key `instead`."
+        "Held out: /api/accuracy `evaluation[]` key `instead`."
     )
 
 
@@ -91,7 +91,7 @@ class NextGame(Claimed):
     """Each team's shortlist for the next game of a Fearless series.
 
     `test` is next_game: hits x/n against the player's most-played open champions, in
-    /api/reference `evaluation[]`.
+    /api/accuracy `evaluation[]`.
     """
 
     teams: dict[str, list[NextPick]] = Field(
@@ -126,7 +126,7 @@ class StressRow(Claimed):
     """What covers a player if his likeliest open pick is banned.
 
     `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in
-    /api/reference `evaluation[]`.
+    /api/accuracy `evaluation[]`.
     """
 
     player: str = Field(description="Player name.")

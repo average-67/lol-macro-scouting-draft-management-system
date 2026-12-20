@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "player_pools",
+    "window": "6",
+    "ours": {
+      "count": 1990,
+      "total": 3944
+    },
+    "guess": {
+      "count": 1928,
+      "total": 3944
+    },
+    "result": "record_only",
+    "source": "FINAL_LOL S02"
+  },
+  {
+    "kind": "champion_habits",
+    "window": "6+41",
+    "ours": {
+      "count": 4100,
+      "total": 8765
+    },
+    "guess": {
+      "count": 3797,
+      "total": 8765
+    },
+    "result": "record_only",
+    "source": "FINAL_LOL S12"
+  },
+  {
+    "kind": "head_to_head",
+    "window": "none",
+    "ours": null,
+    "guess": null,
+    "result": "too_few_games",
+    "source": "FINAL_LOL S09"
+  },
+  {
+    "kind": "replay_next_action",
+    "window": "6+41",
+    "ours": {
+      "count": 26425,
+      "total": 87603
+    },
+    "guess": {
+      "count": 23461,
+      "total": 87603
+    },
+    "result": "holds_up",
+    "source": "FINAL_LOL S38"
+  }
+]

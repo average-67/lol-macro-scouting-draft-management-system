@@ -16,7 +16,7 @@ GETS = [
     "/api/teams/alpha-esports/history?opponent=beta",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
-    "/api/reference",
+    "/api/accuracy",
     "/api/champions/Aatrox/lane-counters",
 ]
 SERIES = {

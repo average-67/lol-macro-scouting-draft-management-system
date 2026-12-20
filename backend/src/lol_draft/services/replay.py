@@ -7,7 +7,7 @@ from lol_draft.schemas.enums import CheckKey, Unit
 from lol_draft.schemas.replay import ReplayEntry, ReplayGame, ReplayIndexOut, ReplayOut, ReplayStep
 
 if TYPE_CHECKING:
-    from lol_draft.schemas.reference import ReplayRecord
+    from lol_draft.schemas.evaluation import ReplayRecord
 
 FIRST_STEP = 1  # the team that takes step 1 has first selection
 

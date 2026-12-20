@@ -5,7 +5,6 @@ from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import (
     CheckKey,
     EvalKind,
-    NoteCode,
     Scope,
     StepKind,
     TestStatistic,
@@ -45,7 +44,7 @@ class EvalRow(EvalBase):
     """One held-out test with counts: how often an earlier rule named what came next."""
 
     key: CheckKey = Field(
-        description="The test key a `test` value names: draft_lists for the draft lists, "
+        description="The test key: draft_lists for the draft lists, "
         "draft_team_list for the same against the team's last 15 games, next_game for the "
         "ledger's next-game shortlist, instead for its `instead` picks."
     )
@@ -93,9 +92,9 @@ class TestBand(Out):
 
 
 class TestNote(Out):
-    """A test by key: what `test` in the answers names, with the numbers it measured."""
+    """A test by key, with the numbers it measured."""
 
-    key: CheckKey = Field(description="What `test` fields in the answers name.")
+    key: CheckKey = Field(description="The test.")
     evidence: Evidence = Field(
         description="repeats: it passed (in the latest season); history: it did not; "
         "untested: it could not run."
@@ -173,33 +172,5 @@ class Evaluation(Out):
     replay: list[ReplayRecord] = Field(
         default=[],
         description="Every step of every scored draft in game order, kept for the series replay; "
-        "never part of /reference.",
+        "never part of /accuracy.",
     )
-
-
-class Note(Out):
-    """A fixed note: its code and the numbers it quotes."""
-
-    code: NoteCode = Field(description="Which note; the client words it.")
-    values: dict[str, float] = Field(
-        default={}, description="Bare numbers the note quotes (r, pairs, seasons, months)."
-    )
-    rates: dict[str, Rate] = Field(default={}, description="Counts the note quotes, by key.")
-
-
-class ReferenceOut(Out):
-    """League-wide answers: the held-out tests and the fixed notes."""
-
-    evaluation: list[EvalRow] = Field(
-        description="The held-out tests with counts (docs/evaluation.md): the win gate, one row "
-        "per season, then the walk-forward test of the draft lists the API serves, empty "
-        "without it."
-    )
-    by_step: list[StepHit] = Field(
-        description="The same test step by step over the latest season, 20 steps in draft order; "
-        "empty when the export ran without it."
-    )
-    tests: list[TestNote] = Field(
-        description="The tests behind the `test` fields of the answers, fixed order."
-    )
-    notes: list[Note] = Field(description="The fixed notes, fixed order.")

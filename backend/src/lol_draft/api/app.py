@@ -74,7 +74,7 @@ TAGS = [
     {
         "name": "data",
         "description": "What the data holds: health, teams, champions, filters, and the "
-        "league-wide reference (league facts, the win gate, the draft-list test, fixed notes).",
+        "league-wide accuracy of each call (held-out tests against plain guesses).",
     },
     {"name": "team", "description": "One team's features, each beside the league."},
     {

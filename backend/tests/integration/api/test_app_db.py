@@ -64,7 +64,7 @@ def test_the_export_holds_no_table_and_passes_the_scan(settings: Settings) -> No
         f"/api/teams/{A}/objectives?window=lec-spring-2026",
         f"/api/teams/{A}/maps/kills",
         f"/api/teams/{A}/forecast?opponent={B}&gone=Zed",
-        "/api/reference",
+        "/api/accuracy",
         "/api/champions/Aatrox/lane-counters",
     ],
 )

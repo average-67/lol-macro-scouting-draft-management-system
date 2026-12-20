@@ -20,7 +20,7 @@ def router() -> APIRouter:
         "edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 "
         "pseudo-games) plus a small matchup part from their meetings, over every league "
         "before the data cut. A lane fact, not a win chance: how often the flagged "
-        "champion led its lane is the `lane_flag` test of /api/reference.",
+        "champion led its lane is the `lane_flag` test of /api/accuracy.",
         response_description="The asked champion, its role and the champions stronger in its lane.",
         responses=problem(404, "the champion has no games", ErrorCode.champion_not_found),
     )

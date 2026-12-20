@@ -14,7 +14,7 @@ from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import game_spot_counts
 from lol_draft.evaluate.side_after_win import team_events
 from lol_draft.schemas.enums import CheckKey, MapKind, TestStatistic
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:

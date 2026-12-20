@@ -22,7 +22,7 @@ from lol_draft.evaluate.shrink import _season, shrink_test
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
-from lol_draft.schemas.reference import EvalRow, TestNote
+from lol_draft.schemas.evaluation import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.rows import TeamGame

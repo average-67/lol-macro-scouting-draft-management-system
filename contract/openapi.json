@@ -1,6 +1,138 @@
 {
   "components": {
     "schemas": {
+      "AccuracyKind": {
+        "enum": [
+          "ban_in_list",
+          "ban_names_gone",
+          "pick_in_list",
+          "pick_first",
+          "next_game_in_list",
+          "instead_in_list",
+          "win_gate",
+          "win_estimate",
+          "win_draft",
+          "ban_line",
+          "protect",
+          "after_win_red",
+          "gd15",
+          "cs15",
+          "vision",
+          "wards_cleared",
+          "dragon_share",
+          "outer_plates",
+          "control_wards",
+          "fresh_picks",
+          "maps_wards",
+          "lane_flag",
+          "ban_impact",
+          "proven_bans",
+          "player_pools",
+          "champion_habits",
+          "head_to_head",
+          "replay_next_action",
+          "trait_vision_per_min",
+          "trait_wards_cleared_per_min",
+          "trait_damage_share",
+          "trait_cs_per_min_15",
+          "trait_cs_diff_10",
+          "trait_cs_diff_15",
+          "trait_cs_diff_20",
+          "trait_xp_diff_10",
+          "trait_xp_diff_15",
+          "trait_xp_diff_20",
+          "trait_gold_diff_10",
+          "trait_gold_diff_15",
+          "trait_gold_diff_20"
+        ],
+        "title": "AccuracyKind",
+        "type": "string"
+      },
+      "AccuracyOut": {
+        "description": "How sure the app is of each call, and what it shows only as a record.",
+        "properties": {
+          "history_only": {
+            "description": "Served numbers shown as a record, never as a forecast, with no test.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryKind"
+            },
+            "title": "History Only",
+            "type": "array"
+          },
+          "rows": {
+            "description": "One per served call, fixed order: the draft lists, then the macro and win calls, then the research-only rows.",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "history_only"
+        ],
+        "title": "AccuracyOut",
+        "type": "object"
+      },
+      "AccuracyResult": {
+        "enum": [
+          "holds_up",
+          "record_only",
+          "too_few_games"
+        ],
+        "title": "AccuracyResult",
+        "type": "string"
+      },
+      "AccuracyRow": {
+        "description": "How often one call the app makes came true on games its rule never saw.",
+        "properties": {
+          "better": {
+            "description": "True when the held-out test passed (`result` holds_up): ours beat the guess.",
+            "title": "Better",
+            "type": "boolean"
+          },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same tries answered by a plain guess (the league's favourites, a coin, the team's last games): equal total to `ours`; null when `ours` is null."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call. A flag with the same `kind` in /api/teams/{team}/flags is this call."
+          },
+          "ours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count = times the call came true; total = times it was tried; null when no count was made (too_few_games, or a test that is not a hit count)."
+          },
+          "result": {
+            "$ref": "#/components/schemas/AccuracyResult",
+            "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+          }
+        },
+        "required": [
+          "kind",
+          "ours",
+          "guess",
+          "better",
+          "result"
+        ],
+        "title": "AccuracyRow",
+        "type": "object"
+      },
       "ActionIn": {
         "additionalProperties": false,
         "description": "One draft step as it happened.",
@@ -131,7 +263,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -350,7 +482,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "total": {
@@ -463,7 +595,7 @@
                 "type": "null"
               }
             ],
-            "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/reference); null when it was never in their pool in scope."
+            "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/accuracy); null when it was never in their pool in scope."
           },
           "banned": {
             "$ref": "#/components/schemas/Rate",
@@ -537,7 +669,7 @@
             "type": "object"
           },
           "shrunk": {
-            "description": "The picked share pulled toward the league's share with 80 pseudo-games, 0..1: the figure the list is ordered by, so a share over few games does not lead. An estimate (test champion_shrink in /api/reference); `picked` stays the count.",
+            "description": "The picked share pulled toward the league's share with 80 pseudo-games, 0..1: the figure the list is ordered by, so a share over few games does not lead. An estimate (test champion_shrink in /api/accuracy); `picked` stays the count.",
             "title": "Shrunk",
             "type": "number"
           },
@@ -561,48 +693,6 @@
         ],
         "title": "ChampionStat",
         "type": "object"
-      },
-      "CheckKey": {
-        "enum": [
-          "win_gate",
-          "macro_cs15",
-          "macro_gd15",
-          "macro_dragon_share",
-          "fresh_picks",
-          "macro_vision",
-          "macro_wards_cleared",
-          "macro_control_wards",
-          "draft_lists",
-          "draft_team_list",
-          "next_game",
-          "instead",
-          "macro_outer_plates",
-          "lane_flag",
-          "win_estimate",
-          "win_draft",
-          "proven_bans",
-          "ban_impact",
-          "champion_shrink",
-          "after_win_red",
-          "maps_wards",
-          "protect",
-          "ban_flags",
-          "trait_vision_per_min",
-          "trait_wards_cleared_per_min",
-          "trait_damage_share",
-          "trait_cs_per_min_15",
-          "trait_cs_diff_10",
-          "trait_cs_diff_15",
-          "trait_cs_diff_20",
-          "trait_xp_diff_10",
-          "trait_xp_diff_15",
-          "trait_xp_diff_20",
-          "trait_gold_diff_10",
-          "trait_gold_diff_15",
-          "trait_gold_diff_20"
-        ],
-        "title": "CheckKey",
-        "type": "string"
       },
       "Combo": {
         "description": "One way a game can start: side and pick order, team against league.",
@@ -641,7 +731,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "won": {
@@ -681,7 +771,7 @@
             "type": "array"
           },
           "instead": {
-            "description": "The 3 open champions the player is likeliest to pick in his role (the draft board's pick rate), likeliest first; empty when no pool champion is denied. Held out: /api/reference `evaluation[]` key `instead`.",
+            "description": "The 3 open champions the player is likeliest to pick in his role (the draft board's pick rate), likeliest first; empty when no pool champion is denied. Held out: /api/accuracy `evaluation[]` key `instead`.",
             "items": {
               "type": "string"
             },
@@ -753,7 +843,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "trend": {
@@ -1012,190 +1102,6 @@
         "title": "ErrorOut",
         "type": "object"
       },
-      "EvalKind": {
-        "enum": [
-          "ban_in_list",
-          "ban_names_gone",
-          "pick_in_list",
-          "pick_first",
-          "role_first",
-          "next_game_in_list",
-          "instead_in_list"
-        ],
-        "title": "EvalKind",
-        "type": "string"
-      },
-      "EvalRow": {
-        "description": "One held-out test with counts: how often an earlier rule named what came next.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats when the gain's 95% interval is above 0; history when it is not; untested: there is nothing to test."
-          },
-          "gain": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "hit x/n minus league x/n; null: nothing to test.",
-            "title": "Gain"
-          },
-          "gain_high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the gain, high end.",
-            "title": "Gain High"
-          },
-          "gain_low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the gain, low end (resampling whole series); null: none.",
-            "title": "Gain Low"
-          },
-          "hit": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = steps (or names) right; n = steps (or names) scored."
-          },
-          "key": {
-            "$ref": "#/components/schemas/CheckKey",
-            "description": "The test key a `test` value names: draft_lists for the draft lists, draft_team_list for the same against the team's last 15 games, next_game for the ledger's next-game shortlist, instead for its `instead` picks."
-          },
-          "kind": {
-            "$ref": "#/components/schemas/EvalKind",
-            "description": "ban_in_list: the real ban was in the lists shown; ban_names_gone: names shown were gone by the end of the draft; pick_in_list: the real pick was in the list for its role; pick_first: it was the first shown; role_first: the role picked was the one shown first; next_game_in_list: the real pick was among the 10 shown for its role by the ledger's next-game shortlist; instead_in_list: the real pick of a player with a pool champion gone was among the 3 shown instead."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same for the league's plain list of the same length (most picked or banned in the last 60 games); next_game_in_list: the player's 10 most-played champions still open; instead_in_list: the league's 3 most picked open champions in the role; null where there is no plain comparison."
-          },
-          "lists": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Scope"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Every list, or only the sure or the open ones; null when not by list."
-          },
-          "phase": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Draft phase, 1 or 2; null when not by phase.",
-            "title": "Phase"
-          },
-          "season": {
-            "description": "Season (year) of the scored games.",
-            "title": "Season",
-            "type": "integer"
-          },
-          "shown": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Names shown per list in this test (5, or 1 for the first).",
-            "title": "Shown"
-          },
-          "team": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same for the list of the team's own last 15 games (test draft_team_list; picks in the role or bans in the phase, ties by the league list);"
-          },
-          "team_gain": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "hit x/n minus team x/n; null where team is null.",
-            "title": "Team Gain"
-          },
-          "team_gain_high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of team_gain, high end.",
-            "title": "Team Gain High"
-          },
-          "team_gain_low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of team_gain, low end (resampling whole series).",
-            "title": "Team Gain Low"
-          }
-        },
-        "required": [
-          "kind",
-          "hit",
-          "league",
-          "gain",
-          "gain_low",
-          "gain_high",
-          "evidence",
-          "key",
-          "season",
-          "phase",
-          "lists",
-          "shown"
-        ],
-        "title": "EvalRow",
-        "type": "object"
-      },
       "Evidence": {
         "enum": [
           "repeats",
@@ -1377,7 +1283,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -1420,7 +1326,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "took": {
@@ -1488,7 +1394,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "took": {
@@ -1546,7 +1452,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "threshold": {
@@ -1953,7 +1859,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "their_picks": {
@@ -2120,6 +2026,23 @@
         "title": "HistoryGame",
         "type": "object"
       },
+      "HistoryKind": {
+        "enum": [
+          "side_by_game",
+          "our_bans",
+          "their_bans",
+          "late_game",
+          "jungle_start",
+          "kill_maps",
+          "death_maps",
+          "match_history",
+          "last_games",
+          "first_takes",
+          "turrets"
+        ],
+        "title": "HistoryKind",
+        "type": "string"
+      },
       "HistoryOut": {
         "description": "A team's series and games in the window, newest series first.",
         "properties": {
@@ -2156,7 +2079,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2258,7 +2181,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2349,7 +2272,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2425,7 +2348,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2762,7 +2685,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2849,7 +2772,7 @@
                 "type": "null"
               }
             ],
-            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/reference test win_estimate); `ready` is always true when present."
+            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate); `ready` is always true when present."
           }
         },
         "required": [
@@ -2885,7 +2808,7 @@
         "type": "object"
       },
       "NextGame": {
-        "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits x/n against the player's most-played open champions, in\n/api/reference `evaluation[]`.",
+        "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits x/n against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
@@ -2911,7 +2834,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -2950,49 +2873,6 @@
         ],
         "title": "NextPick",
         "type": "object"
-      },
-      "Note": {
-        "description": "A fixed note: its code and the numbers it quotes.",
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/NoteCode",
-            "description": "Which note; the client words it."
-          },
-          "rates": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Rate"
-            },
-            "default": {},
-            "description": "Counts the note quotes, by key.",
-            "title": "Rates",
-            "type": "object"
-          },
-          "values": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "default": {},
-            "description": "Bare numbers the note quotes (r, pairs, seasons, months).",
-            "title": "Values",
-            "type": "object"
-          }
-        },
-        "required": [
-          "code"
-        ],
-        "title": "Note",
-        "type": "object"
-      },
-      "NoteCode": {
-        "enum": [
-          "context",
-          "vision",
-          "strength",
-          "wards_cleared",
-          "lists_chosen"
-        ],
-        "title": "NoteCode",
-        "type": "string"
       },
       "ObjectivesOut": {
         "description": "Turrets, the first turret, dragons, vision and the league's firsts.",
@@ -3172,7 +3052,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "why": {
@@ -3213,7 +3093,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -3455,7 +3335,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "thin": {
@@ -3536,7 +3416,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -3748,7 +3628,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -3807,7 +3687,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -3931,51 +3811,6 @@
         "title": "Record",
         "type": "object"
       },
-      "ReferenceOut": {
-        "description": "League-wide answers: the held-out tests and the fixed notes.",
-        "properties": {
-          "by_step": {
-            "description": "The same test step by step over the latest season, 20 steps in draft order; empty when the export ran without it.",
-            "items": {
-              "$ref": "#/components/schemas/StepHit"
-            },
-            "title": "By Step",
-            "type": "array"
-          },
-          "evaluation": {
-            "description": "The held-out tests with counts (docs/evaluation.md): the win gate, one row per season, then the walk-forward test of the draft lists the API serves, empty without it.",
-            "items": {
-              "$ref": "#/components/schemas/EvalRow"
-            },
-            "title": "Evaluation",
-            "type": "array"
-          },
-          "notes": {
-            "description": "The fixed notes, fixed order.",
-            "items": {
-              "$ref": "#/components/schemas/Note"
-            },
-            "title": "Notes",
-            "type": "array"
-          },
-          "tests": {
-            "description": "The tests behind the `test` fields of the answers, fixed order.",
-            "items": {
-              "$ref": "#/components/schemas/TestNote"
-            },
-            "title": "Tests",
-            "type": "array"
-          }
-        },
-        "required": [
-          "evaluation",
-          "by_step",
-          "tests",
-          "notes"
-        ],
-        "title": "ReferenceOut",
-        "type": "object"
-      },
       "ReplayEntry": {
         "description": "A series with a replay, in the index.",
         "properties": {
@@ -4062,7 +3897,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -4116,7 +3951,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -4256,15 +4091,6 @@
         ],
         "title": "RoleLane",
         "type": "object"
-      },
-      "Scope": {
-        "enum": [
-          "all",
-          "sure",
-          "open"
-        ],
-        "title": "Scope",
-        "type": "string"
       },
       "ScopeOut": {
         "description": "What a team answer counted: its window, the team's games in it and the cut itself.",
@@ -4428,7 +4254,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "word": {
@@ -4545,6 +4371,27 @@
         "title": "SeriesState",
         "type": "object"
       },
+      "Share": {
+        "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small total.",
+        "properties": {
+          "count": {
+            "description": "Events counted: the numerator, 0 <= count <= total.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Chances: the denominator and sample size; 0 when none.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "total"
+        ],
+        "title": "Share",
+        "type": "object"
+      },
       "SheetOut": {
         "description": "The one-page draft sheet against one opponent, put together from stored answers only.",
         "properties": {
@@ -4652,7 +4499,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -4796,26 +4643,6 @@
         "title": "StageSummary",
         "type": "object"
       },
-      "StepHit": {
-        "description": "How often the list shown at one step of the 20-step draft held the real action.",
-        "properties": {
-          "hit": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = drafts where the real ban (or the real pick, in its role's list) was in the five shown; n = drafts scored at this step, in the latest season only."
-          },
-          "step": {
-            "description": "Step of the draft order, 1-20 (6 bans, 6 picks, 4 bans, 4 picks).",
-            "title": "Step",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "step",
-          "hit"
-        ],
-        "title": "StepHit",
-        "type": "object"
-      },
       "StepKind": {
         "enum": [
           "ban",
@@ -4939,7 +4766,7 @@
         "type": "string"
       },
       "StressRow": {
-        "description": "What covers a player if his likeliest open pick is banned.\n\n`test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in\n/api/reference `evaluation[]`.",
+        "description": "What covers a player if his likeliest open pick is banned.\n\n`test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in\n/api/accuracy `evaluation[]`.",
         "properties": {
           "cover": {
             "description": "The 3 open champions he is likeliest to pick in the role without `top`, likeliest first.",
@@ -4971,7 +4798,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "top": {
@@ -5052,7 +4879,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "why": {
@@ -5218,233 +5045,8 @@
         "title": "TeamEntry",
         "type": "object"
       },
-      "TestBand": {
-        "description": "One calibration band of a win-chance test: how often the named team won at that chance.",
-        "properties": {
-          "band": {
-            "description": "The chance band, e.g. 50_60.",
-            "title": "Band",
-            "type": "string"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins by the team named at this chance; n = team-games."
-          }
-        },
-        "required": [
-          "band",
-          "rate"
-        ],
-        "title": "TestBand",
-        "type": "object"
-      },
-      "TestNote": {
-        "description": "A test by key: what `test` in the answers names, with the numbers it measured.",
-        "properties": {
-          "bands": {
-            "default": [],
-            "description": "win_estimate: the calibration bands, by chance band.",
-            "items": {
-              "$ref": "#/components/schemas/TestBand"
-            },
-            "title": "Bands",
-            "type": "array"
-          },
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The baseline's score: Brier score without the rule (brier_gain), the coin's share (share).",
-            "title": "Baseline"
-          },
-          "clusters": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Series the interval resamples (`series` is a scan key).",
-            "title": "Clusters"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: it passed (in the latest season); history: it did not; untested: it could not run."
-          },
-          "games": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Games, player-games or forecasts the test counts.",
-            "title": "Games"
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, high end.",
-            "title": "High"
-          },
-          "hit": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The count the rule scored: its hits x/n, or its arm."
-          },
-          "key": {
-            "$ref": "#/components/schemas/CheckKey",
-            "description": "What `test` fields in the answers name."
-          },
-          "league": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The plain comparison on the same units (the league's list, the expected count, or the other arm); null where there is none."
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "95% interval of the value, low end.",
-            "title": "Low"
-          },
-          "pairs": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Pairs of values in the correlation.",
-            "title": "Pairs"
-          },
-          "players": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Players in the test.",
-            "title": "Players"
-          },
-          "score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "brier_gain only: the Brier score of the rule.",
-            "title": "Score"
-          },
-          "season": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season scored, when one.",
-            "title": "Season"
-          },
-          "statistic": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TestStatistic"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What `value` is; null for a test that is only counts."
-          },
-          "teams": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Teams in the test.",
-            "title": "Teams"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The statistic; null when it was not measured.",
-            "title": "Value"
-          }
-        },
-        "required": [
-          "key",
-          "evidence"
-        ],
-        "title": "TestNote",
-        "type": "object"
-      },
-      "TestStatistic": {
-        "enum": [
-          "correlation",
-          "mean_miss",
-          "share",
-          "share_gain",
-          "gain",
-          "brier_gain"
-        ],
-        "title": "TestStatistic",
-        "type": "string"
-      },
       "TestedLine": {
-        "description": "A line whose claim a held-out repeat test recomputes: `test` names it in /api/reference.",
+        "description": "A line whose claim a held-out repeat test recomputes: `test` names it in /api/accuracy.",
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/Evidence",
@@ -5483,7 +5085,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "trend": {
@@ -5544,12 +5146,12 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "trait": {
             "$ref": "#/components/schemas/TraitKey",
-            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/reference: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
+            "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
           },
           "value": {
             "description": "The player's mean over `played.x` games in scope, 3 decimals.",
@@ -5657,7 +5259,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           },
           "took": {
@@ -5824,7 +5426,7 @@
         "type": "string"
       },
       "WinEstimate": {
-        "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\n`test` is win_estimate: in /api/reference its `rates` give, per band, how often a team in that\nband won (`band_<low>_<high>`) and how often the favourite won. The draft adds nothing to it.",
+        "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\n`test` is win_estimate: in /api/accuracy its `rates` give, per band, how often a team in that\nband won (`band_<low>_<high>`) and how often the favourite won. The draft adds nothing to it.",
         "properties": {
           "as_blue": {
             "description": "`team`'s chance of winning a game on blue, 0..1.",
@@ -5876,7 +5478,7 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/reference `tests[].key`; null when none was run.",
+            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
             "title": "Test"
           }
         },
@@ -5984,6 +5586,112 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/accuracy": {
+      "get": {
+        "description": "Decision: how far to trust each call, and which numbers are only a record.\n\nOne row per call the app makes (`kind`): how often it came true on games its rule never saw (`ours`, count of total), how often a plain guess did on the same tries (`guess`), `better` and `result` (`holds_up`: the call is a flag, `record_only`: shown as what happened, `too_few_games`). `history_only` lists the served numbers that are a record and never a forecast. A flag in /api/teams/{team}/flags has the `kind` of its row. The method is in docs/evaluation.md.",
+        "operationId": "accuracy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccuracyOut"
+                }
+              }
+            },
+            "description": "The accuracy rows and the history-only list."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "code": "not_found",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "the export stored no accuracy answer"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show how often each call the app makes came true",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/api/champions": {
       "get": {
         "description": "Decision: which champion to name when filling a draft.\n\nChampion names as the data spells them (picks and bans, all leagues), with the key of the Data Dragon square icon. Show Riot's legal notice with the icons.",
@@ -6088,7 +5796,7 @@
     },
     "/api/champions/{champion}/lane-counters": {
       "get": {
-        "description": "Decision: which champion is stronger in lane at 15:00 than a champion already shown.\n\nChampions expected to lead `champion`'s lane by 250+ gold at 15:00. The edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 pseudo-games) plus a small matchup part from their meetings, over every league before the data cut. A lane fact, not a win chance: how often the flagged champion led its lane is the `lane_flag` test of /api/reference.",
+        "description": "Decision: which champion is stronger in lane at 15:00 than a champion already shown.\n\nChampions expected to lead `champion`'s lane by 250+ gold at 15:00. The edge is mostly each champion's own lane gold in the role (shrunk toward 0 with 40 pseudo-games) plus a small matchup part from their meetings, over every league before the data cut. A lane fact, not a win chance: how often the flagged champion led its lane is the `lane_flag` test of /api/accuracy.",
         "operationId": "lane_counters",
         "parameters": [
           {
@@ -6710,112 +6418,6 @@
         ]
       }
     },
-    "/api/reference": {
-      "get": {
-        "description": "Decision: how far to trust the draft lists and how much weight to give the draft against the teams' form.\n\nLeague facts measured once on 2025-26, each a code with its counts; the win gate per season (does record plus draft call winners better than the record alone; `evidence` repeats only when the two 95% ranges do not overlap); `tests`, keyed by `key`, the value of every `test` field in the answers; the walk-forward test of the draft lists the API serves, every step scored with only the games before it, against the league's plain list; and the fixed notes as codes with their numbers. The client words them.",
-        "operationId": "reference",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReferenceOut"
-                }
-              }
-            },
-            "description": "The reference."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "not_found": {
-                    "value": {
-                      "code": "not_found",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "the export stored no reference"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Show the league-wide reference: facts, win gate, list test, notes",
-        "tags": [
-          "data"
-        ]
-      }
-    },
     "/api/teams": {
       "get": {
         "description": "Decision: which team to scout or prepare against.\n\nEvery team with a game before the data cut, by display name. `slug` is the team key in every other route; `season`, `events` and `games` describe the team's latest season.",
@@ -7335,7 +6937,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or expect because this team takes them in a large share of its games.\n\nChampions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its games, with 8 or more games in the window, beside the same count over the other teams of the window. A ban line repeats at the team's next event (`evidence`, `test` `ban_flags` in /api/reference); a pick line is history, never a forecast. Bans carry `series_count`: the series those games fall in.",
+        "description": "Decision: which champions to ban or expect because this team takes them in a large share of its games.\n\nChampions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its games, with 8 or more games in the window, beside the same count over the other teams of the window. A ban line repeats at the team's next event (`evidence`, `test` `ban_flags` in /api/accuracy); a pick line is history, never a forecast. Bans carry `series_count`: the series those games fall in.",
         "operationId": "flags",
         "parameters": [
           {
@@ -9145,7 +8747,7 @@
     },
     "/api/teams/{team}/protect": {
       "get": {
-        "description": "Decision: which comfort picks to protect, or to save for a later game of the series.\n\nThe team's three most played picks of its latest 30 games (3 or more picks each), with how often opponents banned each in the team's games of the window, beside the same champion's ban count in games without the team. Opponents ban these picks more than the league does (`evidence`, `test` `protect` in /api/reference).",
+        "description": "Decision: which comfort picks to protect, or to save for a later game of the series.\n\nThe team's three most played picks of its latest 30 games (3 or more picks each), with how often opponents banned each in the team's games of the window, beside the same champion's ban count in games without the team. Opponents ban these picks more than the league does (`evidence`, `test` `protect` in /api/accuracy).",
         "operationId": "protect",
         "parameters": [
           {
@@ -9339,7 +8941,7 @@
     },
     "/api/teams/{team}/replay": {
       "get": {
-        "description": "Decision: would the board have named what this team took, step by step?\n\nWith `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`evidence`, `test` `draft_lists` in /api/reference).",
+        "description": "Decision: would the board have named what this team took, step by step?\n\nWith `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`evidence`, `test` `draft_lists` in /api/accuracy).",
         "operationId": "replay",
         "parameters": [
           {
@@ -9751,7 +9353,7 @@
   },
   "tags": [
     {
-      "description": "What the data holds: health, teams, champions, filters, and the league-wide reference (league facts, the win gate, the draft-list test, fixed notes).",
+      "description": "What the data holds: health, teams, champions, filters, and the league-wide accuracy of each call (held-out tests against plain guesses).",
       "name": "data"
     },
     {

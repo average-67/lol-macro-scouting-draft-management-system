@@ -32,7 +32,7 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
                     "slice": "game:2",
                     "payload": 2,
                 },
-                {**KEY, "feature": Feature.reference, "payload": []},
+                {**KEY, "feature": Feature.accuracy, "payload": []},
             ],
             "manifest": [{"key": "version", "value": EXPORT_VERSION}],
         },
@@ -45,7 +45,7 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
     assert dao.find(Feature.economy, AnswerKey("a", "2026")) is None
     assert dao.find(Feature.economy, key._replace(slice="game:2")) == 2
     assert dao.find(Feature.economy, key._replace(slice="side:red")) is None
-    assert dao.find(Feature.reference, WHOLE_KEY) == []
+    assert dao.find(Feature.accuracy, WHOLE_KEY) == []
     assert dao.manifest("version") == EXPORT_VERSION
     assert dao.manifest("nope") is None
 

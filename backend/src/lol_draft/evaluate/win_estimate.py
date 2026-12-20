@@ -10,13 +10,19 @@ from lol_draft.core.rating import BAND_KEYS, Called, band_of, walk
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.dao.build_reads import picks, results
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
-from lol_draft.schemas.reference import TestBand, TestNote
-from lol_draft.services.reference import draft_strength
+from lol_draft.schemas.evaluation import TestBand, TestNote
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 EVEN = 0.5
+
+
+K_CHAMPION = 67  # pseudo-games at 50% on a champion's win rate
+
+
+def draft_strength(champ: dict[str, list[int]], drafted: list[str]) -> float:
+    return sum((champ[c][0] + K_CHAMPION / 2) / (champ[c][1] + K_CHAMPION) for c in drafted)
 
 
 def win_tests(build: Engine) -> list[TestNote]:

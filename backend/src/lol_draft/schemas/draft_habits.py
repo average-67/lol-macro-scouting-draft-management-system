@@ -46,7 +46,7 @@ class ChampionStat(Out):
     shrunk: float = Field(
         description="The picked share pulled toward the league's share with 80 pseudo-games, 0..1: "
         "the figure the list is ordered by, so a share over few games does not lead. An "
-        "estimate (test champion_shrink in /api/reference); `picked` stays the count."
+        "estimate (test champion_shrink in /api/accuracy); `picked` stays the count."
     )
     previous: Rate | None = Field(
         default=None,
@@ -65,7 +65,7 @@ class ChampionStat(Out):
         default=None,
         description="Their results when the champion was in their lineup's pool and banned "
         "against them, beside when it was open (test ban_impact, a league line in "
-        "/api/reference); null when it was never in their pool in scope.",
+        "/api/accuracy); null when it was never in their pool in scope.",
     )
     banned: Rate = Field(description="x = games they banned it; n = their games.")
     banned_against: Rate = Field(description="x = games their opponent banned it; n = their games.")

@@ -12,7 +12,7 @@ from lol_draft.evaluate.evaluation import Report
 from lol_draft.evaluate.suite import Suite
 from lol_draft.export.writer import run
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation
+from lol_draft.schemas.evaluation import EvalRow, Evaluation
 
 if TYPE_CHECKING:
     from pathlib import Path

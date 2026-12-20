@@ -30,7 +30,7 @@ from lol_draft.evaluate.win_estimate import win_tests
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-    from lol_draft.schemas.reference import Evaluation, TestNote
+    from lol_draft.schemas.evaluation import Evaluation, TestNote
 
 type Stage = Callable[[Engine], Any]
 

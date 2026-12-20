@@ -17,7 +17,7 @@ from lol_draft.core.order import ranked
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:

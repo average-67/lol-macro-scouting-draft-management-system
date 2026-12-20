@@ -33,9 +33,16 @@ class Claimed(Out):
     )
     test: str | None = Field(
         default=None,
-        description="Key of the test behind `evidence` in /api/reference `tests[].key`; null "
+        description="Key of the test behind `evidence` in /api/accuracy `tests[].key`; null "
         "when none was run.",
     )
+
+
+class Share(Out):
+    """How often: `count` of `total` (12 of 20 games); the client divides."""
+
+    count: int = Field(description="Events counted: the numerator, 0 <= count <= total.")
+    total: int = Field(description="Chances: the denominator and sample size; 0 when none.")
 
 
 class Rate(Out):

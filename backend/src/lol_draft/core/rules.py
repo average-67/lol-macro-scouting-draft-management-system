@@ -1,7 +1,9 @@
 from lol_draft.core.evidence import Evidence
-from lol_draft.schemas.enums import CheckKey, TraitKey
+from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 72: `/accuracy` replaces `/reference` (feature `accuracy`, rows `{kind, ours, guess, better,
+# result}` and `history_only`)
 # 71: the win estimate is null under 10 rated games for either team (the 2026 hold-out shows no
 # gain there); `ready` stays, always true when the estimate is present
 # 70: API sync with the VALORANT app: `ready` on the win estimate (served from one rated game
@@ -103,7 +105,7 @@ from lol_draft.schemas.enums import CheckKey, TraitKey
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 71
+EXPORT_VERSION = 72
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
@@ -131,6 +133,22 @@ SERVED = {
     CheckKey.ban_flags: Evidence.repeats,
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
+
+# the accuracy kind of each test; a test without one (champion_shrink) has no row
+ACCURACY_OF = {
+    CheckKey.ban_flags: AccuracyKind.ban_line,
+    CheckKey.macro_gd15: AccuracyKind.gd15,
+    CheckKey.macro_cs15: AccuracyKind.cs15,
+    CheckKey.macro_vision: AccuracyKind.vision,
+    CheckKey.macro_wards_cleared: AccuracyKind.wards_cleared,
+    CheckKey.macro_dragon_share: AccuracyKind.dragon_share,
+    CheckKey.macro_outer_plates: AccuracyKind.outer_plates,
+    CheckKey.macro_control_wards: AccuracyKind.control_wards,
+    **{k: AccuracyKind(k.value) for k in CheckKey if k.value in AccuracyKind.__members__},
+}
+
+# served numbers shown as a record only (no test, no claim): the /accuracy `history_only` list
+HISTORY_ONLY = tuple(HistoryKind)
 
 # The evidence of the draft lists, from the latest season of the evaluation: each row that has a
 # plain list to beat is above it with a 95% interval over 0. The reference build refuses an

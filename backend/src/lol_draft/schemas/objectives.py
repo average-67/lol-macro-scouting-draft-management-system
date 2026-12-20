@@ -44,7 +44,7 @@ class SidesBaseline(Out):
 
 
 class TestedLine(MacroLine, Claimed):
-    """A line whose claim a held-out repeat test recomputes: `test` names it in /api/reference."""
+    """A line whose claim a held-out repeat test recomputes: `test` names it in /api/accuracy."""
 
 
 class ControlWards(MacroLine, Claimed):

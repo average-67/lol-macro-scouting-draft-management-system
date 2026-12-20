@@ -11,7 +11,6 @@ from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
 from support.grid import A5, B5, START, exported_app, game, two_team_league
-from support.urls import GETS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -124,33 +123,12 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
     assert sheet["first_picks"] == habits["first_picks"]
 
 
-def test_reference_is_one_stored_row(client: TestClient) -> None:
-    out = client.get("/api/reference").json()
-    assert "league_facts" not in out
-    assert out["evaluation"] == []  # the test world exports without the list test
-    assert {"win_gate", "after_win_red", "maps_wards"} <= {t["key"] for t in out["tests"]}
-
-
-def _tests_named(value: object) -> set[str]:
-    if isinstance(value, dict):
-        named = value.get("test")
-        found = {named} if isinstance(named, str) and "evidence" in value else set()
-        return found.union(*(_tests_named(v) for v in value.values()))
-    if isinstance(value, list):
-        return set().union(*(_tests_named(v) for v in value))
-    return set()
-
-
-# every `test` an answer names is a key of /api/reference `tests`
-def test_every_test_key_resolves_in_the_reference(client: TestClient) -> None:
-    known = {t["key"] for t in client.get("/api/reference").json()["tests"]}
-    used: set[str] = set()
-    for url in GETS:
-        used |= _tests_named(client.get(url).json())
-    assert "macro_cs15" in used
-    rows = client.get("/api/reference").json()["evaluation"]
-    assert {r["key"] for r in rows} <= known
-    assert used <= known, used - known
+def test_accuracy_is_one_stored_row(client: TestClient) -> None:
+    out = client.get("/api/accuracy").json()
+    kinds = {r["kind"] for r in out["rows"]}
+    assert {"win_gate", "after_win_red", "maps_wards", "ban_line", "head_to_head"} <= kinds
+    assert {r["result"] for r in out["rows"]} <= {"holds_up", "record_only", "too_few_games"}
+    assert "side_by_game" in out["history_only"]
 
 
 def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path) -> None:

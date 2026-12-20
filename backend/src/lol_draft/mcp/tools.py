@@ -97,9 +97,9 @@ TOOLS = (
     _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(
-        "get_reference",
-        "What the held-out tests showed, and every test behind the markers.",
-        "/api/reference",
+        "get_accuracy",
+        "How often each call the app makes came true on unseen games, and what is only a record.",
+        "/api/accuracy",
     ),
 )
 BY_NAME = {t.name: t for t in TOOLS}

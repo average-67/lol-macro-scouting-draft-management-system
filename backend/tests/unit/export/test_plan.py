@@ -13,7 +13,7 @@ READS = {"read", "find", "of_window"}
 # feature -> why it has no entry in SHAPES or no route module of its own; a read whose feature is
 # a variable (not a literal Feature.X) is not counted and needs an exception here
 NOT_PER_TEAM = {
-    Feature.reference: "no team, window or slice: written once by Exporter._league",
+    Feature.accuracy: "no team, window or slice: written once by Exporter._league",
     Feature.replay: "no window or shape: written once for every team by Exporter._replays",
 }
 NO_ROUTE_READ = {Feature.filters: "read in dao/catalog.py, served by the filters route"}

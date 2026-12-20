@@ -89,7 +89,7 @@ class MatchupOut(Scoped):
     win: WinEstimate | None = Field(
         default=None,
         description="Win chance from rating and side; null when either team has under 10 rated "
-        "games or the estimate is not calibrated (see /api/reference test win_estimate); "
+        "games or the estimate is not calibrated (see /api/accuracy test win_estimate); "
         "`ready` is always true when present.",
     )
     our_bans: list[Suggestion] = Field(

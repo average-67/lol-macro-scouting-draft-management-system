@@ -32,11 +32,9 @@ from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
 from lol_draft.export.plan import SHAPES, Plan, Shape, keys
 from lol_draft.schemas.enums import Feature, MapKind
-from lol_draft.schemas.reference import Evaluation, TestNote
+from lol_draft.schemas.evaluation import Evaluation, TestNote
 from lol_draft.services import (
-    counters as counters_service,
-)
-from lol_draft.services import (
+    accuracy,
     draft_habits,
     economy,
     history,
@@ -44,9 +42,11 @@ from lol_draft.services import (
     matchup,
     objectives,
     players,
-    reference,
     replay,
     rows,
+)
+from lol_draft.services import (
+    counters as counters_service,
 )
 from lol_draft.services.draft import counter_rows
 
@@ -296,7 +296,7 @@ class Exporter:
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
-        self._answer(Feature.reference, _dump(reference.build(self.evaluation)))
+        self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and
     # each patch range and last-N the filters serve

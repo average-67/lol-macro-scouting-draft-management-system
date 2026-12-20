@@ -15,7 +15,7 @@ from lol_draft.core.rules import SHRINK_K
 from lol_draft.core.stats import cluster_gain, shrink_mean
 from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import CheckKey, TestStatistic
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:

@@ -135,7 +135,7 @@ def router() -> APIRouter:
         "Champions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its "
         "games, with 8 or more games in the window, beside the same count over the other teams "
         "of the window. A ban line repeats at the team's next event (`evidence`, `test` "
-        "`ban_flags` in /api/reference); a pick line is history, never a forecast. Bans carry "
+        "`ban_flags` in /api/accuracy); a pick line is history, never a forecast. Bans carry "
         "`series_count`: the series those games fall in.",
         response_description="The flags, largest share first.",
     )
@@ -150,7 +150,7 @@ def router() -> APIRouter:
         "The team's three most played picks of its latest 30 games (3 or more picks each), with "
         "how often opponents banned each in the team's games of the window, beside the same "
         "champion's ban count in games without the team. Opponents ban these picks more than "
-        "the league does (`evidence`, `test` `protect` in /api/reference).",
+        "the league does (`evidence`, `test` `protect` in /api/accuracy).",
         response_description="The protect list, most played first.",
     )
     def protect(f: TeamFilters, answers: Answers) -> ProtectOut:
@@ -294,7 +294,7 @@ def _record_routes(r: APIRouter) -> None:
         "team's draft steps: the five names the board showed before the step (scored on data "
         "from before the series), what the team took, whether it was among them and the running "
         "hit count of the series. Without `series`, the series that can be replayed. The lists "
-        "repeat (`evidence`, `test` `draft_lists` in /api/reference).",
+        "repeat (`evidence`, `test` `draft_lists` in /api/accuracy).",
         response_description="The replay, or the index of replayable series.",
     )
     def replay(

@@ -79,7 +79,7 @@ class Feature(StrEnum):
     history = "history"
     replay = "replay"  # one answer per team and series, and the team's index; written once
     filters = "filters"  # stored only: the windows a team can be scouted in, per team
-    reference = "reference"  # the one league-wide answer, keyed by nothing else
+    accuracy = "accuracy"  # the one league-wide answer, keyed by nothing else
 
 
 class Side(StrEnum):
@@ -278,10 +278,68 @@ class Scope(StrEnum):
     open = "open"
 
 
-# The client words these fixed notes.
-class NoteCode(StrEnum):
-    context = "context"
+# what one accuracy row tests and what a flag is about: the tested calls, named once
+class AccuracyKind(StrEnum):
+    ban_in_list = "ban_in_list"  # the real ban was in the five shown
+    ban_names_gone = "ban_names_gone"  # names shown were gone by the end of the draft
+    pick_in_list = "pick_in_list"  # the real pick was in the five shown for its role
+    pick_first = "pick_first"  # the real pick was the first shown
+    next_game_in_list = "next_game_in_list"  # Fearless next-game shortlist
+    instead_in_list = "instead_in_list"  # the replacement list of a pool champion gone
+    win_gate = "win_gate"
+    win_estimate = "win_estimate"
+    win_draft = "win_draft"
+    ban_line = "ban_line"  # a ban the team repeats
+    protect = "protect"  # a pick opponents ban
+    after_win_red = "after_win_red"
+    gd15 = "gd15"
+    cs15 = "cs15"
     vision = "vision"
-    strength = "strength"
     wards_cleared = "wards_cleared"
-    lists_chosen = "lists_chosen"
+    dragon_share = "dragon_share"
+    outer_plates = "outer_plates"
+    control_wards = "control_wards"
+    fresh_picks = "fresh_picks"
+    maps_wards = "maps_wards"
+    lane_flag = "lane_flag"
+    ban_impact = "ban_impact"
+    proven_bans = "proven_bans"
+    player_pools = "player_pools"
+    champion_habits = "champion_habits"
+    head_to_head = "head_to_head"
+    replay_next_action = "replay_next_action"
+    trait_vision_per_min = "trait_vision_per_min"
+    trait_wards_cleared_per_min = "trait_wards_cleared_per_min"
+    trait_damage_share = "trait_damage_share"
+    trait_cs_per_min_15 = "trait_cs_per_min_15"
+    trait_cs_diff_10 = "trait_cs_diff_10"
+    trait_cs_diff_15 = "trait_cs_diff_15"
+    trait_cs_diff_20 = "trait_cs_diff_20"
+    trait_xp_diff_10 = "trait_xp_diff_10"
+    trait_xp_diff_15 = "trait_xp_diff_15"
+    trait_xp_diff_20 = "trait_xp_diff_20"
+    trait_gold_diff_10 = "trait_gold_diff_10"
+    trait_gold_diff_15 = "trait_gold_diff_15"
+    trait_gold_diff_20 = "trait_gold_diff_20"
+
+
+# what a test found, in the words a coach reads
+class AccuracyResult(StrEnum):
+    holds_up = "holds_up"  # the held-out test passed: the call is a flag
+    record_only = "record_only"  # tested, does not predict the next games: shown as what happened
+    too_few_games = "too_few_games"  # too few games to test
+
+
+# served numbers shown as a record, with no test and no claim
+class HistoryKind(StrEnum):
+    side_by_game = "side_by_game"
+    our_bans = "our_bans"
+    their_bans = "their_bans"
+    late_game = "late_game"
+    jungle_start = "jungle_start"
+    kill_maps = "kill_maps"
+    death_maps = "death_maps"
+    match_history = "match_history"
+    last_games = "last_games"
+    first_takes = "first_takes"
+    turrets = "turrets"

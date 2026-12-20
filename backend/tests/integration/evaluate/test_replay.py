@@ -10,7 +10,7 @@ from support.grid import FakeGrid, FakeTeam, build_of, game
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from lol_draft.schemas.reference import Evaluation
+    from lol_draft.schemas.evaluation import Evaluation
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
