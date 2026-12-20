@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import BanImpactCode, Side
+from lol_draft.schemas.enums import BanImpactCode, RepeatKind, Side
 from lol_draft.schemas.fearless import Fearless
 from lol_draft.schemas.window import Windowed
 
@@ -103,6 +103,32 @@ class SideChoice(Out):
     combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
 
+class Repeat(Out):
+    """A champion the team took again and again: what they did, a record."""
+
+    kind: RepeatKind = Field(description="pick, ban or first_pick (their first pick of a game).")
+    champion: str = Field(description="Champion name.")
+    rate: Share = Field(description="count = their games they did it; total = their games.")
+    league: Share = Field(description="The same over every other team-game in scope.")
+
+
+class GameNumberRow(Out):
+    """The team's drafts in one game number of the series."""
+
+    game_number: int = Field(description="Game number in the series, 1 to 5.")
+    games: int = Field(description="Their games with this number in scope.")
+    top_picks: list[ChampionCount] = Field(
+        description="Most picked: count = games; total = their games of this number; top 6."
+    )
+    top_bans: list[ChampionCount] = Field(
+        description="Most banned: count = games; total = their games of this number; top 6."
+    )
+    new_picks: Share = Field(
+        description="count = picks no player of the lineup had played earlier in the window; "
+        "total = their picks of this number."
+    )
+
+
 class HabitsOut(Windowed):
     """How a team drafts: champions, opening and side choice."""
 
@@ -128,4 +154,13 @@ class HabitsOut(Windowed):
         default=None,
         description="How the team's main champions hold up through a Fearless series, by game "
         "of the series (the whole window only: null with game_number or side).",
+    )
+    repeats: list[Repeat] = Field(
+        description="Picks, bans and first picks they took in at least 2 games, most games first; "
+        "empty under 8 games in scope."
+    )
+    by_game_number: list[GameNumberRow] | None = Field(
+        default=None,
+        description="Games 1 to 5 of the series (the whole window only: null with game_number "
+        "or side).",
     )

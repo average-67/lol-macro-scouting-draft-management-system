@@ -327,3 +327,9 @@ class HistoryKind(StrEnum):
     last_games = "last_games"
     first_takes = "first_takes"
     turrets = "turrets"
+
+
+class RepeatKind(StrEnum):
+    pick = "pick"
+    ban = "ban"
+    first_pick = "first_pick"

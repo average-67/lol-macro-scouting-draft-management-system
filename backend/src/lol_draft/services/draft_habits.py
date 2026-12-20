@@ -3,17 +3,20 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
-from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.part import GAME_NUMBERS, WHOLE, Part
+from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
     ChampionStat,
     Combo,
+    GameNumberRow,
     HabitsOut,
     Record,
+    Repeat,
     SideChoice,
 )
-from lol_draft.schemas.enums import Side
+from lol_draft.schemas.enums import RepeatKind, Side
 from lol_draft.services import fearless
 from lol_draft.services.counters import ban_rate, pick_rate
 from lol_draft.services.pools import BANNED, OPEN, ban_states
@@ -168,6 +171,60 @@ def first_pick(r: TeamGame) -> set[str]:
     return {order[0]} if order and order[0] is not None else set()
 
 
+def repeats(mine: list[TeamGame], others: list[TeamGame]) -> list[Repeat]:
+    if len(mine) < REPEATS_MIN_GAMES:
+        return []
+    choose = {
+        RepeatKind.pick: lambda r: r.named("pick"),
+        RepeatKind.ban: lambda r: r.named("ban"),
+        RepeatKind.first_pick: first_pick,
+    }
+    out = []
+    for kind, pick in choose.items():
+        ours = Counter(c for r in mine for c in pick(r))
+        theirs = Counter(c for r in others for c in pick(r))
+        out += [
+            Repeat(
+                kind=kind,
+                champion=c,
+                rate=Share(count=n, total=len(mine)),
+                league=Share(count=theirs[c], total=len(others)),
+            )
+            for c, n in ours.items()
+            if n >= REPEATS_MIN_COUNT
+        ]
+    kinds = list(RepeatKind)
+    return sorted(out, key=lambda x: (-x.rate.count, kinds.index(x.kind), x.champion))
+
+
+# Whether a pick is new follows `StageSummary.new`: no player of the game's lineup had played it
+# earlier in the window (rows are in game order).
+def by_game_number(mine: list[TeamGame]) -> list[GameNumberRow]:
+    played: dict[str, set[str]] = defaultdict(set)
+    fresh: Counter[int] = Counter()
+    picks: Counter[int] = Counter()
+    for r in mine:
+        lineup = set(r.player_of.values())
+        new = [c for c in r.named("pick") if not any(c in played[p] for p in lineup)]
+        fresh[r.number] += len(new)
+        picks[r.number] += len(r.named("pick"))
+        for c, player in r.player_of.items():
+            played[player].add(c)
+    out = []
+    for n in GAME_NUMBERS:
+        xs = [r for r in mine if r.number == n]
+        out.append(
+            GameNumberRow(
+                game_number=n,
+                games=len(xs),
+                top_picks=counted(xs, lambda r: r.named("pick")),
+                top_bans=counted(xs, lambda r: r.named("ban"), bans=True),
+                new_picks=Share(count=fresh[n], total=picks[n]),
+            )
+        )
+    return out
+
+
 # Rival lookups need the whole window even when `part` selects one side.
 def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> HabitsOut:
     everyone = team_games(conn, window)
@@ -183,4 +240,6 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Habit
         after_loss=side_choice(rows, team, won=False),
         after_win=side_choice(rows, team, won=True),
         fearless=fearless.build(conn, team, window) if part == WHOLE else None,
+        repeats=repeats(mine, league_rows(rows, team)),
+        by_game_number=by_game_number(mine) if part == WHOLE else None,
     )

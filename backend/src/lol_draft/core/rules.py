@@ -179,6 +179,10 @@ TEAM_LIST = Evidence.repeats
 # 2025 games, scored on 2026 by `lol-draft evaluate` (test `champion_shrink`)
 SHRINK_K = 80
 
+# a team needs this many games in scope before `/habits` lists what it repeats
+REPEATS_MIN_GAMES = 8
+REPEATS_MIN_COUNT = 2  # a champion taken once is no repeat
+
 POOL_HALF_LIFE = 20.0  # games of the player
 POOL_SCORE = 1.5
 
