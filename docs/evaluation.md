@@ -95,7 +95,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | first_herald | objectives.first_takes herald | 37/44 teams | 1616 teamgames | 367 | +4.24 points of share | +1.38 to +7.11 | +3.80 | +0.41 to +7.09 | repeats beyond win share |
 | first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 teamgames | 368 | +1.73 points of share | -1.10 to +4.63 | +2.35 | -1.02 to +5.79 | no repeat shown |
 | first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 teamgames | 368 | -0.06 points of share | -2.65 to +2.46 | +1.72 | -1.47 to +4.90 | no repeat shown |
-| outer_plates | economy.outer_plates, team against league | 36/366 teams | 2864 teamgames | 672 | +0.02 plates per game | -0.01 to +0.05 | +0.02 | -0.02 to +0.05 | no repeat shown |
+| outer_plates | economy.outer_plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.06 plates per game | +0.00 to +0.12 | +0.06 | -0.01 to +0.14 | repeats, follows win share |
 | proven_bans | fearless.proven_bans, team against league | 246/365 teams | 11412 teamgames | 3181 | +1.06 points of share | +0.46 to +1.69 | +0.92 | +0.23 to +1.63 | repeats beyond win share |
 | cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
 | cs_15_line | economy.players line, no gate | 227/328 players | 7108 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
@@ -111,7 +111,7 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | macro_control_wards | history | gain -0.0038 [-0.0194, 0.0116] | hit 38/44, games 1664, clusters 368 |
 | macro_vision | repeats | gain 0.062 [0.0014, 0.1286] | hit 38/44, games 1664, clusters 368 |
 | macro_wards_cleared | repeats | gain 0.0607 [0.0405, 0.082] | hit 38/44, games 1664, clusters 368 |
-| macro_outer_plates | history | gain 0.0162 [-0.0194, 0.0544] | hit 36/366, games 2864, clusters 672 |
+| macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44, games 1664, clusters 368 |
 | proven_bans | repeats | gain 0.0092 [0.0023, 0.0163] | hit 246/365, games 11412, clusters 3181 |
 | macro_cs15 | repeats | gain 0.0973 [0.0755, 0.1196] | hit 227/328, games 7108, clusters 459 |
 | win_estimate | estimated | brier_gain 0.0264 [0.0222, 0.0306] | hit 3619/5601 |
@@ -125,19 +125,19 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 | fresh_picks | history | - | hit 3563/21335, league 3319/34668, players 1361 |
 | protect | history | gain 0.0698 [0.0645, 0.0751] | hit 2417/15663, games 15663, clusters 2817 |
 | ban_flags | history | gain 0.0365 [0.0291, 0.0445] | hit 2050/12969, games 12969, clusters 2169, teams 243 |
-| trait_vision_per_min | repeats | correlation 0.6613 [0.527, 0.7437] | pairs 171, players 94 |
-| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4376, 0.6941] | pairs 171, players 94 |
-| trait_damage_share | repeats | correlation 0.4557 [0.2581, 0.5978] | pairs 171, players 94 |
+| trait_vision_per_min | repeats | correlation 0.6617 [0.5274, 0.7438] | pairs 171, players 94 |
+| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4346, 0.6939] | pairs 171, players 94 |
+| trait_damage_share | repeats | correlation 0.4551 [0.2579, 0.5961] | pairs 171, players 94 |
 | trait_cs_per_min_15 | repeats | correlation 0.3891 [0.1964, 0.5575] | pairs 137, players 82 |
-| trait_cs_diff_10 | repeats | correlation 0.4107 [0.2201, 0.578] | pairs 149, players 89 |
+| trait_cs_diff_10 | repeats | correlation 0.4085 [0.2177, 0.5741] | pairs 149, players 89 |
 | trait_cs_diff_15 | repeats | correlation 0.2858 [0.112, 0.4424] | pairs 151, players 90 |
-| trait_cs_diff_20 | repeats | correlation 0.3494 [0.1597, 0.4921] | pairs 169, players 93 |
-| trait_xp_diff_10 | repeats | correlation 0.3067 [0.1632, 0.4361] | pairs 171, players 94 |
-| trait_xp_diff_15 | repeats | correlation 0.2975 [0.1056, 0.4324] | pairs 171, players 94 |
-| trait_xp_diff_20 | repeats | correlation 0.2833 [0.098, 0.4229] | pairs 171, players 94 |
-| trait_gold_diff_10 | repeats | correlation 0.2797 [0.1051, 0.424] | pairs 171, players 94 |
-| trait_gold_diff_15 | repeats | correlation 0.244 [0.0795, 0.3746] | pairs 171, players 94 |
-| trait_gold_diff_20 | repeats | correlation 0.2544 [0.089, 0.3938] | pairs 171, players 94 |
+| trait_cs_diff_20 | repeats | correlation 0.3519 [0.1615, 0.4921] | pairs 169, players 93 |
+| trait_xp_diff_10 | repeats | correlation 0.3044 [0.1559, 0.4328] | pairs 171, players 94 |
+| trait_xp_diff_15 | repeats | correlation 0.2949 [0.1044, 0.4326] | pairs 171, players 94 |
+| trait_xp_diff_20 | repeats | correlation 0.2833 [0.0965, 0.4238] | pairs 171, players 94 |
+| trait_gold_diff_10 | repeats | correlation 0.279 [0.1012, 0.4201] | pairs 171, players 94 |
+| trait_gold_diff_15 | repeats | correlation 0.2474 [0.0792, 0.3794] | pairs 171, players 94 |
+| trait_gold_diff_20 | repeats | correlation 0.2522 [0.0879, 0.3924] | pairs 171, players 94 |
 
 ## Role accuracy: how well the inferred roles hold
 
