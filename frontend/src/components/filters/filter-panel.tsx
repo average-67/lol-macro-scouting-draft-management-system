@@ -6,7 +6,8 @@ import { useStuck } from '@/hooks/use-stuck'
 import { FOLD, leave } from '@/lib/app/leave'
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
-import { AllGames, QuickWindows, WindowChips, windowFields } from './window-fields'
+import { AllGames, QuickWindows, WindowChips, WindowControls } from './window-fields'
+import { windowChanges, windowCount, windowFields } from './window-parts'
 import {
   Dropdown as SelectDropdown,
   Options,
@@ -181,20 +182,6 @@ function FieldBody({ f, done }: { f: Field; done: () => void }) {
   return <SelectSegmented f={f} id={id} chipStyle={chip} />
 }
 
-function windowCount(p: PanelProps) {
-  const used = p.answer?.value ?? p.window
-  const name =
-    p.windows.find((w) => w.value === used || w.also?.includes(used))?.label ??
-    p.labelOf?.(used) ??
-    used
-  const winCount =
-    p.answer?.games ??
-    p.windows.find((w) => w.value === p.window || w.also?.includes(p.window))?.count
-  if (winCount === undefined) return { winCount, winText: name }
-  const cut = p.total !== undefined && p.total !== winCount
-  return { winCount, winText: `${name}, ${cut ? `${p.total} of ${winCount}` : winCount} ${p.unit}` }
-}
-
 export function FilterPanel(p: PanelProps) {
   const narrow = useMedia('(max-width: 639px)')
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
@@ -214,6 +201,13 @@ export function FilterPanel(p: PanelProps) {
   const timed = !!p.window
   const n = active.reduce((a, f) => a + f.values.length, 0)
   const moved = timed && p.window !== p.defaultWindow
+  const picked = pinned.some((f) => !f.required && f.values.length > 0)
+  const shown = narrow
+    ? n +
+      (timed ? windowChanges(p) : 0) +
+      pinned.filter((f) => !f.required && f.values.length > 0).length
+    : n
+  const hasBody = optional.length > 0 || (narrow && (timed || pinned.length > 0))
   useEffect(() => {
     if (focusAt.current === null) return
     const at = [...(list.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
@@ -237,7 +231,9 @@ export function FilterPanel(p: PanelProps) {
   }
   const body = (
     <div className="grid grid-cols-[auto_1fr] items-center justify-items-start gap-x-3 gap-y-3 [&>div]:contents">
-      {timed && !p.quick && <AllGames p={p} />}
+      {timed && (!p.quick || narrow) && <AllGames p={p} />}
+      {narrow && timed && <WindowControls p={p} />}
+      {narrow && pinned.map((f) => <Control key={f.key} f={f} />)}
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}
@@ -245,21 +241,24 @@ export function FilterPanel(p: PanelProps) {
   )
   const trigger = (
     <>
-      Filters <span className="inline-block min-w-[2ch] text-left">{n}</span>
+      Filters <span className="inline-block min-w-[2ch] text-left">{shown}</span>
     </>
   )
-  const picked = pinned.some((f) => !f.required && f.values.length > 0)
   const clear = (n > 0 || moved || picked) && !p.loading && (
     <Button
-      onClick={(e) =>
+      onClick={(e) => {
+        const section = e.currentTarget.closest('section')
         leave(
           [
             e.currentTarget,
             ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
           ],
-          p.onClear,
+          () => {
+            p.onClear()
+            section?.querySelector<HTMLElement>('[data-all]')?.focus()
+          },
         )
-      }
+      }}
       variant="link"
       className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
     >
@@ -267,18 +266,19 @@ export function FilterPanel(p: PanelProps) {
     </Button>
   )
   const all =
-    p.loading || optional.length === 0 ? null : narrow ? (
+    p.loading || !hasBody ? null : narrow ? (
       <button
         type="button"
+        data-all
         onClick={() => dialog?.showModal()}
-        className={cn(chip(n > 0), 'shrink-0 whitespace-nowrap')}
+        className={cn(chip(shown > 0), 'shrink-0 whitespace-nowrap')}
       >
         <SlidersHorizontal aria-hidden className="size-3.5" />
         {trigger}
       </button>
     ) : (
       <Popover.Root>
-        <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+        <Popover.Trigger data-all className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
           <SlidersHorizontal aria-hidden className="size-3.5" />
           {trigger}
         </Popover.Trigger>
@@ -303,56 +303,61 @@ export function FilterPanel(p: PanelProps) {
       data-stuck={stuck || undefined}
       className="pin no-print mt-[18px]"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-sm:min-h-7.5">
         <span className="sr-only" aria-live="polite">
           {p.total !== undefined ? `${p.total} ${p.unit}, ` : ''}
           {timed && `${winText}, `}
-          {n} {n === 1 ? 'filter' : 'filters'}
+          {shown} {shown === 1 ? 'filter' : 'filters'}
         </span>
-        {narrow && all}
-        <ul
-          ref={list}
-          aria-label="Active filters"
-          className={cn(
-            'flex min-w-0 flex-1 items-center gap-2 max-sm:overflow-x-auto max-sm:py-0.5 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap',
-            p.loading && 'min-h-6.5 max-sm:min-h-7.5',
-          )}
-        >
-          {!narrow && all && <li className="shrink-0">{all}</li>}
-          {timed && <WindowChips p={p} />}
-          {timed && p.quick && <QuickWindows p={p} />}
-          {!p.loading &&
-            pinned.map((f) => (
-              <FilterChip
-                key={f.key}
-                label={f.label.toLowerCase()}
-                text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
-                idle={f.values.length === 0}
-                remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
-                removeLabel={`Reset ${f.label.toLowerCase()}`}
-              >
-                <FieldBody f={f} done={() => {}} />
-              </FilterChip>
-            ))}
-          {active.flatMap((f) =>
-            f.values.map((v) => {
-              const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
-              return (
+        {narrow ? (
+          <>
+            {all}
+            {clear && <span className="ml-auto">{clear}</span>}
+          </>
+        ) : (
+          <ul
+            ref={list}
+            aria-label="Active filters"
+            className={cn(
+              'flex min-w-0 flex-1 flex-wrap items-center gap-2',
+              p.loading && 'min-h-6.5',
+            )}
+          >
+            {all && <li className="shrink-0">{all}</li>}
+            {timed && <WindowChips p={p} />}
+            {timed && p.quick && <QuickWindows p={p} />}
+            {!p.loading &&
+              pinned.map((f) => (
                 <FilterChip
-                  key={`${f.key}:${v}`}
-                  leaves
+                  key={f.key}
                   label={f.label.toLowerCase()}
-                  text={text}
-                  remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
+                  text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+                  idle={f.values.length === 0}
+                  remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
+                  removeLabel={`Reset ${f.label.toLowerCase()}`}
                 >
                   <FieldBody f={f} done={() => {}} />
                 </FilterChip>
-              )
-            }),
-          )}
-          {!narrow && clear && <li className="shrink-0">{clear}</li>}
-        </ul>
-        {narrow && clear}
+              ))}
+            {active.flatMap((f) =>
+              f.values.map((v) => {
+                const text = `${f.label}: ${f.choices.find((c) => c.value === v)?.label ?? v}`
+                return (
+                  <FilterChip
+                    key={`${f.key}:${v}`}
+                    leaves
+                    label={f.label.toLowerCase()}
+                    text={text}
+                    remove={drop(() => f.onChange(f.values.filter((x) => x !== v)))}
+                  >
+                    <FieldBody f={f} done={() => {}} />
+                  </FilterChip>
+                )
+              }),
+            )}
+            {clear && <li className="shrink-0">{clear}</li>}
+          </ul>
+        )}
       </div>
       {rows.length > 0 && (
         <div

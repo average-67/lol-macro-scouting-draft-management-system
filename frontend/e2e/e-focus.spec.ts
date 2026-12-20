@@ -32,7 +32,15 @@ for (const theme of ['dark', 'light']) {
       await setTheme(page, theme)
       await page.setViewportSize(size)
       await open(page, APP.anyPage)
-      await page.getByRole('button', { name: /^Edit season: / }).click()
+      if (size.width < 640) {
+        await page.getByRole('button', { name: /^Filters \d+$/ }).click()
+        await page
+          .getByRole('dialog', { name: 'Filters' })
+          .getByRole('button', { name: /^Season: / })
+          .click()
+      } else {
+        await page.getByRole('button', { name: /^Edit season: / }).click()
+      }
       const input = page.getByRole('combobox', { name: 'Search season' })
       await expect(input).toBeFocused()
       await expect.poll(() => ring(input)).not.toBeNull()
