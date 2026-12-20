@@ -75,7 +75,7 @@ def _mean(cells: Cells, i: int) -> float:
 def shrink_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         rows = team_games(conn, ALL)
-    seasons = sorted({r.season for r in rows})
+    seasons = sorted({r.season for r in rows if r.season is not None})
     if len(seasons) < MIN_SEASONS:
         return TestNote(key=CheckKey.champion_shrink, evidence=Evidence.untested)
     ks = tuple(sorted({*GRID, SHRINK_K}))

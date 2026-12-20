@@ -78,7 +78,7 @@ def after_win_red_test(build: Engine) -> TestNote:
         rows = team_games(conn, ALL)
         starts = {g["game"]: g["started_at"] for g in results(conn)}
     rows = [r for r in rows if r.game in starts]
-    seasons = sorted({r.season for r in rows})
+    seasons = sorted({r.season for r in rows if r.season is not None})
     if len(seasons) < MIN_SEASONS:
         return TestNote(key=CheckKey.after_win_red, evidence=Evidence.untested)
     latest = seasons[-1]

@@ -33,7 +33,7 @@ def win_estimate_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         rows = results(conn)
     called = [c for c in walk(rows) if c.ready]
-    latest = max((c.season for c in called), default=None)
+    latest = max((c.season for c in called if c.season is not None), default=None)
     scored = [c for c in called if c.season == latest]
     if not scored:
         return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested)
@@ -122,7 +122,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
 def win_draft_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         seen = _draft_gaps(results(conn), picks(conn))
-    latest = max((c.season for c, _ in seen), default=None)
+    latest = max((c.season for c, _ in seen if c.season is not None), default=None)
     fitted = [(c, d) for c, d in seen if c.season != latest]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:
