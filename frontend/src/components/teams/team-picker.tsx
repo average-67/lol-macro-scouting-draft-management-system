@@ -4,6 +4,7 @@ import { Control } from '@/components/filters/filter-panel'
 import { Button } from '@/components/ui/button'
 import type { OffReason } from '@/hooks/page-scope'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { cloud9First } from '@/lib/teams/team-option'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
 
 export function useVersus() {
@@ -14,7 +15,11 @@ export function useVersus() {
   const missing = !vs && mine === NOT_IN_DATA
   return {
     missing,
-    title: vs ? `${name(team)} vs ${name(vs)}` : missing ? `${name(team)} vs your team` : undefined,
+    title: vs
+      ? `${name(team)} (opponent) vs ${name(vs)} (your team)`
+      : missing
+        ? `${name(team)} (opponent) vs your team`
+        : undefined,
   }
 }
 
@@ -59,8 +64,7 @@ export function OpponentField({
           any,
           required: true,
           values: search.vs ? [search.vs] : [],
-          choices: teams
-            .filter((t) => t.slug !== team)
+          choices: cloud9First(teams.filter((t) => t.slug !== team))
             .map((t) => ({ value: t.slug, label: t.name, off: off?.(t.slug) }))
             .sort((a, b) => Number(!!a.off) - Number(!!b.off)),
           onChange: (v) => set(v[0]),
