@@ -15,6 +15,7 @@ from lol_draft.mcp.tools import BY_NAME, TOOLS
 PROTOCOL = "2025-06-18"
 NAME = "lol-draft"
 TIMEOUT = 30
+PATH_ARGS = ("team", "series")
 
 type Message = dict[str, Any]
 
@@ -96,8 +97,9 @@ class Server:
         if missing := [k for k in tool.required if k not in args]:
             body, ok = {"code": "invalid_request", "params": {"missing": missing}}, False
         else:
-            path = tool.path.format(team=urllib.parse.quote(str(args.get("team", "")), safe=""))
-            query = {k: v for k, v in args.items() if k != "team" and v is not None}
+            quoted = {k: urllib.parse.quote(str(args.get(k, "")), safe="") for k in PATH_ARGS}
+            path = tool.path.format(**quoted)
+            query = {k: v for k, v in args.items() if k not in PATH_ARGS and v is not None}
             body, ok = self.client.get(path, query)
         return self._ok(
             ident,

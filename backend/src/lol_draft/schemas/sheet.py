@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.draft_habits import ChampionCount
+from lol_draft.schemas.flags import Flag
 from lol_draft.schemas.players import Player
 from lol_draft.schemas.window import Windowed
 
@@ -22,3 +23,4 @@ class SheetOut(Windowed):
     their_bans: list[Suggestion] = Field(
         description="`opponent`'s 5 most frequent bans against `team`, as in /matchup."
     )
+    flags: list[Flag] = Field(description="The team's held-up calls of the window, as in /flags.")

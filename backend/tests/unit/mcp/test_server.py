@@ -91,7 +91,7 @@ def test_every_tool_matches_the_contract() -> None:
     for tool in TOOLS:
         get = paths[tool.path]["get"]
         declared = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
-        assert set(tool.properties) - {"team"} <= declared, tool.name
+        assert set(tool.properties) - {"team", "series"} <= declared, tool.name
     assert len(BY_NAME) == len(TOOLS)
 
 

@@ -14,8 +14,7 @@ from lol_draft.dao.build_reads import (
     team_rows,
     team_seasons,
 )
-from lol_draft.dao.catalog import initials
-from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
+from lol_draft.schemas.catalog import ChampionEntry, TeamRow
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -43,7 +42,7 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return {slug(name): team for team, name in team_names_by_activity(conn)}
 
 
-def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
+def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
     shown = team_names(conn)
     played: dict[str, list[Row]] = defaultdict(list)
     for r in team_seasons(conn, list(ids.values())):
@@ -53,10 +52,9 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
         season = played[team][-1].season
         now = [r.event for r in played[team] if r.season == season]
         out.append(
-            TeamEntry(
+            TeamRow(
                 slug=key,
                 name=shown[team],
-                tag=initials(shown[team]),
                 season=season,
                 events=list(dict.fromkeys(now)),
                 played=len(now),

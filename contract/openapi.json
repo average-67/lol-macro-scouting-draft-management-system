@@ -1060,22 +1060,13 @@
         "title": "Fearless",
         "type": "object"
       },
-      "Filters": {
-        "description": "The windows a team can be scouted in.",
+      "FiltersOut": {
+        "description": "The values the filters of one team take.",
         "properties": {
-          "champions": {
-            "default": [],
-            "description": "Champions `champion` cuts /players to (the player's games on it, summed), most games first.",
-            "items": {
-              "$ref": "#/components/schemas/ValueEntry"
-            },
-            "title": "Champions",
-            "type": "array"
-          },
           "events": {
-            "description": "Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`.",
+            "description": "Events (`window`, the event slug), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/WindowEntry"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Events",
             "type": "array"
@@ -1085,110 +1076,45 @@
             "title": "Games",
             "type": "integer"
           },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WindowEntry"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The meta window, e.g. \"patches-16.8-16.10\": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games."
-          },
           "opponents": {
-            "default": [],
-            "description": "Every team an `opponent` answers 200 for in the window (matchup, sheet, habits), by slug; in a last-N window, the latest N games of both teams. A team not listed gives 422 `invalid_opponent`.",
+            "description": "Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`.",
             "items": {
-              "$ref": "#/components/schemas/OpponentEntry"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Opponents",
             "type": "array"
           },
           "patches": {
-            "description": "The patches the team played, oldest first.",
+            "description": "Patches the team played, oldest first, e.g. \"16.14\": the `patch` of /history, or the ends of a patch range `window` such as \"patches-16.12-16.15\".",
             "items": {
-              "$ref": "#/components/schemas/PatchEntry"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Patches",
             "type": "array"
           },
-          "players": {
-            "default": [],
-            "description": "Players `player` cuts /players and /economy to, most games first.",
-            "items": {
-              "$ref": "#/components/schemas/ValueEntry"
-            },
-            "title": "Players",
-            "type": "array"
-          },
-          "roles": {
-            "default": [],
-            "description": "Roles `role` cuts /players and /economy to, top to support.",
-            "items": {
-              "$ref": "#/components/schemas/ValueEntry"
-            },
-            "title": "Roles",
-            "type": "array"
-          },
           "seasons": {
-            "description": "Seasons with the team's games, newest first (by latest game).",
+            "description": "Seasons (`window`), newest first (by latest game).",
             "items": {
-              "$ref": "#/components/schemas/WindowEntry"
+              "$ref": "#/components/schemas/ValueGames"
             },
             "title": "Seasons",
-            "type": "array"
-          },
-          "sides": {
-            "default": [],
-            "description": "The sides every route with `side` answers for in the window, blue first, counted over all games; one not listed gives 404.",
-            "items": {
-              "$ref": "#/components/schemas/SideEntry"
-            },
-            "title": "Sides",
-            "type": "array"
-          },
-          "slices": {
-            "default": [],
-            "description": "The games of the series `game_number` answers for in the window (players and habits), in order; one not listed gives 404.",
-            "items": {
-              "$ref": "#/components/schemas/SliceEntry"
-            },
-            "title": "Slices",
-            "type": "array"
-          },
-          "unavailable": {
-            "default": [],
-            "description": "Patch ranges between two patches the team played that are not served: under 10 games or over 3 of the team's patches. A request for one is a 404 `window_not_found`.",
-            "items": {
-              "$ref": "#/components/schemas/WindowEntry"
-            },
-            "title": "Unavailable",
             "type": "array"
           },
           "window": {
             "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
             "title": "Window",
             "type": "string"
-          },
-          "windows": {
-            "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
-            "items": {
-              "$ref": "#/components/schemas/WindowEntry"
-            },
-            "title": "Windows",
-            "type": "array"
           }
         },
         "required": [
           "seasons",
           "events",
           "patches",
-          "windows",
+          "opponents",
           "window",
           "games"
         ],
-        "title": "Filters",
+        "title": "FiltersOut",
         "type": "object"
       },
       "FirstFact": {
@@ -2779,27 +2705,6 @@
         "title": "ObjectivesOut",
         "type": "object"
       },
-      "OpponentEntry": {
-        "description": "A team the opponent routes answer 200 for in the window.",
-        "properties": {
-          "played": {
-            "description": "The team's games against it in the window; 0 when never met. From 2, habits lists the bans aimed at it.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "team": {
-            "description": "The opponent's name slug: the `opponent` value to send.",
-            "title": "Team",
-            "type": "string"
-          }
-        },
-        "required": [
-          "team",
-          "played"
-        ],
-        "title": "OpponentEntry",
-        "type": "object"
-      },
       "Option": {
         "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\n`test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.",
         "properties": {
@@ -2868,45 +2773,6 @@
           "line"
         ],
         "title": "OuterPlates",
-        "type": "object"
-      },
-      "PatchEntry": {
-        "description": "One patch the team played, with its games.",
-        "properties": {
-          "events": {
-            "description": "Sorted, unique event window keys (slugs from `Filters.windows`) for listed events with the team's games on this patch.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Events",
-            "type": "array"
-          },
-          "patch": {
-            "description": "The patch, e.g. \"16.14\": a start or end of a patch range.",
-            "title": "Patch",
-            "type": "string"
-          },
-          "played": {
-            "description": "The team's games on this patch.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "seasons": {
-            "description": "Sorted, unique season window keys for listed seasons with the team's games on this patch.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Seasons",
-            "type": "array"
-          }
-        },
-        "required": [
-          "patch",
-          "played",
-          "seasons",
-          "events"
-        ],
-        "title": "PatchEntry",
         "type": "object"
       },
       "PhaseEntry": {
@@ -3431,38 +3297,6 @@
         "title": "Record",
         "type": "object"
       },
-      "ReplayEntry": {
-        "description": "A series with a replay, in the index.",
-        "properties": {
-          "date": {
-            "description": "Date of the series' first game, YYYY-MM-DD.",
-            "title": "Date",
-            "type": "string"
-          },
-          "hit": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = scored steps hit; total = scored steps, over the series."
-          },
-          "key": {
-            "description": "The series, the `date-team-team` key of /history.",
-            "title": "Key",
-            "type": "string"
-          },
-          "opponent": {
-            "description": "The opponent's team slug.",
-            "title": "Opponent",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "date",
-          "opponent",
-          "hit"
-        ],
-        "title": "ReplayEntry",
-        "type": "object"
-      },
       "ReplayGame": {
         "description": "One game of the series: the team's steps in draft order.",
         "properties": {
@@ -3491,24 +3325,6 @@
           "steps"
         ],
         "title": "ReplayGame",
-        "type": "object"
-      },
-      "ReplayIndexOut": {
-        "description": "The team's series that can be replayed, newest first.",
-        "properties": {
-          "matches": {
-            "description": "Newest first (ties by key).",
-            "items": {
-              "$ref": "#/components/schemas/ReplayEntry"
-            },
-            "title": "Matches",
-            "type": "array"
-          }
-        },
-        "required": [
-          "matches"
-        ],
-        "title": "ReplayIndexOut",
         "type": "object"
       },
       "ReplayOut": {
@@ -3877,6 +3693,14 @@
             "title": "First Picks",
             "type": "array"
           },
+          "flags": {
+            "description": "The team's held-up calls of the window, as in /flags.",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
           "games": {
             "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
@@ -3918,6 +3742,7 @@
           "first_picks",
           "our_bans",
           "their_bans",
+          "flags",
           "window",
           "games"
         ],
@@ -3970,26 +3795,6 @@
         "title": "SideChoice",
         "type": "object"
       },
-      "SideEntry": {
-        "description": "One side the side filter answers for in the window, with the games it counts.",
-        "properties": {
-          "played": {
-            "description": "The team's games on that side in the window.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "$ref": "#/components/schemas/Side",
-            "description": "The `side` value to send."
-          }
-        },
-        "required": [
-          "value",
-          "played"
-        ],
-        "title": "SideEntry",
-        "type": "object"
-      },
       "SidesBaseline": {
         "description": "The league's rate for one first take, weighted by the team's own blue and red games.",
         "properties": {
@@ -4025,27 +3830,6 @@
           "their_red"
         ],
         "title": "SidesBaseline",
-        "type": "object"
-      },
-      "SliceEntry": {
-        "description": "One game of the series the game_number filter answers for, with the games it counts.",
-        "properties": {
-          "played": {
-            "description": "The team's games at that place in a series in the window.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "description": "The `game_number` value to send, 1-5.",
-            "title": "Value",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "value",
-          "played"
-        ],
-        "title": "SliceEntry",
         "type": "object"
       },
       "StageSummary": {
@@ -4358,25 +4142,10 @@
             "description": "ISO 3166 code in lower case, e.g. us.",
             "title": "Country"
           },
-          "events": {
-            "description": "Events (tournaments) the team played in that season, in date order, latest last.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Events",
-            "type": "array"
-          },
-          "ink": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Text colour on the badge, #rrggbb.",
-            "title": "Ink"
+          "games": {
+            "description": "The team's games in its latest season.",
+            "title": "Games",
+            "type": "integer"
           },
           "logo": {
             "anyOf": [
@@ -4390,27 +4159,10 @@
             "description": "Path of the team's logo on this host; null: show the badge.",
             "title": "Logo"
           },
-          "logo_dark": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Path of the logo for a dark background, when it has one.",
-            "title": "Logo Dark"
-          },
           "name": {
             "description": "Display name.",
             "title": "Name",
             "type": "string"
-          },
-          "played": {
-            "description": "The team's games in that season.",
-            "title": "Played",
-            "type": "integer"
           },
           "region": {
             "anyOf": [
@@ -4424,36 +4176,16 @@
             "description": "Where the team is from, for filters, e.g. \"Korea\", \"Europe\".",
             "title": "Region"
           },
-          "season": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The team's latest season (year) with games.",
-            "title": "Season"
-          },
           "slug": {
             "description": "Name slug, lower case with hyphens, e.g. \"example-esports\": the team key in every path, query and body.",
             "title": "Slug",
-            "type": "string"
-          },
-          "tag": {
-            "description": "Team tag for the badge, e.g. \"T1\".",
-            "title": "Tag",
             "type": "string"
           }
         },
         "required": [
           "slug",
           "name",
-          "tag",
-          "season",
-          "events",
-          "played"
+          "games"
         ],
         "title": "TeamEntry",
         "type": "object"
@@ -4598,25 +4330,25 @@
         "title": "Turret",
         "type": "object"
       },
-      "ValueEntry": {
-        "description": "One player, champion or role the team's players answer can be cut to.",
+      "ValueGames": {
+        "description": "One value a filter takes, with the team's games it keeps.",
         "properties": {
-          "played": {
-            "description": "The team's games with it in the window: 2 or more.",
-            "title": "Played",
+          "games": {
+            "description": "The team's games with it, before the data cut.",
+            "title": "Games",
             "type": "integer"
           },
           "value": {
-            "description": "Send it back as `player`, `champion` or `role`.",
+            "description": "Send it back as `window`, `patch` or `opponent`.",
             "title": "Value",
             "type": "string"
           }
         },
         "required": [
           "value",
-          "played"
+          "games"
         ],
-        "title": "ValueEntry",
+        "title": "ValueGames",
         "type": "object"
       },
       "Why": {
@@ -4756,86 +4488,11 @@
         ],
         "title": "WinEstimate",
         "type": "object"
-      },
-      "WindowEntry": {
-        "description": "One window value (`all`, a season, an event or a patch range) with the team's games in it.",
-        "properties": {
-          "also": {
-            "default": [],
-            "description": "Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Also",
-            "type": "array"
-          },
-          "first": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's earliest game in the window; null when no game of it has a start time.",
-            "title": "First"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
-          },
-          "last": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`.",
-            "title": "Last"
-          },
-          "played": {
-            "description": "The team's games in the window, before the data cut.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "value": {
-            "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
-            "title": "Value",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "played",
-          "kind",
-          "first",
-          "last"
-        ],
-        "title": "WindowEntry",
-        "type": "object"
-      },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range",
-          "last"
-        ],
-        "title": "WindowKind",
-        "type": "string"
       }
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,\n`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters\n(`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -6160,7 +5817,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6189,7 +5846,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.",
+        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
         "operationId": "filters",
         "parameters": [
           {
@@ -6235,7 +5892,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Filters"
+                  "$ref": "#/components/schemas/FiltersOut"
                 }
               }
             },
@@ -6347,7 +6004,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "List the windows one team can be scouted in",
+        "summary": "List the values one team's filters take",
         "tags": [
           "data"
         ]
@@ -6520,7 +6177,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -6942,7 +6599,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7202,7 +6859,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7424,7 +7081,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7633,7 +7290,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -7845,7 +7502,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8136,7 +7793,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8163,9 +7820,9 @@
         ]
       }
     },
-    "/api/teams/{team}/replay": {
+    "/api/teams/{team}/replay/{series}": {
       "get": {
-        "description": "Decision: would the board have named what this team took, step by step?\n\nWith `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).",
+        "description": "Decision: would the board have named what this team took, step by step?\n\n`series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.",
         "operationId": "replay",
         "parameters": [
           {
@@ -8184,25 +7841,18 @@
             }
           },
           {
-            "description": "A series key from /history, `date-team-team`. None: the index.",
-            "in": "query",
+            "description": "A series key from /history, `date-team-team`.",
+            "in": "path",
             "name": "series",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 80,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "A series key from /history, `date-team-team`. None: the index.",
+              "description": "A series key from /history, `date-team-team`.",
               "examples": [
                 "2026-03-12-example-esports-sample-gaming"
               ],
-              "title": "Series"
+              "maxLength": 80,
+              "title": "Series",
+              "type": "string"
             }
           }
         ],
@@ -8211,19 +7861,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/ReplayOut"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ReplayIndexOut"
-                    }
-                  ],
-                  "title": "Response Replay"
+                  "$ref": "#/components/schemas/ReplayOut"
                 }
               }
             },
-            "description": "The replay, or the index of replayable series."
+            "description": "The replay."
           },
           "401": {
             "content": {
@@ -8338,7 +7980,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8367,7 +8009,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk during the draft.\n\nThe lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.",
+        "description": "Decision: what to keep on the desk during the draft.\n\nThe source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.",
         "operationId": "sheet",
         "parameters": [
           {
@@ -8547,7 +8189,7 @@
                 }
               }
             },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
           },
           "429": {
             "content": {
@@ -8568,7 +8210,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Print the one-page draft sheet against one opponent",
+        "summary": "Give the rows of the one-page draft sheet against one opponent",
         "tags": [
           "team"
         ]

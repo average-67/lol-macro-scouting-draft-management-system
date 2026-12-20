@@ -4,6 +4,7 @@ from fastapi import APIRouter, Path, Query
 
 from lol_draft.api.deps import (
     Answers,
+    Applicable,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -29,7 +30,7 @@ from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.replay import ReplayIndexOut, ReplayOut
+from lol_draft.schemas.replay import ReplayOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
 from lol_draft.services import economy as economy_service
@@ -46,9 +47,10 @@ ERRORS = problem(
     ErrorCode.no_games_in_window,
 ) | problem(
     422,
-    "both game_number and side, the opponent is the team (`same_team`), an opponent without "
-    "games in the window (`invalid_opponent`, params team, window, reason), or a value over its "
-    "length limit",
+    "both game_number and side, a filter the route cannot apply (`invalid_request`, params "
+    "field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an "
+    "opponent without games in the window (`invalid_opponent`, params team, window, reason), or "
+    "a value over its length limit",
     ErrorCode.invalid_request,
     ErrorCode.invalid_opponent,
     ErrorCode.same_team,
@@ -74,7 +76,9 @@ def served[T: Windowed](
 
 
 def router() -> APIRouter:
-    r = APIRouter(prefix="/api/teams/{team}", tags=["team"], responses=ERRORS)
+    r = APIRouter(
+        prefix="/api/teams/{team}", tags=["team"], responses=ERRORS, dependencies=[Applicable]
+    )
 
     @r.get(
         "/players",
@@ -213,11 +217,12 @@ def _pair_routes(r: APIRouter) -> None:
 
     @r.get(
         "/sheet",
-        summary="Print the one-page draft sheet against one opponent",
+        summary="Give the rows of the one-page draft sheet against one opponent",
         description="Decision: what to keep on the desk during the draft.\n\n"
-        "The lineup with pools, the most picked champions per role, first bans and picks, the "
-        "bans of each team against the other (`our_bans`, `their_bans`): rows of the players, "
-        "habits and matchup answers of the window put on one page, nothing counted anew.",
+        "The source of the planner page: the lineup with pools, the first bans and first picks, "
+        "the bans of each team against the other (`our_bans`, `their_bans`) and the team's "
+        "`flags`. Rows of the players, habits, matchup and flags answers of the window, nothing "
+        "counted anew; the other answers carry the rest.",
         response_description="The draft sheet.",
     )
     def sheet(f: MatchupFilters, answers: Answers) -> SheetOut:
@@ -226,6 +231,7 @@ def _pair_routes(r: APIRouter) -> None:
             served(answers, Feature.players, PlayersOut, f),
             served(answers, Feature.habits, HabitsOut, f),
             pair,
+            served(answers, Feature.flags, FlagsOut, f),
         ).model_copy(update={"window": pair.window, "games": pair.games})
 
 
@@ -247,34 +253,30 @@ def _record_routes(r: APIRouter) -> None:
         return history_service.cut(out, found.opponent, found.champion, found.patch)
 
     @r.get(
-        "/replay",
+        "/replay/{series}",
         summary="Replay one series' drafts against the board's call",
         description="Decision: would the board have named what this team took, step by step?\n\n"
-        "With `series` (a `key` of /history with `replay` true) each game of the series with the "
-        "team's draft steps: the five names the board showed before the step (scored on data "
-        "from before the series), what the team took, whether it was among them and the running "
-        "hit count of the series. Without `series`, the series that can be replayed. The lists "
-        "repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).",
-        response_description="The replay, or the index of replayable series.",
+        "`series` is the `key` of a /history row with `replay` true. Each game of the series "
+        "with the team's draft steps: the five names the board showed before the step (scored "
+        "on data from before the series), what the team took, whether it was among them and the "
+        "running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in "
+        "/api/accuracy). A key without a replay: 404.",
+        response_description="The replay.",
     )
     def replay(
         team: TeamPath,
         policy: Policy,
         answers: Answers,
         series: Annotated[
-            str | None,
-            Query(
+            str,
+            Path(
                 max_length=80,
-                description="A series key from /history, `date-team-team`. None: the index.",
+                description="A series key from /history, `date-team-team`.",
                 examples=["2026-03-12-example-esports-sample-gaming"],
             ),
-        ] = None,
-    ) -> ReplayOut | ReplayIndexOut:
+        ],
+    ) -> ReplayOut:
         policy.team(team)
-        if series is None:
-            return ReplayIndexOut.model_validate(
-                answers.read(Feature.replay, AnswerKey.of(team, ""))
-            )
         return ReplayOut.model_validate(
             answers.read(Feature.replay, AnswerKey.for_series(team, series))
         )

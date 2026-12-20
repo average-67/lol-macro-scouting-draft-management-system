@@ -49,7 +49,9 @@ happened, no marker) and a flag (a call whose held-out test passed, in /api/team
 /api/accuracy says how sure we are).
 
 **Windows** are seasons and events (tournaments), never day counts;
-`/api/teams/{team}/filters` lists the values a team has games in.
+`/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,
+`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters
+(`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.
 
 **Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP
 Basic, any user name, the shared password; without it the answer is 401. Browser origins are

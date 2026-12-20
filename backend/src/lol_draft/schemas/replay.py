@@ -35,23 +35,6 @@ class ReplayGame(Out):
     steps: list[ReplayStep] = Field(description="The team's steps, in draft order.")
 
 
-class ReplayEntry(Out):
-    """A series with a replay, in the index."""
-
-    key: str = Field(description="The series, the `date-team-team` key of /history.")
-    date: str = Field(description="Date of the series' first game, YYYY-MM-DD.")
-    opponent: str = Field(description="The opponent's team slug.")
-    hit: Share = Field(
-        description="count = scored steps hit; total = scored steps, over the series."
-    )
-
-
-class ReplayIndexOut(Out):
-    """The team's series that can be replayed, newest first."""
-
-    matches: list[ReplayEntry] = Field(description="Newest first (ties by key).")
-
-
 class ReplayOut(Out):
     """A series' drafts replayed: the board's call at each of the team's steps."""
 

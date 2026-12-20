@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Share
-from lol_draft.schemas.replay import ReplayEntry, ReplayGame, ReplayIndexOut, ReplayOut, ReplayStep
+from lol_draft.schemas.replay import ReplayGame, ReplayOut, ReplayStep
 
 if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import ReplayRecord
@@ -74,12 +74,3 @@ class Replays:
             hit=Share(count=hits, total=scored),
             games=games,
         )
-
-
-def index(replays: dict[str, ReplayOut]) -> ReplayIndexOut:
-    found = sorted(replays.values(), key=lambda r: (r.date, r.key), reverse=True)
-    return ReplayIndexOut(
-        matches=[
-            ReplayEntry(key=r.key, date=r.date, opponent=r.opponent, hit=r.hit) for r in found
-        ],
-    )
