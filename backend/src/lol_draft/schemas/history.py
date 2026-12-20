@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Side, StepKind
+from lol_draft.schemas.enums import FirstThing, Side, StepKind
 from lol_draft.schemas.window import Windowed
 
 
@@ -14,6 +14,17 @@ class HistoryStep(Out):
     team: Side = Field(description="The side that took the step.")
     champion: str | None = Field(description="What was taken; null for a ban left empty.")
     role: str | None = Field(description="The seat of a pick (top to support); null for a ban.")
+
+
+class EarlyGoal(Out):
+    """One early objective: how often the team took it first before this game, and this game."""
+
+    first: FirstThing = Field(description="herald, dragon or grubs.")
+    before: Share = Field(
+        description="count = of the team's last 10 games before this one in the window, those it "
+        "took it first; total = those games (under 10 early in the window)."
+    )
+    happened: bool = Field(description="True when the team took it first in this game.")
 
 
 class HistoryGame(Out):
@@ -36,6 +47,10 @@ class HistoryGame(Out):
     their_bans: list[str] = Field(description="The opponent's bans in draft order.")
     steps: list[HistoryStep] = Field(
         description="The whole draft in order, both teams (the timeline grid)."
+    )
+    early: list[EarlyGoal] = Field(
+        description="The early plan against the game: herald, dragon and grubs; empty when the "
+        "game has no objective record."
     )
 
 

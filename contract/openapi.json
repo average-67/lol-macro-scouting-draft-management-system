@@ -879,6 +879,31 @@
         "title": "DragonShare",
         "type": "object"
       },
+      "EarlyGoal": {
+        "description": "One early objective: how often the team took it first before this game, and this game.",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = of the team's last 10 games before this one in the window, those it took it first; total = those games (under 10 early in the window)."
+          },
+          "first": {
+            "$ref": "#/components/schemas/FirstThing",
+            "description": "herald, dragon or grubs."
+          },
+          "happened": {
+            "description": "True when the team took it first in this game.",
+            "title": "Happened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "first",
+          "before",
+          "happened"
+        ],
+        "title": "EarlyGoal",
+        "type": "object"
+      },
       "EconomyOut": {
         "description": "Gold at 15, lane gold, creep score.",
         "properties": {
@@ -999,6 +1024,25 @@
           "pool"
         ],
         "title": "EmptyPool",
+        "type": "object"
+      },
+      "EpicByNine": {
+        "description": "Games in which the team took a herald, grubs or dragon by 9:00, beside the league's.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team's games in the set."
+          },
+          "took": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they took one of the three by 9:00; total = their games in scope with objective times."
+          }
+        },
+        "required": [
+          "took",
+          "league"
+        ],
+        "title": "EpicByNine",
         "type": "object"
       },
       "ErrorCode": {
@@ -1135,6 +1179,40 @@
           "games"
         ],
         "title": "FiltersOut",
+        "type": "object"
+      },
+      "FirstClear": {
+        "description": "How early one jungle champion of the team killed its first scuttle or grubs.",
+        "properties": {
+          "champion": {
+            "description": "The champion the team's jungler played.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "games": {
+            "description": "Games with that jungler champion and a scuttle or grub kill.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "median_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) of the team's first scuttle or grub kill; null under 2 games.",
+            "title": "Median S"
+          }
+        },
+        "required": [
+          "champion",
+          "games",
+          "median_s"
+        ],
+        "title": "FirstClear",
         "type": "object"
       },
       "FirstSide": {
@@ -1844,6 +1922,14 @@
             "title": "Date",
             "type": "string"
           },
+          "early": {
+            "description": "The early plan against the game: herald, dragon and grubs; empty when the game has no objective record.",
+            "items": {
+              "$ref": "#/components/schemas/EarlyGoal"
+            },
+            "title": "Early",
+            "type": "array"
+          },
           "first_pick": {
             "description": "True when the team had first selection.",
             "title": "First Pick",
@@ -1928,7 +2014,8 @@
           "bans",
           "their_picks",
           "their_bans",
-          "steps"
+          "steps",
+          "early"
         ],
         "title": "HistoryGame",
         "type": "object"
@@ -2836,6 +2923,18 @@
             "$ref": "#/components/schemas/DragonShare",
             "description": "The dragons they took of all dragons."
           },
+          "first_clears": {
+            "description": "Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill.",
+            "items": {
+              "$ref": "#/components/schemas/FirstClear"
+            },
+            "title": "First Clears",
+            "type": "array"
+          },
+          "first_epic_by_9": {
+            "$ref": "#/components/schemas/EpicByNine",
+            "description": "A herald, grubs or dragon by 9:00."
+          },
           "first_takes": {
             "description": "Herald, dragon and grubs: their first-take rate beside the league's for their side mix.",
             "items": {
@@ -2889,6 +2988,8 @@
           "turrets",
           "first_turret",
           "first_takes",
+          "first_epic_by_9",
+          "first_clears",
           "dragon_share",
           "vision",
           "wards_cleared",
