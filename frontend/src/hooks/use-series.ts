@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { ActionIn, BoardIn, Role } from '@/api/generated'
 import { useBoard, useFearless } from '@/api/generated'
 import { errorOf, ok } from '@/lib/query/api'
+import { useSeriesFeed } from '@/lib/report/series-feed'
 import {
   addAction,
   type BestOf,
@@ -26,6 +27,9 @@ function useBoardFor(body: BoardIn) {
   }
   const post = useEffectEvent(send)
   const key = JSON.stringify(body)
+  const feed = useSeriesFeed((f) => f.set)
+  const publish = useEffectEvent(() => feed(body))
+  useEffect(() => publish(), [key])
   useEffect(() => post(), [key])
   return {
     board: ok(board.data),

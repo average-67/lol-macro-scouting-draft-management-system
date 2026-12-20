@@ -15,6 +15,7 @@ import {
   draftKey as makeDraftKey,
   loadDraft,
   reconcile,
+  resetDraft,
   saveDraft,
   useEditMode,
 } from '@/lib/report/report-store'
@@ -202,6 +203,7 @@ function Inner({
         else text[id] = value
         return { ...d, text }
       }),
+    reset: () => update(resetDraft),
     toggleItem: (section, k) =>
       update((d) => {
         const cur = d.off[section] ?? []

@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useContext } from 'react'
+import { dataLine } from '@/lib/report/adapters'
 import { type Exported, sheetCsv } from '@/lib/report/csv'
 import { EditorCtx, OrderCtx } from './dnd'
 
@@ -17,7 +18,7 @@ export function CsvButton({
   const { order } = useContext(OrderCtx)
   if (!ed) return null
   const save = () => {
-    const csv = sheetCsv(ed.draft, [...order('cover'), ...order('later')], known)
+    const csv = sheetCsv(ed.draft, [...order('cover'), ...order('later')], known, dataLine())
     const a = document.createElement('a')
     // the byte-order mark lets Excel read accents
     a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))

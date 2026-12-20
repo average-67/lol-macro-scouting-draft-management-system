@@ -2,12 +2,14 @@ import type { SheetOut } from '@/api/generated'
 import { useChampions } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { useTeamOption } from '@/hooks/use-teams'
+import { usePlanExtras } from '@/hooks/use-plan-extras'
 import { CREDIT } from '@/lib/text/notices'
-import { planData, type PlanData } from '@/lib/report/adapters'
+import { dataLine, planData, type PlanData } from '@/lib/report/adapters'
 import { NOT_IN_DATA } from '@/lib/teams/my-team'
 import { type Meta, Cover, Paper } from './report'
 import { BLOCKS } from './blocks'
 import { CsvButton } from './csv-button'
+import { ResetButton } from './reset-button'
 import { type BoardDef, ReportEditor, type SectionDef, Sections } from './report-editor'
 
 function Splash({ name }: { name?: string }) {
@@ -70,7 +72,9 @@ export function Sheet({
   const board = useBoard()
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
-  const data = planData(s, meta.opponent, !!opponent)
+  const extra = usePlanExtras(team, opponent, s.scope.window)
+  const data = planData(s, meta.opponent, !!opponent, extra, { team, opponent })
+  const line = dataLine()
   const games = Math.max(0, ...s.players.map((p) => p.played.n))
   const meetings = s.our_bans[0]?.rate.n ?? 0
   const sections = sectionsOf(data)
@@ -93,7 +97,8 @@ export function Sheet({
       board={board}
     >
       <CsvButton known={known} team={team} opponent={opponent} />
-      <Paper meta={meta} credit={CREDIT} app="Draftbook">
+      <ResetButton />
+      <Paper meta={meta} credit={line ? `${CREDIT} ${line}.` : CREDIT} app="Draftbook">
         <Cover
           team={meta.team}
           forTeam={meta.opponent}
