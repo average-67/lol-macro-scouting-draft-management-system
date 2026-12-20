@@ -120,6 +120,9 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # `sure`, no lane_edge reason; the win chance is `blue` and `red` percent
 EXPORT_VERSION = 77
 
+# games of the win_draft test (FINAL_LOL, 6 leagues): the draft added +0.0007 Brier, none in any
+WIN_DRAFT_GAMES = 446
+
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes

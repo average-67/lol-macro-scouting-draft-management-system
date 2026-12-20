@@ -46,6 +46,10 @@ def series(actions: list[ActionIn]) -> BoardIn:
     return BoardIn(teams=(A, B), best_of=3, game1_holder=A, games=[g])
 
 
+def first_pick() -> ActionIn:
+    return ActionIn(kind="pick", team=A, champion="Aatrox")
+
+
 def bans(n: int) -> list[ActionIn]:
     return [
         ActionIn(kind="ban", team=A if i % 2 == 0 else B, champion=c)
@@ -148,6 +152,14 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
     assert win is not None
     assert 50 < win.red <= win.blue < 100
     assert (win.records[A].count, win.records[A].total) == (12, 12)
+    # the draft moves nothing: at every step the win chance is rating plus side
+    for actions in ([], [*bans(6), first_pick()]):
+        live = build_board(counters_of(grid), series(actions)).win
+        assert live is not None
+        assert (live.blue, live.red) == (win.blue, win.red)
+        assert [x.step for x in live.steps] == list(range(1, len(actions) + 2))
+        assert all((x.blue, x.red) == (win.blue, win.red) for x in live.steps)
+    assert (win.draft_change.games, win.draft_change.none_seen) == (446, True)
 
 
 def test_the_board_lists_the_teams_picks_after_the_enemy_pick_and_the_previous_action(

@@ -341,7 +341,7 @@
           "win": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WinEstimate"
+                "$ref": "#/components/schemas/BoardWin"
               },
               {
                 "type": "null"
@@ -418,6 +418,49 @@
           "teams"
         ],
         "title": "BoardIn",
+        "type": "object"
+      },
+      "BoardWin": {
+        "description": "The win chance on the board: rating and side at each draft step, unmoved by the picks.",
+        "properties": {
+          "blue": {
+            "description": "`team`'s chance of winning a game on blue, percent.",
+            "title": "Blue",
+            "type": "integer"
+          },
+          "draft_change": {
+            "$ref": "#/components/schemas/DraftChange"
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played.",
+            "title": "Records",
+            "type": "object"
+          },
+          "red": {
+            "description": "`team`'s chance of winning a game on red, percent.",
+            "title": "Red",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "One per step from 1 to the next step, equal to blue and red: no draft effect is proven.",
+            "items": {
+              "$ref": "#/components/schemas/WinStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blue",
+          "red",
+          "records",
+          "steps",
+          "draft_change"
+        ],
+        "title": "BoardWin",
         "type": "object"
       },
       "BucketRow": {
@@ -794,6 +837,27 @@
           "total"
         ],
         "title": "Coverage",
+        "type": "object"
+      },
+      "DraftChange": {
+        "description": "What the draft did to the win chance in the games tested.",
+        "properties": {
+          "games": {
+            "description": "Games tested: the draft's champions added to rating and side.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "none_seen": {
+            "description": "True: the draft moved the chance in none of the leagues tested, so the numbers stay the same at every step.",
+            "title": "None Seen",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "games",
+          "none_seen"
+        ],
+        "title": "DraftChange",
         "type": "object"
       },
       "DragonShare": {
@@ -4148,6 +4212,33 @@
           "records"
         ],
         "title": "WinEstimate",
+        "type": "object"
+      },
+      "WinStep": {
+        "description": "The win chance at one step of the draft.",
+        "properties": {
+          "blue": {
+            "description": "The first team's chance on blue at this step, percent.",
+            "title": "Blue",
+            "type": "integer"
+          },
+          "red": {
+            "description": "The first team's chance on red at this step, percent.",
+            "title": "Red",
+            "type": "integer"
+          },
+          "step": {
+            "description": "Draft step, 1 to 20.",
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "blue",
+          "red"
+        ],
+        "title": "WinStep",
         "type": "object"
       }
     }
