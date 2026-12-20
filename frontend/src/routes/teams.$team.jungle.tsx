@@ -30,7 +30,8 @@ function Jungle() {
       <PageHead fixed answer={j && { window: seasonOf(j.split), games: j.team.total }} />
       {j && (
         <p className="mt-3 text-label text-muted-foreground">
-          Jungle starts are read per season, so the window filter does not apply here.
+          Jungle starts are read per season, so the window filter does not apply to them; first
+          clears follow the window.
         </p>
       )}
       <Status pending={q.isPending} res={q.data} />
