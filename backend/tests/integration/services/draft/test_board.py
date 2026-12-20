@@ -3,8 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.core.evidence import Evidence
-from lol_draft.schemas.enums import CheckKey, Role, WhyCode
+from lol_draft.schemas.enums import Role, WhyCode
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, forecast
 from support.grid import FakeGrid, FakeTeam, counters_of, game
@@ -71,7 +70,6 @@ def test_board_gives_the_acting_teams_options(counts: CounterDao) -> None:
     shown = [o.champion for o in board.options.options]
     assert "Sejuani" in shown  # Beta's jungler played it in all 6 games
     assert all(o.why for o in board.options.options)
-    assert {(o.evidence, o.test) for o in board.options.options} == {("repeats", "draft_lists")}
     assert board.window is not None
     assert board.window.league_games == 12  # every fake game, all before the data cut
     assert board.window.patches == {"16.1": 12}
@@ -124,8 +122,8 @@ def test_board_gives_the_lane_gold_of_lanes_with_both_laners_picked(counts: Coun
     ]
     board = build_board(counts, series(acts))
     assert [(m.role, m.champions) for m in board.lanes] == [("top", {A: "Aatrox", B: "Gnar"})]
-    assert board.lanes[0].met.n == 6  # they met in all six games
-    assert board.lanes[0].met.x == 0  # Aatrox was behind each time
+    assert board.lanes[0].met.total == 6  # they met in all six games
+    assert board.lanes[0].met.count == 0  # Aatrox was behind each time
     assert board.lanes[0].edge_gold < 0
 
 
@@ -165,6 +163,5 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
         grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
     win = build_board(counters_of(grid), series([])).win
     assert win is not None
-    assert (win.test, win.draft_adds) == (CheckKey.win_estimate, Evidence.history)
     assert 0.5 < win.as_red <= win.as_blue < 1
-    assert (win.records[A].x, win.records[A].n) == (12, 12)
+    assert (win.records[A].count, win.records[A].total) == (12, 12)

@@ -12,11 +12,11 @@ from lol_draft.core.counters import (
     PROTECT_RECENT,
     PROTECT_TOP,
 )
-from lol_draft.core.evidence import THIN, Evidence, Rate
+from lol_draft.core.evidence import THIN, Evidence, Share
 from lol_draft.core.order import ranked
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
@@ -76,7 +76,7 @@ def protect_test(build: Engine) -> TestNote:
         low=round(span[0], 4),
         high=round(span[1], 4),
         baseline=round(expected / lists, 4),
-        hit=Rate(x=int(banned), n=lists, unit=Unit.picks),
+        hit=Share(count=int(banned), total=lists),
         games=lists,
         clusters=len(clusters),
         season=season,

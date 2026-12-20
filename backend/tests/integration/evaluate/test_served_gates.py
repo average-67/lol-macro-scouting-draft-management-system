@@ -31,8 +31,8 @@ def test_strength_test_scores_the_clear_edge_against_the_blue_side(tmp_path: Pat
     # games 11-12 and the 8 after: the favourite won all, blue won games 11-12 only
     assert held.hit is not None
     assert held.league is not None
-    assert (held.hit.x, held.hit.n) == (10, 10)
-    assert (held.league.x, held.league.n) == (2, 10)
+    assert (held.hit.count, held.hit.total) == (10, 10)
+    assert (held.league.count, held.league.total) == (2, 10)
     lost = strength_test(_strength_db(favourite_wins=False).write(tmp_path / "lost.duckdb"))
     assert lost.evidence == Evidence.history
 

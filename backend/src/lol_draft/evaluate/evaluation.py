@@ -9,12 +9,12 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER, ROLES, Step, decayed_pool
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import seen
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
 from lol_draft.schemas.evaluation import EvalRow, Evaluation, ReplayRecord, StepHit, TestNote
 from lol_draft.services.draft.counter_rows import LaneBook, counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
@@ -60,11 +60,11 @@ class _Base:
         self.hits[key][0] += hit
         self.hits[key][1] += 1
 
-    def rate(self, key: Key, unit: Unit) -> Rate | None:
+    def rate(self, key: Key) -> Share | None:
         found = self.hits.get(key)
         if not found:
             return None
-        return Rate(x=found[0], n=found[1], unit=unit)
+        return Share(count=found[0], total=found[1])
 
 
 class _Score:
@@ -92,10 +92,8 @@ class _Score:
             return []
         season = max(self.lanes)
         cells = self.lanes[season]
-        led = Rate(
-            x=sum(c[0] for c in cells.values()),
-            n=sum(c[1] for c in cells.values()),
-            unit=Unit.meetings,
+        led = Share(
+            count=sum(c[0] for c in cells.values()), total=sum(c[1] for c in cells.values())
         )
         span = cluster_bootstrap([(x, n) for x, n in cells.values()])
         evidence = Evidence.untested if span is None else _evidence((span[0] - 0.5, span[1] - 0.5))
@@ -104,7 +102,7 @@ class _Score:
                 key=CheckKey.lane_flag,
                 evidence=evidence,
                 statistic=TestStatistic.share,
-                value=round(led.x / led.n, 4) if led.n else None,
+                value=round(led.count / led.total, 4) if led.total else None,
                 low=None if span is None else round(span[0], 4),
                 high=None if span is None else round(span[1], 4),
                 baseline=0.5,
@@ -160,7 +158,7 @@ class _Score:
         return [
             StepHit(
                 step=seq,
-                hit=Rate(x=x, n=n, unit=Unit.steps),
+                hit=Share(count=x, total=n),
             )
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
@@ -214,11 +212,8 @@ class _Score:
         spans, team_spans = self._gains(self.league), self._gains(self.team)
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
-            unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
-            if kind in CHECKS:
-                unit = Unit.picks
-            hit = Rate(x=x, n=n, unit=unit)
-            league, team = self.league.rate(key, unit), self.team.rate(key, unit)
+            hit = Share(count=x, total=n)
+            league, team = self.league.rate(key), self.team.rate(key)
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(

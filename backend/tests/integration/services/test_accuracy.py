@@ -2,15 +2,15 @@ import json
 
 import pytest
 
-from lol_draft.core.evidence import Evidence, Rate, Share
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, SERVED
-from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, EvalKind, Unit
+from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, EvalKind
 from lol_draft.schemas.evaluation import EvalRow, Evaluation, TestNote
 from lol_draft.services import accuracy
 
 
-def _games(x: int, n: int) -> Rate:
-    return Rate(x=x, n=n, unit=Unit.games)
+def _games(x: int, n: int) -> Share:
+    return Share(count=x, total=n)
 
 
 def _served_tests(skip: CheckKey | None = None) -> list[TestNote]:

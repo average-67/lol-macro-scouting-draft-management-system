@@ -35,9 +35,8 @@ def test_clear_edge(connect: Connect) -> None:
         None,
         2026,
     )
-    assert (out.records["alpha"].x, out.records["alpha"].n) == (12, 12)
-    assert (out.records["beta"].x, out.records["beta"].n) == (6, 12)
-    assert (out.evidence, out.test) == (Evidence.repeats, CheckKey.win_gate)
+    assert (out.records["alpha"].count, out.records["alpha"].total) == (12, 12)
+    assert (out.records["beta"].count, out.records["beta"].total) == (6, 12)
 
 
 def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
@@ -48,7 +47,7 @@ def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
 
 def test_close(connect: Connect) -> None:
     out = matchup.strength(connect(season(7, 6)), "all", SLUGS)
-    assert (out.word, out.evidence) == (StrengthWord.close, Evidence.history)
+    assert out.word == StrengthWord.close
 
 
 def test_too_few_games(connect: Connect) -> None:
@@ -65,12 +64,14 @@ def test_the_bans_between_the_two_teams(build_db: Connection) -> None:
     comfort = {"tltop": ["Gnar", "Jax", "Ornn"], "tljungle": ["Sejuani"], "tlmid": []}
     out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, comfort)
     zed = next(b for b in out.our_bans if b.subject == "Zed")
-    assert (zed.rate.x, zed.rate.n) == (4, 8)
-    assert (zed.action, zed.why, zed.evidence) == ("ban", "banned_against_opponent", "history")
-    assert [(b.subject, b.rate.x, b.rate.n) for b in out.their_bans] == [("Zeri", 8, 8)]
+    assert (zed.rate.count, zed.rate.total) == (4, 8)
+    assert (zed.action, zed.why) == ("ban", "banned_against_opponent")
+    assert [(b.subject, b.rate.count, b.rate.total) for b in out.their_bans] == [("Zeri", 8, 8)]
     assert [(p.player, p.left) for p in out.empty_pools] == [("tljungle", 1), ("tlmid", 0)]
     jungle = out.empty_pools[0]
-    assert [(c.champion, c.games.x, c.games.n) for c in jungle.pool] == [("Sejuani", 12, 12)]
+    assert [(c.champion, c.games.count, c.games.total) for c in jungle.pool] == [
+        ("Sejuani", 12, 12)
+    ]
     assert out.empty_pools[1].pool == []
     assert all(c.pool for c in jungle.pool)
 
@@ -85,7 +86,9 @@ def test_one_meeting_has_its_bans(connect: Connect) -> None:
 
 def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> None:
     out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, {})
-    assert [(g.game_number, g.side.x, g.side.n, g.first_pick.x) for g in out.side_by_game] == [
+    assert [
+        (g.game_number, g.side.count, g.side.total, g.first_pick.count) for g in out.side_by_game
+    ] == [
         (1, 4, 8, 4),
         (2, 0, 4, 0),
     ]
@@ -99,7 +102,7 @@ def test_side_by_game_keeps_a_game_number_with_one_game(
         db.game(Side("a", P1), Side("b", P2), number=number, series=f"series-{i}")
     out = matchup.build(connect(db), "all", SLUGS, {})
 
-    assert [(g.game_number, g.side.n) for g in out.side_by_game] == [(1, 2), (2, 1)]
+    assert [(g.game_number, g.side.total) for g in out.side_by_game] == [(1, 2), (2, 1)]
 
 
 def meetings(*games: tuple[str, str]) -> BuildDb:
@@ -114,28 +117,28 @@ def meetings(*games: tuple[str, str]) -> BuildDb:
 def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> None:
     h2h = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, {}).head_to_head
     assert h2h is not None
-    assert [(r.x, r.n) for r in (h2h.games, h2h.series_won, h2h.blue, h2h.red)] == [
+    assert [(r.count, r.total) for r in (h2h.games, h2h.series_won, h2h.blue, h2h.red)] == [
         (8, 8),
         (4, 4),
         (4, 4),
         (4, 4),
     ]
-    assert (h2h.first_pick.x, h2h.first_pick.n) == (8, 8)
+    assert (h2h.first_pick.count, h2h.first_pick.total) == (8, 8)
     assert {c.champion for c in h2h.our_picks} >= {"Jinx"}
-    assert all(c.rate.n == 8 for c in h2h.our_picks + h2h.their_picks)
+    assert all(c.rate.total == 8 for c in h2h.our_picks + h2h.their_picks)
 
 
 def test_one_meeting_has_a_head_to_head(connect: Connect) -> None:
     h2h = matchup.build(connect(meetings(("a", "blue"))), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert (h2h.games.x, h2h.games.n) == (1, 1)
+    assert (h2h.games.count, h2h.games.total) == (1, 1)
 
 
 def test_two_meetings_keep_their_record(connect: Connect) -> None:
     db = meetings(("a", "blue"), ("a", "blue"))
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert (h2h.games.x, h2h.games.n) == (2, 2)
+    assert (h2h.games.count, h2h.games.total) == (2, 2)
 
 
 def test_one_series_has_its_record(connect: Connect) -> None:
@@ -144,30 +147,29 @@ def test_one_series_has_its_record(connect: Connect) -> None:
         db.game(Side("a", P1), Side("b", P2), series="s", number=number)
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert (h2h.games.n, h2h.series_won.x, h2h.series_won.n) == (2, 1, 1)
+    assert (h2h.games.total, h2h.series_won.count, h2h.series_won.total) == (2, 1, 1)
 
 
 def test_a_side_with_one_game_is_shown(connect: Connect) -> None:
     db = meetings(("a", "blue"), ("a", "red"), ("b", "blue"))
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert [(r.x, r.n) for r in (h2h.blue, h2h.red)] == [(1, 2), (0, 1)]
+    assert [(r.count, r.total) for r in (h2h.blue, h2h.red)] == [(1, 2), (0, 1)]
 
 
 def test_two_and_two_sides_are_shown(connect: Connect) -> None:
     db = meetings(("a", "blue"), ("a", "red"), ("b", "blue"), ("b", "red"))
     h2h = matchup.build(connect(db), "all", SLUGS, {}).head_to_head
     assert h2h is not None
-    assert [(r.x, r.n) for r in (h2h.blue, h2h.red)] == [(1, 2), (1, 2)]
+    assert [(r.count, r.total) for r in (h2h.blue, h2h.red)] == [(1, 2), (1, 2)]
 
 
 def test_the_win_chance_comes_from_both_ratings_and_the_side(connect: Connect) -> None:
     out = matchup.win_estimate(connect(season(12, 6)), "all", SLUGS)
     assert out is not None
-    assert (out.test, out.evidence) == (CheckKey.win_estimate, Evidence.estimated)
     assert 0.5 < out.as_red <= out.as_blue < 1  # alpha is the better team; no side edge yet
     assert out.band_as_blue == "70_100"
-    assert (out.records["alpha"].x, out.records["alpha"].n) == (12, 12)
+    assert (out.records["alpha"].count, out.records["alpha"].total) == (12, 12)
     assert out.ready
 
 

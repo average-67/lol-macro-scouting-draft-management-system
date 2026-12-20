@@ -1,10 +1,10 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import Option, StepOptions, Why
-from lol_draft.schemas.enums import Role, Unit, WhyCode
+from lol_draft.schemas.enums import Role, WhyCode
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
@@ -29,9 +29,9 @@ def fill_roles(
     for c in picked:
         plays = sorted(
             (
-                (rate.x / rate.n, role)
+                (rate.count / rate.total, role)
                 for role, player in lineup.items()
-                if (rate := counts.shown_games(player, c)).x
+                if (rate := counts.shown_games(player, c)).count
             ),
             reverse=True,
         )
@@ -88,9 +88,7 @@ def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> 
                 role=Role(role),
                 champions={first: mine[role], second: theirs[role]},
                 edge_gold=round(edge.edge) if edge else 0,
-                met=Rate(
-                    x=edge.behind if edge else 0, n=edge.met if edge else 0, unit=Unit.meetings
-                ),
+                met=Share(count=edge.behind if edge else 0, total=edge.met if edge else 0),
             )
         )
     return out

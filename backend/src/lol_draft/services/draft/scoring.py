@@ -7,10 +7,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
-from lol_draft.core.rules import DRAFT_LISTS
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.drafter import Option, Why
-from lol_draft.schemas.enums import CheckKey, Role, Sureness, Unit, WhyCode
+from lol_draft.schemas.enums import Role, Sureness, WhyCode
 
 if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
@@ -94,8 +93,6 @@ class Drafter:
                 (
                     round(score[c], 4),
                     Option(
-                        evidence=DRAFT_LISTS[CheckKey.draft_lists],
-                        test=CheckKey.draft_lists,
                         champion=c,
                         role=Role(role),
                         sure=sure,
@@ -112,29 +109,29 @@ class Drafter:
         s: Situation,
         lane: _Lane,
         champion: str,
-        team: dict[tuple[str, str | None], tuple[float, Rate]],
+        team: dict[tuple[str, str | None], tuple[float, Share]],
     ) -> list[Why]:
         why = []
         role = lane.role
-        if lane.seat and (played := self.c.shown_games(lane.seat.player, champion)).x:
+        if lane.seat and (played := self.c.shown_games(lane.seat.player, champion)).count:
             why.append(Why(code=WhyCode.player_plays, subject=lane.seat.name, rate=played))
         if lane.answers[champion]:
-            rate = Rate(x=lane.answers[champion], n=lane.told, unit=Unit.times)
+            rate = Share(count=lane.answers[champion], total=lane.told)
             why.append(Why(code=WhyCode.enemy_answers, subject=lane.enemy, rate=rate))
         if champion in lane.paired:
             mate, k, n = lane.paired[champion]
-            rate = Rate(x=k, n=n, unit=Unit.times)
+            rate = Share(count=k, total=n)
             why.append(Why(code=WhyCode.pair_with, subject=mate, rate=rate))
         if (champion, role) in team:
             rate = team[(champion, role)][1]
             why.append(Why(code=WhyCode.team_picks_phase, phase=s.phase, rate=rate))
         if (p := self.c.presence().get(role, {}).get(champion, 0.0)) >= PRESENCE_SHOWN:
             n = self.c.games()
-            rate = Rate(x=round(p * n), n=n, unit=Unit.games)
+            rate = Share(count=round(p * n), total=n)
             why.append(Why(code=WhyCode.league_bans_phase, rate=rate))
         if not why:
             n = self.c.games()
-            rate = Rate(x=self.c.role_meta().get(role, Counter())[champion], n=n, unit=Unit.games)
+            rate = Share(count=self.c.role_meta().get(role, Counter())[champion], total=n)
             why.append(Why(code=WhyCode.league_picks_role, rate=rate))
         return why
 
@@ -161,11 +158,11 @@ class Drafter:
                     out[champion] = (mate, k, n)
         return out
 
-    def _team_rates(self, s: Situation) -> dict[tuple[str, str | None], tuple[float, Rate]]:
+    def _team_rates(self, s: Situation) -> dict[tuple[str, str | None], tuple[float, Share]]:
         counts, n = self.c.team_picks_in(s.team, s.phase)
         open_roles = set(self.open_roles(s, s.team))
         return {
-            key: (k / (n + TEAM_PRIOR), Rate(x=k, n=n, unit=Unit.games))
+            key: (k / (n + TEAM_PRIOR), Share(count=k, total=n))
             for key, k in counts.items()
             if key[0] not in s.gone and key[1] in open_roles
         }
@@ -175,7 +172,7 @@ class Drafter:
         self._threat(s, tally)
         habit, n = self.c.team_bans_in(s.team, s.phase)
         for champion, k in habit.items():
-            rate = Rate(x=k, n=n, unit=Unit.games)
+            rate = Share(count=k, total=n)
             why = Why(code=WhyCode.team_bans_phase, phase=s.phase, rate=rate)
             tally.add(champion, HABIT_WEIGHT * k / (n + TEAM_PRIOR), why)
         if s.phase == 1:
@@ -188,13 +185,11 @@ class Drafter:
             tally.add(champion, LEAGUE_BAN_WEIGHT * k / max(1, games_seen))
         out = []
         for c in tally.top(shown, s.gone):
-            rate = Rate(x=league[c], n=games_seen, unit=Unit.games)
+            rate = Share(count=league[c], total=games_seen)
             why = [*tally.why[c], Why(code=WhyCode.league_bans_phase, phase=s.phase, rate=rate)]
             role = tally.role.get(c)
             out.append(
                 Option(
-                    evidence=DRAFT_LISTS[CheckKey.draft_lists],
-                    test=CheckKey.draft_lists,
                     champion=c,
                     role=Role(role) if role else None,
                     why=why,
@@ -207,11 +202,11 @@ class Drafter:
     def _phase_one_bans(self, s: Situation, tally: _Tally) -> None:
         shot, n = self.c.bans_against(s.opponent, 1)
         for champion, k in shot.items():
-            why = Why(code=WhyCode.banned_against_opponent, rate=Rate(x=k, n=n, unit=Unit.games))
+            why = Why(code=WhyCode.banned_against_opponent, rate=Share(count=k, total=n))
             tally.add(champion, AGAINST_WEIGHT * k / n, why)
         met, n = self.c.versus_bans(s.team, s.opponent, 1)
         for champion, k in met.items():
-            why = Why(code=WhyCode.team_banned_versus, rate=Rate(x=k, n=n, unit=Unit.games))
+            why = Why(code=WhyCode.team_banned_versus, rate=Share(count=k, total=n))
             tally.add(champion, VERSUS_WEIGHT * k / n, why)
         for champion, share in self.c.recent_bans(s.team, 1).items():
             tally.add(champion, RECENT_WEIGHT * share)
@@ -227,7 +222,7 @@ class Drafter:
             for champion, rate in self.c.player_rates(seat.player, role, s.gone).items():
                 played = self.c.shown_games(seat.player, champion)
                 why = Why(code=WhyCode.player_plays, subject=seat.name, rate=played)
-                tally.add(champion, boost * rate, why if played.x else None)
+                tally.add(champion, boost * rate, why if played.count else None)
                 tally.claim(champion, role, rate)
 
     def role_order(self, s: Situation, open_roles: list[str]) -> list[str]:

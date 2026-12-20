@@ -6,10 +6,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.errors import NotFound
-from lol_draft.core.evidence import Rate
-from lol_draft.core.rules import SERVED
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.counters import LaneCounter, LaneCounters
-from lol_draft.schemas.enums import CheckKey, ErrorCode, Role, Unit
+from lol_draft.schemas.enums import ErrorCode, Role
 
 if TYPE_CHECKING:
     from lol_draft.dao.counters import CounterDao
@@ -53,7 +52,7 @@ def lane_answers(counts: CounterDao, role: str, champion: str) -> list[LaneCount
             edge_gold=round(e.edge),
             lane_games=e.games,
             own_games=e.own_games,
-            met=Rate(x=e.behind, n=e.met, unit=Unit.meetings),
+            met=Share(count=e.behind, total=e.met),
         )
         for e in found
     ]
@@ -65,8 +64,6 @@ def champion_lanes(counts: CounterDao, champion: str, role: str | None) -> LaneC
         raise NotFound(ErrorCode.champion_not_found, champion=champion)
     role = role or main_role
     return LaneCounters(
-        evidence=SERVED[CheckKey.lane_flag],
-        test=CheckKey.lane_flag,
         champion=champion,
         role=Role(role),
         stronger=lane_answers(counts, role, champion),

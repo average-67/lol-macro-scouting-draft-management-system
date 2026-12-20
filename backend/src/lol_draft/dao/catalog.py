@@ -34,7 +34,6 @@ from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-    from lol_draft.schemas.scope import ScopeOut
 
 MIN_VALUE_GAMES = 2  # a value of fewer games is not listed
 
@@ -143,41 +142,44 @@ class Catalog:
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
 
-    def filter_values(self, team: str, window: ScopeOut | None = None) -> Filters:
+    def filter_values(self, team: str, window: str | None = None, games: int = 0) -> Filters:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.find(Feature.filters, team_key(team))
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
         out = Filters.model_validate(found)
-        return out if window is None else out.model_copy(update=self._cuts(team, window))
+        return out if window is None else out.model_copy(update=self._cuts(team, window, games))
 
     # what each filter answers in one window, read off the stored answers, so a listed value never
     # gives 404 or 422
-    def _cuts(self, team: str, window: ScopeOut) -> dict[str, object]:
-        habits = self.answers.of_window(Feature.habits, team, window.window)
+    def _cuts(self, team: str, window: str, games: int) -> dict[str, object]:
+        habits = self.answers.of_window(Feature.habits, team, window)
         slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
-        macro = self.answers.of_window(Feature.objectives, team, window.window)
+        macro = self.answers.of_window(Feature.objectives, team, window)
         opponents = []
-        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
+        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window):
             met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
-            games = met["games"]["n"] if met else 0
+            games = met["games"]["total"] if met else 0
             opponents.append(OpponentEntry(team=opponent, played=games))
         return {
-            "scope": window,
+            "window": window,
+            "games": games,
             "opponents": [o for o in opponents if o.team],
             "sides": [
-                SideEntry(value=s, played=slices[Part(side=s).key]["games"])
+                SideEntry(value=s, played=slices[Part(side=s).key]["record"]["games"]["total"])
                 for s in Side
                 if Part(side=s).key in slices
                 and (not macro or any(k == Part(side=s).key for o, k, _ in macro if not o))
             ],
             "slices": [
-                SliceEntry(value=k, played=slices[Part(game_number=k).key]["games"])
+                SliceEntry(
+                    value=k, played=slices[Part(game_number=k).key]["record"]["games"]["total"]
+                )
                 for k in range(1, 6)
                 if Part(game_number=k).key in slices
             ],
-            **self._values(team, window.window),
+            **self._values(team, window),
         }
 
     def _values(self, team: str, window: str) -> dict[str, list[ValueEntry]]:
@@ -196,11 +198,11 @@ class Catalog:
             "roles": Counter(),
         }
         for p in people:
-            count["players"][p["name"]] += p["played"]["x"]
+            count["players"][p["name"]] += p["played"]["count"]
             if p["role"]:
-                count["roles"][p["role"]] += p["played"]["x"]
+                count["roles"][p["role"]] += p["played"]["count"]
             for c in p["champions"]:
-                count["champions"][c["champion"]] += c["games"]["x"]
+                count["champions"][c["champion"]] += c["games"]["count"]
         order = {r: i for i, r in enumerate(ROLES)}
         out = {
             k: [ValueEntry(value=v, played=n) for v, n in ranked(c) if n >= MIN_VALUE_GAMES]

@@ -1,4 +1,4 @@
-# One scope per answer: every team route answers in the window /filters names, echoes it, and
+# One window per answer: every team route answers in the window /filters names, echoes it, and
 # every value /filters lists for that window answers 200.
 
 from typing import Any
@@ -41,19 +41,16 @@ def test_every_route_defaults_to_the_meta_window_and_echoes_it(
     meta = client.get(f"/api/teams/{A}/filters").json()["meta"]
     r = _get(client, route)
     assert r.status_code == 200, r.text
-    scope = r.json()["scope"]
-    assert (scope["window"], scope["played"]) == (meta["value"], meta["played"])
-    assert (scope["side"], scope["game_number"]) == (None, None)
-    assert scope["opponent"] == (B if "opponent" in route else None)
-    assert _get(client, route, window="all").json()["scope"]["window"] == "all"
+    body = r.json()
+    assert (body["window"], body["games"]) == (meta["value"], meta["played"])
+    assert _get(client, route, window="all").json()["window"] == "all"
 
 
 def test_filters_echo_the_window_they_count(client: TestClient) -> None:
     body = client.get(f"/api/teams/{A}/filters").json()
-    scope = body["scope"]
-    assert (scope["window"], scope["played"]) == (body["meta"]["value"], body["meta"]["played"])
-    scope = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()["scope"]
-    assert (scope["window"], scope["played"]) == ("all", 24)
+    assert (body["window"], body["games"]) == (body["meta"]["value"], body["meta"]["played"])
+    whole = client.get(f"/api/teams/{A}/filters", params={"window": "all"}).json()
+    assert (whole["window"], whole["games"]) == ("all", 24)
     missing = client.get(f"/api/teams/{A}/filters", params={"window": "nowhere"})
     assert (missing.status_code, missing.json()["code"]) == (404, "window_not_found")
 
@@ -77,7 +74,7 @@ def test_a_last_window_lists_opponents_and_answers_them(client: TestClient) -> N
         r = _get(client, route, window="last-10", opponent=B)
         assert r.status_code == 200, r.text
     head = _get(client, "matchup", window="last-10", opponent=B).json()["head_to_head"]
-    assert head["games"]["n"] == 10
+    assert head["games"]["total"] == 10
 
 
 def test_the_team_itself_is_refused(client: TestClient) -> None:
@@ -106,11 +103,14 @@ def test_every_listed_side_and_game_answers_and_the_rest_do_not(
                 assert r.json()["params"]["game_number"] == k
     habits = _get(client, "habits", **params).json()
     for s in body["sides"]:
-        assert _get(client, "habits", side=s["value"], **params).json()["games"] == s["played"]
+        assert (
+            _get(client, "habits", side=s["value"], **params).json()["record"]["games"]["total"]
+            == s["played"]
+        )
     for route in ("objectives", "economy"):
         for s in body["sides"]:
             assert _get(client, route, side=s["value"], **params).status_code == 200
-    assert sum(s["played"] for s in body["sides"]) == habits["games"]
+    assert sum(s["played"] for s in body["sides"]) == habits["record"]["games"]["total"]
 
 
 def test_the_filters_count_both_sides_and_two_games_of_the_series(client: TestClient) -> None:
@@ -139,14 +139,14 @@ def test_every_map_phase_answers_with_its_own_cells(client: TestClient, kind: Ma
     assert (bad.status_code, bad.json()["code"]) == (422, "invalid_request")
 
 
-def test_every_team_answer_declares_its_scope() -> None:
+def test_every_team_answer_declares_its_window() -> None:
     doc = contract()
     schemas = doc["components"]["schemas"]
     for path, item in doc["paths"].items():
         if not path.startswith("/api/teams/{team}/") or path.endswith(("/forecast", "/replay")):
             continue
         ref = item["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
-        assert "scope" in schemas[ref.rsplit("/", 1)[-1]]["properties"], path
+        assert {"window", "games"} <= schemas[ref.rsplit("/", 1)[-1]]["properties"].keys(), path
 
 
 def test_the_filters_list_players_champions_and_roles_that_cut_the_rows(client: TestClient) -> None:

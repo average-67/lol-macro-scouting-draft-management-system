@@ -78,13 +78,13 @@ def protect_lines(rows: list[TeamGame], team: str) -> list[Flag]:
 
 
 def _measure(kind: AccuracyKind, line: MacroLine) -> Flag | None:
-    if line.games.x < THIN:
+    if line.games.count < THIN:
         return None
     return Flag(
         kind=kind,
         subject=None,
-        count=line.games.x,
-        total=line.games.n,
+        count=line.games.count,
+        total=line.games.total,
         league=None,
         value=line.team,
         league_value=line.league,
@@ -97,14 +97,14 @@ def measure_lines(
 ) -> list[Flag]:
     out: list[Flag | None] = []
     after = habits.after_win
-    if after is not None and after.red.n >= THIN:
+    if after is not None and after.red.total >= THIN:
         out.append(
             Flag(
                 kind=AccuracyKind.after_win_red,
                 subject=None,
-                count=after.red.x,
-                total=after.red.n,
-                league=Share(count=after.league_red.x, total=after.league_red.n),
+                count=after.red.count,
+                total=after.red.total,
+                league=Share(count=after.league_red.count, total=after.league_red.total),
                 value=None,
                 league_value=None,
             )
@@ -120,14 +120,14 @@ def measure_lines(
             Flag(
                 kind=AccuracyKind(f"trait_{t.trait}"),
                 subject=p.name,
-                count=t.played.x,
-                total=t.played.n,
+                count=t.played.count,
+                total=t.played.total,
                 league=None,
                 value=t.value,
                 league_value=t.league,
             )
             for t in p.traits
-            if t.played.x >= THIN
+            if t.played.count >= THIN
             and t.ranked >= TRAIT_MIN_RANKED
             and (t.rank <= TRAIT_EDGE or t.rank > t.ranked - TRAIT_EDGE)
         ]

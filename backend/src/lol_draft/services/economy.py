@@ -3,9 +3,8 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import SERVED
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.schemas.economy import (
@@ -17,8 +16,8 @@ from lol_draft.schemas.economy import (
     RoleAverage,
     RoleLane,
 )
-from lol_draft.schemas.enums import CheckKey, Role, Trend, Unit
-from lol_draft.services.objectives import K, Scope, line, tested
+from lol_draft.schemas.enums import Role, Trend
+from lol_draft.services.objectives import K, Scope, line
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -36,9 +35,9 @@ CS_OFF = 0.5  # macro test: a player's CS line is shown 0.5+ off the role's leag
 def gd15(mine: list[Row], league: list[Row]) -> MacroLine:
     base = line(mine, league, "gd15", K["gd15"], total=len(mine))
     # a gold lead is zero-sum: the league mean is 0
-    shrunk = round(shrink_mean(base.team, base.games.x, 0.0, K["gd15"]), 4)
+    shrunk = round(shrink_mean(base.team, base.games.count, 0.0, K["gd15"]), 4)
     trend = Trend.even
-    if base.games.x >= GD15_WORD_GAMES and abs(shrunk) > GD15_WORD_GOLD:
+    if base.games.count >= GD15_WORD_GAMES and abs(shrunk) > GD15_WORD_GOLD:
         trend = Trend.ahead if shrunk > 0 else Trend.behind
     return base.model_copy(update={"league": 0.0, "shrunk": shrunk, "trend": trend})
 
@@ -59,9 +58,9 @@ def gold(mine: list[Row]) -> GoldCurve:
         losses.append(round(fmean(lost), 1) if lost else None)
 
     # lead[m - 1] is minute m (the feed starts at minute 1)
-    def ahead(minute: int) -> Rate:
+    def ahead(minute: int) -> Share:
         values = at(minute - 1)
-        return Rate(x=sum(v > 0 for v in values), n=len(values), unit=Unit.games)
+        return Share(count=sum(v > 0 for v in values), total=len(values))
 
     return GoldCurve(
         lead=[round(fmean(at(m)), 1) for m in range(width)],
@@ -78,7 +77,7 @@ CLOSING_LEAD = 2000  # the league fact `closing`: ahead by this much at 15:00
 LEAD_MINUTE = 15
 
 
-def closes_when_ahead(mine: list[Row]) -> Rate:
+def closes_when_ahead(mine: list[Row]) -> Share:
     ahead = [
         r
         for r in mine
@@ -86,7 +85,7 @@ def closes_when_ahead(mine: list[Row]) -> Rate:
         and len(r["gold_lead"]) >= LEAD_MINUTE
         and r["gold_lead"][LEAD_MINUTE - 1] >= CLOSING_LEAD
     ]
-    return Rate(x=sum(bool(r["win"]) for r in ahead), n=len(ahead), unit=Unit.games)
+    return Share(count=sum(bool(r["win"]) for r in ahead), total=len(ahead))
 
 
 def _in(seats: list[Row], rows: list[Row]) -> list[Row]:
@@ -143,10 +142,6 @@ def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
                 cs_min=_cs(own),
                 league=RoleAverage(cs_min=_cs(base)),
                 line=cs,
-                evidence=SERVED[CheckKey.macro_cs15]
-                if abs(cs.shrunk - cs.league) >= CS_OFF
-                else Evidence.history,
-                test=CheckKey.macro_cs15,
             )
         )
     return out
@@ -158,12 +153,10 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         return None
     seats = player_rows(conn, window)
     return EconomyOut(
-        gd15=tested(gd15(s.mine, s.league), CheckKey.macro_gd15),
+        gd15=gd15(s.mine, s.league),
         gold=gold(s.mine),
         closes_when_ahead=closes_when_ahead(s.mine),
         outer_plates=OuterPlates(
-            evidence=SERVED[CheckKey.macro_outer_plates],
-            test=CheckKey.macro_outer_plates,
             line=line(s.mine, s.league, "outer_plates", K["plates"], total=len(s.mine)),
         ),
         roles=lanes(_in(seats, s.rows), s.mine, team),

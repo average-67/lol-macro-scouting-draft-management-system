@@ -173,12 +173,12 @@
         "description": "How often the team was ahead in gold at two minutes.",
         "properties": {
           "at_15": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games ahead at 15:00; n = games that reached it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games ahead at 15:00; total = games that reached it."
           },
           "at_20": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games ahead at 20:00; n = games that reached it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games ahead at 20:00; total = games that reached it."
           }
         },
         "required": [
@@ -243,32 +243,15 @@
         "description": "How the team's results differ when its player's champion is banned against it or open.",
         "properties": {
           "banned": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they won; n = their games where the champion was in their lineup's decayed pool and the opponent banned it."
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they won; total = their games where the champion was in their lineup's decayed pool and the opponent banned it."
           },
           "open": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they won; n = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series."
           }
         },
         "required": [
-          "evidence",
           "banned",
           "open"
         ],
@@ -284,30 +267,19 @@
         "type": "integer"
       },
       "BlueWins": {
-        "description": "Blue-side wins in the team's latest league and season, judged on series count.",
+        "description": "Blue-side wins in the team's latest league and season.",
         "properties": {
           "pooled": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = blue wins; n = games, every league in scope."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = blue wins; total = games, every league in scope."
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = blue wins; n = games, that league and season."
-          },
-          "series_count": {
-            "description": "Series behind rate: games in a series are not independent.",
-            "title": "Series Count",
-            "type": "integer"
-          },
-          "verdict": {
-            "$ref": "#/components/schemas/SideVerdict",
-            "description": "blue or red when the series-count Wilson range excludes 0.5, else within_chance."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = blue wins; total = games, that league and season."
           }
         },
         "required": [
           "rate",
-          "series_count",
-          "verdict",
           "pooled"
         ],
         "title": "BlueWins",
@@ -453,37 +425,21 @@
             "title": "Champion",
             "type": "string"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
             "description": "The same over every other team-game in scope.",
             "items": {
-              "$ref": "#/components/schemas/Rate"
+              "$ref": "#/components/schemas/Share"
             },
             "title": "League",
             "type": "array"
           },
           "team": {
-            "description": "Game 1..5 of a series (index 0 = game 1): x = games they picked or banned it; n = their games of that number where it was not Fearless-locked.",
+            "description": "Game 1..5 of a series (index 0 = game 1): count = games they picked or banned it; total = their games of that number where it was not Fearless-locked.",
             "items": {
-              "$ref": "#/components/schemas/Rate"
+              "$ref": "#/components/schemas/Share"
             },
             "title": "Team",
             "type": "array"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           },
           "total": {
             "description": "Games they picked or banned it in scope: the sort order.",
@@ -492,7 +448,6 @@
           }
         },
         "required": [
-          "evidence",
           "champion",
           "total",
           "team",
@@ -505,11 +460,11 @@
         "description": "One rate per map side.",
         "properties": {
           "blue": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "On blue side."
           },
           "red": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "On red side."
           }
         },
@@ -528,31 +483,9 @@
             "title": "Champion",
             "type": "string"
           },
-          "held": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Held"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Against previous: new = 0 there and the 95% Wilson low now above its high; faded = share fell by 0.15 or more and the 95% ranges do not overlap; held = otherwise; null when previous is null or either window has under 8 games."
-          },
-          "previous": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same count in the team's previous window (the season before for a season, the earlier event for an event, any league); null with no previous window or fewer than 8 of their games in it."
-          },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games (or bans) it is counted in; n = the base named."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games (or bans) it is counted in; total = the base named."
           }
         },
         "required": [
@@ -598,45 +531,34 @@
             "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/accuracy); null when it was never in their pool in scope."
           },
           "banned": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they banned it; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they banned it; total = their games."
           },
           "banned_against": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games their opponent banned it; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games their opponent banned it; total = their games."
           },
           "champion": {
             "description": "Champion name.",
             "title": "Champion",
             "type": "string"
           },
-          "held": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Held"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Against previous: new = 0 there and the 95% Wilson low now above its high; faded = share fell by 0.15 or more and the 95% ranges do not overlap; held = otherwise; null when previous is null or either window has under 8 games."
-          },
           "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = teamgames in scope that picked it; n = teamgames in scope, other teams."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = teamgames in scope that picked it; total = teamgames in scope, other teams."
           },
           "lift": {
-            "description": "picked x/n minus league x/n, 4 decimals: how much more often they pick it than the other teams.",
+            "description": "picked count/total minus league count/total, 4 decimals: how much more often they pick it than the other teams.",
             "title": "Lift",
             "type": "number"
           },
           "picked": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they picked it; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they picked it; total = their games."
           },
           "picked_against": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games their opponent picked it; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games their opponent picked it; total = their games."
           },
           "played_by": {
             "additionalProperties": {
@@ -645,17 +567,6 @@
             "description": "Player name -> games on it, most first (ties by name).",
             "title": "Played By",
             "type": "object"
-          },
-          "previous": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Rate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The same count in the team's previous window (the season before for a season, the earlier event for an event, any league); null with no previous window or fewer than 8 of their games in it."
           },
           "roles": {
             "additionalProperties": {
@@ -674,8 +585,8 @@
             "type": "number"
           },
           "won": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they won with it; n = games they picked it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they won with it; total = games they picked it."
           }
         },
         "required": [
@@ -697,50 +608,33 @@
       "Combo": {
         "description": "One way a game can start: side and pick order, team against league.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "first_pick": {
             "description": "True when the team picked first.",
             "title": "First Pick",
             "type": "boolean"
           },
           "league": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same over every other team-game in the same set."
           },
           "league_won": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same as won over every other team-game that started this way."
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = their games that started this way; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = their games that started this way; total = their games."
           },
           "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The team's side."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "won": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = their games that started this way and that they won; n = their games that started this way. A record: no test shows it repeats."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = their games that started this way and that they won; total = their games that started this way. A record: no test shows it repeats."
           }
         },
         "required": [
-          "evidence",
           "side",
           "first_pick",
           "rate",
@@ -771,7 +665,7 @@
             "type": "array"
           },
           "instead": {
-            "description": "The 3 open champions the player is likeliest to pick in his role (the draft board's pick rate), likeliest first; empty when no pool champion is denied. Held out: /api/accuracy `evaluation[]` key `instead`.",
+            "description": "The 3 open champions the player is likeliest to pick in his role (the draft board's pick rate), likeliest first; empty when no pool champion is denied. Its accuracy row is `instead_in_list` in /api/accuracy.",
             "items": {
               "type": "string"
             },
@@ -802,13 +696,9 @@
       "ControlWards": {
         "description": "Control Wards bought per minute, read off the purchase events; where they were placed is\ninferred.\n\nThe line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games with a value; n = the team's games in scope (10:00 or longer)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
           },
           "league": {
             "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
@@ -821,8 +711,8 @@
             "type": "integer"
           },
           "placed": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = control wards placed past the halfway line; n = control wards placed, in the team's games in scope (unit wards). The data has no ward events: a ward counts when a Control Ward leaves a player's inventory, where it was. History."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = control wards placed past the halfway line; total = control wards placed, in the team's games in scope (unit wards). The data has no ward events: a ward counts when a Control Ward leaves a player's inventory, where it was. History."
           },
           "shrunk": {
             "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
@@ -833,18 +723,6 @@
             "description": "The team's mean over its games in scope; the league mean with under 2 games.",
             "title": "Team",
             "type": "number"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           },
           "trend": {
             "anyOf": [
@@ -859,7 +737,6 @@
           }
         },
         "required": [
-          "evidence",
           "team",
           "league",
           "league_games",
@@ -933,18 +810,23 @@
           "closes_when_ahead": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/Share"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team). Null with `player` or `role`: the cut cannot narrow it."
+            "description": "count = games they won; total = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team). Null with `player` or `role`: the cut cannot narrow it."
+          },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
           },
           "gd15": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TestedLine"
+                "$ref": "#/components/schemas/MacroLine"
               },
               {
                 "type": "null"
@@ -990,9 +872,10 @@
             "title": "Roles",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -1002,7 +885,8 @@
           "outer_plates",
           "roles",
           "players",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "EconomyOut",
         "type": "object"
@@ -1029,7 +913,7 @@
             "type": "string"
           },
           "pool": {
-            "description": "Every comfort champion of the player, open or not, with the player's games on it in the window (x = games on it; n = the player's games in the window); most games first, ties by name. Empty when the window has no game of theirs.",
+            "description": "Every comfort champion of the player, open or not, with the player's games on it in the window (count = games on it; total = the player's games in the window); most games first, ties by name. Empty when the window has no game of theirs.",
             "items": {
               "$ref": "#/components/schemas/PoolChampion"
             },
@@ -1102,16 +986,6 @@
         "title": "ErrorOut",
         "type": "object"
       },
-      "Evidence": {
-        "enum": [
-          "repeats",
-          "history",
-          "estimated",
-          "untested"
-        ],
-        "title": "Evidence",
-        "type": "string"
-      },
       "Fearless": {
         "description": "How the team's most present champions hold up through a Fearless series.",
         "properties": {
@@ -1154,6 +1028,11 @@
             },
             "title": "Events",
             "type": "array"
+          },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
           },
           "meta": {
             "anyOf": [
@@ -1201,10 +1080,6 @@
             "title": "Roles",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
           "seasons": {
             "description": "Seasons with the team's games, newest first (by latest game).",
             "items": {
@@ -1240,6 +1115,11 @@
             "title": "Unavailable",
             "type": "array"
           },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
+          },
           "windows": {
             "description": "Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges (\"patches-<a>-<b>\", \"<season>~patches-<a>-<b>\", \"<event>~patches-<a>-<b>\") latest first, with games. Send nothing else.",
             "items": {
@@ -1254,7 +1134,8 @@
           "events",
           "patches",
           "windows",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "Filters",
         "type": "object"
@@ -1262,33 +1143,16 @@
       "FirstFact": {
         "description": "A league fact: how often the game's winner had one first.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
             "description": "The first: tower, herald, dragon, blood or grubs."
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games the winner had it; n = games someone had it."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games the winner had it; total = games someone had it."
           }
         },
         "required": [
-          "evidence",
           "first",
           "rate"
         ],
@@ -1298,10 +1162,6 @@
       "FirstSide": {
         "description": "How often the team took one first, against the league's rate for the team's side mix.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
             "description": "herald, dragon or grubs."
@@ -1317,25 +1177,12 @@
             ],
             "description": "The league's rate weighted by their blue and red games; null with no games."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "took": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they took it first; n = their games in scope."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they took it first; total = their games in scope."
           }
         },
         "required": [
-          "evidence",
           "first",
           "took",
           "league"
@@ -1357,10 +1204,6 @@
             ],
             "description": "Median game clock (seconds) when they took it; null under 2 takes.",
             "title": "Clock"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "league": {
             "anyOf": [
@@ -1385,25 +1228,12 @@
             "description": "The same for every other team in the comparison set; null under 2.",
             "title": "League Clock"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "took": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they took the game's first turret; n = games where someone did."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they took the game's first turret; total = games where someone did."
           }
         },
         "required": [
-          "evidence",
           "took",
           "clock",
           "league_clock",
@@ -1511,14 +1341,21 @@
             "title": "Flags",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
           "flags",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "FlagsOut",
         "type": "object"
@@ -1632,8 +1469,8 @@
         "description": "How `opponent` started one game number of a series, over every series in the window.",
         "properties": {
           "first_pick": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = their games they picked first; n = their games with this number."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = their games they picked first; total = their games with this number."
           },
           "game_number": {
             "description": "Place in the series, 1-5.",
@@ -1641,8 +1478,8 @@
             "type": "integer"
           },
           "side": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = their games on red; n = their games with this number."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = their games on red; total = their games with this number."
           }
         },
         "required": [
@@ -1780,7 +1617,7 @@
             "description": "How the team's main champions hold up through a Fearless series, by game of the series (the whole window only: null with game_number or side)."
           },
           "first_bans": {
-            "description": "Banned in the first ban phase: x = games; n = their games; top 6.",
+            "description": "Banned in the first ban phase: count = games; total = their games; top 6.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
@@ -1788,7 +1625,7 @@
             "type": "array"
           },
           "first_picks": {
-            "description": "Their first pick of the game: x = games; n = their games; top 6.",
+            "description": "Their first pick of the game: count = games; total = their games; top 6.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
@@ -1796,17 +1633,13 @@
             "type": "array"
           },
           "games": {
-            "description": "The team's games in scope.",
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
             "type": "integer"
           },
           "record": {
             "$ref": "#/components/schemas/Record",
             "description": "Win record in scope."
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
           },
           "starts": {
             "description": "The four side and pick order starts.",
@@ -1815,10 +1648,14 @@
             },
             "title": "Starts",
             "type": "array"
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
-          "games",
           "record",
           "champions",
           "first_bans",
@@ -1826,7 +1663,8 @@
           "starts",
           "after_loss",
           "after_win",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "HabitsOut",
         "type": "object"
@@ -1835,23 +1673,19 @@
         "description": "What happened when `team` met `opponent` in the window: records, starts, champions.",
         "properties": {
           "blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games `team` won on blue; n = their games against `opponent` on blue; 0 of 0 when `team` never played `opponent` on blue."
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games `team` won on blue; total = their games against `opponent` on blue; 0 of 0 when `team` never played `opponent` on blue."
           },
           "first_pick": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games `team` picked first; n = games against them."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games `team` picked first; total = games against them."
           },
           "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games `team` won; n = games against `opponent`."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games `team` won; total = games against `opponent`."
           },
           "our_picks": {
-            "description": "`team`'s 6 most frequent picks against `opponent`: x = games; n = meetings.",
+            "description": "`team`'s 6 most frequent picks against `opponent`: count = games; total = meetings.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
@@ -1859,24 +1693,12 @@
             "type": "array"
           },
           "red": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same on red."
           },
           "series_won": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = series `team` won (more games won than lost); n = series met."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = series `team` won (more games won than lost); total = series met."
           },
           "their_picks": {
             "description": "The same for `opponent`'s picks.",
@@ -1888,7 +1710,6 @@
           }
         },
         "required": [
-          "evidence",
           "games",
           "series_won",
           "blue",
@@ -1944,15 +1765,6 @@
           "no_data"
         ],
         "title": "HealthStatus",
-        "type": "string"
-      },
-      "Held": {
-        "enum": [
-          "held",
-          "new",
-          "faded"
-        ],
-        "title": "Held",
         "type": "string"
       },
       "HistoryGame": {
@@ -2062,9 +1874,10 @@
       "HistoryOut": {
         "description": "A team's series and games in the window, newest series first.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
           },
           "matches": {
             "description": "Newest series first (ties by key); empty when the cuts leave none.",
@@ -2075,36 +1888,25 @@
             "type": "array"
           },
           "record": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = listed games the team won; n = listed games. After `opponent`, `champion` and `patch` it counts the games they leave."
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion` and `patch` it counts the games they leave."
           },
           "series_record": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = listed series the team won; n = listed series (those with a game left)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = listed series the team won; total = listed series (those with a game left)."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
-          "evidence",
           "record",
           "series_record",
           "matches",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "HistoryOut",
         "type": "object"
@@ -2146,8 +1948,8 @@
             "type": "boolean"
           },
           "score": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games the team won; n = its games of this series in the window (whatever `champion` or `patch` cut from `games`)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games the team won; total = its games of this series in the window (whatever `champion` or `patch` cut from `games`)."
           },
           "won": {
             "description": "True when the team won more games than it lost.",
@@ -2171,13 +1973,9 @@
       "Jungle": {
         "description": "Where the team's jungler starts, read against the league: league context first.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
             "$ref": "#/components/schemas/BySide",
-            "description": "That split: x = teamgames whose jungler started on the top half (at 95 s); n = teamgames with a known start."
+            "description": "That split: count = teamgames whose jungler started on the top half (at 95 s); total = teamgames with a known start."
           },
           "split": {
             "description": "The team's latest home league split in scope.",
@@ -2185,24 +1983,11 @@
             "type": "string"
           },
           "team": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The team's season in scope: x = top-half starts; n = games with a known start."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "The team's season in scope: count = top-half starts; total = games with a known start."
           }
         },
         "required": [
-          "evidence",
           "split",
           "league",
           "team"
@@ -2236,8 +2021,8 @@
             "type": "integer"
           },
           "met": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = meetings where the asked champion was behind at 15:00; n = meetings of the two in this role (0 when they never met)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = meetings where the asked champion was behind at 15:00; total = meetings of the two in this role (0 when they never met)."
           },
           "own_games": {
             "description": "The asked champion's games in the role.",
@@ -2263,10 +2048,6 @@
             "title": "Champion",
             "type": "string"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role asked, or the champion's main role."
@@ -2278,22 +2059,9 @@
             },
             "title": "Stronger",
             "type": "array"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "champion",
           "role",
           "stronger"
@@ -2318,8 +2086,8 @@
             "type": "integer"
           },
           "met": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = meetings where the first team's champion was ahead at 15:00; n = meetings of the two in this role."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = meetings where the first team's champion was ahead at 15:00; total = meetings of the two in this role."
           },
           "role": {
             "$ref": "#/components/schemas/Role",
@@ -2336,40 +2104,23 @@
         "type": "object"
       },
       "LateStyle": {
-        "description": "How the team plays the late game: grouped or split, read from where its players stand.\n\nFrom 20:00 on a position is read every 15 s: the players outside their base (more than\n3,500 units from their start; at least four) are grouped when they form one chain with no\ngap over 4,500 units, else split. Descriptive (`evidence` history): a style, not a forecast.",
+        "description": "How the team plays the late game: grouped or split, read from where its players stand.\n\nFrom 20:00 on a position is read every 15 s: the players outside their base (more than\n3,500 units from their start; at least four) are grouped when they form one chain with no\ngap over 4,500 units, else split. A style, not a forecast.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "games": {
             "description": "The team's games the snapshots come from.",
             "title": "Games",
             "type": "integer"
           },
           "grouped": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = snapshots with the players outside base grouped; n = snapshots with four or more players outside base (unit snapshots)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = snapshots with the players outside base grouped; total = snapshots with four or more players outside base (unit snapshots)."
           },
           "league": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same over every other team's games in the window."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "grouped",
           "league",
           "games"
@@ -2522,8 +2273,8 @@
         "description": "One team average beside the league's, pulled toward the league by its sample size.",
         "properties": {
           "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games with a value; n = the team's games in scope (10:00 or longer)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
           },
           "league": {
             "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
@@ -2646,12 +2397,8 @@
         "type": "object"
       },
       "MapOut": {
-        "description": "One kind of spot on the map: the team's cells beside the league's.\n\n`evidence` is estimated for wards (placements inferred from control wards leaving the\ninventory, not read from the data), history for the other kinds.",
+        "description": "One kind of spot on the map: the team's cells beside the league's.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "games": {
             "description": "The team's games: divide counts by it per game.",
             "title": "Games",
@@ -2684,34 +2431,23 @@
             "title": "Phases",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
           "team": {
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
-          "evidence",
+          "games",
           "team",
           "league",
-          "games",
           "league_games",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "MapOut",
         "type": "object"
@@ -2736,6 +2472,11 @@
             "title": "Empty Pools",
             "type": "array"
           },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
           "head_to_head": {
             "anyOf": [
               {
@@ -2754,10 +2495,6 @@
             },
             "title": "Our Bans",
             "type": "array"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
           },
           "side_by_game": {
             "description": "`opponent`'s side and pick order per game number, 1-5, those with games.",
@@ -2789,6 +2526,11 @@
               }
             ],
             "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate); `ready` is always true when present."
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2797,7 +2539,8 @@
           "their_bans",
           "side_by_game",
           "empty_pools",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "MatchupOut",
         "type": "object"
@@ -2824,12 +2567,8 @@
         "type": "object"
       },
       "NextGame": {
-        "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits x/n against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
+        "description": "Each team's shortlist for the next game of a Fearless series.\n\n`test` is next_game: hits count/total against the player's most-played open champions, in\n/api/accuracy `evaluation[]`.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "teams": {
             "additionalProperties": {
               "items": {
@@ -2840,22 +2579,9 @@
             "description": "Team slug -> one entry per seat of the team's latest lineup, top to support; the lineup is assumed to stay. Empty before game 1 and once the series ends.",
             "title": "Teams",
             "type": "object"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "teams"
         ],
         "title": "NextGame",
@@ -2907,7 +2633,7 @@
             "description": "Control Wards bought per minute (the line), and the share placed past the halfway line between the bases (`placed`)."
           },
           "dragon_share": {
-            "$ref": "#/components/schemas/TestedLine",
+            "$ref": "#/components/schemas/MacroLine",
             "description": "Share of the game's dragons they took, 0..1."
           },
           "first_takes": {
@@ -2929,6 +2655,11 @@
             },
             "title": "Firsts",
             "type": "array"
+          },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
           },
           "jungle": {
             "anyOf": [
@@ -2952,10 +2683,6 @@
             ],
             "description": "Grouped or split late game; null when no game has a late-game snapshot."
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
           "season": {
             "description": "The season of that league, for the facts.",
             "title": "Season",
@@ -2970,12 +2697,17 @@
             "type": "array"
           },
           "vision": {
-            "$ref": "#/components/schemas/TestedLine",
+            "$ref": "#/components/schemas/MacroLine",
             "description": "Vision score per minute."
           },
           "wards_cleared": {
-            "$ref": "#/components/schemas/TestedLine",
+            "$ref": "#/components/schemas/MacroLine",
             "description": "Wards cleared per minute, against the team's latest event."
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2990,7 +2722,8 @@
           "season",
           "firsts",
           "blue_wins",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "ObjectivesOut",
         "type": "object"
@@ -3024,10 +2757,6 @@
             "title": "Champion",
             "type": "string"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "flex": {
             "default": [],
             "description": "Other roles the league plays it in (20%+ of its recent league picks).",
@@ -3059,18 +2788,6 @@
             ],
             "description": "Picks: \"sure\" when the top 5 of its role list hold 74%+ of the list's score, \"open\" under 60%; null in between and for bans."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "why": {
             "description": "The reasons behind it (player, lane answer, teammate pair, team habit, league), each with its count; no ordering by strength.",
             "items": {
@@ -3081,7 +2798,6 @@
           }
         },
         "required": [
-          "evidence",
           "champion",
           "role",
           "why"
@@ -3092,29 +2808,12 @@
       "OuterPlates": {
         "description": "Plates the team took from outer turrets before 14:00, per game, against the league.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "line": {
             "$ref": "#/components/schemas/MacroLine",
             "description": "Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "line"
         ],
         "title": "OuterPlates",
@@ -3261,8 +2960,8 @@
             "description": "herald, grubs or dragon."
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they took it first; n = their latest 10 games with the data."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they took it first; total = their latest 10 games with the data."
           }
         },
         "required": [
@@ -3273,11 +2972,11 @@
         "type": "object"
       },
       "Player": {
-        "description": "One player of the team, with their champion pool in scope.\n\n`evidence` is history: the pool is counted from the record, no held-out test stands behind it.",
+        "description": "One player of the team, with their champion pool in scope.",
         "properties": {
           "before": {
             "default": [],
-            "description": "A new_this_split lineup player's champions with other teams, most games first (history, never a forecast); `games` n = his games for them, `pool` as in `champions`. Empty for every other player.",
+            "description": "A new_this_split lineup player's champions with other teams, most games first (history, never a forecast); `games` total = his games for them, `pool` as in `champions`. Empty for every other player.",
             "items": {
               "$ref": "#/components/schemas/PoolChampion"
             },
@@ -3304,18 +3003,14 @@
             "title": "Champions",
             "type": "array"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "name": {
             "description": "Player name as the data gives it.",
             "title": "Name",
             "type": "string"
           },
           "played": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's games for the team; n = the team's games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the player's games for the team; total = the team's games."
           },
           "role": {
             "anyOf": [
@@ -3342,23 +3037,6 @@
             "title": "Tags",
             "type": "array"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
-          "thin": {
-            "description": "True under 8 games: most picks will be outside this pool.",
-            "title": "Thin",
-            "type": "boolean"
-          },
           "traits": {
             "default": [],
             "description": "The player's measures, in the order of `trait`; empty for players outside the lineup or without a role, and a measure with no game is left out.",
@@ -3370,11 +3048,9 @@
           }
         },
         "required": [
-          "evidence",
           "name",
           "role",
           "played",
-          "thin",
           "champions",
           "career",
           "rookie"
@@ -3383,7 +3059,7 @@
         "type": "object"
       },
       "PlayerLine": {
-        "description": "The team's main player in one role, against the league's players in that role.\n\n`evidence` is what the test macro_cs15 found (the ungated line repeats) when the shrunk\nline is 0.5+ off the league, else history.",
+        "description": "The team's main player in one role, against the league's players in that role.",
         "properties": {
           "cs_min": {
             "anyOf": [
@@ -3396,10 +3072,6 @@
             ],
             "description": "Their CS per minute at 15:00; null under 2 games.",
             "title": "Cs Min"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
           },
           "games": {
             "description": "That player's games in the role in scope.",
@@ -3422,22 +3094,9 @@
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "role",
           "name",
           "games",
@@ -3540,6 +3199,11 @@
             "description": "The event of the team's latest game in scope. Null with `player`, `role` or `champion`: the cut cannot narrow it.",
             "title": "Event"
           },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
           "kept": {
             "anyOf": [
               {
@@ -3560,10 +3224,6 @@
             "title": "Players",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
           "stale": {
             "anyOf": [
               {
@@ -3575,6 +3235,11 @@
             ],
             "description": "True when the league played a later event without them: confirm the lineup. Null with `player`, `role` or `champion`: the cut cannot narrow it.",
             "title": "Stale"
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -3583,7 +3248,8 @@
           "kept",
           "event",
           "stale",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "PlayersOut",
         "type": "object"
@@ -3597,8 +3263,8 @@
             "type": "string"
           },
           "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's games on it; n = the player's games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the player's games on it; total = the player's games."
           },
           "pool": {
             "description": "True when the champion is in the player's pool as of the data cut, not the window's end: decayed score of their games (half-life 20) at least 1.5.",
@@ -3606,8 +3272,8 @@
             "type": "boolean"
           },
           "won": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins on it; n = games on it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = wins on it; total = games on it."
           }
         },
         "required": [
@@ -3620,36 +3286,19 @@
         "type": "object"
       },
       "PressurePoint": {
-        "description": "The player with the fewest open comfort picks, from the third game of the series on.\n\n`evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as\nwell); the locks add a few points.",
+        "description": "The player with the fewest open comfort picks, from the third game of the series on.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "open": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = his open comfort picks; n = his comfort picks (unit picks)."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his open comfort picks; total = his comfort picks (unit picks)."
           },
           "player": {
             "description": "Player name: the only one with the fewest open picks.",
             "title": "Player",
             "type": "string"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "player",
           "open"
         ],
@@ -3659,140 +3308,40 @@
       "ProvenBans": {
         "description": "The share of the team's bans spent on champions the opponent's lineup has proven.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same over every other team's bans in scope."
           },
           "team": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = bans on a champion in the decayed pool (half-life 20 games) of the opponent's lineup that game, from the games before it; n = the team's bans in scope."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = bans on a champion in the decayed pool (half-life 20 games) of the opponent's lineup that game, from the games before it; total = the team's bans in scope."
           }
         },
         "required": [
-          "evidence",
           "team",
           "league"
         ],
         "title": "ProvenBans",
         "type": "object"
       },
-      "Rate": {
-        "description": "x of n <unit>; low/high = 95% Wilson range of x/n; thin when n < 8.",
-        "examples": [
-          {
-            "high": 0.781,
-            "low": 0.387,
-            "n": 20,
-            "thin": false,
-            "unit": "games",
-            "x": 12
-          }
-        ],
-        "properties": {
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "High end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0.",
-            "readOnly": true,
-            "title": "High"
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Low end of the 95% Wilson range of x/n, 0..1, 3 decimals; null when n is 0.",
-            "readOnly": true,
-            "title": "Low"
-          },
-          "n": {
-            "description": "Chances: the denominator and sample size; 0 when there was none.",
-            "title": "N",
-            "type": "integer"
-          },
-          "series_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Bans only: the distinct series the x games fall in (x games can repeat a ban inside one series; a pick cannot under Fearless); left out when not counted.",
-            "title": "Series Count"
-          },
-          "thin": {
-            "description": "True when n < 8: too few chances; show the count, no verdict.",
-            "readOnly": true,
-            "title": "Thin",
-            "type": "boolean"
-          },
-          "unit": {
-            "$ref": "#/components/schemas/Unit",
-            "description": "What x and n count, plural, e.g. rounds or maps."
-          },
-          "x": {
-            "description": "Events counted: the numerator, 0 <= x <= n.",
-            "title": "X",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "x",
-          "n",
-          "unit",
-          "low",
-          "high",
-          "thin"
-        ],
-        "title": "Rate",
-        "type": "object"
-      },
       "Record": {
         "description": "The team's win record in scope, by side.",
         "properties": {
           "blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins on blue; n = games on blue."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = wins on blue; total = games on blue."
           },
           "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins; n = games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = wins; total = games."
           },
           "league_blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = blue-side wins; n = every other team's blue-side games in scope."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = blue-side wins; total = every other team's blue-side games in scope."
           },
           "red": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = wins on red; n = games on red."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = wins on red; total = games on red."
           }
         },
         "required": [
@@ -3813,8 +3362,8 @@
             "type": "string"
           },
           "hit": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = scored steps hit; n = scored steps, over the series."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = scored steps hit; total = scored steps, over the series."
           },
           "key": {
             "description": "The series, the `date-team-team` key of /history.",
@@ -3869,10 +3418,6 @@
       "ReplayIndexOut": {
         "description": "The team's series that can be replayed, newest first.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "matches": {
             "description": "Newest first (ties by key).",
             "items": {
@@ -3880,22 +3425,9 @@
             },
             "title": "Matches",
             "type": "array"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "matches"
         ],
         "title": "ReplayIndexOut",
@@ -3909,10 +3441,6 @@
             "title": "Date",
             "type": "string"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "games": {
             "description": "The games in play order.",
             "items": {
@@ -3922,8 +3450,8 @@
             "type": "array"
           },
           "hit": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = scored steps hit; n = scored steps, over the series; the last `running` of its last step."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = scored steps hit; total = scored steps, over the series; the last `running` of its last step."
           },
           "key": {
             "description": "The series, the `date-team-team` key of /history.",
@@ -3934,22 +3462,9 @@
             "description": "The opponent's team slug.",
             "title": "Opponent",
             "type": "string"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "key",
           "date",
           "opponent",
@@ -3991,8 +3506,8 @@
             "description": "ban or pick."
           },
           "running": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = scored steps hit so far in the series, this step included; n = scored steps so far, in game and step order."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = scored steps hit so far in the series, this step included; total = scored steps so far, in game and step order."
           },
           "shown": {
             "description": "The board's call before the step: the five most likely bans, or the five most likely picks for the role the team then filled; empty when the step was not scored.",
@@ -4085,116 +3600,9 @@
         "title": "RoleLane",
         "type": "object"
       },
-      "ScopeOut": {
-        "description": "What a team answer counted: its window, the team's games in it and the cut itself.",
-        "properties": {
-          "champion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The champion the rows are cut to (players pools, history games); null: all.",
-            "title": "Champion"
-          },
-          "game_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The game of the series the answer is cut to; null: all.",
-            "title": "Game Number"
-          },
-          "opponent": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The opponent the answer is for (matchup, sheet); null: no opponent.",
-            "title": "Opponent"
-          },
-          "patch": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The patch the games are cut to (history); null: all.",
-            "title": "Patch"
-          },
-          "played": {
-            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
-            "title": "Played",
-            "type": "integer"
-          },
-          "player": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The player the rows are cut to (players, economy); null: all.",
-            "title": "Player"
-          },
-          "role": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Role"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The role the rows are cut to (players, economy); null: all."
-          },
-          "side": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The side the answer is cut to; null: both."
-          },
-          "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
-          }
-        },
-        "required": [
-          "window",
-          "played"
-        ],
-        "title": "ScopeOut",
-        "type": "object"
-      },
       "SeasonStrength": {
-        "description": "Two teams' season records in one word: no probability, no rating.\n\n`evidence` is repeats for the clear_edge word (test win_gate), history for close and none.",
+        "description": "Two teams' season records in one word: no probability, no rating.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "favourite": {
             "anyOf": [
               {
@@ -4220,9 +3628,9 @@
           },
           "records": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/Rate"
+              "$ref": "#/components/schemas/Share"
             },
-            "description": "Team slug -> its record in the season: x = games won; n = games played.",
+            "description": "Team slug -> its record in the season: count = games won; total = games played.",
             "title": "Records",
             "type": "object"
           },
@@ -4238,25 +3646,12 @@
             "description": "The season the records count: the latest season of `team`'s games in the window; null when it has none.",
             "title": "Season"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "word": {
             "$ref": "#/components/schemas/StrengthWord",
             "description": "clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
           }
         },
         "required": [
-          "evidence",
           "season",
           "word",
           "reason",
@@ -4365,7 +3760,7 @@
         "type": "object"
       },
       "Share": {
-        "description": "How often: `count` of `total` (12 of 20 games); the client divides.",
+        "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small one.",
         "properties": {
           "count": {
             "description": "Events counted: the numerator, 0 <= count <= total.",
@@ -4389,7 +3784,7 @@
         "description": "The one-page draft sheet against one opponent, put together from stored answers only.",
         "properties": {
           "first_bans": {
-            "description": "Banned in the first ban phase: x = games; n = their games; top 6.",
+            "description": "Banned in the first ban phase: count = games; total = their games; top 6.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
@@ -4397,12 +3792,17 @@
             "type": "array"
           },
           "first_picks": {
-            "description": "Their first pick of the game: x = games; n = their games; top 6.",
+            "description": "Their first pick of the game: count = games; total = their games; top 6.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
             "title": "First Picks",
             "type": "array"
+          },
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
           },
           "our_bans": {
             "description": "`team`'s 5 most frequent bans against `opponent`, as in /matchup.",
@@ -4420,10 +3820,6 @@
             "title": "Players",
             "type": "array"
           },
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
           "their_bans": {
             "description": "`opponent`'s 5 most frequent bans against `team`, as in /matchup.",
             "items": {
@@ -4431,6 +3827,11 @@
             },
             "title": "Their Bans",
             "type": "array"
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -4439,7 +3840,8 @@
           "first_picks",
           "our_bans",
           "their_bans",
-          "scope"
+          "window",
+          "games"
         ],
         "title": "SheetOut",
         "type": "object"
@@ -4453,7 +3855,7 @@
         "type": "string"
       },
       "SideChoice": {
-        "description": "Side and pick order chosen in games after winning or losing the previous game.\n\n`evidence` is for `red` alone: repeats after a win (test after_win_red), history after a loss.\n`first_pick` and the combos stay history.",
+        "description": "Side and pick order chosen in games after winning or losing the previous game.\n\nThe `red` share after a win is the `after_win_red` flag.",
         "properties": {
           "combos": {
             "description": "Side and pick order together, the four starts.",
@@ -4463,41 +3865,24 @@
             "title": "Combos",
             "type": "array"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "first_pick": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = such games they picked first; n = such games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = such games they picked first; total = such games."
           },
           "league_first_pick": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same as first_pick over every other team in scope."
           },
           "league_red": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same as red over every other team in scope."
           },
           "red": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = such games they played on red; n = such games."
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = such games they played on red; total = such games."
           }
         },
         "required": [
-          "evidence",
           "red",
           "first_pick",
           "league_red",
@@ -4527,24 +3912,15 @@
         "title": "SideEntry",
         "type": "object"
       },
-      "SideVerdict": {
-        "enum": [
-          "within_chance",
-          "blue",
-          "red"
-        ],
-        "title": "SideVerdict",
-        "type": "string"
-      },
       "SidesBaseline": {
         "description": "The league's rate for one first take, weighted by the team's own blue and red games.",
         "properties": {
           "blue": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = league teamgames on blue that took it first; n = league teamgames on blue where someone did."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = league teamgames on blue that took it first; total = league teamgames on blue where someone did."
           },
           "red": {
-            "$ref": "#/components/schemas/Rate",
+            "$ref": "#/components/schemas/Share",
             "description": "The same on red."
           },
           "share": {
@@ -4769,10 +4145,6 @@
             "title": "Cover",
             "type": "array"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "player": {
             "description": "Player name.",
             "title": "Player",
@@ -4782,18 +4154,6 @@
             "$ref": "#/components/schemas/Role",
             "description": "The role of the seat."
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "top": {
             "description": "His likeliest open pick in the role.",
             "title": "Top",
@@ -4801,7 +4161,6 @@
           }
         },
         "required": [
-          "evidence",
           "player",
           "role",
           "top",
@@ -4820,7 +4179,7 @@
           "elsewhere": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/Share"
               },
               {
                 "type": "null"
@@ -4828,14 +4187,10 @@
             ],
             "description": "The same count over the team's games against every other opponent, in the same unit (not the league's); null where no baseline is stored for it."
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/Share"
               },
               {
                 "type": "null"
@@ -4844,8 +4199,8 @@
             "description": "The same count over every other team's games in the window, in the same unit; null where the row has no league count."
           },
           "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x/n of the unit given: the team's own count behind it."
+            "$ref": "#/components/schemas/Share",
+            "description": "count/total of the unit given: the team's own count behind it."
           },
           "side": {
             "anyOf": [
@@ -4863,18 +4218,6 @@
             "title": "Subject",
             "type": "string"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "why": {
             "anyOf": [
               {
@@ -4888,7 +4231,6 @@
           }
         },
         "required": [
-          "evidence",
           "subject",
           "action",
           "rate"
@@ -5038,87 +4380,17 @@
         "title": "TeamEntry",
         "type": "object"
       },
-      "TestedLine": {
-        "description": "A line whose claim a held-out repeat test recomputes: `test` names it in /api/accuracy.",
-        "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
-          "games": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games with a value; n = the team's games in scope (10:00 or longer)."
-          },
-          "league": {
-            "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
-            "title": "League",
-            "type": "number"
-          },
-          "league_games": {
-            "description": "Comparison-set teamgames with a value.",
-            "title": "League Games",
-            "type": "integer"
-          },
-          "shrunk": {
-            "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
-            "title": "Shrunk",
-            "type": "number"
-          },
-          "team": {
-            "description": "The team's mean over its games in scope; the league mean with under 2 games.",
-            "title": "Team",
-            "type": "number"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
-          "trend": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Trend"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line."
-          }
-        },
-        "required": [
-          "evidence",
-          "team",
-          "league",
-          "league_games",
-          "shrunk",
-          "games"
-        ],
-        "title": "TestedLine",
-        "type": "object"
-      },
       "Trait": {
         "description": "One measure of the player over his games in scope, beside the league in his role.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
             "description": "The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals.",
             "title": "League",
             "type": "number"
           },
           "played": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = the player's games with the measure; n = the player's games in scope."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = the player's games with the measure; total = the player's games in scope."
           },
           "rank": {
             "description": "1 = highest value among the window's players in the role with 8+ games of the measure; the player's own value is placed among them.",
@@ -5130,30 +4402,17 @@
             "title": "Ranked",
             "type": "integer"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "trait": {
             "$ref": "#/components/schemas/TraitKey",
             "description": "vision_per_min: vision score per minute; wards_cleared_per_min: wards cleared per minute; damage_share: share of the team's damage to champions (0 to 1); cs_per_min_15: creeps per minute at 15:00; cs_diff_N, xp_diff_N, gold_diff_N: creeps, experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is trait_<trait> in /api/accuracy: it repeats when the player's value in one event ranks the same at his next event beyond his win share."
           },
           "value": {
-            "description": "The player's mean over `played.x` games in scope, 3 decimals.",
+            "description": "The player's mean over `played.count` games in scope, 3 decimals.",
             "title": "Value",
             "type": "number"
           }
         },
         "required": [
-          "evidence",
           "trait",
           "value",
           "league",
@@ -5207,13 +4466,9 @@
             "description": "Median clock (seconds) when they did; null under 2.",
             "title": "Clock"
           },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = league teamgames that destroyed it; n = league teamgames."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = league teamgames that destroyed it; total = league teamgames."
           },
           "league_clock": {
             "anyOf": [
@@ -5228,8 +4483,8 @@
             "title": "League Clock"
           },
           "lost": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they lost their own; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they lost their own; total = their games."
           },
           "lost_clock": {
             "anyOf": [
@@ -5243,21 +4498,9 @@
             "description": "Median clock when they lost it; null under 2.",
             "title": "Lost Clock"
           },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
-          },
           "took": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they destroyed it; n = their games."
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they destroyed it; total = their games."
           },
           "turret": {
             "description": "Lane and tier, top1..bot3; \"top1\" is the outer top turret.",
@@ -5266,7 +4509,6 @@
           }
         },
         "required": [
-          "evidence",
           "turret",
           "took",
           "clock",
@@ -5277,34 +4519,6 @@
         ],
         "title": "Turret",
         "type": "object"
-      },
-      "Unit": {
-        "enum": [
-          "games",
-          "teamgames",
-          "playergames",
-          "bans",
-          "meetings",
-          "series",
-          "teams",
-          "players",
-          "times",
-          "steps",
-          "names",
-          "objectives",
-          "dragons",
-          "barons",
-          "heralds",
-          "takes",
-          "souls",
-          "picks",
-          "chances",
-          "drops",
-          "wards",
-          "snapshots"
-        ],
-        "title": "Unit",
-        "type": "string"
       },
       "ValueEntry": {
         "description": "One player, champion or role the team's players answer can be cut to.",
@@ -5373,7 +4587,7 @@
           "rate": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/Share"
               },
               {
                 "type": "null"
@@ -5418,7 +4632,7 @@
         "type": "string"
       },
       "WinEstimate": {
-        "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\n`test` is win_estimate: in /api/accuracy its `rates` give, per band, how often a team in that\nband won (`band_<low>_<high>`) and how often the favourite won. The draft adds nothing to it.",
+        "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\nThe draft adds nothing to it; /api/accuracy has the `win_estimate` row.",
         "properties": {
           "as_blue": {
             "description": "`team`'s chance of winning a game on blue, 0..1.",
@@ -5440,14 +4654,6 @@
             "title": "Band As Red",
             "type": "string"
           },
-          "draft_adds": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "Whether champion picks add to rating and side (test win_draft): history = no gain shown, so the chance is the same before and after the draft; repeats = they add. The draft terms are not in as_blue and as_red."
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
-          },
           "ready": {
             "description": "Always true when the estimate is present: it is served only when both teams have 10+ rated games (under that it is null). Kept for the shape shared with the VALORANT app, which serves under 10 games with this false.",
             "title": "Ready",
@@ -5455,33 +4661,19 @@
           },
           "records": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/Rate"
+              "$ref": "#/components/schemas/Share"
             },
-            "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: x = games won; n = games played.",
+            "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played.",
             "title": "Records",
             "type": "object"
-          },
-          "test": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
           }
         },
         "required": [
-          "evidence",
           "as_blue",
           "as_red",
           "band_as_blue",
           "band_as_red",
           "ready",
-          "draft_adds",
           "records"
         ],
         "title": "WinEstimate",
@@ -5532,12 +4724,6 @@
             "title": "Played",
             "type": "integer"
           },
-          "thin": {
-            "description": "True when the window holds under 10 games: a short window predicted later picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less.",
-            "readOnly": true,
-            "title": "Thin",
-            "type": "boolean"
-          },
           "value": {
             "description": "The value to send back as `window` (a season \"2026\", an event slug, a patch range \"patches-16.12-16.15\" or \"2026~patches-16.12-16.15\").",
             "title": "Value",
@@ -5549,8 +4735,7 @@
           "played",
           "kind",
           "first",
-          "last",
-          "thin"
+          "last"
         ],
         "title": "WindowEntry",
         "type": "object"
@@ -5572,7 +4757,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a Rate.** A count is `x` of `n` with its `unit`; the share is x/n, `low`/`high`\nare the 95% Wilson range of it, and `thin` is true when n < 8: show the count, not a verdict.\nBare numbers (averages, gold) always sit beside their game count.\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -6763,7 +5948,7 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.",
+        "description": "Decision: which season or event window to scout this team in.\n\nThe seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.",
         "operationId": "filters",
         "parameters": [
           {
@@ -7805,7 +6990,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
         "operationId": "maps",
         "parameters": [
           {
@@ -8739,7 +7924,7 @@
     },
     "/api/teams/{team}/replay": {
       "get": {
-        "description": "Decision: would the board have named what this team took, step by step?\n\nWith `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`evidence`, `test` `draft_lists` in /api/accuracy).",
+        "description": "Decision: would the board have named what this team took, step by step?\n\nWith `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).",
         "operationId": "replay",
         "parameters": [
           {

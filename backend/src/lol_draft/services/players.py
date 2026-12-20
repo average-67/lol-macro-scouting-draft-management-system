@@ -2,11 +2,11 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import THIN, Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import PlayerTag, Role, Unit
+from lol_draft.schemas.enums import PlayerTag, Role
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
 from lol_draft.services import traits
 from lol_draft.services.rows import careers, player_rows_by, pools_of
@@ -40,14 +40,12 @@ def _player(
     return Player(
         name=name,
         role=Role(role) if role else None,
-        played=Rate(x=len(mine), n=team_games, unit=Unit.games),
-        evidence=Evidence.history,
-        thin=len(mine) < THIN,
+        played=Share(count=len(mine), total=team_games),
         champions=[
             PoolChampion(
                 champion=c,
-                games=Rate(x=n, n=len(mine), unit=Unit.games),
-                won=Rate(x=wins[c], n=n, unit=Unit.games),
+                games=Share(count=n, total=len(mine)),
+                won=Share(count=wins[c], total=n),
                 pool=c in pool,
             )
             for c, n in ranked(played)

@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Side
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class HistoryGame(Out):
@@ -34,8 +34,8 @@ class HistorySeries(Out):
     date: str = Field(description="Date of the series' first game in the window, YYYY-MM-DD.")
     event: str = Field(description="The event the series belongs to.")
     opponent: str = Field(description="The opponent's team slug.")
-    score: Rate = Field(
-        description="x = games the team won; n = its games of this series in the window "
+    score: Share = Field(
+        description="count = games the team won; total = its games of this series in the window "
         "(whatever `champion` or `patch` cut from `games`)."
     )
     won: bool = Field(description="True when the team won more games than it lost.")
@@ -47,15 +47,16 @@ class HistorySeries(Out):
     )
 
 
-class HistoryOut(Claimed, Scoped):
+class HistoryOut(Windowed):
     """A team's series and games in the window, newest series first."""
 
-    record: Rate = Field(
-        description="x = listed games the team won; n = listed games. After `opponent`, "
+    record: Share = Field(
+        description="count = listed games the team won; total = listed games. After `opponent`, "
         "`champion` and `patch` it counts the games they leave."
     )
-    series_record: Rate = Field(
-        description="x = listed series the team won; n = listed series (those with a game left)."
+    series_record: Share = Field(
+        description="count = listed series the team won; total = listed series (those with a game "
+        "left)."
     )
     matches: list[HistorySeries] = Field(
         description="Newest series first (ties by key); empty when the cuts leave none."

@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import (
     CheckKey,
@@ -22,14 +22,18 @@ class EvalBase(Out):
         "by the ledger's next-game shortlist; instead_in_list: the real pick of a player with "
         "a pool champion gone was among the 3 shown instead."
     )
-    hit: Rate = Field(description="x = steps (or names) right; n = steps (or names) scored.")
-    league: Rate | None = Field(
+    hit: Share = Field(
+        description="count = steps (or names) right; total = steps (or names) scored."
+    )
+    league: Share | None = Field(
         description="The same for the league's plain list of the same length (most picked or "
         "banned in the last 60 games); next_game_in_list: the player's 10 most-played champions "
         "still open; instead_in_list: the league's 3 most picked open champions in the role; "
         "null where there is no plain comparison."
     )
-    gain: float | None = Field(description="hit x/n minus league x/n; null: nothing to test.")
+    gain: float | None = Field(
+        description="hit count/total minus league count/total; null: nothing to test."
+    )
     gain_low: float | None = Field(
         description="95% interval of the gain, low end (resampling whole series); null: none."
     )
@@ -56,13 +60,13 @@ class EvalRow(EvalBase):
     shown: int | None = Field(
         description="Names shown per list in this test (5, or 1 for the first)."
     )
-    team: Rate | None = Field(
+    team: Share | None = Field(
         default=None,
         description="The same for the list of the team's own last 15 games (test draft_team_list; "
         "picks in the role or bans in the phase, ties by the league list);",
     )
     team_gain: float | None = Field(
-        default=None, description="hit x/n minus team x/n; null where team is null."
+        default=None, description="hit count/total minus team count/total; null where team is null."
     )
     team_gain_low: float | None = Field(
         default=None, description="95% interval of team_gain, low end (resampling whole series)."
@@ -78,9 +82,10 @@ class StepHit(Out):
     step: int = Field(
         description="Step of the draft order, 1-20 (6 bans, 6 picks, 4 bans, 4 picks)."
     )
-    hit: Rate = Field(
-        description="x = drafts where the real ban (or the real pick, in its role's list) was in "
-        "the five shown; n = drafts scored at this step, in the latest season only."
+    hit: Share = Field(
+        description="count = drafts where the real ban (or the real pick, in its role's list) was "
+        "in "
+        "the five shown; total = drafts scored at this step, in the latest season only."
     )
 
 
@@ -88,7 +93,9 @@ class TestBand(Out):
     """One calibration band of a win-chance test: how often the named team won at that chance."""
 
     band: str = Field(description="The chance band, e.g. 50_60.")
-    rate: Rate = Field(description="x = wins by the team named at this chance; n = team-games.")
+    rate: Share = Field(
+        description="count = wins by the team named at this chance; total = team-games."
+    )
 
 
 class TestNote(Out):
@@ -115,10 +122,10 @@ class TestNote(Out):
     score: float | None = Field(
         default=None, description="brier_gain only: the Brier score of the rule."
     )
-    hit: Rate | None = Field(
-        default=None, description="The count the rule scored: its hits x/n, or its arm."
+    hit: Share | None = Field(
+        default=None, description="The count the rule scored: its hits count/total, or its arm."
     )
-    league: Rate | None = Field(
+    league: Share | None = Field(
         default=None,
         description="The plain comparison on the same units (the league's list, the expected "
         "count, or the other arm); null where there is none.",

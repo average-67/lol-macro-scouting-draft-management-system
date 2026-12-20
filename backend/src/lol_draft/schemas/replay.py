@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import StepKind
 
@@ -20,8 +20,9 @@ class ReplayStep(Out):
     hit: bool | None = Field(
         description="True when `champion` was in `shown`; null when the step was not scored."
     )
-    running: Rate = Field(
-        description="x = scored steps hit so far in the series, this step included; n = scored "
+    running: Share = Field(
+        description="count = scored steps hit so far in the series, this step included; total = "
+        "scored "
         "steps so far, in game and step order."
     )
 
@@ -40,23 +41,25 @@ class ReplayEntry(Out):
     key: str = Field(description="The series, the `date-team-team` key of /history.")
     date: str = Field(description="Date of the series' first game, YYYY-MM-DD.")
     opponent: str = Field(description="The opponent's team slug.")
-    hit: Rate = Field(description="x = scored steps hit; n = scored steps, over the series.")
+    hit: Share = Field(
+        description="count = scored steps hit; total = scored steps, over the series."
+    )
 
 
-class ReplayIndexOut(Claimed):
+class ReplayIndexOut(Out):
     """The team's series that can be replayed, newest first."""
 
     matches: list[ReplayEntry] = Field(description="Newest first (ties by key).")
 
 
-class ReplayOut(Claimed):
+class ReplayOut(Out):
     """A series' drafts replayed: the board's call at each of the team's steps."""
 
     key: str = Field(description="The series, the `date-team-team` key of /history.")
     date: str = Field(description="Date of the series' first game, YYYY-MM-DD.")
     opponent: str = Field(description="The opponent's team slug.")
-    hit: Rate = Field(
-        description="x = scored steps hit; n = scored steps, over the series; the last "
+    hit: Share = Field(
+        description="count = scored steps hit; total = scored steps, over the series; the last "
         "`running` of its last step."
     )
     games: list[ReplayGame] = Field(description="The games in play order.")

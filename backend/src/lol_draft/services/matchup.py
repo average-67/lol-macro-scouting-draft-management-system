@@ -2,20 +2,17 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
 from lol_draft.core.rating import Ratings, rated
-from lol_draft.core.rules import SERVED
 from lol_draft.dao.build_reads import results
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.enums import (
-    CheckKey,
     StrengthReason,
     StrengthWord,
     SuggestionAction,
-    Unit,
     WhyCode,
 )
 from lol_draft.schemas.matchup import (
@@ -65,19 +62,19 @@ class SeasonRecords:
             if _own_league(league):
                 self.leagues[season, team].add(league)
 
-    def rate(self, season: int, team: str) -> Rate:
+    def rate(self, season: int, team: str) -> Share:
         wins, games = self.record.get((season, team), [0, 0])
-        return Rate(x=wins, n=games, unit=Unit.games)
+        return Share(count=wins, total=games)
 
     def call(
         self, season: int, a: str, b: str
     ) -> tuple[StrengthWord, str | None, StrengthReason | None]:
         ra, rb = self.rate(season, a), self.rate(season, b)
-        if min(ra.n, rb.n) < MIN_SEASON_GAMES:
+        if min(ra.total, rb.total) < MIN_SEASON_GAMES:
             return StrengthWord.none, None, StrengthReason.too_few_games
         if not self.leagues[season, a] & self.leagues[season, b]:
             return StrengthWord.none, None, StrengthReason.no_shared_league
-        gap = Fraction(ra.x, ra.n) - Fraction(rb.x, rb.n)
+        gap = Fraction(ra.count, ra.total) - Fraction(rb.count, rb.total)
         favourite = a if gap > 0 else b if gap < 0 else None
         return word_for(abs(gap) * 100), favourite, None
 
@@ -97,18 +94,15 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> SeasonStre
     season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
     if season is None:
         return SeasonStrength(
-            evidence=Evidence.history,
             season=None,
             word=StrengthWord.none,
             reason=StrengthReason.too_few_games,
-            records={slugs[t]: Rate(x=0, n=0, unit=Unit.games) for t in (team, opponent)},
+            records={slugs[t]: Share(count=0, total=0) for t in (team, opponent)},
             favourite=None,
         )
     seen = records(conn)
     word, favourite, reason = seen.call(season, team, opponent)
     return SeasonStrength(
-        evidence=SERVED[CheckKey.win_gate] if word == StrengthWord.clear_edge else Evidence.history,
-        test=CheckKey.win_gate,
         season=season,
         word=word,
         reason=reason,
@@ -144,12 +138,11 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
             taken[c].append(r)
     return [
         Suggestion(
-            evidence=Evidence.history,
             subject=c,
             action=SuggestionAction.ban,
             why=WhyCode.banned_against_opponent,
             rate=ban_rate(taken[c], len(met)),
-            elsewhere=Rate(x=sum(c in _bans(r) for r in others), n=len(others), unit=Unit.games),
+            elsewhere=Share(count=sum(c in _bans(r) for r in others), total=len(others)),
         )
         for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), TARGET_BANS)
     ]
@@ -164,23 +157,23 @@ def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
     return [
         GameSide(
             game_number=number,
-            side=Rate(x=sum(r.red for r in mine), n=len(mine), unit=Unit.games),
-            first_pick=Rate(x=sum(r.first_pick for r in mine), n=len(mine), unit=Unit.games),
+            side=Share(count=sum(r.red for r in mine), total=len(mine)),
+            first_pick=Share(count=sum(r.first_pick for r in mine), total=len(mine)),
         )
         for number, mine in kept.items()
     ]
 
 
-def _series_won(met: list[TeamGame]) -> Rate:
+def _series_won(met: list[TeamGame]) -> Share:
     wins: dict[str, int] = defaultdict(int)
     for r in met:
         wins[r.series] += 1 if r.won else -1
-    return Rate(x=sum(v > 0 for v in wins.values()), n=len(wins), unit=Unit.series)
+    return Share(count=sum(v > 0 for v in wins.values()), total=len(wins))
 
 
-def _sides_won(met: list[TeamGame]) -> list[Rate]:
+def _sides_won(met: list[TeamGame]) -> list[Share]:
     return [
-        Rate(x=sum(r.won for r in part), n=len(part), unit=Unit.games)
+        Share(count=sum(r.won for r in part), total=len(part))
         for part in ([r for r in met if not r.red], [r for r in met if r.red])
     ]
 
@@ -190,15 +183,14 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
     if not met:
         return None
     theirs = [r for r in rows if r.team == opponent and r.opponent == team]
-    games = Rate(x=sum(r.won for r in met), n=len(met), unit=Unit.games)
+    games = Share(count=sum(r.won for r in met), total=len(met))
     blue, red = _sides_won(met)
     return HeadToHead(
-        evidence=Evidence.history,
         games=games,
         series_won=_series_won(met),
         blue=blue,
         red=red,
-        first_pick=Rate(x=sum(r.first_pick for r in met), n=len(met), unit=Unit.games),
+        first_pick=Share(count=sum(r.first_pick for r in met), total=len(met)),
         our_picks=counted(met, lambda r: set(r.picks.values()), TARGET_BANS + 1),
         their_picks=counted(theirs, lambda r: set(r.picks.values()), TARGET_BANS + 1),
     )
@@ -218,8 +210,8 @@ def empty_pools(
         pool = [
             PoolChampion(
                 champion=c,
-                games=Rate(x=played[c], n=len(theirs), unit=Unit.games),
-                won=Rate(x=won[c], n=played[c], unit=Unit.games),
+                games=Share(count=played[c], total=len(theirs)),
+                won=Share(count=won[c], total=played[c]),
                 pool=True,
             )
             for c, _ in ranked(Counter({c: played[c] for c in comfort[p.player] if played[c]}))

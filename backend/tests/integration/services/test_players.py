@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.part import Part
-from lol_draft.schemas.enums import CheckKey, PlayerTag, Role, TraitKey, Unit
+from lol_draft.schemas.enums import PlayerTag, Role, TraitKey
 from lol_draft.services import players
 from support.build_db import BuildDb, Side
 
@@ -14,10 +14,9 @@ if TYPE_CHECKING:
 def test_players_rows_have_rates(build_db: Connection) -> None:
     out = players.build(build_db, "c9", "2026")
     assert [p.role for p in out.players] == list(Role)
-    assert all(c.games.unit == Unit.games for p in out.players for c in p.champions)
     top = out.players[0]
-    assert (top.played.x, top.played.n) == (16, 16)
-    assert [(c.champion, c.games.x, c.won.x) for c in top.champions] == [
+    assert (top.played.count, top.played.total) == (16, 16)
+    assert [(c.champion, c.games.count, c.won.count) for c in top.champions] == [
         ("Aatrox", 8, 8),
         ("Ornn", 8, 8),
     ]
@@ -28,7 +27,7 @@ def test_players_rows_have_rates(build_db: Connection) -> None:
 
 def test_a_part_counts_only_its_games(build_db: Connection) -> None:
     top = players.build(build_db, "c9", "2026", Part(game_number=2)).players[0]
-    assert (top.played.x, top.played.n) == (8, 8)
+    assert (top.played.count, top.played.total) == (8, 8)
     assert [c.champion for c in top.champions] == ["Ornn"]
 
 
@@ -61,7 +60,7 @@ def test_a_champion_is_in_the_pool_by_decayed_score_not_by_count(connect: Connec
     for champion in ["Aatrox"] * 3 + ["Ornn"]:
         db.game(Side("c9", [champion, *bot]), Side("tl", rivals))
     top = players.build(connect(db), "c9", "all").players[0]
-    flags = {c.champion: (c.pool, c.games.x) for c in top.champions}
+    flags = {c.champion: (c.pool, c.games.count) for c in top.champions}
     assert flags == {"Aatrox": (True, 3), "Ornn": (False, 1)}
 
 
@@ -81,11 +80,10 @@ def test_traits_are_means_against_the_role_and_the_lane_opponent(connect: Connec
     lead = traits[TraitKey.cs_diff_15]
     assert (lead.value, lead.league) == (20.0, -20.0)  # tl's top is 20 behind; no other team
     assert (lead.rank, lead.ranked) == (1, 2)
-    assert (lead.played.x, lead.played.n) == (10, 10)
+    assert (lead.played.count, lead.played.total) == (10, 10)
     assert traits[TraitKey.damage_share].value == 0.2
     assert traits[TraitKey.vision_per_min].value == 1.0  # 30 over 30 minutes
     assert traits[TraitKey.gold_diff_15].value == 0.0
-    assert lead.test == CheckKey.trait_cs_diff_15
 
 
 def test_a_mover_shows_his_champions_with_the_other_team(connect: Connect) -> None:
@@ -104,4 +102,4 @@ def test_a_mover_shows_his_champions_with_the_other_team(connect: Connect) -> No
             p["player"], p["name"] = "mover", "mover"
     out = players.build(connect(db), "c9", "lcs-2026-summer")
     mover = next(p for p in out.players if p.name == "mover")
-    assert [(c.champion, c.games.x, c.games.n) for c in mover.before] == [("Syndra", 3, 3)]
+    assert [(c.champion, c.games.count, c.games.total) for c in mover.before] == [("Syndra", 3, 3)]

@@ -1,8 +1,8 @@
-from pydantic import Field, computed_field
+from pydantic import Field
 
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, Side, WindowKind
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 # shared with the VALORANT app: the count is `played` in both
@@ -82,9 +82,6 @@ class ChampionEntry(Out):
     )
 
 
-THIN_WINDOW = 10  # windows under 10 games lose to the longer ones in the 2026 sweeps
-
-
 class WindowEntry(Out):
     """One window value (`all`, a season, an event or a patch range) with the team's games in it."""
 
@@ -101,14 +98,6 @@ class WindowEntry(Out):
     last: str | None = Field(
         description="Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`."
     )
-
-    @computed_field(
-        description="True when the window holds under 10 games: a short window predicted later "
-        "picks and bans worse than a long one in the 2026 sweeps; show the count, trust it less."
-    )
-    @property
-    def thin(self) -> bool:
-        return self.played < THIN_WINDOW
 
     also: list[str] = Field(
         default=[],
@@ -164,7 +153,7 @@ class SliceEntry(Out):
     played: int = Field(description="The team's games at that place in a series in the window.")
 
 
-class Filters(Scoped):
+class Filters(Windowed):
     """The windows a team can be scouted in."""
 
     seasons: list[WindowEntry] = Field(

@@ -8,10 +8,10 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import FLAG_MIN_GAMES, FLAG_SHARE
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
@@ -79,7 +79,7 @@ def flags_test(build: Engine) -> TestNote:
         low=round(span[0], 4),
         high=round(span[1], 4),
         baseline=round(expected / lines, 4),
-        hit=Rate(x=int(again), n=lines, unit=Unit.bans),
+        hit=Share(count=int(again), total=lines),
         games=lines,
         clusters=len(clusters),
         teams=len(teams),

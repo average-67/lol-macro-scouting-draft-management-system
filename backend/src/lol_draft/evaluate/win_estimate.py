@@ -5,11 +5,11 @@ import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rating import BAND_KEYS, Called, band_of, walk
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestBand, TestNote
 
 if TYPE_CHECKING:
@@ -57,7 +57,7 @@ def win_estimate_test(build: Engine) -> TestNote:
             cell[0] += won
             cell[1] += 1
             band_games[key].add(c.game)
-    favourite = Rate(x=sum((c.p_blue > EVEN) == c.blue_won for c in scored), n=n, unit=Unit.games)
+    favourite = Share(count=sum((c.p_blue > EVEN) == c.blue_won for c in scored), total=n)
     score, baseline = round(sum(miss) / n, 4), round(sum(side) / n, 4)
     calibrated = span is not None and span[0] > 0
     return TestNote(
@@ -74,7 +74,7 @@ def win_estimate_test(build: Engine) -> TestNote:
         bands=[
             TestBand(
                 band=key,
-                rate=Rate(x=x, n=k, unit=Unit.teamgames),
+                rate=Share(count=x, total=k),
             )
             for key, (x, k) in bands.items()
             if k

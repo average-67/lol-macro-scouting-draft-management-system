@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.core.draft import Kind
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role, Sureness, WhyCode
 
@@ -27,7 +27,7 @@ class Why(Out):
     phase: int | None = Field(
         default=None, description="Draft phase 1 or 2 for the phase codes; null otherwise."
     )
-    rate: Rate | None = Field(
+    rate: Share | None = Field(
         default=None,
         description="The count behind the reason (units games or times); null for "
         "team_banned_series and lane_edge.",
@@ -41,7 +41,7 @@ class Why(Out):
     )
 
 
-class Option(Claimed):
+class Option(Out):
     """One champion in a draft list: a plain sum of counted rates, not a fitted model.
 
     `test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.

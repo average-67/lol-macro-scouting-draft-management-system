@@ -39,9 +39,9 @@ def _get(client: TestClient, route: str, **params: Any) -> Any:
 def _picks(body: dict[str, Any], route: str) -> Counter[str]:
     if route == "players":
         return Counter(
-            {c["champion"]: c["games"]["x"] for p in body["players"] for c in p["champions"]}
+            {c["champion"]: c["games"]["count"] for p in body["players"] for c in p["champions"]}
         )
-    return Counter({c["champion"]: c["picked"]["x"] for c in body["champions"]})
+    return Counter({c["champion"]: c["picked"]["count"] for c in body["champions"]})
 
 
 @pytest.mark.parametrize("route", [*PART_ROUTES, *SIDE_ROUTES, *WHOLE_ROUTES])
@@ -99,11 +99,11 @@ def test_the_sides_and_the_game_numbers_each_add_up_to_the_whole(
 def test_draft_habits_count_only_the_slice(client: TestClient) -> None:
     whole = _get(client, "habits").json()
     red = _get(client, "habits", side="red").json()
-    assert (whole["record"]["games"]["n"], red["record"]["games"]["n"]) == (24, 12)
-    assert red["record"]["blue"]["n"] == 0
-    assert red["record"]["red"]["n"] == 12
+    assert (whole["record"]["games"]["total"], red["record"]["games"]["total"]) == (24, 12)
+    assert red["record"]["blue"]["total"] == 0
+    assert red["record"]["red"]["total"] == 12
     one = _get(client, "habits", game_number=1).json()
-    assert one["record"]["games"]["n"] == 12
+    assert one["record"]["games"]["total"] == 12
 
 
 @pytest.mark.parametrize("route", PART_ROUTES)
@@ -136,7 +136,7 @@ def test_draft_habits_with_an_opponent_keep_the_slice(client: TestClient) -> Non
 
 def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestClient) -> None:
     def league_n(**filters: Any) -> int:
-        return _get(client, "habits", **filters).json()["champions"][0]["league"]["n"]
+        return _get(client, "habits", **filters).json()["champions"][0]["league"]["total"]
 
     assert league_n() == 24  # every other team: the team itself is not its own baseline
     assert league_n(side="red") == 12
@@ -149,7 +149,7 @@ def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, rou
         body = _get(client, route, **filters)
         assert body.status_code == 200, body.text
         body = body.json()
-        return (body["vision"] if route == "objectives" else body["gd15"])["games"]["n"]
+        return (body["vision"] if route == "objectives" else body["gd15"])["games"]["total"]
 
     assert games() == 24
     assert games(side="blue") + games(side="red") == 24

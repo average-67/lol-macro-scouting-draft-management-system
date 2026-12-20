@@ -41,7 +41,6 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> World:
 def test_the_index_lists_the_replayable_series_newest_first(world: World) -> None:
     client, _ = world
     body = client.get(URL).json()
-    assert body["test"] == "draft_lists"
     keys = [m["key"] for m in body["matches"]]
     assert keys == sorted(keys, reverse=True)
     assert keys[0] == "2026-03-09-alpha-esports-beta"
@@ -55,12 +54,12 @@ def test_a_series_replays_the_teams_steps_with_a_running_hit(world: World) -> No
     steps = [s for g in body["games"] for s in g["steps"]]
     assert len(steps) == 10  # one game, the team acts at 10 of 20 steps
     scored = [s for s in steps if s["hit"] is not None]
-    assert (body["hit"]["x"], body["hit"]["n"]) == (
+    assert (body["hit"]["count"], body["hit"]["total"]) == (
         sum(s["hit"] for s in scored),
         len(scored),
     )
     assert steps[-1]["running"] == {**body["hit"]}
-    assert all(s["running"]["n"] <= body["hit"]["n"] for s in steps)
+    assert all(s["running"]["total"] <= body["hit"]["total"] for s in steps)
     assert all(s["champion"] in s["shown"] for s in scored if s["hit"])
 
 
@@ -70,8 +69,8 @@ def test_every_team_replay_adds_up_to_the_evaluation(world: World) -> None:
     total = 0
     for team in (A, "beta"):
         for m in client.get(f"/api/teams/{team}/replay").json()["matches"]:
-            total += m["hit"]["n"]
-    assert total == sum(h.hit.n for h in evaluation.by_step)
+            total += m["hit"]["total"]
+    assert total == sum(h.hit.total for h in evaluation.by_step)
 
 
 def test_the_history_flags_the_series_it_can_replay(world: World) -> None:

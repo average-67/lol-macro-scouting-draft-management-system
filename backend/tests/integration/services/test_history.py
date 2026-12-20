@@ -44,7 +44,7 @@ def test_the_series_keep_their_games_and_both_drafts(connect: Connect) -> None:
     assert [m.replay for m in out.matches] == [False, True]
     game = out.matches[0].games[0]
     assert (game.picks, game.bans, game.their_picks, game.their_bans) == (P1, ["Zed"], P2, [])
-    assert out.record.n == 4
+    assert out.record.total == 4
     assert history.build(conn, "c", "all", names) is None
 
 
@@ -54,8 +54,8 @@ def test_the_cut_recounts_the_record(connect: Connect) -> None:
     out = history.build(conn, "a", "all", names)
     assert out is not None
     by_ban = history.cut(out, None, "Zed", None)
-    assert by_ban.record.n == 4
+    assert by_ban.record.total == 4
     assert history.cut(out, "gamma", None, None).matches == []
-    assert history.cut(out, "beta", "Gnar", None).record.n == 4
-    assert history.cut(out, None, None, "0.1").series_record.n == 0
+    assert history.cut(out, "beta", "Gnar", None).record.total == 4
+    assert history.cut(out, None, None, "0.1").series_record.total == 0
     assert history.cut(out, None, None, None) is out

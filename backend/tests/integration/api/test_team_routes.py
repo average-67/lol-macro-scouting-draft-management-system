@@ -36,21 +36,24 @@ def test_every_feature_answers_in_every_window(client: TestClient, path: str) ->
 
 def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
-    assert client.get(url).json()["games"] == 24
-    assert client.get(url, params={"game_number": 2}).json()["games"] == 12
-    assert client.get(url, params={"side": "red"}).json()["games"] == 12
+
+    def counted(**params: str | int) -> int:
+        return client.get(url, params=params).json()["record"]["games"]["total"]
+
+    assert counted() == 24
+    assert counted(game_number=2) == 12
+    assert counted(side="red") == 12
     players = client.get(f"/api/teams/{A}/players", params={"game_number": 1}).json()
-    assert {p["played"]["n"] for p in players["players"]} == {12}
+    assert {p["played"]["total"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
     assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
 
 
-def test_the_scope_names_the_cut(client: TestClient) -> None:
+def test_the_window_and_games_ignore_the_cut(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
-    scope = client.get(url, params={"game_number": 2}).json()["scope"]
-    assert (scope["game_number"], scope["side"], scope["played"]) == (2, None, 24)
-    assert client.get(url, params={"side": "red"}).json()["scope"]["side"] == "red"
+    body = client.get(url, params={"game_number": 2}).json()
+    assert (body["window"], body["games"]) == ("patches-16.1-16.1", 24)
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
@@ -66,11 +69,9 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
     assert not {"forecast", "mirror_bans", "bans_aimed"} & out.keys()
 
 
-def test_the_ward_map_is_estimated(client: TestClient) -> None:
+def test_the_ward_map_has_cells(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
-    assert (wards["evidence"], wards["test"]) == ("estimated", "maps_wards")
     assert wards["team"]["columns"] == ["cell", "side", "count"]
-    assert client.get(f"/api/teams/{A}/maps/kills").json()["evidence"] == "history"
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
 
 
@@ -87,9 +88,9 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
         params = {"opponent": B} | ({"window": window} if window else {})
         out = client.get(f"/api/teams/{A}/matchup", params=params).json()
         records = out["strength"]["records"]
-        assert {k: r["n"] for k, r in records.items()} == {A: 24, B: 24}
+        assert {k: r["total"] for k, r in records.items()} == {A: 24, B: 24}
         assert out["strength"]["word"] in {"close", "clear_edge"}
-        assert all(b["rate"]["n"] == 24 for b in out["our_bans"])
+        assert all(b["rate"]["total"] == 24 for b in out["our_bans"])
     other = client.get(f"/api/teams/{B}/matchup", params={"opponent": A}).json()
     assert other["our_bans"] == out["their_bans"]
 
@@ -106,18 +107,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         HabitsOut.model_validate(habits),
         MatchupOut.model_validate(matchup),
     )
-    scope = {
-        "window": "all",
-        "played": 24,
-        "side": None,
-        "game_number": None,
-        "opponent": B,
-        "player": None,
-        "role": None,
-        "champion": None,
-        "patch": None,
-    }
-    assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
+    assert sheet == {**composed.model_dump(mode="json"), "window": "all", "games": 24}
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
     assert sheet["first_picks"] == habits["first_picks"]
@@ -165,8 +155,7 @@ def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path)
 
 def test_the_jungle_start_is_in_objectives_for_the_whole_window_only(client: TestClient) -> None:
     whole = client.get(f"/api/teams/{A}/objectives").json()["jungle"]
-    assert whole["evidence"] == "history"
-    assert whole["team"]["n"] > 0
+    assert whole["team"]["total"] > 0
     assert client.get(f"/api/teams/{A}/objectives", params={"side": "red"}).json()["jungle"] is None
     assert client.get(f"/api/teams/{A}/jungle").status_code == 404
 
@@ -176,7 +165,6 @@ def test_the_fearless_buckets_are_in_the_habits_for_the_whole_window_only(
 ) -> None:
     url = f"/api/teams/{A}/habits"
     whole = client.get(url).json()["fearless"]
-    assert whole["proven_bans"]["evidence"] == "history"
     assert len(whole["champions"][0]["team"]) == 5
     assert client.get(url, params={"side": "red"}).json()["fearless"] is None
     assert client.get(f"/api/teams/{A}/fearless").status_code == 404

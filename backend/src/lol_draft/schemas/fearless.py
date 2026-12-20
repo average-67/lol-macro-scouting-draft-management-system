@@ -1,29 +1,29 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 
 
-class BucketRow(Claimed):
+class BucketRow(Out):
     """One of the team's most present champions, by game of the series, beside the league."""
 
     champion: str = Field(description="Champion name.")
     total: int = Field(description="Games they picked or banned it in scope: the sort order.")
-    team: list[Rate] = Field(
-        description="Game 1..5 of a series (index 0 = game 1): x = games they picked or banned "
-        "it; n = their games of that number where it was not Fearless-locked."
+    team: list[Share] = Field(
+        description="Game 1..5 of a series (index 0 = game 1): count = games they picked or banned "
+        "it; total = their games of that number where it was not Fearless-locked."
     )
-    league: list[Rate] = Field(description="The same over every other team-game in scope.")
+    league: list[Share] = Field(description="The same over every other team-game in scope.")
 
 
-class ProvenBans(Claimed):
+class ProvenBans(Out):
     """The share of the team's bans spent on champions the opponent's lineup has proven."""
 
-    team: Rate = Field(
-        description="x = bans on a champion in the decayed pool (half-life 20 games) of the "
-        "opponent's lineup that game, from the games before it; n = the team's bans in scope."
+    team: Share = Field(
+        description="count = bans on a champion in the decayed pool (half-life 20 games) of the "
+        "opponent's lineup that game, from the games before it; total = the team's bans in scope."
     )
-    league: Rate = Field(description="The same over every other team's bans in scope.")
+    league: Share = Field(description="The same over every other team's bans in scope.")
 
 
 class Fearless(Out):

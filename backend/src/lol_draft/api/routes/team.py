@@ -10,7 +10,6 @@ from lol_draft.api.deps import (
     PartFilter,
     Policy,
     RoleCutFilter,
-    RowCut,
     RowCutFilter,
     SidePartFilter,
     TeamFilters,
@@ -31,8 +30,8 @@ from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.schemas.replay import ReplayIndexOut, ReplayOut
-from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
+from lol_draft.schemas.window import Windowed
 from lol_draft.services import economy as economy_service
 from lol_draft.services import history as history_service
 from lol_draft.services import players as players_service
@@ -56,22 +55,9 @@ ERRORS = problem(
 )
 
 
-def scope(f: Filters | Matchup, part: Part = WHOLE, cuts: RowCut | None = None) -> ScopeOut:
-    return ScopeOut(
-        window=f.window,
-        played=f.games,
-        side=part.side,
-        game_number=part.game_number,
-        opponent=f.opponent,
-        player=cuts.player if cuts else None,
-        role=cuts.role if cuts else None,
-        champion=cuts.champion if cuts else None,
-    )
-
-
 # a stored answer with what it counted; the one place a team route reads an answer. `cut` is the
 # game number or side of players, draft habits, objectives and economy, or a map layer's phase
-def served[T: Scoped](
+def served[T: Windowed](
     answers: AnswerDao,
     feature: Feature,
     model: type[T],
@@ -83,7 +69,7 @@ def served[T: Scoped](
     opponent = f.opponent if feature == Feature.matchup else None
     key = AnswerKey.of(f.team, f.window, opponent=opponent, part=part, phase=phase)
     return model.model_validate(answers.read(feature, key)).model_copy(
-        update={"scope": scope(f, part)}
+        update={"window": f.window, "games": f.games}
     )
 
 
@@ -109,8 +95,7 @@ def router() -> APIRouter:
         cuts: RowCutFilter,
     ) -> PlayersOut:
         out = served(answers, Feature.players, PlayersOut, f, part)
-        cut = players_service.cut(out, cuts.player, cuts.role, cuts.champion)
-        return cut.model_copy(update={"scope": scope(f, part, cuts)})
+        return players_service.cut(out, cuts.player, cuts.role, cuts.champion)
 
     @r.get(
         "/habits",
@@ -176,8 +161,7 @@ def router() -> APIRouter:
         cuts: RoleCutFilter,
     ) -> EconomyOut:
         out = served(answers, Feature.economy, EconomyOut, f, part)
-        cut = economy_service.cut(out, cuts.player, cuts.role)
-        return cut.model_copy(update={"scope": scope(f, part, cuts)})
+        return economy_service.cut(out, cuts.player, cuts.role)
 
     @r.get(
         "/maps/{kind}",
@@ -185,7 +169,7 @@ def router() -> APIRouter:
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
         "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
-        "every team-game of the same leagues in the window. Ward spots are estimated (`evidence`). "
+        "every team-game of the same leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase.",
         response_description="The map layer.",
@@ -242,7 +226,7 @@ def _pair_routes(r: APIRouter) -> None:
             served(answers, Feature.players, PlayersOut, f),
             served(answers, Feature.habits, HabitsOut, f),
             pair,
-        ).model_copy(update={"scope": pair.scope})
+        ).model_copy(update={"window": pair.window, "games": pair.games})
 
 
 def _record_routes(r: APIRouter) -> None:
@@ -260,18 +244,7 @@ def _record_routes(r: APIRouter) -> None:
     )
     def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
         out = served(answers, Feature.history, HistoryOut, f)
-        shown = history_service.cut(out, found.opponent, found.champion, found.patch)
-        return shown.model_copy(
-            update={
-                "scope": ScopeOut(
-                    window=f.window,
-                    played=f.games,
-                    opponent=found.opponent,
-                    champion=found.champion,
-                    patch=found.patch,
-                )
-            }
-        )
+        return history_service.cut(out, found.opponent, found.champion, found.patch)
 
     @r.get(
         "/replay",
@@ -281,7 +254,7 @@ def _record_routes(r: APIRouter) -> None:
         "team's draft steps: the five names the board showed before the step (scored on data "
         "from before the series), what the team took, whether it was among them and the running "
         "hit count of the series. Without `series`, the series that can be replayed. The lists "
-        "repeat (`evidence`, `test` `draft_lists` in /api/accuracy).",
+        "repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).",
         response_description="The replay, or the index of replayable series.",
     )
     def replay(

@@ -27,8 +27,8 @@ class Tool:
     def schema(self) -> dict[str, object]:
         return {
             "name": self.name,
-            "description": f"{self.description} Every count comes as x of n with its unit; "
-            "a count under 8 is marked thin.",
+            "description": f"{self.description} Every share comes as count of total; the client "
+            "greys a small total.",
             "inputSchema": {
                 "type": "object",
                 "properties": self.properties,

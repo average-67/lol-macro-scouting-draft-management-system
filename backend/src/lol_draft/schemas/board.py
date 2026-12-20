@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role
@@ -19,9 +19,9 @@ class LaneMatch(Out):
         description="Expected lane gold lead at 15:00 of the first team's champion; negative "
         "when it is expected behind."
     )
-    met: Rate = Field(
-        description="x = meetings where the first team's champion was ahead at 15:00; "
-        "n = meetings of the two in this role."
+    met: Share = Field(
+        description="count = meetings where the first team's champion was ahead at 15:00; "
+        "total = meetings of the two in this role."
     )
 
 

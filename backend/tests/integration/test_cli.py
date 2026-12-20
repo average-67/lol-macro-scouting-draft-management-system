@@ -6,12 +6,12 @@ import pytest
 
 from lol_draft import jobs
 from lol_draft.cli import main
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.dao.engine import connect
 from lol_draft.evaluate.evaluation import Report
 from lol_draft.evaluate.suite import Suite
 from lol_draft.export.writer import run
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope
 from lol_draft.schemas.evaluation import EvalRow, Evaluation
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ ROW = EvalRow(
     phase=1,
     lists=Scope.all,
     shown=5,
-    hit=Rate(x=3, n=4, unit=Unit.steps),
+    hit=Share(count=3, total=4),
     league=None,
     gain=None,
     gain_low=None,

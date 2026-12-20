@@ -1,17 +1,17 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.objectives import MacroLine, TestedLine
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.objectives import MacroLine
+from lol_draft.schemas.window import Windowed
 
 
 class Ahead(Out):
     """How often the team was ahead in gold at two minutes."""
 
-    at_15: Rate = Field(description="x = games ahead at 15:00; n = games that reached it.")
-    at_20: Rate = Field(description="x = games ahead at 20:00; n = games that reached it.")
+    at_15: Share = Field(description="count = games ahead at 15:00; total = games that reached it.")
+    at_20: Share = Field(description="count = games ahead at 20:00; total = games that reached it.")
 
 
 class GoldCurve(Out):
@@ -54,7 +54,7 @@ class RoleAverage(Out):
     )
 
 
-class OuterPlates(Claimed):
+class OuterPlates(Out):
     """Plates the team took from outer turrets before 14:00, per game, against the league."""
 
     line: MacroLine = Field(
@@ -63,12 +63,8 @@ class OuterPlates(Claimed):
     )
 
 
-class PlayerLine(Claimed):
-    """The team's main player in one role, against the league's players in that role.
-
-    `evidence` is what the test macro_cs15 found (the ungated line repeats) when the shrunk
-    line is 0.5+ off the league, else history.
-    """
+class PlayerLine(Out):
+    """The team's main player in one role, against the league's players in that role."""
 
     role: Role = Field(description="The role.")
     name: str = Field(description="The player with most games in the role in scope.")
@@ -80,18 +76,19 @@ class PlayerLine(Claimed):
     )
 
 
-class EconomyOut(Scoped):
+class EconomyOut(Windowed):
     """Gold at 15, the gold curve, lane gold, creep score."""
 
-    gd15: TestedLine | None = Field(
+    gd15: MacroLine | None = Field(
         description="Team gold lead at 15:00 against the opponent."
         " Null with `player` or `role`: the cut cannot narrow it."
     )
     gold: GoldCurve | None = Field(
         description="Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
     )
-    closes_when_ahead: Rate | None = Field(
-        description="x = games they won; n = games they were 2,000+ gold ahead at 15:00 (the "
+    closes_when_ahead: Share | None = Field(
+        description="count = games they won; total = games they were 2,000+ gold ahead at 15:00 "
+        "(the "
         "league fact `closing` is the same count for every team)."
         " Null with `player` or `role`: the cut cannot narrow it."
     )

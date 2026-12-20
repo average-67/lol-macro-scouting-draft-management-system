@@ -94,12 +94,6 @@ class Role(StrEnum):
     support = "support"
 
 
-class Held(StrEnum):
-    held = "held"
-    new = "new"
-    faded = "faded"
-
-
 class PlayerTag(StrEnum):
     new_to_pro = "new_to_pro"
     new_this_split = "new_this_split"
@@ -117,12 +111,6 @@ class FirstThing(StrEnum):
     dragon = "dragon"
     blood = "blood"
     grubs = "grubs"
-
-
-class SideVerdict(StrEnum):
-    within_chance = "within_chance"
-    blue = "blue"
-    red = "red"
 
 
 class MapKind(StrEnum):

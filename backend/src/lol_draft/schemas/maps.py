@@ -2,10 +2,9 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from lol_draft.core.evidence import Claimed
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import MapPhase
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class Frame(Out):
@@ -82,12 +81,8 @@ class MinuteCount(Out):
     spots: int = Field(description="The team's spots in that minute over the window's games.")
 
 
-class MapOut(Scoped, Claimed):
-    """One kind of spot on the map: the team's cells beside the league's.
-
-    `evidence` is estimated for wards (placements inferred from control wards leaving the
-    inventory, not read from the data), history for the other kinds.
-    """
+class MapOut(Windowed):
+    """One kind of spot on the map: the team's cells beside the league's."""
 
     team: MapLayer = Field(
         description='The team\'s spots: columns "cell", "side" (index into names.side), '

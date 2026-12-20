@@ -5,10 +5,10 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.pools import BANNED, ban_states
 from lol_draft.services.rows import team_games
@@ -31,14 +31,14 @@ def ban_impact_test(build: Engine) -> TestNote:
             cell[offset] += r.won
             cell[offset + 1] += 1
             games[r.series][offset // 2].add(r.game)
-    banned = Rate(
-        x=sum(c[0] for c in cells.values()), n=sum(c[1] for c in cells.values()), unit=Unit.chances
-    )
-    open_ = Rate(
-        x=sum(c[2] for c in cells.values()), n=sum(c[3] for c in cells.values()), unit=Unit.chances
-    )
+    banned = Share(count=sum(c[0] for c in cells.values()), total=sum(c[1] for c in cells.values()))
+    open_ = Share(count=sum(c[2] for c in cells.values()), total=sum(c[3] for c in cells.values()))
     span = cluster_gain([(c[0], c[1], c[2], c[3]) for c in cells.values()])
-    gain = round(banned.x / banned.n - open_.x / open_.n, 4) if banned.n and open_.n else None
+    gain = (
+        round(banned.count / banned.total - open_.count / open_.total, 4)
+        if banned.total and open_.total
+        else None
+    )
     # a ban that hurts the team would show as a gain range below 0
     evidence = Evidence.untested if span is None else Evidence.history
     if span is not None and span[1] < 0:

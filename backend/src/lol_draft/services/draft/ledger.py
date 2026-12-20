@@ -1,8 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.rules import DRAFT_LISTS
-from lol_draft.schemas.enums import CheckKey, Role
+from lol_draft.schemas.enums import Role
 from lol_draft.schemas.ledger import (
     AnswersLeft,
     ComfortLeft,
@@ -141,11 +140,9 @@ def _answers(counts: CounterDao, current: GameIn, state: SeriesState) -> list[An
 
 def _next_game(counts: CounterDao, s: SeriesIn, state: SeriesState) -> NextGame:
     if not s.games or state.over:
-        return NextGame(evidence=DRAFT_LISTS[CheckKey.next_game], test=CheckKey.next_game, teams={})
+        return NextGame(teams={})
     taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
     return NextGame(
-        evidence=DRAFT_LISTS[CheckKey.next_game],
-        test=CheckKey.next_game,
         teams={team: next_game(counts, counts.lineup(team), taken) for team in s.teams},
     )
 

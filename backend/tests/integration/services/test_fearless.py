@@ -1,7 +1,5 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.rules import SERVED
-from lol_draft.schemas.enums import CheckKey, Unit
 from lol_draft.services import draft_habits, fearless
 from lol_draft.services.pools import ban_states, lineup_pools
 from support.build_db import BuildDb, Side
@@ -18,10 +16,9 @@ P2 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
 def test_a_champion_picked_earlier_in_the_series_is_not_open(build_db: Connection) -> None:
     rows = {r.champion: r for r in fearless.build(build_db, "c9", "2026").champions}
     vi = rows["Vi"]
-    assert [(r.x, r.n) for r in vi.team[:2]] == [(8, 8), (0, 0)]  # locked in every game 2
-    assert vi.team[0].unit == Unit.chances
+    assert [(r.count, r.total) for r in vi.team[:2]] == [(8, 8), (0, 0)]  # locked in every game 2
     ornn = rows["Ornn"]
-    assert [(r.x, r.n) for r in ornn.team[:2]] == [(0, 8), (8, 8)]
+    assert [(r.count, r.total) for r in ornn.team[:2]] == [(0, 8), (8, 8)]
 
 
 def _proven_world() -> BuildDb:
@@ -37,12 +34,11 @@ def test_bans_on_the_opponents_proven_champions_are_counted_from_earlier_games(
     connect: Connect,
 ) -> None:
     out = fearless.build(connect(_proven_world()), "a", "2026")
-    assert (out.proven_bans.test, out.proven_bans.evidence) == (
-        CheckKey.proven_bans,
-        SERVED[CheckKey.proven_bans],
-    )
-    assert (out.proven_bans.team.x, out.proven_bans.team.n) == (1, 2)
-    assert (out.proven_bans.league.x, out.proven_bans.league.n) == (0, 0)  # b banned nothing
+    assert (out.proven_bans.team.count, out.proven_bans.team.total) == (1, 2)
+    assert (out.proven_bans.league.count, out.proven_bans.league.total) == (
+        0,
+        0,
+    )  # b banned nothing
 
 
 def test_a_pool_never_holds_the_game_it_is_read_for(connect: Connect) -> None:
@@ -69,6 +65,5 @@ def test_a_ban_on_a_pool_champion_is_counted_against_the_open_games(connect: Con
     out = draft_habits.build(connect(_impact_world()), "b", "2026")
     gnar = next(c for c in out.champions if c.champion == "Gnar")
     assert gnar.ban_impact is not None
-    assert (gnar.ban_impact.banned.x, gnar.ban_impact.banned.n) == (0, 1)
-    assert (gnar.ban_impact.open.x, gnar.ban_impact.open.n) == (2, 2)
-    assert gnar.ban_impact.test == CheckKey.ban_impact
+    assert (gnar.ban_impact.banned.count, gnar.ban_impact.banned.total) == (0, 1)
+    assert (gnar.ban_impact.open.count, gnar.ban_impact.open.total) == (2, 2)

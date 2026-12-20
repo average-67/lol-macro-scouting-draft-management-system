@@ -112,8 +112,8 @@ def test_lane_answers_come_from_lane_strength(counts: CounterDao) -> None:
     # pair's extra (7,500 - 5 x 323) / (5 + 160) = 36
     assert [c.champion for c in answers] == ["Gnar", "Jayce"]
     assert answers[0].edge_gold == 359
-    assert x_of_n(answers[0].met) == "5/5 meetings"
-    assert answers[1].met.n == 0  # Jayce never met Aatrox: its lane strength alone
+    assert x_of_n(answers[0].met) == "5/5"
+    assert answers[1].met.total == 0  # Jayce never met Aatrox: its lane strength alone
     assert [c.champion for c in lane_answers(counts, "top", "Renekton")] == ["Jayce", "Gnar"]
     assert lane_answers(counts, "top", "Gnar") == []
 
@@ -143,7 +143,7 @@ def test_answers_left_and_new_on_stage(counts: CounterDao) -> None:
     assert [c.champion for c in aatrox.open] == ["Gnar", "Jayce"]
     gnar = aatrox.open[0]
     assert (gnar.edge_gold, gnar.lane_games, gnar.own_games) == (359, 8, 5)
-    assert x_of_n(gnar.met) == "5/5 meetings"
+    assert x_of_n(gnar.met) == "5/5"
     renekton = next(x for x in ledger.answers_left if x.champion == "Renekton")
     assert "Jayce" in [c.champion for c in renekton.open]
     stage = next(x for x in ledger.new_on_stage if x.team == A)
@@ -189,7 +189,6 @@ def test_next_game_lists_open_champions_per_seat_of_the_latest_lineup(counts: Co
     assert "Aatrox" not in top  # locked by game 1
     assert "Gnar" in top  # banned now, open next game
     assert 0 < len(top) <= 10
-    assert ledger.next_game.test == "next_game"
 
 
 def test_instead_names_three_open_picks_once_a_pool_champion_is_gone(counts: CounterDao) -> None:
@@ -222,13 +221,13 @@ def test_plan_card_is_built_for_the_next_game_only(counts: CounterDao) -> None:
     assert card.game_number == 2
     assert card.pressure is None  # before game 3
     assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
-    assert all(r.test == "instead" and r.top not in r.cover for r in card.stress)
+    assert all(r.top not in r.cover for r in card.stress)
     assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
 
 
 def test_pressure_names_the_alone_fewest_open_pool() -> None:
     found = pressure({"a": (1, 4), "b": (3, 4), "c": (2, 5)})
     assert found is not None
-    assert (found.player, found.open.x, found.open.n) == ("a", 1, 4)
+    assert (found.player, found.open.count, found.open.total) == ("a", 1, 4)
     assert pressure({"a": (1, 4), "b": (1, 4), "c": (2, 5)}) is None
     assert pressure({"a": (1, 4), "b": (3, 4)}) is None

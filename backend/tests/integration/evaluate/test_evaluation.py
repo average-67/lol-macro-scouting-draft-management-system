@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rating import READY
 from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.evaluation import (
@@ -21,7 +21,7 @@ from lol_draft.evaluate.evaluation import (
 from lol_draft.evaluate.shrink import _season, shrink_test
 from lol_draft.evaluate.win_estimate import win_draft_test, win_estimate_test
 from lol_draft.schemas.drafter import Option
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
 from lol_draft.schemas.evaluation import EvalRow, TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.scoring import Drafter
@@ -53,16 +53,16 @@ def test_evaluation_scores_every_step_against_the_league_list(
     assert (EvalKind.ban_in_list, 1, Scope.all, 5) in tests
     assert (EvalKind.pick_in_list, 1, Scope.all, 5) in tests
     picks = next(r for r in rows if r.kind == EvalKind.pick_in_list and r.lists == Scope.all)
-    assert picks.hit.n > 0
-    assert picks.hit.x == picks.hit.n  # the same five every game
+    assert picks.hit.total > 0
+    assert picks.hit.count == picks.hit.total  # the same five every game
     assert picks.league is not None
     assert picks.team is not None
-    assert picks.team.x == picks.team.n  # the team picked the same five in its last games
+    assert picks.team.count == picks.team.total  # the team picked the same five in its last games
     assert picks.team_gain == 0.0
     bans = next(r for r in rows if r.kind == EvalKind.ban_in_list and r.phase == 1)
     assert bans.team is not None
     assert [h.step for h in result.by_step] == list(range(1, 21))
-    assert all(h.hit.n > 0 for h in result.by_step)
+    assert all(h.hit.total > 0 for h in result.by_step)
 
 
 def test_evaluation_does_not_score_a_pick_only_shown_below_the_floor(tmp_path: Path) -> None:
@@ -92,7 +92,7 @@ def test_evaluation_does_not_score_a_pick_only_shown_below_the_floor(tmp_path: P
     result = evaluate(build_of(grid), start=scored_at)
 
     first_pick = next(hit for hit in result.by_step if hit.step == 7)
-    assert first_pick.hit.x == 0
+    assert first_pick.hit.count == 0
 
 
 def test_evaluation_skips_games_with_unknown_seasons(tmp_path: Path) -> None:
@@ -112,11 +112,7 @@ def test_ban_names_gone_scores_the_shown_list_when_league_list_is_short(
     monkeypatch.setattr(
         Drafter,
         "bans",
-        lambda *_: [
-            Option(
-                evidence=Evidence.repeats, test="draft_lists", champion="Shown", role=None, why=[]
-            )
-        ],
+        lambda *_: [Option(champion="Shown", role=None, why=[])],
     )
     drafter = Drafter(Counts())
     draft = [
@@ -283,7 +279,7 @@ def test_markdown_shows_the_span_and_the_patch_table() -> None:
         phase=1,
         lists=Scope.all,
         shown=5,
-        hit=Rate(x=8, n=10, unit=Unit.steps),
+        hit=Share(count=8, total=10),
         league=None,
         gain=None,
         gain_low=None,
@@ -295,7 +291,7 @@ def test_markdown_shows_the_span_and_the_patch_table() -> None:
         patches=[("16.1", EvalKind.pick_in_list, 1, 8, 10)],
     )
     text = to_markdown([row], report)
-    assert "8/10 steps (50%-90%)" in text
+    assert "8/10 (50%-90%)" in text
     assert "| 16.1 |" in text
     assert "8/10" in text.split("per patch", 1)[1]
 
@@ -315,10 +311,10 @@ def test_the_next_game_shortlist_is_scored_from_game_two_of_a_series(tmp_path: P
     result = evaluate(build_of(grid), start=START + timedelta(days=10))
     row = next(r for r in result.rows if r.kind == EvalKind.next_game_in_list)
     assert row.key == CheckKey.next_game
-    assert (row.phase, row.shown, row.hit.unit) == (None, 10, Unit.picks)
-    assert row.hit.n == 10  # game 2 only, five picks a team
+    assert (row.phase, row.shown) == (None, 10)
+    assert row.hit.total == 10  # game 2 only, five picks a team
     assert row.league is not None
-    assert row.league.n == 10
+    assert row.league.total == 10
 
 
 def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(tmp_path: Path) -> None:
@@ -336,8 +332,8 @@ def test_instead_is_scored_when_a_pool_champion_of_the_player_is_gone(tmp_path: 
     result = evaluate(build_of(grid), start=START + timedelta(days=10))
     row = next(r for r in result.rows if r.kind == EvalKind.instead_in_list)
     assert row.key == CheckKey.instead
-    assert (row.phase, row.shown, row.hit.unit) == (None, 3, Unit.picks)
-    assert 0 < row.hit.n <= 10
+    assert (row.phase, row.shown) == (None, 3)
+    assert 0 < row.hit.total <= 10
     assert row.league is not None
 
 
@@ -355,7 +351,7 @@ def test_a_lane_flag_is_scored_against_who_led_the_lane_at_15(tmp_path: Path) ->
     note = next(t for t in result.tests if t.key == CheckKey.lane_flag)
     led = note.hit
     assert led is not None
-    assert (led.x, led.n, led.unit) == (1, 2, Unit.meetings)
+    assert (led.count, led.total) == (1, 2)
     assert note.evidence == Evidence.untested  # two series give no interval
 
 
@@ -367,10 +363,10 @@ def test_the_served_tests_are_listed_with_their_counts() -> None:
         value=0.657,
         low=0.5854,
         high=0.7,
-        hit=Rate(x=138, n=210, unit=Unit.meetings),
+        hit=Share(count=138, total=210),
     )
     text = served_markdown([note])
-    assert "| lane_flag | repeats | share 0.657 [0.5854, 0.7] | hit 138/210 meetings |" in text
+    assert "| lane_flag | repeats | share 0.657 [0.5854, 0.7] | hit 138/210 |" in text
 
 
 def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> None:
@@ -383,9 +379,9 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     assert note.key == CheckKey.win_estimate
     # team a always wins: every game after the first READY ones is called, none from its own result
     assert note.hit is not None
-    assert note.hit.n == 40 - READY
-    assert note.hit.x == note.hit.n
-    assert sum(b.rate.n for b in note.bands) == 2 * (40 - READY)
+    assert note.hit.total == 40 - READY
+    assert note.hit.count == note.hit.total
+    assert sum(b.rate.total for b in note.bands) == 2 * (40 - READY)
     assert note.score is not None
     assert note.baseline is not None
     assert note.score < note.baseline
@@ -428,8 +424,8 @@ def test_the_ban_impact_line_counts_pool_champions_banned_and_open(tmp_path: Pat
     assert note.key == CheckKey.ban_impact
     assert note.hit is not None
     assert note.league is not None
-    assert (note.hit.x, note.hit.n) == (0, 1)
-    assert note.league.n == 9  # only the third game has pools: a 5 open, b 4
+    assert (note.hit.count, note.hit.total) == (0, 1)
+    assert note.league.total == 9  # only the third game has pools: a 5 open, b 4
     assert note.evidence == Evidence.untested  # one series gives no interval
 
 

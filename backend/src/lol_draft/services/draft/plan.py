@@ -2,9 +2,8 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import GOALS
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.rules import DRAFT_LISTS
-from lol_draft.schemas.enums import CheckKey, Role, Unit
+from lol_draft.core.evidence import Share
+from lol_draft.schemas.enums import Role
 from lol_draft.schemas.ledger import PlanCard, PlanGoal, PressurePoint, StressRow
 from lol_draft.services.draft.board import forecast
 from lol_draft.services.draft.next_game import INSTEAD, open_picks
@@ -19,7 +18,7 @@ PRESSURE_PLAYERS = 3  # players with a comfort pool it needs
 def _goals(counts: CounterDao, team: str) -> list[PlanGoal]:
     found = counts.goals(team)
     return [
-        PlanGoal(first=first, rate=Rate(x=found[first][0], n=found[first][1], unit=Unit.games))
+        PlanGoal(first=first, rate=Share(count=found[first][0], total=found[first][1]))
         for first in GOALS
         if first in found
     ]
@@ -35,9 +34,7 @@ def pressure(open_: dict[str, tuple[int, int]]) -> PressurePoint | None:
     if len(alone) != 1:
         return None
     left, total = pools[alone[0]]
-    return PressurePoint(
-        evidence=Evidence.history, player=alone[0], open=Rate(x=left, n=total, unit=Unit.picks)
-    )
+    return PressurePoint(player=alone[0], open=Share(count=left, total=total))
 
 
 def stress(counts: CounterDao, team: str, gone: set[str]) -> list[StressRow]:
@@ -51,8 +48,6 @@ def stress(counts: CounterDao, team: str, gone: set[str]) -> list[StressRow]:
             continue
         out.append(
             StressRow(
-                evidence=DRAFT_LISTS[CheckKey.instead],
-                test=CheckKey.instead,
                 player=lineup[role],
                 role=Role(role),
                 top=top[0],

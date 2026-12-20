@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import AccuracyKind
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class Flag(Out):
@@ -41,7 +41,7 @@ class Flag(Out):
     )
 
 
-class FlagsOut(Scoped):
+class FlagsOut(Windowed):
     """Every call about a team that held up on games the rule never saw."""
 
     flags: list[Flag] = Field(

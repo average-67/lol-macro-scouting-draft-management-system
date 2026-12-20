@@ -1,10 +1,10 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import FirstThing, SideVerdict, Trend
+from lol_draft.schemas.enums import FirstThing, Trend
 from lol_draft.schemas.jungle import Jungle
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class MacroLine(Out):
@@ -19,8 +19,9 @@ class MacroLine(Out):
         description="team pulled toward league with a fixed number of pseudo-games: the value "
         "to read when games are few."
     )
-    games: Rate = Field(
-        description="x = games with a value; n = the team's games in scope (10:00 or longer)."
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope (10:00 or "
+        "longer)."
     )
     trend: Trend | None = Field(
         default=None,
@@ -34,38 +35,36 @@ class SidesBaseline(Out):
     """The league's rate for one first take, weighted by the team's own blue and red games."""
 
     share: float = Field(description="League rate weighted by the team's side mix, 0..1.")
-    blue: Rate = Field(
-        description="x = league teamgames on blue that took it first; n = league teamgames "
+    blue: Share = Field(
+        description="count = league teamgames on blue that took it first; total = league teamgames "
         "on blue where someone did."
     )
-    red: Rate = Field(description="The same on red.")
+    red: Share = Field(description="The same on red.")
     their_blue: int = Field(description="The team's counted games on blue.")
     their_red: int = Field(description="The team's counted games on red.")
 
 
-class TestedLine(MacroLine, Claimed):
-    """A line whose claim a held-out repeat test recomputes: `test` names it in /api/accuracy."""
-
-
-class ControlWards(MacroLine, Claimed):
+class ControlWards(MacroLine):
     """Control Wards bought per minute, read off the purchase events; where they were placed is
     inferred.
 
     The line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.
     """
 
-    placed: Rate = Field(
-        description="x = control wards placed past the halfway line; n = control wards placed, "
+    placed: Share = Field(
+        description="count = control wards placed past the halfway line; total = control wards "
+        "placed, "
         "in the team's games in scope (unit wards). The data has no ward events: a ward counts "
         "when a Control Ward leaves a player's inventory, where it was. History."
     )
 
 
-class FirstTake(Claimed):
+class FirstTake(Out):
     """Who took the game's first turret, and when."""
 
-    took: Rate = Field(
-        description="x = games they took the game's first turret; n = games where someone did."
+    took: Share = Field(
+        description="count = games they took the game's first turret; total = games where someone "
+        "did."
     )
     clock: float | None = Field(
         description="Median game clock (seconds) when they took it; null under 2 takes."
@@ -78,68 +77,66 @@ class FirstTake(Claimed):
     )
 
 
-class FirstSide(Claimed):
+class FirstSide(Out):
     """How often the team took one first, against the league's rate for the team's side mix."""
 
     first: FirstThing = Field(description="herald, dragon or grubs.")
-    took: Rate = Field(description="x = games they took it first; n = their games in scope.")
+    took: Share = Field(
+        description="count = games they took it first; total = their games in scope."
+    )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by their blue and red games; null with no games."
     )
 
 
-class Turret(Claimed):
+class Turret(Out):
     """One lane turret: how often and when they took it, and lost their own."""
 
     turret: str = Field(description='Lane and tier, top1..bot3; "top1" is the outer top turret.')
-    took: Rate = Field(description="x = games they destroyed it; n = their games.")
+    took: Share = Field(description="count = games they destroyed it; total = their games.")
     clock: float | None = Field(description="Median clock (seconds) when they did; null under 2.")
-    league: Rate = Field(
-        description="x = league teamgames that destroyed it; n = league teamgames."
+    league: Share = Field(
+        description="count = league teamgames that destroyed it; total = league teamgames."
     )
     league_clock: float | None = Field(description="Median clock over those; null under 2.")
-    lost: Rate = Field(description="x = games they lost their own; n = their games.")
+    lost: Share = Field(description="count = games they lost their own; total = their games.")
     lost_clock: float | None = Field(description="Median clock when they lost it; null under 2.")
 
 
-class FirstFact(Claimed):
+class FirstFact(Out):
     """A league fact: how often the game's winner had one first."""
 
     first: FirstThing = Field(description="The first: tower, herald, dragon, blood or grubs.")
-    rate: Rate = Field(description="x = games the winner had it; n = games someone had it.")
+    rate: Share = Field(
+        description="count = games the winner had it; total = games someone had it."
+    )
 
 
 class BlueWins(Out):
-    """Blue-side wins in the team's latest league and season, judged on series count."""
+    """Blue-side wins in the team's latest league and season."""
 
-    rate: Rate = Field(description="x = blue wins; n = games, that league and season.")
-    series_count: int = Field(
-        description="Series behind rate: games in a series are not independent."
-    )
-    verdict: SideVerdict = Field(
-        description="blue or red when the series-count Wilson range excludes 0.5, else "
-        "within_chance."
-    )
-    pooled: Rate = Field(description="x = blue wins; n = games, every league in scope.")
+    rate: Share = Field(description="count = blue wins; total = games, that league and season.")
+    pooled: Share = Field(description="count = blue wins; total = games, every league in scope.")
 
 
-class LateStyle(Claimed):
+class LateStyle(Out):
     """How the team plays the late game: grouped or split, read from where its players stand.
 
     From 20:00 on a position is read every 15 s: the players outside their base (more than
     3,500 units from their start; at least four) are grouped when they form one chain with no
-    gap over 4,500 units, else split. Descriptive (`evidence` history): a style, not a forecast.
+    gap over 4,500 units, else split. A style, not a forecast.
     """
 
-    grouped: Rate = Field(
-        description="x = snapshots with the players outside base grouped; n = snapshots with "
+    grouped: Share = Field(
+        description="count = snapshots with the players outside base grouped; total = snapshots "
+        "with "
         "four or more players outside base (unit snapshots)."
     )
-    league: Rate = Field(description="The same over every other team's games in the window.")
+    league: Share = Field(description="The same over every other team's games in the window.")
     games: int = Field(description="The team's games the snapshots come from.")
 
 
-class ObjectivesOut(Scoped):
+class ObjectivesOut(Windowed):
     """Turrets, the first turret, dragons, vision and the league's firsts."""
 
     turrets: list[Turret] = Field(description="The nine lane turrets, top1 to bot3.")
@@ -148,13 +145,13 @@ class ObjectivesOut(Scoped):
         description="Herald, dragon and grubs: their first-take rate beside the league's for "
         "their side mix."
     )
-    dragon_share: TestedLine = Field(description="Share of the game's dragons they took, 0..1.")
+    dragon_share: MacroLine = Field(description="Share of the game's dragons they took, 0..1.")
     control_wards: ControlWards = Field(
         description="Control Wards bought per minute (the line), and the share placed past the "
         "halfway line between the bases (`placed`)."
     )
-    vision: TestedLine = Field(description="Vision score per minute.")
-    wards_cleared: TestedLine = Field(
+    vision: MacroLine = Field(description="Vision score per minute.")
+    wards_cleared: MacroLine = Field(
         description="Wards cleared per minute, against the team's latest event."
     )
     competition: str = Field(

@@ -2,9 +2,9 @@ from collections import Counter
 from dataclasses import replace
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.stats import x_of_n
-from lol_draft.schemas.enums import Sureness, Unit, WhyCode
+from lol_draft.schemas.enums import Sureness, WhyCode
 from lol_draft.services.draft.scoring import Drafter, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
@@ -22,7 +22,7 @@ def test_pick_lists_lead_with_the_players_own_champion() -> None:
     assert top.why[0].code == WhyCode.player_plays
     assert top.why[0].subject == "us top"
     assert top.why[0].rate is not None
-    assert x_of_n(top.why[0].rate) == "6/6 games"
+    assert x_of_n(top.why[0].rate) == "6/6"
 
 
 def test_options_run_role_by_role_in_the_teams_slot_order() -> None:
@@ -105,7 +105,7 @@ def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> 
     assert reasons
     assert reasons[0].phase is None
     assert reasons[0].rate is not None
-    assert x_of_n(reasons[0].rate) == "4/11 games"
+    assert x_of_n(reasons[0].rate) == "4/11"
     assert c.presence().get("mid", {}).get("Riven") is None
 
 
@@ -142,9 +142,9 @@ class FakeCounts:
         rates = {"Ahri": 0.8, "Syndra": 0.2} if player == "p-mid" and role == "mid" else {}
         return {c: r for c, r in rates.items() if c not in gone}
 
-    def shown_games(self, player: str, champion: str) -> Rate:
+    def shown_games(self, player: str, champion: str) -> Share:
         x = 9 if (player, champion) == ("p-mid", "Ahri") else 0
-        return Rate(x=x, n=10, unit=Unit.games)
+        return Share(count=x, total=10)
 
     def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
         del team, phase
@@ -203,7 +203,7 @@ def test_scoring_with_fake_counts() -> None:
     assert [(o.role, o.champion) for o in options] == [("mid", "Ahri"), ("mid", "Syndra")]
     ahri = options[0]
     assert [(w.code, w.subject, w.rate) for w in ahri.why] == [
-        (WhyCode.player_plays, "Mid", Rate(x=9, n=10, unit=Unit.games))
+        (WhyCode.player_plays, "Mid", Share(count=9, total=10))
     ]
     assert options[1].why[0].code == WhyCode.league_picks_role
     bans = d.options(Situation(US, THEM, "ban", 1, 1, frozenset({"Ahri"}), {}, lineups))
@@ -233,7 +233,7 @@ def test_phase_one_bans_add_banned_against_head_to_head_and_recent_bans() -> Non
     options = d.options(one)
     assert [o.champion for o in options] == ["Ahri", "Zed", "Lux", "Kayn", "Syndra"]
     why = {o.champion: [(w.code, x_of_n(w.rate)) for w in o.why if w.rate] for o in options}
-    assert (WhyCode.banned_against_opponent, "6/10 games") in why["Lux"]
-    assert (WhyCode.team_banned_versus, "2/2 games") in why["Kayn"]
+    assert (WhyCode.banned_against_opponent, "6/10") in why["Lux"]
+    assert (WhyCode.team_banned_versus, "2/2") in why["Kayn"]
     plain = Drafter(FakeCounts()).options(two)
     assert [o.champion for o in d.options(two)] == [o.champion for o in plain]

@@ -3,18 +3,18 @@ from pydantic import Field
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.draft_habits import ChampionCount
 from lol_draft.schemas.players import Player
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
-class SheetOut(Scoped):
+class SheetOut(Windowed):
     """The one-page draft sheet against one opponent, put together from stored answers only."""
 
     players: list[Player] = Field(description="The lineup with pools, top to support.")
     first_bans: list[ChampionCount] = Field(
-        description="Banned in the first ban phase: x = games; n = their games; top 6."
+        description="Banned in the first ban phase: count = games; total = their games; top 6."
     )
     first_picks: list[ChampionCount] = Field(
-        description="Their first pick of the game: x = games; n = their games; top 6."
+        description="Their first pick of the game: count = games; total = their games; top 6."
     )
     our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent`, as in /matchup."

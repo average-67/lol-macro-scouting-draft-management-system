@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.board import Forecast
 from lol_draft.schemas.counters import LaneCounter
@@ -26,7 +26,7 @@ class ComfortLeft(Out):
     instead: list[str] = Field(
         description="The 3 open champions the player is likeliest to pick in his role (the "
         "draft board's pick rate), likeliest first; empty when no pool champion is denied. "
-        "Held out: /api/accuracy `evaluation[]` key `instead`."
+        "Its accuracy row is `instead_in_list` in /api/accuracy."
     )
 
 
@@ -87,10 +87,10 @@ class NextPick(Out):
     )
 
 
-class NextGame(Claimed):
+class NextGame(Out):
     """Each team's shortlist for the next game of a Fearless series.
 
-    `test` is next_game: hits x/n against the player's most-played open champions, in
+    `test` is next_game: hits count/total against the player's most-played open champions, in
     /api/accuracy `evaluation[]`.
     """
 
@@ -104,25 +104,21 @@ class PlanGoal(Out):
     """One early goal: how often the team took it first in its latest games."""
 
     first: FirstThing = Field(description="herald, grubs or dragon.")
-    rate: Rate = Field(
-        description="x = games they took it first; n = their latest 10 games with the data."
+    rate: Share = Field(
+        description="count = games they took it first; total = their latest 10 games with the data."
     )
 
 
-class PressurePoint(Claimed):
-    """The player with the fewest open comfort picks, from the third game of the series on.
-
-    `evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as
-    well); the locks add a few points.
-    """
+class PressurePoint(Out):
+    """The player with the fewest open comfort picks, from the third game of the series on."""
 
     player: str = Field(description="Player name: the only one with the fewest open picks.")
-    open: Rate = Field(
-        description="x = his open comfort picks; n = his comfort picks (unit picks)."
+    open: Share = Field(
+        description="count = his open comfort picks; total = his comfort picks (unit picks)."
     )
 
 
-class StressRow(Claimed):
+class StressRow(Out):
     """What covers a player if his likeliest open pick is banned.
 
     `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in

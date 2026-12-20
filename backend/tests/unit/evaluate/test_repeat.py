@@ -123,7 +123,7 @@ def test_a_served_claim_repeats_only_when_the_adjusted_interval_is_above_zero() 
     ]
     assert held[0].key == CheckKey.macro_outer_plates
     assert held[0].hit is not None
-    assert held[0].hit.x == 3
+    assert held[0].hit.count == 3
     assert held[0].low == 0.05
 
 

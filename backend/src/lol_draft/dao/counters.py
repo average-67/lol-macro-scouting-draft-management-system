@@ -6,10 +6,9 @@ from typing import TYPE_CHECKING, Self
 from sqlalchemy import case, select
 
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.rating import Fit, Ratings
 from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions, team_goals
-from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -203,10 +202,10 @@ class CounterDao:
         league = League(self._c.meta, self._c.meta_games, self._presence)
         return rates_of(own, total, role, gone, league)
 
-    def shown_games(self, player: str, champion: str) -> Rate:
+    def shown_games(self, player: str, champion: str) -> Share:
         games, counts = self._c.pool.get(player, (0, {}))
         x = sum(counts.get(champion, [0, 0])[:2])
-        return Rate(x=x, n=min(games, SHOWN_GAMES), unit=Unit.games)
+        return Share(count=x, total=min(games, SHOWN_GAMES))
 
     def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
         n, counts = self._c.picks.get(team, (0, Counter()))

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from math import isnan
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import player_rows, team_rows
@@ -321,11 +321,7 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
                 value=round(r.adjusted, 4) if shown else None,
                 low=round(r.adjusted_span[0], 4) if shown else None,
                 high=round(r.adjusted_span[1], 4) if shown else None,
-                hit=Rate(
-                    x=r.teams[0],
-                    n=r.teams[1],
-                    unit=Unit.players if r.who == "players" else Unit.teams,
-                ),
+                hit=Share(count=r.teams[0], total=r.teams[1]),
                 games=r.games,
                 clusters=r.series,
             )

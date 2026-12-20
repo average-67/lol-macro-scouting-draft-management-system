@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate, Share
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
 from lol_draft.dao.profiles import DATA
 from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow
@@ -11,7 +11,7 @@ from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, Eval
 if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import Evaluation, TestNote
 
-SNAPSHOT = DATA / "accuracy.json"
+SNAPSHOT = DATA / "accuracy_snapshot.json"
 # the list tests with a plain list to beat; role_first has none
 LIST_KINDS = (
     EvalKind.ban_in_list,
@@ -65,14 +65,14 @@ def check_team_list(evaluation: Evaluation) -> None:
         raise ValueError(msg)
 
 
-def _share(rate: Rate) -> Share:
-    return Share(count=rate.x, total=rate.n)
+def _share(rate: Share) -> Share:
+    return Share(count=rate.count, total=rate.total)
 
 
 def _row(
-    kind: AccuracyKind, evidence: Evidence, ours: Rate | None, guess: Rate | None
+    kind: AccuracyKind, evidence: Evidence, ours: Share | None, guess: Share | None
 ) -> AccuracyRow:
-    same = ours is not None and guess is not None and ours.n == guess.n
+    same = ours is not None and guess is not None and ours.total == guess.total
     result = RESULT[evidence]
     return AccuracyRow(
         kind=kind,
@@ -97,13 +97,10 @@ def _list_rows(evaluation: Evaluation) -> list[AccuracyRow]:
             if all(r.evidence == Evidence.repeats for r in rows)
             else Evidence.history
         )
-        ours = Rate(
-            x=sum(r.hit.x for r in rows), n=sum(r.hit.n for r in rows), unit=rows[0].hit.unit
-        )
-        guess = Rate(
-            x=sum(r.league.x for r in rows if r.league),
-            n=sum(r.league.n for r in rows if r.league),
-            unit=ours.unit,
+        ours = Share(count=sum(r.hit.count for r in rows), total=sum(r.hit.total for r in rows))
+        guess = Share(
+            count=sum(r.league.count for r in rows if r.league),
+            total=sum(r.league.total for r in rows if r.league),
         )
         out.append(_row(AccuracyKind(kind.value), evidence, ours, guess))
     return out

@@ -1,24 +1,26 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import PlayerTag, Role, TraitKey
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class PoolChampion(Out):
     """One champion of a player's pool in scope."""
 
     champion: str = Field(description="Champion name.")
-    games: Rate = Field(description="x = the player's games on it; n = the player's games.")
-    won: Rate = Field(description="x = wins on it; n = games on it.")
+    games: Share = Field(
+        description="count = the player's games on it; total = the player's games."
+    )
+    won: Share = Field(description="count = wins on it; total = games on it.")
     pool: bool = Field(
         description="True when the champion is in the player's pool as of the data cut, not the "
         "window's end: decayed score of their games (half-life 20) at least 1.5."
     )
 
 
-class Trait(Claimed):
+class Trait(Out):
     """One measure of the player over his games in scope, beside the league in his role."""
 
     trait: TraitKey = Field(
@@ -30,7 +32,7 @@ class Trait(Claimed):
         "ranks the same at his next event beyond his win share."
     )
     value: float = Field(
-        description="The player's mean over `played.x` games in scope, 3 decimals."
+        description="The player's mean over `played.count` games in scope, 3 decimals."
     )
     league: float = Field(
         description="The mean over the window's players in the same role on other teams "
@@ -41,21 +43,20 @@ class Trait(Claimed):
         "the measure; the player's own value is placed among them."
     )
     ranked: int = Field(description="Players in the role with 8+ games of the measure.")
-    played: Rate = Field(
-        description="x = the player's games with the measure; n = the player's games in scope."
+    played: Share = Field(
+        description="count = the player's games with the measure; total = the player's games in "
+        "scope."
     )
 
 
-class Player(Claimed):
-    """One player of the team, with their champion pool in scope.
-
-    `evidence` is history: the pool is counted from the record, no held-out test stands behind it.
-    """
+class Player(Out):
+    """One player of the team, with their champion pool in scope."""
 
     name: str = Field(description="Player name as the data gives it.")
     role: Role | None = Field(description="The player's role; null when none could be voted.")
-    played: Rate = Field(description="x = the player's games for the team; n = the team's games.")
-    thin: bool = Field(description="True under 8 games: most picks will be outside this pool.")
+    played: Share = Field(
+        description="count = the player's games for the team; total = the team's games."
+    )
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     career: int | None = Field(description="Pro games in the data, any team; null when unknown.")
     rookie: bool = Field(
@@ -69,7 +70,7 @@ class Player(Claimed):
     before: list[PoolChampion] = Field(
         default=[],
         description="A new_this_split lineup player's champions with other teams, most games "
-        "first (history, never a forecast); `games` n = his games for them, `pool` as in "
+        "first (history, never a forecast); `games` total = his games for them, `pool` as in "
         "`champions`. Empty for every other player.",
     )
     tags: list[PlayerTag] = Field(
@@ -79,7 +80,7 @@ class Player(Claimed):
     )
 
 
-class PlayersOut(Scoped):
+class PlayersOut(Windowed):
     """The team's lineup: per role the player of its latest game in scope, with pools."""
 
     players: list[Player] = Field(description="One per role, top to support.")

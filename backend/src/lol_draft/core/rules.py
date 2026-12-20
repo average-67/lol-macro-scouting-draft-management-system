@@ -2,6 +2,9 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 # Bump when an exported table or answer changes to reject incompatible databases.
+# 74: numbers are `Share {count, total}`; `scope`, `evidence`, `test`, `unit`, `low`, `high`,
+# `thin` are gone, answers carry `window` and `games`, habits lose `previous` and `held`, the
+# blue-side wins and the win estimate lose their range-based words
 # 73: `/flags` gathers every tested call in one flag shape `{kind, subject, count, total, league,
 # value, league_value}`; `/protect` and `Feature.protect` are gone
 # 72: `/accuracy` replaces `/reference` (feature `accuracy`, rows `{kind, ours, guess, better,
@@ -16,11 +19,11 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # carry `first`, `last` and `thin`, the matchup is stored for the last-N windows (both teams'
 # latest N games), `ScopeOut.patch`
 # 67: new `/flags` and `/protect` (features `flags`, `protect`), `/habits` loses `specials`, a ban
-# `Rate` carries `series_count`, `/players` players carry `traits` (13 measures, a test each),
+# `Share` carries `series_count`, `/players` players carry `traits` (13 measures, a test each),
 # `/objectives` `control_wards` is purchases per minute, map layers use a grid of their own
 # (wards 10, kills and deaths 5), the dragon share test runs across events
 # 66: `/economy` `players[].evidence` follows the ungated cs_15 line test (repeats, was untested)
-# 65: main merged in: the one-game rule, the remainder rules, `Rate.hidden`, the `suppressed` and
+# 65: main merged in: the one-game rule, the remainder rules, `Share.hidden`, the `suppressed` and
 # `window_nesting` tables, the map cell minimum and the `below_privacy_floor` error are gone
 # (licence 4(b)); every last-N and every filter value is served; the player pool's thin mark is
 # the shared 8
@@ -82,7 +85,7 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 29: one evidence marker (`evidence`, `test`) replaces the gate verdict, `off`, `estimated`
 # 28: player pools by decayed score (half-life 20 games), ledger bands refit
 # 28 on main: the one-game rule, the remainder rules and the map cell minimum are gone:
-# no `Rate.hidden`, no `suppressed` or `window_nesting` table, no `below_privacy_floor` error;
+# no `Share.hidden`, no `suppressed` or `window_nesting` table, no `below_privacy_floor` error;
 # every last-N and every filter value is served; the player pool's thin mark is the shared 8,
 # not 10
 # 27: collided event slugs keep their season
@@ -107,7 +110,7 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 73
+EXPORT_VERSION = 74
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

@@ -178,7 +178,6 @@ def test_lanes_by_role_and_unknown_champion(client: TestClient) -> None:
     r = client.get("/api/champions/Top03/lane-counters")
     assert r.status_code == 200, r.text
     assert r.json()["role"] == "top"
-    assert (r.json()["evidence"], r.json()["test"]) == ("repeats", "lane_flag")
     assert (
         client.get("/api/champions/Top03/lane-counters", params={"role": "mid"}).json()["stronger"]
         == []

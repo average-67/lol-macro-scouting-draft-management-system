@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import Side, Unit
+from lol_draft.schemas.enums import Side
 from lol_draft.schemas.history import HistoryGame, HistoryOut, HistorySeries
 from lol_draft.services.rows import TeamGame, team_games
 
@@ -44,11 +44,11 @@ def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
     )
 
 
-def _record(matches: list[HistorySeries]) -> tuple[Rate, Rate]:
+def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     games = [g for m in matches for g in m.games]
     return (
-        Rate(x=sum(g.won for g in games), n=len(games), unit=Unit.games),
-        Rate(x=sum(m.won for m in matches), n=len(matches), unit=Unit.series),
+        Share(count=sum(g.won for g in games), total=len(games)),
+        Share(count=sum(m.won for m in matches), total=len(matches)),
     )
 
 
@@ -81,7 +81,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
                 date=played[0].day,
                 event=played[0].event,
                 opponent=slugs[played[0].opponent],
-                score=Rate(x=won, n=len(played), unit=Unit.games),
+                score=Share(count=won, total=len(played)),
                 won=2 * won > len(played),
                 replay=keys[series] in replayed,
                 games=[_game(r, theirs[r.game, played[0].opponent]) for r in played],
@@ -92,7 +92,6 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     matches.sort(key=lambda m: (m.date, m.key), reverse=True)
     record, series_record = _record(matches)
     return HistoryOut(
-        evidence=Evidence.history,
         record=record,
         series_record=series_record,
         matches=matches,
