@@ -1,11 +1,15 @@
 import { isSmall } from '@/lib/stats/count'
-import type { PlayersOut } from '@/api/generated'
+import type { PlayersOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/count'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { PickChip } from '@/components/shared/pick-chip'
+import { PickIcon } from '@/components/shared/pick-icon'
+import { useHistoryGames } from '@/hooks/use-history-games'
+import { usePick } from '@/hooks/use-pick'
 import { Section } from '@/components/shared/section'
 import { TraitList } from '@/components/players/trait-list'
 import { Kpi, TableWrap } from '@/components/shared/viz'
@@ -37,9 +41,32 @@ function verdict(p: PlayersOut): Line[] {
   return items
 }
 
+/** Games on one champion by one player, and the won ones, each opening its list. */
+function Games({ player, champion, won }: { player: string; champion: string; won?: ShareValue }) {
+  const all = useHistoryGames({ player, champion })
+  const wins = useHistoryGames({ player, champion, result: 'won' })
+  return (
+    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
+      <GamesPopover load={all} title={`${player} on ${champion}`}>
+        games
+      </GamesPopover>
+      {won && (
+        <>
+          {', '}
+          <GamesPopover load={wins} title={`${player} won on ${champion}`}>
+            won <Share value={won} compact />
+          </GamesPopover>
+        </>
+      )}
+    </span>
+  )
+}
+
 export function Body({ players: p }: { players: PlayersOut }) {
+  const { pick } = usePick()
   return (
     <>
+      <PickChip />
       <Verdict lines={verdict(p)} />
       <KpiStrip>
         {p.players.map((pl) => (
@@ -60,23 +87,24 @@ export function Body({ players: p }: { players: PlayersOut }) {
             sub={`From pro games. Games on each champion out of ${pl.name}'s games; wins out of games on it${isSmall(pl.played) ? '. Few games: most picks will be outside this pool' : ''}`}
           >
             <BarList
+              hl={pick}
               items={pl.champions
                 .filter((c) => c.games.count > 0)
                 .slice(0, 5)
                 .map((c) => ({
                   key: c.champion,
-                  icon: <ChampionIcon name={c.champion} size={22} />,
+                  icon: <PickIcon kind="champion" name={c.champion} size={22} />,
                   label: c.champion,
                   rate: c.games,
                   sub: (
-                    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
-                      won <Share value={c.won} compact />
+                    <>
+                      <Games player={pl.name} champion={c.champion} won={c.won} />
                       {c.open_picked && c.open_picked.total > 0 && (
-                        <>
-                          , picked when open <Share value={c.open_picked} compact />
-                        </>
+                        <span className="ml-2 block text-caption text-muted-foreground max-sm:ml-0">
+                          picked when open <Share value={c.open_picked} compact />
+                        </span>
                       )}
-                    </span>
+                    </>
                   ),
                 }))}
             />
@@ -105,16 +133,13 @@ export function Body({ players: p }: { players: PlayersOut }) {
               sub="New to this lineup: his champions before, history only"
             >
               <BarList
+                hl={pick}
                 items={(pl.before ?? []).slice(0, 5).map((c) => ({
                   key: c.champion,
-                  icon: <ChampionIcon name={c.champion} size={22} />,
+                  icon: <PickIcon kind="champion" name={c.champion} size={22} />,
                   label: c.champion,
                   rate: c.games,
-                  sub: (
-                    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
-                      won <Share value={c.won} compact />
-                    </span>
-                  ),
+                  sub: <Games player={pl.name} champion={c.champion} won={c.won} />,
                 }))}
               />
             </Block>
