@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AccuracyBody } from '@/components/accuracy/accuracy-body'
+import { AccuracyResult, type AccuracyOut } from '@/api/generated'
+import { ClaimLookup } from '@/components/accuracy/claim-lookup'
+import { HeldBlock, HistoryBlock, TooFewBlock } from '@/components/accuracy/accuracy-sections'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { Grid2, Verdict } from '@/components/shared/layout'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
@@ -15,7 +18,32 @@ function Accuracy() {
         plain
       />
       <Status pending={q.isPending} res={q.data} />
-      {data && <AccuracyBody r={data} />}
+      {data && <Body r={data} />}
+      <ClaimLookup />
+    </>
+  )
+}
+
+function Body({ r }: { r: AccuracyOut }) {
+  const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
+  const held = by(AccuracyResult.holds_up)
+  const tested = r.rows.length - by(AccuracyResult.too_few_games).length
+  return (
+    <>
+      <Verdict
+        lines={[
+          {
+            lead: `${held.length} of ${tested} calls held up on games the rule never saw.`,
+            rest: 'The rest are shown as what happened, not as a forecast.',
+          },
+        ]}
+        empty="No test results yet."
+      />
+      <Grid2>
+        <HeldBlock rows={held} />
+        <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />
+      </Grid2>
+      <TooFewBlock rows={by(AccuracyResult.too_few_games)} />
     </>
   )
 }
