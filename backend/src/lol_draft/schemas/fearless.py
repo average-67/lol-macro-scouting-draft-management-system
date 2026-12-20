@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.enums import AccuracyKind
 
 
 class BucketRow(Out):
@@ -18,6 +19,11 @@ class BucketRow(Out):
 
 class ProvenBans(Out):
     """The share of the team's bans spent on champions the opponent's lineup has proven."""
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.proven_bans,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     team: Share = Field(
         description="count = bans on a champion in the decayed pool (half-life 20 games) of the "

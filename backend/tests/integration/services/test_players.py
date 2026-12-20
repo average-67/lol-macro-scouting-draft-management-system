@@ -88,3 +88,22 @@ def test_a_mover_shows_his_champions_with_the_other_team(connect: Connect) -> No
     out = players.build(connect(db), "c9", "lcs-2026-summer")
     mover = next(p for p in out.players if p.name == "mover")
     assert [(c.champion, c.games.count, c.games.total) for c in mover.before] == [("Syndra", 3, 3)]
+
+
+def test_pool_names_its_source_and_games(build_db: Connection) -> None:
+    top = players.build(build_db, "c9", "2026").players[0]
+    assert (top.source, top.games) == ("pro_games", 16)
+
+
+def test_open_picked_counts_picks_when_the_champion_was_open(connect: Connect) -> None:
+    db = BuildDb()
+    me = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+    rivals = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+    for _ in range(3):  # Aatrox enters his pool after two games
+        db.game(Side("c9", me), Side("tl", rivals))
+    db.game(Side("c9", ["Ornn", *me[1:]]), Side("tl", rivals))  # open, not picked
+    db.game(Side("c9", ["Ornn", *me[1:]], bans=[]), Side("tl", rivals, bans=["Aatrox"]))  # banned
+    top = players.build(connect(db), "c9", "2026").players[0]
+    aatrox = next(c for c in top.champions if c.champion == "Aatrox")
+    assert aatrox.open_picked is not None
+    assert (aatrox.open_picked.count, aatrox.open_picked.total) == (1, 2)
