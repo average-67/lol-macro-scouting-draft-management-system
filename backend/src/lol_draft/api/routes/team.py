@@ -265,14 +265,17 @@ def _record_routes(r: APIRouter) -> None:
         "the meetings of two teams.\n\n"
         "Series newest first, each with its date, opponent, score and games: side, result, "
         "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
-        "(picked or banned by either team) and `patch` keep only the games that match; "
+        "(picked or banned by either team), `patch`, `player` (a `players` value of /filters), "
+        "`side` and `result` (won or lost) keep only the games that match; `player` with "
+        "`champion` keeps the games he played that champion. Each game lists its draft steps, "
+        "both teams in order. "
         "`record` and `series_record` count what is listed. "
         f"{HISTORY_NOTE}",
         response_description="The series, newest first.",
     )
     def history(f: HistoryFilters, found: HistoryCutFilter, answers: Answers) -> HistoryOut:
         out = served(answers, Feature.history, HistoryOut, f)
-        return history_service.cut(out, found.opponent, found.champion, found.patch)
+        return history_service.cut(out, history_service.Cut(*found))
 
     @r.get(
         "/replay/{series}",

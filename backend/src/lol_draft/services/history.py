@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import Side
-from lol_draft.schemas.history import HistoryGame, HistoryOut, HistorySeries
+from lol_draft.schemas.enums import GameResult, Side, StepKind
+from lol_draft.schemas.history import HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
@@ -30,6 +30,7 @@ def series_keys(conn: Connection, slugs: dict[str, str]) -> dict[str, str]:
 
 
 def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
+    red = r.team if r.red else r.opponent
     return HistoryGame(
         number=r.number,
         date=r.day,
@@ -38,9 +39,20 @@ def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
         won=r.won,
         first_pick=r.first_pick,
         picks=[r.picks[role] for role in ROLES if role in r.picks],
+        players=[r.player_of.get(r.picks[role], "") for role in ROLES if role in r.picks],
         bans=[c for c in r.order.get("ban", []) if c],
         their_picks=[theirs.picks[role] for role in ROLES if role in theirs.picks],
         their_bans=[c for c in theirs.order.get("ban", []) if c],
+        steps=[
+            HistoryStep(
+                seq=seq,
+                kind=StepKind(kind),
+                team=Side.red if team == red else Side.blue,
+                champion=champion,
+                role=role if kind == "pick" else None,
+            )
+            for seq, kind, team, champion, role in r.steps
+        ],
     )
 
 
@@ -102,22 +114,42 @@ def _has(g: HistoryGame, champion: str) -> bool:
     return champion in (*g.picks, *g.bans, *g.their_picks, *g.their_bans)
 
 
-# the stored answer cut to an opponent, a champion on either side's picks or bans, a patch; the
-# series scores keep the games of the whole window
-def cut(
-    out: HistoryOut, opponent: str | None, champion: str | None, patch: str | None
-) -> HistoryOut:
-    if not (opponent or champion or patch):
+# `player` and `champion` together: the player played that champion; `player` alone: played
+def _kept(g: HistoryGame, cut: Cut) -> bool:
+    if cut.patch and g.patch != cut.patch:
+        return False
+    if cut.side and g.side != cut.side:
+        return False
+    if cut.result and g.won != (cut.result is GameResult.won):
+        return False
+    if cut.player:
+        if cut.champion:
+            return (cut.champion, cut.player) in zip(g.picks, g.players, strict=True)
+        return cut.player in g.players
+    return not cut.champion or _has(g, cut.champion)
+
+
+@dataclass(frozen=True, slots=True)
+class Cut:
+    opponent: str | None = None
+    champion: str | None = None
+    patch: str | None = None
+    player: str | None = None
+    side: Side | None = None
+    result: GameResult | None = None
+
+
+# the stored answer cut to an opponent, a champion on either side's picks or bans (with `player`:
+# one he played), a patch, a player, a side, a result; the series scores keep the games of the
+# whole window
+def cut(out: HistoryOut, by: Cut) -> HistoryOut:
+    if by == Cut():
         return out
     kept = []
     for m in out.matches:
-        if opponent and m.opponent != opponent:
+        if by.opponent and m.opponent != by.opponent:
             continue
-        games = [
-            g
-            for g in m.games
-            if (not champion or _has(g, champion)) and (not patch or g.patch == patch)
-        ]
+        games = [g for g in m.games if _kept(g, by)]
         if games:
             kept.append(m.model_copy(update={"games": games}))
     record, series_record = _record(kept)

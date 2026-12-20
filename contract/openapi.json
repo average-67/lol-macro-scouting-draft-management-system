@@ -1466,6 +1466,14 @@
         "title": "GameIn",
         "type": "object"
       },
+      "GameResult": {
+        "enum": [
+          "won",
+          "lost"
+        ],
+        "title": "GameResult",
+        "type": "string"
+      },
       "GameSide": {
         "description": "How `opponent` started one game number of a series, over every series in the window.",
         "properties": {
@@ -1797,9 +1805,25 @@
             "title": "Picks",
             "type": "array"
           },
+          "players": {
+            "description": "Who played each pick, in the order of `picks`; empty text when unknown.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Players",
+            "type": "array"
+          },
           "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The side the team played."
+          },
+          "steps": {
+            "description": "The whole draft in order, both teams (the timeline grid).",
+            "items": {
+              "$ref": "#/components/schemas/HistoryStep"
+            },
+            "title": "Steps",
+            "type": "array"
           },
           "their_bans": {
             "description": "The opponent's bans in draft order.",
@@ -1831,9 +1855,11 @@
           "won",
           "first_pick",
           "picks",
+          "players",
           "bans",
           "their_picks",
-          "their_bans"
+          "their_bans",
+          "steps"
         ],
         "title": "HistoryGame",
         "type": "object"
@@ -1872,7 +1898,7 @@
           },
           "record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion` and `patch` it counts the games they leave."
+            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion`, `patch`, `player`, `side` and `result` it counts the games they leave."
           },
           "series_record": {
             "$ref": "#/components/schemas/Share",
@@ -1908,7 +1934,7 @@
             "type": "string"
           },
           "games": {
-            "description": "The games in play order; with `champion` or `patch` only those that match.",
+            "description": "The games in play order; with a cut (`champion`, `patch`, `player`, `side`, `result`) only those that match.",
             "items": {
               "$ref": "#/components/schemas/HistoryGame"
             },
@@ -1932,7 +1958,7 @@
           },
           "score": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games the team won; total = its games of this series in the window (whatever `champion` or `patch` cut from `games`)."
+            "description": "count = games the team won; total = its games of this series in the window (whatever a cut from `games`)."
           },
           "won": {
             "description": "True when the team won more games than it lost.",
@@ -1951,6 +1977,57 @@
           "games"
         ],
         "title": "HistorySeries",
+        "type": "object"
+      },
+      "HistoryStep": {
+        "description": "One step of a game's draft, both teams in draft order.",
+        "properties": {
+          "champion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was taken; null for a ban left empty.",
+            "title": "Champion"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StepKind",
+            "description": "ban or pick."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The seat of a pick (top to support); null for a ban.",
+            "title": "Role"
+          },
+          "seq": {
+            "description": "Step of the draft order, 1-20.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "team": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side that took the step."
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "team",
+          "champion",
+          "role"
+        ],
+        "title": "HistoryStep",
         "type": "object"
       },
       "Jungle": {
@@ -6702,7 +6779,7 @@
     },
     "/api/teams/{team}/history": {
       "get": {
-        "description": "Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team) and `patch` keep only the games that match; `record` and `series_record` count what is listed. History, never a forecast.",
+        "description": "Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.",
         "operationId": "history",
         "parameters": [
           {
@@ -6765,6 +6842,28 @@
             }
           },
           {
+            "description": "Only games on this patch, e.g. \"16.14\".",
+            "in": "query",
+            "name": "patch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games on this patch, e.g. \"16.14\".",
+              "examples": [
+                "16.14"
+              ],
+              "title": "Patch"
+            }
+          },
+          {
             "description": "Only games where this champion was picked or banned by either team.",
             "in": "query",
             "name": "champion",
@@ -6787,25 +6886,58 @@
             }
           },
           {
-            "description": "Only games on this patch, e.g. \"16.14\".",
+            "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
             "in": "query",
-            "name": "patch",
+            "name": "player",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 20,
+                  "maxLength": 40,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Only games on this patch, e.g. \"16.14\".",
-              "examples": [
-                "16.14"
+              "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
+              "title": "Player"
+            }
+          },
+          {
+            "description": "Only the team's games on this side.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
               ],
-              "title": "Patch"
+              "description": "Only the team's games on this side.",
+              "title": "Side"
+            }
+          },
+          {
+            "description": "Only the team's games it won or lost.",
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/GameResult"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the team's games it won or lost.",
+              "title": "Result"
             }
           }
         ],

@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.schemas.enums import GameResult
+from lol_draft.schemas.enums import Side as Side_
 from lol_draft.services import history
 from support.build_db import BuildDb, Side
 
@@ -53,9 +55,40 @@ def test_the_cut_recounts_the_record(connect: Connect) -> None:
     names = history.Names(SLUGS, history.series_keys(conn, SLUGS))
     out = history.build(conn, "a", "all", names)
     assert out is not None
-    by_ban = history.cut(out, None, "Zed", None)
+    by_ban = history.cut(out, history.Cut(champion="Zed"))
     assert by_ban.record.total == 4
-    assert history.cut(out, "gamma", None, None).matches == []
-    assert history.cut(out, "beta", "Gnar", None).record.total == 4
-    assert history.cut(out, None, None, "0.1").series_record.total == 0
-    assert history.cut(out, None, None, None) is out
+    assert history.cut(out, history.Cut(opponent="gamma")).matches == []
+    assert history.cut(out, history.Cut(opponent="beta", champion="Gnar")).record.total == 4
+    assert history.cut(out, history.Cut(patch="0.1")).series_record.total == 0
+    assert history.cut(out, history.Cut()) is out
+
+
+def test_a_game_lists_its_draft_steps_and_who_played(connect: Connect) -> None:
+    conn = connect(world())
+    names = history.Names(SLUGS, history.series_keys(conn, SLUGS))
+    out = history.build(conn, "a", "all", names)
+    assert out is not None
+    game = out.matches[0].games[0]
+    assert [s.seq for s in game.steps] == sorted(s.seq for s in game.steps)
+    assert {s.team for s in game.steps} == {"blue", "red"}
+    assert len([s for s in game.steps if s.kind == "pick"]) == 10
+    assert all((s.role is None) == (s.kind == "ban") for s in game.steps)
+    assert len(game.players) == len(game.picks)
+
+
+def test_the_cut_by_side_result_and_player(connect: Connect) -> None:
+    conn = connect(world())
+    names = history.Names(SLUGS, history.series_keys(conn, SLUGS))
+    out = history.build(conn, "a", "all", names)
+    assert out is not None
+    games = [g for m in out.matches for g in m.games]
+    for side in ("blue", "red"):
+        got = history.cut(out, history.Cut(side=Side_(side))).record.total
+        assert got == sum(g.side == side for g in games)
+    for result in GameResult:
+        got = history.cut(out, history.Cut(result=result)).record.total
+        assert got == sum(g.won == (result is GameResult.won) for g in games)
+    who = next(p for p in games[0].players if p)
+    assert history.cut(out, history.Cut(player=who)).record.total >= 1
+    assert history.cut(out, history.Cut(player="nobody")).matches == []
+    assert history.cut(out, history.Cut(player=who, champion="Gnar")).matches == []

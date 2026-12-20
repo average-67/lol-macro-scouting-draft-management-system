@@ -98,3 +98,26 @@ def test_bad_opponents(client: TestClient) -> None:
     unknown = client.get(URL, params={"opponent": "nobody"})
     assert (unknown.status_code, unknown.json()["code"]) == (404, "team_not_found")
     assert client.get("/api/teams/nobody/history").status_code == 404
+
+
+def test_the_side_and_result_cuts_keep_matching_games(client: TestClient) -> None:
+    every = [g for m in _get(client)["matches"] for g in m["games"]]
+    red = _get(client, side="red")
+    assert red["record"]["total"] == sum(g["side"] == "red" for g in every)
+    assert all(g["side"] == "red" for m in red["matches"] for g in m["games"])
+    won = _get(client, result="won")
+    assert won["record"]["total"] == won["record"]["count"] == sum(g["won"] for g in every)
+    lost = _get(client, result="lost")
+    assert lost["record"]["count"] == 0
+    assert _get(client, side="red", result="won")["record"]["total"] <= won["record"]["total"]
+
+
+def test_the_player_cut_and_the_steps(client: TestClient) -> None:
+    every = [g for m in _get(client)["matches"] for g in m["games"]]
+    who = next(p for g in every for p in g["players"] if p)
+    mine = _get(client, player=who)
+    assert 0 < mine["record"]["total"] <= len(every)
+    assert _get(client, player="nobody")["matches"] == []
+    step = every[0]["steps"][0]
+    assert set(step) == {"seq", "kind", "team", "champion", "role"}
+    assert client.get(URL, params={"result": "draw"}).status_code == 422
