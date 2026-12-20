@@ -129,7 +129,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 81: no tower row in vision before; the board's win chance counts the draft (tested weight)
 # 82: proven bans and ban impact repeat, ward maps history (the tests on all sources)
 # 83: no last-N windows
-EXPORT_VERSION = 83
+# 84: in-game detail features count games with detail only (GRID), not result-only Open Access
+EXPORT_VERSION = 84
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

@@ -36,7 +36,9 @@
  *
  * **Team features** (`/api/teams/{team}/...`): a window is "all", one season or one event, and
  * nothing stored for the request (a window or slice with no games) answers 404
- * `no_games_in_window`. The draft board, ledger, forecast and lane answers read the app
+ * `no_games_in_window`, or `no_round_detail` when the team has games there but none with in-game
+ * detail (result-only data) and the feature needs it: objectives, economy and the maps.
+ * The draft board, ledger, forecast and lane answers read the app
  * database's counters, counted at the data cut. Aggregates only: no dates, no single game.
  *
  * **Draft lists** count each player's games by recency bucket, and carry codes and counts only
@@ -932,6 +934,7 @@ export const ErrorCode = {
   team_not_found: 'team_not_found',
   window_not_found: 'window_not_found',
   no_games_in_window: 'no_games_in_window',
+  no_round_detail: 'no_round_detail',
   champion_not_found: 'champion_not_found',
   league_not_found: 'league_not_found',
   invalid_opponent: 'invalid_opponent',

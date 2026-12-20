@@ -6,6 +6,10 @@ export type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 
 export const CODES: Record<string, { text: string; fix: Fix }> = {
   no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: 'wider' },
+  no_round_detail: {
+    text: 'No in-game detail in this window: these games come from result-only data. Pick an earlier window.',
+    fix: 'wider',
+  },
   window_not_found: {
     text: "This window doesn't exist for this team. Try Season or All.",
     fix: 'wider',

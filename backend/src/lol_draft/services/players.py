@@ -108,8 +108,9 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
         mine = [r for r in sliced if r["player"] == p]
         out = _player(mine, (handle[p], role), team_games, known.get(p), states)
         if lined and role:
+            seen = [r for r in mine if r["detail"]]  # traits read in-game detail: GRID games only
             out = out.model_copy(
-                update={"traits": traits.of_player(mine, role, team, found, len(mine))}
+                update={"traits": traits.of_player(seen, role, team, found, len(seen))}
             )
         if p in new:
             moved = [r for r in everyone_by_player.get(p, []) if r["team"] != team]

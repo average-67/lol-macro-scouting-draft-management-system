@@ -49,6 +49,19 @@ def team_key(team: str) -> AnswerKey:
     return AnswerKey(team, "")
 
 
+# the features built from the in-game detail (objectives, wards, vision, gold), which result-only
+# games lack
+DETAIL_FEATURES = frozenset(
+    {
+        Feature.objectives,
+        Feature.economy,
+        Feature.maps_wards,
+        Feature.maps_kills,
+        Feature.maps_deaths,
+    }
+)
+
+
 class AnswerDao:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -69,7 +82,26 @@ class AnswerDao:
             return found
         params = {**slice_params(key.slice), "opponent": key.opponent}
         params = {k: v for k, v in params.items() if v}
+        if self._no_detail(feature, key):
+            raise NotFound(
+                ErrorCode.no_round_detail,
+                team=key.team,
+                window=key.window,
+                feature=feature,
+                **params,
+            )
         raise NotFound(ErrorCode.no_games_in_window, team=key.team, window=key.window, **params)
+
+    # the team has games in the window (its players answer is stored) but no objectives answer:
+    # every game of the window is result-only
+    def _no_detail(self, feature: Feature, key: AnswerKey) -> bool:
+        if feature not in DETAIL_FEATURES:
+            return False
+        whole = AnswerKey(key.team, key.window)
+        return (
+            self.find(Feature.players, whole) is not None
+            and self.find(Feature.objectives, whole) is None
+        )
 
     # every stored answer of one feature, team and window: (opponent, slice, payload)
     def of_window(self, feature: Feature, team: str, window: str) -> list[tuple[str, str, object]]:

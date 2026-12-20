@@ -42,14 +42,15 @@ export function ErrorNotice({
   const shown = (c: (typeof cuts)[number]) =>
     `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
+  // the in-game detail message is about the window, not about the cut
+  const cutNamed = cuts.length > 0 && fix === 'wider' && code !== 'no_round_detail'
   const why =
     code === 'invalid_opponent' && reason
       ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}`
-      : cuts.length > 0 && fix === 'wider'
+      : cutNamed
         ? `No games for ${cuts.map(shown).join(', ')}.`
         : undefined
-  const generic =
-    !(code === 'invalid_opponent' && cuts.length > 0) && !(fix === 'wider' && cuts.length > 0)
+  const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
     <div
       role="alert"

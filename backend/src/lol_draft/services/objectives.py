@@ -13,9 +13,9 @@ from lol_draft.core.maps import (
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
 from lol_draft.dao.build_reads import (
+    detail_team_rows,
     first_take_clocks,
     jungle_first_clears,
-    team_rows,
     vision_events,
 )
 from lol_draft.schemas.enums import FirstThing, Side
@@ -103,7 +103,7 @@ def measured(rows: list[Row]) -> list[Row]:
                 "vision_pm": _ratio(r["vision_score"], r["minutes"]),
                 "wards_pm": _ratio(r["wards_cleared"], r["minutes"]),
                 "bought_pm": _ratio(r["wards_bought"], r["minutes"]),
-                "outer_plates": outer_plates(r["plates"]),
+                "outer_plates": None if r["plates"] is None else outer_plates(r["plates"]),
             }
         )
     return out
@@ -124,7 +124,7 @@ def with_clocks(rows: list[Row], clocks: dict[tuple[str, str, str], int]) -> lis
 class Scope:
     def __init__(self, conn: Connection, team: str, window: str, part: Part = WHOLE) -> None:
         self.clocks = first_take_clocks(conn, window)
-        self.rows = with_clocks(measured(team_rows(conn, window)), self.clocks)
+        self.rows = with_clocks(measured(detail_team_rows(conn, window)), self.clocks)
         everything = [r for r in self.rows if r["team"] == team]
         leagues = {r["league"] for r in everything}
         self.league = league_rows([r for r in self.rows if r["league"] in leagues], team)

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import THIN, Share
 from lol_draft.core.traits import SPECS, Row
-from lol_draft.dao.build_reads import player_rows
+from lol_draft.dao.build_reads import detail_player_rows
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import AccuracyKind
 from lol_draft.schemas.players import Trait
@@ -77,7 +77,7 @@ class Table:
 
 @per_run
 def table(conn: Connection, window: str) -> Table:
-    return Table(player_rows(conn, window))
+    return Table(detail_player_rows(conn, window))
 
 
 # the player's traits over `mine` (his games in scope), against the window's table

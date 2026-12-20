@@ -45,10 +45,13 @@ from lol_draft.services import sheet as sheet_service
 ERRORS = problem(
     404,
     "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that "
-    "emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent).",
+    "emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; "
+    "`no_round_detail`: the team has games in the window but none with in-game detail, as "
+    "objectives, economy and the maps need).",
     ErrorCode.team_not_found,
     ErrorCode.window_not_found,
     ErrorCode.no_games_in_window,
+    ErrorCode.no_round_detail,
 ) | problem(
     422,
     "both game_number and side, a filter the route cannot apply (`invalid_request`, params "

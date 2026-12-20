@@ -1072,6 +1072,7 @@
           "team_not_found",
           "window_not_found",
           "no_games_in_window",
+          "no_round_detail",
           "champion_not_found",
           "league_not_found",
           "invalid_opponent",
@@ -5168,7 +5169,7 @@
     }
   },
   "info": {
-    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,\n`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters\n(`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`. The draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
+    "description": "\nLeague of Legends draft preparation for coaches: scouting reports, map play, a live Fearless\ndraft board and series ledger, built on the GRID esports data.\n\n**One data path.** Every answer is read from the aggregate-only app database written by\n`lol-draft export` (`backend/data/app.duckdb`), the same wherever the API runs; `lol-draft serve`\nrefuses to start without it. Every answer counts the games up to the data cut (`data_cut` in\n`/api/health`).\n\n**No GRID IDs.** Teams are keyed by name slug (`/api/teams`), players by name, series by\n`YYYY-MM-DD-slugA-slugB`.\n\n**Every number is a count, a share or a measure.** A share is `count` of `total` (12 of 20\ngames); the client divides it and greys a small `total`. A measure is a value in the unit of its\nfield name (gold, per minute), beside its `games`. Two kinds of content: a record (what\nhappened, no marker) and a flag (a call whose held-out test passed, in /api/teams/{team}/flags;\n/api/accuracy says how sure we are).\n\n**Windows** are seasons and events (tournaments), never day counts;\n`/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,\n`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters\n(`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.\n\n**Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP\nBasic, any user name, the shared password; without it the answer is 401. Browser origins are\nallowed by CORS; each client is limited to a number of requests a minute (429).\n\n**Settings** (environment variables): `LOL_DRAFT_PASSWORD` turns the password gate on;\n`LOL_DRAFT_CORS_ORIGINS` is a comma-separated list of allowed origins (unset: localhost,\n127.0.0.1 and file:// pages only); `LOL_DRAFT_RATE_LIMIT` is the requests per client a minute;\n`LOL_DRAFT_APP_DB` points the API at another app database.\n\n**Team features** (`/api/teams/{team}/...`): a window is \"all\", one season or one event, and\nnothing stored for the request (a window or slice with no games) answers 404\n`no_games_in_window`, or `no_round_detail` when the team has games there but none with in-game\ndetail (result-only data) and the feature needs it: objectives, economy and the maps.\nThe draft board, ledger, forecast and lane answers read the app\ndatabase's counters, counted at the data cut. Aggregates only: no dates, no single game.\n\n**Draft lists** count each player's games by recency bucket, and carry codes and counts only\n(`Why.code`): the client words them.\n\nErrors: every 404, 413, 422, 401 and 429 is `{\"code\", \"params\"}`: a stable code and the values\nfor its\nmessage; the client words it.\n",
     "title": "lol-draft",
     "version": "0.1.0"
   },
@@ -6412,6 +6413,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -6434,7 +6445,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -6772,6 +6783,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -6794,7 +6815,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -7194,6 +7215,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -7216,7 +7247,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -7509,6 +7540,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -7531,7 +7572,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -7718,6 +7759,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -7740,7 +7791,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -7940,6 +7991,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -7962,7 +8023,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -8149,6 +8210,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -8171,7 +8242,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -8361,6 +8432,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -8383,7 +8464,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -8652,6 +8733,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -8674,7 +8765,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -8839,6 +8930,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -8861,7 +8962,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {
@@ -9048,6 +9149,16 @@
                       }
                     }
                   },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "objectives",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
                   "team_not_found": {
                     "value": {
                       "code": "team_not_found",
@@ -9070,7 +9181,7 @@
                 }
               }
             },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy and the maps need)."
           },
           "413": {
             "content": {

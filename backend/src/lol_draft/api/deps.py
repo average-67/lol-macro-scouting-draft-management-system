@@ -233,6 +233,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.team_not_found: {"team": "team-slug"},
     ErrorCode.window_not_found: {"window": "2026"},
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026", "game_number": 5},
+    ErrorCode.no_round_detail: {"team": "team-slug", "window": "2026", "feature": "objectives"},
     ErrorCode.champion_not_found: {"champion": "Ahri"},
     ErrorCode.league_not_found: {"league": "LEC"},
     ErrorCode.invalid_opponent: {

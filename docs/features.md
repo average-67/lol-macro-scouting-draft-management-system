@@ -2,6 +2,8 @@
 
 What the API serves, what it dropped and what it never built. Numbers are held out: a rule is set on earlier games (2025) and scored on later ones (2026). "Interval" is a 95% range from resampling whole series. Evidence codes: `repeats` (a held-out test passed), `history` (counted from the record, never a forecast), `estimated` (inferred, not read). The test key names its row in `/api/accuracy` (the answers carry no marker; a call that held up is a flag in `/api/teams/{team}/flags`); "-" means none. Every number here is in [evaluation.md](evaluation.md) (written by `lol-draft evaluate`) or comes from the code; a feature with no number says so.
 
+**In-game detail.** A feature built from the event feed (objectives, vision, wards, gold, creep score, jungle start, player traits, the maps, the early goals of the history) counts only the GRID games, in its numerator, its denominator and its "x of n games". Open Access games are result-only (result, minutes, draft, net worth), so they stay in the results, draft, picks and bans, history and rating features and sit in no detail total. A window with no detail game answers 404 `no_round_detail`; the evaluation scores a detail test on games with detail only.
+
 ## Served
 
 | Endpoint, field | Coach question | Evidence | Held-out number | Test key |

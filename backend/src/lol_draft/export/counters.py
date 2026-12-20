@@ -9,9 +9,9 @@ from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
     champion_names,
     champion_presence,
+    detail_team_rows,
     team_names,
     team_names_by_activity,
-    team_rows,
     team_seasons,
 )
 from lol_draft.schemas.catalog import ChampionEntry, TeamRow
@@ -66,7 +66,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
 # the early goals a team took first in its latest games: herald, grubs and dragon
 def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | int]]:
     games: dict[str, list[dict]] = defaultdict(list)
-    for r in team_rows(conn, ALL):
+    for r in detail_team_rows(conn, ALL):
         games[r["team"]].append(r)
     return [
         {"team": key, "goal": goal, "x": sum(bool(r[column]) for r in recent), "n": len(recent)}

@@ -37,6 +37,10 @@ if TYPE_CHECKING:
 
     from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery, Table
 
+# Sources that carry the in-game detail (event feed: objectives, wards, vision, gold, creep score).
+# Open Access has results, minutes, drafts and net worth only, so a detail feature counts these
+# games alone, in its numerator and its denominator.
+DETAIL_SOURCES = (GRID_SOURCE,)
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 CLOUD9 = "Cloud9"
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
@@ -66,6 +70,12 @@ class Sources:
     @classmethod
     def of(cls, table: Table) -> ColumnElement[bool]:
         return and_(table.c.source.in_(cls.chosen), cls.dated(table))
+
+    # the same, for the sources with in-game detail only
+    @classmethod
+    def detail(cls, table: Table) -> ColumnElement[bool]:
+        kept = [s for s in cls.chosen if s in DETAIL_SOURCES]
+        return and_(table.c.source.in_(kept), cls.dated(table))
 
     @classmethod
     def dated(cls, table: Table) -> ColumnElement[bool]:
@@ -142,12 +152,22 @@ def window_games(conn: Connection, window: str) -> WindowGames:
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
     query = (
-        select(*columns, *(games.c[c] for c in GAME_COLUMNS))
+        select(
+            *columns,
+            *(games.c[c] for c in GAME_COLUMNS),
+            teams.c.source.in_(DETAIL_SOURCES).label("detail"),
+        )
         .join_from(teams, games, teams.c.game == games.c.game)
         .where(in_window(conn, window), Sources.of(games), teams.c.minutes >= MIN_MINUTES)
         .order_by(teams.c.started_at, teams.c.game, teams.c.team)
     )
     return _dicts(conn, query)
+
+
+# the team rows of games with in-game detail: what every detail feature reads
+@per_run
+def detail_team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
+    return [r for r in team_rows(conn, window) if r["detail"]]
 
 
 # the team's own earliest take of each epic monster, by (game, team, kind): the time of its first
@@ -268,13 +288,23 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     red = (games.c.red == players.c.team).label("red")
     query = (
         select(
-            *columns, *(games.c[c] for c in GAME_COLUMNS), games.c.game_number, games.c.minutes, red
+            *columns,
+            *(games.c[c] for c in GAME_COLUMNS),
+            games.c.game_number,
+            games.c.minutes,
+            red,
+            players.c.source.in_(DETAIL_SOURCES).label("detail"),
         )
         .join_from(players, games, players.c.game == games.c.game)
         .where(in_window(conn, window), Sources.of(games))
         .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
     )
     return _dicts(conn, query)
+
+
+@per_run
+def detail_player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
+    return [r for r in player_rows(conn, window) if r["detail"]]
 
 
 @per_run
@@ -509,7 +539,13 @@ def _spots(
             teams.c.game, teams.c.team, teams.c.side, func.unnest(teams.c[COLUMNS[kind]]).label("s")
         )
         .join_from(teams, games, teams.c.game == games.c.game)
-        .where(in_window(conn, window), Sources.of(games), teams.c.minutes >= MIN_MINUTES, which)
+        .where(
+            in_window(conn, window),
+            Sources.of(games),
+            Sources.detail(teams),
+            teams.c.minutes >= MIN_MINUTES,
+            which,
+        )
         .subquery()
     )
     x, y = func.struct_extract(spots.c.s, "x"), func.struct_extract(spots.c.s, "y")

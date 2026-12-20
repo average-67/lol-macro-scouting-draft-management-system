@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
-from lol_draft.dao.build_reads import team_rows
+from lol_draft.dao.build_reads import detail_team_rows
 from lol_draft.schemas.enums import Side
 from lol_draft.schemas.jungle import BySide, Jungle
 from lol_draft.services.rows import latest_home, league_rows
@@ -22,7 +22,7 @@ def _rate(
 
 
 def _known(conn: Connection, window: str) -> list[Row]:
-    return [r for r in team_rows(conn, window) if r["jungle_top_start"] is not None]
+    return [r for r in detail_team_rows(conn, window) if r["jungle_top_start"] is not None]
 
 
 # A split-only team share is never a habit (25 jungle test), so read the whole season.
