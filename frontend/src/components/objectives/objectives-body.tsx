@@ -6,8 +6,9 @@ import { Kpi } from '@/components/shared/viz'
 import { enough, percent, xOfN } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
-import { FirstsTable, TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
-import { TimelineStrip } from '@/components/viz/timeline-strip'
+import { TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
+import { EarlyLanes } from './early-lanes'
+import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
 
 const THRESHOLD = 10
@@ -64,9 +65,9 @@ export function Body({ o }: { o: ObjectivesOut }) {
       </KpiStrip>
       <Block
         title="Early plan"
-        sub="Median time they take each first objective, over the games they took it first"
+        sub="Median time they take each first objective (filled), beside the league's (hollow), over the games they took it first"
       >
-        <TimelineStrip marks={earlyMarks(o)} />
+        <EarlyLanes marks={earlyMarks(o)} />
       </Block>
       <p className="mt-2 text-label text-faint">
         Games of 10:00 or longer, against the league's teams. Median first turret{' '}
@@ -106,7 +107,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       </Grid2>
 
       <TurretTable turrets={o.turrets} />
-      <FirstsTable firsts={firsts} />
+      <FirstsBySide firsts={firsts} />
       <VisionTable o={o} />
       <VisionBeforeTable rows={o.vision_before ?? []} />
     </>
