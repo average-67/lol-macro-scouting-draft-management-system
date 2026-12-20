@@ -58,21 +58,21 @@ export function ScrollCues() {
         size="icon"
         className={cn(
           CUE,
-          'bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+126px)]',
+          'bottom-4 left-[calc(50%+126px)] -translate-x-1/2 max-lg:hidden',
           !cues.more && HIDDEN,
         )}
         onClick={() => scrollBy({ top: Math.round(innerHeight * 0.7), behavior: behavior() })}
       >
-        <ChevronDown className="size-5 lg:size-4" />
+        <ChevronDown className="size-4" />
       </Button>
       <Button
         aria-label="Back to top"
         variant="ghost"
         size="icon"
-        className={cn(CUE, 'right-6 bottom-6 max-lg:hidden', !cues.away && HIDDEN)}
+        className={cn(CUE, 'right-4 bottom-4 lg:right-6 lg:bottom-6', !cues.away && HIDDEN)}
         onClick={toTop}
       >
-        <ArrowUp className="size-4" />
+        <ArrowUp className="size-5 lg:size-4" />
       </Button>
     </>
   )
