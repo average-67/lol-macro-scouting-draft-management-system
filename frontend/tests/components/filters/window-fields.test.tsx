@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
-import { RANGE_RULE, WindowChips, windowFields } from '@/components/filters/window-fields'
+import { WindowChips } from '@/components/filters/window-fields'
+import { RANGE_RULE, windowFields } from '@/components/filters/window-parts'
 import { Options } from '@/components/filters/select'
 
 globalThis.ResizeObserver ??= class {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { PageFilters } from '@/components/filters/page-filters'
-import { RANGE_RULE } from '@/components/filters/window-fields'
+import { RANGE_RULE } from '@/components/filters/window-parts'
 
 const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
