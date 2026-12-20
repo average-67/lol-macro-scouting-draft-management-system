@@ -127,7 +127,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 80: tower vision zone is a circle around the taken tower; since 2025-01-01 and page leagues
 # by default (only page teams get answers); change markers
 # 81: no tower row in vision before; the board's win chance counts the draft (tested weight)
-EXPORT_VERSION = 81
+# 82: proven bans and ban impact repeat, ward maps history (the tests on all sources)
+EXPORT_VERSION = 82
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
@@ -146,11 +147,11 @@ SERVED = {
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
     CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
-    CheckKey.proven_bans: Evidence.history,
-    CheckKey.ban_impact: Evidence.history,
+    CheckKey.proven_bans: Evidence.repeats,  # with Open Access games the share repeats
+    CheckKey.ban_impact: Evidence.repeats,  # a small drop when banned, below 0 over series
     CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
     CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
-    CheckKey.maps_wards: Evidence.estimated,  # inferred wards; the test says the map repeats
+    CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
     CheckKey.protect: Evidence.history,  # failed on the main leagues (-13.1 pts); a record
     CheckKey.ban_flags: Evidence.history,  # failed with protect on the main leagues; a record
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},

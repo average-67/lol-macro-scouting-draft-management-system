@@ -37,8 +37,9 @@ class BanImpact(Out):
     )
     code: BanImpactCode = Field(
         default=BanImpactCode.no_clear_drop,
-        description="no_clear_drop: across the league, banning a pool champion showed no clear "
-        "drop in results. A record, never a forecast.",
+        description="The league line, from test ban_impact: small_drop when banning a pool "
+        "champion lowered results a little across the league, no_clear_drop when it did not. "
+        "The champion's own counts are a record, never a forecast.",
     )
 
 

@@ -1,10 +1,10 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Share
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS, WHOLE, Part
-from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES
+from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES, SERVED
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
@@ -16,7 +16,7 @@ from lol_draft.schemas.draft_habits import (
     Repeat,
     SideChoice,
 )
-from lol_draft.schemas.enums import RepeatKind, Side
+from lol_draft.schemas.enums import BanImpactCode, CheckKey, RepeatKind, Side
 from lol_draft.services import fearless
 from lol_draft.services.counters import ban_rate, pick_rate
 from lol_draft.services.pools import BANNED, OPEN, ban_states
@@ -101,6 +101,9 @@ def _impact(
     return BanImpact(
         banned=_games(arms[BANNED], lambda g: g.won),
         open=_games(arms[OPEN], lambda g: g.won),
+        code=BanImpactCode.small_drop
+        if SERVED[CheckKey.ban_impact] == Evidence.repeats
+        else BanImpactCode.no_clear_drop,
     )
 
 

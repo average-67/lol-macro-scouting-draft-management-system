@@ -260,6 +260,7 @@ export type BanImpactCode = typeof BanImpactCode[keyof typeof BanImpactCode];
 
 export const BanImpactCode = {
   no_clear_drop: 'no_clear_drop',
+  small_drop: 'small_drop',
 } as const;
 
 /**
@@ -268,7 +269,7 @@ export const BanImpactCode = {
 export interface BanImpact {
   /** count = games they won; total = their games where the champion was in their lineup's decayed pool and the opponent banned it. */
   banned: Share;
-  /** no_clear_drop: across the league, banning a pool champion showed no clear drop in results. A record, never a forecast. */
+  /** The league line, from test ban_impact: small_drop when banning a pool champion lowered results a little across the league, no_clear_drop when it did not. The champion's own counts are a record, never a forecast. */
   code?: BanImpactCode;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;

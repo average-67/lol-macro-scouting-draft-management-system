@@ -179,9 +179,10 @@ class StepKind(StrEnum):
     pick = "pick"
 
 
-# the league line behind a champion's ban impact: banning a pool champion showed no clear drop
+# the league line behind a champion's ban impact: whether banning a pool champion lowered results
 class BanImpactCode(StrEnum):
     no_clear_drop = "no_clear_drop"
+    small_drop = "small_drop"
 
 
 # two teams' season records in one word: no probability, no rating
