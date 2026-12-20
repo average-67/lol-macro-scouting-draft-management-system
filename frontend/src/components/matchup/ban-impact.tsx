@@ -1,4 +1,5 @@
 import { useDraftHabits } from '@/api/generated'
+import { PickIcon } from '@/components/shared/pick-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,12 +40,21 @@ export function BanImpact({
           No pool champion was banned against them in this window.
         </p>
       ) : (
-        <PairedBars
-          rows={rows}
-          label="Games won with the champion banned and open"
-          withLabel="Banned"
-          withoutLabel="Open"
-        />
+        <ul aria-label="Games won with the champion banned and open" className="grid gap-4">
+          {rows.map((r) => (
+            <li key={r.key} className="flex items-start gap-3">
+              <PickIcon kind="champion" name={r.key} size={32} />
+              <div className="min-w-0 flex-1">
+                <PairedBars
+                  rows={[r]}
+                  label={`${r.key}: games won banned and open`}
+                  withLabel="Banned"
+                  withoutLabel="Open"
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </Block>
   )

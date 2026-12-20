@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { ChampionCount } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { PickIcon } from '@/components/shared/pick-icon'
+import { usePick } from '@/hooks/use-pick'
+import { BannedPick } from './banned-pick'
 import { Share } from '@/components/shared/count'
 
 export function Counts({
@@ -14,6 +16,7 @@ export function Counts({
   banned?: boolean
   children?: ReactNode
 }) {
+  const { pick } = usePick()
   return (
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
@@ -24,10 +27,17 @@ export function Counts({
           <table className="w-full border-collapse">
             <tbody>
               {rows.map((r) => (
-                <tr key={r.champion} className="h-9 border-b border-border">
+                <tr
+                  key={r.champion}
+                  className={`h-9 border-b border-border ${pick === r.champion ? 'bg-accent-tint' : ''}`}
+                >
                   <td>
                     <span className="flex items-center gap-2.5">
-                      <ChampionIcon name={r.champion} banned={banned} />
+                      {banned ? (
+                        <BannedPick name={r.champion} />
+                      ) : (
+                        <PickIcon kind="champion" name={r.champion} />
+                      )}
                       {r.champion}
                     </span>
                   </td>

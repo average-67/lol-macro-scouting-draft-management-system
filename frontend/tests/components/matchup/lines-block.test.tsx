@@ -21,6 +21,7 @@ vi.mock('@/api/generated', async (orig) => ({
   }),
 }))
 
+vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, toggle: () => {} }) }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)

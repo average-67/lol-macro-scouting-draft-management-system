@@ -1,14 +1,17 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/count'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
+import { pct } from '@/lib/stats/count'
+import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
 function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner: string }) {
+  const { pick } = usePick()
   return (
     <div>
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
@@ -17,10 +20,19 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
       ) : (
         <ul className="divide-y divide-border">
           {lines.map((l) => (
-            <li key={l.champion} className="py-2 first:pt-0 last:pb-0">
+            <li
+              key={l.champion}
+              className={`py-2 first:pt-0 last:pb-0 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
+            >
               <div className="flex items-center gap-2.5">
-                <ChampionIcon name={l.champion} banned />
-                <span className="flex-1 font-medium">{l.champion}</span>
+                <BannedPick name={l.champion} />
+                <span className="w-20 shrink-0 font-medium">{l.champion}</span>
+                <span className="h-2 min-w-8 flex-1 rounded-full bg-track" aria-hidden>
+                  <span
+                    className={`block h-full rounded-full bg-primary ${l.rate.total < 8 ? 'opacity-45' : ''}`}
+                    style={{ width: `${pct(l.rate)}%` }}
+                  />
+                </span>
                 <Share value={l.rate} compact />
                 <span className="w-20 text-right text-muted-foreground">
                   {l.elsewhere ? <Share value={l.elsewhere} compact /> : '—'}
@@ -62,7 +74,7 @@ export function LinesBlock({
       ) : !l ? (
         <p className="text-muted-foreground">Could not load this list.</p>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-6 lg:grid-cols-2">
           <LineList
             title={`Protect: ${names.opponent} banned against ${names.team}`}
             lines={l.protect}

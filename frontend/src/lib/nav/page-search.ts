@@ -29,7 +29,7 @@ export const PAGE_KEYS = {
   objectives: ['window', 'side'],
   maps: ['window'],
   economy: ['window', 'side'],
-  matchup: ['window', 'vs', 'gone'],
+  matchup: ['window', 'vs', 'gone', 'pick'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
