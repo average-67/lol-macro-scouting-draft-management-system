@@ -41,13 +41,6 @@ class Coverage(Out):
     total: int = Field(description="All such slots: players x games left; 0 once the series ends.")
 
 
-class StreakEnded(Out):
-    """A champion the team banned in each of the last two games and left open now."""
-
-    team: str = Field(description="Slug of the team that dropped the ban.")
-    champion: str = Field(description="Champion name.")
-
-
 class StageSummary(Out):
     """One completed game for one team: picks its players had played before, and new ones."""
 
@@ -170,9 +163,6 @@ class Ledger(Out):
     )
     coverage: dict[str, Coverage] = Field(
         description="Team slug -> how far open comfort picks cover the games left."
-    )
-    streak_ended: list[StreakEnded] = Field(
-        description="Two-game ban streaks dropped now; empty before game 3 or once the series ends."
     )
     new_on_stage: list[StageSummary] = Field(
         description="Per completed game, one entry per team, in game order."

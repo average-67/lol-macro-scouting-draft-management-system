@@ -4,8 +4,6 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import SHRINK_K
-from lol_draft.core.stats import lift, shrink_mean
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
@@ -15,7 +13,7 @@ from lol_draft.schemas.draft_habits import (
     Record,
     SideChoice,
 )
-from lol_draft.schemas.enums import Role, Side
+from lol_draft.schemas.enums import Side
 from lol_draft.services import fearless
 from lol_draft.services.counters import ban_rate, pick_rate
 from lol_draft.services.pools import BANNED, OPEN, ban_states
@@ -103,13 +101,6 @@ def _impact(
     )
 
 
-def _shrunk(rate: Share, base: Share) -> float:
-    own = rate.count / rate.total if rate.total else 0.0
-    return round(
-        shrink_mean(own, rate.total, base.count / base.total if base.total else 0.0, SHRINK_K), 4
-    )
-
-
 def champions(
     rows: list[TeamGame],
     team: str,
@@ -120,16 +111,14 @@ def champions(
     by_game = {(r.game, r.team): r for r in everyone}
     rival = {r.game: by_game.get((r.game, r.opponent)) for r in mine}
     against = {g: _of(o, "ban") if o else set() for g, o in rival.items()}
-    against_pick = {g: _of(o, "pick") if o else set() for g, o in rival.items()}
     picks = {r.game: _of(r, "pick") for r in mine}
     bans = {r.game: _of(r, "ban") for r in mine}
     others = league_rows(rows, team)
     league = Counter(c for r in others for c in _of(r, "pick"))
-    seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against_pick[r.game])
+    seen = Counter(c for r in mine for c in picks[r.game] | bans[r.game] | against[r.game])
     picked_in: dict[str, list[TeamGame]] = defaultdict(list)
     banned: dict[str, list[TeamGame]] = defaultdict(list)
     banned_against: dict[str, list[TeamGame]] = defaultdict(list)
-    picked_against: Counter[str] = Counter()
     for r in mine:
         for c in picks[r.game]:
             picked_in[c].append(r)
@@ -137,7 +126,6 @@ def champions(
             banned[c].append(r)
         for c in against[r.game]:
             banned_against[c].append(r)
-        picked_against.update(against_pick[r.game])
     out = []
     for c, _ in ranked(seen):
         picked = picked_in[c]
@@ -148,25 +136,13 @@ def champions(
                 champion=c,
                 picked=rate,
                 league=base,
-                lift=lift(rate, base),
-                shrunk=_shrunk(rate, base),
                 won=Share(count=sum(r.won for r in picked), total=len(picked)),
                 ban_impact=_impact(mine, states or {}, c),
                 banned=ban_rate(banned[c], len(mine)),
                 banned_against=ban_rate(banned_against[c], len(mine)),
-                picked_against=Share(count=picked_against[c], total=len(mine)),
-                played_by=dict(ranked(Counter(r.player_of[c] for r in picked if c in r.player_of))),
-                roles={
-                    Role(k): v
-                    for k, v in ranked(
-                        Counter(role for r in picked for role, x in r.picks.items() if x == c)
-                    )
-                },
             )
         )
-    # furthest from the league first (the shrunk share, so few games do not lead): a team scouting
-    # itself reads its biggest departures on top
-    return sorted(out, key=lambda c: -abs(c.shrunk - c.league.count / (c.league.total or 1)))
+    return out
 
 
 def counted(

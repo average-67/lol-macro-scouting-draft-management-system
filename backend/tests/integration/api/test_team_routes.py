@@ -89,7 +89,7 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
         out = client.get(f"/api/teams/{A}/matchup", params=params).json()
         records = out["strength"]["records"]
         assert {k: r["total"] for k, r in records.items()} == {A: 24, B: 24}
-        assert out["strength"]["word"] in {"close", "clear_edge"}
+        assert out["strength"]["word"] in {"close", "edge"}
         assert all(b["rate"]["total"] == 24 for b in out["our_bans"])
     other = client.get(f"/api/teams/{B}/matchup", params={"opponent": A}).json()
     assert other["our_bans"] == out["their_bans"]

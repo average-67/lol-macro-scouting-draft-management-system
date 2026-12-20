@@ -15,12 +15,13 @@ from lol_draft.core.order import ranked
 from lol_draft.core.rules import ACCURACY_OF, SERVED
 from lol_draft.schemas.enums import AccuracyKind, Trend
 from lol_draft.schemas.flags import Flag, FlagsOut
+from lol_draft.services.economy import trend_of
 from lol_draft.services.rows import TeamGame, league_rows
 
 if TYPE_CHECKING:
     from lol_draft.schemas.draft_habits import HabitsOut
     from lol_draft.schemas.economy import EconomyOut
-    from lol_draft.schemas.objectives import MacroLine, ObjectivesOut
+    from lol_draft.schemas.objectives import ObjectivesOut
     from lol_draft.schemas.players import PlayersOut
 
 HELD = {ACCURACY_OF[k] for k, e in SERVED.items() if k in ACCURACY_OF and e == Evidence.repeats}
@@ -77,17 +78,17 @@ def protect_lines(rows: list[TeamGame], team: str) -> list[Flag]:
     ]
 
 
-def _measure(kind: AccuracyKind, line: MacroLine) -> Flag | None:
-    if line.games.count < THIN:
+def _measure(kind: AccuracyKind, value: float, league: float, games: Share) -> Flag | None:
+    if games.count < THIN:
         return None
     return Flag(
         kind=kind,
         subject=None,
-        count=line.games.count,
-        total=line.games.total,
+        count=games.count,
+        total=games.total,
         league=None,
-        value=line.team,
-        league_value=line.league,
+        value=value,
+        league_value=league,
     )
 
 
@@ -109,11 +110,18 @@ def measure_lines(
                 league_value=None,
             )
         )
-    if economy.gd15 is not None and economy.gd15.trend in (Trend.ahead, Trend.behind):
-        out.append(_measure(AccuracyKind.gd15, economy.gd15))
+    gd = economy.gd15
+    if gd is not None and trend_of(gd.gold_at_15, gd.games.count) != Trend.even:
+        out.append(_measure(AccuracyKind.gd15, gd.gold_at_15, 0.0, gd.games))
+    v, w = objectives.vision, objectives.wards_cleared
     out += [
-        _measure(AccuracyKind.vision, objectives.vision),
-        _measure(AccuracyKind.wards_cleared, objectives.wards_cleared),
+        _measure(AccuracyKind.vision, v.vision_per_min, v.league_vision_per_min, v.games),
+        _measure(
+            AccuracyKind.wards_cleared,
+            w.wards_cleared_per_min,
+            w.league_wards_cleared_per_min,
+            w.games,
+        ),
     ]
     for p in players.players:
         out += [

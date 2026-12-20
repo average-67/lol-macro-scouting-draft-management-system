@@ -46,7 +46,7 @@ def _own_league(league: str) -> bool:
 
 
 def word_for(gap_points: Fraction | float) -> StrengthWord:
-    return StrengthWord.clear_edge if gap_points >= CUTOFF_POINTS else StrengthWord.close
+    return StrengthWord.edge if gap_points >= CUTOFF_POINTS else StrengthWord.close
 
 
 class SeasonRecords:
@@ -212,7 +212,6 @@ def empty_pools(
                 champion=c,
                 games=Share(count=played[c], total=len(theirs)),
                 won=Share(count=won[c], total=played[c]),
-                pool=True,
             )
             for c, _ in ranked(Counter({c: played[c] for c in comfort[p.player] if played[c]}))
         ]

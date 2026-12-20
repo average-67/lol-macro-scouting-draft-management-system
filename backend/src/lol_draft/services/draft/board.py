@@ -3,8 +3,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
-from lol_draft.schemas.drafter import Option, StepOptions, Why
-from lol_draft.schemas.enums import Role, WhyCode
+from lol_draft.schemas.drafter import StepOptions
+from lol_draft.schemas.enums import Role
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
@@ -56,24 +56,6 @@ def _series_bans(s: SeriesIn) -> dict[str, frozenset[str]]:
             if a.kind == "ban" and a.champion and a.team in bans:
                 bans[a.team].add(a.champion)
     return {team: frozenset(v) for team, v in bans.items()}
-
-
-# 17-D1 context only; it does not change the order
-def _with_lane_edge(
-    counts: CounterDao, options: list[Option], enemy: dict[str, str]
-) -> list[Option]:
-    out = []
-    for o in options:
-        role = o.role
-        edge = lane_edges(counts, role, enemy[role]).get(o.champion) if role in enemy else None
-        if role is None or edge is None:
-            out.append(o)
-            continue
-        why = Why(
-            code=WhyCode.lane_edge, subject=enemy[role], edge_gold=round(edge.edge), n=edge.met
-        )
-        out.append(o.model_copy(update={"why": [*o.why, why]}))
-    return out
 
 
 def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> list[LaneMatch]:
@@ -136,8 +118,6 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     )
     drafter = Drafter(counts)
     options = drafter.options(situation)
-    if team == s.teams[0] and step.kind == "pick":
-        options = _with_lane_edge(counts, options, {r: c for c, r in picked[opponent] if r})
     roles = drafter.role_order(situation, drafter.open_roles(situation, team))
     board["options"] = StepOptions(
         team=team,

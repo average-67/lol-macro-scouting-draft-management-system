@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from statistics import fmean, median
 from typing import TYPE_CHECKING, Any
 
@@ -7,16 +8,15 @@ from lol_draft.core.stats import MIN_MEAN, shrink_mean
 from lol_draft.dao.build_reads import team_rows
 from lol_draft.schemas.enums import FirstThing, Side
 from lol_draft.schemas.objectives import (
-    BlueWins,
     ControlWards,
-    FirstFact,
+    DragonShare,
     FirstSide,
     FirstTake,
-    LateStyle,
-    MacroLine,
     ObjectivesOut,
     SidesBaseline,
     Turret,
+    Vision,
+    WardsCleared,
 )
 from lol_draft.services import jungle
 from lol_draft.services.rows import latest_home, league_rows
@@ -97,12 +97,27 @@ class Scope:
         self.team = team
 
 
-def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: int) -> MacroLine:
+@dataclass(frozen=True)
+class Mean:
+    """One team average beside the league's, pulled toward the league by its sample size.
+
+    Not served: the answers carry `team`, `league` and `games`; `shrunk` and `trend` feed the
+    evaluation and the gd15 flag.
+    """
+
+    team: float
+    league: float
+    league_games: int
+    shrunk: float
+    games: Share
+
+
+def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: int) -> Mean:
     values = [r[column] for r in mine if r[column] is not None]
     base = [r[column] for r in league if r[column] is not None]
     prior = fmean(base) if base else 0.0
     mean = fmean(values) if len(values) >= MIN_MEAN else prior
-    return MacroLine(
+    return Mean(
         team=round(mean, 4),
         league=round(prior, 4),
         league_games=len(base),
@@ -230,30 +245,22 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
     return out
 
 
-def firsts(cell: list[Row]) -> list[FirstFact]:
-    out = []
-    for first, column in FIRSTS.items():
-        had = [r for r in cell if r[column]]
-        rate = Share(count=sum(bool(r["win"]) for r in had), total=len(had))
-        out.append(FirstFact(first=first, rate=rate))
-    return out
+def dragon_share(mine: list[Row], league: list[Row]) -> DragonShare:
+    def dragons(rows: list[Row]) -> Share:
+        return Share(
+            count=sum(r["dragons"] or 0 for r in rows),
+            total=sum(r["dragons_total"] or 0 for r in rows),
+        )
 
-
-# one pooled fact, never a per-split edge
-def blue_wins(rows: list[Row], cell: list[Row]) -> BlueWins:
-    blue = [r for r in cell if r["side"] == Side.blue]
-    rate = Share(count=sum(bool(r["win"]) for r in blue), total=len(blue))
-    everyone = [r for r in rows if r["side"] == Side.blue]
-    return BlueWins(
-        rate=rate,
-        pooled=Share(count=sum(bool(r["win"]) for r in everyone), total=len(everyone)),
-    )
+    return DragonShare(dragons=dragons(mine), league=dragons(league))
 
 
 def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWards:
     base = line(mine, league, "bought_pm", K["bought"], total=total)
     return ControlWards(
-        **dict(base),
+        buys_per_min=base.team,
+        league_buys_per_min=base.league,
+        games=base.games,
         placed=Share(
             count=sum(r["control_wards_enemy"] for r in mine),
             total=sum(r["control_wards"] for r in mine),
@@ -261,17 +268,17 @@ def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWard
     )
 
 
-def late_game(mine: list[Row], league: list[Row]) -> LateStyle | None:
-    snapshots = sum(r["late_snapshots"] or 0 for r in mine)
-    if not snapshots:
-        return None
-    return LateStyle(
-        grouped=Share(count=sum(r["late_grouped"] or 0 for r in mine), total=snapshots),
-        league=Share(
-            count=sum(r["late_grouped"] or 0 for r in league),
-            total=sum(r["late_snapshots"] or 0 for r in league),
-        ),
-        games=sum(bool(r["late_snapshots"]) for r in mine),
+def vision(mine: list[Row], league: list[Row], total: int) -> Vision:
+    base = line(mine, league, "vision_pm", K["vision"], total=total)
+    return Vision(vision_per_min=base.team, league_vision_per_min=base.league, games=base.games)
+
+
+def wards_cleared(mine: list[Row], event: list[Row], total: int) -> WardsCleared:
+    base = line(mine, event, "wards_pm", K["wards"], total=total)
+    return WardsCleared(
+        wards_cleared_per_min=base.team,
+        league_wards_cleared_per_min=base.league,
+        games=base.games,
     )
 
 
@@ -281,22 +288,14 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         return None
     total = len(s.mine)
     event = [r for r in s.rows if r["event"] == s.last["event"]]
-    cell = [
-        r for r in s.rows if r["league"] == s.last["league"] and r["season"] == s.last["season"]
-    ]
     mine, league = with_opponent(s.mine, s.rows), with_opponent(s.league, s.rows)
     return ObjectivesOut(
         turrets=turrets(mine, league),
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
-        dragon_share=line(s.mine, s.league, "dragon_share", K["dragon"], total=total),
+        dragon_share=dragon_share(s.mine, s.league),
         control_wards=control_wards(s.mine, s.league, total),
-        vision=line(s.mine, s.league, "vision_pm", K["vision"], total=total),
-        wards_cleared=line(s.mine, event, "wards_pm", K["wards"], total=total),
-        late_game=late_game(s.mine, s.league),
-        competition=s.last["league"],
-        season=s.last["season"],
-        firsts=firsts(cell),
-        blue_wins=blue_wins(s.rows, cell),
+        vision=vision(s.mine, s.league, total),
+        wards_cleared=wards_cleared(s.mine, event, total),
         jungle=jungle.build(conn, team, window) if part == WHOLE else None,
     )

@@ -111,7 +111,11 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
 # 75: merged with the league presence (`/api/champions/presence`, table `champion_presence`)
-EXPORT_VERSION = 75
+# 76: per-answer diet: habits champions lose lift, shrunk, picked_against, played_by, roles; players
+# lose career, kept, stale, tags, pool; objectives lose firsts, blue_wins, late_game; economy loses
+# the gold curve and closes_when_ahead; the ledger loses streak_ended; `Option` is x of n, no
+# `sure`, no lane_edge reason; the win chance is `blue` and `red` percent
+EXPORT_VERSION = 76
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

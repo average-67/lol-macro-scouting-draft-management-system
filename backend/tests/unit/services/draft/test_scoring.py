@@ -4,8 +4,8 @@ from dataclasses import replace
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.stats import x_of_n
-from lol_draft.schemas.enums import Sureness, WhyCode
-from lol_draft.services.draft.scoring import Drafter, sureness
+from lol_draft.schemas.enums import WhyCode
+from lol_draft.services.draft.scoring import Drafter, Sureness, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
 
@@ -109,12 +109,19 @@ def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> 
     assert c.presence().get("mid", {}).get("Riven") is None
 
 
-def test_pick_lists_are_tagged_sure_or_open_by_the_weight_their_top_5_hold() -> None:
-    options = Drafter(counts()).options(situation("pick"))
-    assert next(o for o in options if o.role == "top").sure == Sureness.sure
+def test_sureness_is_scored_by_the_weight_the_top_5_hold() -> None:
+    assert sureness(0.8) == Sureness.sure
     assert sureness(0.5) == Sureness.open
     assert sureness(0.65) is None
-    assert all(o.sure is None for o in Drafter(counts()).options(situation("ban")))
+
+
+def test_an_option_reads_as_x_of_n_from_its_first_counted_reason() -> None:
+    options = Drafter(counts()).options(situation("pick"))
+    top = next(o for o in options if o.role == "top")
+    assert top.why[0].rate is not None
+    assert (top.count, top.total) == (top.why[0].rate.count, top.why[0].rate.total)
+    bans = Drafter(counts()).options(situation("ban"))
+    assert all(o.total > 0 for o in bans)
 
 
 def test_first_picks_take_each_champion_once_over_all_roles() -> None:

@@ -4,12 +4,13 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.drafter import Option, Why
-from lol_draft.schemas.enums import Role, Sureness, WhyCode
+from lol_draft.schemas.enums import Role, WhyCode
 
 if TYPE_CHECKING:
     from lol_draft.services.draft.counts import DraftCounts
@@ -31,6 +32,13 @@ PRESENCE_SHOWN = 0.2  # a pick's ban rate is named as a reason from here
 SURE_SHARE = 0.74  # top fifth of 2025 H2 pick lists by top-5 share of the score
 OPEN_SHARE = 0.60  # bottom fifth
 SHOWN = 5  # 2026 test: a 6th name adds under 5 points of hits in every list
+
+
+# a pick list's concentration, only scored by `lol-draft evaluate`; never served
+class Sureness(StrEnum):
+    sure = "sure"
+    open = "open"
+
 
 type Scored = list[tuple[float, Option]]
 
@@ -88,17 +96,10 @@ class Drafter:
             top = sorted(score, key=lambda c: (-score[c], c))[:shown]
             shares[role] = sum(score[c] for c in top) / (sum(score.values()) or 1.0)
             lane = _Lane(role, seat, enemy, answers, told, paired)
-            sure = sureness(shares[role])
             out[role] = [
                 (
                     round(score[c], 4),
-                    Option(
-                        champion=c,
-                        role=Role(role),
-                        sure=sure,
-                        why=self._pick_why(s, lane, c, team),
-                        flex=self.flex(c, role),
-                    ),
+                    _option(c, Role(role), self._pick_why(s, lane, c, team), self.flex(c, role)),
                 )
                 for c in top
             ]
@@ -188,14 +189,7 @@ class Drafter:
             rate = Share(count=league[c], total=games_seen)
             why = [*tally.why[c], Why(code=WhyCode.league_bans_phase, phase=s.phase, rate=rate)]
             role = tally.role.get(c)
-            out.append(
-                Option(
-                    champion=c,
-                    role=Role(role) if role else None,
-                    why=why,
-                    flex=self.flex(c, role),
-                )
-            )
+            out.append(_option(c, Role(role) if role else None, why, self.flex(c, role)))
         return out
 
     # held out 2026: 1693 of 2658 phase-1 bans in the top 5, docs/evaluation.md
@@ -259,6 +253,14 @@ class _Tally:
     def top(self, shown: int, gone: frozenset[str]) -> list[str]:
         left = [c for c in self.total if c not in gone]
         return sorted(left, key=lambda c: (-self.total[c], c))[:shown]
+
+
+# the row's x of n: the first reason that carries a count
+def _option(champion: str, role: Role | None, why: list[Why], flex: list[Role]) -> Option:
+    head = next((w.rate for w in why if w.rate), Share(count=0, total=0))
+    return Option(
+        champion=champion, role=role, why=why, count=head.count, total=head.total, flex=flex
+    )
 
 
 def sureness(share: float) -> Sureness | None:

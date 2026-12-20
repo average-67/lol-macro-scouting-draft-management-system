@@ -167,13 +167,12 @@ def test_the_filters_list_players_champions_and_roles_that_cut_the_rows(client: 
     role = body["roles"][0]["value"]
     econ = _get(client, "economy", role=role, window="all").json()
     assert {r["role"] for r in econ["roles"] + econ["players"]} <= {role}
-    for field in ("gd15", "gold", "closes_when_ahead", "outer_plates"):
+    for field in ("gd15", "outer_plates"):
         assert econ[field] is None
     whole = _get(client, "economy", window="all").json()
     assert whole["gd15"] is not None
-    assert whole["closes_when_ahead"] is not None
     for cut in ({"player": who}, {"role": role}, {"champion": champ}):
         page = _get(client, "players", window="all", **cut).json()
-        assert (page["kept"], page["event"], page["stale"]) == (None, None, None)
+        assert page["event"] is None
     assert _get(client, "players", window="all").json()["event"]
     assert _get(client, "players", player="nobody", window="all").json()["players"] == []

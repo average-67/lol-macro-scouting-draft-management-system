@@ -2,31 +2,44 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import FirstThing, Trend
+from lol_draft.schemas.enums import FirstThing
 from lol_draft.schemas.jungle import Jungle
 from lol_draft.schemas.window import Windowed
 
 
-class MacroLine(Out):
-    """One team average beside the league's, pulled toward the league by its sample size."""
+class DragonShare(Out):
+    """The dragons the team took of all dragons in its games, beside the league's."""
 
-    team: float = Field(
-        description="The team's mean over its games in scope; the league mean with under 2 games."
+    dragons: Share = Field(
+        description="count = dragons they took; total = dragons taken by either team, in their "
+        "games in scope."
     )
-    league: float = Field(description="Mean over the comparison set; 0 for gold at 15 (zero-sum).")
-    league_games: int = Field(description="Comparison-set teamgames with a value.")
-    shrunk: float = Field(
-        description="team pulled toward league with a fixed number of pseudo-games: the value "
-        "to read when games are few."
+    league: Share = Field(
+        description="The same over every other team's games in the comparison set."
     )
+
+
+class Vision(Out):
+    """Vision score per minute, the team's mean beside the league's."""
+
+    vision_per_min: float = Field(description="The team's mean over its games with a value.")
+    league_vision_per_min: float = Field(description="Mean over the comparison set.")
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
         "longer)."
     )
-    trend: Trend | None = Field(
-        default=None,
-        description="Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, "
-        "else even. Null on every other line.",
+
+
+class WardsCleared(Out):
+    """Wards cleared per minute, the team's mean beside the league's latest event."""
+
+    wards_cleared_per_min: float = Field(description="The team's mean over its games with a value.")
+    league_wards_cleared_per_min: float = Field(
+        description="Mean over the team's latest event, other teams."
+    )
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope (10:00 or "
+        "longer)."
     )
 
 
@@ -44,13 +57,16 @@ class SidesBaseline(Out):
     their_red: int = Field(description="The team's counted games on red.")
 
 
-class ControlWards(MacroLine):
+class ControlWards(Out):
     """Control Wards bought per minute, read off the purchase events; where they were placed is
-    inferred.
+    inferred."""
 
-    The line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.
-    """
-
+    buys_per_min: float = Field(description="The team's mean over its games with a value.")
+    league_buys_per_min: float = Field(description="Mean over the comparison set.")
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope (10:00 or "
+        "longer)."
+    )
     placed: Share = Field(
         description="count = control wards placed past the halfway line; total = control wards "
         "placed, "
@@ -103,41 +119,8 @@ class Turret(Out):
     lost_clock: float | None = Field(description="Median clock when they lost it; null under 2.")
 
 
-class FirstFact(Out):
-    """A league fact: how often the game's winner had one first."""
-
-    first: FirstThing = Field(description="The first: tower, herald, dragon, blood or grubs.")
-    rate: Share = Field(
-        description="count = games the winner had it; total = games someone had it."
-    )
-
-
-class BlueWins(Out):
-    """Blue-side wins in the team's latest league and season."""
-
-    rate: Share = Field(description="count = blue wins; total = games, that league and season.")
-    pooled: Share = Field(description="count = blue wins; total = games, every league in scope.")
-
-
-class LateStyle(Out):
-    """How the team plays the late game: grouped or split, read from where its players stand.
-
-    From 20:00 on a position is read every 15 s: the players outside their base (more than
-    3,500 units from their start; at least four) are grouped when they form one chain with no
-    gap over 4,500 units, else split. A style, not a forecast.
-    """
-
-    grouped: Share = Field(
-        description="count = snapshots with the players outside base grouped; total = snapshots "
-        "with "
-        "four or more players outside base (unit snapshots)."
-    )
-    league: Share = Field(description="The same over every other team's games in the window.")
-    games: int = Field(description="The team's games the snapshots come from.")
-
-
 class ObjectivesOut(Windowed):
-    """Turrets, the first turret, dragons, vision and the league's firsts."""
+    """Turrets, the first turret, first takes, dragons and vision."""
 
     turrets: list[Turret] = Field(description="The nine lane turrets, top1 to bot3.")
     first_turret: FirstTake = Field(description="The game's first turret.")
@@ -145,26 +128,14 @@ class ObjectivesOut(Windowed):
         description="Herald, dragon and grubs: their first-take rate beside the league's for "
         "their side mix."
     )
-    dragon_share: MacroLine = Field(description="Share of the game's dragons they took, 0..1.")
+    dragon_share: DragonShare = Field(description="The dragons they took of all dragons.")
     control_wards: ControlWards = Field(
         description="Control Wards bought per minute (the line), and the share placed past the "
         "halfway line between the bases (`placed`)."
     )
-    vision: MacroLine = Field(description="Vision score per minute.")
-    wards_cleared: MacroLine = Field(
+    vision: Vision = Field(description="Vision score per minute.")
+    wards_cleared: WardsCleared = Field(
         description="Wards cleared per minute, against the team's latest event."
-    )
-    competition: str = Field(
-        description="The team's latest home league (competition) in scope, for the facts."
-    )
-    season: int = Field(description="The season of that league, for the facts.")
-    firsts: list[FirstFact] = Field(
-        description="That league and season: how often the winner had each first."
-    )
-    blue_wins: BlueWins = Field(description="Blue-side wins in that league and season.")
-    late_game: LateStyle | None = Field(
-        default=None,
-        description="Grouped or split late game; null when no game has a late-game snapshot.",
     )
     jungle: Jungle | None = Field(
         default=None,

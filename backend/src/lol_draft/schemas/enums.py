@@ -95,11 +95,6 @@ class Role(StrEnum):
     support = "support"
 
 
-class PlayerTag(StrEnum):
-    new_to_pro = "new_to_pro"
-    new_this_split = "new_this_split"
-
-
 class Trend(StrEnum):
     ahead = "ahead"
     behind = "behind"
@@ -145,7 +140,6 @@ class WhyCode(StrEnum):
     team_banned_series = "team_banned_series"
     banned_against_opponent = "banned_against_opponent"
     team_banned_versus = "team_banned_versus"
-    lane_edge = "lane_edge"
 
 
 # what a player trait measures; each has its own test, `trait_<key>` in CheckKey
@@ -176,15 +170,15 @@ class StepKind(StrEnum):
     pick = "pick"
 
 
-class Sureness(StrEnum):
-    sure = "sure"
-    open = "open"
+# the league line behind a champion's ban impact: banning a pool champion showed no clear drop
+class BanImpactCode(StrEnum):
+    no_clear_drop = "no_clear_drop"
 
 
 # two teams' season records in one word: no probability, no rating
 class StrengthWord(StrEnum):
     close = "close"
-    clear_edge = "clear_edge"
+    edge = "edge"
     none = "none"
 
 
@@ -316,7 +310,6 @@ class HistoryKind(StrEnum):
     side_by_game = "side_by_game"
     our_bans = "our_bans"
     their_bans = "their_bans"
-    late_game = "late_game"
     jungle_start = "jungle_start"
     kill_maps = "kill_maps"
     death_maps = "death_maps"

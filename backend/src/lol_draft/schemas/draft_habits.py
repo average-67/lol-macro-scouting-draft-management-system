@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Role, Side
+from lol_draft.schemas.enums import BanImpactCode, Side
 from lol_draft.schemas.fearless import Fearless
 from lol_draft.schemas.window import Windowed
 
@@ -30,6 +30,11 @@ class BanImpact(Out):
         "banned "
         "by neither team and not locked by an earlier game of the series."
     )
+    code: BanImpactCode = Field(
+        default=BanImpactCode.no_clear_drop,
+        description="no_clear_drop: across the league, banning a pool champion showed no clear "
+        "drop in results. A record, never a forecast.",
+    )
 
 
 class ChampionStat(Out):
@@ -41,35 +46,15 @@ class ChampionStat(Out):
         description="count = teamgames in scope that picked it; total = teamgames in scope, other "
         "teams."
     )
-    lift: float = Field(
-        description="picked count/total minus league count/total, 4 decimals: how much more often "
-        "they "
-        "pick it than the other teams."
-    )
-    shrunk: float = Field(
-        description="The picked share pulled toward the league's share with 80 pseudo-games, 0..1: "
-        "the figure the list is ordered by, so a share over few games does not lead. An "
-        "estimate (test champion_shrink in /api/accuracy); `picked` stays the count."
-    )
     won: Share = Field(description="count = games they won with it; total = games they picked it.")
     ban_impact: BanImpact | None = Field(
         default=None,
         description="Their results when the champion was in their lineup's pool and banned "
-        "against them, beside when it was open (test ban_impact, a league line in "
-        "/api/accuracy); null when it was never in their pool in scope.",
+        "against them, beside when it was open; null when it was never in their pool in scope.",
     )
     banned: Share = Field(description="count = games they banned it; total = their games.")
     banned_against: Share = Field(
         description="count = games their opponent banned it; total = their games."
-    )
-    picked_against: Share = Field(
-        description="count = games their opponent picked it; total = their games."
-    )
-    played_by: dict[str, int] = Field(
-        description="Player name -> games on it, most first (ties by name)."
-    )
-    roles: dict[Role, int] = Field(
-        description="Role it was played in -> games, most first; 2+ roles = a flex pick."
     )
 
 
@@ -123,9 +108,8 @@ class HabitsOut(Windowed):
 
     record: Record = Field(description="Win record in scope.")
     champions: list[ChampionStat] = Field(
-        description="Every champion they picked, banned or faced as an opponent pick, furthest "
-        "from the league first: the size of `shrunk` minus the league's share, either way (ties: "
-        "most games, then name)."
+        description="Every champion they picked, banned or had banned against them, most games "
+        "first (ties by name)."
     )
     first_bans: list[ChampionCount] = Field(
         description="Banned in the first ban phase: count = games; total = their games; top 6."

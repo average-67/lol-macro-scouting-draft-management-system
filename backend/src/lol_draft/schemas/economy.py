@@ -3,63 +3,44 @@ from pydantic import Field
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.objectives import MacroLine
 from lol_draft.schemas.window import Windowed
 
 
-class Ahead(Out):
-    """How often the team was ahead in gold at two minutes."""
+class Gd15(Out):
+    """The team's gold lead at 15:00 against the opponent."""
 
-    at_15: Share = Field(description="count = games ahead at 15:00; total = games that reached it.")
-    at_20: Share = Field(description="count = games ahead at 20:00; total = games that reached it.")
-
-
-class GoldCurve(Out):
-    """The team's mean gold lead minute by minute, overall and in wins and losses."""
-
-    lead: list[float] = Field(
-        description="Mean own-minus-enemy gold at minute 1, 2, ... (index 0 = 1:00), up to the "
-        "last minute 2+ games reached."
+    gold_at_15: float = Field(
+        description="Mean own-minus-enemy team gold at 15:00 over the games with a value; the "
+        "other teams' mean is 0 (a lead is zero-sum)."
     )
-    games: list[int] = Field(description="Games that reached each minute, same index as lead.")
-    win_games: list[int] = Field(description="Wins that reached each minute, same index as lead.")
-    loss_games: list[int] = Field(
-        description="Losses that reached each minute, same index as lead."
+    ahead_in: Share = Field(
+        description="count = games ahead in gold at 15:00; total = games with a value."
     )
-    wins: list[float | None] = Field(
-        description="Mean in wins; null unless at least 2 wins and 2 losses reached the minute."
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope."
     )
-    losses: list[float | None] = Field(
-        description="Mean in losses; null unless at least 2 wins and 2 losses reached the minute."
-    )
-    ahead: Ahead = Field(description="Games ahead at 15:00 and 20:00.")
 
 
 class RoleLane(Out):
     """The team's lane gold at 15:00 in one role against the opposing laner."""
 
     role: Role = Field(description="The role.")
-    gd15: float | None = Field(
+    gold_diff_15: float | None = Field(
         description="Mean gold against the opposing laner; null under 2 games."
     )
     games: int = Field(description="Games with a gold value at 15:00.")
 
 
-# 21-audit D9: kills, deaths, assists and gold per minute do not repeat; CS at 15 does
-class RoleAverage(Out):
-    """A role's average creep score per minute at 15:00."""
-
-    cs_min: float | None = Field(
-        description="CS per minute at 15:00, 2 decimals; null under 2 games."
-    )
-
-
 class OuterPlates(Out):
     """Plates the team took from outer turrets before 14:00, per game, against the league."""
 
-    line: MacroLine = Field(
+    plates_per_game: float = Field(
         description="Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, "
-        "bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
+        "bot) taken before 14:00, when plates fall."
+    )
+    league_plates_per_game: float = Field(description="The same over the comparison set.")
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope."
     )
 
 
@@ -69,32 +50,24 @@ class PlayerLine(Out):
     role: Role = Field(description="The role.")
     name: str = Field(description="The player with most games in the role in scope.")
     games: int = Field(description="That player's games in the role in scope.")
-    cs_min: float | None = Field(description="Their CS per minute at 15:00; null under 2 games.")
-    league: RoleAverage = Field(description="The league's players in the role, comparison set.")
-    line: MacroLine = Field(
-        description="The same CS per minute shrunk toward the role's league (17 pseudo-games)."
+    cs_per_min_15: float | None = Field(
+        description="Their CS per minute at 15:00; null under 2 games."
+    )
+    league_cs_per_min_15: float | None = Field(
+        description="The league's players in the role, comparison set; null under 2 games."
     )
 
 
 class EconomyOut(Windowed):
-    """Gold at 15, the gold curve, lane gold, creep score."""
+    """Gold at 15, lane gold, creep score."""
 
-    gd15: MacroLine | None = Field(
+    gd15: Gd15 | None = Field(
         description="Team gold lead at 15:00 against the opponent."
         " Null with `player` or `role`: the cut cannot narrow it."
     )
-    gold: GoldCurve | None = Field(
-        description="Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
-    )
-    closes_when_ahead: Share | None = Field(
-        description="count = games they won; total = games they were 2,000+ gold ahead at 15:00 "
-        "(the "
-        "league fact `closing` is the same count for every team)."
-        " Null with `player` or `role`: the cut cannot narrow it."
-    )
     outer_plates: OuterPlates | None = Field(
-        description="Outer-turret plates before 14:00 per game: a record (history), "
-        "see evidence. Null with `player` or `role`: the cut cannot narrow it."
+        description="Outer-turret plates before 14:00 per game: a record (history). "
+        "Null with `player` or `role`: the cut cannot narrow it."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")

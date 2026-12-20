@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import PlayerTag, Role, TraitKey
+from lol_draft.schemas.enums import Role, TraitKey
 from lol_draft.schemas.window import Windowed
 
 
@@ -14,10 +14,6 @@ class PoolChampion(Out):
         description="count = the player's games on it; total = the player's games."
     )
     won: Share = Field(description="count = wins on it; total = games on it.")
-    pool: bool = Field(
-        description="True when the champion is in the player's pool as of the data cut, not the "
-        "window's end: decayed score of their games (half-life 20) at least 1.5."
-    )
 
 
 class Trait(Out):
@@ -58,7 +54,6 @@ class Player(Out):
         description="count = the player's games for the team; total = the team's games."
     )
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
-    career: int | None = Field(description="Pro games in the data, any team; null when unknown.")
     rookie: bool = Field(
         description="True in their first 15 pro games, and not only cut off by the data start."
     )
@@ -69,14 +64,10 @@ class Player(Out):
     )
     before: list[PoolChampion] = Field(
         default=[],
-        description="A new_this_split lineup player's champions with other teams, most games "
-        "first (history, never a forecast); `games` total = his games for them, `pool` as in "
-        "`champions`. Empty for every other player.",
-    )
-    tags: list[PlayerTag] = Field(
-        default=[],
-        description="new_to_pro: the same as rookie; new_this_split: no game for the team before "
-        "the latest event in scope, though the team had an earlier one. Empty when neither.",
+        description="A lineup player who is new this split (no game for the team before the "
+        "latest event in scope, though the team had an earlier one): his champions with other "
+        "teams, most games first (history, never a forecast); `games` total = his games for "
+        "them. Empty for every other player.",
     )
 
 
@@ -87,16 +78,7 @@ class PlayersOut(Windowed):
     also_played: list[Player] = Field(
         description="Players of the team's last five games who are not in the lineup, by name."
     )
-    kept: int | None = Field(
-        description="Players of the previous event's core five (5+ games) still in the latest "
-        "event's core five, 0 to 5; null with no earlier event, and with `player`, `role` or "
-        "`champion`."
-    )
     event: str | None = Field(
         description="The event of the team's latest game in scope. Null with `player`, `role` or "
         "`champion`: the cut cannot narrow it."
-    )
-    stale: bool | None = Field(
-        description="True when the league played a later event without them: confirm the lineup. "
-        "Null with `player`, `role` or `champion`: the cut cannot narrow it."
     )

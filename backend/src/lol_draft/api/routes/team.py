@@ -81,11 +81,11 @@ def router() -> APIRouter:
         summary="Show one team's lineup and champion pools",
         description="Decision: which players' comfort picks to ban or play around.\n\n"
         "Per role the player of the team's latest game in the window, with each champion's "
-        "games and wins, career games and the rookie flag; players of the last five games "
-        "outside the lineup; how much of the previous event's core is left. With game_number "
+        "games and wins and the rookie flag; players of the last five games "
+        "outside the lineup. With game_number "
         "or side the pools count only those games. With `player`, `role` or `champion` only those "
-        "rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` "
-        "are then null.",
+        "rows come back (`champion`: the pool rows on it); `event` "
+        "is then null.",
         response_description="The lineup and pools.",
     )
     def players(
@@ -101,8 +101,8 @@ def router() -> APIRouter:
         "/habits",
         summary="Show how one team drafts",
         description="Decision: which champions to ban and which picks to expect from this team.\n\n"
-        "Record, champions picked, banned and faced with the lift over the other teams' pick "
-        "rate, first bans and picks, side and pick order choices, and how the main champions "
+        "Record, champions picked, banned and banned against them, first bans and picks, side and "
+        "pick order choices, and how the main champions "
         "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
         f"every other team in the window. {HISTORY_NOTE} With game_number or side, the answer is "
         "over those games only. The bans against one opponent are in `/matchup`.",
@@ -134,7 +134,7 @@ def router() -> APIRouter:
         description="Decision: which objectives to contest or trade against this team.\n\n"
         "Turrets taken and lost, the first turret against the league for the team's side mix, "
         "dragon share, control wards, vision and wards cleared, where the jungler starts "
-        "(`jungle`, the whole window only), and the league's firsts and blue-side wins. "
+        "(`jungle`, the whole window only). "
         "Games of 10:00 or longer in the window, against the same leagues. With "
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
@@ -146,11 +146,11 @@ def router() -> APIRouter:
         "/economy",
         summary="Show one team's gold and lanes",
         description="Decision: which lanes to play for and when this team gets ahead.\n\n"
-        "Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per "
+        "Gold lead at 15:00 and the games ahead, lane gold at 15:00 per "
         "role, each role's main player's creep score against the league. "
         "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
         "rows count only its games on that side; the leagues stay whole. With `player` or `role` "
-        "only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` "
+        "only those rows of `roles` and `players` come back; `gd15` "
         "and `outer_plates` are then null.",
         response_description="The economy.",
     )
@@ -199,13 +199,13 @@ def _pair_routes(r: APIRouter) -> None:
         summary="Compare one team with its next opponent before the series",
         description="Decision: what to expect from this opponent in game 1 and whose pool a "
         "ban can empty.\n\n"
-        "Both teams' records in the latest season of the window with one word (`clear_edge` "
+        "Both teams' records in the latest season of the window with one word (`edge` "
         "at 15 points or more, `close` under it, `none` under 10 games each or without a "
         "shared league), the bans each team aimed at the other in the window (`our_bans`, "
         "`their_bans`: history, never a forecast), their meetings, the opponent's side and pick "
         "order by game number, and the opponent's players with at most one comfort champion. "
-        "`win` is the rating-and-side chance before the draft; the draft adds nothing "
-        "(`draft_adds`). The opponent's first picks are `first_picks` of its /habits.",
+        "`win` is the rating-and-side chance before the draft, `blue` and `red` in percent. "
+        "The opponent's first picks are `first_picks` of its /habits.",
         response_description="The matchup.",
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:

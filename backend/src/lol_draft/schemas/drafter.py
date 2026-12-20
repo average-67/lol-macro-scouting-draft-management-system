@@ -3,7 +3,7 @@ from pydantic import Field
 from lol_draft.core.draft import Kind
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Role, Sureness, WhyCode
+from lol_draft.schemas.enums import Role, WhyCode
 
 
 class Why(Out):
@@ -30,21 +30,15 @@ class Why(Out):
     rate: Share | None = Field(
         default=None,
         description="The count behind the reason (units games or times); null for "
-        "team_banned_series and lane_edge.",
-    )
-    edge_gold: int | None = Field(
-        default=None,
-        description="lane_edge only: expected lane gold lead at 15:00, negative when behind.",
-    )
-    n: int | None = Field(
-        default=None, description="lane_edge only: meetings of the two champions in the role."
+        "team_banned_series.",
     )
 
 
 class Option(Out):
     """One champion in a draft list: a plain sum of counted rates, not a fitted model.
 
-    `test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.
+    How often the real ban or pick was in the lists shown is the `ban_in_list` and `pick_in_list`
+    rows of /api/accuracy.
     """
 
     champion: str = Field(description="Champion name.")
@@ -52,15 +46,15 @@ class Option(Out):
         description="Picks: the role it would fill. Bans: the enemy role whose player wants it "
         "most. Null when no role applies."
     )
-    sure: Sureness | None = Field(
-        default=None,
-        description='Picks: "sure" when the top 5 of its role list hold 74%+ of the list\'s '
-        'score, "open" under 60%; null in between and for bans.',
-    )
     why: list[Why] = Field(
         description="The reasons behind it (player, lane answer, teammate pair, team habit, "
         "league), each with its count; no ordering by strength."
     )
+    count: int = Field(
+        description="The headline count: `count` of `total` is the rate of the first reason "
+        "that has one (games or times), so a list row reads as x of n."
+    )
+    total: int = Field(description="The sample of the headline count; see `count`.")
     flex: list[Role] = Field(
         default=[],
         description="Other roles the league plays it in (20%+ of its recent league picks).",

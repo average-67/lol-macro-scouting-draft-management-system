@@ -53,7 +53,7 @@ def lines(column: str, k: float, gate: float = 0.0) -> Flag:
 
 def gd15_trend(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
     word = {Trend.ahead: 1, Trend.behind: -1, Trend.even: 0}
-    return {e: word.get(economy.gd15(rows, []).trend, 0) for e, rows in earlier.items()}
+    return {e: word.get(economy.gd15_trend(rows, []), 0) for e, rows in earlier.items()}
 
 
 def _peer_key(rows: list[Row]) -> Peer:

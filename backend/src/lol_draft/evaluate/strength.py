@@ -23,7 +23,7 @@ def strength_test(build: Engine) -> TestNote:
     called: list[tuple[int, str, bool, bool]] = []  # season, series, favourite won, blue won
     for g in rows:
         word, favourite, _ = records.call(g["season"], g["blue"], g["red"])
-        if word == StrengthWord.clear_edge and favourite is not None:
+        if word == StrengthWord.edge and favourite is not None:
             called.append(
                 (g["season"], g["series"], favourite == g["winner"], g["blue"] == g["winner"])
             )
