@@ -21,9 +21,13 @@ describe('Start', () => {
     expect(screen.getByText(/12 of 20 games/)).toBeTruthy()
     expect(screen.queryByText('Picks Zed')).toBeNull()
   })
-  it('reads leagues from event slugs', () => {
-    expect(
-      leaguesOf([{ value: 'lec-spring-2026' }, { value: 'lec-winter-2026' }, { value: 'lck-cup' }]),
-    ).toEqual(['LEC', 'LCK'])
+  it('prefers the team leagues and falls back to event slugs', () => {
+    const events = [
+      { value: 'lec-spring-2026' },
+      { value: 'lec-winter-2026' },
+      { value: 'lck-cup' },
+    ]
+    expect(leaguesOf([{ value: 'EMEA Masters' }], events)).toEqual(['EMEA Masters'])
+    expect(leaguesOf([], events)).toEqual(['LEC', 'LCK'])
   })
 })

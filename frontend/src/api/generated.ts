@@ -997,6 +997,26 @@ export interface ValueGames {
   value: string;
 }
 
+export type MarkerKind = typeof MarkerKind[keyof typeof MarkerKind];
+
+
+export const MarkerKind = {
+  patch: 'patch',
+  roster: 'roster',
+} as const;
+
+/**
+ * A change in the team's history, to draw on a window strip.
+ */
+export interface Marker {
+  /** The day of the team's first game after the change, YYYY-MM-DD. */
+  date_key: string;
+  /** `patch`: the team's first game on a new patch; `roster`: a player not in the game before. */
+  kind: MarkerKind;
+  /** The patch number (`16.14`) or the new player's name. */
+  value: string;
+}
+
 /**
  * The values the filters of one team take.
  */
@@ -1005,6 +1025,10 @@ export interface FiltersOut {
   events: ValueGames[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
+  /** Leagues of the team's games, most games first: the `league` of /champions/presence. */
+  leagues: ValueGames[];
+  /** Patch changes (`value` the new patch) and roster changes (`value` the new player) in the team's games, oldest first, by `date_key` (the day). */
+  markers: Marker[];
   /** Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`. */
   opponents: ValueGames[];
   /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
