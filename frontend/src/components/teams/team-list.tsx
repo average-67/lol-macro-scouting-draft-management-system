@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { Control, type Field } from '@/components/filters/filter-panel'
 import { useStagger } from '@/hooks/use-stagger'
 import { TeamBadge } from './team-badge'
-import type { TeamOption } from '@/lib/teams/team-option'
+import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -69,11 +69,12 @@ export function TeamList({
   onPick: (slug: string) => void
 }) {
   const ordered = useMemo(
-    () => [
-      ...teams.filter((t) => t.slug === current),
-      ...teams.filter((t) => t.slug !== current && !t.off),
-      ...teams.filter((t) => t.slug !== current && t.off),
-    ],
+    () =>
+      cloud9First([
+        ...teams.filter((t) => t.slug === current),
+        ...teams.filter((t) => t.slug !== current && !t.off),
+        ...teams.filter((t) => t.slug !== current && t.off),
+      ]),
     [teams, current],
   )
   const { fields, kept } = useLeagueFilter(ordered)
