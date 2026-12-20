@@ -8,7 +8,16 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
-from lol_draft.core.maps import BASE, EDGE, GRIDS, IMAGE_X, IMAGE_Y, MIN_MINUTES, PHASES
+from lol_draft.core.maps import (
+    BASE,
+    EDGE,
+    GRIDS,
+    IMAGE_X,
+    IMAGE_Y,
+    MIN_MINUTES,
+    PHASES,
+    VISION_KINDS,
+)
 from lol_draft.core.settings import GRID as GRID_SOURCE
 from lol_draft.core.windows import (
     ALL,
@@ -198,6 +207,44 @@ def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], 
     for game, team, champion, t in conn.execute(query):
         out.setdefault((game, team), (champion, int(t)))
     return out
+
+
+# a team's takes of the kinds `vision_before` counts and its Control Ward placements, both by
+# (game, team): takes as (kind, lane, seconds), placements as (seconds, x, y) in its own view
+@per_run
+def vision_events(
+    conn: Connection, window: str
+) -> tuple[
+    dict[tuple[str, str], list[tuple[str, str | None, int]]],
+    dict[tuple[str, str], list[tuple[int, float, float]]],
+]:
+    takes, wards = bs.objective_takes, bs.control_wards
+    where = (in_window(conn, window), Sources.of(games))
+    found = (
+        select(takes.c.game, takes.c.team, takes.c.kind, takes.c.lane, takes.c.t)
+        .join_from(takes, games, takes.c.game == games.c.game)
+        .where(*where, Sources.of(takes), takes.c.kind.in_(VISION_KINDS), takes.c.t.is_not(None))
+        .order_by(takes.c.game, takes.c.team, takes.c.t, takes.c.kind)
+    )
+    placed = (
+        select(wards.c.game, wards.c.team, wards.c.t, wards.c.spot_x, wards.c.spot_y)
+        .join_from(wards, games, wards.c.game == games.c.game)
+        .where(
+            *where,
+            Sources.of(wards),
+            wards.c.kind == "placed",
+            wards.c.spot_x.is_not(None),
+            wards.c.t.is_not(None),
+        )
+        .order_by(wards.c.game, wards.c.team, wards.c.t)
+    )
+    out_takes: dict[tuple[str, str], list[tuple[str, str | None, int]]] = defaultdict(list)
+    out_wards: dict[tuple[str, str], list[tuple[int, float, float]]] = defaultdict(list)
+    for game, team, kind, lane, t in conn.execute(found):
+        out_takes[(game, team)].append((kind, lane, int(t)))
+    for game, team, t, x, y in conn.execute(placed):
+        out_wards[(game, team)].append((int(t), x, y))
+    return out_takes, out_wards
 
 
 # a team's gold lead over the other team at each checkpoint minute (5 to 30), by (game, team)

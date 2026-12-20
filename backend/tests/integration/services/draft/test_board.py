@@ -151,6 +151,7 @@ def test_board_gives_the_lane_gold_of_lanes_with_both_laners_picked(counts: Coun
     assert board.lanes[0].met.total == 6  # they met in all six games
     assert board.lanes[0].met.count == 0  # Aatrox was behind each time
     assert board.lanes[0].edge_gold < 0
+    assert board.lanes[0].rank == 1
 
 
 def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao) -> None:

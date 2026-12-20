@@ -91,3 +91,12 @@ Needs a re-ingest: the old build database has no `team_checkpoints` or `objectiv
 | `/objectives` | new `first_epic_by_9 {took, league}` (games with a herald, grubs or dragon by 9:00, GRID games with objective times only) and `first_clears[{champion, games, median_s}]` (first scuttle or grub kill per jungle champion; null under 2 games). Both records: the research rows (X-V8 not held, ML-1747 an error test of a different rule) get no `/accuracy` row |
 
 Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_takes`).
+
+## Golden S5 and S7 (vision before objectives, lane order)
+
+| Route | Change |
+| -- | -- |
+| `/objectives` | new `vision_before[{objective, with_ward {count,total}, games_with_data, no_data_games}]` for dragon, baron, atakhan, grubs, tower: takes with a Control Ward placed by the team in the zone in the 90 s before. A record, no `/accuracy` row. Games of 2026-01 to 2026-06 are left out (`no_data_games`) |
+| `/draft/board`, `/forecast`, `/draft/fearless` | `lanes[]` gain `rank` (1 = matchup with the largest `edge_gold` for the first team) |
+
+`/players` traits already carry `rank` and `ranked` per role (incl. `gold_diff_15`); no change. Needs a re-ingest for `control_wards` and `objective_takes` rows.

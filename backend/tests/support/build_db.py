@@ -36,6 +36,7 @@ class Side:
     towers: list[str] = field(default_factory=list)
     lead: dict[int, float] = field(default_factory=dict)  # checkpoint minute -> team gold lead
     takes: list[tuple[str, int]] = field(default_factory=list)  # (epic kind, seconds)
+    wards: Sequence[tuple[float, float, int]] = ()  # Control Wards placed: own view x, y, seconds
     kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
     stats: dict[str, dict[str, Any]] = field(default_factory=dict)  # role -> player column values
@@ -49,6 +50,7 @@ class BuildDb:
     teams: list[dict[str, Any]] = field(default_factory=list)
     checkpoints: list[dict[str, Any]] = field(default_factory=list)
     takes: list[dict[str, Any]] = field(default_factory=list)
+    wards: list[dict[str, Any]] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)
 
     def game(
@@ -64,10 +66,11 @@ class BuildDb:
         season: int = 2026,
         first_pick: str = "blue",
         minutes: float = 30.0,
+        when: datetime | None = None,
     ) -> None:
         i = len(self.games)
         gid = f"g{i}"
-        when = START + timedelta(hours=i)
+        when = when or START + timedelta(hours=i)
         sides = {"blue": blue, "red": red}
         self.games.append(
             {
@@ -151,6 +154,18 @@ class BuildDb:
                 {"game": gid, "t": t, "kind": k, "team": s.team, "source": "grid"}
                 for k, t in s.takes
             ]
+            self.wards += [
+                {
+                    "game": gid,
+                    "t": t,
+                    "kind": "placed",
+                    "team": s.team,
+                    "spot_x": x,
+                    "spot_y": y,
+                    "source": "grid",
+                }
+                for x, y, t in s.wards
+            ]
             self.teams.append(
                 {
                     "game": gid,
@@ -225,6 +240,7 @@ class BuildDb:
             "teams": self.teams,
             "team_checkpoints": self.checkpoints,
             "objective_takes": self.takes,
+            "control_wards": self.wards,
             "names": names,
         }
         write(tables, path)

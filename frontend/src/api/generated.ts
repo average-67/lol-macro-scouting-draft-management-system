@@ -305,6 +305,8 @@ export interface LaneMatch {
   edge_gold: number;
   /** count = meetings where the first team's champion was ahead at 15:00; total = meetings of the two in this role. */
   met: Share;
+  /** 1 = the matchup where the first team's champion is expected furthest ahead among the matchups listed, so the last is the weakest; ties keep the role order. */
+  rank: number;
   /** top, jungle, mid, bot or support. */
   role: Role;
 }
@@ -1898,6 +1900,20 @@ export interface Vision {
 }
 
 /**
+ * Control Wards the team placed in the 90 seconds before it took one kind of objective.
+ */
+export interface VisionBefore {
+  /** The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted. */
+  games_with_data: number;
+  /** The team's games in scope inside 2026-01 to 2026-06, left out of this block. */
+  no_data_games: number;
+  /** dragon, baron, atakhan, grubs or tower. */
+  objective: string;
+  /** count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of the tower. */
+  with_ward: Share;
+}
+
+/**
  * Wards cleared per minute, the team's mean beside the league's latest event.
  */
 export interface WardsCleared {
@@ -1931,6 +1947,8 @@ export interface ObjectivesOut {
   turrets: Turret[];
   /** Vision score per minute. */
   vision: Vision;
+  /** A record per objective kind, in the order dragon, baron, atakhan, grubs, tower: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data. */
+  vision_before?: VisionBefore[];
   /** Wards cleared per minute, against the team's latest event. */
   wards_cleared: WardsCleared;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
