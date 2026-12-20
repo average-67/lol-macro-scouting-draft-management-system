@@ -49,7 +49,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     finally:
         build.dispose()
     evaluation_path(args.build).write_text(
-        suite.evaluation.model_dump_json(context={"samples": True})
+        suite.evaluation.model_dump_json(context={"samples": True}), encoding="utf-8"
     )
     args.markdown.write_text(
         to_markdown(suite.evaluation.rows, suite.report)
@@ -58,7 +58,8 @@ def run_evaluate(args: argparse.Namespace) -> int:
         + "\n"
         + served_markdown(suite.evaluation.tests)
         + "\n"
-        + (roles_markdown(suite.roles) if suite.roles else "")
+        + (roles_markdown(suite.roles) if suite.roles else ""),
+        encoding="utf-8",
     )
     for r in suite.evaluation.rows:
         log.info(
@@ -82,10 +83,10 @@ def evaluation_path(build_db: Path) -> Path:
 def cached_evaluation(path: Path, newest: float, build: Engine, workers: int = 1) -> Evaluation:
     if path.exists() and path.stat().st_mtime >= newest:
         with contextlib.suppress(ValidationError):  # a cache from an older shape is redone
-            return Evaluation.model_validate_json(path.read_text())
+            return Evaluation.model_validate_json(path.read_text(encoding="utf-8"))
     evaluation = run_suite(build, workers).evaluation
     try:
-        path.write_text(evaluation.model_dump_json(context={"samples": True}))
+        path.write_text(evaluation.model_dump_json(context={"samples": True}), encoding="utf-8")
     except OSError as error:
         log.warning("evaluation cache not written to %s: %s", path, error)
     return evaluation
