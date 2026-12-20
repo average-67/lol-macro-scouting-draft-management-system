@@ -2,19 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useDraftHabits } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Share } from '@/components/shared/count'
-import { TileGrid } from '@/components/start/feature-tile'
-import { GapList, useStartSearch } from '@/components/start/start-blocks'
-import {
-  BriefTile,
-  CounterTile,
-  DraftTile,
-  EconomyTile,
-  JungleTile,
-  MapTile,
-  MatchupTile,
-  ObjectivesTile,
-  PlayersTile,
-} from '@/components/start/start-tiles'
+import { HeldCalls } from '@/components/start/held-calls'
+import { LeaguePresence } from '@/components/start/league-presence'
+import { KeyFindings, RepeatsList } from '@/components/start/repeats'
+import { useStartSearch } from '@/components/start/start-blocks'
 import { TheirDraft } from '@/components/start/their-draft'
 import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
@@ -47,22 +38,14 @@ function Start() {
         )}
       </PageHead>
       <Status pending={habits.isPending} res={habits.data} />
-      {!habits.isPending && (
-        <GapList>
-          {h && <TheirDraft h={h} />}
-          <h2 className="mt-8 text-section font-semibold">Tools</h2>
-          <TileGrid>
-            <DraftTile />
-            <CounterTile />
-            <BriefTile />
-            <PlayersTile />
-            <ObjectivesTile />
-            <JungleTile />
-            <EconomyTile />
-            <MapTile />
-            <MatchupTile />
-          </TileGrid>
-        </GapList>
+      {h && (
+        <div className="mt-6 grid gap-[18px]">
+          <KeyFindings h={h} />
+          <RepeatsList h={h} />
+          <HeldCalls team={team} window={h.window.key} />
+          <LeaguePresence team={team} />
+          <TheirDraft h={h} />
+        </div>
       )}
     </>
   )
