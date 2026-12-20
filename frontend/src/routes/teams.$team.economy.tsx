@@ -17,7 +17,7 @@ function Economy() {
   const e = ok(q.data)
   return (
     <>
-      <PageHead answer={e} filters={['window', 'side']} />
+      <PageHead answer={e} filters={['window', 'side']} defaultWindow="all" />
       <Status pending={q.isPending} res={q.data} />
       {e && <EconomyBody e={e} />}
     </>

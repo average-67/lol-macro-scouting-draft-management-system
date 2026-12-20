@@ -34,9 +34,10 @@ WindowKey = Annotated[
         description='One window: "all", a season year, an event slug or a patch range, bare '
         '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
         "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every "
-        "team route the `meta` window of /api/teams/{team}/filters when the team (and the "
-        "opponent) has it, else the team's latest season; the answer's `window` names the one "
-        "used. Unknown: 404. The same parameter as the VALORANT app.",
+        "team route but objectives, economy and the maps the `meta` window of "
+        "/api/teams/{team}/filters when the team (and the opponent) has it, else the team's "
+        "latest season; those three, which need in-game detail, default to `all`. The answer's "
+        "`window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
         examples=["2026"],
     ),
 ]
@@ -114,6 +115,12 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 
 def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
     return policy.filters(team, window, None, meta=True)
+
+
+# the detail routes (objectives, economy, maps) default to every game in scope, not the meta
+# window: recent patches are mostly result-only games, which have no in-game detail
+def detail_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+    return policy.filters(team, window or "all", None)
 
 
 def matchup_filters(
@@ -222,6 +229,7 @@ RowCutFilter = Annotated[RowCut, Depends(row_cut)]
 RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
 Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
+DetailFilters = Annotated[Filters, Depends(detail_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 HistoryFilters = Annotated[Filters, Depends(history_filters)]
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]

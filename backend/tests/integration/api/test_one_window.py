@@ -11,12 +11,11 @@ from lol_draft.schemas.enums import MapKind, MapPhase
 from support.grid import exported_app, two_team_league
 
 A, B = "alpha-esports", "beta"
+# the routes built from in-game detail default to every game in scope, the others to the meta window
+DETAIL_ROUTES = ["objectives", "economy", *(f"maps/{k}" for k in MapKind)]
 ROUTES = [
     "players",
     "habits",
-    "objectives",
-    "economy",
-    *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",
     f"lines?opponent={B}",
@@ -33,6 +32,14 @@ def _get(client: TestClient, route: str, **params: Any) -> Any:
     path, _, query = route.partition("?")
     extra = dict(pair.split("=") for pair in query.split("&") if pair)
     return client.get(f"/api/teams/{A}/{path}", params=extra | params)
+
+
+@pytest.mark.parametrize("route", DETAIL_ROUTES)
+def test_a_detail_route_defaults_to_every_game(client: TestClient, route: str) -> None:
+    r = _get(client, route)
+    assert r.status_code == 200, r.text
+    assert r.json()["window"]["key"] == "all"
+    assert r.json()["window"]["kind"] == "all"
 
 
 @pytest.mark.parametrize("route", ROUTES)

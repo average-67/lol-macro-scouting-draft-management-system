@@ -33,7 +33,7 @@ function Maps() {
   const when = PHASES.find((x) => x.value === phase)
   return (
     <>
-      <PageHead answer={m} filters={['window']}>
+      <PageHead answer={m} filters={['window']} defaultWindow="all">
         <Seg label="Kind" options={KIND_OPTIONS} value={kind} onChange={setKind} />
         <Seg label="Side" options={SIDES} value={side} onChange={setSide} />
         <Seg label="View" options={MODES} value={mode} onChange={setMode} />

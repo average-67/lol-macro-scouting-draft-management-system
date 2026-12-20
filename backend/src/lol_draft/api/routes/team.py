@@ -7,6 +7,7 @@ from lol_draft.api.deps import (
     Applicable,
     CatalogDep,
     Counters,
+    DetailFilters,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -149,7 +150,7 @@ def router() -> APIRouter:
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
-    def objectives(f: TeamFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
+    def objectives(f: DetailFilters, part: SidePartFilter, answers: Answers) -> ObjectivesOut:
         return served(answers, Feature.objectives, ObjectivesOut, f, part)
 
     @r.get(
@@ -165,7 +166,7 @@ def router() -> APIRouter:
         response_description="The economy.",
     )
     def economy(
-        f: TeamFilters,
+        f: DetailFilters,
         part: SidePartFilter,
         answers: Answers,
         cuts: RoleCutFilter,
@@ -186,7 +187,7 @@ def router() -> APIRouter:
     )
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
-        f: TeamFilters,
+        f: DetailFilters,
         answers: Answers,
         catalog: CatalogDep,
         phase: Annotated[
