@@ -33,6 +33,8 @@ uv run prek run --all-files    # lint and format
 
 CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract check and the frontend checks; e2e runs locally. A fresh clone runs `ingest`, then `export`, then `serve`: the app database is built from GRID data and never committed.
 
+Logos stay out of git, so locally they live in a folder outside the repo that stands in for the Railway volume: `LOL_DRAFT_LOGOS=../app-volumes/lol/logos uv run lol-draft serve` (`../app-volumes/lol/logos` beside the repo; on Railway it stays `/data/logos`). One folder per app, because Railway volumes belong to one service.
+
 ## Environment
 
 | Variable | Default | Meaning |
@@ -75,7 +77,7 @@ GRID data is licensed for this hackathon only. Never commit or upload the GRID f
 
 No team gave us permission to copy its logo, so no logo is in git. The host keeps them in a folder beside the app database (`LOL_DRAFT_LOGOS`, on Railway `/data/logos`), and the API serves them at `/logos`; `/api/teams` names each team's `logo` and `logo_dark`, null when it has none, and the app then shows the team's badge. Teams whose terms forbid using their logo get none. A team that asks gets its logo removed.
 
-Team names, countries, regions and badge colours are facts from Liquipedia and Logopedia, team tags and player countries from Leaguepedia, all under CC BY-SA 3.0, committed in `backend/src/lol_draft/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
+Team names, countries, regions and badge colours are facts from Liquipedia and Logopedia (the colour of a team added later is read from its logo), team tags and player countries from Leaguepedia, all under CC BY-SA 3.0, committed in `backend/src/lol_draft/data/` (`teams.json`, `players.json`; snapshots, refetched by hand). Teams and players share one shape: `country` (ISO code, for the flag) and `region` (where they are from, for filters). `/api/teams` serves each team's `tag`, `country`, `region`, `colour` and `ink`; `/api/players` each player's `country` and `region` with the source. Russia and Belarus are never shown.
 
 ## Third-party content
 
