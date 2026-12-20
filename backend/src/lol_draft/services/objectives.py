@@ -340,7 +340,12 @@ def wards_cleared(mine: list[Row], event: list[Row], total: int) -> WardsCleared
 # months GRID undercounts placements are left out and counted
 def vision_before(conn: Connection, window: str, mine: list[Row]) -> list[VisionBefore]:
     takes, wards = vision_events(conn, window)
-    kept = [r for r in mine if not WARD_GAP[0] <= r["started_at"].date().isoformat() <= WARD_GAP[1]]
+    kept = [
+        r
+        for r in mine
+        if r["started_at"] is not None
+        and not WARD_GAP[0] <= r["started_at"].date().isoformat() <= WARD_GAP[1]
+    ]
     found: dict[str, list[bool]] = {kind: [] for kind in VISION_KINDS}
     for r in kept:
         key, red = (r["game"], r["team"]), r["side"] == Side.red
