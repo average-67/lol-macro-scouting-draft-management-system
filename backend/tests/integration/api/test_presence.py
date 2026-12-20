@@ -59,6 +59,7 @@ def test_an_unknown_league_or_patch_is_a_404(client: TestClient) -> None:
     gone = client.get("/api/champions/presence", params={"league": "Nope"})
     assert gone.status_code == 404
     assert gone.json()["code"] == "league_not_found"
-    empty = client.get("/api/champions/presence", params={"league": "LCS", "patch": "99.9"})
+    empty = client.get("/api/champions/presence", params={"patch": "99.9"})
     assert empty.status_code == 404
     assert empty.json()["code"] == "no_games_in_window"
+    assert empty.json()["params"] == {"patch": "99.9"}
