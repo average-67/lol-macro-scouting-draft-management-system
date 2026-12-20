@@ -243,7 +243,7 @@ export function MatchupTile() {
   const { team, window, vs } = useStart()
   const q = useMatchup(team, { opponent: vs ?? '', window }, { query: { enabled: !!vs } })
   const m = ok(q.data)
-  const habits = useDraftHabits(team, { window: m?.window }, { query: { enabled: !!m } })
+  const habits = useDraftHabits(team, { window: m?.window.key }, { query: { enabled: !!m } })
   const aimed = ok(habits.data)
     ?.champions.filter((c) => c.banned_against.count > 0)
     .sort((a, b) => b.banned_against.count - a.banned_against.count)[0]

@@ -1,9 +1,10 @@
 import { useFilters, useTeams } from '@/api/generated'
-import { windowLabel } from '@/lib/nav/window'
+import type { Window } from '@/api/generated'
+import { windowKey, windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
 
 /** What an answer says about its window: the window it counted and the team's games in it. */
-export type Answer = { window: string; games: number }
+export type Answer = { window: Window | string; games: number }
 
 export type OffReason = (slug: string) => string | undefined
 
@@ -26,9 +27,9 @@ export function useScope(answer?: Answer | null, games?: number, fixed?: boolean
   const { search, window } = useScouting()
   const used = answer?.window ?? window
   const count = games ?? answer?.games
-  const swapped = !!answer && !!search.window && !fixed && answer.window !== window
+  const swapped = !!answer && !!search.window && !fixed && windowKey(answer.window) !== window
   return {
-    window: used,
+    window: windowKey(used),
     games: count,
     line: [windowLabel(used), count === undefined ? undefined : `${count} games`]
       .filter(Boolean)

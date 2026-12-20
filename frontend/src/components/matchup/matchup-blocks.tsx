@@ -82,8 +82,8 @@ export function OpenWith({
   opponent,
   slugs,
 }: Pair & { slugs: { team: string; opponent: string } }) {
-  const ours = useDraftHabits(slugs.team, { window: m.window })
-  const theirs = useDraftHabits(slugs.opponent, { window: m.window })
+  const ours = useDraftHabits(slugs.team, { window: m.window.key })
+  const theirs = useDraftHabits(slugs.opponent, { window: m.window.key })
   const aimed = (ok(ours.data)?.champions ?? [])
     .filter((c) => c.banned_against.count > 0)
     .sort((a, b) => b.banned_against.count - a.banned_against.count)

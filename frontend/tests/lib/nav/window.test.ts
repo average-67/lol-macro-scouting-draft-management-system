@@ -54,3 +54,19 @@ describe('splitWindow and rangeKey', () => {
     expect(rangeKey(scope, from!, to!)).toBe('2026~patches-16.2-16.4')
   })
 })
+
+describe('windowLabel of an answer window', () => {
+  it('names season, event and patches', () => {
+    const w = {
+      key: 'k',
+      kind: 'season_range',
+      season: '2026',
+      patches: ['16.14', '16.16'],
+    } as const
+    expect(windowLabel({ ...w, patches: [...w.patches] })).toBe('Season 2026, Patches 16.14–16.16')
+    expect(windowLabel({ key: 'lec-spring-2026', kind: 'event', event: 'lec-spring-2026' })).toBe(
+      'LEC Spring 2026',
+    )
+    expect(windowLabel({ key: 'all', kind: 'all' })).toBe('All games')
+  })
+})

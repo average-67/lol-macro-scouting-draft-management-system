@@ -38,7 +38,7 @@ export function useScouting() {
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === slug)
   const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
-  const window = search.window ?? (start ? 'all' : (f?.window ?? 'all'))
+  const window = search.window ?? (start ? 'all' : (f?.window.key ?? 'all'))
   return { slug, search, list, f, team, window }
 }
 
