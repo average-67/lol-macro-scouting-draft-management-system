@@ -1,14 +1,18 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.ledger import (
     AnswersLeft,
     ComfortLeft,
     Coverage,
+    GameStart,
     Ledger,
     NextGame,
     PlanCard,
+    PoolGame,
+    SeriesStatus,
     StageSummary,
 )
 from lol_draft.services.draft.lanes import lane_answers
@@ -135,7 +139,7 @@ def _plan(
     s: SeriesIn,
     state: SeriesState,
     comfort: dict[str, dict[str, list[str]]],
-) -> dict[str, PlanCard]:
+) -> dict[str, list[PlanCard]]:
     if not s.games or state.over:
         return {}
     taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
@@ -143,7 +147,44 @@ def _plan(
         team: {p: (len([c for c in cs if c not in state.locked]), len(cs)) for p, cs in c.items()}
         for team, c in comfort.items()
     }
-    return build_plan(counts, list(s.teams), len(s.games) + 1, taken, open_)
+    return build_plan(counts, list(s.teams), range(len(s.games) + 1, s.best_of + 1), taken, open_)
+
+
+# comfort champions still open at the start of each game played or in progress
+def _pool_by_game(s: SeriesIn, comfort: dict[str, dict[str, list[str]]]) -> list[PoolGame]:
+    out = []
+    locked: set[str] = set()
+    for number, g in enumerate(s.games, start=1):
+        for team in s.teams:
+            for player, champions in comfort[team].items():
+                left = len([c for c in champions if c not in locked])
+                out.append(
+                    PoolGame(
+                        game_number=number,
+                        team=team,
+                        player=player,
+                        open=Share(count=left, total=len(champions)),
+                    )
+                )
+        locked |= {a.champion for a in g.actions if a.kind == "pick" and a.champion}
+    return out
+
+
+def _side_by_game(s: SeriesIn) -> list[GameStart]:
+    out = []
+    holder = s.game1_holder
+    for number, g in enumerate(s.games, start=1):
+        out.append(
+            GameStart(
+                game_number=number,
+                blue=g.blue,
+                first_pick=g.first_pick,
+                first_selection_holder=holder,
+            )
+        )
+        if g.winner is not None:
+            holder = next(t for t in s.teams if t != g.winner)
+    return out
 
 
 def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
@@ -155,6 +196,11 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     comfort = {team: _comfort(counts, team) for team in s.teams}
     games_left = 0 if state.over else s.best_of - len(done)
     return Ledger(
+        state=SeriesStatus(
+            best_of=s.best_of, game_number=state.game_number, wins=state.wins, over=state.over
+        ),
+        pool_by_game=_pool_by_game(s, comfort),
+        side_by_game=_side_by_game(s),
         locked=state.locked,
         banned=state.banned_now,
         next_game=_next_game(counts, s, state),

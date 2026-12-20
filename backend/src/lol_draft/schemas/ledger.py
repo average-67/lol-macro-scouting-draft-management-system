@@ -128,9 +128,9 @@ class StressRow(Out):
 
 
 class PlanCard(Out):
-    """One team's card for the next game of the series: lists, goals, the pressure and the cover."""
+    """One team's card for one coming game of the series: lists, goals, pressure and cover."""
 
-    game_number: int = Field(description="The next game of the series.")
+    game_number: int = Field(description="The game of the series the card is for.")
     forecast: Forecast = Field(
         description="Its likeliest bans and first picks with the champions locked so far taken "
         "out: the same lists as /api/teams/{team}/forecast with `gone`."
@@ -146,9 +146,53 @@ class PlanCard(Out):
     stress: list[StressRow] = Field(description="One per seat, top to support.")
 
 
+class PoolGame(Out):
+    """One player's open comfort picks at the start of one game of the series."""
+
+    game_number: int = Field(description="Game number in the series, 1 to 5.")
+    team: str = Field(description="Team slug.")
+    player: str = Field(description="Player name.")
+    open: Share = Field(
+        description="count = his comfort champions not locked by the games before this one; "
+        "total = his comfort champions (unit picks)."
+    )
+
+
+class GameStart(Out):
+    """How one game of the series started: side and First Selection are two separate fields."""
+
+    game_number: int = Field(description="Game number in the series, 1 to 5.")
+    blue: str = Field(description="Slug of the team on blue side.")
+    first_pick: str = Field(description="Slug of the team that picks first.")
+    first_selection_holder: str | None = Field(
+        description="Slug of the team with First Selection: game 1 from the rulebook "
+        "(`game1_holder`, null when not given), later games the previous game's loser."
+    )
+
+
+class SeriesStatus(Out):
+    """Where the series stands."""
+
+    best_of: int = Field(description="Series length: 1, 3 or 5.")
+    game_number: int = Field(
+        description="The current game, or the next one between games; the last game once over."
+    )
+    wins: dict[str, int] = Field(description="Team slug -> games won so far (the score).")
+    over: bool = Field(description="True once a team has won best_of // 2 + 1 games.")
+
+
 class Ledger(Out):
     """The Fearless ledger of a series: what is locked and what each team has left."""
 
+    state: SeriesStatus = Field(description="Score, game number and series length.")
+    pool_by_game: list[PoolGame] = Field(
+        description="Per game played or in progress, per player of each team (teams in request "
+        "order, top to support): how many comfort champions were still open at its start."
+    )
+    side_by_game: list[GameStart] = Field(
+        description="Per game played or in progress: blue side, first pick and First Selection "
+        "holder, game order."
+    )
     locked: list[str] = Field(
         description="Champions picked in completed games: gone for both teams for the rest of "
         "the series (hard Fearless), sorted by name."
@@ -170,7 +214,8 @@ class Ledger(Out):
     answers_left: list[AnswersLeft] = Field(
         description="Per pick of the game in progress, in draft order; empty between games."
     )
-    plan: dict[str, PlanCard] = Field(
-        description="Team slug -> its plan card for the next game; empty before game 1 and once "
-        "the series ends."
+    plan: dict[str, list[PlanCard]] = Field(
+        description="Team slug -> one plan card per remaining game, from the next game to game "
+        "`best_of`; locks of games not yet played are unknown, so the lists use what is locked "
+        "now. Empty before game 1 and once the series ends."
     )
