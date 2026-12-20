@@ -9,7 +9,7 @@ ID_COLUMNS = ("team", "blue", "red", "winner", "first_pick_team")
 
 
 def liquipedia_names() -> dict[str, str]:
-    return json.loads((DATA / "teams.json").read_text())["names"]
+    return json.loads((DATA / "teams.json").read_text(encoding="utf-8"))["names"]
 
 
 # GRID IDs whose names map to one name are one team, kept under the first ID.

@@ -61,11 +61,11 @@ class OpenStates:
         self.folder = folder
 
     def games(self) -> list[OpenGame]:
-        with zstd.open(self.folder / "catalog.json.zst", "rt") as f:
+        with zstd.open(self.folder / "catalog.json.zst", "rt", encoding="utf-8") as f:
             catalog = json.load(f)["series"]
         found = []
         for path in sorted((self.folder / "state").glob("*.json.zst")):
-            with zstd.open(path, "rt") as f:
+            with zstd.open(path, "rt", encoding="utf-8") as f:
                 state = (json.load(f).get("data") or {}).get("seriesState")
             if not state or not state.get("valid") or not state.get("finished"):
                 continue

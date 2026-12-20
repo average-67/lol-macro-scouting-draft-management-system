@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 from lol_draft.dao.profiles import Profiles
@@ -50,3 +53,22 @@ def test_hidden_countries_and_missing_logos_are_null(tmp_path: Path) -> None:
         "x": {"country": "br", "region": "Brazil"},
         "y": {"country": None, "region": "Europe"},
     }
+
+
+def test_the_snapshots_load_where_the_locale_is_not_utf8() -> None:
+    # Windows defaults to cp1252; C without coercion is ASCII on Linux
+    env = {**os.environ, "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "LC_ALL": "C"}
+    code = (
+        "from lol_draft.dao.profiles import Profiles\n"
+        "from lol_draft.ingest.teams import liquipedia_names\n"
+        "Profiles()\n"
+        "liquipedia_names()\n"
+    )
+    done = subprocess.run(  # noqa: S603
+        [sys.executable, "-X", "utf8=0", "-c", code],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
