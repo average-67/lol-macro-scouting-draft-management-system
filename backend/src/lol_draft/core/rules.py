@@ -128,9 +128,6 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # by default (only page teams get answers); change markers
 EXPORT_VERSION = 80
 
-# games of the win_draft test (FINAL_LOL, 6 leagues): the draft added +0.0007 Brier, none in any
-WIN_DRAFT_GAMES = 446
-
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
@@ -147,7 +144,7 @@ SERVED = {
     CheckKey.macro_control_wards: Evidence.history,  # purchases per minute: no repeat beyond wins
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
-    CheckKey.win_draft: Evidence.history,  # no draft term adds to rating and side
+    CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
     CheckKey.proven_bans: Evidence.history,
     CheckKey.ban_impact: Evidence.history,
     CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history

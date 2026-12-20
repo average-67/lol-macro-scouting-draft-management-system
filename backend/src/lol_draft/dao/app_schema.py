@@ -174,11 +174,23 @@ team_rating = Table(
     Column("games", BigInteger),
     Column("wins", BigInteger),
 )
+# `weight`, `games` and `gain`: the win_draft test's fitted weight, its games and its Brier gain
 rating_fit = Table(
     "rating_fit",
     metadata,
     Column("scale", Double),
     Column("side", Double),
+    Column("weight", Double),
+    Column("games", BigInteger),
+    Column("gain", Double),
+)
+# wins and games of each champion's picks in every game up to the export (the draft's strength)
+champion_record = Table(
+    "champion_record",
+    metadata,
+    Column("champion", String),
+    Column("games", BigInteger),
+    Column("wins", BigInteger),
 )
 # per team: the player of its latest game in each role
 lineups = Table(
@@ -222,6 +234,7 @@ COUNTERS = (
     lane_pairs,
     team_rating,
     rating_fit,
+    champion_record,
     lineups,
     team_champions,
     champion_roles,

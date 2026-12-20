@@ -140,6 +140,11 @@ class TestNote(Out):
         default=None, description="Series the interval resamples (`series` is a scan key)."
     )
     season: int | None = Field(default=None, description="The season scored, when one.")
+    weight: float | None = Field(
+        default=None,
+        description="win_draft: the fitted weight of the drafts' strength gap in the win chance's "
+        "logit, fitted on the seasons before `season`.",
+    )
     bands: list[TestBand] = Field(
         default=[], description="win_estimate: the calibration bands, by chance band."
     )

@@ -1,12 +1,11 @@
 # The test of the pre-game win chance: each game of the latest season is called from the ratings
 # and the side before it (services/rating.py), the same code the matchup answer serves.
 
-import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rating import BAND_KEYS, Called, band_of, walk
+from lol_draft.core.rating import BAND_KEYS, Called, band_of, draft_chance, draft_strength, walk
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.dao.build_reads import picks, results
 from lol_draft.schemas.enums import CheckKey, TestStatistic
@@ -16,13 +15,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 EVEN = 0.5
-
-
-K_CHAMPION = 67  # pseudo-games at 50% on a champion's win rate
-
-
-def draft_strength(champ: dict[str, list[int]], drafted: list[str]) -> float:
-    return sum((champ[c][0] + K_CHAMPION / 2) / (champ[c][1] + K_CHAMPION) for c in drafted)
 
 
 def win_tests(build: Engine) -> list[TestNote]:
@@ -85,10 +77,6 @@ def win_estimate_test(build: Engine) -> TestNote:
 NEWTON = 8
 
 
-def _logit(p: float) -> float:
-    return math.log(p / (1 - p))
-
-
 # One term is added to the rating's chance: the gap of the two drafts' champions, each a shrunk
 # win rate from the games before (services/reference.py). Its weight is fitted on the seasons
 # before the latest and scored on the latest, so the window is held out.
@@ -112,7 +100,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
     for _ in range(NEWTON):
         step = hess = 0.0
         for c, d in fitted:
-            p = 1 / (1 + math.exp(-(_logit(c.p_blue) + weight * d)))
+            p = draft_chance(c.p_blue, weight, d)
             step += (c.blue_won - p) * d
             hess += p * (1 - p) * d * d
         weight += step / hess if hess else 0.0
@@ -131,7 +119,7 @@ def win_draft_test(build: Engine) -> TestNote:
     by_series: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
     before = after = 0.0
     for c, d in scored:
-        p = 1 / (1 + math.exp(-(_logit(c.p_blue) + weight * d)))
+        p = draft_chance(c.p_blue, weight, d)
         before += (c.p_blue - c.blue_won) ** 2
         after += (p - c.blue_won) ** 2
         cell = by_series[c.series]
@@ -154,4 +142,5 @@ def win_draft_test(build: Engine) -> TestNote:
         games=len(scored),
         clusters=len(by_series),
         season=latest,
+        weight=round(weight, 6),
     )

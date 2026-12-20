@@ -450,13 +450,15 @@ export interface SeriesState {
 }
 
 /**
- * What the draft did to the win chance in the games tested.
+ * The draft's term in the win chance and its test (`win_draft` in /api/accuracy).
  */
 export interface DraftChange {
-  /** Games tested: the draft's champions added to rating and side. */
+  /** The Brier score the term gained over rating and side on those games. */
+  gain: number;
+  /** Games the term was tested on: the latest season's. */
   games: number;
-  /** True: the draft moved the chance in none of the leagues tested, so the numbers stay the same at every step. */
-  none_seen: boolean;
+  /** True: the picks move the chance by the champions' strength gap; false: the chance is rating and side at every step. */
+  used: boolean;
 }
 
 /**
@@ -477,7 +479,7 @@ export interface WinStep {
 export type BoardWinRecords = {[key: string]: Share};
 
 /**
- * The win chance on the board: rating and side at each draft step, unmoved by the picks.
+ * The win chance on the board: rating and side, moved by the picks made so far.
  */
 export interface BoardWin {
   /** `team`'s chance of winning a game on blue, percent. */
@@ -489,7 +491,7 @@ export interface BoardWin {
   records: BoardWinRecords;
   /** `team`'s chance of winning a game on red, percent. */
   red: number;
-  /** One per step from 1 to the next step, equal to blue and red: no draft effect is proven. */
+  /** One per step from 1 to the next step: the chance with the picks of the steps up to it; `blue` and `red` are the last of them. */
   steps: WinStep[];
 }
 
@@ -1852,7 +1854,8 @@ export type WinEstimateRecords = {[key: string]: Share};
 /**
  * The team's chance of winning a game before the draft, from both teams' ratings and the side.
  *
- * The draft adds nothing to it; /api/accuracy has the `win_estimate` row.
+ * The draft is not in it (the board adds it, see `BoardWin`); /api/accuracy has the
+ * `win_estimate` row.
  */
 export interface WinEstimate {
   /** `team`'s chance of winning a game on blue, percent. */

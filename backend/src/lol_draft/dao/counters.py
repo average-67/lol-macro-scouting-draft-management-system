@@ -67,6 +67,8 @@ class _Loaded:
     main: dict[str, str] = field(default_factory=dict)
     ratings: list[tuple[str, float, int, int]] = field(default_factory=list)
     fit: Fit = field(default_factory=Fit)
+    draft_term: tuple[float, int, float] = (0.0, 0, 0.0)
+    records: dict[str, list[int]] = field(default_factory=dict)
     strength: dict[str, dict[str, tuple[int, float]]] = field(
         default_factory=lambda: defaultdict(dict)
     )
@@ -148,7 +150,12 @@ class _Loaded:
         self.ratings.append(row)
 
     def _rating_fit(self, row: tuple) -> None:
-        self.fit = Fit(*row)
+        scale, side, *draft = row
+        self.fit, self.draft_term = Fit(scale, side), (draft[0], draft[1], draft[2])
+
+    def _champion_record(self, row: tuple) -> None:
+        champion, games, wins = row
+        self.records[champion] = [wins, games]
 
     def _lane_strength(self, row: tuple) -> None:
         role, champion, games, strength = row
@@ -277,6 +284,14 @@ class CounterDao:
 
     def team_ratings(self) -> Ratings:
         return Ratings.stored(self._c.ratings, self._c.fit)
+
+    # the win_draft test's (weight, games, Brier gain); weight 0 when it did not run
+    def draft_term(self) -> tuple[float, int, float]:
+        return self._c.draft_term
+
+    # champion -> [wins, games] over every game up to the export
+    def champion_records(self) -> dict[str, list[int]]:
+        return self._c.records
 
     def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
         return self._c.strength.get(role, {})
