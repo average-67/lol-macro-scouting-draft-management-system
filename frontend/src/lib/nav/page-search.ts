@@ -22,7 +22,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game'],
+  start: ['window', 'vs', 'side', 'game', 'pick'],
   draft: ['window', 'vs'],
   players: ['window', 'side', 'game', 'pick'],
   jungle: ['window'],

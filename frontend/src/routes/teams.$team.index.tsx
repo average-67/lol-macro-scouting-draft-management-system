@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useDraftHabits } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Share } from '@/components/shared/count'
+import { PickChip } from '@/components/shared/pick-chip'
 import { HeldCalls } from '@/components/start/held-calls'
 import { LeaguePresence } from '@/components/start/league-presence'
 import { KeyFindings, RepeatsList } from '@/components/start/repeats'
@@ -40,6 +41,7 @@ function Start() {
       <Status pending={habits.isPending} res={habits.data} />
       {h && (
         <div className="mt-6 grid gap-[18px]">
+          <PickChip />
           <KeyFindings h={h} />
           <RepeatsList h={h} />
           <HeldCalls team={team} window={h.window.key} />

@@ -1,12 +1,12 @@
 import type { ChampionStat, HabitsOut } from '@/api/generated'
 import { FilterBy } from '../filters/page-filters'
-import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, KpiStrip } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share, ShareBar } from '../shared/count'
 import { Section } from '../shared/section'
 import { Kpi, Limited, TableWrap } from '../shared/viz'
+import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
 import { enough, percent } from '@/lib/stats/count'
 
@@ -63,13 +63,13 @@ function RecordStrip({ h }: { h: HabitsOut }) {
 
 function LeanBars({ pool }: { pool: ChampionStat[] }) {
   return (
-    <BarList
-      items={pool.slice(0, 8).map((c) => ({
-        key: c.champion,
-        label: c.champion,
-        icon: <ChampionIcon name={c.champion} size={22} />,
-        rate: c.picked,
-        ref: c.league.total ? (100 * c.league.count) / c.league.total : undefined,
+    <IconTiles
+      label="Champions they pick"
+      items={pool.slice(0, 10).map((c) => ({
+        champion: c.champion,
+        share: c.picked,
+        league: c.league,
+        verb: 'picked',
       }))}
     />
   )
@@ -77,18 +77,14 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
 
 function BanBars({ h }: { h: HabitsOut }) {
   return (
-    <BarList
-      tone="chart-3"
+    <IconTiles
+      label="Champions they ban"
+      tone="bg-chart-3"
       items={h.champions
         .filter((c) => c.banned.count > 0)
         .sort((a, b) => b.banned.count - a.banned.count)
-        .slice(0, 8)
-        .map((c) => ({
-          key: c.champion,
-          label: c.champion,
-          icon: <ChampionIcon name={c.champion} size={22} banned />,
-          rate: c.banned,
-        }))}
+        .slice(0, 10)
+        .map((c) => ({ champion: c.champion, share: c.banned, verb: 'banned' }))}
     />
   )
 }

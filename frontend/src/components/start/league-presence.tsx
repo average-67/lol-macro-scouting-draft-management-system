@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useFilters, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { RankedList } from '../viz/ranked-list'
+import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
+import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/count'
 
 const SELECT = 'rounded-md border border-border bg-background px-2 py-1 text-label'
@@ -15,6 +17,7 @@ export const leaguesOf = (leagues: { value: string }[], events: { value: string 
 
 /** What the whole league picks and bans in one league and patch: a context for the team's own numbers. */
 export function LeaguePresence({ team }: { team: string }) {
+  const { pick, toggle } = usePick()
   const [league, setLeague] = useState<string | null>(null)
   const [patch, setPatch] = useState('')
   const f = ok(useFilters(team).data)
@@ -61,9 +64,12 @@ export function LeaguePresence({ team }: { team: string }) {
         <>
           <RankedList
             label="Picked in the league"
+            hl={pick}
+            onPick={toggle}
             items={rows.map((c) => ({
               key: c.champion,
               label: c.champion,
+              icon: <ChampionIcon name={c.champion} size={24} />,
               share: games(c.picked),
               tags: [`banned in ${c.banned} of ${p.games} games`],
             }))}
