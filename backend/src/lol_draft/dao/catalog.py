@@ -241,6 +241,8 @@ class Catalog:
                 if w.kind == WindowKind.event
             ],
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
+            leagues=stored.leagues,
+            markers=stored.markers,
             opponents=self._opponents(team, window),
         )
 

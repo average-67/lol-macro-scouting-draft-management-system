@@ -281,6 +281,7 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
             games.c.game,
             games.c.season,
             games.c.event,
+            games.c.league,
             games.c.patch,
             games.c.blue,
             games.c.red,
@@ -289,6 +290,21 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
         )
         .where(or_(games.c.blue == team, games.c.red == team), Sources.of(games))
         .order_by(games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
+    )
+    return list(conn.execute(query))
+
+
+# who played for the team in each of its games, oldest game first
+def team_players(conn: Connection, team: str) -> list[Row]:
+    query = (
+        select(players.c.game, players.c.started_at, players.c.name)
+        .where(
+            players.c.team == team,
+            players.c.placeholder.is_not(True),
+            players.c.name.is_not(None),
+            Sources.of(players),
+        )
+        .order_by(players.c.started_at, players.c.game, players.c.name)
     )
     return list(conn.execute(query))
 

@@ -65,3 +65,22 @@ def test_patch_lists_an_event_with_one_game(tmp_path: Path) -> None:
     assert sorted(entry.value for entry in found.events) == ["One-off Event", "Spring Open"]
     assert patch.seasons == ["2026"]
     assert patch.events == ["one-off-event", "spring-open"]
+
+
+def test_leagues_and_markers_of_a_team(tmp_path: Path) -> None:
+    db = BuildDb()
+    beta = Side("b", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
+    for patch, league in (("16.1", "LCS"), ("16.1", "LCS"), ("16.2", "LEC")):
+        db.game(Side("a", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]), beta, league=league)
+        db.games[-1]["patch"] = patch
+    for row in db.players:
+        if row["game"] == "g2" and row["team"] == "a" and row["role"] == "jungle":
+            row["name"] = "newcomer"
+
+    found = _filters_of(tmp_path, db)
+
+    assert [(v.value, v.games) for v in found.leagues] == [("LCS", 2), ("LEC", 1)]
+    assert [(m.kind, m.date_key, m.value) for m in found.markers] == [
+        ("patch", "2026-01-10", "16.2"),
+        ("roster", "2026-01-10", "newcomer"),
+    ]

@@ -197,7 +197,16 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters.keys() == {"window", "games", "seasons", "events", "patches", "opponents"}
+    assert filters.keys() == {
+        "window",
+        "games",
+        "seasons",
+        "events",
+        "patches",
+        "leagues",
+        "markers",
+        "opponents",
+    }
     assert all(v.keys() == {"value", "games"} for k in ("seasons", "events") for v in filters[k])
     stored = _stored(client, "beta")
     url = "/api/teams/beta/habits"

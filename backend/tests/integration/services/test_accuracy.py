@@ -90,3 +90,10 @@ def test_the_team_list_test_follows_the_rows() -> None:
     weak = held.model_copy(update={"team_gain_low": -0.01})
     with pytest.raises(ValueError, match="draft_team_list"):
         accuracy.check_team_list(Evaluation(rows=[weak], by_step=[]))
+
+
+def test_every_held_up_research_call_has_its_snapshot_row() -> None:
+    held = {
+        r["kind"] for r in json.loads(accuracy.SNAPSHOT.read_text()) if r["result"] == "holds_up"
+    }
+    assert {"pick_reply", "ban_shield", "replay_next_action"} <= held

@@ -338,3 +338,8 @@ class RepeatKind(StrEnum):
     pick = "pick"
     ban = "ban"
     first_pick = "first_pick"
+
+
+class MarkerKind(StrEnum):
+    patch = "patch"
+    roster = "roster"
