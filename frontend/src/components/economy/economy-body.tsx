@@ -4,7 +4,9 @@ import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { Kpi, KpiStat, TableWrap } from '@/components/shared/viz'
-import { enough, percent, xOfN } from '@/lib/stats/count'
+import { CheckpointLine } from '@/components/viz/checkpoint-line'
+import { cn } from '@/lib/utils'
+import { enough, isSmall, percent, xOfN } from '@/lib/stats/count'
 import { LaneBars } from './economy-charts'
 import { gold } from './gold'
 
@@ -41,6 +43,33 @@ function EconomyKpis({ e }: { e: EconomyOut }) {
   )
 }
 
+function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
+  const rows = ladder.filter((l) => l.gold_diff !== null && l.league_gold_diff !== null)
+  return (
+    <>
+      <CheckpointLine
+        unit=" gold"
+        team={rows.map((l) => ({
+          minute: l.minute,
+          label: '',
+          value: l.gold_diff!,
+          sample: l.games,
+        }))}
+        league={rows.map((l) => ({ minute: l.minute, value: l.league_gold_diff! }))}
+      />
+      <ul className="mt-2 grid gap-0.5 text-sm">
+        {ladder.map((l) => (
+          <li key={l.minute} className={cn(isSmall(l.games) && 'text-faint')}>
+            {l.minute} min{' '}
+            <span className="num">{l.gold_diff === null ? '—' : gold(l.gold_diff)}</span>{' '}
+            <span className="xn">{xOfN(l.games)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function EconomyBlocks({ e }: { e: EconomyOut }) {
   const plates = e.outer_plates
   return (
@@ -74,6 +103,27 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           )}
         </ul>
       </Block>
+      {e.ladder.length > 0 && (
+        <Block
+          title="How does their gold lead grow?"
+          sub="Mean gold lead at each checkpoint beside the league's; checkpoints under 2 games are left out"
+        >
+          <Ladder ladder={e.ladder} />
+        </Block>
+      )}
+      {e.control_wards && (
+        <Block title="Do they buy control wards?" sub="Bought per minute, beside the league's">
+          <ul className="space-y-4">
+            <CompareBars
+              name="Control wards bought per minute"
+              them={e.control_wards.buys_per_min}
+              league={e.control_wards.league_buys_per_min}
+              fmt={(v) => v.toFixed(2)}
+              n={xOfN(e.control_wards.games)}
+            />
+          </ul>
+        </Block>
+      )}
       {plates && (
         <Block
           title="How many plates do they take?"
