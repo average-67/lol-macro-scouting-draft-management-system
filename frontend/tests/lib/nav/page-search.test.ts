@@ -52,3 +52,9 @@ it('turns opponent into vs on Start, Draft board, Head to head and Match report 
   expect(renameOpponent('players', { opponent: 'b', window: 'all' })).toEqual({ window: 'all' })
   expect(renameOpponent('draft', { opponent: 'b', vs: 'c' })).toEqual({ vs: 'c' })
 })
+
+it('reads the picked champion as text and drops it on pages that do not name it', () => {
+  expect(pageSearch('pick')({ pick: 'Ahri', window: 'w' })).toEqual({ pick: 'Ahri' })
+  expect(pageSearch('pick')({ pick: 3 })).toEqual({ pick: undefined })
+  expect(searchFor('draft', { pick: 'Ahri' })).not.toHaveProperty('pick')
+})

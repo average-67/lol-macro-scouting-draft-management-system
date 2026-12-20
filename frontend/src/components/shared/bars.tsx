@@ -10,7 +10,9 @@ export type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  rate: Share
+  rate?: Share
+  /** Alias of `rate`, the name the VALORANT app uses. */
+  share?: Share
   ref?: Share | number
   refLabel?: string
   hint?: string
@@ -20,19 +22,39 @@ export type BarItem = {
 const tickOf = (ref: BarItem['ref']) =>
   typeof ref === 'number' ? ref : ref && ref.total > 0 ? pct(ref) : undefined
 
+const labelOf = (it: BarItem) => (
+  <>
+    {it.icon}
+    <span
+      className="min-w-0 break-words"
+      title={typeof it.label === 'string' ? it.label : undefined}
+    >
+      {it.label}
+    </span>
+  </>
+)
+
 export function BarList({
   items,
   refName = 'league',
   tone = 'chart-1',
+  hl,
+  onPick,
+  onHover,
 }: {
   items: BarItem[]
   refName?: string
   tone?: 'chart-1' | 'chart-3'
+  /** Key of the row to mark as picked. */
+  hl?: string
+  /** Rows become buttons that call this with their key. */
+  onPick?: (key: string) => void
+  onHover?: (key?: string) => void
 }) {
   return (
     <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2">
       {items.map((it) => {
-        const r = it.rate
+        const r = (it.share ?? it.rate)!
         const has = r.total > 0
         const tick = tickOf(it.ref)
         const tip = `${it.hint ?? ''}${has ? `${Math.round(pct(r))}%, ${xOfN(r)}${isSmall(r) ? ', few games' : ''}` : 'none in this window'}${
@@ -40,16 +62,23 @@ export function BarList({
         }`
         return (
           <Tip key={it.key} tip={tip}>
-            <li className="col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1 max-sm:px-0">
-              <span className="flex min-w-0 items-center gap-2 leading-tight">
-                {it.icon}
-                <span
-                  className="min-w-0 break-words"
-                  title={typeof it.label === 'string' ? it.label : undefined}
+            <li
+              onPointerEnter={onHover && (() => onHover(it.key))}
+              onPointerLeave={onHover && (() => onHover(undefined))}
+              className={`col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1 max-sm:px-0 ${hl === it.key ? 'bg-accent-tint' : ''}`}
+            >
+              {onPick ? (
+                <button
+                  type="button"
+                  aria-pressed={hl === it.key}
+                  onClick={() => onPick(it.key)}
+                  className="flex min-w-0 items-center gap-2 rounded-sm text-left leading-tight focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  {it.label}
-                </span>
-              </span>
+                  {labelOf(it)}
+                </button>
+              ) : (
+                <span className="flex min-w-0 items-center gap-2 leading-tight">{labelOf(it)}</span>
+              )}
               <span className="relative h-2 rounded-full bg-track">
                 {has && (
                   <span
