@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
-import { live, percent, percentText, solid, unitLabel } from '@/lib/stats/rate'
+import type { Share } from '@/api/generated'
+import { isSmall, pct, xOfN } from '@/lib/stats/count'
 import { cn } from '@/lib/utils'
 import { Tip } from './hint'
-import { RateText } from './rate'
+import { Share as ShareText } from './count'
 import { TableCell } from '@/components/ui/table'
 import { Card } from '@/components/ui/card'
 
@@ -18,30 +18,29 @@ export function Kpi({
   baseline,
 }: {
   label: ReactNode
-  rate: Rate
-  league?: Rate
+  rate: Share
+  league?: Share
   leaguePct?: number
   note?: ReactNode
   baseline?: string
 }) {
   const name = baseline ?? 'league'
-  const lg = leaguePct ?? (league && solid(league) ? percent(league) : undefined)
-  const delta = lg !== undefined && solid(rate) ? percent(rate) - Math.round(lg) : undefined
-  const empty = !live(rate)
+  const lg = leaguePct ?? (league && !isSmall(league) ? Math.round(pct(league)) : undefined)
+  const small = isSmall(rate)
+  const delta = lg !== undefined && !small ? Math.round(pct(rate)) - Math.round(lg) : undefined
+  const empty = rate.total === 0
   return (
     <Card className="shadow-1 p-4">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
-          <RateText rate={rate} />
+          <ShareText value={rate} />
         ) : (
           <>
-            <span className={cn('text-kpi leading-none font-semibold', rate.thin && 'text-faint')}>
-              {percentText(rate)}
+            <span className={cn('text-kpi leading-none font-semibold', small && 'text-faint')}>
+              {Math.round(pct(rate))}%
             </span>
-            <span className="xn">
-              {rate.x}/{rate.n} {unitLabel(rate.unit)}
-            </span>
+            <span className="xn">{xOfN(rate)}</span>
           </>
         )}
       </div>
@@ -50,8 +49,8 @@ export function Kpi({
           <div
             className="bar-fill absolute inset-y-0 left-0 rounded-full bg-chart-1"
             style={{
-              width: `${(100 * rate.x) / rate.n}%`,
-              ...(rate.thin ? { background: HATCH } : {}),
+              width: `${pct(rate)}%`,
+              ...(small ? { background: HATCH } : {}),
             }}
           />
         )}
@@ -69,7 +68,7 @@ export function Kpi({
             </span>{' '}
             vs {name} {Math.round(lg!)}%
           </>
-        ) : rate.thin && !empty ? (
+        ) : small && !empty ? (
           'Few games: no verdict'
         ) : (
           note
@@ -104,8 +103,8 @@ export function KpiStat({
   )
 }
 
-export function HeatCell({ rate }: { rate: Rate }) {
-  if (!live(rate))
+export function HeatCell({ rate }: { rate: Share }) {
+  if (rate.total === 0)
     return (
       <TableCell className="p-0.5">
         <Tip tip="none in this window">
@@ -113,13 +112,13 @@ export function HeatCell({ rate }: { rate: Rate }) {
         </Tip>
       </TableCell>
     )
-  const p = percent(rate)
+  const p = Math.round(pct(rate))
   return (
     <TableCell className="p-0.5">
       <div
         className="grid h-10 place-items-center rounded-sm text-label text-foreground"
         style={
-          rate.thin
+          isSmall(rate)
             ? {
                 background:
                   'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)',
@@ -128,11 +127,11 @@ export function HeatCell({ rate }: { rate: Rate }) {
                 background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))`,
               }
         }
-        title={`${p}%, ${rate.x}/${rate.n} ${unitLabel(rate.unit)}${rate.thin ? ', few games' : ''}`}
+        title={`${p}%, ${xOfN(rate)}${isSmall(rate) ? ', few games' : ''}`}
       >
         <span className="font-medium">{p}%</span>
         <span className="text-caption">
-          {rate.x}/{rate.n}
+          {rate.count}/{rate.total}
         </span>
       </div>
     </TableCell>

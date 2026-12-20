@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { Filters, ScopeOut, TeamEntry } from '@/api/generated'
+import type { Filters, TeamEntry } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { useFilters } from '@/api/generated'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
@@ -13,7 +14,7 @@ export type FilterKey = 'window' | 'vs' | 'side' | 'game'
 
 type FilterProps = {
   keys: FilterKey[]
-  answer?: ScopeOut | null
+  answer?: Answer | null
   defaultWindow?: string
   quick?: boolean
 }
@@ -145,13 +146,13 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     team,
     teams,
     f,
-    where: windowLabel(f?.scope.window ?? current, f),
+    where: windowLabel(f?.window ?? current, f),
     both: keys.includes('side') && keys.includes('game'),
     set,
   }
   const fields = keys.flatMap((k) => (k === 'window' ? [] : [BUILD[k](c)]))
   const winCount = f?.windows.find((w) => w.value === current || w.also?.includes(current))?.played
-  const shown = answer ?? f?.scope
+  const shown = answer ?? f
   return {
     windows: windowsOf(f),
     patches: patchesOf(f),
@@ -159,7 +160,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     labelOf: (v) => windowLabel(v, f),
     quick,
     window: keys.includes('window') ? current : '',
-    answer: shown ? { value: shown.window, games: shown.played } : undefined,
+    answer: shown ? { value: shown.window, games: shown.games } : undefined,
     defaultWindow,
     onWindow: (w) => set({ window: w === defaultWindow ? undefined : w }),
     fields,

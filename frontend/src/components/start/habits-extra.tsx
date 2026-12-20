@@ -1,30 +1,11 @@
-import type { ChampionCount, HabitsOut, Rate } from '@/api/generated'
+import type { HabitsOut, Share as ShareValue } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
 import { BarList } from '../shared/bars'
 import { Grid2, Block } from '../shared/layout'
-import { RateText } from '../shared/rate'
+import { Share } from '../shared/count'
 import { Section } from '../shared/section'
 
-const pct = (r: Rate) => (r.n ? (100 * r.x) / r.n : undefined)
-const HELD = {
-  new: 'new this window',
-  held: 'held from before',
-  faded: 'faded from before',
-} as const
-
-/** Small word beside a champion: did the habit hold against the team's previous window? */
-export function Held({ c }: { c: Pick<ChampionCount, 'held' | 'previous'> }) {
-  if (!c.held) return null
-  const prev = c.previous && c.previous.n > 0 ? ` (before: ${c.previous.x}/${c.previous.n})` : ''
-  return (
-    <span
-      className="text-caption text-faint"
-      title={`${HELD[c.held as keyof typeof HELD] ?? c.held}${prev}`}
-    >
-      {HELD[c.held as keyof typeof HELD] ?? c.held}
-    </span>
-  )
-}
+const pct = (r: ShareValue) => (r.total ? (100 * r.count) / r.total : undefined)
 
 const sideRow = (label: string, s: HabitsOut['after_win']) =>
   s
@@ -50,9 +31,9 @@ function StartsBlock({ h }: { h: HabitsOut }) {
           label: `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`,
           rate: s.rate,
           ref: pct(s.league),
-          sub: s.won.n > 0 && (
+          sub: s.won.total > 0 && (
             <span className="block text-caption text-faint">
-              won <RateText rate={s.won} compact />
+              won <Share value={s.won} compact />
             </span>
           ),
         }))}
@@ -109,8 +90,8 @@ export function HabitsExtra({ h }: { h: HabitsOut }) {
 /** The bans their opponents aimed at them, from the team's own games. */
 export function TargetBans({ h }: { h: HabitsOut }) {
   const bans = h.champions
-    .filter((c) => c.banned_against.x > 0)
-    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .filter((c) => c.banned_against.count > 0)
+    .sort((a, b) => b.banned_against.count - a.banned_against.count)
     .slice(0, 5)
   if (bans.length === 0) return null
   return (

@@ -1,10 +1,11 @@
+import { isSmall } from '@/lib/stats/count'
 import type { Player, PlayersOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { Kpi, TableWrap } from '@/components/shared/viz'
 import {
@@ -20,7 +21,7 @@ const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as c
 
 function verdict(p: PlayersOut): Line[] {
   const rookies = p.players.filter((pl) => pl.rookie || pl.tags?.includes('new_to_pro'))
-  const thin = p.players.filter((pl) => pl.thin)
+  const thin = p.players.filter((pl) => isSmall(pl.played))
   const items: Line[] = []
   if (p.stale)
     items.push({
@@ -66,11 +67,11 @@ export function Body({ players: p }: { players: PlayersOut }) {
           <Block
             key={pl.name}
             title={`${pl.name}, ${pl.role ?? 'role unknown'}`}
-            sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}
+            sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${isSmall(pl.played) ? '. Few games: most picks will be outside this pool' : ''}`}
           >
             <BarList
               items={pl.champions
-                .filter((c) => c.games.x > 0)
+                .filter((c) => c.games.count > 0)
                 .slice(0, 5)
                 .map((c) => ({
                   key: c.champion,
@@ -79,7 +80,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
                   rate: c.games,
                   sub: (
                     <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
-                      won <RateText rate={c.won} compact />
+                      won <Share value={c.won} compact />
                     </span>
                   ),
                 }))}
@@ -121,7 +122,7 @@ function Lineup({ p }: { p: PlayersOut }) {
                 </TableCell>
                 <TableCell className="xn text-right">{pl.career ?? '—'}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={pl.played} />
+                  <Share value={pl.played} />
                 </TableCell>
                 <TableCell className="text-right">
                   {pl.champions[0] ? (

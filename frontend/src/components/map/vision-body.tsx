@@ -1,8 +1,9 @@
+import { isSmall, pct } from '@/lib/stats/count'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import {
@@ -20,23 +21,23 @@ import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision
 import { Minutes, When } from './vision-time'
 
 function areaLines(rows: AreaRow[], noun: string): Line[] {
-  const top = [...rows].sort((a, b) => b.rate.x - a.rate.x)[0]
+  const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]
   const gap = rows
-    .filter((r) => r.league !== undefined && !r.rate.thin)
-    .map((r) => ({ ...r, diff: Math.round((100 * r.rate.x) / r.rate.n - r.league!) }))
+    .filter((r) => r.league !== undefined && !isSmall(r.rate))
+    .map((r) => ({ ...r, diff: Math.round(pct(r.rate) - r.league!) }))
     .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
   const items: Line[] = []
   const league = (r: { league?: number }) =>
     r.league !== undefined && <>, league {Math.round(r.league)}%</>
   const gapHere = gap && Math.abs(gap.diff) >= 8 ? gap : undefined
   const more = gapHere && gapHere.diff > 0 ? 'more than' : 'fewer than'
-  if (top && !top.rate.thin) {
+  if (top && !isSmall(top.rate)) {
     const same = gapHere?.area === top.area
     items.push({
-      lead: `${top.rate.x * 2 > top.rate.n ? `Most of their ${noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${noun}`}${same ? `, ${more} the league` : ''}.`,
+      lead: `${top.rate.count * 2 > top.rate.total ? `Most of their ${noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${noun}`}${same ? `, ${more} the league` : ''}.`,
       rest: (
         <>
-          <RateText rate={top.rate} />
+          <Share value={top.rate} unit={noun} />
           {league(top)}
         </>
       ),
@@ -46,7 +47,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
         lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
         rest: (
           <>
-            <RateText rate={gapHere.rate} />
+            <Share value={gapHere.rate} unit={noun} />
             {league(gapHere)}
           </>
         ),
@@ -56,7 +57,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
       lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} ${noun} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
       rest: (
         <>
-          <RateText rate={gapHere.rate} />
+          <Share value={gapHere.rate} unit={noun} />
           {league(gapHere)}
         </>
       ),
@@ -79,13 +80,13 @@ export function Body({
   phase?: MapPhase
   onPhase: (p?: MapPhase) => void
 }) {
-  const mine = shares(m.team, side, kind.noun, m.games)
-  const lg = shares(m.league, side, kind.noun, m.league_games)
+  const mine = shares(m.team, side)
+  const lg = shares(m.league, side)
   const all = allSpots(m)
   const rows: AreaRow[] = AREAS.map((a) => ({
     area: a,
     rate: mine.rate(a),
-    league: lg.total ? (100 * lg.rate(a).x) / lg.total : undefined,
+    league: lg.total ? (100 * lg.rate(a).count) / lg.total : undefined,
   }))
   const [area, setArea] = useState<Area | null>(null)
   const [hover, setHover] = useState<number | null>(null)
@@ -103,7 +104,9 @@ export function Body({
   const grid = m.team.grid
   const out = (c: Cell) => area !== null && areaOf(c.u, c.v, grid) !== area
   const pin = (id: number) => setPinned((p) => (p === id ? null : id))
-  const rank = new Map([...rows].sort((a, b) => b.rate.x - a.rate.x).map((r, i) => [r.area, i]))
+  const rank = new Map(
+    [...rows].sort((a, b) => b.rate.count - a.rate.count).map((r, i) => [r.area, i]),
+  )
   const listed = mineCells
     .filter((c) => !out(c) && (pinned === null || c.id === pinned))
     .sort(
@@ -150,7 +153,6 @@ export function Body({
         <MapLegend mode={mode} max={max} noun={kind.noun} />
         <span className="text-label text-faint">
           Hover a cell for its numbers, click to pin it.
-          {m.evidence === 'estimated' && ' Ward spots are estimated.'}
         </span>
       </div>
       <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />

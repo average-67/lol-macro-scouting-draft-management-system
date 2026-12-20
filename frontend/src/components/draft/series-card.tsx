@@ -1,7 +1,7 @@
 import type { Board, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Block } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { ROLES } from '@/lib/draft/series'
 
 export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string }) {
@@ -40,7 +40,7 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
                     {ln.edge_gold}
                   </td>
                   <td className="text-right">
-                    <RateText rate={ln.met} />
+                    <Share value={ln.met} />
                   </td>
                 </tr>
               ))}

@@ -1,9 +1,9 @@
 import type { HabitsOut } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
-import { RateText } from '../shared/rate'
+import { Share } from '../shared/count'
 import { DraftDetail } from './draft-detail'
-import { Held, TargetBans } from './habits-extra'
+import { TargetBans } from './habits-extra'
 
 const COLUMNS = (h: HabitsOut) => [
   { head: 'Banned first', list: h.first_bans, banned: true },
@@ -27,8 +27,7 @@ export function TheirDraft({ h }: { h: HabitsOut }) {
                   <li key={c.champion} className="flex items-center gap-2">
                     <ChampionIcon name={c.champion} size={28} banned={col.banned} />
                     <span className="min-w-0 flex-1 truncate">{c.champion}</span>
-                    <Held c={c} />
-                    <RateText rate={c.rate} compact />
+                    <Share value={c.rate} compact />
                   </li>
                 ))}
               </ul>

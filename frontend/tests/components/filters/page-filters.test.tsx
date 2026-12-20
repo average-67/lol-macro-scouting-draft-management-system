@@ -33,7 +33,8 @@ const win = (value: string, kind: string, played: number) => ({
 const patch = (p: string, played: number) => ({ patch: p, played, seasons: ['2026'], events: [] })
 
 const FILTERS = {
-  scope: { window: '2026', played: 40 },
+  window: '2026',
+  games: 40,
   meta: null,
   events: [],
   seasons: [win('2026', 'season', 40)],

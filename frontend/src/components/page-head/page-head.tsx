@@ -1,6 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { ScopeOut } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { type FilterKey, PageFilters } from '@/components/filters/page-filters'
 import { Card } from '@/components/ui/card'
@@ -17,7 +17,7 @@ import { TeamKpis } from './team-kpis'
 type HeadProps = {
   title?: string
   sub?: ReactNode
-  answer?: ScopeOut | null
+  answer?: Answer | null
   games?: number
   plain?: boolean
   fixed?: boolean

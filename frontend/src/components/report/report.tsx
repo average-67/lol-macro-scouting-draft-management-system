@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
+import type { Share as ShareValue } from '@/api/generated'
 import { useTeams } from '@/api/generated'
 import { useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { windowLabel } from '@/lib/nav/window'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { LICENCE, riotNotice } from '@/lib/text/notices'
@@ -213,7 +213,7 @@ export function Tile({
   label?: string
   name: string
   sub?: ReactNode
-  rate?: Rate
+  rate?: ShareValue
   drag?: { name: string; kind?: 'entity' | 'map' }
 }) {
   return (
@@ -224,7 +224,7 @@ export function Tile({
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <RateText rate={rate} />
+          <Share value={rate} />
         </span>
       )}
     </KeptTile>
@@ -246,7 +246,7 @@ export type Tendency = {
   label: string
   name: string
   sub?: ReactNode
-  rate: Rate
+  rate: ShareValue
   drag?: { name: string; kind?: 'entity' | 'map' }
 }
 

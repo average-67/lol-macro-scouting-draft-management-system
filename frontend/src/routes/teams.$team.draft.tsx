@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import type { ScopeOut } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { useChampions, useDraftHabits, useTeams } from '@/api/generated'
 import { AllOptions } from '@/components/draft/all-options'
 import { FearlessHistory } from '@/components/draft/fearless-history'
@@ -55,7 +55,7 @@ function DraftHelper() {
   if (!us)
     return (
       <>
-        <PageHead answer={habits?.scope} filters={['window']}>
+        <PageHead answer={habits} filters={['window']}>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <TeamFields sides={sides} />
           </div>
@@ -67,7 +67,7 @@ function DraftHelper() {
         )}
       </>
     )
-  return <DraftSeries sides={{ ...sides, us }} answer={habits?.scope} window={search.window} />
+  return <DraftSeries sides={{ ...sides, us }} answer={habits} window={search.window} />
 }
 
 function DraftSeries({
@@ -76,7 +76,7 @@ function DraftSeries({
   window,
 }: {
   sides: Sides
-  answer?: ScopeOut
+  answer?: Answer
   window?: string
 }) {
   const { us, them, name } = sides

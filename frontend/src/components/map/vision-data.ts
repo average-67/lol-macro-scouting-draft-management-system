@@ -1,4 +1,4 @@
-import type { MapKind, MapLayer, MapPhase, Rate } from '@/api/generated'
+import type { MapKind, MapLayer, MapPhase, Share } from '@/api/generated'
 import { type Area, areaCounts } from '@/lib/map/areas'
 import type { MapMode } from './map-explorer'
 
@@ -43,7 +43,7 @@ export const PHASES: { value: MapPhase; label: string; span: string }[] = [
   { value: 'late', label: 'Late game', span: '25 min on' },
 ]
 
-export type AreaRow = { area: Area; rate: Rate; league?: number }
+export type AreaRow = { area: Area; rate: Share; league?: number }
 
 function dotsOf(layer: MapLayer, side: Side) {
   const ci = layer.columns.indexOf('count')
@@ -57,24 +57,15 @@ function dotsOf(layer: MapLayer, side: Side) {
   })
 }
 
-export function shares(
-  layer: MapLayer,
-  side: Side,
-  noun: string,
-  games: number,
-): { rate: (a: Area) => Rate; total: number } {
+export function shares(layer: MapLayer, side: Side): { rate: (a: Area) => Share; total: number } {
   const dots = dotsOf(layer, side)
   const total = dots.reduce((a, d) => a + d.count, 0)
   const x = areaCounts(dots, layer.grid)
   return {
     total,
     rate: (a) => ({
-      x: x[a],
-      n: total,
-      unit: noun as Rate['unit'],
-      low: null,
-      high: null,
-      thin: total < 8 || games < 8,
+      count: x[a],
+      total,
     }),
   }
 }

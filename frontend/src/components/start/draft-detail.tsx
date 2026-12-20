@@ -4,18 +4,18 @@ import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, KpiStrip } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
-import { RateBar, RateText } from '../shared/rate'
+import { Share, ShareBar } from '../shared/count'
 import { Section } from '../shared/section'
 import { Kpi, Limited, TableWrap } from '../shared/viz'
-import { Held, HabitsExtra } from './habits-extra'
-import { percent, solid } from '@/lib/stats/rate'
+import { HabitsExtra } from './habits-extra'
+import { enough, percent } from '@/lib/stats/count'
 
 type RecordOut = HabitsOut['record']
 
 function winEdge(record: RecordOut) {
   if (
-    !solid(record.blue) ||
-    !solid(record.red) ||
+    !enough(record.blue) ||
+    !enough(record.red) ||
     Math.abs(percent(record.blue) - percent(record.red)) < 15
   )
     return undefined
@@ -31,8 +31,8 @@ function RecordStrip({ h }: { h: HabitsOut }) {
     <>
       {edge && (
         <p className="mt-4 font-semibold">
-          They win more on {edge} side: blue <RateText rate={record.blue} />, red{' '}
-          <RateText rate={record.red} />.
+          They win more on {edge} side: blue <Share value={record.blue} />, red{' '}
+          <Share value={record.red} />.
         </p>
       )}
       <KpiStrip>
@@ -69,7 +69,7 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
         label: c.champion,
         icon: <ChampionIcon name={c.champion} size={22} />,
         rate: c.picked,
-        ref: c.league.n ? (100 * c.league.x) / c.league.n : undefined,
+        ref: c.league.total ? (100 * c.league.count) / c.league.total : undefined,
         sub: <PlayedBy c={c} />,
       }))}
     />
@@ -81,8 +81,8 @@ function BanBars({ h }: { h: HabitsOut }) {
     <BarList
       tone="chart-3"
       items={h.champions
-        .filter((c) => c.banned.x > 0)
-        .sort((a, b) => b.banned.x - a.banned.x)
+        .filter((c) => c.banned.count > 0)
+        .sort((a, b) => b.banned.count - a.banned.count)
         .slice(0, 8)
         .map((c) => ({
           key: c.champion,
@@ -125,7 +125,9 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
 
 /** The rest of the habits answer, below the key calls: record, pick and ban bars, how they open, champion pool. Fearless lives on the Draft board. */
 export function DraftDetail({ h }: { h: HabitsOut }) {
-  const pool = h.champions.filter((c) => c.picked.x > 0).sort((a, b) => b.picked.x - a.picked.x)
+  const pool = h.champions
+    .filter((c) => c.picked.count > 0)
+    .sort((a, b) => b.picked.count - a.picked.count)
   return (
     <>
       <RecordStrip h={h} />
@@ -158,17 +160,14 @@ function PoolRow({ c }: { c: ChampionStat }) {
       </td>
       <td className="text-muted-foreground capitalize">{role ?? '—'}</td>
       <td className="text-right">
-        <RateBar rate={c.picked} />
-        <RateText rate={c.picked} />
-        <span className="ml-2">
-          <Held c={c} />
-        </span>
+        <ShareBar value={c.picked} />
+        <Share value={c.picked} />
       </td>
       <td className="text-right">
-        <RateText rate={c.won} />
+        <Share value={c.won} />
       </td>
       <td className="text-right">
-        <RateText rate={c.banned_against} />
+        <Share value={c.banned_against} />
       </td>
       <td className="text-right">
         <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
@@ -185,7 +184,7 @@ function PlayedBy({ c }: { c: ChampionStat }) {
     <span className="block text-caption text-faint">
       {who}{' '}
       <span className="xn">
-        {games}/{c.picked.x}
+        {games}/{c.picked.count}
       </span>
     </span>
   )

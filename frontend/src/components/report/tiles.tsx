@@ -12,7 +12,8 @@ import {
   useRef,
 } from 'react'
 import { ordered, reorderIn } from '@/lib/report/report-store'
-import { live, unitLabel } from '@/lib/stats/rate'
+import type { Share } from '@/api/generated'
+import { xOfN } from '@/lib/stats/count'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot, useKept } from './dnd'
@@ -60,8 +61,7 @@ export function Kept({
   )
 }
 
-const rateBadge = (r?: { x: number; n: number; unit?: string }) =>
-  r && live(r) ? `${r.x}/${r.n}${r.unit ? ` ${unitLabel(r.unit)}` : ''}` : undefined
+const rateBadge = (r?: Share) => (r && r.total > 0 ? xOfN(r) : undefined)
 
 export function KeptTile({
   k,
@@ -74,7 +74,7 @@ export function KeptTile({
   k: string
   label: string
   drag?: { name: string; kind?: Kind }
-  rate?: { x: number; n: number; unit?: string }
+  rate?: Share
   className?: string
   children: ReactNode
 }) {

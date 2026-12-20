@@ -1,10 +1,10 @@
 import type { EconomyOut } from '@/api/generated'
 import { CompareBars } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { Kpi, KpiStat, TableWrap } from '@/components/shared/viz'
-import { percent, solid } from '@/lib/stats/rate'
+import { enough, percent } from '@/lib/stats/count'
 import { GoldChart, LaneBars } from './economy-charts'
 import { gold } from './gold'
 
@@ -17,23 +17,23 @@ const TREND = {
 function verdictLines({ gd15, closes_when_ahead: closes }: EconomyOut) {
   const trend = gd15?.trend
   const items: Line[] = []
-  if (gd15 && trend && solid(gd15.games))
+  if (gd15 && trend && enough(gd15.games))
     items.push({
       lead: TREND[trend],
       rest: (
         <>
           Gold lead at 15:00 <span className="font-medium text-gold">{gold(gd15.shrunk)}</span>{' '}
           <span className="xn">
-            {gd15.games.x}/{gd15.games.n} games
+            {gd15.games.count}/{gd15.games.total} games
           </span>
           , pulled toward the league's zero when games are few.
         </>
       ),
     })
-  if (solid(closes))
+  if (enough(closes))
     items.push({
       lead: `When they lead by 2,000+ gold at 15:00 they win ${percent(closes)}% of those games.`,
-      rest: <RateText rate={closes} />,
+      rest: <Share value={closes} />,
     })
   return items
 }
@@ -47,7 +47,7 @@ function EconomyKpis({ e }: { e: EconomyOut }) {
           <KpiStat
             label="Gold lead at 15:00"
             value={<span className="text-gold">{gold(gd15.shrunk)}</span>}
-            n={`${gd15.games.x}/${gd15.games.n} games`}
+            n={`${gd15.games.count}/${gd15.games.total} games`}
             note="League: 0, gold is zero-sum"
           />
         )}
@@ -108,7 +108,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
               them={plates.line.team}
               league={plates.line.league}
               fmt={(v) => v.toFixed(2)}
-              n={`${plates.line.games.x}/${plates.line.games.n} games`}
+              n={`${plates.line.games.count}/${plates.line.games.total} games`}
             />
           </ul>
         </Block>

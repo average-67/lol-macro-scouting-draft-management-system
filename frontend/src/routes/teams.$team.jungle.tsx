@@ -4,11 +4,11 @@ import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { percent, solid } from '@/lib/stats/rate'
+import { enough, percent } from '@/lib/stats/count'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
   validateSearch: pageSearch(...PAGE_KEYS.jungle),
@@ -25,7 +25,7 @@ function Jungle() {
   const j = o?.jungle ?? undefined
   return (
     <>
-      <PageHead fixed answer={j && { window: seasonOf(j.split), played: j.team.n }} />
+      <PageHead fixed answer={j && { window: seasonOf(j.split), games: j.team.total }} />
       {j && (
         <p className="mt-3 text-label text-muted-foreground">
           Jungle starts are read per season, so the window filter does not apply here.
@@ -54,14 +54,14 @@ function Body({ j }: { j: JungleOut }) {
     <>
       <Verdict
         lines={
-          solid(j.team)
+          enough(j.team)
             ? [
                 {
                   lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
                   rest: (
                     <>
-                      Top-half starts: <RateText rate={j.team} />. Past games did not reliably
-                      predict later ones in our test, so treat it as history.
+                      Top-half starts: <Share value={j.team} />. Past games did not reliably predict
+                      later ones in our test, so treat it as history.
                     </>
                   ),
                 },

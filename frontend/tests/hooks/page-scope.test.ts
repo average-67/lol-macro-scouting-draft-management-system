@@ -13,7 +13,8 @@ const win = (value: string, kind: string, also?: string[]) => ({
 })
 
 const filters = (window: string, opponents: string[], windows = [win(window, 'season')]) => ({
-  scope: { window, played: 10 },
+  window,
+  games: 10,
   events: [],
   patches: [],
   seasons: [],
@@ -96,27 +97,27 @@ describe('useScope', () => {
     renderHook(() => useScope(...args)).result.current
 
   it('prints the window the answer used and its games, or the count it is given', () => {
-    expect(scope({ window: '2025', played: 6 })).toEqual({
+    expect(scope({ window: '2025', games: 6 })).toEqual({
       line: 'Season 2025, 6 games',
       note: undefined,
     })
-    expect(scope({ window: '2025', played: 6 }, 4).line).toBe('Season 2025, 4 games')
+    expect(scope({ window: '2025', games: 6 }, 4).line).toBe('Season 2025, 4 games')
     expect(scope().line).toBe('Season 2026')
   })
 
   it('notes a fallback window only when the URL asked for another one', () => {
-    expect(scope({ window: '2025', played: 6 }).note).toBeUndefined()
+    expect(scope({ window: '2025', games: 6 }).note).toBeUndefined()
     state.search = { window: '2026' }
-    expect(scope({ window: '2025', played: 6 }).note).toBe(
+    expect(scope({ window: '2025', games: 6 }).note).toBe(
       'Using Season 2025: Season 2026 has too few games for this team or the opponent.',
     )
-    expect(scope({ window: '2025', played: 6 }, undefined, true).note).toBeUndefined()
+    expect(scope({ window: '2025', games: 6 }, undefined, true).note).toBeUndefined()
   })
 
   it('gives no note when the answer used a window the API lists as the same games', () => {
     state.f = filters('2026', [], [win('2026', 'season', ['all'])])
     state.search = { window: 'all' }
     state.window = 'all'
-    expect(scope({ window: '2026', played: 10 }).note).toBeUndefined()
+    expect(scope({ window: '2026', games: 10 }).note).toBeUndefined()
   })
 })

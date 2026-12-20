@@ -1,131 +1,48 @@
-import { useState } from 'react'
-import type { CheckKey, EvalRow, Rate, ReferenceOut } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
-import { Block, Grid2, type Line, Seg, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
-import { percent, solid } from '@/lib/stats/rate'
-import { AllTests } from './all-tests'
-import { StepChart } from './step-chart'
+import type { AccuracyOut, AccuracyRow as Row } from '@/api/generated'
+import { Block } from '@/components/shared/layout'
+import { greyClass } from '@/lib/stats/count'
+import { heldLine, RESULT_WORD } from '@/lib/text/verdict'
+import { CLAIMS, HISTORY } from './accuracy-copy'
 
-type Tally = { hit: Rate; league: Rate | null }
-
-const pct = (r?: Rate | null) => (r && r.n ? (100 * r.x) / r.n : undefined)
-const add = (a: Rate, b: Rate): Rate => ({ ...a, x: a.x + b.x, n: a.n + b.n })
-
-function both(a?: EvalRow, b?: EvalRow): Tally | undefined {
-  const rows = [a, b].filter((e): e is EvalRow => !!e)
-  if (rows.length === 0) return undefined
-  const hit = rows.map((e) => e.hit).reduce(add)
-  const lg = rows.map((e) => e.league)
-  const league = lg.every((l): l is Rate => !!l) ? lg.reduce(add) : null
-  return { hit, league }
-}
-
-function verdict(name: string, plain: string, t?: Tally): Line[] {
-  if (!t || !solid(t.hit)) return []
-  const lead =
-    pct(t.league) !== undefined ? Math.round(pct(t.hit)!) - Math.round(pct(t.league)!) : undefined
-  return [
-    {
-      lead: `Our ${name} lists caught the real ${name === 'pick' ? 'pick' : 'ban'} ${percent(t.hit)}% of the time${lead === undefined ? '.' : lead > 0 ? `, ${lead} points better than ${plain}.` : `, no better than ${plain}.`}`,
-      rest: (
-        <>
-          <RateText rate={t.hit} />
-          {t.league && <> against {percent(t.league)}% for the plain list.</>}
-        </>
-      ),
-    },
-  ]
-}
-
-function WinBlock({ r, latest }: { r: ReferenceOut; latest: number }) {
-  const test = (key: CheckKey) => r.tests.find((t) => t.key === key)
-  const [gate, estimate, draft] = [test('win_gate'), test('win_estimate'), test('win_draft')]
-  const winBars = [
-    ...(gate?.hit
-      ? [{ key: 'gate', label: 'Clearly better season record won', rate: gate.hit }]
-      : []),
-    ...(gate?.league
-      ? [{ key: 'blue', label: 'Blue side won, same games', rate: gate.league }]
-      : []),
-    ...(estimate?.hit
-      ? [{ key: 'estimate', label: 'Favourite by rating and side won', rate: estimate.hit }]
-      : []),
-  ]
-  if (winBars.length === 0) return null
-  const draftAdds = draft?.evidence === 'repeats'
+/** One call, one line: what was claimed, whether it holds up, how often it held on games it never saw. */
+export function AccuracyRow({ row }: { row: Row }) {
+  const line = heldLine(row)
   return (
-    <Block
-      className="mt-[18px]"
-      title="Does the draft add to the season record?"
-      sub={
-        draft?.games
-          ? `${draft.season ?? latest}: ${draftAdds ? 'yes' : 'no'}, ${draftAdds ? 'champion picks call winners better' : 'champion picks call winners no better'} than rating and side alone, over ${draft.games} games.`
-          : 'The draft test did not run in this export.'
-      }
-    >
-      <BarList tone="chart-3" items={winBars} />
-    </Block>
+    <li id={row.kind} className={`py-2 ${row.ours ? greyClass(row.ours) : ''}`}>
+      <span className="font-medium">{CLAIMS[row.kind]}</span>
+      <span className="ml-2 text-label text-muted-foreground">{RESULT_WORD[row.result]}</span>
+      {line && (
+        <p className="text-label text-muted-foreground">
+          {line[0]!.toUpperCase() + line.slice(1)}.
+        </p>
+      )}
+    </li>
   )
 }
 
-export function AccuracyBody({ r }: { r: ReferenceOut }) {
-  const seasons = [...new Set(r.evaluation.map((e) => e.season))].sort()
-  const latest = seasons.at(-1) ?? 0
-  const [season, setSeason] = useState<number>(latest)
-  const row = (kind: EvalRow['kind'], phase: number) =>
-    r.evaluation.find(
-      (e) =>
-        e.season === season &&
-        e.key === 'draft_lists' &&
-        e.kind === kind &&
-        e.phase === phase &&
-        e.lists === 'all' &&
-        e.shown === 5,
-    )
-  const [banP1, banP2, pickP1, pickP2] = [
-    row('ban_in_list', 1),
-    row('ban_in_list', 2),
-    row('pick_in_list', 1),
-    row('pick_in_list', 2),
-  ]
-  const lines = [
-    ...verdict('pick', 'just listing the most-picked champions', both(pickP1, pickP2)),
-    ...verdict('ban', 'just listing the most-banned champions', both(banP1, banP2)),
-  ]
-  const bars = [
-    ['Bans, first phase', banP1],
-    ['Picks, first phase', pickP1],
-    ['Bans, second phase', banP2],
-    ['Picks, second phase', pickP2],
-  ] as const
+export function AccuracyBody({ r }: { r: AccuracyOut }) {
   return (
     <>
-      <Verdict lines={lines} empty="Not enough tested steps to say." />
-      <div className="mt-3 flex items-center gap-3 text-label text-muted-foreground">
-        Season tested
-        <Seg
-          label="Season"
-          options={seasons.map((s) => [String(s), String(s)] as const)}
-          value={String(season)}
-          onChange={(v) => setSeason(Number(v))}
-        />
-      </div>
-      <Grid2>
+      <Block title="How sure are we?" sub="Each call, tested on games the app never saw">
+        <ul className="divide-y divide-border">
+          {r.rows.map((row) => (
+            <AccuracyRow key={row.kind} row={row} />
+          ))}
+        </ul>
+      </Block>
+      {r.history_only.length > 0 && (
         <Block
-          title="How often the real action was in our five"
-          sub="The tick is a plain list of the five most-picked (or most-banned) champions of the last 60 games."
+          className="mt-[18px]"
+          title="Shown as history only"
+          sub="What happened, not a forecast"
         >
-          <BarList
-            items={bars.flatMap(([label, e]) =>
-              e ? [{ key: label, label, rate: e.hit, ref: pct(e.league) }] : [],
-            )}
-          />
+          <ul className="grid gap-x-8 gap-y-1 md:grid-cols-2">
+            {r.history_only.map((k) => (
+              <li key={k}>{HISTORY[k]}</li>
+            ))}
+          </ul>
         </Block>
-        <StepChart byStep={r.by_step} latest={latest} />
-      </Grid2>
-      <WinBlock r={r} latest={latest} />
-      <AllTests r={r} />
+      )}
     </>
   )
 }

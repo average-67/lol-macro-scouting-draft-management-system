@@ -1,6 +1,7 @@
+import { isSmall } from '@/lib/stats/count'
 import type { FirstSide, MacroLine, ObjectivesOut, Turret } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
 import {
@@ -38,15 +39,15 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
               <TableRow key={t.turret} className="h-9 row-live">
                 <TableCell>{TURRET(t.turret)}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={t.took} compact />
+                  <Share value={t.took} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.clock)}</TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  <RateText rate={t.league} compact />
+                  <Share value={t.league} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.league_clock)}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={t.lost} compact />
+                  <Share value={t.lost} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.lost_clock)}</TableCell>
               </TableRow>
@@ -93,13 +94,13 @@ export function FirstsTable({
               <TableRow key={name} className="h-9 row-live">
                 <TableCell>{name.replace('the first ', 'First ')}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={side.took} />
+                  <Share value={side.took} />
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  {side.league ? <RateText rate={side.league.blue} compact /> : '—'}
+                  {side.league ? <Share value={side.league.blue} compact /> : '—'}
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  {side.league ? <RateText rate={side.league.red} compact /> : '—'}
+                  {side.league ? <Share value={side.league.red} compact /> : '—'}
                 </TableCell>
               </TableRow>
             ))}
@@ -133,7 +134,7 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
             <TableRow className="h-9 row-live">
               <TableCell>Control wards past the halfway line</TableCell>
               <TableCell className="text-right">
-                <RateText rate={o.control_wards.placed} />
+                <Share value={o.control_wards.placed} />
               </TableCell>
               <TableCell className="text-right text-muted-foreground">—</TableCell>
               <TableCell className="text-right text-muted-foreground">—</TableCell>
@@ -158,14 +159,14 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
 }
 
 function Line({ name, line, fmt }: { name: string; line: MacroLine; fmt: (v: number) => string }) {
-  const value = line.games.thin ? line.shrunk : line.team
+  const value = isSmall(line.games) ? line.shrunk : line.team
   return (
     <TableRow className="h-9 row-live">
       <TableCell>{name}</TableCell>
       <TableCell className="text-right font-medium">{fmt(value)}</TableCell>
       <TableCell className="text-right text-muted-foreground">{fmt(line.league)}</TableCell>
       <TableCell className="text-right">
-        <RateText rate={line.games} />
+        <Share value={line.games} />
       </TableCell>
       <TableCell className="xn text-right">{line.league_games}</TableCell>
     </TableRow>

@@ -1,7 +1,7 @@
-import type { MatchupOut, Rate } from '@/api/generated'
+import type { MatchupOut, Share as ShareValue } from '@/api/generated'
 import { useForecastRoute } from '@/api/generated'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
@@ -24,14 +24,15 @@ const REASONS = {
   no_shared_league: 'they have not played in the same league this season',
 } as const
 
-function Rec({ r }: { r?: Rate }) {
-  return r ? <RateText rate={r} className="[&>span:first-child]:text-foreground" /> : null
+function Rec({ r }: { r?: ShareValue }) {
+  return r ? <Share value={r} className="[&>span:first-child]:text-foreground" /> : null
 }
 
 function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Line {
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
-  const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
+  const won = (slug: string) =>
+    s.records[slug] && `${s.records[slug]!.count}/${s.records[slug]!.total}`
   const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   return {
     lead:

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Entry, PlanData } from '@/lib/report/adapters'
 import { type BlockRow, entryRows } from '@/lib/report/csv'
-import { makeRate } from '@/lib/stats/rate'
 import { Plan, Tendencies, Tile, Tiles, Topic } from './report'
 import { Ed } from './report-editor'
 import type { Group } from '@/lib/report/report-store'
@@ -24,7 +23,7 @@ export type SheetBlock = {
 const Champ = ({ name, banned }: { name: string; banned?: boolean }) => (
   <ChampionIcon name={name} size={44} banned={banned} />
 )
-const rateOf = (e: Entry) => e.share && e.unit && makeRate(e.share.count, e.share.total, e.unit)
+const rateOf = (e: Entry) => e.share
 const drag = (e: Entry) => (e.champion ? { name: e.champion } : undefined)
 
 function Lineup({ entries }: { entries: Entry[] }) {

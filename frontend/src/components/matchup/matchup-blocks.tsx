@@ -3,7 +3,7 @@ import { useDraftHabits } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { HeatCell, HeatCellLegend, TableWrap } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
@@ -82,11 +82,11 @@ export function OpenWith({
   opponent,
   slugs,
 }: Pair & { slugs: { team: string; opponent: string } }) {
-  const ours = useDraftHabits(slugs.team, { window: m.scope.window })
-  const theirs = useDraftHabits(slugs.opponent, { window: m.scope.window })
+  const ours = useDraftHabits(slugs.team, { window: m.window })
+  const theirs = useDraftHabits(slugs.opponent, { window: m.window })
   const aimed = (ok(ours.data)?.champions ?? [])
-    .filter((c) => c.banned_against.x > 0)
-    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .filter((c) => c.banned_against.count > 0)
+    .sort((a, b) => b.banned_against.count - a.banned_against.count)
     .slice(0, 5)
     .map((c) => ({ champion: c.champion, rate: c.banned_against }))
   const firsts = ok(theirs.data)?.first_picks ?? []
@@ -209,7 +209,7 @@ export function Meetings({
               <tr key={label} className="h-9 border-b border-border">
                 <td>{label}</td>
                 <td className="text-right">
-                  <RateText rate={rate} />
+                  <Share value={rate} />
                 </td>
               </tr>
             ))}

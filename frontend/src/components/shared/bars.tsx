@@ -1,24 +1,24 @@
 import type { ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
-import { live, percent, rangeText, unitLabel } from '@/lib/stats/rate'
+import type { Share } from '@/api/generated'
+import { isSmall, pct, xOfN } from '@/lib/stats/count'
 import { capitalise } from '@/lib/text/format'
 import { Tip } from './hint'
-import { RateText } from './rate'
+import { Share as ShareText } from './count'
 import { HATCH } from './viz'
 
 export type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  rate: Rate
-  ref?: Rate | number
+  rate: Share
+  ref?: Share | number
   refLabel?: string
   hint?: string
   sub?: ReactNode
 }
 
 const tickOf = (ref: BarItem['ref']) =>
-  typeof ref === 'number' ? ref : ref && live(ref) ? (100 * ref.x) / ref.n : undefined
+  typeof ref === 'number' ? ref : ref && ref.total > 0 ? pct(ref) : undefined
 
 export function BarList({
   items,
@@ -33,14 +33,13 @@ export function BarList({
     <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2">
       {items.map((it) => {
         const r = it.rate
-        const has = live(r)
+        const has = r.total > 0
         const tick = tickOf(it.ref)
-        const tip = `${it.hint ?? ''}${has ? `${percent(r)}%, ${r.x}/${r.n} ${unitLabel(r.unit)}${r.thin ? ', few games' : ''}` : 'none in this window'}${
+        const tip = `${it.hint ?? ''}${has ? `${Math.round(pct(r))}%, ${xOfN(r)}${isSmall(r) ? ', few games' : ''}` : 'none in this window'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
-        const range = has && !r.thin ? rangeText(r) : undefined
         return (
-          <Tip key={it.key} tip={range ? `${tip}. ${range}` : tip}>
+          <Tip key={it.key} tip={tip}>
             <li className="col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1 max-sm:px-0">
               <span className="flex min-w-0 items-center gap-2 leading-tight">
                 {it.icon}
@@ -56,8 +55,8 @@ export function BarList({
                   <span
                     className="bar-fill absolute inset-y-0 left-0 block rounded-full"
                     style={{
-                      width: `${(100 * r.x) / r.n}%`,
-                      background: r.thin ? HATCH : `var(--${tone})`,
+                      width: `${pct(r)}%`,
+                      background: isSmall(r) ? HATCH : `var(--${tone})`,
                     }}
                   />
                 )}
@@ -70,7 +69,7 @@ export function BarList({
                 )}
               </span>
               <span className="text-right sm:min-w-[7.5rem] max-sm:[&_.xn]:inline-block">
-                <RateText rate={r} className="max-sm:whitespace-normal" />
+                <ShareText value={r} className="max-sm:whitespace-normal" />
                 {it.sub}
               </span>
             </li>

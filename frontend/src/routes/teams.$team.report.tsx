@@ -25,10 +25,10 @@ function Brief() {
   const against = opponent ?? stand
   const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } })
   const s = q.data?.status === 200 ? q.data.data : undefined
-  const meta = useReportMeta(team, opponent, window, fd, s?.scope.window)
+  const meta = useReportMeta(team, opponent, window, fd, s?.window)
   return (
     <>
-      <PageHead title={title} answer={s?.scope} filters={['window']}>
+      <PageHead title={title} answer={s} filters={['window']}>
         <OpponentField off={off} />
         {against && <ReportActions ready={!!s} />}
       </PageHead>

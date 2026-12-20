@@ -1,7 +1,9 @@
-import type { ScopeOut } from '@/api/generated'
 import { useFilters, useTeams } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
+
+/** What an answer says about its window: the window it counted and the team's games in it. */
+export type Answer = { window: string; games: number }
 
 export type OffReason = (slug: string) => string | undefined
 
@@ -25,17 +27,17 @@ export function useOpponentOff(): OffReason | undefined {
   const name = (slug: string) =>
     (teams.data?.status === 200 ? teams.data.data.find((t) => t.slug === slug)?.name : undefined) ??
     slug
-  const where = windowLabel(fd.scope.window ?? window ?? '', fd)
+  const where = windowLabel(fd.window ?? window ?? '', fd)
   return (slug) =>
     ok.has(slug)
       ? undefined
       : `No games for ${name(slug)} in ${where}${season ? ` or ${windowLabel(season)}` : ''}`
 }
 
-export function useScope(answer?: ScopeOut | null, games?: number, fixed?: boolean) {
+export function useScope(answer?: Answer | null, games?: number, fixed?: boolean) {
   const { search, f, window } = useScouting()
   const used = answer?.window ?? window
-  const count = games ?? answer?.played
+  const count = games ?? answer?.games
   const asked =
     search.window && !fixed
       ? f?.windows?.find((w) => w.value === window || w.also?.includes(window))
