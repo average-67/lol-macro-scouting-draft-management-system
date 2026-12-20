@@ -709,7 +709,7 @@
         "type": "object"
       },
       "ControlWards": {
-        "description": "Control Wards bought per minute, read off the purchase events; where they were placed is\ninferred.",
+        "description": "Control Wards bought per minute, read off the purchase events.",
         "properties": {
           "buys_per_min": {
             "description": "The team's mean over its games with a value.",
@@ -724,17 +724,12 @@
             "description": "Mean over the comparison set.",
             "title": "League Buys Per Min",
             "type": "number"
-          },
-          "placed": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = control wards placed past the halfway line; total = control wards placed, in the team's games in scope (unit wards). The data has no ward events: a ward counts when a Control Ward leaves a player's inventory, where it was. History."
           }
         },
         "required": [
           "buys_per_min",
           "league_buys_per_min",
-          "games",
-          "placed"
+          "games"
         ],
         "title": "ControlWards",
         "type": "object"
@@ -818,6 +813,17 @@
       "EconomyOut": {
         "description": "Gold at 15, lane gold, creep score.",
         "properties": {
+          "control_wards": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlWards"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Control Wards bought per minute. Null with `player` or `role`: the cut cannot narrow it."
+          },
           "games": {
             "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
@@ -833,6 +839,14 @@
               }
             ],
             "description": "Team gold lead at 15:00 against the opponent. Null with `player` or `role`: the cut cannot narrow it."
+          },
+          "ladder": {
+            "description": "The team's gold lead at 5, 10, 15, 20, 25 and 30 minutes. Empty with `player` or `role`: the cut cannot narrow it.",
+            "items": {
+              "$ref": "#/components/schemas/LadderStep"
+            },
+            "title": "Ladder",
+            "type": "array"
           },
           "outer_plates": {
             "anyOf": [
@@ -870,6 +884,8 @@
         "required": [
           "gd15",
           "outer_plates",
+          "ladder",
+          "control_wards",
           "roles",
           "players",
           "window",
@@ -1057,6 +1073,18 @@
       "FirstSide": {
         "description": "How often the team took one first, against the league's rate for the team's side mix.",
         "properties": {
+          "clock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) when they took it, over the games they took it first; null under 2 takes.",
+            "title": "Clock"
+          },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
             "description": "herald, dragon or grubs."
@@ -1072,6 +1100,18 @@
             ],
             "description": "The league's rate weighted by their blue and red games; null with no games."
           },
+          "league_clock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same for every other team in the comparison set; null under 2.",
+            "title": "League Clock"
+          },
           "took": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they took it first; total = their games in scope."
@@ -1080,6 +1120,8 @@
         "required": [
           "first",
           "took",
+          "clock",
+          "league_clock",
           "league"
         ],
         "title": "FirstSide",
@@ -1839,6 +1881,52 @@
         ],
         "type": "string"
       },
+      "LadderStep": {
+        "description": "The team's gold lead at one checkpoint minute, beside the league's.",
+        "properties": {
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value at this minute; total = the team's games in scope."
+          },
+          "gold_diff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean own-minus-enemy team gold at this minute over the games that reached it; null under 2 games.",
+            "title": "Gold Diff"
+          },
+          "league_gold_diff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same over every other team's games in the comparison set (near 0: a lead is zero-sum); null under 2 games.",
+            "title": "League Gold Diff"
+          },
+          "minute": {
+            "description": "Game minute of the checkpoint: 5, 10, 15, 20, 25 or 30.",
+            "title": "Minute",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minute",
+          "gold_diff",
+          "league_gold_diff",
+          "games"
+        ],
+        "title": "LadderStep",
+        "type": "object"
+      },
       "LaneCounter": {
         "description": "A champion expected to be stronger in lane at 15:00 than the asked champion.",
         "properties": {
@@ -2373,10 +2461,6 @@
       "ObjectivesOut": {
         "description": "Turrets, the first turret, first takes, dragons and vision.",
         "properties": {
-          "control_wards": {
-            "$ref": "#/components/schemas/ControlWards",
-            "description": "Control Wards bought per minute (the line), and the share placed past the halfway line between the bases (`placed`)."
-          },
           "dragon_share": {
             "$ref": "#/components/schemas/DragonShare",
             "description": "The dragons they took of all dragons."
@@ -2436,7 +2520,6 @@
           "first_turret",
           "first_takes",
           "dragon_share",
-          "control_wards",
           "vision",
           "wards_cleared",
           "window",

@@ -21,6 +21,34 @@ class Gd15(Out):
     )
 
 
+class LadderStep(Out):
+    """The team's gold lead at one checkpoint minute, beside the league's."""
+
+    minute: int = Field(description="Game minute of the checkpoint: 5, 10, 15, 20, 25 or 30.")
+    gold_diff: float | None = Field(
+        description="Mean own-minus-enemy team gold at this minute over the games that reached "
+        "it; null under 2 games."
+    )
+    league_gold_diff: float | None = Field(
+        description="The same over every other team's games in the comparison set (near 0: a "
+        "lead is zero-sum); null under 2 games."
+    )
+    games: Share = Field(
+        description="count = games with a value at this minute; total = the team's games in scope."
+    )
+
+
+class ControlWards(Out):
+    """Control Wards bought per minute, read off the purchase events."""
+
+    buys_per_min: float = Field(description="The team's mean over its games with a value.")
+    league_buys_per_min: float = Field(description="Mean over the comparison set.")
+    games: Share = Field(
+        description="count = games with a value; total = the team's games in scope (10:00 or "
+        "longer)."
+    )
+
+
 class RoleLane(Out):
     """The team's lane gold at 15:00 in one role against the opposing laner."""
 
@@ -68,6 +96,14 @@ class EconomyOut(Windowed):
     outer_plates: OuterPlates | None = Field(
         description="Outer-turret plates before 14:00 per game: a record (history). "
         "Null with `player` or `role`: the cut cannot narrow it."
+    )
+    ladder: list[LadderStep] = Field(
+        description="The team's gold lead at 5, 10, 15, 20, 25 and 30 minutes. Empty with "
+        "`player` or `role`: the cut cannot narrow it."
+    )
+    control_wards: ControlWards | None = Field(
+        description="Control Wards bought per minute. Null with `player` or `role`: the cut "
+        "cannot narrow it."
     )
     roles: list[RoleLane] = Field(description="One per role, top to support.")
     players: list[PlayerLine] = Field(description="One per role with games, top to support.")

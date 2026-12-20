@@ -23,8 +23,6 @@ def test_objectives_first_turret_and_first_takes(connect: Connect) -> None:
     top1 = out.turrets[0]
     assert (top1.turret, top1.took.count, top1.league.count, top1.league.total) == ("top1", 6, 0, 6)
     assert out.vision.games.total == 6
-    wards = out.control_wards
-    assert (wards.placed.count, wards.placed.total) == (6, 24)  # 1 of 4, x6
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragons.took.count, dragons.took.total) == (6, 6)  # c9 is blue in all six
     assert dragons.league is None  # the other team never played blue: no baseline
@@ -168,3 +166,52 @@ def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
     plates = out.outer_plates
     assert (plates.plates_per_game, plates.league_plates_per_game) == (1.0, 3.0)
     assert (plates.games.count, plates.games.total) == (6, 6)
+
+
+def test_first_takes_carry_the_median_clock_of_the_team_taking_it_first(connect: Connect) -> None:
+    db = BuildDb()
+    for i in range(3):
+        db.game(
+            Side("c9", list("ABCDE"), takes=[("dragon", 400 + 100 * i), ("dragon", 900)]),
+            Side("tl", list("FGHIJ"), takes=[("dragon", 1000)]),
+        )
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    dragon = next(t for t in out.first_takes if t.first == FirstThing.dragon)
+    assert (dragon.took.count, dragon.took.total) == (3, 3)
+    assert dragon.clock == 500  # the earliest of each game: 400, 500, 600
+    assert dragon.league_clock is None  # tl never took it first
+    herald = next(t for t in out.first_takes if t.first == FirstThing.herald)
+    assert (herald.took.count, herald.clock) == (0, None)
+
+
+def test_economy_ladder_is_the_mean_gold_lead_at_each_checkpoint(connect: Connect) -> None:
+    db = BuildDb()
+    for i in range(3):
+        mine = Side("c9", list("ABCDE"), lead={5: 100.0 * i, 10: 400.0, 15: -200.0})
+        theirs = Side("tl", list("FGHIJ"), lead={5: -100.0 * i, 10: -400.0, 15: 200.0})
+        db.game(mine, theirs)
+    out = economy.build(connect(db), "c9", "2026")
+    assert out is not None
+    steps = {s.minute: s for s in out.ladder}
+    assert list(steps) == [5, 10, 15, 20, 25, 30]
+    assert (steps[5].gold_diff, steps[5].league_gold_diff) == (100.0, -100.0)
+    assert (steps[5].games.count, steps[5].games.total) == (3, 3)
+    assert steps[15].gold_diff == -200.0
+    assert (steps[20].gold_diff, steps[20].games.count) == (None, 0)  # no game reached it
+
+
+def test_economy_carries_control_ward_buys_per_minute(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(
+            Side("c9", list("ABCDE"), extra={"wards_bought": 20}),
+            Side("tl", list("FGHIJ"), extra={"wards_bought": 10}),
+            minutes=20.0,
+        )
+    out = economy.build(connect(db), "c9", "2026")
+    assert out is not None
+    assert out.control_wards is not None
+    wards = out.control_wards
+    assert (wards.buys_per_min, wards.league_buys_per_min) == (1.0, 0.5)
+    assert (wards.games.count, wards.games.total) == (3, 3)

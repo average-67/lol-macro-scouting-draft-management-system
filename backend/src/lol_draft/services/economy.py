@@ -7,8 +7,16 @@ from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
-from lol_draft.dao.build_reads import player_rows
-from lol_draft.schemas.economy import EconomyOut, Gd15, OuterPlates, PlayerLine, RoleLane
+from lol_draft.dao.build_reads import gold_leads, player_rows
+from lol_draft.schemas.economy import (
+    ControlWards,
+    EconomyOut,
+    Gd15,
+    LadderStep,
+    OuterPlates,
+    PlayerLine,
+    RoleLane,
+)
 from lol_draft.schemas.enums import Role, Trend
 from lol_draft.services.objectives import K, Mean, Scope, line
 
@@ -117,6 +125,41 @@ def outer_plates(mine: list[Row], league: list[Row]) -> OuterPlates:
     )
 
 
+def control_wards(mine: list[Row], league: list[Row]) -> ControlWards:
+    base = line(mine, league, "bought_pm", K["bought"], total=len(mine))
+    return ControlWards(buys_per_min=base.team, league_buys_per_min=base.league, games=base.games)
+
+
+# the team_checkpoints minutes; the lead is zero-sum, so the league's mean sits near 0
+LADDER = range(5, 31, 5)
+
+
+type Leads = dict[tuple[str, str], dict[int, float]]
+
+
+def _lead_mean(rows: list[Row], leads: Leads, minute: int) -> tuple[list[float], float | None]:
+    values = [
+        v for r in rows if (v := leads.get((r["game"], r["team"]), {}).get(minute)) is not None
+    ]
+    return values, round(fmean(values), 1) if len(values) >= MIN_MEAN else None
+
+
+def ladder(mine: list[Row], league: list[Row], leads: Leads) -> list[LadderStep]:
+    out = []
+    for minute in LADDER:
+        own, gold = _lead_mean(mine, leads, minute)
+        _, base = _lead_mean(league, leads, minute)
+        out.append(
+            LadderStep(
+                minute=minute,
+                gold_diff=gold,
+                league_gold_diff=base,
+                games=Share(count=len(own), total=len(mine)),
+            )
+        )
+    return out
+
+
 def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> EconomyOut | None:
     s = Scope(conn, team, window, part)
     if s.last is None or not s.mine:
@@ -124,6 +167,8 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
     seats = player_rows(conn, window)
     return EconomyOut(
         gd15=gd15(s.mine, s.league),
+        ladder=ladder(s.mine, s.league, gold_leads(conn, window)),
+        control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),
         roles=lanes(_in(seats, s.rows), s.mine, team),
         players=players(_in(seats, s.mine), _in(seats, s.league), team),
@@ -131,7 +176,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
 
 
 # a row-subset of the stored answer: `roles` and `players` are cut; the team's gold lead and outer
-# plates cannot be, so they come back null
+# plates, the ladder and the Control Ward buys cannot be, so they come back null
 def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
     lines = [
         p for p in out.players if (not player or p.name == player) and (not role or p.role == role)
@@ -148,6 +193,8 @@ def cut(out: EconomyOut, player: str | None, role: Role | None) -> EconomyOut:
             "players": lines,
             "roles": roles,
             "gd15": None,
+            "ladder": [],
+            "control_wards": None,
             "outer_plates": None,
         }
     )

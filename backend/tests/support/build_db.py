@@ -34,6 +34,8 @@ class Side:
     scuttle: str | None = "bot"
     gold_15: float = 5000.0
     towers: list[str] = field(default_factory=list)
+    lead: dict[int, float] = field(default_factory=dict)  # checkpoint minute -> team gold lead
+    takes: list[tuple[str, int]] = field(default_factory=list)  # (epic kind, seconds)
     kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
     stats: dict[str, dict[str, Any]] = field(default_factory=dict)  # role -> player column values
@@ -45,6 +47,8 @@ class BuildDb:
     draft: list[dict[str, Any]] = field(default_factory=list)
     players: list[dict[str, Any]] = field(default_factory=list)
     teams: list[dict[str, Any]] = field(default_factory=list)
+    checkpoints: list[dict[str, Any]] = field(default_factory=list)
+    takes: list[dict[str, Any]] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)
 
     def game(
@@ -139,6 +143,14 @@ class BuildDb:
                     }
                     | s.stats.get(role, {})
                 )
+            self.checkpoints += [
+                {"game": gid, "team": s.team, "minute": m, "gold_lead": v, "source": "grid"}
+                for m, v in s.lead.items()
+            ]
+            self.takes += [
+                {"game": gid, "t": t, "kind": k, "team": s.team, "source": "grid"}
+                for k, t in s.takes
+            ]
             self.teams.append(
                 {
                     "game": gid,
@@ -211,6 +223,8 @@ class BuildDb:
             "draft": self.draft,
             "players": self.players,
             "teams": self.teams,
+            "team_checkpoints": self.checkpoints,
+            "objective_takes": self.takes,
             "names": names,
         }
         write(tables, path)

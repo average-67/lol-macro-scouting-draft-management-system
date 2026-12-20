@@ -57,24 +57,6 @@ class SidesBaseline(Out):
     their_red: int = Field(description="The team's counted games on red.")
 
 
-class ControlWards(Out):
-    """Control Wards bought per minute, read off the purchase events; where they were placed is
-    inferred."""
-
-    buys_per_min: float = Field(description="The team's mean over its games with a value.")
-    league_buys_per_min: float = Field(description="Mean over the comparison set.")
-    games: Share = Field(
-        description="count = games with a value; total = the team's games in scope (10:00 or "
-        "longer)."
-    )
-    placed: Share = Field(
-        description="count = control wards placed past the halfway line; total = control wards "
-        "placed, "
-        "in the team's games in scope (unit wards). The data has no ward events: a ward counts "
-        "when a Control Ward leaves a player's inventory, where it was. History."
-    )
-
-
 class FirstTake(Out):
     """Who took the game's first turret, and when."""
 
@@ -99,6 +81,13 @@ class FirstSide(Out):
     first: FirstThing = Field(description="herald, dragon or grubs.")
     took: Share = Field(
         description="count = games they took it first; total = their games in scope."
+    )
+    clock: float | None = Field(
+        description="Median game clock (seconds) when they took it, over the games they took it "
+        "first; null under 2 takes."
+    )
+    league_clock: float | None = Field(
+        description="The same for every other team in the comparison set; null under 2."
     )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by their blue and red games; null with no games."
@@ -129,10 +118,6 @@ class ObjectivesOut(Windowed):
         "their side mix."
     )
     dragon_share: DragonShare = Field(description="The dragons they took of all dragons.")
-    control_wards: ControlWards = Field(
-        description="Control Wards bought per minute (the line), and the share placed past the "
-        "halfway line between the bases (`placed`)."
-    )
     vision: Vision = Field(description="Vision score per minute.")
     wards_cleared: WardsCleared = Field(
         description="Wards cleared per minute, against the team's latest event."
