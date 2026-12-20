@@ -121,7 +121,10 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 78: golden round 2: window object (M1), option reasons and roles (M2, M3), repeats and games 1-5
 # (M5, M7), board win steps (M6), Fearless series state (M8), gold ladder and first takes (M9),
 # pool marks, lines, protect and ban lines as records (M10), history steps and filters (M13)
-EXPORT_VERSION = 78
+# 79: golden S: filters leagues and markers (S1), answer kinds (S2), history early plan (S3),
+# pool source (S4), vision before takes (S5), first epic by 9:00 and first clears (S6), lane
+# rank (S7), bans on players and open picks (S8)
+EXPORT_VERSION = 79
 
 # games of the win_draft test (FINAL_LOL, 6 leagues): the draft added +0.0007 Brier, none in any
 WIN_DRAFT_GAMES = 446
