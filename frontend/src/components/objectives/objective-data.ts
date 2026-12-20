@@ -49,15 +49,32 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   },
 ]
 
-/** First turret, herald, dragon and grubs on the 0 to 15 minute strip; each needs 2 takes for a clock. */
-export const earlyMarks = (o: ObjectivesOut): TimelineMark[] =>
+export type EarlyMark = TimelineMark & { league: number | null }
+
+/** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
+export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
   [
-    { label: 'First turret', clock: o.first_turret.clock, sample: o.first_turret.took },
+    {
+      label: 'First turret',
+      clock: o.first_turret.clock,
+      league: o.first_turret.league_clock,
+      sample: o.first_turret.took,
+    },
     ...o.first_takes.map((s) => ({
       label: `First ${FIRST[s.first]}`,
       clock: s.clock,
+      league: s.league_clock,
       sample: s.took,
     })),
   ].flatMap((m) =>
-    m.clock == null ? [] : [{ label: m.label, seconds: m.clock, sample: m.sample }],
+    m.clock == null
+      ? []
+      : [{ label: m.label, seconds: m.clock, sample: m.sample, league: m.league }],
+  )
+
+/** Axis end in seconds: 15 minutes, longer only when a median falls past it, in whole 5-minute steps. */
+export const axisEnd = (marks: EarlyMark[]) =>
+  Math.max(
+    900,
+    Math.ceil(Math.max(0, ...marks.flatMap((m) => [m.seconds, m.league ?? 0])) / 300) * 300,
   )

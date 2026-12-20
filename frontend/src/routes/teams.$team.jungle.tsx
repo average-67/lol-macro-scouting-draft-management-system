@@ -1,11 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
+import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/count'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { TimelineStrip } from '@/components/viz/timeline-strip'
+import { useHistoryGames } from '@/hooks/use-history-games'
+import { clearMarks } from '@/components/objectives/clear-marks'
+import { cn } from '@/lib/utils'
 import { clock } from '@/lib/text/format'
 import { Kpi } from '@/components/shared/viz'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -58,20 +63,35 @@ function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
       {list.length === 0 ? (
         <p className="text-muted-foreground">No jungle clears recorded in this window.</p>
       ) : (
-        <ul className="divide-y divide-border">
-          {list.map((c) => (
-            <li key={c.champion} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-              <ChampionIcon name={c.champion} size={22} />
-              <span className="font-medium">{c.champion}</span>
-              <span className="ml-auto">
-                {c.median_s === null ? 'too few games' : clock(c.median_s)}
-              </span>
-              <span className="xn">{c.games} games</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <TimelineStrip marks={clearMarks(list)} />
+          <ul className="mt-3 divide-y divide-border">
+            {list.map((c) => (
+              <ClearRow key={c.champion} c={c} />
+            ))}
+          </ul>
+        </>
       )}
     </Block>
+  )
+}
+
+function ClearRow({ c }: { c: FirstClear }) {
+  const load = useHistoryGames({ champion: c.champion })
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-3 py-2 first:pt-0 last:pb-0',
+        c.games < 8 && 'text-faint',
+      )}
+    >
+      <ChampionIcon name={c.champion} size={22} />
+      <span className="font-medium">{c.champion}</span>
+      <span className="ml-auto">{c.median_s === null ? 'too few games' : clock(c.median_s)}</span>
+      <GamesPopover load={load} title={`Games with ${c.champion}`}>
+        <span className="xn">{c.games} games</span>
+      </GamesPopover>
+    </li>
   )
 }
 
