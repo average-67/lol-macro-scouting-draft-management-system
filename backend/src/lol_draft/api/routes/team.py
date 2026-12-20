@@ -5,6 +5,7 @@ from fastapi import APIRouter, Path, Query
 from lol_draft.api.deps import (
     Answers,
     Applicable,
+    Counters,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -26,6 +27,7 @@ from lol_draft.schemas.economy import EconomyOut
 from lol_draft.schemas.enums import ErrorCode, Feature, MapKind, MapPhase
 from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.history import HistoryOut
+from lol_draft.schemas.lines import LinesOut
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
@@ -35,6 +37,7 @@ from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
 from lol_draft.services import economy as economy_service
 from lol_draft.services import history as history_service
+from lol_draft.services import lines as lines_service
 from lol_draft.services import players as players_service
 from lol_draft.services import sheet as sheet_service
 
@@ -121,8 +124,7 @@ def router() -> APIRouter:
         description="Decision: which champions to ban or protect and which strengths to play "
         "around, from calls whose held-out test passed.\n\n"
         "Every call of the team that held up on games its rule never saw: bans it repeats "
-        "(`ban_line`, 30% or more of 8+ games), its most played picks that opponents ban more "
-        "than the league does (`protect`), red side after a win (`after_win_red`), gold at "
+        "(`ban_line`, 30% or more of 8+ games), red side after a win (`after_win_red`), gold at "
         "15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he "
         "is in the top or bottom three of his role. Each flag has the numbers behind it, the "
         "league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. "
@@ -214,6 +216,22 @@ def _pair_routes(r: APIRouter) -> None:
     )
     def matchup(f: MatchupFilters, answers: Answers) -> MatchupOut:
         return served(answers, Feature.matchup, MatchupOut, f)
+
+    @r.get(
+        "/lines",
+        summary="Show the bans two teams aim at each other, with the replacements",
+        description="Decision: which champions to protect and which to target against this "
+        "opponent, and what the player hit would pick instead.\n\n"
+        "`protect`: the opponent's most frequent bans against the team; `target`: the team's "
+        "most frequent bans against the opponent (the `their_bans` and `our_bans` of /matchup). "
+        "Each champion has the player of the current lineup whose pool holds it and his 3 "
+        "likeliest open picks without it (`instead`). A record of past bans, never a forecast; "
+        "the accuracy row `protect` is record_only.",
+        response_description="The two ban lists with their replacements.",
+    )
+    def lines(f: MatchupFilters, answers: Answers, counters: Counters) -> LinesOut:
+        pair = served(answers, Feature.matchup, MatchupOut, f)
+        return lines_service.build_lines(counters, pair, f.team, f.opponent)
 
     @r.get(
         "/sheet",

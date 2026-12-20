@@ -52,26 +52,7 @@ def test_flags_need_eight_games(connect: Connect) -> None:
     assert flags.ban_lines(team_games(connect(db), "all"), "c9") == []
 
 
-def test_protect_lists_the_most_played_picks_with_the_opponents_bans(connect: Connect) -> None:
-    found = flags.protect_lines(team_games(connect(world()), "all"), "c9")
-    assert [s.subject for s in found] == ["Aatrox", "Ahri", "Jinx"]  # all 10 games: ties by name
-    assert {s.kind for s in found} == {AccuracyKind.protect}
-
-
-def test_protect_counts_opponent_bans_of_the_pick(connect: Connect) -> None:
-    db = world()
-    for p in db.players:
-        if p["team"] == "c9" and p["champion"] == "Aatrox":
-            p["champion"] = "Vi"
-    for d in db.draft:
-        if d["team"] == "c9" and d["champion"] == "Aatrox":
-            d["champion"] = "Vi"
-    found = flags.protect_lines(team_games(connect(db), "all"), "c9")
-    vi = next(s for s in found if s.subject == "Vi")
-    assert (vi.count, vi.total) == (5, 10)
-    assert vi.league == Share(count=1, total=20)  # the other teams' games: one Vi ban in 20 sides
-
-
 def test_every_flag_kind_is_an_accuracy_kind() -> None:
     assert flags.HELD
+    assert AccuracyKind.protect not in flags.HELD  # failed its test: a record in /lines
     assert set(ACCURACY_OF.values()) >= flags.HELD

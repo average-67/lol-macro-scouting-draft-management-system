@@ -58,6 +58,7 @@ def test_the_export_holds_no_table_and_passes_the_scan(settings: Settings) -> No
         f"/api/teams/{A}/filters",
         f"/api/teams/{A}/matchup?opponent={B}",
         f"/api/teams/{A}/sheet?opponent={B}&window=all",
+        f"/api/teams/{A}/lines?opponent={B}&window=all",
         f"/api/teams/{A}/habits?window=all",
         f"/api/teams/{A}/players?window=2026",
         f"/api/teams/{A}/objectives?window=lec-spring-2026",

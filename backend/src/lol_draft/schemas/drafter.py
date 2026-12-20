@@ -67,6 +67,13 @@ class Option(Out):
         default=[],
         description="Other roles the league plays it in (20%+ of its recent league picks).",
     )
+    in_pool_of: str | None = Field(
+        default=None,
+        description="Pick: the player of the option's role if the champion is in his pool (decayed "
+        "score of his games, half-life 20, at least 1.5: the pool `instead_in_list` in "
+        "/api/accuracy tests). Ban: the enemy player whose pool it is in, the option's role first. "
+        "Null when it is in no pool.",
+    )
 
 
 # the same lists are the forecast on their turn and the options on ours

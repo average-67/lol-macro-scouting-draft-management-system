@@ -2,6 +2,7 @@
 # game 1 of a series: the team's top three picks of its last 30 games (3 picks or more, 8+ games
 # of history) against the same champion's ban rate over the league's last 150 games. Scored on
 # the latest season with whole series resampled; nothing is tuned (the counts are the rule's).
+# It failed on the 6 main leagues (-13.1 points), so the list is served as a record: history.
 
 from collections import Counter, deque
 from typing import TYPE_CHECKING
@@ -70,7 +71,7 @@ def protect_test(build: Engine) -> TestNote:
         return TestNote(key=CheckKey.protect, evidence=Evidence.untested, season=season)
     return TestNote(
         key=CheckKey.protect,
-        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        evidence=Evidence.history,
         statistic=TestStatistic.gain,
         value=round(banned / lists - expected / lists, 4),
         low=round(span[0], 4),

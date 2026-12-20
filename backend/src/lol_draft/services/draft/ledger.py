@@ -14,6 +14,7 @@ from lol_draft.schemas.ledger import (
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
 from lol_draft.services.draft.plan import build_plan
+from lol_draft.services.draft.pool_mark import team_pools
 from lol_draft.services.rules import series_state
 
 if TYPE_CHECKING:
@@ -45,11 +46,6 @@ def cover(pools: dict[str, set[str]], games_left: int) -> Coverage:
 
 def _complete(g: GameIn) -> bool:
     return len(g.actions) == len(ORDER) and g.winner is not None
-
-
-def _comfort(counts: CounterDao, team: str) -> dict[str, list[str]]:
-    found = counts.team_champions(team, "comfort")
-    return {p: found.get(p, []) for p in counts.lineup(team).values()}
 
 
 def comfort_left(
@@ -152,7 +148,7 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     current = s.games[-1] if s.games and not _complete(s.games[-1]) else None
     locked = set(state.locked)
     gone = {*locked, *state.banned_now, *(c for picks in state.picked_now.values() for c in picks)}
-    comfort = {team: _comfort(counts, team) for team in s.teams}
+    comfort = {team: team_pools(counts, team) for team in s.teams}
     games_left = 0 if state.over else s.best_of - len(done)
     return Ledger(
         locked=state.locked,
