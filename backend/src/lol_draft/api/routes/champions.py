@@ -27,6 +27,7 @@ def router() -> APIRouter:
             "no such league, or no games for the patch",
             ErrorCode.league_not_found,
             ErrorCode.no_games_in_window,
+            example_params={ErrorCode.no_games_in_window: {"league": "LEC", "patch": "16.1"}},
         ),
     )
     def presence(

@@ -156,7 +156,8 @@ class Catalog:
             raise NotFound(ErrorCode.league_not_found, league=league)
         rows = [r for r in rows if league in (None, r["league"]) and patch in (None, r["patch"])]
         if not rows:
-            raise NotFound(ErrorCode.no_games_in_window, league=league or "", patch=patch or "")
+            params = {k: v for k, v in {"league": league, "patch": patch}.items() if v}
+            raise NotFound(ErrorCode.no_games_in_window, **params)
         by_champion: dict[str, list[int]] = defaultdict(lambda: [0, 0])
         for r in rows:
             by_champion[r["champion"]][0] += r["picked"]

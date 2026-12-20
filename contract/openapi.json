@@ -6259,9 +6259,8 @@
                     "value": {
                       "code": "no_games_in_window",
                       "params": {
-                        "game_number": 5,
-                        "team": "team-slug",
-                        "window": "2026"
+                        "league": "LEC",
+                        "patch": "16.1"
                       }
                     }
                   }
