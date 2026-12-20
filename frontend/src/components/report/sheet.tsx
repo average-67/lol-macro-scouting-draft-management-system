@@ -72,7 +72,7 @@ export function Sheet({
   const board = useBoard()
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
-  const extra = usePlanExtras(team, opponent, s.window)
+  const extra = usePlanExtras(team, opponent, s.window.key)
   const data = planData(s, meta.opponent, !!opponent, extra, { team, opponent })
   const line = dataLine()
   const games = Math.max(0, ...s.players.map((p) => p.played.total))

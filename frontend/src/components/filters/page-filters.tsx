@@ -5,7 +5,7 @@ import type { Answer } from '@/hooks/page-scope'
 import { useFilters } from '@/api/generated'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { windowLabel } from '@/lib/nav/window'
+import { windowKey, windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { type Field, FilterPanel, type PanelProps, type WindowChoice } from './filter-panel'
@@ -120,7 +120,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
   )
   const f = ok(q.data)
   const base = ok(useFilters(team, undefined, { query: { enabled: !!team } }).data)
-  const defaultWindow = pageDefault ?? base?.window ?? 'all'
+  const defaultWindow = pageDefault ?? base?.window.key ?? 'all'
   const current = search.window ?? defaultWindow
   const set = (patch: Patch) => navigate({ to: '.', search: { ...search, ...patch } })
   const c: Ctx = {
@@ -133,7 +133,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     set,
   }
   const fields = keys.flatMap((k) => (k === 'window' ? [] : [BUILD[k](c)]))
-  const winCount = f?.window === current ? f.games : undefined
+  const winCount = f?.window.key === current ? f.games : undefined
   const shown = answer ?? f
   return {
     windows: windowsOf(f),
@@ -141,7 +141,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     labelOf: (v) => windowLabel(v),
     quick,
     window: keys.includes('window') ? current : '',
-    answer: shown ? { value: shown.window, games: shown.games } : undefined,
+    answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
     defaultWindow,
     onWindow: (w) => set({ window: w === defaultWindow ? undefined : w }),
     fields,

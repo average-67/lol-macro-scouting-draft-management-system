@@ -28,7 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/api/generated', () => ({
   useTeams: () => ({ data: { status: 200, data: TEAMS } }),
   useFilters: () => ({
-    data: { status: 200, data: { window: state.meta ?? 'all' } },
+    data: { status: 200, data: { window: { key: state.meta ?? 'all', kind: 'meta' } } },
   }),
 }))
 

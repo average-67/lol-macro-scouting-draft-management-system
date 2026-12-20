@@ -1,3 +1,5 @@
+import type { Window } from '@/api/generated'
+
 const LEAGUES =
   /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/
 
@@ -8,8 +10,18 @@ const eventLabel = (slug: string) =>
     .map((w) => (LEAGUES.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
 
-/** A window value from /filters in words: "Patches 16.11–16.17", "Season 2026", an event's name. */
-export function windowLabel(value: string) {
+/** The string `window` takes, from either form. */
+export const windowKey = (w: string | Window) => (typeof w === 'string' ? w : w.key)
+
+const patchText = ([a, b]: string[]) => (a === b ? `Patch ${a}` : `Patches ${a}–${b}`)
+
+/** A window value from /filters in words: "Patches 16.11–16.17", "Season 2026", an event's name; or an answer's `window` object by its season, event and patches. */
+export function windowLabel(value: string | Window): string {
+  if (typeof value !== 'string') {
+    const head = value.season ? `Season ${value.season}` : value.event && eventLabel(value.event)
+    const patches = value.patches?.length === 2 ? patchText(value.patches) : undefined
+    return [head, patches].filter(Boolean).join(', ') || windowLabel(value.key)
+  }
   if (value === 'all') return 'All games'
   if (/^\d{4}$/.test(value)) return `Season ${value}`
   const combined = value.match(/^(?:(\d{4})|(.+))~patches-(.+)-(.+)$/)

@@ -9,6 +9,7 @@ import { WindowLabel } from '@/components/shared/window-label'
 import { useScope } from '@/hooks/page-scope'
 import { useScouting } from '@/hooks/use-teams'
 import { TABS } from '@/lib/nav/nav'
+import { windowKey } from '@/lib/nav/window'
 import { errorOf } from '@/lib/query/api'
 import { Heading } from './heading'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
@@ -90,7 +91,7 @@ export function PageHead({
               <Heading key={text} text={text} />
             </h1>
             {scouted && answer && (
-              <TeamKpis team={scouted} window={answer.window} still={sameTeam} />
+              <TeamKpis team={scouted} window={windowKey(answer.window)} still={sameTeam} />
             )}
           </div>
           {!plain && <ScopeLines answer={answer} games={games} fixed={fixed} />}
