@@ -210,18 +210,19 @@ def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], 
 
 
 # a team's takes of the kinds `vision_before` counts and its Control Ward placements, both by
-# (game, team): takes as (kind, lane, seconds), placements as (seconds, x, y) in its own view
+# (game, team): takes as (kind, lane, tower tier, seconds), placements as (seconds, x, y) in its
+# own view
 @per_run
 def vision_events(
     conn: Connection, window: str
 ) -> tuple[
-    dict[tuple[str, str], list[tuple[str, str | None, int]]],
+    dict[tuple[str, str], list[tuple[str, str | None, str | None, int]]],
     dict[tuple[str, str], list[tuple[int, float, float]]],
 ]:
     takes, wards = bs.objective_takes, bs.control_wards
     where = (in_window(conn, window), Sources.of(games))
     found = (
-        select(takes.c.game, takes.c.team, takes.c.kind, takes.c.lane, takes.c.t)
+        select(takes.c.game, takes.c.team, takes.c.kind, takes.c.lane, takes.c.variant, takes.c.t)
         .join_from(takes, games, takes.c.game == games.c.game)
         .where(*where, Sources.of(takes), takes.c.kind.in_(VISION_KINDS), takes.c.t.is_not(None))
         .order_by(takes.c.game, takes.c.team, takes.c.t, takes.c.kind)
@@ -238,10 +239,12 @@ def vision_events(
         )
         .order_by(wards.c.game, wards.c.team, wards.c.t)
     )
-    out_takes: dict[tuple[str, str], list[tuple[str, str | None, int]]] = defaultdict(list)
+    out_takes: dict[tuple[str, str], list[tuple[str, str | None, str | None, int]]] = defaultdict(
+        list
+    )
     out_wards: dict[tuple[str, str], list[tuple[int, float, float]]] = defaultdict(list)
-    for game, team, kind, lane, t in conn.execute(found):
-        out_takes[(game, team)].append((kind, lane, int(t)))
+    for game, team, kind, lane, tier, t in conn.execute(found):
+        out_takes[(game, team)].append((kind, lane, tier, int(t)))
     for game, team, t, x, y in conn.execute(placed):
         out_wards[(game, team)].append((int(t), x, y))
     return out_takes, out_wards

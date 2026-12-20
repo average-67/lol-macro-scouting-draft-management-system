@@ -100,3 +100,9 @@ Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_tak
 | `/draft/board`, `/forecast`, `/draft/fearless` | `lanes[]` gain `rank` (1 = matchup with the largest `edge_gold` for the first team) |
 
 `/players` traits already carry `rank` and `ranked` per role (incl. `gold_diff_15`); no change. Needs a re-ingest for `control_wards` and `objective_takes` rows.
+
+## Golden: tower zone
+
+| Endpoint | Change |
+| -- | -- |
+| `/objectives` | `vision_before` for `tower`: the zone is now a circle (radius 0.08 of the map view) around the exact tower taken, by lane and tier, not the whole lane. Same fields; counts shift down |
