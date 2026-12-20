@@ -67,4 +67,5 @@ it('says the window has no in-game detail, whatever cut came with it', () => {
     ),
   ).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
 })

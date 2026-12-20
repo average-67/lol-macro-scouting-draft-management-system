@@ -31,7 +31,8 @@ export function ErrorNotice({
           ...c,
           value: String(params![c.param]),
         }))
-  const cuts = named.flatMap((c) => {
+  // the in-game detail message is about the window, not about a cut
+  const cuts = (code === 'no_round_detail' ? [] : named).flatMap((c) => {
     const key =
       c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
     return key ? [{ ...c, key }] : []
@@ -42,8 +43,7 @@ export function ErrorNotice({
   const shown = (c: (typeof cuts)[number]) =>
     `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
-  // the in-game detail message is about the window, not about the cut
-  const cutNamed = cuts.length > 0 && fix === 'wider' && code !== 'no_round_detail'
+  const cutNamed = cuts.length > 0 && fix === 'wider'
   const why =
     code === 'invalid_opponent' && reason
       ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}`
