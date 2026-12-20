@@ -388,6 +388,17 @@ def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> N
     assert note.evidence == Evidence.estimated
 
 
+def test_win_estimate_is_untested_when_called_games_have_no_season(tmp_path: Path) -> None:
+    db = BuildDb()
+    for _ in range(20):
+        db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+        db.games[-1]["season"] = None
+
+    note = win_estimate_test(db.write(tmp_path / "build.duckdb"))
+
+    assert (note.key, note.evidence) == (CheckKey.win_estimate, Evidence.untested)
+
+
 def test_draft_gaps_do_not_share_champion_results_at_the_same_start_time() -> None:
     rows = [
         {
