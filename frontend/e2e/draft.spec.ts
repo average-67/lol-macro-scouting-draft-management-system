@@ -227,7 +227,7 @@ test('Draft board: at most one splash or loading art on the screen', async ({ pa
   await expect(page.locator('[data-rec=top] img').first()).toBeVisible()
   const art = page.locator('img[src*="/champion/splash/"], img[src*="/champion/loading/"]')
   expect(await art.count()).toBeLessThanOrEqual(1)
-  await expect(page.locator('[data-head] img').first()).toHaveAttribute('src', /\/img\/map\//)
+  await expect(page.locator('[data-head] img')).toHaveCount(0)
 })
 
 test('Draft board: the heading names the sample behind the draft lists apart from the window', async ({
