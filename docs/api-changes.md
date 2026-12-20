@@ -128,3 +128,7 @@ Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_tak
 | `/matchup` | `win` unchanged (before any pick) |
 
 Needs a new evaluation (`EVALUATION_VERSION` 25) and an export (new app tables `champion_record`; `rating_fit` gains `weight`, `games`, `gain`; `EXPORT_VERSION` to bump).
+
+## Export version 83: no last-N windows
+
+`last-5`, `last-10` and `last-20` are gone. `WindowKind` loses `last`, `/filters` no longer lists them, and `window=last-10` answers like any unknown window (404 `window_not_found`). The export no longer reads or stores them.

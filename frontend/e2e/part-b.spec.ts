@@ -147,7 +147,7 @@ test('opponent filter: a team never met in the window is greyed with its reason'
 test('Jungle names the season it reads instead of offering a window it ignores', async ({
   page,
 }) => {
-  await open(page, `/jungle?${q}&window=last-10`)
+  await open(page, `/jungle?${q}&window=all`)
   await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0)
   await expect(page.locator('main')).toContainText(/Season \d{4}, \d+ games/)
   await expect(page.locator('main')).toContainText('the window filter does not apply here')

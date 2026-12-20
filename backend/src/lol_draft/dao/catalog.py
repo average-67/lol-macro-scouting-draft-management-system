@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from lol_draft.core.errors import NotFound
 from lol_draft.core.maps import WARD_GAP
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import ALL, PATCHES, is_last, is_range, patch_range, window_scope
+from lol_draft.core.windows import ALL, PATCHES, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
 from lol_draft.dao.app_schema import (
     catalog_champions,
@@ -144,8 +144,6 @@ class Catalog:
         span = patch_range(key)
         if key == ALL:
             kind = WindowKind.all
-        elif is_last(key):
-            kind = WindowKind.last
         elif stored and stored.meta and stored.meta.value == key:
             kind = WindowKind.meta
         elif is_range(key):
@@ -159,7 +157,7 @@ class Catalog:
         else:
             kind = WindowKind.season if key.isdigit() else WindowKind.event
         season = scope if scope.isdigit() else None
-        event = None if season or scope == ALL or is_last(key) or kind == WindowKind.meta else scope
+        event = None if season or scope == ALL or kind == WindowKind.meta else scope
         return Window(
             key=key,
             kind=kind,

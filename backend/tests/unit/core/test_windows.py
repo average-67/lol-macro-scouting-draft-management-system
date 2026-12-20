@@ -1,13 +1,9 @@
 from lol_draft.core.windows import (
-    is_last,
     is_range,
-    last_n,
     patch_range,
     range_key,
     slug,
     split_scope,
-    split_team_last,
-    team_last_key,
     window_scope,
 )
 
@@ -41,18 +37,6 @@ def test_range_key_joins_scope_and_patches() -> None:
     assert not is_range("2026")
 
 
-def test_last_n_keys() -> None:
-    assert last_n("last-10") == 10
-    assert last_n("last-5") == 5
-    assert last_n("last-7") is None
-    assert last_n("last-10@x") is None
-    assert last_n("2026") is None
-    assert is_last("last-20")
-    assert not is_last("patches-1.1-1.2")
-
-
-def test_scope_and_team_keys_round_trip() -> None:
+def test_scope_keys_round_trip() -> None:
     assert split_scope("2026~patches-16.2-16.10") == ("2026", "patches-16.2-16.10")
     assert split_scope("2026") == ("2026", "")
-    assert split_team_last(team_last_key("last-10", "t1")) == ("last-10", ["t1"])
-    assert split_team_last(team_last_key("last-10", "t1", "t2")) == ("last-10", ["t1", "t2"])

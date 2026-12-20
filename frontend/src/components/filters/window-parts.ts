@@ -1,29 +1,5 @@
 import { rangeKey, splitWindow } from '@/lib/nav/window'
-import type { Choice, Field, PanelProps } from './filter-panel'
-
-export const lastN = (v: string) => Number(v.slice(5))
-const isLast = (v?: string) => !!v?.startsWith('last-')
-const partsOf = (v: string) => (isLast(v) ? { scope: 'all' } : splitWindow(v))
-
-export function lastChoices(p: PanelProps): Choice[] {
-  const one = p.unit.replace(/s$/, '')
-  return p.windows
-    .filter((w) => w.kind === 'last')
-    .map((w) => {
-      const dropped = lastN(w.value) - (w.count ?? lastN(w.value))
-      return {
-        ...w,
-        count: dropped > 0 ? undefined : w.count,
-        label: dropped > 0 ? `Last ${lastN(w.value)}, ${w.count} kept` : `Last ${lastN(w.value)}`,
-        note: dropped > 0 ? undefined : `${w.count} ${p.unit}`,
-        hint:
-          dropped > 0
-            ? `${dropped} ${dropped === 1 ? `${one} was the only one` : `${p.unit} were the only ones`} of their event and ${dropped === 1 ? 'is' : 'are'} never shown alone`
-            : undefined,
-      }
-    })
-    .sort((a, b) => lastN(a.value) - lastN(b.value))
-}
+import type { Field, PanelProps } from './filter-panel'
 
 export function windowParts(p: PanelProps) {
   const served = new Map(
@@ -32,7 +8,7 @@ export function windowParts(p: PanelProps) {
       ...(w.also ?? []).map((a) => [a, w] as const),
     ]),
   )
-  const cur = partsOf(p.window)
+  const cur = splitWindow(p.window)
   const all = p.windows.find((w) => w.kind === 'all')
   const patches = (p.patches ?? []).filter(
     (x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope),
@@ -104,7 +80,6 @@ export function windowParts(p: PanelProps) {
     event: scopeField('event', 'Event'),
     from,
     to,
-    last: lastChoices(p),
     patches,
   }
 }
@@ -115,23 +90,13 @@ const patchText = (from?: string, to?: string) =>
   from && to ? (from === to ? from : `${from}–${to}`) : 'Any'
 
 export function windowFields(p: PanelProps): Field[] {
-  const w = windowParts(p)
-  const recent: Field = {
-    key: 'window-recent',
-    label: 'Recent',
-    any: 'Any',
-    choices: w.last,
-    values: isLast(p.window) ? [p.window] : [],
-    onChange: (v) => p.onWindow(v[0] ?? p.defaultWindow ?? w.all?.value ?? 'all'),
-  }
-  return [w.event, recent].filter((f) => f.choices.length > 0)
+  return [windowParts(p).event].filter((f) => f.choices.length > 0)
 }
 
 export function windowChipSpecs(p: PanelProps) {
   const w = windowParts(p)
   const fallback = p.defaultWindow ?? w.all?.value ?? 'all'
-  const base = partsOf(fallback)
-  const lastNow = isLast(p.window)
+  const base = splitWindow(fallback)
   const scopeOf = (f: Field) => f.choices.find((c) => c.value === f.values[0])
   const season = scopeOf(w.season)
   const baseSeason = w.season.choices.some((c) => c.value === base.scope) ? base.scope : undefined
@@ -155,7 +120,7 @@ export function windowChipSpecs(p: PanelProps) {
       key: 'patch',
       label: 'Patch',
       text: patchText(w.cur.from, w.cur.to),
-      changed: !lastNow && patchText(w.cur.from, w.cur.to) !== patchText(base.from, base.to),
+      changed: patchText(w.cur.from, w.cur.to) !== patchText(base.from, base.to),
       reset: resetPatch,
       shown: w.patches.length > 0,
       wide: true,

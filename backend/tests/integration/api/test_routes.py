@@ -173,9 +173,6 @@ def test_team_routes_honour_the_window(
         "all",
         "2026",
         "lec-spring-2026",
-        "last-5",
-        "last-10",
-        "last-20",
     ]
     url = "/api/teams/beta/habits"
     by_event = client.get(url, params={"window": keys[2]}).json()
@@ -183,6 +180,7 @@ def test_team_routes_honour_the_window(
     assert default["window"]["key"] == "patches-16.1-16.1"
     assert default == {**by_event, "window": default["window"]}  # the same games
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
+    assert client.get(url, params={"window": "last-10"}).status_code == 404
 
 
 # the windows the export stored for a team, with the keys the filters no longer list

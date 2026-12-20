@@ -56,7 +56,7 @@ Accepted 2026-12-09, dropped 2026-12-14. (Export version 28.) Any `Rate` with n 
 
 Why it went: the GRID licence (section 4(b)) allows results, statistics, single-match counts and match history in a demo, and the organizers confirmed it (forum, 2026-12-11). The rule protected nothing the licence protects; the line is GRID files, raw events and GRID IDs. It also cost coaches data: hidden rates showed as nothing, ranges and last-N windows were held back, cells and one-game players were dropped.
 
-What was removed: `Rate.hidden` and its checks, the `one_game`, `keep_group`, `keep_cell` and `without_remainder` helpers, `export/privacy/` (relations, cells, settle), `export/leak/remainders.py`, `Cuts`, the `suppressed` and `window_nesting` tables, `ErrorCode.below_privacy_floor`, the map cell minimum of 8 spots, held-back last-N windows (every team serves last-5, last-10 and last-20 where it has more than N games), `MIN_PATCH_GAMES` in `evaluate` (a one-game patch is scored like any other), and the leak scan's date and per-game-list checks. Filter values over one game are listed. The thin mark (n < 8) is the sample-size signal.
+What was removed: `Rate.hidden` and its checks, the `one_game`, `keep_group`, `keep_cell` and `without_remainder` helpers, `export/privacy/` (relations, cells, settle), `export/leak/remainders.py`, `Cuts`, the `suppressed` and `window_nesting` tables, `ErrorCode.below_privacy_floor`, the map cell minimum of 8 spots, held-back last-N windows, `MIN_PATCH_GAMES` in `evaluate` (a one-game patch is scored like any other), and the leak scan's date and per-game-list checks. Filter values over one game are listed. The thin mark (n < 8) is the sample-size signal.
 
 What stayed and why: `MIN_RANGE_GAMES` 10 and `MAX_SPAN` 3 (a range under 10 games is too thin to scout; the span cap bounds export cost only), the meta window of 10 games, the counters floor of 2 games and the mean floor of 2 samples (statistical), the 20 grid, and the ID checks. Ranges still held back are only those under the game floor or over the span cap.
 
@@ -109,15 +109,9 @@ Accepted 2026-12-11 (export version 23). Coaches pick the season, the tournament
 
 Cap, measured 2026-12-11 on the real data (1,697 games, 44 teams, shared machine, one export at a time). Before: 364 team windows, 13,906 answers, export 319 s. Candidates without a cap: 8,921 ranges inside a season or event of a team (all patches, 2 or more games); with at least 10 games and at most 3 played patches 1,395, of which about 820 are distinct sets. After, with at most 4 patches: 11 min 07 s (2.1x; there is no time budget now, the limit is the app database size) and the first export failed the leak scan on a one-game player line (fixed, above). After, with at most 3 patches (the cap chosen): 889 windows (catalog_windows), 32,402 answers (2.3x), export 6 min 22 s (1.2x), app database 39.3 MB, 3,025 nesting rows, leak scan clean. Most of the extra answers are matchups and draft habits per opponent, which only exist where two teams share a window. The default meta window of cloud9-kia, `patches-16.17-16.17` with 22 games, now has players and draft habits answers (41 of 41 meta windows have both).
 
-### Last N games (`last-5`, `last-10`, `last-20`)
+### Last N games (`last-5`, `last-10`, `last-20`): removed
 
-Accepted 2026-12-12. A coach scouting form asks for "the last 10 games". The keys count games, not days, and take no season, event or patch.
-
-- **Per team.** `last-10` is the team's 10 most recent games (by start, then game number of the series). The services read it as `last-10@<team id>` (`dao/build_reads.py` `last_games`), so the key stays the same for every team in the API and only the export knows the team.
-- **League baseline.** The league side of an answer is the other games of the latest season the team's N games fall in, without the team's own games outside the N (so its record is its last N, and the baseline is not its old form). The sheet label is "last 10 games"; the baseline season is the latest season of the team's answer.
-- **Team routes only.** Players, draft habits, fearless, objectives, economy, jungle and the maps have last-N answers; the matchup has them too (each team reading its own last N games), so an opponent with a last-N window is served and `last_window` is gone from `OpponentReason`. A team with no more than N games has no such window (it would be `all`). Game 4 and 5 slices are served like the others, with the thin mark (count shown, no verdict word); a game number with a side stays a 422, as the stored slices are one cut at a time.
-- (Dropped in export version 28: Remainder rule.; see section 4.)
-- **Filters.** `windows` lists the served ones with kind `last` and `games` = N (every team with more than N games has all three).
+Added 2026-12-12, removed in export version 83. The export spent 7 to 8 minutes per last-N window, the windows add little over the season and patch windows, and each needed a team key (`last-10@<team id>`) and a per-team read cache. The key now answers like any unknown window (404 `window_not_found`).
 
 ### Other keys for the same games, patch scopes, and which last-N cuts count (2026-12-12, export version 24)
 

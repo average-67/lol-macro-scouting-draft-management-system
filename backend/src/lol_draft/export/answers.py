@@ -4,8 +4,6 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.windows import (
     ALL,
-    LAST,
-    LAST_SIZES,
     MAX_SPAN,
     META_GAMES,
     MIN_RANGE_GAMES,
@@ -110,11 +108,9 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         served[meta.value] = _members(mine, meta.value, keys)
     lister = _Ranges(conn, mine, scopes, keys)
     ranges = lister.entries(served)
-    last = _last_windows(mine, served, dates)
     taken = {w.value for w in windows} | {meta.value if meta else ""}
     listed, unavailable = _listed(ranges, served, taken, dates)
     windows += listed
-    windows += last
     windows = [_also(w, lister.aliases) for w in windows]
     named = _also(meta, lister.aliases) if meta else None
     patches = Counter(r.patch for r in mine if r.patch)
@@ -190,17 +186,6 @@ def _patch_scopes(
         if row.event in keys:
             events.setdefault(row.patch, set()).add(keys[row.event])
     return seasons, events
-
-
-# last-5, -10 and -20: the team's latest games; with no more games than N the window would be "all"
-def _last_windows(mine: list[Row], served: Served, dates: _Dates) -> list[WindowEntry]:
-    out = []
-    for n in LAST_SIZES:
-        if len(mine) > n:
-            key = f"{LAST}{n}"
-            served[key] = frozenset(r.game for r in mine[:n])
-            out.append(dates.entry(key, WindowKind.last, served[key]))
-    return out
 
 
 # the served ranges not yet a window of their own, and the ranges that are not served

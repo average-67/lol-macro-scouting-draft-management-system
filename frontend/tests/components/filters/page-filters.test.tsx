@@ -127,7 +127,7 @@ it('asks /filters in the page default window when the URL has none', () => {
 })
 
 it('Clear all clears the opponent where the page offers it', () => {
-  state.search = { window: 'last-10', vs: 'lyon', side: 'blue' }
+  state.search = { window: '2026', vs: 'lyon', side: 'blue' }
   render(<PageFilters keys={['window', 'vs', 'side']} />)
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(state.navigate).toHaveBeenLastCalledWith({
@@ -137,7 +137,7 @@ it('Clear all clears the opponent where the page offers it', () => {
 })
 
 it('Clear all keeps vs on a window-only page such as the Draft board', () => {
-  state.search = { window: 'last-10', vs: 'lyon' }
+  state.search = { window: '2026', vs: 'lyon' }
   render(<PageFilters keys={['window']} />)
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(state.navigate).toHaveBeenLastCalledWith({

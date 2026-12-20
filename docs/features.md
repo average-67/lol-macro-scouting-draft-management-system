@@ -45,7 +45,6 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/accuracy` row `fresh_picks` | Do series bring fresh picks later? | history | players with 20+ games: fresh picks in game 3 and later 619/3344 picks vs game 1 436/4545 (212 players); descriptive | `fresh_picks` |
 | `/teams/{team}/history` | What did this team play, and what happened when two teams met? | history | no number: a record, not a forecast; `?opponent=` is the head-to-head, and its `record` equals `/matchup` `head_to_head.games` | - |
 | `/teams/{team}/replay/{series}` | Would the board have named what this team took, step by step? | repeats | the draft lists' test: every step is the evaluation's own walk-forward step, and the replay's scored steps sum to `by_step` and to the `draft_lists` rows (`tests/integration/evaluate/test_replay.py`) | `draft_lists` |
-| `/matchup` in `last-5`, `last-10`, `last-20` | What did the two teams do in their latest games? | as `/matchup` | the window holds the latest N games of both teams; windows under 10 games are marked `thin`: short windows lost to long ones in the 2026 sweeps (pools -3 to -33 points, ban lists best at 10 to 20) | - |
 
 ## Not built
 
@@ -74,6 +73,7 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/economy` `gold` (gold curve), `closes_when_ahead` | 2026-12-20 | `gd15` says who is ahead at 15:00; the checkpoint ladder (M9) replaces the curve. | - | - |
 | `/draft/fearless` `streak_ended` | 2026-12-20 | A count of dropped two-game ban streaks; no test showed it matters. | - | - |
 | `/draft/board` `lane_edge` reason, `Option.sure` | 2026-12-20 | Lane gold is in `lanes` and the lane counters; "sure" was a claim about the list. | - | - |
+| `last-5`, `last-10`, `last-20` windows (and `/matchup` in them) | 2026-12-20 | Export cost: 7 to 8 minutes per window. It adds little over the season and patch windows: last-5/10/20 lost to the event window on every habit (-1.9 to -1.0 points), and short windows lost to long ones in the 2026 sweeps. | - | - |
 
 ## Not built
 

@@ -8,8 +8,7 @@ type Prop = dict[str, object]
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
     "type": "string",
-    "description": 'Window: "all", a season year, an event, a patch range or "last-5", '
-    '"last-10", "last-20" from get_filters.',
+    "description": 'Window: "all", a season year, an event, or a patch range from get_filters.',
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 SIDE: Prop = {"type": "string", "enum": ["blue", "red"], "description": "Only games on this side."}

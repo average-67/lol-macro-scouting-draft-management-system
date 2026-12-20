@@ -21,13 +21,10 @@ from lol_draft.core.maps import (
 from lol_draft.core.settings import GRID as GRID_SOURCE
 from lol_draft.core.windows import (
     ALL,
-    LAST,
     event_keys,
-    last_n,
     patch_range,
     patch_version,
     split_scope,
-    split_team_last,
 )
 from lol_draft.dao import build_schema as bs
 from lol_draft.dao import run_cache
@@ -88,8 +85,6 @@ def _dicts(conn: Connection, query: Executable) -> list[dict[str, Any]]:
 # a window key: "all", a season year, a patch range or an event slug (as in /api/filters), or
 # a season or event with a patch range ("2026~patches-16.1-16.2")
 def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
-    if window.startswith(LAST):
-        return last_games(conn, window)
     scope, patches = split_scope(window)
     if patches:
         return and_(in_window(conn, scope), in_window(conn, patches))
@@ -114,24 +109,6 @@ def event_window_keys(conn: Connection) -> dict[str, str]:
     return event_keys(
         [e for e in events if e is not None], {ALL, *(str(s) for s in years if s is not None)}
     )
-
-
-# "last-10@<team id>": the team's latest games, and the other games of the latest season they
-# fall in without the team's own games outside them (the league baseline); with an opponent,
-# "last-10@<team>@<opponent>": the latest games of each and nothing else
-def last_games(conn: Connection, window: str) -> ColumnElement[bool]:
-    key, window_teams = split_team_last(window)
-    order = (games.c.started_at.desc(), games.c.game_number.desc(), games.c.game)
-    found = []
-    mine = [or_(games.c.blue == team, games.c.red == team) for team in window_teams]
-    for own in mine:
-        query = select(games.c.game, games.c.season).where(own, Sources.of(games)).order_by(*order)
-        found += conn.execute(query.limit(last_n(key) or 0)).all()
-    chosen = games.c.game.in_([g for g, _ in found])
-    if len(mine) > 1:
-        return chosen
-    season = max((s for _, s in found if s is not None), default=None)
-    return or_(chosen, and_(games.c.season == season, ~mine[0]))
 
 
 class WindowGames(NamedTuple):
