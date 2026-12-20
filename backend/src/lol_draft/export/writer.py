@@ -30,7 +30,7 @@ from lol_draft.export import answers as catalog
 from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
-from lol_draft.export.plan import SHAPES, Plan, Shape, keys
+from lol_draft.export.plan import SHAPES, Plan, Shape, count, keys
 from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.evaluation import Evaluation, TestNote
 from lol_draft.services import (
@@ -195,6 +195,7 @@ class Exporter:
             self.series,
             self.replayed,
             Sources.chosen,
+            Sources.since,
         )
         found: dict[str, TeamRows] = {team: {f: [] for f in self.features} for team in teams}
         order: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = {}
@@ -217,13 +218,11 @@ class Exporter:
         games = {(r["team"], r["window"]): r["games"] for r in self.rows["catalog_windows"]}
         everyone = list(self.windows)
         weight: dict[str, dict[str, int]] = {}
+        answers = sum(
+            count(f.shape, len(everyone)) for f in self.features.values() if f.shape.windows
+        )
         for team in teams:
             for window in self.windows[team]:
-                answers = sum(
-                    sum(1 for _ in keys(f.shape, team, [window], everyone))
-                    for f in self.features.values()
-                    if f.shape.windows
-                )
                 size = LAST_WEIGHT if is_last(window) else games.get((team, window), 0) + 1
                 weight.setdefault(window, {})[team] = answers * size
         cap = sum(sum(w.values()) for w in weight.values()) / (4 * workers)
@@ -458,7 +457,7 @@ _WORKER: dict[str, Exporter] = {}
 
 
 def _open_worker(path: str, plan: Plan) -> None:
-    Sources.use(plan.sources)
+    Sources.use(plan.sources, plan.since)
     _WORKER["exporter"] = Exporter.with_plan(
         connect(Path(path), read_only=True, limit=BUILD_LIMIT).connect(), plan
     )

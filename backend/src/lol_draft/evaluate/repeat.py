@@ -204,20 +204,24 @@ def _cell(row: Row) -> Hashable:
     return row["league"], row["split"], row.get("side") or row.get("role")
 
 
+def _order(row: Row) -> tuple[Any, str]:
+    return row["started_at"], row["game"]
+
+
 def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
-    for r in sorted(rows, key=lambda x: (x["started_at"], x["game"])):
-        if claim.value(r) is not None:
-            by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r)})
+    for r in sorted(rows, key=_order):  # from_build sorts once: sorting sorted rows is linear
+        if (value := claim.value(r)) is not None:
+            by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r), "_value": value})
     halves = {e: (rs[: len(rs) // 2], rs[len(rs) // 2 :]) for e, rs in by_entity.items() if rs[1:]}
     earlier = {e: a for e, (a, _) in halves.items() if a}
     flags = claim.flag(earlier)
     plain, adjusted = _Means(), _Means()
     for e, (before, after) in halves.items():
         for r in after:
-            plain.add(_cell(r), e[0], claim.value(r) or 0.0)
+            plain.add(_cell(r), e[0], r["_value"] or 0.0)
             if before:
-                adjusted.add((_cell(r), _band(before)), e[0], claim.value(r) or 0.0)
+                adjusted.add((_cell(r), _band(before)), e[0], r["_value"] or 0.0)
     tests: dict[str, dict[str, list[float]]] = {
         "plain": defaultdict(lambda: [0.0, 0]),
         "adj": defaultdict(lambda: [0.0, 0]),
@@ -227,7 +231,7 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames)
     for e in sorted(flagged):  # the draws must not follow the set's hash order
         before, after = halves[e]
         for r in after:
-            value = claim.value(r) or 0.0
+            value = r["_value"] or 0.0
             base = plain.others(_cell(r), e[0])
             adj = adjusted.others((_cell(r), _band(before)), e[0])
             games += base is not None
@@ -282,8 +286,8 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
 
 def from_build(build: Engine) -> list[RepeatRow]:
     with build.connect() as conn:
-        teams = team_claim_rows(team_rows(conn, ALL), proven_bans(conn))
-        players = player_claim_rows(player_rows(conn, ALL))
+        teams = sorted(team_claim_rows(team_rows(conn, ALL), proven_bans(conn)), key=_order)
+        players = sorted(player_claim_rows(player_rows(conn, ALL)), key=_order)
     return [
         repeat_rows(players, c, Unit.playergames)
         if c.players

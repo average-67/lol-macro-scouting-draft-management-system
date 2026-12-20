@@ -100,3 +100,9 @@ Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_tak
 | `/draft/board`, `/forecast`, `/draft/fearless` | `lanes[]` gain `rank` (1 = matchup with the largest `edge_gold` for the first team) |
 
 `/players` traits already carry `rank` and `ranked` per role (incl. `gold_diff_15`); no change. Needs a re-ingest for `control_wards` and `objective_takes` rows.
+
+## Golden: pipeline speed and scope
+
+- `GET /api/teams` lists only the teams with pages: those that played a game of `LOL_DRAFT_PAGE_LEAGUES` since `LOL_DRAFT_SINCE`, and every team that played Cloud9 in that time. Before, every team of the build was listed. Matchups are written for these teams on both sides.
+- `LOL_DRAFT_SINCE` drops older games from every answer and from the evaluation; `LOL_DRAFT_QUICK=1` is the short preset. No field changed; `EXPORT_VERSION` is not bumped.
+- Faster, same output: the evaluation builds each draft list order once a day, the repeat tests sort once, and the export weighs its tasks without making every key.
