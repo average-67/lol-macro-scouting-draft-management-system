@@ -6,6 +6,7 @@ from lol_draft.schemas.enums import ErrorCode, OpponentReason
 
 if TYPE_CHECKING:
     from lol_draft.dao.catalog import Catalog
+    from lol_draft.schemas.window import Window
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class Filters:
     window: str
     opponent: str | None = None
     games: int = 0  # the team's games in the window
+    named: Window | None = None  # what the answer's `window` says
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,7 @@ class Matchup:
     window: str
     opponent: str
     games: int = 0
+    named: Window | None = None
 
 
 class RequestPolicy:
@@ -60,7 +63,7 @@ class RequestPolicy:
                 window=chosen,
                 reason=OpponentReason.no_games_in_window,
             )
-        return Filters(team, chosen, opponent, games)
+        return Filters(team, chosen, opponent, games, self.catalog.window(team, chosen))
 
     # an opponent the history cut may name: a known team other than `team`
     def pair(self, team: str, opponent: str) -> str:
@@ -84,4 +87,4 @@ class RequestPolicy:
         self, team: str, opponent: str, window: str | None = None, *, meta: bool = False
     ) -> Matchup:
         f = self.filters(team, window, opponent, meta=meta)
-        return Matchup(f.team, f.window, opponent, f.games)
+        return Matchup(f.team, f.window, opponent, f.games, f.named)

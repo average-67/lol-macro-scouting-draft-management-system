@@ -91,6 +91,11 @@ class MapOut(Windowed):
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
     games: int = Field(description="The team's games: divide counts by it per game.")
     league_games: int = Field(description="Team-games in the comparison set.")
+    no_data: bool = Field(
+        default=False,
+        description="True for a ward map of a window that lies fully in 2026-01 to 2026-06, when "
+        "placements were undercounted: show no map. False for every other layer and window.",
+    )
     phases: list[PhaseEntry] = Field(
         default=[],
         description="Laning, mid and late in game order with the team's spots and kept "

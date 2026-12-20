@@ -6,6 +6,7 @@ from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.rules import SeriesState
+from lol_draft.schemas.window import Window
 
 
 class LaneMatch(Out):
@@ -29,6 +30,10 @@ class LaneMatch(Out):
 class CountsWindow(Out):
     """What the draft lists count: the latest league games and each player's and team's last."""
 
+    window: Window = Field(
+        description="The league window counted: kind `meta`, `patches` its first and last patch, "
+        "`key` the range as team routes take it."
+    )
     league_games: int = Field(description="League games in the meta window (the latest 60).")
     patches: dict[str, int] = Field(
         description="Patch -> league games counted on it, most games first."

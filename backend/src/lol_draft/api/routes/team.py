@@ -5,6 +5,7 @@ from fastapi import APIRouter, Path, Query
 from lol_draft.api.deps import (
     Answers,
     Applicable,
+    CatalogDep,
     HistoryCutFilter,
     HistoryFilters,
     MatchupFilters,
@@ -71,7 +72,7 @@ def served[T: Windowed](
     opponent = f.opponent if feature == Feature.matchup else None
     key = AnswerKey.of(f.team, f.window, opponent=opponent, part=part, phase=phase)
     return model.model_validate(answers.read(feature, key)).model_copy(
-        update={"window": f.window, "games": f.games}
+        update={"window": f.named, "games": f.games}
     )
 
 
@@ -182,6 +183,7 @@ def router() -> APIRouter:
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
         f: TeamFilters,
         answers: Answers,
+        catalog: CatalogDep,
         phase: Annotated[
             MapPhase | None,
             Query(
@@ -190,7 +192,9 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
+        out = served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
+        gap = kind == MapKind.wards and catalog.in_ward_gap(f.team, f.window)
+        return out.model_copy(update={"no_data": gap})
 
     _record_routes(r)
     _pair_routes(r)

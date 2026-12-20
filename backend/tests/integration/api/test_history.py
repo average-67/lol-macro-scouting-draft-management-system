@@ -24,7 +24,7 @@ def _get(client: TestClient, **params: Any) -> Any:
 
 def test_the_history_lists_series_newest_first_with_both_drafts(client: TestClient) -> None:
     body = _get(client)
-    assert body["window"] == "all"
+    assert body["window"]["key"] == "all"
     assert (body["games"], body["record"]["total"], body["series_record"]["total"]) == (
         24,
         24,

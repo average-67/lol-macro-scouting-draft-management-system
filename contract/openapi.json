@@ -764,9 +764,14 @@
             "description": "Each team's latest games counted for its habits (15).",
             "title": "Team Games",
             "type": "integer"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "The league window counted: kind `meta`, `patches` its first and last patch, `key` the range as team routes take it."
           }
         },
         "required": [
+          "window",
           "league_games",
           "patches",
           "player_games",
@@ -862,9 +867,8 @@
             "type": "array"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -1038,9 +1042,8 @@
             "type": "array"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -1242,9 +1245,8 @@
             "type": "integer"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -1488,9 +1490,8 @@
             "type": "array"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -1733,9 +1734,8 @@
             "description": "count = listed series the team won; total = listed series (those with a game left)."
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -2176,6 +2176,12 @@
             "title": "Minutes",
             "type": "array"
           },
+          "no_data": {
+            "default": false,
+            "description": "True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
+            "title": "No Data",
+            "type": "boolean"
+          },
           "phases": {
             "default": [],
             "description": "Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer.",
@@ -2190,9 +2196,8 @@
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -2282,9 +2287,8 @@
             "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate)."
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -2426,9 +2430,8 @@
             "description": "Wards cleared per minute, against the team's latest event."
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -2856,9 +2859,8 @@
             "type": "array"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -3403,9 +3405,8 @@
             "type": "array"
           },
           "window": {
-            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
-            "title": "Window",
-            "type": "string"
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
@@ -4149,6 +4150,73 @@
         ],
         "title": "WinEstimate",
         "type": "object"
+      },
+      "Window": {
+        "description": "The window an answer counted, by name; no game ids, no dates.",
+        "properties": {
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The event name it is cut to; null when none.",
+            "title": "Event"
+          },
+          "key": {
+            "description": "What `window` takes to ask for this window again.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WindowKind",
+            "description": "What the window is; `meta` is the default patch range."
+          },
+          "patches": {
+            "default": [],
+            "description": "The first and last patch of a patch range; empty otherwise.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Patches",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The season (year) it is cut to, e.g. \"2026\"; null when none.",
+            "title": "Season"
+          }
+        },
+        "required": [
+          "key",
+          "kind"
+        ],
+        "title": "Window",
+        "type": "object"
+      },
+      "WindowKind": {
+        "enum": [
+          "all",
+          "season",
+          "event",
+          "meta",
+          "range",
+          "season_range",
+          "event_range",
+          "last"
+        ],
+        "title": "WindowKind",
+        "type": "string"
       }
     }
   },

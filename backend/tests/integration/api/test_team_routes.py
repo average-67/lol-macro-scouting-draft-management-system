@@ -54,7 +54,7 @@ def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
 def test_the_window_and_games_ignore_the_cut(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
     body = client.get(url, params={"game_number": 2}).json()
-    assert (body["window"], body["games"]) == ("patches-16.1-16.1", 24)
+    assert (body["window"]["key"], body["games"]) == ("patches-16.1-16.1", 24)
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
@@ -110,7 +110,18 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         MatchupOut.model_validate(matchup),
         FlagsOut.model_validate(flags),
     )
-    assert sheet == {**composed.model_dump(mode="json"), "window": "all", "games": 24}
+    window = {"key": "all", "kind": "all", "season": None, "event": None, "patches": []}
+    assert sheet == {**composed.model_dump(mode="json"), "window": window, "games": 24}
+    assert set(sheet) == {
+        "window",
+        "games",
+        "players",
+        "first_bans",
+        "first_picks",
+        "our_bans",
+        "their_bans",
+        "flags",
+    }
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
     assert sheet["first_picks"] == habits["first_picks"]

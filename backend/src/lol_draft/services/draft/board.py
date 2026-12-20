@@ -2,9 +2,11 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Share
+from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import StepOptions
-from lol_draft.schemas.enums import Role
+from lol_draft.schemas.enums import Role, WindowKind
+from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.replies import after_list
 from lol_draft.services.draft.scoring import Drafter
@@ -78,9 +80,17 @@ def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> 
 
 
 def window(counts: CounterDao) -> CountsWindow:
+    patches = dict(sorted(counts.patches().items(), key=lambda x: (-x[1], x[0])))
+    span = sorted(patches, key=patch_version)
+    ends = [span[0], span[-1]] if span else []
     return CountsWindow(
+        window=Window(
+            key=patch_key(*ends) if ends else "",
+            kind=WindowKind.meta,
+            patches=ends,
+        ),
         league_games=counts.games(),
-        patches=dict(sorted(counts.patches().items(), key=lambda x: (-x[1], x[0]))),
+        patches=patches,
         player_games=PLAYER_GAMES,
         team_games=TEAM_GAMES,
     )
