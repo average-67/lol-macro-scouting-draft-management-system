@@ -32,20 +32,12 @@ WARD_GAP = ("2026-01-01", "2026-06-30")
 # taken through the two fountain starts; grubs, baron and Atakhan are fought in the baron pit.
 VISION_SECONDS = 90
 PIT_RADIUS = 0.13
-VISION_KINDS = ("dragon", "baron", "atakhan", "grubs", "tower")
+VISION_KINDS = ("dragon", "baron", "atakhan", "grubs")
 PITS = {
     "dragon": (0.672, 0.289),
     "baron": (0.323, 0.725),
     "atakhan": (0.323, 0.725),
     "grubs": (0.323, 0.725),
-}
-TOWER_RADIUS = 0.08  # about 1100 Riot units, a Control Ward's sight plus a step
-# the nine towers of one team in its own view, by lane and tier (outer, inner, inhibitor): the
-# standard Summoner's Rift spots in Riot units for blue, taken through the fountain starts like PITS
-TOWERS = {
-    "top": [(0.035, 0.722), (0.073, 0.453), (0.048, 0.280)],
-    "mid": [(0.383, 0.431), (0.326, 0.318), (0.226, 0.238)],
-    "bot": [(0.717, 0.046), (0.460, 0.079), (0.271, 0.062)],
 }
 
 
@@ -55,16 +47,6 @@ def blue_view(x: float, y: float, *, red: bool) -> tuple[float, float]:
     return (1 - y, 1 - x) if red else (x, y)
 
 
-def in_zone(
-    kind: str, lane: str | None, tier: str | None, spot: tuple[float, float], *, taker_red: bool
-) -> bool:
-    if kind == "tower":
-        if lane not in TOWERS or tier not in ("1", "2", "3"):
-            return False
-        # the tower is the other team's: blue's own view for a red taker, red's for a blue one
-        px, py = blue_view(*TOWERS[lane][int(tier) - 1], red=not taker_red)
-        radius = TOWER_RADIUS
-    else:
-        (px, py), radius = PITS[kind], PIT_RADIUS
-    x, y = spot
-    return (x - px) ** 2 + (y - py) ** 2 <= radius**2
+def in_zone(kind: str, spot: tuple[float, float]) -> bool:
+    (px, py), (x, y) = PITS[kind], spot
+    return (x - px) ** 2 + (y - py) ** 2 <= PIT_RADIUS**2

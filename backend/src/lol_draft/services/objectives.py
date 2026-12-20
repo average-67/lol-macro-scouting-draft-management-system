@@ -345,13 +345,9 @@ def vision_before(conn: Connection, window: str, mine: list[Row]) -> list[Vision
     for r in kept:
         key, red = (r["game"], r["team"]), r["side"] == Side.red
         spots = [(t, *blue_view(x, y, red=red)) for t, x, y in wards.get(key, [])]
-        for kind, lane, tier, at in takes.get(key, []):
+        for kind, at in takes.get(key, []):
             found[kind].append(
-                any(
-                    at - VISION_SECONDS <= t <= at
-                    and in_zone(kind, lane, tier, (x, y), taker_red=red)
-                    for t, x, y in spots
-                )
+                any(at - VISION_SECONDS <= t <= at and in_zone(kind, (x, y)) for t, x, y in spots)
             )
     if not kept:
         return []

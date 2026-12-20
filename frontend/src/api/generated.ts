@@ -1931,9 +1931,9 @@ export interface VisionBefore {
   games_with_data: number;
   /** The team's games in scope inside 2026-01 to 2026-06, left out of this block. */
   no_data_games: number;
-  /** dragon, baron, atakhan, grubs or tower. */
+  /** dragon, baron, atakhan or grubs. */
   objective: string;
-  /** count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of the tower. */
+  /** count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit (grubs, baron and Atakhan share the baron pit). */
   with_ward: Share;
 }
 
@@ -1971,7 +1971,7 @@ export interface ObjectivesOut {
   turrets: Turret[];
   /** Vision score per minute. */
   vision: Vision;
-  /** A record per objective kind, in the order dragon, baron, atakhan, grubs, tower: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data. */
+  /** A record per objective kind, in the order dragon, baron, atakhan, grubs: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data. */
   vision_before?: VisionBefore[];
   /** Wards cleared per minute, against the team's latest event. */
   wards_cleared: WardsCleared;

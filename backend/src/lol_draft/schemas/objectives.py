@@ -132,13 +132,12 @@ class FirstClear(Out):
 class VisionBefore(Out):
     """Control Wards the team placed in the 90 seconds before it took one kind of objective."""
 
-    objective: str = Field(description="dragon, baron, atakhan, grubs or tower.")
+    objective: str = Field(description="dragon, baron, atakhan or grubs.")
     with_ward: Share = Field(
         description="count = takes with a Control Ward placed by the team in that zone in the 90 "
         "seconds before; total = the team's takes of it in games with placement data. Control "
-        "Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, "
-        "baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), a circle "
-        "around the exact tower taken for tower."
+        "Wards only: stealth wards and trinkets are not in the data. Zone: the pit (grubs, baron "
+        "and Atakhan share the baron pit)."
     )
     games_with_data: int = Field(
         description="The team's games in scope outside 2026-01 to 2026-06, when placements are "
@@ -170,8 +169,8 @@ class ObjectivesOut(Windowed):
     )
     vision_before: list[VisionBefore] = Field(
         default=[],
-        description="A record per objective kind, in the order dragon, baron, atakhan, grubs, "
-        "tower: how often the team had a Control Ward down before its takes. Empty when no game "
+        description="A record per objective kind, in the order dragon, baron, atakhan, grubs: "
+        "how often the team had a Control Ward down before its takes. Empty when no game "
         "in scope has placement data.",
     )
     jungle: Jungle | None = Field(

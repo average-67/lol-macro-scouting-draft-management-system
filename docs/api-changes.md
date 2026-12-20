@@ -112,3 +112,9 @@ Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_tak
 - `GET /api/teams` lists only the teams with pages: those that played a game of `LOL_DRAFT_PAGE_LEAGUES` since `LOL_DRAFT_SINCE`, and every team that played Cloud9 in that time. Before, every team of the build was listed. Matchups are written for these teams on both sides.
 - `LOL_DRAFT_SINCE` drops older games from every answer and from the evaluation; `LOL_DRAFT_QUICK=1` is the short preset. No field changed; `EXPORT_VERSION` is not bumped.
 - Faster, same output: the evaluation builds each draft list order once a day, the repeat tests sort once, and the export weighs its tasks without making every key.
+
+## Golden: no tower row in vision before
+
+| Route | Change |
+| -- | -- |
+| `/objectives` | `vision_before` drops `tower`: with a circle around the exact tower taken, only 334 of 12,793 tower takes (2.6%) had a Control Ward near it in the 90 s before, so the row said nothing. Dragon, baron, atakhan and grubs stay. |

@@ -265,28 +265,15 @@ def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_g
         Side(
             "c9",
             list("ABCDE"),
-            takes=[
-                ("dragon", 600),
-                ("dragon", 1200),
-                ("baron", 1800),
-                ("tower", 2000, "top", "1"),
-                ("tower", 2100, "top", "1"),
-            ],
-            # blue takes red's outer top tower at (0.278, 0.965) in the blue view
-            wards=[(*pit, 530), (*far, 1130), (*pit, 1000), (0.28, 0.96, 1950), (0.1, 0.75, 2050)],
+            takes=[("dragon", 600), ("dragon", 1200), ("baron", 1800)],
+            wards=[(*pit, 530), (*far, 1130), (*pit, 1000)],
         ),
         Side("tl", list("FGHIJ")),
         when=july,
     )
     db.game(
         Side("tl", list("FGHIJ")),
-        Side(
-            "c9",
-            list("ABCDE"),
-            takes=[("baron", 1500), ("tower", 1500, "mid", "2")],
-            # red takes blue's inner mid tower at (0.326, 0.318); the red view is turned over
-            wards=[(0.28, 0.67, 1450), (0.68, 0.67, 1450)],
-        ),
+        Side("c9", list("ABCDE"), takes=[("baron", 1500)], wards=[(0.28, 0.67, 1450)]),
         when=july + timedelta(days=1),
     )
     db.game(
@@ -297,8 +284,7 @@ def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_g
     out = objectives.build(connect(db), "c9", "2026")
     assert out is not None
     rows = {v.objective: v for v in out.vision_before}
-    assert list(rows) == ["dragon", "baron", "atakhan", "grubs", "tower"]
+    assert list(rows) == ["dragon", "baron", "atakhan", "grubs"]
     assert (rows["dragon"].with_ward.count, rows["dragon"].with_ward.total) == (1, 2)
     assert (rows["baron"].with_ward.count, rows["baron"].with_ward.total) == (1, 2)  # red view
-    assert (rows["tower"].with_ward.count, rows["tower"].with_ward.total) == (2, 3)
     assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 1)
