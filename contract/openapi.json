@@ -1360,6 +1360,50 @@
         "title": "GameIn",
         "type": "object"
       },
+      "GameNumberRow": {
+        "description": "The team's drafts in one game number of the series.",
+        "properties": {
+          "game_number": {
+            "description": "Game number in the series, 1 to 5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "games": {
+            "description": "Their games with this number in scope.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "new_picks": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = picks no player of the lineup had played earlier in the window; total = their picks of this number."
+          },
+          "top_bans": {
+            "description": "Most banned: count = games; total = their games of this number; top 6.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "Top Bans",
+            "type": "array"
+          },
+          "top_picks": {
+            "description": "Most picked: count = games; total = their games of this number; top 6.",
+            "items": {
+              "$ref": "#/components/schemas/ChampionCount"
+            },
+            "title": "Top Picks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_number",
+          "games",
+          "top_picks",
+          "top_bans",
+          "new_picks"
+        ],
+        "title": "GameNumberRow",
+        "type": "object"
+      },
       "GameSide": {
         "description": "How `opponent` started one game number of a series, over every series in the window.",
         "properties": {
@@ -1435,6 +1479,21 @@
             ],
             "description": "Games after winning the previous game of the series; null when none."
           },
+          "by_game_number": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GameNumberRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games 1 to 5 of the series (the whole window only: null with game_number or side).",
+            "title": "By Game Number"
+          },
           "champions": {
             "description": "Every champion they picked, banned or had banned against them, most games first (ties by name).",
             "items": {
@@ -1479,6 +1538,14 @@
             "$ref": "#/components/schemas/Record",
             "description": "Win record in scope."
           },
+          "repeats": {
+            "description": "Picks, bans and first picks they took in at least 2 games, most games first; empty under 8 games in scope.",
+            "items": {
+              "$ref": "#/components/schemas/Repeat"
+            },
+            "title": "Repeats",
+            "type": "array"
+          },
           "starts": {
             "description": "The four side and pick order starts.",
             "items": {
@@ -1501,6 +1568,7 @@
           "starts",
           "after_loss",
           "after_win",
+          "repeats",
           "window",
           "games"
         ],
@@ -2990,6 +3058,45 @@
         ],
         "title": "Record",
         "type": "object"
+      },
+      "Repeat": {
+        "description": "A champion the team took again and again: what they did, a record.",
+        "properties": {
+          "champion": {
+            "description": "Champion name.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RepeatKind",
+            "description": "pick, ban or first_pick (their first pick of a game)."
+          },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team-game in scope."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = their games they did it; total = their games."
+          }
+        },
+        "required": [
+          "kind",
+          "champion",
+          "rate",
+          "league"
+        ],
+        "title": "Repeat",
+        "type": "object"
+      },
+      "RepeatKind": {
+        "enum": [
+          "pick",
+          "ban",
+          "first_pick"
+        ],
+        "title": "RepeatKind",
+        "type": "string"
       },
       "ReplayGame": {
         "description": "One game of the series: the team's steps in draft order.",

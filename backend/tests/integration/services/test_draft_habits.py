@@ -86,3 +86,15 @@ def test_champions_come_most_games_first(build_db: Connection) -> None:
     out = draft_habits.build(build_db, "c9", "2026")
     seen = [c.picked.count + c.banned.count + c.banned_against.count for c in out.champions]
     assert seen[0] == max(seen)
+
+
+def test_repeats_and_game_numbers_are_served(build_db: Connection) -> None:
+    out = draft_habits.build(build_db, "c9", "2026")
+    assert out.repeats
+    assert out.repeats[0].rate.total == 16
+    assert out.by_game_number is not None
+    assert [r.game_number for r in out.by_game_number] == [1, 2, 3, 4, 5]
+    assert sum(r.games for r in out.by_game_number) == 16
+    assert (
+        draft_habits.build(build_db, "c9", "2026", part=Part(game_number=1)).by_game_number is None
+    )
