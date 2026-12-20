@@ -5,7 +5,7 @@ import { scrollCues, type ScrollCues as Cues } from '@/lib/app/scroll-cues'
 import { cn } from '@/lib/utils'
 
 const CUE =
-  'fixed z-20 size-11 rounded-full border border-border bg-card text-muted-foreground shadow-(--shadow-float) transition-[opacity,translate,visibility] duration-200 ease-out hover:text-foreground motion-reduce:transition-none lg:size-9 print:hidden'
+  'fixed z-20 size-11 rounded-full border border-border bg-card text-muted-foreground shadow-(--shadow-float) transition-[opacity,translate,visibility] duration-200 ease-out hover:text-foreground focus-visible:visible focus-visible:translate-y-0 focus-visible:opacity-100 motion-reduce:transition-none lg:size-9 print:hidden'
 const HIDDEN = 'invisible translate-y-2 opacity-0'
 
 const behavior = (): ScrollBehavior =>
