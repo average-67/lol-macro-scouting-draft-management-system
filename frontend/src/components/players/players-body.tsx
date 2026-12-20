@@ -7,6 +7,7 @@ import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
+import { TraitList } from '@/components/players/trait-list'
 import { Kpi, TableWrap } from '@/components/shared/viz'
 import {
   Table,
@@ -76,6 +77,43 @@ export function Body({ players: p }: { players: PlayersOut }) {
             />
           </Block>
         ))}
+      </Grid2>
+
+      <Grid2>
+        {p.players
+          .filter((pl) => pl.traits?.length)
+          .map((pl) => (
+            <Block
+              key={pl.name}
+              title={`${pl.name}, how he plays`}
+              sub="His mean over the games with the measure, beside the role's league mean. Holds is shown for the top and bottom three of the role."
+            >
+              <TraitList traits={pl.traits ?? []} />
+            </Block>
+          ))}
+        {p.players
+          .filter((pl) => pl.before?.length)
+          .map((pl) => (
+            <Block
+              key={`before-${pl.name}`}
+              title={`${pl.name}, with other teams`}
+              sub="New to this lineup: his champions before, history only"
+            >
+              <BarList
+                items={(pl.before ?? []).slice(0, 5).map((c) => ({
+                  key: c.champion,
+                  icon: <ChampionIcon name={c.champion} size={22} />,
+                  label: c.champion,
+                  rate: c.games,
+                  sub: (
+                    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
+                      won <Share value={c.won} compact />
+                    </span>
+                  ),
+                }))}
+              />
+            </Block>
+          ))}
       </Grid2>
 
       <Lineup p={p} />
