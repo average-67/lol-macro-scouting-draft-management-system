@@ -1,42 +1,7 @@
 import type { ReactNode } from 'react'
-import type { ChampionCount, Suggestion } from '@/api/generated'
+import type { ChampionCount } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/count'
-
-export function Bans({ title, bans }: { title: string; bans: Suggestion[] }) {
-  return (
-    <div>
-      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="text-left text-caption text-faint">
-            <th className="py-1 font-normal">Champion</th>
-            <th className="py-1 pl-4 text-right font-normal">In meetings</th>
-            <th className="py-1 pl-4 text-right font-normal">Vs others</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bans.map((b) => (
-            <tr key={b.subject} className="h-9 border-b border-border">
-              <td>
-                <span className="flex items-center gap-2.5">
-                  <ChampionIcon name={b.subject} banned />
-                  {b.subject}
-                </span>
-              </td>
-              <td className="pl-4 text-right">
-                <Share value={b.rate} compact />
-              </td>
-              <td className="pl-4 text-right text-muted-foreground">
-                {b.elsewhere ? <Share value={b.elsewhere} compact /> : '—'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
 
 export function Counts({
   title,
