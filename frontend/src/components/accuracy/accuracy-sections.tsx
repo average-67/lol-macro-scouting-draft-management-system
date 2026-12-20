@@ -16,7 +16,10 @@ function MapIcon({ kind }: { kind: string }) {
 }
 
 const Marker = () => (
-  <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
+  <span
+    aria-hidden
+    className="mt-1.5 size-2 shrink-0 rounded-full border border-muted-foreground/60"
+  />
 )
 
 const dot = 'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full'
@@ -53,7 +56,12 @@ export function SummaryStrip({ rows }: RowsProps) {
   return (
     <KpiStrip>
       <KpiStat label="Holds up" value={t.held} n={of} note="Beat a plain guess on unseen games" />
-      <KpiStat label="Record only" value={t.record} n={of} note="Shown as what happened" />
+      <KpiStat
+        label="Record only"
+        value={t.record}
+        n={of}
+        note="No test: a record, not a forecast."
+      />
       <KpiStat
         label={RESULT_WORD.too_few_games}
         value={t.tooFew}
@@ -80,11 +88,9 @@ export function HeldBlock({ rows }: RowsProps) {
               <span className="flex items-center gap-2">
                 <MapIcon kind={r.kind} />
                 <span className="font-medium">{CLAIMS[r.kind]}</span>
-                {r.better && (
-                  <span className="ml-auto text-label text-muted-foreground">
-                    Better than a guess
-                  </span>
-                )}
+                <span className="ml-auto text-label text-muted-foreground">
+                  {r.better ? 'Beats the plain guess' : 'Does not beat the plain guess'}
+                </span>
               </span>
               {counted(r) ? (
                 <CallDumbbell ours={r.ours} guess={r.guess} />
@@ -106,7 +112,7 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
   return (
     <Block
       title="History only"
-      sub="Shown as what happened, not as a forecast: the test did not find that earlier games predict later ones."
+      sub="No test: a record, not a forecast., not as a forecast: the test did not find that earlier games predict later ones."
     >
       <ul className="divide-y divide-border">
         {rows.map((r) => (
@@ -115,7 +121,7 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
             <MapIcon kind={r.kind} />
             <span>
               {CLAIMS[r.kind]}
-              <span className="block text-label text-muted-foreground">{recordReason(r)}</span>
+              <span className="block text-label text-muted-foreground">{recordReason()}</span>
             </span>
           </li>
         ))}
@@ -125,7 +131,9 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
             <MapIcon kind={k} />
             <span>
               {HISTORY[k]}
-              <span className="block text-label text-muted-foreground">Shown as what happened</span>
+              <span className="block text-label text-muted-foreground">
+                No test: a record, not a forecast.
+              </span>
             </span>
           </li>
         ))}

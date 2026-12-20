@@ -15,13 +15,10 @@ describe('accuracy model', () => {
     ]
     expect(tally(rows)).toEqual({ held: 1, record: 2, tooFew: 1, total: 4 })
   })
-  it('rate tests are not counted and show no fake counts', () => {
-    const r = row(AccuracyResult.record_only)
-    expect(counted(r)).toBe(false)
-    expect(recordReason(r)).toBe('Rate test: no hit count')
+  it('rate tests are not counted', () => {
+    expect(counted(row(AccuracyResult.record_only))).toBe(false)
   })
-  it('record reason carries x of n for both', () => {
-    const r = row(AccuracyResult.record_only, { count: 3, total: 10 }, { count: 4, total: 10 })
-    expect(recordReason(r)).toBe('Ours 3 of 10 tries, plain guess 4 of 10 tries: no better')
+  it('record reason is plain words', () => {
+    expect(recordReason()).toBe('Earlier games did not predict later ones.')
   })
 })
