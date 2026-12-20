@@ -1,7 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AccuracyResult, type AccuracyOut } from '@/api/generated'
 import { ClaimLookup } from '@/components/accuracy/claim-lookup'
-import { HeldBlock, HistoryBlock, TooFewBlock } from '@/components/accuracy/accuracy-sections'
+import {
+  HeldBlock,
+  SummaryStrip,
+  HistoryBlock,
+  TooFewBlock,
+} from '@/components/accuracy/accuracy-sections'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Grid2, Verdict } from '@/components/shared/layout'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
@@ -39,6 +44,7 @@ function Body({ r }: { r: AccuracyOut }) {
         ]}
         empty="No test results yet."
       />
+      <SummaryStrip rows={r.rows} />
       <Grid2>
         <HeldBlock rows={held} />
         <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />

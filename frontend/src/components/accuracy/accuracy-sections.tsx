@@ -1,27 +1,68 @@
 import type { AccuracyRow } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
-import { greyClass, pct } from '@/lib/stats/count'
+import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { KpiStat } from '@/components/shared/viz'
+import { KpiStrip } from '@/components/shared/layout'
+import type { Share as ShareValue } from '@/api/generated'
+import { greyClass, pct, xOfN } from '@/lib/stats/count'
 import { RESULT_WORD } from '@/lib/text/verdict'
 import { CLAIMS, HISTORY } from './accuracy-copy'
+import { counted, MAP_KINDS, recordReason, tally } from './accuracy-model'
 
-type Counted = AccuracyRow & {
-  ours: NonNullable<AccuracyRow['ours']>
-  guess: NonNullable<AccuracyRow['guess']>
+function MapIcon({ kind }: { kind: string }) {
+  if (!MAP_KINDS.has(kind)) return null
+  return <img src={MAP_IMAGE} alt="" className="size-5 shrink-0 rounded-sm" />
 }
 
-const counted = (r: AccuracyRow): r is Counted => !!r.ours && !!r.guess
-
-const bar = (value: number, cls: string) => (
-  <span className="relative block h-2 rounded-full bg-track">
-    <span
-      className={`bar-fill absolute inset-y-0 left-0 block rounded-full ${cls}`}
-      style={{ width: `${value}%` }}
-    />
-  </span>
+const Marker = () => (
+  <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
 )
 
+const dot = 'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full'
+
+/** Ours against the plain guess on the same tries: two dots on one 0-100% track. */
+function CallDumbbell({ ours, guess }: { ours: ShareValue; guess: ShareValue }) {
+  const a = pct(ours)
+  const b = pct(guess)
+  return (
+    <span className={`mt-1 grid gap-1 ${greyClass(ours)}`}>
+      <span className="relative block h-3 rounded-full bg-track">
+        <span
+          aria-hidden
+          className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-muted-foreground"
+          style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(a - b)}%` }}
+        />
+        <span aria-hidden className={`${dot} bg-chart-2`} style={{ left: `${b}%` }} />
+        <span aria-hidden className={`${dot} bg-chart-1`} style={{ left: `${a}%` }} />
+      </span>
+      <span className="text-label tabular-nums text-muted-foreground">
+        Ours {Math.round(a)}% ({xOfN(ours, 'tries')}), plain guess {Math.round(b)}% (
+        {xOfN(guess, 'tries')})
+      </span>
+    </span>
+  )
+}
+
 type RowsProps = { rows: AccuracyRow[] }
+
+/** Three counts at the top: holds up, record only, too few games. */
+export function SummaryStrip({ rows }: RowsProps) {
+  const t = tally(rows)
+  const of = `of ${t.total} calls`
+  return (
+    <KpiStrip>
+      <KpiStat label="Holds up" value={t.held} n={of} note="Beat a plain guess on unseen games" />
+      <KpiStat label="Record only" value={t.record} n={of} note="Shown as what happened" />
+      <KpiStat
+        label={RESULT_WORD.too_few_games}
+        value={t.tooFew}
+        n={of}
+        note="Not enough games to test"
+      />
+    </KpiStrip>
+  )
+}
 
 /** Calls that held up: ours against a plain guess on the same tries, each with x of n. */
 export function HeldBlock({ rows }: RowsProps) {
@@ -36,18 +77,19 @@ export function HeldBlock({ rows }: RowsProps) {
         <ul className="divide-y divide-border">
           {rows.map((r) => (
             <li key={r.kind} id={r.kind} className="py-2 first:pt-0 last:pb-0">
-              <span className="font-medium">{CLAIMS[r.kind]}</span>
-              {counted(r) && (
-                <span
-                  className={`mt-1 grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-1 text-label ${greyClass(r.ours)}`}
-                >
-                  <span className="text-muted-foreground">Ours</span>
-                  {bar(pct(r.ours), 'bg-chart-1')}
-                  <Share value={r.ours} unit="tries" compact />
-                  <span className="text-muted-foreground">Plain guess</span>
-                  {bar(pct(r.guess), 'bg-chart-2')}
-                  <Share value={r.guess} unit="tries" compact />
-                </span>
+              <span className="flex items-center gap-2">
+                <MapIcon kind={r.kind} />
+                <span className="font-medium">{CLAIMS[r.kind]}</span>
+                {r.better && (
+                  <span className="ml-auto text-label text-muted-foreground">
+                    Better than a guess
+                  </span>
+                )}
+              </span>
+              {counted(r) ? (
+                <CallDumbbell ours={r.ours} guess={r.guess} />
+              ) : (
+                <span className="mt-1 block text-label text-muted-foreground">Rate test</span>
               )}
             </li>
           ))}
@@ -68,13 +110,23 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
     >
       <ul className="divide-y divide-border">
         {rows.map((r) => (
-          <li key={r.kind} id={r.kind} className="py-2 first:pt-0 last:pb-0">
-            {CLAIMS[r.kind]}
+          <li key={r.kind} id={r.kind} className="flex items-start gap-2 py-2 first:pt-0 last:pb-0">
+            <Marker />
+            <MapIcon kind={r.kind} />
+            <span>
+              {CLAIMS[r.kind]}
+              <span className="block text-label text-muted-foreground">{recordReason(r)}</span>
+            </span>
           </li>
         ))}
         {kinds.map((k) => (
-          <li key={k} className="py-2 first:pt-0 last:pb-0">
-            {HISTORY[k]}
+          <li key={k} className="flex items-start gap-2 py-2 first:pt-0 last:pb-0">
+            <Marker />
+            <MapIcon kind={k} />
+            <span>
+              {HISTORY[k]}
+              <span className="block text-label text-muted-foreground">Shown as what happened</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -97,7 +149,11 @@ export function TooFewBlock({ rows }: RowsProps) {
             id={r.kind}
             className="flex flex-wrap items-baseline justify-between gap-2 py-2 first:pt-0 last:pb-0"
           >
-            <span>{CLAIMS[r.kind]}</span>
+            <span className="flex items-center gap-2">
+              <Marker />
+              {CLAIMS[r.kind]}
+              <span className="text-label text-muted-foreground">Too few games to test</span>
+            </span>
             {r.ours && <Share value={r.ours} unit="tries" className="text-label" />}
           </li>
         ))}
