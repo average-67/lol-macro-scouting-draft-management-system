@@ -1,0 +1,63 @@
+import { expect, test } from 'vitest'
+import { planData } from '@/lib/report/adapters'
+import { cell, entryRows, sheetCsv, toCsv } from '@/lib/report/csv'
+import { emptyDraft } from '@/lib/report/report-store'
+import { BLOCKS } from '@/components/report/blocks'
+import type { SheetOut } from '@/api/generated'
+
+const rate = (x: number, n: number) => ({ x, n, unit: 'games', low: null, high: null, thin: n < 8 })
+const sheet = {
+  first_bans: [{ champion: 'Azir', rate: rate(12, 20) }],
+  first_picks: [{ champion: 'Ahri', rate: rate(3, 20) }],
+  our_bans: [{ subject: 'Olaf', rate: rate(6, 10) }],
+  their_bans: [],
+  players: [
+    {
+      name: 'Faker',
+      role: 'mid',
+      played: rate(20, 20),
+      champions: [{ champion: 'Azir', games: rate(10, 20) }],
+    },
+  ],
+} as unknown as SheetOut
+
+const data = planData(sheet, 'T1', true)
+const known = Object.fromEntries(BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]))
+const order = BLOCKS.map((b) => b.id)
+
+test('registry ids are unique and each block gives rows', () => {
+  expect(new Set(order).size).toBe(order.length)
+  expect(known.lineup.rows[0]).toMatchObject({ item: 'Faker', share: { count: 10, total: 20 } })
+})
+
+test('csv carries x of n for every number', () => {
+  const csv = sheetCsv(emptyDraft(), order, known)
+  expect(csv.split('\r\n')[0]).toBe('Block,Item,Detail,Count,Total,Sample')
+  expect(csv).toContain('Main calls,Azir,Their first ban,12,20,12 of 20 games')
+  expect(csv).toContain('Bans and picks,Olaf,Banned against them by T1,6,10,6 of 10 games')
+})
+
+test('hidden block, kept-off item, edited title and order are honoured', () => {
+  const d = {
+    ...emptyDraft(),
+    hidden: ['lineup'],
+    off: { plan: ['ban:Azir'] },
+    text: { 'plan/title': 'My plan' },
+  }
+  const csv = sheetCsv(d, ['plan', 'tendencies', 'lineup'], known)
+  expect(csv).not.toContain('The lineup')
+  expect(csv).not.toContain('My plan,Azir')
+  expect(csv).toContain('My plan,Ahri')
+  expect(csv.indexOf('My plan')).toBeLessThan(csv.indexOf('Main calls'))
+})
+
+test('own blocks export and cells are quoted and formula-safe', () => {
+  const d = {
+    ...emptyDraft(),
+    own: { n: { kind: 'note' as const, title: 'Note, 1', text: '=SUM(A1)', items: [], map: '' } },
+  }
+  expect(sheetCsv(d, ['n'], known)).toContain(`"Note, 1",'=SUM(A1)`)
+  expect(cell('a"b')).toBe('"a""b"')
+  expect(toCsv([['x', 1]])).toBe('x,1\r\n')
+  expect(entryRows([])).toEqual([])
+})
