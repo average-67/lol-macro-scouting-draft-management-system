@@ -67,10 +67,12 @@ test('the old link /reference reaches Accuracy with no team', async ({ page }) =
   await expect(page.locator('h1').first()).toBeVisible()
 })
 
-test('with a saved team, / and an old page link open that team', async ({ page }) => {
+test('with a saved team, / opens the team list and an old page link opens that team', async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem('team', 't1'))
   await page.goto('/')
-  await expect(page).toHaveURL((u) => u.pathname === '/teams/t1')
+  await expect(page).toHaveURL((u) => u.pathname === '/teams')
   await page.goto('/players?window=all')
   await expect(page).toHaveURL(
     (u) => u.pathname === '/teams/t1/players' && u.searchParams.get('window') === 'all',
