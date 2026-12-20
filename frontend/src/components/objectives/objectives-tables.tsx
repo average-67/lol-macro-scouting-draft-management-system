@@ -127,14 +127,6 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
             {macroLines(o).map((l) => (
               <Line key={l.name} line={l} />
             ))}
-            <TableRow className="h-9 row-live">
-              <TableCell>Control wards past the halfway line</TableCell>
-              <TableCell className="text-right">
-                <Share value={o.control_wards.placed} unit="wards" />
-              </TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
-            </TableRow>
           </TableBody>
         </Table>
       </TableWrap>

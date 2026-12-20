@@ -5,13 +5,14 @@ import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
 import { enough, percent, xOfN } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
-import { FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
+import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
 import { FirstsTable, TurretTable, VisionTable } from './objectives-tables'
+import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { Timeline } from './timeline'
 
 const THRESHOLD = 10
 
-function verdict(name: string, s: FirstSide) {
+function verdict(name: string, s: Pick<FirstSide, 'took' | 'league'>) {
   const lg = s.league
   if (!enough(s.took) || !lg) return null
   const diff = percent(s.took) - Math.round(lg.share * 100)
@@ -22,7 +23,8 @@ function verdict(name: string, s: FirstSide) {
   }
 }
 
-const leagueShare = (s: FirstSide) => (s.league ? 100 * s.league.share : undefined)
+const leagueShare = (s: Pick<FirstSide, 'took' | 'league'>) =>
+  s.league ? 100 * s.league.share : undefined
 
 export function Body({ o }: { o: ObjectivesOut }) {
   const firsts = [
@@ -54,6 +56,12 @@ export function Body({ o }: { o: ObjectivesOut }) {
           />
         ))}
       </KpiStrip>
+      <Block
+        title="Early plan"
+        sub="Median time they take each first objective, over the games they took it first"
+      >
+        <TimelineStrip marks={earlyMarks(o)} />
+      </Block>
       <p className="mt-2 text-label text-faint">
         Games of 10:00 or longer, against the league's teams. Median first turret{' '}
         {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
@@ -87,10 +95,6 @@ export function Body({ o }: { o: ObjectivesOut }) {
             {macroLines(o).map((l) => (
               <Compare key={l.name} line={l} />
             ))}
-            <li className="flex items-baseline justify-between gap-3">
-              <span>Control wards past the halfway line</span>
-              <Share value={o.control_wards.placed} unit="wards" />
-            </li>
           </ul>
         </Block>
       </Grid2>

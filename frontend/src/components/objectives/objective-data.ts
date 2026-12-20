@@ -1,4 +1,5 @@
 import type { ObjectivesOut, Share } from '@/api/generated'
+import type { TimelineMark } from '@/components/viz/timeline-strip'
 
 export const FIRST = {
   tower: 'turret',
@@ -33,13 +34,6 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     fmt: (v) => `${Math.round(v * 100)}%`,
   },
   {
-    name: 'Control wards bought per minute',
-    team: o.control_wards.buys_per_min,
-    league: o.control_wards.league_buys_per_min,
-    games: o.control_wards.games,
-    fmt: (v) => v.toFixed(2),
-  },
-  {
     name: 'Vision score per minute',
     team: o.vision.vision_per_min,
     league: o.vision.league_vision_per_min,
@@ -54,3 +48,16 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     fmt: (v) => v.toFixed(2),
   },
 ]
+
+/** First turret, herald, dragon and grubs on the 0 to 15 minute strip; each needs 2 takes for a clock. */
+export const earlyMarks = (o: ObjectivesOut): TimelineMark[] =>
+  [
+    { label: 'First turret', clock: o.first_turret.clock, sample: o.first_turret.took },
+    ...o.first_takes.map((s) => ({
+      label: `First ${FIRST[s.first]}`,
+      clock: s.clock,
+      sample: s.took,
+    })),
+  ].flatMap((m) =>
+    m.clock == null ? [] : [{ label: m.label, seconds: m.clock, sample: m.sample }],
+  )
