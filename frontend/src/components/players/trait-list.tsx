@@ -1,5 +1,4 @@
 import type { Trait, TraitKey } from '@/api/generated'
-import { AccuracyKind } from '@/api/generated'
 import { Measure } from '@/components/shared/count'
 import { Holds } from '@/components/shared/holds'
 import { greyClass } from '@/lib/stats/count'
@@ -41,7 +40,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
           <li key={t.trait} className={cn('grid gap-0.5', greyClass(t.played))}>
             <span className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span>{l.label}</span>
-              {t.ranked >= 8 && atEdge(t) && <Holds kind={AccuracyKind[`trait_${t.trait}`]} />}
+              {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
             </span>
             <Measure
               value={t.value * (l.scale ?? 1)}

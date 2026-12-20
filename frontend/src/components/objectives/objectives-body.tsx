@@ -55,6 +55,12 @@ export function Body({ o }: { o: ObjectivesOut }) {
             note="League for their side mix"
           />
         ))}
+        <Kpi
+          label="Herald, grubs or dragon by 9:00"
+          rate={o.first_epic_by_9.took}
+          league={o.first_epic_by_9.league}
+          note="League, same games"
+        />
       </KpiStrip>
       <Block
         title="Early plan"

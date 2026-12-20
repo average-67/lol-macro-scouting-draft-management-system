@@ -2,6 +2,7 @@ import type { HistoryParams, MatchupOut, Option } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
 import { GamesLink } from '@/components/shared/games-link'
@@ -172,6 +173,31 @@ export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
   )
 }
 
+export function BansOnPlayers({ m, team, opponent }: Pair) {
+  if (m.bans_on_player.length === 0) return null
+  return (
+    <Section
+      title={`How often did ${team} ban ${opponent}'s comfort champions?`}
+      sub="Meetings where the ban hit a champion from that player's comfort pool; a record, not a forecast"
+    >
+      <TableWrap>
+        <table className="w-full min-w-[420px] border-collapse">
+          <tbody>
+            {m.bans_on_player.map((p) => (
+              <tr key={p.player} className="h-9 border-b border-border row-live">
+                <td className="font-medium">{p.player}</td>
+                <td className="text-right">
+                  <Share value={{ count: p.count, total: p.total }} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableWrap>
+    </Section>
+  )
+}
+
 function RowLabel({ label, extra }: { label: string; extra: HistoryParams }) {
   const load = useHistoryGames(extra)
   return <GamesLink load={load}>{label}</GamesLink>
@@ -199,7 +225,11 @@ export function Meetings({
     [`${team} picked first`, h.first_pick],
   ] as const
   return (
-    <Section title="Their meetings" sub="Games in this window, from the scouted team's side">
+    <Section
+      title="Their meetings"
+      aside={<Holds kind={h.kind ?? 'head_to_head'} />}
+      sub="Games in this window, from the scouted team's side"
+    >
       <div className="grid gap-6 sm:grid-cols-2">
         <Waffle share={h.games} label={`${team} won`} />
         {win && (

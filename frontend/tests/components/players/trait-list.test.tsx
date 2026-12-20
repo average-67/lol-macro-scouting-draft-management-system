@@ -9,6 +9,7 @@ vi.mock('@/components/shared/holds', () => ({
 
 const trait = (over: Partial<Trait>): Trait => ({
   trait: 'vision_per_min',
+  kind: 'trait_vision_per_min',
   value: 1.9,
   league: 1.5,
   rank: 2,
