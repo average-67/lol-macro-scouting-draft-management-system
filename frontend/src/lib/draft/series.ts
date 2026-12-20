@@ -1,4 +1,13 @@
-import type { ActionIn, Board, GameIn, Role } from '@/api/generated'
+import type {
+  ActionIn,
+  Board,
+  GameIn,
+  Option,
+  PoolGame,
+  Role,
+  SeriesStatus,
+  Share,
+} from '@/api/generated'
 
 export type Game = GameIn & { actions: ActionIn[] }
 export type Roles = Record<string, Role>
@@ -114,3 +123,39 @@ export function poolColumns(games: Game[], bestOf: number, total: number) {
     }
   })
 }
+
+/** "Game 2 of 3: A 1, B 0" or "Series over, A 2, B 0". */
+export function seriesLine(state: SeriesStatus, name: (s: string) => string) {
+  const score = Object.entries(state.wins)
+    .map(([t, w]) => `${name(t)} ${w}`)
+    .join(', ')
+  return state.over
+    ? `Series over, ${score}`
+    : `Game ${state.game_number} of ${state.best_of}: ${score}`
+}
+
+export type PoolTable = {
+  team: string
+  players: { player: string; games: Record<number, Share> }[]
+}
+
+/** `pool_by_game` as one table per team (request order): a row per player, his open comfort picks by game number. */
+export function poolTables(rows: PoolGame[]): PoolTable[] {
+  const tables = new Map<string, Map<string, Record<number, Share>>>()
+  for (const r of rows) {
+    const players = tables.get(r.team) ?? new Map<string, Record<number, Share>>()
+    players.set(r.player, { ...players.get(r.player), [r.game_number]: r.open })
+    tables.set(r.team, players)
+  }
+  return [...tables].map(([team, players]) => ({
+    team,
+    players: [...players].map(([player, games]) => ({ player, games })),
+  }))
+}
+
+export const optionItems = (rows: Option[]) =>
+  rows.map((o) => ({
+    key: o.champion,
+    label: o.champion,
+    share: { count: o.count, total: o.total },
+  }))
