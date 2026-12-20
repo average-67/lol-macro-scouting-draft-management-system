@@ -39,16 +39,14 @@ PITS = {
     "atakhan": (0.323, 0.725),
     "grubs": (0.323, 0.725),
 }
-NEAR, FAR = 0.25, 0.75  # a lane zone: within a quarter of a map edge, or the mid corridor
-MID_WIDTH = 0.12
-
-
-def lane_zone(lane: str | None, x: float, y: float) -> bool:
-    if lane == "top":
-        return (x < NEAR < y) or (y > FAR > x)
-    if lane == "bot":
-        return (y < NEAR < x) or (x > FAR > y)
-    return lane == "mid" and abs(x - y) < MID_WIDTH and NEAR <= x <= FAR
+TOWER_RADIUS = 0.08  # about 1100 Riot units, a Control Ward's sight plus a step
+# the nine towers of one team in its own view, by lane and tier (outer, inner, inhibitor): the
+# standard Summoner's Rift spots in Riot units for blue, taken through the fountain starts like PITS
+TOWERS = {
+    "top": [(0.035, 0.722), (0.073, 0.453), (0.048, 0.280)],
+    "mid": [(0.383, 0.431), (0.326, 0.318), (0.226, 0.238)],
+    "bot": [(0.717, 0.046), (0.460, 0.079), (0.271, 0.062)],
+}
 
 
 # a spot in the placing team's own view to the blue view (the red view is turned over the
@@ -57,8 +55,16 @@ def blue_view(x: float, y: float, *, red: bool) -> tuple[float, float]:
     return (1 - y, 1 - x) if red else (x, y)
 
 
-def in_zone(kind: str, lane: str | None, x: float, y: float) -> bool:
+def in_zone(
+    kind: str, lane: str | None, tier: str | None, spot: tuple[float, float], *, taker_red: bool
+) -> bool:
     if kind == "tower":
-        return lane_zone(lane, x, y)
-    px, py = PITS[kind]
-    return (x - px) ** 2 + (y - py) ** 2 <= PIT_RADIUS**2
+        if lane not in TOWERS or tier not in ("1", "2", "3"):
+            return False
+        # the tower is the other team's: blue's own view for a red taker, red's for a blue one
+        px, py = blue_view(*TOWERS[lane][int(tier) - 1], red=not taker_red)
+        radius = TOWER_RADIUS
+    else:
+        (px, py), radius = PITS[kind], PIT_RADIUS
+    x, y = spot
+    return (x - px) ** 2 + (y - py) ** 2 <= radius**2

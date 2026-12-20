@@ -137,8 +137,8 @@ class VisionBefore(Out):
         description="count = takes with a Control Ward placed by the team in that zone in the 90 "
         "seconds before; total = the team's takes of it in games with placement data. Control "
         "Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, "
-        "baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of "
-        "the tower."
+        "baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), a circle "
+        "around the exact tower taken for tower."
     )
     games_with_data: int = Field(
         description="The team's games in scope outside 2026-01 to 2026-06, when placements are "

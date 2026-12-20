@@ -35,7 +35,7 @@ class Side:
     gold_15: float = 5000.0
     towers: list[str] = field(default_factory=list)
     lead: dict[int, float] = field(default_factory=dict)  # checkpoint minute -> team gold lead
-    takes: list[tuple[str, int]] = field(default_factory=list)  # (epic kind, seconds)
+    takes: list[tuple[Any, ...]] = field(default_factory=list)  # (kind, seconds[, lane, tier])
     wards: Sequence[tuple[float, float, int]] = ()  # Control Wards placed: own view x, y, seconds
     kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
@@ -151,8 +151,16 @@ class BuildDb:
                 for m, v in s.lead.items()
             ]
             self.takes += [
-                {"game": gid, "t": t, "kind": k, "team": s.team, "source": "grid"}
-                for k, t in s.takes
+                {
+                    "game": gid,
+                    "t": t,
+                    "kind": k,
+                    "team": s.team,
+                    "lane": lane,
+                    "variant": tier,
+                    "source": "grid",
+                }
+                for k, t, lane, tier in ((*take, None, None)[:4] for take in s.takes)
             ]
             self.wards += [
                 {
