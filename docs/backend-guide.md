@@ -53,6 +53,8 @@ Every map layer carries `frame: {image: "ddragon:map11", grid, origin: "top-left
 
 ### 3.0.1 Counters, traits, plan card
 
+`GET /api/champions/presence?league=&patch=` lists every champion's `picked` and `banned` games in one league and patch (either parameter left out: all of them) with `games` once at the top: plain counts, no team, no rate. The export writes table `champion_presence(league, patch, champion, picked, banned, games)` from `dao/build_reads.champion_presence`, which reads every source (GRID and Open Access, not `LOL_DRAFT_SOURCES`; team answers keep that setting); `Catalog.presence` reads it. An unknown league is 404 `league_not_found`, a league and patch with no games 404 `no_games_in_window`. MCP tool `get_presence`.
+
 `GET /api/teams/{team}/flags` lists ban lines with share 0.3 or more over 8+ games (`core/counters.py`); pick lines are `history`. `GET /api/teams/{team}/protect` lists the top 3 picks of the last 30 games with `rate` = games an opponent banned them (x) of the team's games (n), `league` = the same champion's ban count in games without the team. `/players` lineup players carry `traits` (13 measures, rank among role players with 8+ games; evidence per `trait_*` test) and, for a new_this_split player, `before` (champions with other teams). `/objectives` adds `late_game` (grouped share of snapshots after 20:00) and control wards as purchases per minute. `/draft/fearless` `plan` is one card per team for the next game (built after game 1, none once the series ends): forecast lists, goals (herald, grubs, dragon in the last 10 games, table `team_goals`), pressure point from game 3, stress rows. Map grids: wards 10, kills and deaths 5 (`core/maps.py`).
 
 ### 3.0.2 History, replay, MCP

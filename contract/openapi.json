@@ -451,6 +451,56 @@
         "title": "ChampionEntry",
         "type": "object"
       },
+      "ChampionPresenceOut": {
+        "description": "League-wide picks and bans in one league and patch, no team.",
+        "properties": {
+          "champions": {
+            "description": "Every champion picked or banned, by name; picked and banned count games.",
+            "items": {
+              "$ref": "#/components/schemas/PresenceEntry"
+            },
+            "title": "Champions",
+            "type": "array"
+          },
+          "games": {
+            "description": "Games counted, with a draft: the count behind every entry.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league asked; null: all leagues.",
+            "title": "League"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The patch asked, e.g. \"16.1\"; null: all patches.",
+            "title": "Patch"
+          }
+        },
+        "required": [
+          "league",
+          "patch",
+          "games",
+          "champions"
+        ],
+        "title": "ChampionPresenceOut",
+        "type": "object"
+      },
       "ChampionStat": {
         "description": "One champion the team picked, banned or faced, with its counts.",
         "properties": {
@@ -962,6 +1012,7 @@
           "window_not_found",
           "no_games_in_window",
           "champion_not_found",
+          "league_not_found",
           "invalid_opponent",
           "invalid_request",
           "invalid_draft_action",
@@ -3723,6 +3774,33 @@
         "title": "PoolChampion",
         "type": "object"
       },
+      "PresenceEntry": {
+        "description": "One champion's picks and bans in the games counted.",
+        "properties": {
+          "banned": {
+            "description": "Games in which the champion was banned, either team.",
+            "title": "Banned",
+            "type": "integer"
+          },
+          "champion": {
+            "description": "Champion name as in /api/champions.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "picked": {
+            "description": "Games in which the champion was picked, either team.",
+            "title": "Picked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "champion",
+          "picked",
+          "banned"
+        ],
+        "title": "PresenceEntry",
+        "type": "object"
+      },
       "PressurePoint": {
         "description": "The player with the fewest open comfort picks, from the third game of the series on.\n\n`evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as\nwell); the locks add a few points.",
         "properties": {
@@ -6083,6 +6161,170 @@
         "summary": "List every champion seen in a draft",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/champions/presence": {
+      "get": {
+        "description": "Decision: which champions a league picks and bans on a patch, before scouting a team from it.\n\nPlain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.",
+        "operationId": "presence",
+        "parameters": [
+          {
+            "description": "League name; none: all leagues.",
+            "in": "query",
+            "name": "league",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "League name; none: all leagues.",
+              "examples": [
+                "LEC"
+              ],
+              "title": "League"
+            }
+          },
+          {
+            "description": "Patch, e.g. 16.1; none: all patches.",
+            "in": "query",
+            "name": "patch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Patch, e.g. 16.1; none: all patches.",
+              "examples": [
+                "16.1"
+              ],
+              "title": "Patch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChampionPresenceOut"
+                }
+              }
+            },
+            "description": "The games counted and each champion's picks and bans."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "league_not_found": {
+                    "value": {
+                      "code": "league_not_found",
+                      "params": {
+                        "league": "LEC"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "no such league, or no games for the patch"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "List league-wide picks and bans in a league and patch",
+        "tags": [
+          "champions"
         ]
       }
     },

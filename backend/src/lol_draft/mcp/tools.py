@@ -97,6 +97,16 @@ TOOLS = (
     _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(
+        "get_presence",
+        "League-wide picks and bans of every champion in one league and patch, with the games "
+        "counted.",
+        "/api/champions/presence",
+        {
+            "league": {"type": "string", "description": 'League name, e.g. "LEC".'},
+            "patch": {"type": "string", "description": 'Patch, e.g. "16.1".'},
+        },
+    ),
+    Tool(
         "get_reference",
         "What the held-out tests showed, and every test behind the markers.",
         "/api/reference",
