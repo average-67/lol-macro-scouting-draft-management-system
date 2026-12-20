@@ -140,6 +140,10 @@ class WhyCode(StrEnum):
     team_banned_series = "team_banned_series"
     banned_against_opponent = "banned_against_opponent"
     team_banned_versus = "team_banned_versus"
+    # ban reasons: the enemy player's pool, bans the enemy met, the league's ban rate
+    in_player_pool = "in_player_pool"
+    banned_against_us = "banned_against_us"
+    league_priority = "league_priority"
 
 
 # what a player trait measures; each has its own test, `trait_<key>` in CheckKey

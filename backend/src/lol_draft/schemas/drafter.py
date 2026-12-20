@@ -11,6 +11,10 @@ class Why(Out):
 
     code: WhyCode = Field(
         description="player_plays: `subject` plays it (rate: of their last games); "
+        "in_player_pool: the same for a ban, the enemy player "
+        "`subject` plays it; banned_against_us: the enemy "
+        "was banned it in phase 1 (rate: times, of its games); league_priority: the league bans "
+        "it in `phase` (rate: of the latest 60 games); "
         "enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: "
         "picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: "
         "the acting team picks or bans it in `phase` (rate: of its last 15 games); "
@@ -32,6 +36,14 @@ class Why(Out):
         description="The count behind the reason (units games or times); null for "
         "team_banned_series.",
     )
+
+
+class RoleCount(Out):
+    """How often the league plays a champion in one role: `count` of `total` role-known picks."""
+
+    role: Role = Field(description="Role.")
+    count: int = Field(description="Picks of the champion in this role in the league window.")
+    total: int = Field(description="Picks of the champion in any role in the league window.")
 
 
 class After(Out):
@@ -63,9 +75,14 @@ class Option(Out):
         "that has one (games or times), so a list row reads as x of n."
     )
     total: int = Field(description="The sample of the headline count; see `count`.")
-    flex: list[Role] = Field(
+    roles: list[RoleCount] = Field(
         default=[],
-        description="Other roles the league plays it in (20%+ of its recent league picks).",
+        description="The roles the league plays it in, most picks first. Picks: only the roles "
+        "the team still has open. A record, not a tested call.",
+    )
+    flex: bool = Field(
+        default=False,
+        description="More than one role holds over 10% of the champion's league picks.",
     )
 
 
