@@ -8,6 +8,7 @@ from lol_draft.core.counters import GOAL_GAMES, GOALS
 from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
     champion_names,
+    champion_presence,
     team_names,
     team_names_by_activity,
     team_rows,
@@ -79,3 +80,7 @@ def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | i
 
 def champions(conn: Connection) -> list[ChampionEntry]:
     return [ChampionEntry(name=n, icon=icon_key(n)) for n in champion_names(conn)]
+
+
+def presence(conn: Connection) -> list[dict[str, str | int]]:
+    return champion_presence(conn)

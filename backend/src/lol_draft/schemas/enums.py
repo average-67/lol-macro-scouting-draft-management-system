@@ -6,6 +6,7 @@ class ErrorCode(StrEnum):
     window_not_found = "window_not_found"
     no_games_in_window = "no_games_in_window"
     champion_not_found = "champion_not_found"
+    league_not_found = "league_not_found"
     invalid_opponent = "invalid_opponent"
     invalid_request = "invalid_request"
     invalid_draft_action = "invalid_draft_action"

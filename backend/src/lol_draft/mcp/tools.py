@@ -23,12 +23,14 @@ class Tool:
     path: str  # the endpoint; {team} comes from the arguments
     properties: dict[str, Prop] = field(default_factory=dict)
     required: tuple[str, ...] = ()
+    count_note: str | None = "Every share comes as count of total; the client greys a small total."
 
     def schema(self) -> dict[str, object]:
         return {
             "name": self.name,
-            "description": f"{self.description} Every share comes as count of total; the client "
-            "greys a small total.",
+            "description": f"{self.description} {self.count_note}"
+            if self.count_note
+            else self.description,
             "inputSchema": {
                 "type": "object",
                 "properties": self.properties,
@@ -99,6 +101,17 @@ TOOLS = (
         "get_accuracy",
         "How often each call the app makes came true on unseen games, and what is only a record.",
         "/api/accuracy",
+    ),
+    Tool(
+        "get_presence",
+        "League-wide picks and bans of every champion in one league and patch, "
+        "with plain game counts.",
+        "/api/champions/presence",
+        {
+            "league": {"type": "string", "description": 'League name, e.g. "LEC".'},
+            "patch": {"type": "string", "description": 'Patch, e.g. "16.1".'},
+        },
+        count_note=None,
     ),
 )
 BY_NAME = {t.name: t for t in TOOLS}

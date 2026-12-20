@@ -17,7 +17,7 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # scored event (the served `/reference` note changes)
 # 68: `/history` and `/replay` (features `history`, `replay`: slice `series:<key>`), window entries
 # carry `first`, `last` and `thin`, the matchup is stored for the last-N windows (both teams'
-# latest N games), `ScopeOut.patch`
+# latest N games), `Windowed` patch
 # 67: new `/flags` and `/protect` (features `flags`, `protect`), `/habits` loses `specials`, a ban
 # `Share` carries `series_count`, `/players` players carry `traits` (13 measures, a test each),
 # `/objectives` `control_wards` is purchases per minute, map layers use a grid of their own
@@ -110,7 +110,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-EXPORT_VERSION = 74
+# 75: merged with the league presence (`/api/champions/presence`, table `champion_presence`)
+EXPORT_VERSION = 75
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

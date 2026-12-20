@@ -2,14 +2,48 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from lol_draft.api.deps import Counters, problem
+from lol_draft.api.deps import CatalogDep, Counters, problem
 from lol_draft.schemas.counters import LaneCounters
 from lol_draft.schemas.enums import ErrorCode, Role
+from lol_draft.schemas.presence import ChampionPresenceOut
 from lol_draft.services.draft.lanes import champion_lanes
 
 
 def router() -> APIRouter:
     r = APIRouter(prefix="/api/champions", tags=["champions"])
+
+    @r.get(
+        "/presence",
+        summary="List league-wide picks and bans in a league and patch",
+        description="Decision: which champions a league picks and bans on a patch, before "
+        "scouting a team from it.\n\n"
+        "Plain counts over every game of the league and patch (all data sources): `games` "
+        "once at the top, then each champion's `picked` and `banned` games. No team and no "
+        "rate. A champion can be both picked and banned in a game, so the counts do not sum "
+        "to `games`.",
+        response_description="The games counted and each champion's picks and bans.",
+        responses=problem(
+            404,
+            "no such league, or no games for the patch",
+            ErrorCode.league_not_found,
+            ErrorCode.no_games_in_window,
+            example_params={ErrorCode.no_games_in_window: {"league": "LEC", "patch": "16.1"}},
+        ),
+    )
+    def presence(
+        catalog: CatalogDep,
+        league: Annotated[
+            str | None,
+            Query(max_length=40, description="League name; none: all leagues.", examples=["LEC"]),
+        ] = None,
+        patch: Annotated[
+            str | None,
+            Query(
+                max_length=40, description="Patch, e.g. 16.1; none: all patches.", examples=["16.1"]
+            ),
+        ] = None,
+    ) -> ChampionPresenceOut:
+        return catalog.presence(league, patch)
 
     @r.get(
         "/{champion}/lane-counters",

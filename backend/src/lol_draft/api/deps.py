@@ -187,6 +187,7 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
     ErrorCode.window_not_found: {"window": "2026"},
     ErrorCode.no_games_in_window: {"team": "team-slug", "window": "2026", "game_number": 5},
     ErrorCode.champion_not_found: {"champion": "Ahri"},
+    ErrorCode.league_not_found: {"league": "LEC"},
     ErrorCode.invalid_opponent: {
         "team": "team-slug",
         "window": "2026",
@@ -197,9 +198,20 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
 }
 
 
-def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | str, dict[str, Any]]:
+def problem(
+    status: int,
+    description: str,
+    *examples: ErrorCode,
+    example_params: dict[ErrorCode, dict[str, str | int]] | None = None,
+) -> dict[int | str, dict[str, Any]]:
     shown = {
-        c.value: {"value": {"code": c.value, "params": EXAMPLE_PARAMS.get(c, {})}} for c in examples
+        c.value: {
+            "value": {
+                "code": c.value,
+                "params": (example_params or {}).get(c, EXAMPLE_PARAMS.get(c, {})),
+            }
+        }
+        for c in examples
     }
     return {
         status: {

@@ -295,6 +295,7 @@ class Exporter:
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
+        self.rows["champion_presence"] = counters.presence(self.conn)
         self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and

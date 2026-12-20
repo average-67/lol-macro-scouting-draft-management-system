@@ -95,6 +95,15 @@ def test_every_tool_matches_the_contract() -> None:
     assert len(BY_NAME) == len(TOOLS)
 
 
+def test_get_presence_description_uses_plain_counts() -> None:
+    description = BY_NAME["get_presence"].schema()["description"]
+
+    assert isinstance(description, str)
+    assert "plain game counts" in description
+    assert "x of n" not in description
+    assert "thin" not in description
+
+
 class Page(io.BytesIO):
     status = 200
 
