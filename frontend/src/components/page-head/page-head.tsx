@@ -5,6 +5,7 @@ import { ErrorNotice } from '@/components/errors/error-notice'
 import { type FilterKey, PageFilters } from '@/components/filters/page-filters'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { WindowLabel } from '@/components/shared/window-label'
 import { useScope } from '@/hooks/page-scope'
 import { useScouting } from '@/hooks/use-teams'
 import { TABS } from '@/lib/nav/nav'
@@ -28,10 +29,12 @@ type HeadProps = {
 }
 
 function ScopeLines({ answer, games, fixed }: Pick<HeadProps, 'answer' | 'games' | 'fixed'>) {
-  const { line, note } = useScope(answer, games, fixed)
+  const { line, note, window, games: count } = useScope(answer, games, fixed)
   return (
     <>
-      <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{line}</p>
+      <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">
+        {count === undefined ? line : <WindowLabel window={window} games={count} />}
+      </p>
       {note && <p className="head-sub mt-0.5 text-label text-faint">{note}</p>}
     </>
   )

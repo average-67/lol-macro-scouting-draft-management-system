@@ -2,6 +2,7 @@ import type { MatchupOut, Share as ShareValue } from '@/api/generated'
 import { useForecastRoute } from '@/api/generated'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
+import { Holds } from '@/components/shared/holds'
 import { Kpi } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
@@ -97,17 +98,20 @@ export function MatchupBody(props: BodyProps) {
   return (
     <>
       <Verdict lines={lines} />
+      {m.strength.word === 'clear_edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
       <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
       <GonePicker gone={gone} />
       <Grid2>
         <Block
           title={`What will ${team} ban first?`}
+          aside={<Holds kind="ban_in_list" />}
           sub="Likeliest bans at the first step, from counted rates"
         >
           <Options options={pv?.bans} pending={preview.isPending} />
         </Block>
         <Block
           title={`What will ${team} pick first?`}
+          aside={<Holds kind="pick_first" />}
           sub="Likeliest first picks over all five roles"
         >
           <Options options={pv?.first_picks} pending={preview.isPending} />

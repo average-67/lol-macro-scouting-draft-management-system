@@ -1,5 +1,6 @@
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Holds } from '@/components/shared/holds'
 import { Section } from '@/components/shared/section'
 import { ROLES } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
   return (
     <Section
       title="Counter-plan"
+      aside={<Holds kind="lane_flag" />}
       sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00."
     >
       <ul className="space-y-2">
@@ -58,6 +60,7 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
     <>
       <Section
         title="Lane answers still open"
+        aside={<Holds kind="lane_flag" />}
         sub="For each pick in this game: champions expected to lead its lane by 250+ gold at 15:00"
       >
         {l.answers_left.length === 0 ? (
@@ -116,6 +119,7 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
 
       <Section
         title="Comfort picks left"
+        aside={<Holds kind="next_game_in_list" />}
         sub="Each player's pool champions (recent games, weighted) that are still open in the series"
       >
         <div className="grid gap-8 sm:grid-cols-2">

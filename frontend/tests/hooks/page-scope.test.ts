@@ -100,6 +100,8 @@ describe('useScope', () => {
     expect(scope({ window: '2025', games: 6 })).toEqual({
       line: 'Season 2025, 6 games',
       note: undefined,
+      window: '2025',
+      games: 6,
     })
     expect(scope({ window: '2025', games: 6 }, 4).line).toBe('Season 2025, 4 games')
     expect(scope().line).toBe('Season 2026')

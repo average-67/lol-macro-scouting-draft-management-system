@@ -44,6 +44,8 @@ export function useScope(answer?: Answer | null, games?: number, fixed?: boolean
       : undefined
   const swapped = !!answer && !!asked && ![asked.value, ...(asked.also ?? [])].includes(used)
   return {
+    window: used,
+    games: count,
     line: [windowLabel(used, f), count === undefined ? undefined : `${count} games`]
       .filter(Boolean)
       .join(', '),
