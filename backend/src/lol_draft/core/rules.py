@@ -124,7 +124,9 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 79: golden S: filters leagues and markers (S1), answer kinds (S2), history early plan (S3),
 # pool source (S4), vision before takes (S5), first epic by 9:00 and first clears (S6), lane
 # rank (S7), bans on players and open picks (S8)
-EXPORT_VERSION = 79
+# 80: tower vision zone is a circle around the taken tower; since 2025-01-01 and page leagues
+# by default (only page teams get answers); change markers
+EXPORT_VERSION = 80
 
 # games of the win_draft test (FINAL_LOL, 6 leagues): the draft added +0.0007 Brier, none in any
 WIN_DRAFT_GAMES = 446

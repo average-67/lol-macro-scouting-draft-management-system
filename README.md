@@ -41,6 +41,9 @@ CI runs prek, `uv run pytest -m "not e2e"` (unit and integration), the contract 
 | `GRID_OA_DIR` | `../grid-open-access` | Where `open-access sync` downloads GRID Open Access data (this app uses its `lol` folder); never in git |
 | `LOL_DRAFT_KEY` | unset | Your own GRID Open Access key, for `open-access sync` only; read from the environment, never from a file |
 | `LOL_DRAFT_SOURCES` | `grid` | The build-database sources `evaluate` and `export` read, comma-separated (`grid`, `open_access`); `ingest` adds the Open Access states when the folder exists |
+| `LOL_DRAFT_SINCE` | `2025-01-01` | First day `evaluate` and `export` read (`YYYY-MM-DD`); earlier games are not read at all. Empty: no limit |
+| `LOL_DRAFT_PAGE_LEAGUES` | big regions and internationals | League names (as in `games.league`, comma-separated) whose teams get team pages, plus every team that played Cloud9 in the games read. All games still count for league figures and the tests. Empty: every team |
+| `LOL_DRAFT_QUICK` | unset | `1`: `since` is 1 January of this year and the page leagues are Cloud9's league and the international events, for daily work |
 | `LOL_DRAFT_APP_DB` | `backend/data/app.duckdb` | The app database the API reads, written by `export` (`serve --data` overrides it; `serve` refuses to start without it) |
 | `LOL_DRAFT_LOGOS` | `logos/` beside the app database | Folder of team logos (`<slug>.png`, `<slug>.dark.png`), served at `/logos`; never in git |
 | `LOL_DRAFT_PASSWORD` | unset | Password gate (HTTP Basic) for the hosted app |

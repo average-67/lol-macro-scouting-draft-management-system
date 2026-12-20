@@ -46,10 +46,13 @@ class TeamGame:
     )  # the whole draft in order: (seq, kind, team, champion, role), both teams
     day: str = ""  # the game's start date, YYYY-MM-DD
     patch: str | None = None
+    kept: dict[str, set[str]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
-    # the champions of one kind ("pick" or "ban") the team took, in any phase
+    # the champions of one kind ("pick" or "ban") the team took, in any phase; read, not changed
     def named(self, kind: str) -> set[str]:
-        return {c for (k, _), cs in self.own.items() if k == kind for c in cs}
+        if kind not in self.kept:
+            self.kept[kind] = {c for (k, _), cs in self.own.items() if k == kind for c in cs}
+        return self.kept[kind]
 
     def present(self, champion: str) -> bool:
         return any(champion in cs for cs in self.own.values())

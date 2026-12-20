@@ -30,6 +30,8 @@ from lol_draft.evaluate.traits import traits_tests
 from lol_draft.evaluate.win_estimate import win_tests
 
 if TYPE_CHECKING:
+    from datetime import date
+
     from sqlalchemy import Engine
 
     from lol_draft.schemas.evaluation import Evaluation, TestNote
@@ -76,8 +78,8 @@ class Suite:
     roles: RoleAccuracy | None
 
 
-def _stage(path: str, name: str, sources: tuple[str, ...]) -> object:
-    Sources.use(sources)
+def _stage(path: str, name: str, sources: tuple[str, ...], since: date | None) -> object:
+    Sources.use(sources, since)
     build = connect(Path(path), read_only=True, limit=BUILD_LIMIT)
     try:
         return STAGES[name](build)
@@ -94,7 +96,9 @@ def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
     else:
         with ProcessPoolExecutor(min(workers, len(names))) as pool:
             started = time.monotonic()
-            futures = {pool.submit(_stage, path, n, Sources.chosen): n for n in names}
+            futures = {
+                pool.submit(_stage, path, n, Sources.chosen, Sources.since): n for n in names
+            }
             found = {}
             for done in as_completed(futures):
                 found[futures[done]] = done.result()

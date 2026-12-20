@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import groupby
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ORDER, ROLES, Step, decayed_pool
 from lol_draft.core.evidence import Evidence, Share
@@ -252,36 +252,52 @@ class Lists:
     team: list[str]
 
 
+# The full orders below are kept for the counts they were made from: a day's counts serve every
+# step of its games (they are rebuilt once a day), so each order is sorted once, not per step.
+_ORDERS: list[Any] = [None, {}]
+
+
+def _orders(counts: DraftCounts) -> dict[tuple, list[str]]:
+    if _ORDERS[0] is not counts:
+        _ORDERS[:] = [counts, {}]
+    return _ORDERS[1]
+
+
 # the team's picks in the role (bans in the phase when no role) over its last 15 games, ties by the
 # league's count
 def _team_list(
     counts: DraftCounts, team: str, phase: int, role: str | None, gone: set[str]
 ) -> list[str]:
-    if role:
-        own: Counter[str] = Counter()
-        for ph in (1, 2):
-            found, _ = counts.team_picks_in(team, ph)
-            own.update({c: k for (c, r), k in found.items() if r == role})
-        league = counts.role_meta().get(role, Counter())
-    else:
-        own, _ = counts.team_bans_in(team, phase)
-        league = counts.league_bans(phase)
-    names = {*own, *league} - gone
-    return sorted(names, key=lambda c: (-own[c], -league[c], c))[:SHOWN]
+    orders = _orders(counts)
+    if (key := ("team", team, phase, role)) not in orders:
+        if role:
+            own: Counter[str] = Counter()
+            for ph in (1, 2):
+                found, _ = counts.team_picks_in(team, ph)
+                own.update({c: k for (c, r), k in found.items() if r == role})
+            league = counts.role_meta().get(role, Counter())
+        else:
+            own, _ = counts.team_bans_in(team, phase)
+            league = counts.league_bans(phase)
+        orders[key] = sorted({*own, *league}, key=lambda c: (-own[c], -league[c], c))
+    return [c for c in orders[key] if c not in gone][:SHOWN]
 
 
 def _league_list(
     counts: DraftCounts, kind: str, phase: int, role: str | None, gone: set[str]
 ) -> list[str]:
-    if kind == "pick":
-        c = (
-            counts.role_meta().get(role or "", Counter())
-            if role
-            else sum(counts.role_meta().values(), Counter())
-        )
-    else:
-        c = counts.league_bans(phase)
-    return [x for x, _ in c.most_common() if x not in gone][:SHOWN]
+    orders = _orders(counts)
+    if (key := ("league", kind, phase, role)) not in orders:
+        if kind == "pick":
+            c = (
+                counts.role_meta().get(role or "", Counter())
+                if role
+                else sum(counts.role_meta().values(), Counter())
+            )
+        else:
+            c = counts.league_bans(phase)
+        orders[key] = [x for x, _ in c.most_common()]
+    return [x for x in orders[key] if x not in gone][:SHOWN]
 
 
 def evaluate(
@@ -472,6 +488,9 @@ class _LaneCuts:
     def before(self, when: datetime) -> CounterDao:
         if self.kept is None or self.kept[0] != when:
             cut = bisect_left(self.players, when, key=lambda p: p["started_at"])
+            if self.kept is not None and cut == self.at:  # no new player: the same model
+                self.kept = (when, self.kept[1])
+                return self.kept[1]
             self.book.add(self.players[self.at : cut])
             self.at = cut
             self.kept = (when, CounterDao.from_rows(self.book.rows()))

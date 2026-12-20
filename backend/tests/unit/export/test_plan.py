@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import lol_draft
 from lol_draft.core.part import WHOLE
-from lol_draft.export.plan import SHAPES, keys
+from lol_draft.export.plan import SHAPES, count, keys
 from lol_draft.export.writer import Exporter
 from lol_draft.schemas.enums import Feature
 
@@ -71,3 +71,9 @@ def test_keys_follow_the_shape() -> None:
     macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
     assert macro == ["", "side:blue", "side:red"]
     assert [p for _, p in keys(SHAPES[Feature.filters], "a", windows, teams)] == [WHOLE]
+
+
+def test_count_matches_the_keys_made() -> None:
+    teams = ["a", "b", "c"]
+    for shape in SHAPES.values():
+        assert count(shape, len(teams)) == len(list(keys(shape, "a", ["all"], teams)))

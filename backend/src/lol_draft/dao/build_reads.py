@@ -36,29 +36,45 @@ from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from datetime import date, datetime
 
     from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery, Table
 
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
+CLOUD9 = "Cloud9"
 GAME_COLUMNS = ("series", "league", "split", "event", "season")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
 
 
-# The sources the reads below keep: the build database may hold more than the GRID starter data
-# (`source` of each row), and the export and the evaluation read only what `use` was given.
+# The rows the reads below keep: the build database may hold more than the GRID starter data
+# (`source` of each row) and games from before `since`; the export and the evaluation read only
+# what `use` was given. `pages` are the leagues whose teams get team pages (empty: every team).
 class Sources:
     chosen: tuple[str, ...] = (GRID_SOURCE,)
+    since: date | None = None
+    pages: tuple[str, ...] = ()
 
     @classmethod
-    def use(cls, sources: tuple[str, ...]) -> None:
-        cls.chosen = sources
+    def use(
+        cls,
+        sources: tuple[str, ...],
+        since: date | None = None,
+        pages: tuple[str, ...] = (),
+    ) -> None:
+        cls.chosen, cls.since, cls.pages = sources, since, pages
         run_cache.clear()
 
+    # a table without a start time (the objective and ward rows) is always read through its game
     @classmethod
     def of(cls, table: Table) -> ColumnElement[bool]:
-        return table.c.source.in_(cls.chosen)
+        return and_(table.c.source.in_(cls.chosen), cls.dated(table))
+
+    @classmethod
+    def dated(cls, table: Table) -> ColumnElement[bool]:
+        if cls.since is None or "started_at" not in table.c:
+            return true()
+        return table.c.started_at >= cls.since
 
 
 # the rows of a query as dicts; the big reads come through here, and fetching all of them at once
@@ -396,11 +412,26 @@ def game_events(conn: Connection) -> list[Row]:
     return list(conn.execute(query.where(Sources.of(games))))
 
 
+# the teams that played a game of the page leagues, and every team that played Cloud9; None when
+# no page leagues are set (every team)
+def page_teams(conn: Connection) -> set[str] | None:
+    if not Sources.pages:
+        return None
+    cloud9 = set(conn.execute(select(bs.names.c.team).where(bs.names.c.name == CLOUD9)).scalars())
+    query = select(games.c.blue, games.c.red, games.c.league).where(Sources.of(games))
+    found: set[str] = set()
+    for blue, red, league in conn.execute(query):
+        if league in Sources.pages or {blue, red} & cloud9:
+            found |= {blue, red}
+    return found - {None}
+
+
 # (team, latest game start) pairs for slug collisions, oldest activity first
 def team_names_by_activity(conn: Connection) -> list[Row]:
+    page = page_teams(conn)
     active = (
         select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last"))
-        .where(Sources.of(bs.teams))
+        .where(Sources.of(bs.teams), true() if page is None else bs.teams.c.team.in_(page))
         .group_by(bs.teams.c.team)
     )
     found = active.subquery()
@@ -441,7 +472,10 @@ def champion_names(conn: Connection) -> list[str]:
 # counts of a league, no team (the licence's results and statistics, 4(b)).
 def champion_presence(conn: Connection) -> list[dict[str, Any]]:
     where = and_(
-        games.c.league.is_not(None), games.c.patch.is_not(None), draft.c.champion.is_not(None)
+        games.c.league.is_not(None),
+        games.c.patch.is_not(None),
+        draft.c.champion.is_not(None),
+        Sources.dated(games),
     )
     join = games.join(draft, draft.c.game == games.c.game)
     played = (
