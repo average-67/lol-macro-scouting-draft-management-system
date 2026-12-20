@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import player_rows, team_rows
+from lol_draft.dao.build_reads import detail_player_rows, team_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services import economy
@@ -79,6 +79,7 @@ class Claim:
     scale: float = 1.0  # 100: a share, shown in points
     players: bool = False  # read over playergames, else teamgames
     who: str = "teams"
+    record: bool = False  # read over every game, not only the games with in-game detail
 
 
 def _column(column: str) -> Callable[[Row], float | None]:
@@ -137,7 +138,15 @@ CLAIMS = (
         _column("outer_plates"),
         lines("outer_plates", K["plates"]),
     ),
-    _share("proven_bans", "fearless.proven_bans, team against league", "proven_bans", 0),
+    Claim(
+        "proven_bans",
+        "fearless.proven_bans, team against league",
+        "points of share",
+        _column("proven_bans"),
+        lines("proven_bans", 0),
+        scale=100,
+        record=True,
+    ),
     Claim(
         "cs_15",
         "economy.players off (CS at 15:00, 0.5 or more off the role)",
@@ -287,11 +296,13 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
 def from_build(build: Engine) -> list[RepeatRow]:
     with build.connect() as conn:
         teams = sorted(team_claim_rows(team_rows(conn, ALL), proven_bans(conn)), key=_order)
-        players = sorted(player_claim_rows(player_rows(conn, ALL)), key=_order)
+        players = sorted(player_claim_rows(detail_player_rows(conn, ALL)), key=_order)
+    # a claim read from in-game detail scores the games with detail only; a record claim, all
+    seen = [r for r in teams if r["detail"]]
     return [
         repeat_rows(players, c, Unit.playergames)
         if c.players
-        else repeat_rows(teams, c, Unit.teamgames)
+        else repeat_rows(teams if c.record else seen, c, Unit.teamgames)
         for c in CLAIMS
     ]
 

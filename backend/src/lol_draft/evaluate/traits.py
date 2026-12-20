@@ -15,7 +15,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.core.stats import cluster_statistic
 from lol_draft.core.traits import MIN_GAMES, SPECS, TraitSpec, residuals, spearman
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import player_rows
+from lol_draft.dao.build_reads import detail_player_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.traits import measures
@@ -95,7 +95,7 @@ def resampled(found: list[Pair]) -> tuple[float, float, float, float] | None:
 
 def traits_tests(build: Engine) -> list[TestNote]:
     with build.connect() as conn:
-        rows = player_rows(conn, ALL)
+        rows = detail_player_rows(conn, ALL)
     found = measures(rows)
     latest = max((r["season"] for r in rows if r["season"] is not None), default=None)
     scored: list[tuple[TraitSpec, list[Pair], tuple[float, float, float, float] | None]] = []

@@ -17,7 +17,7 @@ function Objectives() {
   const o = ok(q.data)
   return (
     <>
-      <PageHead answer={o} filters={['window', 'side']} />
+      <PageHead answer={o} filters={['window', 'side']} defaultWindow="all" />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
     </>

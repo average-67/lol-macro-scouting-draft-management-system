@@ -132,3 +132,10 @@ Needs a new evaluation (`EVALUATION_VERSION` 25) and an export (new app tables `
 ## Export version 83: no last-N windows
 
 `last-5`, `last-10` and `last-20` are gone. `WindowKind` loses `last`, `/filters` no longer lists them, and `window=last-10` answers like any unknown window (404 `window_not_found`). The export no longer reads or stores them.
+
+## In-game detail counts GRID games only (export version 84)
+
+- `/objectives`, `/economy` and `/maps/{kind}` count only games with in-game detail (GRID) in their shares, means and `games`; result-only Open Access games no longer sit in the denominators (before: a team with 160 detail games and 71 result-only games read "83/231" for the first herald, now "83/160"). `/players` `traits[].played`, the jungle start and the early goals of `/history` follow the same rule. Results, draft, picks and bans, history records, ratings and win chance keep every game.
+- New 404 code `no_round_detail` (`params`: `team`, `window`, `feature`, and the cut that was asked): the team has games in the window and none with in-game detail. Raised by `/objectives`, `/economy` and `/maps/{kind}`. The client says: "No in-game detail in this window: these games come from result-only data. Pick an earlier window."
+- Needs a re-export (`EXPORT_VERSION` 84) and a new evaluation: the detail tests (`gd15`, vision, wards cleared, control wards, plates, first takes, dragon share, traits, CS) score games with detail only; the `proven_bans` test keeps every game.
+- `/objectives`, `/economy` and `/maps/{kind}` with no `window` answer for `all` (the games in scope), not the meta window; the other team routes keep the meta window. The pages pass `defaultWindow="all"` to the filters.
