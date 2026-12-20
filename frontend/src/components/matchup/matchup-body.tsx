@@ -8,7 +8,9 @@ import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
-import { AimedBans, EmptyPools, Meetings, OpenWith, Options, SideByGame } from './matchup-blocks'
+import { BanImpact } from './ban-impact'
+import { LinesBlock } from './lines-block'
+import { EmptyPools, Meetings, OpenWith, Options, SideByGame } from './matchup-blocks'
 
 type Slugs = { team: string; opponent: string }
 
@@ -116,12 +118,15 @@ export function MatchupBody(props: BodyProps) {
         >
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Block>
-        <AimedBans m={m} team={team} opponent={opponent} />
+        <BanImpact opponent={slugs.opponent} name={opponent} window={m.window.key} />
+        <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} />
         <OpenWith m={m} team={team} opponent={opponent} slugs={slugs} />
         <SideByGame m={m} opponent={opponent} />
       </Grid2>
       <EmptyPools m={m} opponent={opponent} />
-      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
+      {m.head_to_head && (
+        <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} slugs={slugs} />
+      )}
     </>
   )
 }

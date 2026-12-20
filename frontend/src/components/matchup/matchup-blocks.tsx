@@ -1,16 +1,19 @@
-import type { MatchupOut, Option } from '@/api/generated'
+import type { HistoryParams, MatchupOut, Option } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
+import { GamesLink } from '@/components/shared/games-link'
+import { Waffle } from '@/components/viz/waffle'
+import { useHistoryGames } from '@/hooks/use-history-games'
 import { Section } from '@/components/shared/section'
 import { HeatCell, HeatCellLegend, TableWrap } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { primary } from '@/components/errors/not-found'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
-import { Bans, Counts } from './champion-lists'
+import { Counts } from './champion-lists'
 
 type Pair = { m: MatchupOut; team: string; opponent: string }
 
@@ -58,21 +61,6 @@ export function Options({ options, pending }: { options?: Option[]; pending: boo
         </li>
       ))}
     </ul>
-  )
-}
-
-export function AimedBans({ m, team, opponent }: Pair) {
-  if (m.our_bans.length === 0 && m.their_bans.length === 0) return null
-  return (
-    <Block
-      title="Which bans did they aim at each other?"
-      sub="Their past meetings in this window, with the rate against all other opponents beside it"
-    >
-      <div className="grid gap-6">
-        <Bans title={`${team} banned`} bans={m.our_bans} />
-        <Bans title={`${opponent} banned`} bans={m.their_bans} />
-      </div>
-    </Block>
   )
 }
 
@@ -184,38 +172,58 @@ export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
   )
 }
 
+function RowLabel({ label, extra }: { label: string; extra: HistoryParams }) {
+  const load = useHistoryGames(extra)
+  return <GamesLink load={load}>{label}</GamesLink>
+}
+
 export function Meetings({
   h,
+  win,
   team,
   opponent,
+  slugs,
 }: {
   h: NonNullable<MatchupOut['head_to_head']>
+  win?: MatchupOut['win']
   team: string
   opponent: string
+  slugs: { opponent: string }
 }) {
+  const vs = slugs.opponent
   const rows = [
-    [`${team} won`, h.games],
+    [`${team} won`, h.games, { opponent: vs, result: 'won' }],
     [`${team} won a series`, h.series_won],
-    [`${team} won on blue side`, h.blue],
-    [`${team} won on red side`, h.red],
+    [`${team} won on blue side`, h.blue, { opponent: vs, side: 'blue', result: 'won' }],
+    [`${team} won on red side`, h.red, { opponent: vs, side: 'red', result: 'won' }],
     [`${team} picked first`, h.first_pick],
   ] as const
   return (
     <Section title="Their meetings" sub="Games in this window, from the scouted team's side">
-      <TableWrap>
-        <table className="w-full border-collapse">
-          <tbody>
-            {rows.map(([label, rate]) => (
-              <tr key={label} className="h-9 border-b border-border">
-                <td>{label}</td>
-                <td className="text-right">
-                  <Share value={rate} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Waffle share={h.games} label={`${team} won`} />
+        {win && (
+          <p>
+            Win chance for {team} before the draft: {win.blue}% on blue, {win.red}% on red.
+          </p>
+        )}
+      </div>
+      <div className="mt-6">
+        <TableWrap>
+          <table className="w-full border-collapse">
+            <tbody>
+              {rows.map(([label, rate, extra]) => (
+                <tr key={label} className="h-9 border-b border-border">
+                  <td>{extra ? <RowLabel label={label} extra={extra} /> : label}</td>
+                  <td className="text-right">
+                    <Share value={rate} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      </div>
       <div className="mt-6 grid gap-8 sm:grid-cols-2">
         <Counts title={`${team} picks against ${opponent}`} rows={h.our_picks} />
         <Counts title={`${opponent} picks against ${team}`} rows={h.their_picks} />

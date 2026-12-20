@@ -1,0 +1,80 @@
+import type { Line } from '@/api/generated'
+import { useLines } from '@/api/generated'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Share } from '@/components/shared/count'
+import { Block } from '@/components/shared/layout'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ok } from '@/lib/query/api'
+
+type Slugs = { team: string; opponent: string }
+
+function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner: string }) {
+  return (
+    <div>
+      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
+      {lines.length === 0 ? (
+        <p className="text-muted-foreground">Under 2 meetings in this window: no list.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {lines.map((l) => (
+            <li key={l.champion} className="py-2 first:pt-0 last:pb-0">
+              <div className="flex items-center gap-2.5">
+                <ChampionIcon name={l.champion} banned />
+                <span className="flex-1 font-medium">{l.champion}</span>
+                <Share value={l.rate} compact />
+                <span className="w-20 text-right text-muted-foreground">
+                  {l.elsewhere ? <Share value={l.elsewhere} compact /> : '—'}
+                </span>
+              </div>
+              {l.in_pool_of && (
+                <p className="mt-0.5 pl-9 text-label text-muted-foreground">
+                  In {l.in_pool_of}&apos;s pool ({owner}).
+                  {l.instead.length > 0 && <> Likeliest instead: {l.instead.join(', ')}.</>}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Protect and target: each team's most frequent bans against the other; a record, no Holds badge. */
+export function LinesBlock({
+  slugs,
+  names,
+  window,
+}: {
+  slugs: Slugs
+  names: Slugs
+  window: string
+}) {
+  const q = useLines(slugs.team, { opponent: slugs.opponent, window })
+  const l = ok(q.data)
+  return (
+    <Block
+      title="Which bans did they aim at each other?"
+      sub="History only, not a forecast: meetings in this window, with the count against all other opponents beside it"
+    >
+      {q.isPending ? (
+        <Skeleton role="status" className="h-24" aria-label="Loading" />
+      ) : !l ? (
+        <p className="text-muted-foreground">Could not load this list.</p>
+      ) : (
+        <div className="grid gap-6">
+          <LineList
+            title={`Protect: ${names.opponent} banned against ${names.team}`}
+            lines={l.protect}
+            owner={names.team}
+          />
+          <LineList
+            title={`Target: ${names.team} banned against ${names.opponent}`}
+            lines={l.target}
+            owner={names.opponent}
+          />
+        </div>
+      )}
+    </Block>
+  )
+}
