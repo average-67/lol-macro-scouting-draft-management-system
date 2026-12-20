@@ -96,7 +96,8 @@ const PAGES: Row[] = [
   ['/draft?window=2026', '/teams', '/teams/', { from: '/draft', window: '2026' }],
   ['/', '/teams', '/teams/', {}, 'zzz'],
   ['/', '/teams', '/teams/', {}],
-  ['/', '/teams/b', '/teams/$team/', {}, 'b'],
+  ['/', '/teams', '/teams/', {}, 'b'],
+  ['/?team=b', '/teams/b', '/teams/$team/', {}],
 ]
 
 describe('an old or a team URL ends on its team page', () => {
