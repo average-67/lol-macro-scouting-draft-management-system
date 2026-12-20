@@ -246,15 +246,19 @@ export function FilterPanel(p: PanelProps) {
   )
   const clear = (n > 0 || moved || picked) && !p.loading && (
     <Button
-      onClick={(e) =>
+      onClick={(e) => {
+        const section = e.currentTarget.closest('section')
         leave(
           [
             e.currentTarget,
             ...[...(list.current?.querySelectorAll('li[data-leaves]') ?? [])].reverse(),
           ],
-          p.onClear,
+          () => {
+            p.onClear()
+            section?.querySelector<HTMLElement>('[data-all]')?.focus()
+          },
         )
-      }
+      }}
       variant="link"
       className="wipe-in shrink-0 whitespace-nowrap text-label text-brand-2"
     >
@@ -265,6 +269,7 @@ export function FilterPanel(p: PanelProps) {
     p.loading || !hasBody ? null : narrow ? (
       <button
         type="button"
+        data-all
         onClick={() => dialog?.showModal()}
         className={cn(chip(shown > 0), 'shrink-0 whitespace-nowrap')}
       >
@@ -273,7 +278,7 @@ export function FilterPanel(p: PanelProps) {
       </button>
     ) : (
       <Popover.Root>
-        <Popover.Trigger className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
+        <Popover.Trigger data-all className={cn(chip(false), 'shrink-0 whitespace-nowrap')}>
           <SlidersHorizontal aria-hidden className="size-3.5" />
           {trigger}
         </Popover.Trigger>
