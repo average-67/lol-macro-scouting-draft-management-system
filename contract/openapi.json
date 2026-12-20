@@ -1258,13 +1258,13 @@
         "description": "A call about one team that passed a held-out test: its numbers, the league's beside them.",
         "properties": {
           "count": {
-            "description": "Games the call counts (ban_line: banned it; protect: opponents banned it; after_win_red: played red after a win; measures: games with the measure).",
+            "description": "Games the call counts (after_win_red: played red after a win; measures: games with the measure).",
             "title": "Count",
             "type": "integer"
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
-            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): ban_line: the team bans `subject` in a large share of its games; protect: opponents ban `subject`, one of the team's most played picks, more than the league does; after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
+            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
           },
           "league": {
             "anyOf": [
@@ -1298,7 +1298,7 @@
                 "type": "null"
               }
             ],
-            "description": "A champion (ban_line, protect), a player (trait_*); null for a team call.",
+            "description": "A player (trait_*); null for a team call.",
             "title": "Subject"
           },
           "total": {
@@ -1335,7 +1335,7 @@
         "description": "Every call about a team that held up on games the rule never saw.",
         "properties": {
           "flags": {
-            "description": "Fixed order of `kind` (ban_line, protect, after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
+            "description": "Fixed order of `kind` (after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -2290,6 +2290,99 @@
         "title": "LedgerIn",
         "type": "object"
       },
+      "Line": {
+        "description": "One champion a team bans against the other, with what the player it hits picks instead.",
+        "properties": {
+          "champion": {
+            "description": "Champion name.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "elsewhere": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The banning team's same count over its games against every other opponent; null when it has none."
+          },
+          "in_pool_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The current player whose pool holds the champion (the pool `instead_in_list` in /api/accuracy tests); null when it is in no pool.",
+            "title": "In Pool Of"
+          },
+          "instead": {
+            "description": "The 3 open champions `in_pool_of` is likeliest to pick in his role with the champion gone (the ledger's `instead`), likeliest first; empty when `in_pool_of` is null.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Instead",
+            "type": "array"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = meetings in the window where the banning team banned it; total = meetings."
+          }
+        },
+        "required": [
+          "champion",
+          "rate",
+          "elsewhere",
+          "in_pool_of",
+          "instead"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "LinesOut": {
+        "description": "The bans two teams aim at each other, side by side: a record, never a forecast.",
+        "properties": {
+          "games": {
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "protect": {
+            "description": "`opponent`'s most frequent bans against `team` (as `their_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only.",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Protect",
+            "type": "array"
+          },
+          "target": {
+            "description": "`team`'s most frequent bans against `opponent` (as `our_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `our_bans` is history_only in /api/accuracy.",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "title": "Target",
+            "type": "array"
+          },
+          "window": {
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protect",
+          "target",
+          "window",
+          "games"
+        ],
+        "title": "LinesOut",
+        "type": "object"
+      },
       "MapKind": {
         "enum": [
           "wards",
@@ -2679,6 +2772,18 @@
             },
             "title": "Flex",
             "type": "array"
+          },
+          "in_pool_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pick: the player of the option's role if the champion is in his pool (decayed score of his games, half-life 20, at least 1.5: the pool `instead_in_list` in /api/accuracy tests). Ban: the enemy player whose pool it is in, the option's role first. Null when it is in no pool.",
+            "title": "In Pool Of"
           },
           "role": {
             "anyOf": [
@@ -5981,7 +6086,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: bans it repeats (`ban_line`, 30% or more of 8+ games), its most played picks that opponents ban more than the league does (`protect`), red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
+        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
         "operationId": "flags",
         "parameters": [
           {
@@ -6850,6 +6955,215 @@
           }
         },
         "summary": "List one team's series and games with their drafts",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/lines": {
+      "get": {
+        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `their_bans` and `our_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
+        "operationId": "lines",
+        "parameters": [
+          {
+            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
+              "examples": [
+                "example-esports"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+            "in": "query",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "description": "The other team's name slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The teams that answer are `opponents` in /api/teams/{team}/filters.",
+              "examples": [
+                "sample-gaming"
+              ],
+              "maxLength": 40,
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+              "examples": [
+                "2026"
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesOut"
+                }
+              }
+            },
+            "description": "The two ban lists with their replacements."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "code": "unauthorized",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "game_number": 5,
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2026"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "max_bytes": 65536
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "request body exceeds 65536 bytes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2026"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "team",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "both game_number and side, a filter the route cannot apply (`invalid_request`, params field, reason `filter_not_applicable`), the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show the bans two teams aim at each other, with the replacements",
         "tags": [
           "team"
         ]

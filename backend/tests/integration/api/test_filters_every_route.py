@@ -18,6 +18,7 @@ WHOLE_ROUTES = [
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",
+    f"lines?opponent={B}",
     f"forecast?opponent={B}",
 ]
 WINDOWS = [None, "all", "2026", "lec-spring-2026", "patches-16.1-16.1"]

@@ -11,16 +11,12 @@ class Flag(Out):
 
     kind: AccuracyKind = Field(
         description="The call, and the `kind` of its row in /api/accuracy (how sure the app is): "
-        "ban_line: the team bans `subject` in a large share of its games; protect: opponents ban "
-        "`subject`, one of the team's most played picks, more than the league does; "
         "after_win_red: after a win the team plays red; gd15, vision, wards_cleared, "
         "trait_*: a measure of the team (or the player `subject`) set apart from the league's."
     )
-    subject: str | None = Field(
-        description="A champion (ban_line, protect), a player (trait_*); null for a team call."
-    )
+    subject: str | None = Field(description="A player (trait_*); null for a team call.")
     count: int = Field(
-        description="Games the call counts (ban_line: banned it; protect: opponents banned it; "
+        description="Games the call counts ("
         "after_win_red: played red after a win; measures: games with the measure)."
     )
     total: int = Field(
@@ -45,7 +41,7 @@ class FlagsOut(Windowed):
     """Every call about a team that held up on games the rule never saw."""
 
     flags: list[Flag] = Field(
-        description="Fixed order of `kind` (ban_line, protect, after_win_red, gd15, vision, "
+        description="Fixed order of `kind` (after_win_red, gd15, vision, "
         "wards_cleared, trait_* in the trait order); a call with no support is left out; empty "
         "under 8 games."
     )

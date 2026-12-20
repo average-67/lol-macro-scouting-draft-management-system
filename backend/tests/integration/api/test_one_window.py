@@ -19,6 +19,7 @@ ROUTES = [
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",
+    f"lines?opponent={B}",
 ]
 
 

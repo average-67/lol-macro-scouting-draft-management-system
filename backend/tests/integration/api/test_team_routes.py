@@ -127,6 +127,21 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
     assert sheet["first_picks"] == habits["first_picks"]
 
 
+def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestClient) -> None:
+    params = {"opponent": B, "window": "all"}
+    out = client.get(f"/api/teams/{A}/lines", params=params).json()
+    pair = client.get(f"/api/teams/{A}/matchup", params=params).json()
+    assert [x["champion"] for x in out["target"]] == [x["subject"] for x in pair["our_bans"]]
+    assert [x["champion"] for x in out["protect"]] == [x["subject"] for x in pair["their_bans"]]
+    assert out["target"]
+    assert all(
+        set(x) == {"champion", "rate", "elsewhere", "in_pool_of", "instead"} for x in out["target"]
+    )
+    assert (out["window"], out["games"]) == ("all", pair["games"])
+    same = client.get(f"/api/teams/{A}/lines", params={"opponent": A})
+    assert (same.status_code, same.json()["code"]) == (422, "same_team")
+
+
 def test_accuracy_is_one_stored_row(client: TestClient) -> None:
     out = client.get("/api/accuracy").json()
     kinds = {r["kind"] for r in out["rows"]}
@@ -142,6 +157,8 @@ def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -
     flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()["flags"]
     assert flags
     assert {f["kind"] for f in flags} <= held
+    rows = {r["kind"]: r["result"] for r in client.get("/api/accuracy").json()["rows"]}
+    assert rows["protect"] == rows["ban_line"] == "record_only"
     assert client.get(f"/api/teams/{A}/protect").status_code == 404
 
 

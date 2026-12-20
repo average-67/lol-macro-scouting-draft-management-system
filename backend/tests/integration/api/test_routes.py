@@ -67,6 +67,7 @@ GETS = [
     "/api/teams/alpha-esports/maps/deaths",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
+    "/api/teams/alpha-esports/lines?opponent=beta",
     "/api/accuracy",
     "/api/champions/Aatrox/lane-counters",
     "/api/teams/beta/forecast?opponent=alpha-esports",

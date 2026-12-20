@@ -5,11 +5,12 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.rules import WIN_DRAFT_GAMES
 from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
-from lol_draft.schemas.drafter import StepOptions
+from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role, WindowKind
 from lol_draft.schemas.rating import BoardWin, DraftChange, WinStep
 from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lanes import lane_edges
+from lol_draft.services.draft.pool_mark import pool_owner
 from lol_draft.services.draft.replies import after_list
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
@@ -111,6 +112,17 @@ def board_win(counts: CounterDao, s: SeriesIn, state: SeriesState) -> BoardWin |
     )
 
 
+# a pick looks in its own role's player only; a ban in the enemy lineup, the option's role first
+def with_pool_marks(counts: CounterDao, s: Situation, options: list[Option]) -> list[Option]:
+    team = s.team if s.kind == "pick" else s.opponent
+    marked = []
+    for o in options:
+        roles = [o.role] if s.kind == "pick" else [o.role, *ROLES]
+        owner = pool_owner(counts, team, o.champion, roles)
+        marked.append(o.model_copy(update={"in_pool_of": owner[1] if owner else None}))
+    return marked
+
+
 def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     state = series_state(s)
     lineups = {team: counts.lineup(team) for team in s.teams}
@@ -143,7 +155,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         series_bans=_series_bans(s),
     )
     drafter = Drafter(counts)
-    options = drafter.options(situation)
+    options = with_pool_marks(counts, situation, drafter.options(situation))
     before = [(a.kind, a.team, a.champion) for a in s.games[-1].actions]
     replies = (
         {
@@ -178,6 +190,8 @@ def forecast(
         return Situation(team, opponent, kind, phase, seq, gone, picked, lineups)
 
     drafter = Drafter(counts)
+    bans, picks = at("ban", 1, 1), at("pick", 1, 7)
     return Forecast(
-        bans=drafter.bans(at("ban", 1, 1)), first_picks=drafter.first_picks(at("pick", 1, 7))
+        bans=with_pool_marks(counts, bans, drafter.bans(bans)),
+        first_picks=with_pool_marks(counts, picks, drafter.first_picks(picks)),
     )

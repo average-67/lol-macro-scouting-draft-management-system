@@ -104,6 +104,28 @@ def test_our_pick_turn_lists_options_per_open_role(counts: CounterDao) -> None:
     assert all(len(v) <= 5 for v in by_role.values())
 
 
+def test_a_pick_is_marked_with_the_player_of_its_role_whose_pool_holds_it(
+    counts: CounterDao,
+) -> None:
+    board = build_board(counts, series(bans(6)))
+    assert board.options is not None
+    marks = {(o.role, o.champion): o.in_pool_of for o in board.options.options}
+    assert marks[(Role.top, "Aatrox")] == counts.lineup(A)["top"]
+    # Rumble top is the league's pick, in no Alpha pool; Ahri is a pool champion, but of the mid
+    assert marks.get((Role.top, "Rumble")) is None
+    assert all(v is None or v == counts.lineup(A)[str(r)] for (r, _), v in marks.items())
+
+
+def test_a_ban_is_marked_with_the_enemy_player_whose_pool_holds_it(counts: CounterDao) -> None:
+    board = build_board(counts, series([]))
+    assert board.options is not None
+    marks = {o.champion: o.in_pool_of for o in board.options.options}
+    assert marks["Sejuani"] == counts.lineup(B)["jungle"]
+    assert all(v is None or v in counts.lineup(B).values() for v in marks.values())
+    first = forecast(counts, A, B)
+    assert {o.champion: o.in_pool_of for o in first.bans}["Sejuani"] == counts.lineup(B)["jungle"]
+
+
 def test_fill_roles_puts_a_flex_pick_where_this_lineup_plays_it(counts: CounterDao) -> None:
     lineup = counts.lineup(A)
     assert fill_roles(["Ahri", "Jinx"], counts, lineup) == [("Ahri", "mid"), ("Jinx", "bot")]
