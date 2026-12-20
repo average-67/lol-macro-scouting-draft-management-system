@@ -264,6 +264,10 @@ class AccuracyKind(StrEnum):
     ban_in_list = "ban_in_list"  # the real ban was in the five shown
     ban_names_gone = "ban_names_gone"  # names shown were gone by the end of the draft
     pick_in_list = "pick_in_list"  # the real pick was in the five shown for its role
+    pick_reply = "pick_reply"  # the pick after an enemy pick was one the team repeats
+    ban_shield = (
+        "ban_shield"  # the pick in the role of an enemy-banned champion was one the team repeats
+    )
     pick_first = "pick_first"  # the real pick was the first shown
     next_game_in_list = "next_game_in_list"  # Fearless next-game shortlist
     instead_in_list = "instead_in_list"  # the replacement list of a pool champion gone

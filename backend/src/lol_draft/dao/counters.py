@@ -56,6 +56,7 @@ class _Loaded:
     answers: dict[tuple[str, str], Counter[str]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
+    replies: dict[tuple[str, str, str], tuple[int, Counter[str]]] = field(default_factory=dict)
     pairs: dict[str, Counter[tuple[str, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -119,6 +120,10 @@ class _Loaded:
     def _role_answers(self, row: tuple) -> None:
         role, enemy, champion, k = row
         self.answers[role, enemy][champion] = k
+
+    def _pick_reply(self, row: tuple) -> None:
+        team, kind, trigger, champion, k, games = row
+        self.replies.setdefault((team, kind, trigger), (games, Counter()))[1][champion] = k
 
     def _pairs(self, row: tuple) -> None:
         mate, role, champion, k = row
@@ -236,6 +241,12 @@ class CounterDao:
 
     def answers(self, role: str, enemy: str) -> Counter[str]:
         return self._c.answers.get((role, enemy), Counter())
+
+    # the team's replies to a trigger (kind pick: an enemy pick; ban: an enemy ban of one of its
+    # champions) -> (champion -> games it followed, games the trigger came up in)
+    def replies(self, team: str, kind: str, trigger: str) -> tuple[Counter[str], int]:
+        n, counts = self._c.replies.get((team, kind, trigger), (0, Counter()))
+        return counts, n
 
     def pairs(self, mate: str) -> Counter[tuple[str, str | None]]:
         return self._c.pairs.get(mate, Counter())

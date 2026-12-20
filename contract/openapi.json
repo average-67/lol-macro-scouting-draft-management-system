@@ -6,6 +6,8 @@
           "ban_in_list",
           "ban_names_gone",
           "pick_in_list",
+          "pick_reply",
+          "ban_shield",
           "pick_first",
           "next_game_in_list",
           "instead_in_list",
@@ -167,6 +169,33 @@
           "team"
         ],
         "title": "ActionIn",
+        "type": "object"
+      },
+      "After": {
+        "description": "The team's reply history: `count` of `total` games it picked this after `trigger`.",
+        "properties": {
+          "count": {
+            "description": "Games it picked this champion after the trigger.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Games the trigger came up in.",
+            "title": "Total",
+            "type": "integer"
+          },
+          "trigger": {
+            "description": "The champion the team answered: the enemy pick just before, or the enemy ban of one of its own champions.",
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trigger",
+          "count",
+          "total"
+        ],
+        "title": "After",
         "type": "object"
       },
       "Ahead": {
@@ -2803,6 +2832,17 @@
       "Option": {
         "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\n`test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.",
         "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/After"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Picks: the most repeated trigger of this champion for the acting team, an enemy pick just made (pick-into-pick) or an enemy ban of its champion (ban-shield); null when none."
+          },
           "champion": {
             "description": "Champion name.",
             "title": "Champion",

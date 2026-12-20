@@ -165,3 +165,20 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
     assert win is not None
     assert 0.5 < win.as_red <= win.as_blue < 1
     assert (win.records[A].count, win.records[A].total) == (12, 12)
+
+
+def test_options_say_what_the_team_picked_after_the_enemy_pick_before(counts: CounterDao) -> None:
+    first = ActionIn(kind="pick", team=A, champion="Aatrox")
+    board = build_board(counts, series([*bans(6), first]))
+    assert board.options is not None
+    assert board.options.team == B
+    gnar = next(o for o in board.options.options if o.champion == "Gnar")
+    assert gnar.after is not None
+    assert (gnar.after.trigger, gnar.after.count, gnar.after.total) == ("Aatrox", 6, 6)
+
+
+def test_options_have_no_after_when_no_trigger_is_known(counts: CounterDao) -> None:
+    board = build_board(counts, series(bans(6)))
+    assert board.options is not None
+    assert board.options.kind == "pick"
+    assert all(o.after is None for o in board.options.options)

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
-from lol_draft.schemas.drafter import Option, StepOptions, Why
+from lol_draft.schemas.drafter import After, Option, StepOptions, Why
 from lol_draft.schemas.enums import Role, WhyCode
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.scoring import Drafter
@@ -14,7 +14,7 @@ from lol_draft.services.rules import series_state
 if TYPE_CHECKING:
     from lol_draft.core.draft import Kind
     from lol_draft.dao.counters import CounterDao
-    from lol_draft.schemas.rules import SeriesIn
+    from lol_draft.schemas.rules import ActionIn, SeriesIn
 
 type Picked = dict[str, list[tuple[str, str | None]]]
 
@@ -74,6 +74,27 @@ def _with_lane_edge(
         )
         out.append(o.model_copy(update={"why": [*o.why, why]}))
     return out
+
+
+# the team's own history after the trigger known now: the enemy pick just made, the enemy bans
+def _with_after(
+    counts: CounterDao, options: list[Option], team: str, actions: list[ActionIn]
+) -> list[Option]:
+    triggers = [("ban", a.champion) for a in actions if a.kind == "ban" and a.team != team]
+    if actions and actions[-1].kind == "pick" and actions[-1].team != team:
+        triggers.append(("pick", actions[-1].champion))
+    found = [
+        (k, n, trigger, o.champion)
+        for kind, trigger in triggers
+        if trigger
+        for replies, n in [counts.replies(team, kind, trigger)]
+        for o in options
+        if (k := replies.get(o.champion))
+    ]
+    best = {}
+    for k, n, trigger, champion in sorted(found, key=lambda f: f[0]):
+        best[champion] = After(trigger=trigger, count=k, total=n)
+    return [o.model_copy(update={"after": best.get(o.champion)}) for o in options]
 
 
 def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> list[LaneMatch]:
@@ -138,6 +159,8 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     options = drafter.options(situation)
     if team == s.teams[0] and step.kind == "pick":
         options = _with_lane_edge(counts, options, {r: c for c, r in picked[opponent] if r})
+    if step.kind == "pick":
+        options = _with_after(counts, options, team, s.games[-1].actions)
     roles = drafter.role_order(situation, drafter.open_roles(situation, team))
     board["options"] = StepOptions(
         team=team,

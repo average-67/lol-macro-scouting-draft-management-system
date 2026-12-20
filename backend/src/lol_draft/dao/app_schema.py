@@ -128,6 +128,16 @@ role_answers = Table(
     Column("champion", String),
     Column("k", BigInteger),
 )
+pick_reply = Table(
+    "pick_reply",
+    metadata,
+    Column("team", String),
+    Column("trigger_kind", String),
+    Column("trigger_champion", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
 pairs = Table(
     "pairs",
     metadata,
@@ -205,6 +215,7 @@ COUNTERS = (
     team_goals,
     role_slots,
     role_answers,
+    pick_reply,
     pairs,
     lane_strength,
     lane_pairs,

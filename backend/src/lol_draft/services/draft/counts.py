@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import TYPE_CHECKING, Protocol, Self
 
 from lol_draft.core.draft import (
@@ -51,6 +52,8 @@ class Counts:
     team_bans: dict[str, deque[list[tuple[str, int]]]] = field(default_factory=dict)
     role_slots: dict[str, deque[list[tuple[int, str | None]]]] = field(default_factory=dict)
     against: dict[str, deque[list[tuple[str, int]]]] = field(default_factory=dict)
+    # team -> per game: (kind pick/ban, trigger champion, the team's reply or None)
+    replies: dict[str, deque[list[tuple[str, str, str | None]]]] = field(default_factory=dict)
     # season -> (team, opponent) -> that team's bans in each of its games against the opponent
     versus: dict[int | None, dict[tuple[str, str], list[list[tuple[str, int]]]]] = field(
         default_factory=dict
@@ -77,6 +80,7 @@ class Counts:
     def add(
         self, draft: list[dict], lineup: dict[tuple[str, str], str], season: int | None = None
     ) -> None:
+        replies = self._replies(draft)
         self.meta.append(draft)
         self.season = season
         self._role_meta = None
@@ -86,6 +90,7 @@ class Counts:
             self._deque(self.team_picks, team, TEAM_GAMES).append(
                 [(a["champion"], a["phase"], a["role"]) for a in picks]
             )
+            self._deque(self.replies, team, TEAM_GAMES).append(replies[team])
             self._deque(self.role_slots, team, TEAM_GAMES).append(
                 [(a["seq"], a["role"]) for a in picks]
             )
@@ -110,6 +115,31 @@ class Counts:
                 if role == a["role"] and team != a["team"] and role:
                     self.answered.setdefault((role, enemy), Counter())[a["champion"]] += 1
             shown[(a["role"], a["team"])] = a["champion"]
+
+    # pick-into-pick: the pick right after an enemy pick; ban-shield: the pick in the usual role of
+    # a champion of the team that the enemy banned (before this game is counted)
+    def _replies(self, draft: list[dict]) -> dict[str, list[tuple[str, str, str | None]]]:
+        out: dict[str, list[tuple[str, str, str | None]]] = {a["team"]: [] for a in draft}
+        picks = [a for a in draft if a["kind"] == "pick" and a["champion"]]
+        for before, a in pairwise(picks):
+            if before["team"] != a["team"]:
+                out[a["team"]].append(("pick", before["champion"], a["champion"]))
+        for ban in (a for a in draft if a["kind"] == "ban" and a["champion"]):
+            by_role = {r: cs[ban["champion"]] for r, cs in self.role_meta().items()}
+            role = max(by_role, key=lambda r: by_role[r]) if any(by_role.values()) else None
+            for team in out.keys() - {ban["team"]}:
+                own = {c for g in self.team_picks.get(team, ()) for c, _, _ in g}
+                if role and ban["champion"] in own:
+                    reply = next(
+                        (
+                            a["champion"]
+                            for a in picks
+                            if a["team"] == team and a["role"] == role and a["seq"] > ban["seq"]
+                        ),
+                        None,
+                    )
+                    out[team].append(("ban", ban["champion"], reply))
+        return out
 
     @staticmethod
     def _bans(draft: list[dict], team: str, *, own: bool) -> list[tuple[str, int]]:

@@ -41,6 +41,17 @@ class Why(Out):
     )
 
 
+class After(Out):
+    """The team's reply history: `count` of `total` games it picked this after `trigger`."""
+
+    trigger: str = Field(
+        description="The champion the team answered: the enemy pick just before, or the enemy "
+        "ban of one of its own champions."
+    )
+    count: int = Field(description="Games it picked this champion after the trigger.")
+    total: int = Field(description="Games the trigger came up in.")
+
+
 class Option(Out):
     """One champion in a draft list: a plain sum of counted rates, not a fitted model.
 
@@ -60,6 +71,12 @@ class Option(Out):
     why: list[Why] = Field(
         description="The reasons behind it (player, lane answer, teammate pair, team habit, "
         "league), each with its count; no ordering by strength."
+    )
+    after: After | None = Field(
+        default=None,
+        description="Picks: the most repeated trigger of this champion for the acting team, an "
+        "enemy pick just made (pick-into-pick) or an enemy ban of its champion (ban-shield); "
+        "null when none.",
     )
     flex: list[Role] = Field(
         default=[],
