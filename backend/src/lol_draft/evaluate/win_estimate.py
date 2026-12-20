@@ -2,6 +2,7 @@
 # and the side before it (services/rating.py), the same code the matchup answer serves.
 
 from collections import defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
@@ -83,15 +84,20 @@ NEWTON = 8
 def _draft_gaps(rows: list[dict], drafts: dict) -> list[tuple[Called, float]]:
     champ: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     seen: list[tuple[Called, float]] = []
-    for g, c in zip(rows, walk(rows), strict=True):
-        shown = drafts.get(g["game"], {})
-        blue, red = (draft_strength(champ, shown.get(g[side], [])) for side in ("blue", "red"))
-        if c.ready:
-            seen.append((c, blue - red))
-        for team in (g["blue"], g["red"]):
-            for champion in shown.get(team, []):
-                champ[champion][0] += team == g["winner"]
-                champ[champion][1] += 1
+    batches = zip(rows, walk(rows), strict=True)
+    for _, batch in groupby(batches, key=lambda pair: pair[0]["started_at"]):
+        games = list(batch)
+        for g, c in games:
+            shown = drafts.get(g["game"], {})
+            blue, red = (draft_strength(champ, shown.get(g[side], [])) for side in ("blue", "red"))
+            if c.ready:
+                seen.append((c, blue - red))
+        for g, _ in games:
+            shown = drafts.get(g["game"], {})
+            for team in (g["blue"], g["red"]):
+                for champion in shown.get(team, []):
+                    champ[champion][0] += team == g["winner"]
+                    champ[champion][1] += 1
     return seen
 
 
