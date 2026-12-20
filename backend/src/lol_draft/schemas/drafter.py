@@ -41,6 +41,14 @@ class Why(Out):
     )
 
 
+class After(Out):
+    """One champion of a list the team's own habit gives: it picked it `count` of `total` games."""
+
+    champion: str = Field(description="Champion name.")
+    count: int = Field(description="Games of the team's current event it picked it in that spot.")
+    total: int = Field(description="Games of the team's current event the spot came up in.")
+
+
 class Option(Out):
     """One champion in a draft list: a plain sum of counted rates, not a fitted model.
 
@@ -78,6 +86,17 @@ class StepOptions(Out):
     options: list[Option] = Field(
         description="Pick: per open role in `role_order`, up to 5 options, best first. Ban: up "
         "to 5 options, best first."
+    )
+    after_pick: list[After] = Field(
+        default=[],
+        description="Pick: up to 5 names the team picked right after the enemy's last pick was "
+        "the one now, then the league's, then the team's and the league's usual picks; none "
+        "before an enemy pick. Beside `options`, never reordering it.",
+    )
+    after_action: list[After] = Field(
+        default=[],
+        description="Pick: the same list for the previous draft action of either team and kind "
+        "(a ban or a pick); none at the first step.",
     )
     role_order: list[Role] = Field(
         default=[],

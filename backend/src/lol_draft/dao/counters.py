@@ -56,6 +56,8 @@ class _Loaded:
     answers: dict[tuple[str, str], Counter[str]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
+    replies: dict[tuple[str, str, str, str], tuple[int, Counter[str]]] = field(default_factory=dict)
+    reply_events: dict[str, str] = field(default_factory=dict)
     pairs: dict[str, Counter[tuple[str, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -119,6 +121,12 @@ class _Loaded:
     def _role_answers(self, row: tuple) -> None:
         role, enemy, champion, k = row
         self.answers[role, enemy][champion] = k
+
+    def _pick_reply(self, row: tuple) -> None:
+        event, team, rule, trigger, champion, k, games = row
+        self.replies.setdefault((event, team, rule, trigger), (games, Counter()))[1][champion] = k
+        if team:
+            self.reply_events[team] = event
 
     def _pairs(self, row: tuple) -> None:
         mate, role, champion, k = row
@@ -236,6 +244,16 @@ class CounterDao:
 
     def answers(self, role: str, enemy: str) -> Counter[str]:
         return self._c.answers.get((role, enemy), Counter())
+
+    # the event of the team's latest game: its reply lists are of that event
+    def reply_event(self, team: str) -> str | None:
+        return self._c.reply_events.get(team)
+
+    # champion -> picks after the trigger, and the team-games the trigger came up in; team "" is
+    # the league, event "all" every event, trigger "" the unconditioned list
+    def replies(self, event: str, team: str, rule: str, trigger: str) -> tuple[Counter[str], int]:
+        n, counts = self._c.replies.get((event, team, rule, trigger), (0, Counter()))
+        return counts, n
 
     def pairs(self, mate: str) -> Counter[tuple[str, str | None]]:
         return self._c.pairs.get(mate, Counter())

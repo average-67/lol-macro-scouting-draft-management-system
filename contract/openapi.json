@@ -6,6 +6,8 @@
           "ban_in_list",
           "ban_names_gone",
           "pick_in_list",
+          "pick_reply",
+          "ban_shield",
           "pick_first",
           "next_game_in_list",
           "instead_in_list",
@@ -167,6 +169,33 @@
           "team"
         ],
         "title": "ActionIn",
+        "type": "object"
+      },
+      "After": {
+        "description": "One champion of a list the team's own habit gives: it picked it `count` of `total` games.",
+        "properties": {
+          "champion": {
+            "description": "Champion name.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "count": {
+            "description": "Games of the team's current event it picked it in that spot.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Games of the team's current event the spot came up in.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "champion",
+          "count",
+          "total"
+        ],
+        "title": "After",
         "type": "object"
       },
       "Ahead": {
@@ -4101,6 +4130,24 @@
       "StepOptions": {
         "description": "The lists for one draft step: up to 5 per open role for a pick, 5 for a ban.",
         "properties": {
+          "after_action": {
+            "default": [],
+            "description": "Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step.",
+            "items": {
+              "$ref": "#/components/schemas/After"
+            },
+            "title": "After Action",
+            "type": "array"
+          },
+          "after_pick": {
+            "default": [],
+            "description": "Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it.",
+            "items": {
+              "$ref": "#/components/schemas/After"
+            },
+            "title": "After Pick",
+            "type": "array"
+          },
           "kind": {
             "$ref": "#/components/schemas/Kind",
             "description": "pick or ban."

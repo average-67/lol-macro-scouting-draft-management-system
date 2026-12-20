@@ -6,6 +6,7 @@ from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import Option, StepOptions, Why
 from lol_draft.schemas.enums import Role, WhyCode
 from lol_draft.services.draft.lanes import lane_edges
+from lol_draft.services.draft.replies import after_list
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
 from lol_draft.services.rating import estimate
@@ -138,6 +139,15 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     options = drafter.options(situation)
     if team == s.teams[0] and step.kind == "pick":
         options = _with_lane_edge(counts, options, {r: c for c, r in picked[opponent] if r})
+    before = [(a.kind, a.team, a.champion) for a in s.games[-1].actions]
+    replies = (
+        {
+            f"after_{rule}": after_list(counts, team, rule, before, situation.gone)
+            for rule in ("pick", "action")
+        }
+        if step.kind == "pick"
+        else {}
+    )
     roles = drafter.role_order(situation, drafter.open_roles(situation, team))
     board["options"] = StepOptions(
         team=team,
@@ -146,6 +156,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         seq=step.seq,
         options=options,
         role_order=[Role(r) for r in roles] if step.kind == "pick" else [],
+        **replies,
     )
     board["window"] = window(counts)
     return Board.model_validate(board)

@@ -7,6 +7,7 @@ from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
+from lol_draft.services.draft.replies import reply_rows
 from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None =
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, slugs)
     out |= lane_rows(t)
+    out["pick_reply"] = reply_rows(t, slugs)
     out |= rating_rows(t, slugs)
     return out
 

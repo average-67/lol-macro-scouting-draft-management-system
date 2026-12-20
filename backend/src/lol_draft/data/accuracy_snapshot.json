@@ -48,5 +48,33 @@
     },
     "result": "holds_up",
     "source": "FINAL_LOL S38"
+  },
+  {
+    "kind": "pick_reply",
+    "window": "6+41",
+    "ours": {
+      "count": 8124,
+      "total": 39493
+    },
+    "guess": {
+      "count": 6641,
+      "total": 39493
+    },
+    "result": "holds_up",
+    "source": "FINAL_LOL ML-77"
+  },
+  {
+    "kind": "ban_shield",
+    "window": "6+41",
+    "ours": {
+      "count": 9840,
+      "total": 43869
+    },
+    "guess": {
+      "count": 7762,
+      "total": 43869
+    },
+    "result": "holds_up",
+    "source": "FINAL_LOL ML-184"
   }
 ]
