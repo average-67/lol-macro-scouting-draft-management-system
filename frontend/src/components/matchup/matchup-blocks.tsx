@@ -1,11 +1,11 @@
-import type { HistoryParams, MatchupOut, Option } from '@/api/generated'
+import type { HistoryParams, MatchupOut, Option, Share as ShareValue } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
-import { GamesLink } from '@/components/shared/games-link'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { PickIcon } from '@/components/shared/pick-icon'
 import { Waffle } from '@/components/viz/waffle'
 import { useHistoryGames } from '@/hooks/use-history-games'
 import { Section } from '@/components/shared/section'
@@ -15,6 +15,7 @@ import { primary } from '@/components/errors/not-found'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
 import { Counts } from './champion-lists'
+import { BansOnPlayerRow, EmptyPoolRow } from './player-pools'
 
 type Pair = { m: MatchupOut; team: string; opponent: string }
 
@@ -44,7 +45,7 @@ export function Options({ options, pending }: { options?: Option[]; pending: boo
           key={`${o.champion}${o.role}`}
           className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
         >
-          <ChampionIcon name={o.champion} size={32} />
+          <PickIcon kind="champion" name={o.champion} size={32} />
           <div className="min-w-0 flex-1">
             <div className="font-medium">
               {o.champion}{' '}
@@ -125,20 +126,6 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
   )
 }
 
-function PoolChampions({ champions }: { champions: string[] }) {
-  if (champions.length === 0) return <span className="text-muted-foreground">none open</span>
-  return (
-    <span className="flex items-center gap-2.5">
-      {champions.map((c) => (
-        <span key={c} className="flex items-center gap-1.5">
-          <ChampionIcon name={c} />
-          {c}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
   return (
     <Section
@@ -148,26 +135,11 @@ export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
       {m.empty_pools.length === 0 ? (
         <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
       ) : (
-        <TableWrap>
-          <table className="w-full min-w-[420px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Player</th>
-                <th className="py-1.5 font-medium">Comfort champion</th>
-              </tr>
-            </thead>
-            <tbody>
-              {m.empty_pools.map((p) => (
-                <tr key={p.player} className="h-9 border-b border-border row-live">
-                  <td className="font-medium">{p.player}</td>
-                  <td>
-                    <PoolChampions champions={p.champions} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ul aria-label="Comfort pools by player" className="divide-y divide-border">
+          {m.empty_pools.map((p) => (
+            <EmptyPoolRow key={p.player} p={p} />
+          ))}
+        </ul>
       )}
     </Section>
   )
@@ -180,27 +152,28 @@ export function BansOnPlayers({ m, team, opponent }: Pair) {
       title={`How often did ${team} ban ${opponent}'s comfort champions?`}
       sub="Meetings where the ban hit a champion from that player's comfort pool; a record, not a forecast"
     >
-      <TableWrap>
-        <table className="w-full min-w-[420px] border-collapse">
-          <tbody>
-            {m.bans_on_player.map((p) => (
-              <tr key={p.player} className="h-9 border-b border-border row-live">
-                <td className="font-medium">{p.player}</td>
-                <td className="text-right">
-                  <Share value={{ count: p.count, total: p.total }} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
+      <ul
+        aria-label="Meetings with a ban on the pool, by player"
+        className="divide-y divide-border"
+      >
+        {m.bans_on_player.map((p) => (
+          <BansOnPlayerRow key={p.player} p={p} team={team} />
+        ))}
+      </ul>
     </Section>
   )
 }
 
-function RowLabel({ label, extra }: { label: string; extra: HistoryParams }) {
+function RowCount({ rate, extra }: { rate: ShareValue; extra?: HistoryParams }) {
   const load = useHistoryGames(extra)
-  return <GamesLink load={load}>{label}</GamesLink>
+  const count = <Share value={rate} />
+  return extra ? (
+    <GamesPopover load={load} title={`Games behind ${rate.count} of ${rate.total}`}>
+      {count}
+    </GamesPopover>
+  ) : (
+    count
+  )
 }
 
 export function Meetings({
@@ -244,9 +217,9 @@ export function Meetings({
             <tbody>
               {rows.map(([label, rate, extra]) => (
                 <tr key={label} className="h-9 border-b border-border">
-                  <td>{extra ? <RowLabel label={label} extra={extra} /> : label}</td>
+                  <td>{label}</td>
                   <td className="text-right">
-                    <Share value={rate} />
+                    <RowCount rate={rate} extra={extra} />
                   </td>
                 </tr>
               ))}

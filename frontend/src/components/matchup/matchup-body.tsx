@@ -3,6 +3,7 @@ import { useForecastRoute } from '@/api/generated'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
 import { Holds } from '@/components/shared/holds'
+import { PickChip } from '@/components/shared/pick-chip'
 import { Kpi } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
@@ -110,6 +111,9 @@ export function MatchupBody(props: BodyProps) {
       {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
       <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
       <GonePicker gone={gone} />
+      <div className="mt-3 empty:hidden">
+        <PickChip />
+      </div>
       <Grid2>
         <Block
           title={`What will ${team} ban first?`}
