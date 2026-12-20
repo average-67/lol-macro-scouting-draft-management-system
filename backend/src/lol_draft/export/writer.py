@@ -31,7 +31,7 @@ from lol_draft.export import counters
 from lol_draft.export.leak.payload import Finding, Known
 from lol_draft.export.leak.scan import scan
 from lol_draft.export.plan import SHAPES, Plan, Shape, count, keys
-from lol_draft.schemas.enums import Feature, MapKind
+from lol_draft.schemas.enums import CheckKey, Feature, MapKind
 from lol_draft.schemas.evaluation import Evaluation, TestNote
 from lol_draft.services import (
     accuracy,
@@ -433,7 +433,8 @@ class Exporter:
 
     def _draft(self, teams: dict[str, str]) -> None:
         by_id = {team: key for key, team in teams.items()}
-        self.rows |= counter_rows.draft_rows(self.conn, by_id)
+        win_draft = next(t for t in self.evaluation.tests if t.key == CheckKey.win_draft)
+        self.rows |= counter_rows.draft_rows(self.conn, by_id, win_draft=win_draft)
         self.rows["team_goals"] = counters.goal_rows(self.conn, by_id)
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:

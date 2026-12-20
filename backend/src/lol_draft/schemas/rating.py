@@ -8,7 +8,8 @@ from lol_draft.schemas.enums import AccuracyKind
 class WinEstimate(Out):
     """The team's chance of winning a game before the draft, from both teams' ratings and the side.
 
-    The draft adds nothing to it; /api/accuracy has the `win_estimate` row.
+    The draft is not in it (the board adds it, see `BoardWin`); /api/accuracy has the
+    `win_estimate` row.
     """
 
     kind: AccuracyKind = Field(
@@ -33,20 +34,23 @@ class WinStep(Out):
 
 
 class DraftChange(Out):
-    """What the draft did to the win chance in the games tested."""
+    """The draft's term in the win chance and its test (`win_draft` in /api/accuracy)."""
 
-    games: int = Field(description="Games tested: the draft's champions added to rating and side.")
-    none_seen: bool = Field(
-        description="True: the draft moved the chance in none of the leagues tested, so the "
-        "numbers stay the same at every step."
+    games: int = Field(description="Games the term was tested on: the latest season's.")
+    used: bool = Field(
+        description="True: the picks move the chance by the champions' strength gap; false: "
+        "the chance is rating and side at every step."
+    )
+    gain: float = Field(
+        description="The Brier score the term gained over rating and side on those games."
     )
 
 
 class BoardWin(WinEstimate):
-    """The win chance on the board: rating and side at each draft step, unmoved by the picks."""
+    """The win chance on the board: rating and side, moved by the picks made so far."""
 
     steps: list[WinStep] = Field(
-        description="One per step from 1 to the next step, equal to blue and red: no draft "
-        "effect is proven."
+        description="One per step from 1 to the next step: the chance with the picks of the "
+        "steps up to it; `blue` and `red` are the last of them."
     )
     draft_change: DraftChange

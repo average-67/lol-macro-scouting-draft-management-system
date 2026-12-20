@@ -175,14 +175,35 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
     assert win is not None
     assert 50 < win.red <= win.blue < 100
     assert (win.records[A].count, win.records[A].total) == (12, 12)
-    # the draft moves nothing: at every step the win chance is rating plus side
+    # without the test's weight the draft moves nothing: rating plus side at every step
     for actions in ([], [*bans(6), first_pick()]):
         live = build_board(counters_of(grid), series(actions)).win
         assert live is not None
         assert (live.blue, live.red) == (win.blue, win.red)
         assert [x.step for x in live.steps] == list(range(1, len(actions) + 2))
         assert all((x.blue, x.red) == (win.blue, win.red) for x in live.steps)
-    assert (win.draft_change.games, win.draft_change.none_seen) == (446, True)
+    assert (win.draft_change.games, win.draft_change.used) == (0, False)
+
+
+def test_the_boards_win_chance_moves_with_the_picks_when_the_draft_term_is_used(
+    tmp_path: Path,
+) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(12):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    counts = counters_of(grid)
+    counts._c.draft_term = (0.5, 5601, 0.0014)  # noqa: SLF001
+    actions = [*bans(6), first_pick()]
+    win = build_board(counts, series(actions)).win
+    assert win is not None
+    assert win.draft_change.used
+    assert (win.draft_change.games, win.draft_change.gain) == (5601, 0.0014)
+    before = [x.blue for x in win.steps]
+    assert before[:6] == [before[0]] * 6  # bans move nothing
+    assert before[-1] > before[0]  # Alpha's pick, a champion it always won with
+    assert (win.steps[-1].blue, win.steps[-1].red) == (win.blue, win.red)
+    assert win.steps[-1].red > win.steps[0].red
 
 
 def test_the_board_lists_the_teams_picks_after_the_enemy_pick_and_the_previous_action(

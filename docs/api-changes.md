@@ -118,3 +118,13 @@ Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_tak
 | Route | Change |
 | -- | -- |
 | `/objectives` | `vision_before` drops `tower`: with a circle around the exact tower taken, only 334 of 12,793 tower takes (2.6%) had a Control Ward near it in the 90 s before, so the row said nothing. Dragon, baron, atakhan and grubs stay. |
+
+## Golden: draft term in win chance
+
+| Route | Change |
+| -- | -- |
+| `/draft/board` | `win.steps[]` and `win` (`blue`, `red`) now move with the picks made so far: the rating-and-side chance with the gap of the two drafts' champion strengths added to its logit, weighted by the `win_draft` test's fitted weight (champion strength = win rate shrunk toward 50% with 67 games, from every game before the export). `win.draft_change` is `{games, used, gain}`: the test's games, whether the term is used (weight not 0) and its Brier gain over rating and side. `none_seen` is gone |
+| `/accuracy`, `/reference` | `win_draft` is now `repeats` (gain +0.0014 [+0.0004, +0.0024] over 5,601 games of 2026); its test row carries `weight` |
+| `/matchup` | `win` unchanged (before any pick) |
+
+Needs a new evaluation (`EVALUATION_VERSION` 25) and an export (new app tables `champion_record`; `rating_fit` gains `weight`, `games`, `gain`; `EXPORT_VERSION` to bump).

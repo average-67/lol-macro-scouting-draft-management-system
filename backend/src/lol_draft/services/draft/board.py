@@ -2,12 +2,12 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Share
-from lol_draft.core.rules import WIN_DRAFT_GAMES
+from lol_draft.core.rating import draft_strength
 from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role, WindowKind
-from lol_draft.schemas.rating import BoardWin, DraftChange, WinStep
+from lol_draft.schemas.rating import BoardWin, DraftChange, WinEstimate, WinStep
 from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.pool_mark import pool_owner
@@ -101,16 +101,30 @@ def window(counts: CounterDao) -> CountsWindow:
     )
 
 
-# no proven draft effect: every step carries the rating-and-side numbers
+# rating and side, moved by the picks made up to each step (the win_draft test's rule)
 def board_win(counts: CounterDao, s: SeriesIn, state: SeriesState) -> BoardWin | None:
-    base = estimate(counts.team_ratings(), *s.teams, {t: t for t in s.teams})
-    if base is None:
+    ratings, names = counts.team_ratings(), {t: t for t in s.teams}
+    weight, games, gain = counts.draft_term()
+    actions = s.games[-1].actions if s.games else []
+    records = counts.champion_records()
+
+    def at(taken: int) -> WinEstimate | None:
+        mine, theirs = (
+            [a.champion for a in actions[:taken] if a.kind == "pick" and a.team == t and a.champion]
+            for t in s.teams
+        )
+        gap = draft_strength(records, mine) - draft_strength(records, theirs)
+        return estimate(ratings, *s.teams, names, (weight, gap))
+
+    now = at(len(actions))
+    if now is None:
         return None
-    last = state.next.seq if state.next else len(s.games[-1].actions) if s.games else 0
+    last = state.next.seq if state.next else len(actions)
+    steps = [step for i in range(1, last + 1) if (step := at(i)) is not None]
     return BoardWin(
-        **base.model_dump(),
-        steps=[WinStep(step=i, blue=base.blue, red=base.red) for i in range(1, last + 1)],
-        draft_change=DraftChange(games=WIN_DRAFT_GAMES, none_seen=True),
+        **now.model_dump(),
+        steps=[WinStep(step=i, blue=x.blue, red=x.red) for i, x in enumerate(steps, 1)],
+        draft_change=DraftChange(games=games, used=weight != 0, gain=gain),
     )
 
 
