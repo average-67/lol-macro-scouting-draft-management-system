@@ -1,4 +1,4 @@
-import { clock, isSmall, xOfN, type Share } from './format-b'
+import { clock, isSmall, xOfN, type Share } from './format'
 import { cn } from '@/lib/utils'
 
 export type TimelineMark = { label: string; seconds: number; sample: Share }
@@ -41,7 +41,7 @@ export function TimelineStrip({
               cy={25}
               r={5}
               fill="var(--chart-1)"
-              opacity={isSmall(m.sample.total) ? 0.4 : 1}
+              opacity={isSmall(m.sample) ? 0.4 : 1}
             >
               <title>{text}</title>
             </circle>
@@ -53,7 +53,7 @@ export function TimelineStrip({
           {[...marks]
             .sort((a, b) => a.seconds - b.seconds)
             .map((m) => (
-              <li key={m.label} className={cn(isSmall(m.sample.total) && 'text-faint')}>
+              <li key={m.label} className={cn(isSmall(m.sample) && 'text-faint')}>
                 {m.label} <span className="num">{clock(m.seconds)}</span>{' '}
                 <span className="xn">{xOfN(m.sample, unit)}</span>
               </li>

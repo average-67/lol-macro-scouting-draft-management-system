@@ -1,4 +1,4 @@
-import { isSmall, xOfN, type Share } from './format-b'
+import { isSmall, xOfN, type Share } from './format'
 
 export type LinePoint = { label: string; value: number; sample?: Share }
 export type LineSeries = { name: string; points: LinePoint[]; kind: 'team' | 'base' }
@@ -46,7 +46,7 @@ export function LineCore({
         ))}
         {series.map((s) =>
           s.points.map((p, i) => {
-            const small = p.sample ? isSmall(p.sample.total) : false
+            const small = p.sample ? isSmall(p.sample) : false
             const text = `${s.name}, ${p.label}: ${p.value}${unit}${p.sample ? `, ${xOfN(p.sample, sampleUnit)}` : ''}`
             return (
               <circle
@@ -88,7 +88,7 @@ export function LineCore({
         {team?.points.map(
           (p) =>
             p.sample && (
-              <span key={p.label} className={isSmall(p.sample.total) ? 'text-faint' : undefined}>
+              <span key={p.label} className={isSmall(p.sample) ? 'text-faint' : undefined}>
                 {p.label}: {xOfN(p.sample, sampleUnit)}
               </span>
             ),

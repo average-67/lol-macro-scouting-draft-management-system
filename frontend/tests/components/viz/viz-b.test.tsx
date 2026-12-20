@@ -2,16 +2,16 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { BoardRail, type BoardSlot } from '@/components/viz/board-rail'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { clock, isSmall, xOfN } from '@/components/viz/format-b'
+import { clock, isSmall, xOfN } from '@/components/viz/format'
 import { PoolGrid } from '@/components/viz/pool-grid'
 import { StepLine } from '@/components/viz/step-line'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 
-describe('format-b', () => {
+describe('format, clock', () => {
   it('prints x of n and greys under 8 games', () => {
     expect(xOfN({ count: 12, total: 20 })).toBe('12 of 20 games')
-    expect(isSmall(7)).toBe(true)
-    expect(isSmall(8)).toBe(false)
+    expect(isSmall({ count: 0, total: 7 })).toBe(true)
+    expect(isSmall({ count: 0, total: 8 })).toBe(false)
     expect(clock(125)).toBe('2:05')
   })
 })

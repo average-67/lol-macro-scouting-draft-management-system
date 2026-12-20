@@ -1,4 +1,4 @@
-import { championImage, isSmall, xOfN, type Share } from './format-b'
+import { championImage, isSmall, xOfN, type Share } from './format'
 import { cn } from '@/lib/utils'
 
 export type PoolChampion = { name: string; icon: string; gone?: boolean }
@@ -10,7 +10,7 @@ export function PoolGrid({ rows, unit = 'games' }: { rows: PoolRow[]; unit?: str
     <ul className="flex flex-col gap-3" aria-label="Champion pool by player">
       {rows.map((row) => {
         const open = row.champions.filter((c) => !c.gone).length
-        const small = row.games ? isSmall(row.games.total) : false
+        const small = row.games ? isSmall(row.games) : false
         return (
           <li
             key={row.player}

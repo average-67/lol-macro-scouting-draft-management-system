@@ -1,4 +1,4 @@
-import { championImage, isSmall, xOfN, type Share } from './format-b'
+import { championImage, isSmall, xOfN, type Share } from './format'
 import { cn } from '@/lib/utils'
 
 export type BoardSlot = {
@@ -82,7 +82,7 @@ export function BoardRail({
         ))}
       </div>
       {(label || sample) && (
-        <p className={cn('mt-2 text-sm', sample && isSmall(sample.total) && 'text-faint')}>
+        <p className={cn('mt-2 text-sm', sample && isSmall(sample) && 'text-faint')}>
           Step {step + 1} of {slots.length}
           {label && `: ${label}`}
           {sample && <span className="xn"> {xOfN(sample, unit)}</span>}
