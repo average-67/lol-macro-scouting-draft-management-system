@@ -403,9 +403,8 @@ class Exporter:
         players_ = got((Feature.players, team, window))
         if habits_ is None or economy_ is None or objectives_ is None or players_ is None:
             return None
-        w = self._w(team, window)
         measures = flags.measure_lines(habits_, economy_, objectives_, players_)
-        return _dump(flags.gather(rows.team_games(self.conn, w), self.ids[team], measures))
+        return _dump(flags.gather(measures))
 
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
         if not opponent or window not in self.windows[opponent]:

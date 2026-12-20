@@ -123,11 +123,11 @@ def router() -> APIRouter:
         summary="Show the calls about one team that held up",
         description="Decision: which champions to ban or protect and which strengths to play "
         "around, from calls whose held-out test passed.\n\n"
-        "Every call of the team that held up on games its rule never saw: bans it repeats "
-        "(`ban_line`, 30% or more of 8+ games), red side after a win (`after_win_red`), gold at "
-        "15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he "
-        "is in the top or bottom three of his role. Each flag has the numbers behind it, the "
-        "league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. "
+        "Every call of the team that held up on games its rule never saw: red side after a win "
+        "(`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's "
+        "traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the "
+        "numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says "
+        "how sure the call is. "
         "Records that did not hold up are in the other answers, never here.",
         response_description="The flags, in the fixed order of `kind`.",
     )

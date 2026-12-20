@@ -1152,13 +1152,13 @@
         "description": "A call about one team that passed a held-out test: its numbers, the league's beside them.",
         "properties": {
           "count": {
-            "description": "Games the call counts (ban_line: banned it; after_win_red: played red after a win; measures: games with the measure).",
+            "description": "Games the call counts (after_win_red: played red after a win; measures: games with the measure).",
             "title": "Count",
             "type": "integer"
           },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
-            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): ban_line: the team bans `subject` in a large share of its games; after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
+            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
           },
           "league": {
             "anyOf": [
@@ -1192,7 +1192,7 @@
                 "type": "null"
               }
             ],
-            "description": "A champion (ban_line), a player (trait_*); null for a team call.",
+            "description": "A player (trait_*); null for a team call.",
             "title": "Subject"
           },
           "total": {
@@ -1229,7 +1229,7 @@
         "description": "Every call about a team that held up on games the rule never saw.",
         "properties": {
           "flags": {
-            "description": "Fixed order of `kind` (ban_line, after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
+            "description": "Fixed order of `kind` (after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -5778,7 +5778,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: bans it repeats (`ban_line`, 30% or more of 8+ games), red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
+        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
         "operationId": "flags",
         "parameters": [
           {

@@ -143,7 +143,7 @@ SERVED = {
     CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
     CheckKey.maps_wards: Evidence.estimated,  # inferred wards; the test says the map repeats
     CheckKey.protect: Evidence.history,  # failed on the main leagues (-13.1 pts); a record
-    CheckKey.ban_flags: Evidence.repeats,
+    CheckKey.ban_flags: Evidence.history,  # failed with protect on the main leagues; a record
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
 
