@@ -128,7 +128,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # by default (only page teams get answers); change markers
 # 81: no tower row in vision before; the board's win chance counts the draft (tested weight)
 # 82: proven bans and ban impact repeat, ward maps history (the tests on all sources)
-EXPORT_VERSION = 82
+# 83: no last-N windows
+EXPORT_VERSION = 83
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

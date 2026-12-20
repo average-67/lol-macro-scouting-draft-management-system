@@ -26,10 +26,6 @@ describe('windowLabel', () => {
     )
   })
 
-  it('labels recent-game windows', () => {
-    expect(windowLabel('last-10')).toBe('Last 10 games')
-  })
-
   it('does not throw on an empty window', () => {
     expect(windowLabel('')).toBe('')
   })
@@ -44,7 +40,6 @@ describe('splitWindow and rangeKey', () => {
     })
     expect(splitWindow('patches-16.17-16.17')).toEqual({ scope: 'all', from: '16.17', to: '16.17' })
     expect(splitWindow('2026')).toEqual({ scope: '2026', from: undefined, to: undefined })
-    expect(splitWindow('last-10')).toEqual({ scope: 'last-10', from: undefined, to: undefined })
   })
 
   it('builds the key back, with no scope for all games', () => {

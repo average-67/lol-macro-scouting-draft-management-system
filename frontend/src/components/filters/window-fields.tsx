@@ -1,6 +1,6 @@
 import { Control, FilterChip, type PanelProps, Pick } from './filter-panel'
 import { Options } from './select'
-import { type WindowParts, lastChoices, lastN, windowChipSpecs, windowParts } from './window-parts'
+import { type WindowParts, windowChipSpecs, windowParts } from './window-parts'
 
 function PatchControls({ p, w }: { p: PanelProps; w: WindowParts }) {
   const isDefault = p.window === p.defaultWindow
@@ -59,8 +59,7 @@ export function WindowChips({ p }: { p: PanelProps }) {
 
 export function QuickWindows({ p }: { p: PanelProps }) {
   const all = p.windows.find((w) => w.kind === 'all')
-  const last = lastChoices(p).filter((c) => lastN(c.value) >= 10)
-  if (!all && last.length === 0) return null
+  if (!all) return null
   return (
     <li className="shrink-0">
       <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
@@ -72,15 +71,6 @@ export function QuickWindows({ p }: { p: PanelProps }) {
             onPick={() => p.onWindow(all.value)}
           />
         )}
-        {last.map((w) => (
-          <Pick
-            key={w.value}
-            solo
-            c={w}
-            on={p.window === w.value}
-            onPick={() => p.onWindow(w.value)}
-          />
-        ))}
       </div>
     </li>
   )

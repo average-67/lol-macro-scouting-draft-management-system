@@ -29,15 +29,7 @@ export type Choice = {
   off?: string
   hint?: string
 }
-type WindowKind =
-  | 'meta'
-  | 'season'
-  | 'event'
-  | 'all'
-  | 'range'
-  | 'season_range'
-  | 'event_range'
-  | 'last'
+type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range'
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
 export type Field = {
   key: string

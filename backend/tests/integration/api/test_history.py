@@ -86,12 +86,6 @@ def test_the_patch_cut_keeps_that_patch(client: TestClient) -> None:
     assert (empty["record"]["total"], empty["matches"]) == (0, [])
 
 
-def test_a_last_window_lists_the_latest_games(client: TestClient) -> None:
-    body = _get(client, window="last-5")
-    assert body["record"]["total"] == 5
-    assert body["matches"][0]["key"] == "2026-03-12-alpha-esports-beta"
-
-
 def test_bad_opponents(client: TestClient) -> None:
     same = client.get(URL, params={"opponent": A})
     assert (same.status_code, same.json()["code"]) == (422, "same_team")

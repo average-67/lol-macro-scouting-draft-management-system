@@ -51,7 +51,7 @@ def test_every_stored_feature_has_a_shape_a_read_and_a_route() -> None:
 
 def test_keys_follow_the_shape() -> None:
     teams = ["a", "b"]
-    windows = ["all", "last-5"]
+    windows = ["all", "2026"]
 
     def cuts(feature: Feature) -> list[tuple[str, str, str]]:
         return [
@@ -60,13 +60,13 @@ def test_keys_follow_the_shape() -> None:
 
     parts = ["", *(f"game:{n}" for n in range(1, 6)), "side:blue", "side:red"]
     assert cuts(Feature.habits) == [("all", "", s) for s in parts] + [
-        ("last-5", "", s) for s in parts
+        ("2026", "", s) for s in parts
     ]
     assert cuts(Feature.matchup) == [
         ("all", "", ""),
         ("all", "b", ""),
-        ("last-5", "", ""),
-        ("last-5", "b", ""),
+        ("2026", "", ""),
+        ("2026", "b", ""),
     ]
     macro = [k.slice for k, _ in keys(SHAPES[Feature.economy], "a", ["all"], teams)]
     assert macro == ["", "side:blue", "side:red"]

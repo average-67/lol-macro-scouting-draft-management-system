@@ -5160,8 +5160,7 @@
           "meta",
           "range",
           "season_range",
-          "event_range",
-          "last"
+          "event_range"
         ],
         "title": "WindowKind",
         "type": "string"

@@ -72,16 +72,6 @@ def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
         assert bans["our_bans"]
 
 
-def test_a_last_window_lists_opponents_and_answers_them(client: TestClient) -> None:
-    body = client.get(f"/api/teams/{A}/filters", params={"window": "last-10"}).json()
-    assert body["opponents"] == [{"value": B, "games": 10}]
-    for route in ("matchup", "sheet"):
-        r = _get(client, route, window="last-10", opponent=B)
-        assert r.status_code == 200, r.text
-    head = _get(client, "matchup", window="last-10", opponent=B).json()["head_to_head"]
-    assert head["games"]["total"] == 10
-
-
 def test_the_team_itself_is_refused(client: TestClient) -> None:
     r = _get(client, "matchup", opponent=A, window="all")
     assert r.json() == {
@@ -90,7 +80,7 @@ def test_the_team_itself_is_refused(client: TestClient) -> None:
     }
 
 
-@pytest.mark.parametrize("window", [None, "all", "last-10"])
+@pytest.mark.parametrize("window", [None, "all", "2026"])
 def test_every_side_and_the_games_of_a_series_answer_and_the_rest_do_not(
     client: TestClient, window: str | None
 ) -> None:

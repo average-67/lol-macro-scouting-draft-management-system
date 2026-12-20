@@ -31,8 +31,6 @@ export function windowLabel(value: string | Window): string {
     const label = start === end ? `Patch ${start}` : `Patches ${start}–${end}`
     return `${prefix}, ${label}`
   }
-  const last = value.match(/^last-(\d+)$/)
-  if (last) return `Last ${last[1]} games`
   const patches = value.match(/^patches-(.+)-(.+)$/)
   if (patches)
     return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`

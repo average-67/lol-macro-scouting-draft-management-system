@@ -19,7 +19,6 @@ from pydantic import BaseModel
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.rules import EXPORT_VERSION, SERVED
-from lol_draft.core.windows import is_last, team_last_key
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.app_schema import pack
@@ -55,10 +54,6 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger("lol_draft.export")
-
-# a last-N window is read again for every team, whatever its games: measured at about this
-# many games of reads per answer
-LAST_WEIGHT = 240
 
 
 # one INFO line per export phase with its wall seconds and the process's peak memory so far
@@ -223,7 +218,7 @@ class Exporter:
         )
         for team in teams:
             for window in self.windows[team]:
-                size = LAST_WEIGHT if is_last(window) else games.get((team, window), 0) + 1
+                size = games.get((team, window), 0) + 1
                 weight.setdefault(window, {})[team] = answers * size
         cap = sum(sum(w.values()) for w in weight.values()) / (4 * workers)
         tasks: list[tuple[int, str, tuple[str, ...]]] = []
@@ -280,7 +275,6 @@ class Exporter:
         finally:
             self.rows["answers"] = written
             self.kept.clear()
-            run_cache.end_team()  # window reads stay for the next team; its own last-N reads go
         return out
 
     # key: team, window, opponent and slice, "" where the answer has none
@@ -298,7 +292,7 @@ class Exporter:
         self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and
-    # each patch range and last-N the filters serve
+    # each patch range the filters serve
     def _windows(self, team: str) -> list[str]:
         self.filters[team], served = catalog.windows_of(self.conn, self.ids[team])
         self.rows["catalog_windows"] += [
@@ -314,10 +308,6 @@ class Exporter:
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(self.filters[team])
 
-    # the services read "last-10" with the team in it: "last-10@<team id>"
-    def _w(self, team: str, window: str) -> str:
-        return team_last_key(window, self.ids[team]) if is_last(window) else window
-
     def _macro(self, feature: Feature, build: Callable[..., BaseModel | None]) -> Builder:
         def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
             if part != WHOLE and self._empty(team, window, part, macro=True):
@@ -328,7 +318,7 @@ class Exporter:
                     team,
                     window,
                     part,
-                    build(self.conn, self.ids[team], self._w(team, window), part),
+                    build(self.conn, self.ids[team], window, part),
                 )
             )
 
@@ -338,7 +328,7 @@ class Exporter:
     # when it keeps no cell (the client greys it)
     def _map(self, kind: MapKind) -> Builder:
         def build_map(team: str, window: str, _opponent: str, _part: Part) -> object:
-            found = maps.build_phases(self.conn, self.ids[team], self._w(team, window), kind)
+            found = maps.build_phases(self.conn, self.ids[team], window, kind)
             if found is None:
                 return None
             for stage, out in found.items():
@@ -360,7 +350,7 @@ class Exporter:
     def _count_part_games(self, team: str, window: str, part: Part, *, macro: bool) -> int:
         key = (team, window, macro)
         if key not in self.team_window_rows:
-            tid, w = self.ids[team], self._w(team, window)
+            tid, w = self.ids[team], window
             self.team_window_rows[key] = (
                 [r for r in team_rows(self.conn, w) if r["team"] == tid]
                 if macro
@@ -377,13 +367,13 @@ class Exporter:
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._empty(team, window, part):
             return None
-        found = players.build(self.conn, self.ids[team], self._w(team, window), part)
+        found = players.build(self.conn, self.ids[team], window, part)
         return _dump(self._kept(Feature.players, team, window, part, found))
 
     def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._empty(team, window, part):
             return None
-        found = draft_habits.build(self.conn, self.ids[team], self._w(team, window), part)
+        found = draft_habits.build(self.conn, self.ids[team], window, part)
         return _dump(self._kept(Feature.habits, team, window, part, found))
 
     # the whole-window answers the flags are gathered from, kept until the team's answers are done
@@ -414,8 +404,7 @@ class Exporter:
             if r["team"] == opponent and r["kind"] == "comfort" and r["player"] in comfort:
                 comfort[r["player"]].append(r["champion"])
         slugs = {self.ids[team]: team, self.ids[opponent]: opponent}
-        w = team_last_key(window, *slugs) if is_last(window) else window
-        return _dump(matchup.build(self.conn, w, slugs, comfort))
+        return _dump(matchup.build(self.conn, window, slugs, comfort))
 
     # per team: each series under its key; written once, in the parent
     def _replays(self, teams: list[str]) -> None:
@@ -429,7 +418,7 @@ class Exporter:
 
     def _history(self, team: str, window: str, _opponent: str, _part: Part) -> object:
         names = history.Names({t: s for s, t in self.ids.items()}, self.series, self.replayed)
-        return _dump(history.build(self.conn, self.ids[team], self._w(team, window), names))
+        return _dump(history.build(self.conn, self.ids[team], window, names))
 
     def _draft(self, teams: dict[str, str]) -> None:
         by_id = {team: key for key, team in teams.items()}
