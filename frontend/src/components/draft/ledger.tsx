@@ -3,6 +3,8 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Section } from '@/components/shared/section'
 import { ROLES } from '@/lib/draft/series'
+import { SeriesPools } from './fearless-pool'
+import { SeriesPlan, SeriesStart } from './series-card'
 import { cn } from '@/lib/utils'
 
 export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
@@ -54,6 +56,9 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
   const slugs = Object.keys(l.comfort_left)
   return (
     <>
+      <SeriesStart l={l} name={name} />
+      <SeriesPlan l={l} name={name} />
+      <SeriesPools l={l} name={name} />
       <Section
         title="Lane answers still open"
         aside={<Holds kind="lane_flag" />}

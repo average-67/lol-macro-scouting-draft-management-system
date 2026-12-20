@@ -132,3 +132,20 @@ describe('the pool and the picker', () => {
     expect(goneOf(undefined).size).toBe(0)
   })
 })
+
+describe('series ledger helpers', () => {
+  it('tables pool_by_game per team and prints the state', async () => {
+    const { poolTables, seriesLine } = await import('@/lib/draft/series')
+    const open = (count: number) => ({ count, total: 9 })
+    const rows = [
+      { game_number: 1, team: 'a', player: 'P', open: open(9) },
+      { game_number: 2, team: 'a', player: 'P', open: open(7) },
+    ]
+    expect(poolTables(rows)).toEqual([
+      { team: 'a', players: [{ player: 'P', games: { 1: open(9), 2: open(7) } }] },
+    ])
+    const state = { best_of: 3, game_number: 2, over: false, wins: { a: 1, b: 0 } }
+    expect(seriesLine(state, (s) => s.toUpperCase())).toBe('Game 2 of 3: A 1, B 0')
+    expect(seriesLine({ ...state, over: true }, (s) => s)).toBe('Series over, a 1, b 0')
+  })
+})
