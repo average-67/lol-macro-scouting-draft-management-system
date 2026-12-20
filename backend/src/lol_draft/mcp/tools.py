@@ -92,8 +92,7 @@ TOOLS = (
         "habits",
         {"side": SIDE, "game_number": GAME},
     ),
-    _team("get_flags", "Habits of a team that cleared the flag threshold.", "flags"),
-    _team("get_protect", "Which of a team's picks opponents ban.", "protect"),
+    _team("get_flags", "Calls about a team that held up: bans, protect, side, traits.", "flags"),
     _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(

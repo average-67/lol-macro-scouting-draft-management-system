@@ -30,7 +30,6 @@ from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.protect import ProtectOut
 from lol_draft.schemas.replay import ReplayIndexOut, ReplayOut
 from lol_draft.schemas.scope import Scoped, ScopeOut
 from lol_draft.schemas.sheet import SheetOut
@@ -129,32 +128,20 @@ def router() -> APIRouter:
 
     @r.get(
         "/flags",
-        summary="Show the lines one team repeats in its bans and picks",
-        description="Decision: which champions to ban or expect because this team takes them in "
-        "a large share of its games.\n\n"
-        "Champions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its "
-        "games, with 8 or more games in the window, beside the same count over the other teams "
-        "of the window. A ban line repeats at the team's next event (`evidence`, `test` "
-        "`ban_flags` in /api/accuracy); a pick line is history, never a forecast. Bans carry "
-        "`series_count`: the series those games fall in.",
-        response_description="The flags, largest share first.",
+        summary="Show the calls about one team that held up",
+        description="Decision: which champions to ban or protect and which strengths to play "
+        "around, from calls whose held-out test passed.\n\n"
+        "Every call of the team that held up on games its rule never saw: bans it repeats "
+        "(`ban_line`, 30% or more of 8+ games), its most played picks that opponents ban more "
+        "than the league does (`protect`), red side after a win (`after_win_red`), gold at "
+        "15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he "
+        "is in the top or bottom three of his role. Each flag has the numbers behind it, the "
+        "league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. "
+        "Records that did not hold up are in the other answers, never here.",
+        response_description="The flags, in the fixed order of `kind`.",
     )
     def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
         return served(answers, Feature.flags, FlagsOut, f)
-
-    @r.get(
-        "/protect",
-        summary="Show which of one team's picks opponents ban",
-        description="Decision: which comfort picks to protect, or to save for a later game of "
-        "the series.\n\n"
-        "The team's three most played picks of its latest 30 games (3 or more picks each), with "
-        "how often opponents banned each in the team's games of the window, beside the same "
-        "champion's ban count in games without the team. Opponents ban these picks more than "
-        "the league does (`evidence`, `test` `protect` in /api/accuracy).",
-        response_description="The protect list, most played first.",
-    )
-    def protect(f: TeamFilters, answers: Answers) -> ProtectOut:
-        return served(answers, Feature.protect, ProtectOut, f)
 
     @r.get(
         "/objectives",

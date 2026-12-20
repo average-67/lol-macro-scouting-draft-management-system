@@ -1424,26 +1424,41 @@
         "type": "string"
       },
       "Flag": {
-        "description": "A champion the team takes in a large share of its games: its own line.",
+        "description": "A call about one team that passed a held-out test: its numbers, the league's beside them.",
         "properties": {
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence",
-            "description": "repeats: a held-out test passed, a tendency; history: counted from the record, no test passed. History, never a forecast. estimated: inferred or shrunk, not read; untested: a test exists but could not run."
+          "count": {
+            "description": "Games the call counts (ban_line: banned it; protect: opponents banned it; after_win_red: played red after a win; measures: games with the measure).",
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "The call, and the `kind` of its row in /api/accuracy (how sure the app is): ban_line: the team bans `subject` in a large share of its games; protect: opponents ban `subject`, one of the team's most played picks, more than the league does; after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's."
           },
           "league": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "The same count over every other team's games in the window, x/n teamgames."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same count over every other team's games in the window; null for a measure."
           },
-          "rate": {
-            "$ref": "#/components/schemas/Rate",
-            "description": "x = games they banned (or picked) it; n = their games in the window; `series_count` on a ban line."
+          "league_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league's mean of the same measure (the player's role for trait_*); null for a count.",
+            "title": "League Value"
           },
           "subject": {
-            "description": "Champion name.",
-            "title": "Subject",
-            "type": "string"
-          },
-          "test": {
             "anyOf": [
               {
                 "type": "string"
@@ -1452,43 +1467,44 @@
                 "type": "null"
               }
             ],
-            "description": "Key of the test behind `evidence` in /api/accuracy `tests[].key`; null when none was run.",
-            "title": "Test"
+            "description": "A champion (ban_line, protect), a player (trait_*); null for a team call.",
+            "title": "Subject"
           },
-          "threshold": {
-            "description": "The share of their games (0 to 1) the line had to reach: the one setting.",
-            "title": "Threshold",
-            "type": "number"
+          "total": {
+            "description": "The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games).",
+            "title": "Total",
+            "type": "integer"
           },
-          "why": {
-            "$ref": "#/components/schemas/FlagRule",
-            "description": "ban_line: they ban it; pick_line: they pick it. A ban line repeats (`evidence`); a pick line stays history."
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A measure's team (or player) mean, its unit in `kind` (gold, per minute, a share 0..1); null for a count.",
+            "title": "Value"
           }
         },
         "required": [
-          "evidence",
+          "kind",
           "subject",
-          "why",
-          "rate",
+          "count",
+          "total",
           "league",
-          "threshold"
+          "value",
+          "league_value"
         ],
         "title": "Flag",
         "type": "object"
       },
-      "FlagRule": {
-        "enum": [
-          "ban_line",
-          "pick_line"
-        ],
-        "title": "FlagRule",
-        "type": "string"
-      },
       "FlagsOut": {
-        "description": "Lines a team repeats: champions banned or picked in 30% or more of 8+ games.",
+        "description": "Every call about a team that held up on games the rule never saw.",
         "properties": {
           "flags": {
-            "description": "Largest share first (ties by champion, ban lines before pick lines); empty under 8 games or when no champion reaches the threshold.",
+            "description": "Fixed order of `kind` (ban_line, protect, after_win_red, gd15, vision, wards_cleared, trait_* in the trait order); a call with no support is left out; empty under 8 games.",
             "items": {
               "$ref": "#/components/schemas/Flag"
             },
@@ -3640,29 +3656,6 @@
         "title": "PressurePoint",
         "type": "object"
       },
-      "ProtectOut": {
-        "description": "The team's most played picks, with how often opponents ban them.",
-        "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/ScopeOut",
-            "description": "What this answer counted; the header and summary print it."
-          },
-          "suggestions": {
-            "description": "At most 3 rows, most played first (ties by champion): subject = the pick (3+ picks in the team's last 30 games), action ban (what the opponent does), rate = x games an opponent banned it, n their games in the window (`series_count` the series), league = the same champion's ban count over games without the team; why most_played. Empty under 8 games.",
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "title": "Suggestions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "suggestions",
-          "scope"
-        ],
-        "title": "ProtectOut",
-        "type": "object"
-      },
       "ProvenBans": {
         "description": "The share of the team's bans spent on champions the opponent's lineup has proven.",
         "properties": {
@@ -4372,7 +4365,7 @@
         "type": "object"
       },
       "Share": {
-        "description": "How often: `count` of `total` (12 of 20 games); the client divides and greys a small total.",
+        "description": "How often: `count` of `total` (12 of 20 games); the client divides.",
         "properties": {
           "count": {
             "description": "Events counted: the numerator, 0 <= count <= total.",
@@ -5419,8 +5412,7 @@
           "team_banned_series",
           "banned_against_opponent",
           "team_banned_versus",
-          "lane_edge",
-          "most_played"
+          "lane_edge"
         ],
         "title": "WhyCode",
         "type": "string"
@@ -6937,7 +6929,7 @@
     },
     "/api/teams/{team}/flags": {
       "get": {
-        "description": "Decision: which champions to ban or expect because this team takes them in a large share of its games.\n\nChampions the team banned (`ban_line`) or picked (`pick_line`) in 30% or more of its games, with 8 or more games in the window, beside the same count over the other teams of the window. A ban line repeats at the team's next event (`evidence`, `test` `ban_flags` in /api/accuracy); a pick line is history, never a forecast. Bans carry `series_count`: the series those games fall in.",
+        "description": "Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.\n\nEvery call of the team that held up on games its rule never saw: bans it repeats (`ban_line`, 30% or more of 8+ games), its most played picks that opponents ban more than the league does (`protect`), red side after a win (`after_win_red`), gold at 15:00 (`gd15`), vision and wards cleared, and a player's traits (`trait_*`) when he is in the top or bottom three of his role. Each flag has the numbers behind it, the league's beside them; `kind` is the row of /api/accuracy that says how sure the call is. Records that did not hold up are in the other answers, never here.",
         "operationId": "flags",
         "parameters": [
           {
@@ -6987,7 +6979,7 @@
                 }
               }
             },
-            "description": "The flags, largest share first."
+            "description": "The flags, in the fixed order of `kind`."
           },
           "401": {
             "content": {
@@ -7123,7 +7115,7 @@
             "description": "more than the rate limit (1200 requests a minute by default) from one client"
           }
         },
-        "summary": "Show the lines one team repeats in its bans and picks",
+        "summary": "Show the calls about one team that held up",
         "tags": [
           "team"
         ]
@@ -8740,200 +8732,6 @@
           }
         },
         "summary": "Show one team's lineup and champion pools",
-        "tags": [
-          "team"
-        ]
-      }
-    },
-    "/api/teams/{team}/protect": {
-      "get": {
-        "description": "Decision: which comfort picks to protect, or to save for a later game of the series.\n\nThe team's three most played picks of its latest 30 games (3 or more picks each), with how often opponents banned each in the team's games of the window, beside the same champion's ban count in games without the team. Opponents ban these picks more than the league does (`evidence`, `test` `protect` in /api/accuracy).",
-        "operationId": "protect",
-        "parameters": [
-          {
-            "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-            "in": "path",
-            "name": "team",
-            "required": true,
-            "schema": {
-              "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
-              "examples": [
-                "example-esports"
-              ],
-              "maxLength": 40,
-              "title": "Team",
-              "type": "string"
-            }
-          },
-          {
-            "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
-            "in": "query",
-            "name": "window",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "One window: \"all\", a season year, an event slug or a patch range, bare (\"patches-16.12-16.15\") or inside a season or an event (\"2026~patches-16.12-16.15\"), from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every team route the `meta` window of /api/teams/{team}/filters when the team (and the opponent) has it, else the team's latest season; the answer's `window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
-              "examples": [
-                "2026"
-              ],
-              "title": "Window"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProtectOut"
-                }
-              }
-            },
-            "description": "The protect list, most played first."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "unauthorized": {
-                    "value": {
-                      "code": "unauthorized",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "no_games_in_window": {
-                    "value": {
-                      "code": "no_games_in_window",
-                      "params": {
-                        "game_number": 5,
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "team_not_found": {
-                    "value": {
-                      "code": "team_not_found",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  },
-                  "window_not_found": {
-                    "value": {
-                      "code": "window_not_found",
-                      "params": {
-                        "window": "2026"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_opponent": {
-                    "value": {
-                      "code": "invalid_opponent",
-                      "params": {
-                        "reason": "no_games_in_window",
-                        "team": "team-slug",
-                        "window": "2026"
-                      }
-                    }
-                  },
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "field": "team",
-                        "reason": "string_too_long"
-                      }
-                    }
-                  },
-                  "same_team": {
-                    "value": {
-                      "code": "same_team",
-                      "params": {
-                        "team": "team-slug"
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "both game_number and side, the opponent is the team (`same_team`), an opponent without games in the window (`invalid_opponent`, params team, window, reason), or a value over its length limit"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "rate_limited": {
-                    "value": {
-                      "code": "rate_limited",
-                      "params": {}
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "more than the rate limit (1200 requests a minute by default) from one client"
-          }
-        },
-        "summary": "Show which of one team's picks opponents ban",
         "tags": [
           "team"
         ]

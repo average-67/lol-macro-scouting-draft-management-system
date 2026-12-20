@@ -74,7 +74,6 @@ class Feature(StrEnum):
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
     flags = "flags"
-    protect = "protect"
     matchup = "matchup"
     history = "history"
     replay = "replay"  # one answer per team and series, and the team's index; written once
@@ -158,7 +157,6 @@ class WhyCode(StrEnum):
     banned_against_opponent = "banned_against_opponent"
     team_banned_versus = "team_banned_versus"
     lane_edge = "lane_edge"
-    most_played = "most_played"  # a protect row: one of the team's most played picks
 
 
 # what a player trait measures; each has its own test, `trait_<key>` in CheckKey
@@ -176,12 +174,6 @@ class TraitKey(StrEnum):
     gold_diff_10 = "gold_diff_10"
     gold_diff_15 = "gold_diff_15"
     gold_diff_20 = "gold_diff_20"
-
-
-# the rule that fired a flag row
-class FlagRule(StrEnum):
-    ban_line = "ban_line"  # the team bans it in a large share of its games
-    pick_line = "pick_line"  # the team picks it in a large share of its games
 
 
 # what a suggestion row says to do about its subject

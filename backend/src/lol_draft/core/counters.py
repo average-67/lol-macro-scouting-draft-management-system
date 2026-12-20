@@ -13,3 +13,5 @@ GOALS = {
     FirstThing.dragon: "first_dragon",
 }
 GOAL_GAMES = 10  # the team's latest games the early goals are counted over
+TRAIT_EDGE = 3  # a trait is a flag for a player in the top or bottom this many of his role
+TRAIT_MIN_RANKED = 8  # players in the role with the measure, at least

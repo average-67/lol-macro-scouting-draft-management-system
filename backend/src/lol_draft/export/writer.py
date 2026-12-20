@@ -37,6 +37,7 @@ from lol_draft.services import (
     accuracy,
     draft_habits,
     economy,
+    flags,
     history,
     maps,
     matchup,
@@ -44,9 +45,6 @@ from lol_draft.services import (
     players,
     replay,
     rows,
-)
-from lol_draft.services import (
-    counters as counters_service,
 )
 from lol_draft.services.draft import counter_rows
 
@@ -82,7 +80,6 @@ def _dump(model: BaseModel | None) -> object:
 
 # Builder axes are team, window, opponent and part; absent string axes use "".
 type Builder = Callable[[str, str, str, Part], object]
-type TeamService = Callable[[Connection, str, str], BaseModel | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,15 +127,15 @@ class Exporter:
         self.filters: dict[str, Filters] = {}
         # (team, window, part, macro) -> games: every feature with parts asks the same counts
         self.part_games: dict[tuple[str, str, Part, bool], int] = {}
+        self.kept: dict[tuple[Feature, str, str], Any] = {}
         self.team_window_rows: dict[tuple[str, str, bool], list[Any]] = {}
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
             Feature.habits: self._draft_habits,
-            Feature.flags: self._team(counters_service.build_flags),
-            Feature.protect: self._team(counters_service.build_protect),
-            Feature.objectives: self._macro(objectives.build),
-            Feature.economy: self._macro(economy.build),
+            Feature.objectives: self._macro(Feature.objectives, objectives.build),
+            Feature.economy: self._macro(Feature.economy, economy.build),
+            Feature.flags: self._flags,
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
             Feature.history: self._history,
@@ -251,6 +248,7 @@ class Exporter:
         run_cache.clear()
         self.part_games.clear()
         self.team_window_rows.clear()
+        self.kept.clear()
 
     def _timed(self, team: str) -> TeamRows:
         start = time.perf_counter()
@@ -282,6 +280,7 @@ class Exporter:
                 out[feature] = tagged
         finally:
             self.rows["answers"] = written
+            self.kept.clear()
             run_cache.end_team()  # window reads stay for the next team; its own last-N reads go
         return out
 
@@ -319,17 +318,19 @@ class Exporter:
     def _w(self, team: str, window: str) -> str:
         return team_last_key(window, self.ids[team]) if is_last(window) else window
 
-    def _team(self, build: TeamService) -> Builder:
-        def build_team(team: str, window: str, _opponent: str, _part: Part) -> object:
-            return _dump(build(self.conn, self.ids[team], self._w(team, window)))
-
-        return build_team
-
-    def _macro(self, build: Callable[..., BaseModel | None]) -> Builder:
+    def _macro(self, feature: Feature, build: Callable[..., BaseModel | None]) -> Builder:
         def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
             if part != WHOLE and self._empty(team, window, part, macro=True):
                 return None
-            return _dump(build(self.conn, self.ids[team], self._w(team, window), part))
+            return _dump(
+                self._kept(
+                    feature,
+                    team,
+                    window,
+                    part,
+                    build(self.conn, self.ids[team], self._w(team, window), part),
+                )
+            )
 
         return build_macro
 
@@ -376,12 +377,34 @@ class Exporter:
     def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._empty(team, window, part):
             return None
-        return _dump(players.build(self.conn, self.ids[team], self._w(team, window), part))
+        found = players.build(self.conn, self.ids[team], self._w(team, window), part)
+        return _dump(self._kept(Feature.players, team, window, part, found))
 
     def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
         if part != WHOLE and self._empty(team, window, part):
             return None
-        return _dump(draft_habits.build(self.conn, self.ids[team], self._w(team, window), part))
+        found = draft_habits.build(self.conn, self.ids[team], self._w(team, window), part)
+        return _dump(self._kept(Feature.habits, team, window, part, found))
+
+    # the whole-window answers the flags are gathered from, kept until the team's answers are done
+    def _kept[T: BaseModel | None](
+        self, feature: Feature, team: str, window: str, part: Part, found: T
+    ) -> T:
+        if part == WHOLE and found is not None:
+            self.kept[feature, team, window] = found
+        return found
+
+    def _flags(self, team: str, window: str, _opponent: str, _part: Part) -> object:
+        got = self.kept.get
+        habits_ = got((Feature.habits, team, window))
+        economy_ = got((Feature.economy, team, window))
+        objectives_ = got((Feature.objectives, team, window))
+        players_ = got((Feature.players, team, window))
+        if habits_ is None or economy_ is None or objectives_ is None or players_ is None:
+            return None
+        w = self._w(team, window)
+        measures = flags.measure_lines(habits_, economy_, objectives_, players_)
+        return _dump(flags.gather(rows.team_games(self.conn, w), self.ids[team], measures))
 
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
         if not opponent or window not in self.windows[opponent]:

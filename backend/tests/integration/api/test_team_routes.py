@@ -131,6 +131,16 @@ def test_accuracy_is_one_stored_row(client: TestClient) -> None:
     assert "side_by_game" in out["history_only"]
 
 
+def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -> None:
+    held = {
+        r["kind"] for r in client.get("/api/accuracy").json()["rows"] if r["result"] == "holds_up"
+    }
+    flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()["flags"]
+    assert flags
+    assert {f["kind"] for f in flags} <= held
+    assert client.get(f"/api/teams/{A}/protect").status_code == 404
+
+
 def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path) -> None:
     grid = two_team_league(tmp_path)
     a, b = grid.series[0].games[0].blue, grid.series[0].games[0].red

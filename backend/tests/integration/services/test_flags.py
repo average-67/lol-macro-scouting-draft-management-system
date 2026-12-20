@@ -1,13 +1,13 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence
-from lol_draft.schemas.enums import FlagRule, WhyCode
-from lol_draft.services import counters
+from lol_draft.core.evidence import Share
+from lol_draft.core.rules import ACCURACY_OF
+from lol_draft.schemas.enums import AccuracyKind
+from lol_draft.services import flags
+from lol_draft.services.rows import team_games
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
-
     from support.build_db import Connect
 
 C9 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
@@ -35,34 +35,27 @@ def world() -> BuildDb:
     return db
 
 
-def test_a_ban_line_carries_its_series_and_a_pick_line_stays_history(connect: Connect) -> None:
-    found = counters.build_flags(connect(world()), "c9", "all").flags
-    zed = next(f for f in found if f.subject == "Zed")
-    assert zed.why == FlagRule.ban_line
-    assert (zed.rate.x, zed.rate.n, zed.rate.series_count) == (10, 10, 5)
-    assert (zed.league.x, zed.league.n) == (0, 30)
-    assert zed.threshold == 0.3
-    vi = next(f for f in found if f.subject == "Vi" and f.why == FlagRule.pick_line)
-    assert vi.evidence == Evidence.history
-    assert vi.test is None
-    assert vi.rate.series_count is None
+def test_a_ban_line_is_a_flag_with_the_leagues_count_beside_it(connect: Connect) -> None:
+    rows = team_games(connect(world()), "all")
+    zed = next(f for f in flags.ban_lines(rows, "c9") if f.subject == "Zed")
+    assert zed.kind == AccuracyKind.ban_line
+    assert (zed.count, zed.total) == (10, 10)
+    assert zed.league == Share(count=0, total=30)
+    assert zed.value is None
+    assert not any(f.subject == "Vi" for f in flags.ban_lines(rows, "c9"))  # a pick line is no flag
 
 
 def test_flags_need_eight_games(connect: Connect) -> None:
     db = BuildDb()
     for i in range(7):
         db.game(Side("c9", C9, bans=["Zed"]), Side("tl", TL), series=f"s{i}")
-    assert counters.build_flags(connect(db), "c9", "all").flags == []
+    assert flags.ban_lines(team_games(connect(db), "all"), "c9") == []
 
 
 def test_protect_lists_the_most_played_picks_with_the_opponents_bans(connect: Connect) -> None:
-    out: Connection = connect(world())
-    found = counters.build_protect(out, "c9", "all").suggestions
+    found = flags.protect_lines(team_games(connect(world()), "all"), "c9")
     assert [s.subject for s in found] == ["Aatrox", "Ahri", "Jinx"]  # all 10 games: ties by name
-    assert {s.why for s in found} == {WhyCode.most_played}
-    assert counters.protect(counters.team_games(out, "all"), "c9") == found
-    banned = counters.ban_rate([], 10)
-    assert (banned.x, banned.n, banned.series_count) == (0, 10, 0)
+    assert {s.kind for s in found} == {AccuracyKind.protect}
 
 
 def test_protect_counts_opponent_bans_of_the_pick(connect: Connect) -> None:
@@ -73,9 +66,12 @@ def test_protect_counts_opponent_bans_of_the_pick(connect: Connect) -> None:
     for d in db.draft:
         if d["team"] == "c9" and d["champion"] == "Aatrox":
             d["champion"] = "Vi"
-    found = counters.build_protect(connect(db), "c9", "all").suggestions
+    found = flags.protect_lines(team_games(connect(db), "all"), "c9")
     vi = next(s for s in found if s.subject == "Vi")
-    assert (vi.rate.x, vi.rate.n, vi.rate.series_count) == (5, 10, 5)
-    assert vi.league is not None
-    assert (vi.league.x, vi.league.n) == (1, 20)  # the other teams' games: one Vi ban in 20 sides
-    assert vi.evidence == Evidence.repeats
+    assert (vi.count, vi.total) == (5, 10)
+    assert vi.league == Share(count=1, total=20)  # the other teams' games: one Vi ban in 20 sides
+
+
+def test_every_flag_kind_is_an_accuracy_kind() -> None:
+    assert flags.HELD
+    assert set(ACCURACY_OF.values()) >= flags.HELD
