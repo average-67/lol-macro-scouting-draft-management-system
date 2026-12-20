@@ -15,7 +15,6 @@ export function WhyText({ w }: { w: Why }) {
     banned_against_opponent: 'Teams ban it against the other team in phase 1:',
     team_banned_versus: 'This team bans it against this opponent in phase 1:',
     team_banned_series: 'This team banned it earlier in the series',
-    lane_edge: `Lane gold at 15:00 against ${w.subject}: ${w.edge_gold && w.edge_gold > 0 ? '+' : ''}${w.edge_gold}${w.n ? `, from ${w.n} meetings` : ''}`,
   }
   return (
     <>

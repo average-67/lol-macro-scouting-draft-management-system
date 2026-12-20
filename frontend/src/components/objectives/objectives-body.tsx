@@ -1,12 +1,11 @@
-import type { FirstSide, MacroLine, ObjectivesOut } from '@/api/generated'
-import { FilterBy } from '@/components/filters/page-filters'
+import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { BarList, CompareBars } from '@/components/shared/bars'
 import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
 import { Kpi } from '@/components/shared/viz'
-import { enough, isSmall, percent } from '@/lib/stats/count'
-import { capitalise, clock } from '@/lib/text/format'
-import { FIRST, TURRET } from './objective-data'
+import { enough, percent, xOfN } from '@/lib/stats/count'
+import { clock } from '@/lib/text/format'
+import { FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
 import { FirstsTable, TurretTable, VisionTable } from './objectives-tables'
 import { Timeline } from './timeline'
 
@@ -56,7 +55,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        Games of 10:00 or longer, against {o.competition} {o.season} teams. Median first turret{' '}
+        Games of 10:00 or longer, against the league's teams. Median first turret{' '}
         {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
       </p>
 
@@ -82,49 +81,17 @@ export function Body({ o }: { o: ObjectivesOut }) {
         </Block>
         <Block
           title="Where do they differ on dragons and vision?"
-          sub="Their average per game against the league's, pulled toward the league when they have few games"
+          sub="Their average per game against the league's"
         >
           <ul className="space-y-4">
-            <Compare
-              name="Dragon share"
-              line={o.dragon_share}
-              fmt={(v) => `${Math.round(v * 100)}%`}
-            />
+            {macroLines(o).map((l) => (
+              <Compare key={l.name} line={l} />
+            ))}
             <li className="flex items-baseline justify-between gap-3">
               <span>Control wards past the halfway line</span>
-              <Share value={o.control_wards.placed} />
+              <Share value={o.control_wards.placed} unit="wards" />
             </li>
-            <Compare
-              name="Control wards bought per minute"
-              line={o.control_wards}
-              fmt={(v) => v.toFixed(2)}
-            />
-            <Compare name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
-            <Compare
-              name="Wards cleared per minute"
-              line={o.wards_cleared}
-              fmt={(v) => v.toFixed(2)}
-            />
           </ul>
-        </Block>
-        <Block
-          title={`What did ${o.competition} ${o.season} winners have first?`}
-          sub="Games the winner had it first, out of games where someone did"
-        >
-          <BarList
-            items={o.firsts.map((f) => ({
-              key: f.first,
-              label: capitalise(FIRST[f.first]),
-              rate: f.rate,
-            }))}
-          />
-          <p className="mt-4 text-muted-foreground">
-            <FilterBy param="side" value="blue" name="blue side">
-              Blue side
-            </FilterBy>{' '}
-            won <Share value={o.blue_wins.rate} />, all leagues <Share value={o.blue_wins.pooled} />
-            .
-          </p>
         </Block>
       </Grid2>
 
@@ -135,22 +102,14 @@ export function Body({ o }: { o: ObjectivesOut }) {
   )
 }
 
-function Compare({
-  name,
-  line,
-  fmt,
-}: {
-  name: string
-  line: MacroLine
-  fmt: (v: number) => string
-}) {
+function Compare({ line }: { line: MacroLine }) {
   return (
     <CompareBars
-      name={name}
-      them={isSmall(line.games) ? line.shrunk : line.team}
+      name={line.name}
+      them={line.team}
       league={line.league}
-      fmt={fmt}
-      n={`${line.games.count}/${line.games.total} games`}
+      fmt={line.fmt}
+      n={xOfN(line.games, line.unit)}
     />
   )
 }

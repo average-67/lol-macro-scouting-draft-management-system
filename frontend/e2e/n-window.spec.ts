@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const metaOf = async (page: Page) =>
-  (await (await page.request.get(`/api/teams/${team}/filters`)).json()).meta.value as string
+  (await (await page.request.get(`/api/teams/${team}/filters`)).json()).window as string
 
 const watchScopes = (page: Page, data = DATA) => {
   const windows = new Set<string>()

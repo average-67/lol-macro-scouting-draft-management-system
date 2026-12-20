@@ -5,29 +5,19 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 
 const rate = (count: number, total: number): Share => ({ count, total })
 
-const win = (value: string, kind: string, played: number) => ({
-  value,
-  kind,
-  played,
-  first: null,
-  last: null,
-  thin: false,
-})
-
 const FILTERS = {
-  scope: { window: '2026', games: 40 },
-  meta: null,
+  window: '2026',
+  games: 40,
   events: [],
-  seasons: [],
+  seasons: [
+    { value: '2026', games: 40 },
+    { value: '2025', games: 6 },
+  ],
   patches: [],
-  windows: [win('all', 'all', 142), win('2026', 'season', 40), win('2025', 'season', 6)],
+  opponents: [],
 }
 
-const TEAM = {
-  slug: 'cloud9-kia',
-  name: 'Cloud9 Kia',
-  events: ['LCS - Split 1 2026', 'LCS - Split 3 2026'],
-}
+const TEAM = { slug: 'cloud9-kia', name: 'Cloud9 Kia', region: 'North America', games: 40 }
 
 const state = vi.hoisted(() => ({
   path: '/teams/$team/players',
@@ -96,10 +86,12 @@ beforeEach(() => {
 
 const scopeLine = () => screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling
 
-it('names the page from the nav, the team with its league, and the scope as window and games', () => {
+it('names the page from the nav, the team with its region, and the scope as window and games', () => {
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
-  expect(screen.getByText(/Cloud9 Kia, LCS/).textContent).toBe('{ Cloud9 Kia, LCS }')
+  expect(screen.getByText(/Cloud9 Kia, North America/).textContent).toBe(
+    '{ Cloud9 Kia, North America }',
+  )
   expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
   expect(scopeLine()?.className).toContain('text-muted-foreground')
 })

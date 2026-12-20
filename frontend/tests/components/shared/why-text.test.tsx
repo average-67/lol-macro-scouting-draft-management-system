@@ -8,13 +8,11 @@ const rate: Share = { count: 8, total: 15 }
 describe('WhyText', () => {
   it.each(Object.values(WhyCode))('words %s', (code) => {
     const words =
-      render(<WhyText w={{ code, subject: 'Ahri', phase: null, edge_gold: 120, n: 7 }} />).container
-        .textContent ?? ''
+      render(<WhyText w={{ code, subject: 'Ahri', phase: null }} />).container.textContent ?? ''
     expect(words.trim()).not.toBe('')
     expect(words).not.toMatch(/undefined/)
     expect(
-      render(<WhyText w={{ code, subject: 'Ahri', phase: 1, edge_gold: -80, rate }} />).container
-        .textContent,
+      render(<WhyText w={{ code, subject: 'Ahri', phase: 1, rate }} />).container.textContent,
     ).not.toMatch(/undefined/)
   })
 })

@@ -21,7 +21,9 @@
  * /api/accuracy says how sure we are).
  *
  * **Windows** are seasons and events (tournaments), never day counts;
- * `/api/teams/{team}/filters` lists the values a team has games in.
+ * `/api/teams/{team}/filters` lists the values a team has games in. Game filters (`window`,
+ * `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters
+ * (`player`, `role`, `champion`) narrow its rows; one a route cannot apply is 422.
  *
  * **Access.** With a password set, every route but `/api/health` sits behind a password gate: HTTP
  * Basic, any user name, the shared password; without it the answer is 401. Browser origins are
@@ -72,6 +74,8 @@ export const AccuracyKind = {
   ban_in_list: 'ban_in_list',
   ban_names_gone: 'ban_names_gone',
   pick_in_list: 'pick_in_list',
+  pick_reply: 'pick_reply',
+  ban_shield: 'ban_shield',
   pick_first: 'pick_first',
   next_game_in_list: 'next_game_in_list',
   instead_in_list: 'instead_in_list',
@@ -119,7 +123,6 @@ export const HistoryKind = {
   side_by_game: 'side_by_game',
   our_bans: 'our_bans',
   their_bans: 'their_bans',
-  late_game: 'late_game',
   jungle_start: 'jungle_start',
   kill_maps: 'kill_maps',
   death_maps: 'death_maps',
@@ -198,13 +201,15 @@ export interface ActionIn {
 }
 
 /**
- * How often the team was ahead in gold at two minutes.
+ * One champion of a list the team's own habit gives: it picked it `count` of `total` games.
  */
-export interface Ahead {
-  /** count = games ahead at 15:00; total = games that reached it. */
-  at_15: Share;
-  /** count = games ahead at 20:00; total = games that reached it. */
-  at_20: Share;
+export interface After {
+  /** Champion name. */
+  champion: string;
+  /** Games of the team's current event it picked it in that spot. */
+  count: number;
+  /** Games of the team's current event the spot came up in. */
+  total: number;
 }
 
 /**
@@ -250,12 +255,21 @@ export interface AnswersLeft {
   team: string;
 }
 
+export type BanImpactCode = typeof BanImpactCode[keyof typeof BanImpactCode];
+
+
+export const BanImpactCode = {
+  no_clear_drop: 'no_clear_drop',
+} as const;
+
 /**
  * How the team's results differ when its player's champion is banned against it or open.
  */
 export interface BanImpact {
   /** count = games they won; total = their games where the champion was in their lineup's decayed pool and the opponent banned it. */
   banned: Share;
+  /** no_clear_drop: across the league, banning a pool champion showed no clear drop in results. A record, never a forecast. */
+  code?: BanImpactCode;
   /** count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series. */
   open: Share;
 }
@@ -268,16 +282,6 @@ export const BestOf = {
   NUMBER_3: 3,
   NUMBER_5: 5,
 } as const;
-
-/**
- * Blue-side wins in the team's latest league and season.
- */
-export interface BlueWins {
-  /** count = blue wins; total = games, every league in scope. */
-  pooled: Share;
-  /** count = blue wins; total = games, that league and season. */
-  rate: Share;
-}
 
 /**
  * Team slug -> role -> the player of the team's latest game in that role; their pools are in /api/teams/{team}/players.
@@ -303,14 +307,6 @@ export interface LaneMatch {
   role: Role;
 }
 
-export type Sureness = typeof Sureness[keyof typeof Sureness];
-
-
-export const Sureness = {
-  sure: 'sure',
-  open: 'open',
-} as const;
-
 export type WhyCode = typeof WhyCode[keyof typeof WhyCode];
 
 
@@ -325,7 +321,6 @@ export const WhyCode = {
   team_banned_series: 'team_banned_series',
   banned_against_opponent: 'banned_against_opponent',
   team_banned_versus: 'team_banned_versus',
-  lane_edge: 'lane_edge',
 } as const;
 
 /**
@@ -334,13 +329,9 @@ export const WhyCode = {
 export interface Why {
   /** player_plays: `subject` plays it (rate: of their last games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings). */
   code: WhyCode;
-  /** lane_edge only: expected lane gold lead at 15:00, negative when behind. */
-  edge_gold?: number | null;
-  /** lane_edge only: meetings of the two champions in the role. */
-  n?: number | null;
   /** Draft phase 1 or 2 for the phase codes; null otherwise. */
   phase?: number | null;
-  /** The count behind the reason (units games or times); null for team_banned_series and lane_edge. */
+  /** The count behind the reason (units games or times); null for team_banned_series. */
   rate?: Share | null;
   /** The player, enemy champion or teammate the code names; null when none. */
   subject?: string | null;
@@ -349,17 +340,20 @@ export interface Why {
 /**
  * One champion in a draft list: a plain sum of counted rates, not a fitted model.
  *
- * `test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.
+ * How often the real ban or pick was in the lists shown is the `ban_in_list` and `pick_in_list`
+ * rows of /api/accuracy.
  */
 export interface Option {
   /** Champion name. */
   champion: string;
+  /** The headline count: `count` of `total` is the rate of the first reason that has one (games or times), so a list row reads as x of n. */
+  count: number;
   /** Other roles the league plays it in (20%+ of its recent league picks). */
   flex?: Role[];
   /** Picks: the role it would fill. Bans: the enemy role whose player wants it most. Null when no role applies. */
   role: Role | null;
-  /** Picks: "sure" when the top 5 of its role list hold 74%+ of the list's score, "open" under 60%; null in between and for bans. */
-  sure?: Sureness | null;
+  /** The sample of the headline count; see `count`. */
+  total: number;
   /** The reasons behind it (player, lane answer, teammate pair, team habit, league), each with its count; no ordering by strength. */
   why: Why[];
 }
@@ -368,6 +362,10 @@ export interface Option {
  * The lists for one draft step: up to 5 per open role for a pick, 5 for a ban.
  */
 export interface StepOptions {
+  /** Pick: the same list for the previous draft action of either team and kind (a ban or a pick); none at the first step. */
+  after_action?: After[];
+  /** Pick: up to 5 names the team picked right after the enemy's last pick was the one now, then the league's, then the team's and the league's usual picks; none before an enemy pick. Beside `options`, never reordering it. */
+  after_pick?: After[];
   /** pick or ban. */
   kind: Kind;
   /** Pick: per open role in `role_order`, up to 5 options, best first. Ban: up to 5 options, best first. */
@@ -439,18 +437,12 @@ export type WinEstimateRecords = {[key: string]: Share};
  * The draft adds nothing to it; /api/accuracy has the `win_estimate` row.
  */
 export interface WinEstimate {
-  /** `team`'s chance of winning a game on blue, 0..1. */
-  as_blue: number;
-  /** `team`'s chance of winning a game on red, 0..1. */
-  as_red: number;
-  /** The band of as_blue: the key of the test's `rates` is `band_` plus this. */
-  band_as_blue: string;
-  /** The band of as_red, the same. */
-  band_as_red: string;
-  /** Always true when the estimate is present: it is served only when both teams have 10+ rated games (under that it is null). Kept for the shape shared with the VALORANT app, which serves under 10 games with this false. */
-  ready: boolean;
+  /** `team`'s chance of winning a game on blue, percent. */
+  blue: number;
   /** Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played. */
   records: WinEstimateRecords;
+  /** `team`'s chance of winning a game on red, percent. */
+  red: number;
 }
 
 /**
@@ -486,7 +478,7 @@ export interface Board {
   seen_this_split?: string[];
   /** Where the series and the current game stand. */
   state: SeriesState;
-  /** The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has under 10 rated games or it is not calibrated; `ready` is always true when present. */
+  /** The first team's chance of winning a game against the second, from their ratings and the side, before the draft; null when either team has under 10 rated games or it is not calibrated. */
   win?: WinEstimate | null;
   /** What the lists count; null when options is null. */
   window?: CountsWindow | null;
@@ -603,15 +595,10 @@ export interface ChampionPresenceOut {
 }
 
 /**
- * Player name -> games on it, most first (ties by name).
- */
-export type ChampionStatPlayedBy = {[key: string]: number};
-
-/**
  * One champion the team picked, banned or faced, with its counts.
  */
 export interface ChampionStat {
-  /** Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/accuracy); null when it was never in their pool in scope. */
+  /** Their results when the champion was in their lineup's pool and banned against them, beside when it was open; null when it was never in their pool in scope. */
   ban_impact?: BanImpact | null;
   /** count = games they banned it; total = their games. */
   banned: Share;
@@ -621,18 +608,8 @@ export interface ChampionStat {
   champion: string;
   /** count = teamgames in scope that picked it; total = teamgames in scope, other teams. */
   league: Share;
-  /** picked count/total minus league count/total, 4 decimals: how much more often they pick it than the other teams. */
-  lift: number;
   /** count = games they picked it; total = their games. */
   picked: Share;
-  /** count = games their opponent picked it; total = their games. */
-  picked_against: Share;
-  /** Player name -> games on it, most first (ties by name). */
-  played_by: ChampionStatPlayedBy;
-  /** Role it was played in -> games, most first; 2+ roles = a flex pick. */
-  roles: Partial<Record<Role, number>>;
-  /** The picked share pulled toward the league's share with 80 pseudo-games, 0..1: the figure the list is ordered by, so a share over few games does not lead. An estimate (test champion_shrink in /api/accuracy); `picked` stays the count. */
-  shrunk: number;
   /** count = games they won with it; total = games they picked it. */
   won: Share;
 }
@@ -679,36 +656,19 @@ export interface ComfortLeft {
   player: string;
 }
 
-export type Trend = typeof Trend[keyof typeof Trend];
-
-
-export const Trend = {
-  ahead: 'ahead',
-  behind: 'behind',
-  even: 'even',
-} as const;
-
 /**
  * Control Wards bought per minute, read off the purchase events; where they were placed is
  * inferred.
- *
- * The line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.
  */
 export interface ControlWards {
+  /** The team's mean over its games with a value. */
+  buys_per_min: number;
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
-  /** Mean over the comparison set; 0 for gold at 15 (zero-sum). */
-  league: number;
-  /** Comparison-set teamgames with a value. */
-  league_games: number;
+  /** Mean over the comparison set. */
+  league_buys_per_min: number;
   /** count = control wards placed past the halfway line; total = control wards placed, in the team's games in scope (unit wards). The data has no ward events: a ward counts when a Control Ward leaves a player's inventory, where it was. History. */
   placed: Share;
-  /** team pulled toward league with a fixed number of pseudo-games: the value to read when games are few. */
-  shrunk: number;
-  /** The team's mean over its games in scope; the league mean with under 2 games. */
-  team: number;
-  /** Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line. */
-  trend?: Trend | null;
 }
 
 /**
@@ -722,57 +682,37 @@ export interface Coverage {
 }
 
 /**
- * One team average beside the league's, pulled toward the league by its sample size.
+ * The dragons the team took of all dragons in its games, beside the league's.
  */
-export interface MacroLine {
-  /** count = games with a value; total = the team's games in scope (10:00 or longer). */
-  games: Share;
-  /** Mean over the comparison set; 0 for gold at 15 (zero-sum). */
-  league: number;
-  /** Comparison-set teamgames with a value. */
-  league_games: number;
-  /** team pulled toward league with a fixed number of pseudo-games: the value to read when games are few. */
-  shrunk: number;
-  /** The team's mean over its games in scope; the league mean with under 2 games. */
-  team: number;
-  /** Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line. */
-  trend?: Trend | null;
+export interface DragonShare {
+  /** count = dragons they took; total = dragons taken by either team, in their games in scope. */
+  dragons: Share;
+  /** The same over every other team's games in the comparison set. */
+  league: Share;
 }
 
 /**
- * The team's mean gold lead minute by minute, overall and in wins and losses.
+ * The team's gold lead at 15:00 against the opponent.
  */
-export interface GoldCurve {
-  /** Games ahead at 15:00 and 20:00. */
-  ahead: Ahead;
-  /** Games that reached each minute, same index as lead. */
-  games: number[];
-  /** Mean own-minus-enemy gold at minute 1, 2, ... (index 0 = 1:00), up to the last minute 2+ games reached. */
-  lead: number[];
-  /** Losses that reached each minute, same index as lead. */
-  loss_games: number[];
-  /** Mean in losses; null unless at least 2 wins and 2 losses reached the minute. */
-  losses: (number | null)[];
-  /** Wins that reached each minute, same index as lead. */
-  win_games: number[];
-  /** Mean in wins; null unless at least 2 wins and 2 losses reached the minute. */
-  wins: (number | null)[];
+export interface Gd15 {
+  /** count = games ahead in gold at 15:00; total = games with a value. */
+  ahead_in: Share;
+  /** count = games with a value; total = the team's games in scope. */
+  games: Share;
+  /** Mean own-minus-enemy team gold at 15:00 over the games with a value; the other teams' mean is 0 (a lead is zero-sum). */
+  gold_at_15: number;
 }
 
 /**
  * Plates the team took from outer turrets before 14:00, per game, against the league.
  */
 export interface OuterPlates {
-  /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean. */
-  line: MacroLine;
-}
-
-/**
- * A role's average creep score per minute at 15:00.
- */
-export interface RoleAverage {
-  /** CS per minute at 15:00, 2 decimals; null under 2 games. */
-  cs_min: number | null;
+  /** count = games with a value; total = the team's games in scope. */
+  games: Share;
+  /** The same over the comparison set. */
+  league_plates_per_game: number;
+  /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall. */
+  plates_per_game: number;
 }
 
 /**
@@ -780,13 +720,11 @@ export interface RoleAverage {
  */
 export interface PlayerLine {
   /** Their CS per minute at 15:00; null under 2 games. */
-  cs_min: number | null;
+  cs_per_min_15: number | null;
   /** That player's games in the role in scope. */
   games: number;
-  /** The league's players in the role, comparison set. */
-  league: RoleAverage;
-  /** The same CS per minute shrunk toward the role's league (17 pseudo-games). */
-  line: MacroLine;
+  /** The league's players in the role, comparison set; null under 2 games. */
+  league_cs_per_min_15: number | null;
   /** The player with most games in the role in scope. */
   name: string;
   /** The role. */
@@ -800,24 +738,20 @@ export interface RoleLane {
   /** Games with a gold value at 15:00. */
   games: number;
   /** Mean gold against the opposing laner; null under 2 games. */
-  gd15: number | null;
+  gold_diff_15: number | null;
   /** The role. */
   role: Role;
 }
 
 /**
- * Gold at 15, the gold curve, lane gold, creep score.
+ * Gold at 15, lane gold, creep score.
  */
 export interface EconomyOut {
-  /** count = games they won; total = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team). Null with `player` or `role`: the cut cannot narrow it. */
-  closes_when_ahead: Share | null;
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** Team gold lead at 15:00 against the opponent. Null with `player` or `role`: the cut cannot narrow it. */
-  gd15: MacroLine | null;
-  /** Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it. */
-  gold: GoldCurve | null;
-  /** Outer-turret plates before 14:00 per game: a record (history), see evidence. Null with `player` or `role`: the cut cannot narrow it. */
+  gd15: Gd15 | null;
+  /** Outer-turret plates before 14:00 per game: a record (history). Null with `player` or `role`: the cut cannot narrow it. */
   outer_plates: OuterPlates | null;
   /** One per role with games, top to support. */
   players: PlayerLine[];
@@ -835,8 +769,6 @@ export interface PoolChampion {
   champion: string;
   /** count = the player's games on it; total = the player's games. */
   games: Share;
-  /** True when the champion is in the player's pool as of the data cut, not the window's end: decayed score of their games (half-life 20) at least 1.5. */
-  pool: boolean;
   /** count = wins on it; total = games on it. */
   won: Share;
 }
@@ -918,123 +850,31 @@ export interface Fearless {
 }
 
 /**
- * One player, champion or role the team's players answer can be cut to.
+ * One value a filter takes, with the team's games it keeps.
  */
-export interface ValueEntry {
-  /** The team's games with it in the window: 2 or more. */
-  played: number;
-  /** Send it back as `player`, `champion` or `role`. */
-  value: string;
-}
-
-export type WindowKind = typeof WindowKind[keyof typeof WindowKind];
-
-
-export const WindowKind = {
-  all: 'all',
-  season: 'season',
-  event: 'event',
-  meta: 'meta',
-  range: 'range',
-  season_range: 'season_range',
-  event_range: 'event_range',
-  last: 'last',
-} as const;
-
-/**
- * One window value (`all`, a season, an event or a patch range) with the team's games in it.
- */
-export interface WindowEntry {
-  /** Other `window` keys that name exactly the same games, e.g. the season- and event-scoped forms of a bare patch range; every route accepts them and answers with this window's answer. Sorted; empty when there are none. */
-  also?: string[];
-  /** Date (YYYY-MM-DD) of the team's earliest game in the window; null when no game of it has a start time. */
-  first: string | null;
-  /** What the window is; `meta` is the default patch range. */
-  kind: WindowKind;
-  /** Date (YYYY-MM-DD) of the team's latest game in the window; null as `first`. */
-  last: string | null;
-  /** The team's games in the window, before the data cut. */
-  played: number;
-  /** The value to send back as `window` (a season "2026", an event slug, a patch range "patches-16.12-16.15" or "2026~patches-16.12-16.15"). */
+export interface ValueGames {
+  /** The team's games with it, before the data cut. */
+  games: number;
+  /** Send it back as `window`, `patch` or `opponent`. */
   value: string;
 }
 
 /**
- * A team the opponent routes answer 200 for in the window.
+ * The values the filters of one team take.
  */
-export interface OpponentEntry {
-  /** The team's games against it in the window; 0 when never met. From 2, habits lists the bans aimed at it. */
-  played: number;
-  /** The opponent's name slug: the `opponent` value to send. */
-  team: string;
-}
-
-/**
- * One patch the team played, with its games.
- */
-export interface PatchEntry {
-  /** Sorted, unique event window keys (slugs from `Filters.windows`) for listed events with the team's games on this patch. */
-  events: string[];
-  /** The patch, e.g. "16.14": a start or end of a patch range. */
-  patch: string;
-  /** The team's games on this patch. */
-  played: number;
-  /** Sorted, unique season window keys for listed seasons with the team's games on this patch. */
-  seasons: string[];
-}
-
-/**
- * One side the side filter answers for in the window, with the games it counts.
- */
-export interface SideEntry {
-  /** The team's games on that side in the window. */
-  played: number;
-  /** The `side` value to send. */
-  value: Side;
-}
-
-/**
- * One game of the series the game_number filter answers for, with the games it counts.
- */
-export interface SliceEntry {
-  /** The team's games at that place in a series in the window. */
-  played: number;
-  /** The `game_number` value to send, 1-5. */
-  value: number;
-}
-
-/**
- * The windows a team can be scouted in.
- */
-export interface Filters {
-  /** Champions `champion` cuts /players to (the player's games on it, summed), most games first. */
-  champions?: ValueEntry[];
-  /** Events with the team's games, newest first (by latest game); `value` is the event name, its `window` key is the slug in `windows`. */
-  events: WindowEntry[];
+export interface FiltersOut {
+  /** Events (`window`, the event slug), newest first (by latest game). */
+  events: ValueGames[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** The meta window, e.g. "patches-16.8-16.10": the team's latest patches until 10 games, every team's games on those patches. The default window of the draft routes; none under 10 games. */
-  meta?: WindowEntry | null;
-  /** Every team an `opponent` answers 200 for in the window (matchup, sheet, habits), by slug; in a last-N window, the latest N games of both teams. A team not listed gives 422 `invalid_opponent`. */
-  opponents?: OpponentEntry[];
-  /** The patches the team played, oldest first. */
-  patches: PatchEntry[];
-  /** Players `player` cuts /players and /economy to, most games first. */
-  players?: ValueEntry[];
-  /** Roles `role` cuts /players and /economy to, top to support. */
-  roles?: ValueEntry[];
-  /** Seasons with the team's games, newest first (by latest game). */
-  seasons: WindowEntry[];
-  /** The sides every route with `side` answers for in the window, blue first, counted over all games; one not listed gives 404. */
-  sides?: SideEntry[];
-  /** The games of the series `game_number` answers for in the window (players and habits), in order; one not listed gives 404. */
-  slices?: SliceEntry[];
-  /** Patch ranges between two patches the team played that are not served: under 10 games or over 3 of the team's patches. A request for one is a 404 `window_not_found`. */
-  unavailable?: WindowEntry[];
+  /** Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`. */
+  opponents: ValueGames[];
+  /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
+  patches: ValueGames[];
+  /** Seasons (`window`), newest first (by latest game). */
+  seasons: ValueGames[];
   /** The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season). */
   window: string;
-  /** Every valid `window` value, the same in the VALORANT app: the meta window when there is one, `all`, each season and each event, then the served patch ranges ("patches-<a>-<b>", "<season>~patches-<a>-<b>", "<event>~patches-<a>-<b>") latest first, with games. Send nothing else. */
-  windows: WindowEntry[];
 }
 
 export type FirstThing = typeof FirstThing[keyof typeof FirstThing];
@@ -1047,16 +887,6 @@ export const FirstThing = {
   blood: 'blood',
   grubs: 'grubs',
 } as const;
-
-/**
- * A league fact: how often the game's winner had one first.
- */
-export interface FirstFact {
-  /** The first: tower, herald, dragon, blood or grubs. */
-  first: FirstThing;
-  /** count = games the winner had it; total = games someone had it. */
-  rate: Share;
-}
 
 /**
  * The league's rate for one first take, weighted by the team's own blue and red games.
@@ -1206,7 +1036,7 @@ export interface HabitsOut {
   after_loss: SideChoice | null;
   /** Games after winning the previous game of the series; null when none. */
   after_win: SideChoice | null;
-  /** Every champion they picked, banned or faced as an opponent pick, furthest from the league first: the size of `shrunk` minus the league's share, either way (ties: most games, then name). */
+  /** Every champion they picked, banned or had banned against them, most games first (ties by name). */
   champions: ChampionStat[];
   /** How the team's main champions hold up through a Fearless series, by game of the series (the whole window only: null with game_number or side). */
   fearless?: Fearless | null;
@@ -1359,22 +1189,6 @@ export interface LaneCounters {
 }
 
 /**
- * How the team plays the late game: grouped or split, read from where its players stand.
- *
- * From 20:00 on a position is read every 15 s: the players outside their base (more than
- * 3,500 units from their start; at least four) are grouped when they form one chain with no
- * gap over 4,500 units, else split. A style, not a forecast.
- */
-export interface LateStyle {
-  /** The team's games the snapshots come from. */
-  games: number;
-  /** count = snapshots with the players outside base grouped; total = snapshots with four or more players outside base (unit snapshots). */
-  grouped: Share;
-  /** The same over every other team's games in the window. */
-  league: Share;
-}
-
-/**
  * Team slug -> one entry per current player, top to support.
  */
 export type LedgerComfortLeft = {[key: string]: ComfortLeft[]};
@@ -1487,16 +1301,6 @@ export interface NextGame {
 }
 
 /**
- * A champion the team banned in each of the last two games and left open now.
- */
-export interface StreakEnded {
-  /** Champion name. */
-  champion: string;
-  /** Slug of the team that dropped the ban. */
-  team: string;
-}
-
-/**
  * The Fearless ledger of a series: what is locked and what each team has left.
  */
 export interface Ledger {
@@ -1516,8 +1320,6 @@ export interface Ledger {
   next_game: NextGame;
   /** Team slug -> its plan card for the next game; empty before game 1 and once the series ends. */
   plan: LedgerPlan;
-  /** Two-game ban streaks dropped now; empty before game 3 or once the series ends. */
-  streak_ended: StreakEnded[];
 }
 
 /**
@@ -1670,7 +1472,7 @@ export type StrengthWord = typeof StrengthWord[keyof typeof StrengthWord];
 
 export const StrengthWord = {
   close: 'close',
-  clear_edge: 'clear_edge',
+  edge: 'edge',
   none: 'none',
 } as const;
 
@@ -1691,12 +1493,12 @@ export interface SeasonStrength {
   records: SeasonStrengthRecords;
   /** The season the records count: the latest season of `team`'s games in the window; null when it has none. */
   season: number | null;
-  /** clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason. */
+  /** edge: the win shares differ by 15 points or more; close: less; none: no word, see reason. */
   word: StrengthWord;
 }
 
 /**
- * Two teams before a series: records, the bans they aim at each other, thin pools.
+ * Two teams before a series: records, the bans they aim at each other, small champion pools.
  */
 export interface MatchupOut {
   /** `opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool. */
@@ -1713,7 +1515,7 @@ export interface MatchupOut {
   strength: SeasonStrength;
   /** `opponent`'s 5 most frequent bans against `team` in the window, the same. */
   their_bans: Suggestion[];
-  /** Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate); `ready` is always true when present. */
+  /** Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate). */
   win?: WinEstimate | null;
   /** The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season). */
   window: string;
@@ -1740,48 +1542,54 @@ export interface Turret {
 }
 
 /**
- * Turrets, the first turret, dragons, vision and the league's firsts.
+ * Vision score per minute, the team's mean beside the league's.
+ */
+export interface Vision {
+  /** count = games with a value; total = the team's games in scope (10:00 or longer). */
+  games: Share;
+  /** Mean over the comparison set. */
+  league_vision_per_min: number;
+  /** The team's mean over its games with a value. */
+  vision_per_min: number;
+}
+
+/**
+ * Wards cleared per minute, the team's mean beside the league's latest event.
+ */
+export interface WardsCleared {
+  /** count = games with a value; total = the team's games in scope (10:00 or longer). */
+  games: Share;
+  /** Mean over the team's latest event, other teams. */
+  league_wards_cleared_per_min: number;
+  /** The team's mean over its games with a value. */
+  wards_cleared_per_min: number;
+}
+
+/**
+ * Turrets, the first turret, first takes, dragons and vision.
  */
 export interface ObjectivesOut {
-  /** Blue-side wins in that league and season. */
-  blue_wins: BlueWins;
-  /** The team's latest home league (competition) in scope, for the facts. */
-  competition: string;
   /** Control Wards bought per minute (the line), and the share placed past the halfway line between the bases (`placed`). */
   control_wards: ControlWards;
-  /** Share of the game's dragons they took, 0..1. */
-  dragon_share: MacroLine;
+  /** The dragons they took of all dragons. */
+  dragon_share: DragonShare;
   /** Herald, dragon and grubs: their first-take rate beside the league's for their side mix. */
   first_takes: FirstSide[];
   /** The game's first turret. */
   first_turret: FirstTake;
-  /** That league and season: how often the winner had each first. */
-  firsts: FirstFact[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start). */
   jungle?: Jungle | null;
-  /** Grouped or split late game; null when no game has a late-game snapshot. */
-  late_game?: LateStyle | null;
-  /** The season of that league, for the facts. */
-  season: number;
   /** The nine lane turrets, top1 to bot3. */
   turrets: Turret[];
   /** Vision score per minute. */
-  vision: MacroLine;
+  vision: Vision;
   /** Wards cleared per minute, against the team's latest event. */
-  wards_cleared: MacroLine;
+  wards_cleared: WardsCleared;
   /** The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season). */
   window: string;
 }
-
-export type PlayerTag = typeof PlayerTag[keyof typeof PlayerTag];
-
-
-export const PlayerTag = {
-  new_to_pro: 'new_to_pro',
-  new_this_split: 'new_this_split',
-} as const;
 
 export type TraitKey = typeof TraitKey[keyof typeof TraitKey];
 
@@ -1824,10 +1632,8 @@ export interface Trait {
  * One player of the team, with their champion pool in scope.
  */
 export interface Player {
-  /** A new_this_split lineup player's champions with other teams, most games first (history, never a forecast); `games` total = his games for them, `pool` as in `champions`. Empty for every other player. */
+  /** A lineup player who is new this split (no game for the team before the latest event in scope, though the team had an earlier one): his champions with other teams, most games first (history, never a forecast); `games` total = his games for them. Empty for every other player. */
   before?: PoolChampion[];
-  /** Pro games in the data, any team; null when unknown. */
-  career: number | null;
   /** Most games first (ties by name). */
   champions: PoolChampion[];
   /** Player name as the data gives it. */
@@ -1838,8 +1644,6 @@ export interface Player {
   role: Role | null;
   /** True in their first 15 pro games, and not only cut off by the data start. */
   rookie: boolean;
-  /** new_to_pro: the same as rookie; new_this_split: no game for the team before the latest event in scope, though the team had an earlier one. Empty when neither. */
-  tags?: PlayerTag[];
   /** The player's measures, in the order of `trait`; empty for players outside the lineup or without a role, and a measure with no game is left out. */
   traits?: Trait[];
 }
@@ -1881,28 +1685,10 @@ export interface PlayersOut {
   event: string | null;
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** Players of the previous event's core five (5+ games) still in the latest event's core five, 0 to 5; null with no earlier event, and with `player`, `role` or `champion`. */
-  kept: number | null;
   /** One per role, top to support. */
   players: Player[];
-  /** True when the league played a later event without them: confirm the lineup. Null with `player`, `role` or `champion`: the cut cannot narrow it. */
-  stale: boolean | null;
   /** The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season). */
   window: string;
-}
-
-/**
- * A series with a replay, in the index.
- */
-export interface ReplayEntry {
-  /** Date of the series' first game, YYYY-MM-DD. */
-  date: string;
-  /** count = scored steps hit; total = scored steps, over the series. */
-  hit: Share;
-  /** The series, the `date-team-team` key of /history. */
-  key: string;
-  /** The opponent's team slug. */
-  opponent: string;
 }
 
 export type StepKind = typeof StepKind[keyof typeof StepKind];
@@ -1944,14 +1730,6 @@ export interface ReplayGame {
 }
 
 /**
- * The team's series that can be replayed, newest first.
- */
-export interface ReplayIndexOut {
-  /** Newest first (ties by key). */
-  matches: ReplayEntry[];
-}
-
-/**
  * A series' drafts replayed: the board's call at each of the team's steps.
  */
 export interface ReplayOut {
@@ -1975,6 +1753,8 @@ export interface SheetOut {
   first_bans: ChampionCount[];
   /** Their first pick of the game: count = games; total = their games; top 6. */
   first_picks: ChampionCount[];
+  /** The team's held-up calls of the window, as in /flags. */
+  flags: Flag[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** `team`'s 5 most frequent bans against `opponent`, as in /matchup. */
@@ -1995,26 +1775,16 @@ export interface TeamEntry {
   colour?: string | null;
   /** ISO 3166 code in lower case, e.g. us. */
   country?: string | null;
-  /** Events (tournaments) the team played in that season, in date order, latest last. */
-  events: string[];
-  /** Text colour on the badge, #rrggbb. */
-  ink?: string | null;
+  /** The team's games in its latest season. */
+  games: number;
   /** Path of the team's logo on this host; null: show the badge. */
   logo?: string | null;
-  /** Path of the logo for a dark background, when it has one. */
-  logo_dark?: string | null;
   /** Display name. */
   name: string;
-  /** The team's games in that season. */
-  played: number;
   /** Where the team is from, for filters, e.g. "Korea", "Europe". */
   region?: string | null;
-  /** The team's latest season (year) with games. */
-  season: number | null;
   /** Name slug, lower case with hyphens, e.g. "example-esports": the team key in every path, query and body. */
   slug: string;
-  /** Team tag for the badge, e.g. "T1". */
-  tag: string;
 }
 
 export type PresenceParams = {
@@ -2117,11 +1887,6 @@ export type PlayersParams = {
   role?: Role | null;
   /** Only the pool rows on this champion; players without it are left out. */
   champion?: string | null;
-};
-
-export type ReplayParams = {
-  /** A series key from /history, `date-team-team`. None: the index. */
-  series?: string | null;
 };
 
 export type SheetParams = {
@@ -3048,7 +2813,7 @@ export const getFearlessUrl = () => {
 /**
  * Decision: which champions to save or deny for the later games of a Fearless series.
  *
- * Send the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.
+ * Send the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.
  * @summary Track what each team has left in a Fearless series
  */
 export const fearless = async (ledgerIn: LedgerIn, options?: RequestInit): Promise<fearlessResponse> => {
@@ -3110,7 +2875,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
     /**
  * Decision: which champions to save or deny for the later games of a Fearless series.
  *
- * Send the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.
+ * Send the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.
  * @summary Track what each team has left in a Fearless series
  */
 export const useFearless = <TError = ErrorOut,
@@ -3692,7 +3457,7 @@ export const getEconomyUrl = (team: string,
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export const economy = async (team: string,
@@ -3752,7 +3517,7 @@ export type EconomyQueryError = ErrorOut
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3769,7 +3534,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3786,7 +3551,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3797,7 +3562,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -3820,7 +3585,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 
 
 export type filtersResponse200 = {
-  data: Filters
+  data: FiltersOut
   status: 200
 }
 
@@ -3875,10 +3640,10 @@ export const getFiltersUrl = (team: string,
 }
 
 /**
- * Decision: which season or event window to scout this team in.
+ * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.
- * @summary List the windows one team can be scouted in
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * @summary List the values one team's filters take
  */
 export const filters = async (team: string,
     params?: FiltersParams, options?: RequestInit): Promise<filtersResponse> => {
@@ -3935,10 +3700,10 @@ export type FiltersQueryError = ErrorOut
 
 
 /**
- * Decision: which season or event window to scout this team in.
+ * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.
- * @summary List the windows one team can be scouted in
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * @summary List the values one team's filters take
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
  team: string,
@@ -3952,10 +3717,10 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: which season or event window to scout this team in.
+ * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.
- * @summary List the windows one team can be scouted in
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * @summary List the values one team's filters take
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
  team: string,
@@ -3969,10 +3734,10 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: which season or event window to scout this team in.
+ * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.
- * @summary List the windows one team can be scouted in
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * @summary List the values one team's filters take
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
  team: string,
@@ -3980,10 +3745,10 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Decision: which season or event window to scout this team in.
+ * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
- * The seasons, events and patches the team has games in before the data cut, with game counts, and the `window` values the team routes take. `ranges` lists every patch range inside a season, an event or all games, with its count and, when it is not served, why. Windows are seasons, events and patches, never day counts. For one window (`window`, else the default of the team routes, echoed in `window`): the `opponents`, `sides`, `slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with their games; a value not listed gives 404 or 422.
- * @summary List the windows one team can be scouted in
+ * The `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` "patches-<first>-<last>" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.
+ * @summary List the values one team's filters take
  */
 export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError = ErrorOut>(
  team: string,
@@ -4440,7 +4205,7 @@ export const getDraftHabitsUrl = (team: string,
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export const draftHabits = async (team: string,
@@ -4500,7 +4265,7 @@ export type DraftHabitsQueryError = ErrorOut
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -4517,7 +4282,7 @@ export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, 
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -4534,7 +4299,7 @@ export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, 
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -4545,7 +4310,7 @@ export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, 
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -5003,7 +4768,7 @@ export const getMatchupUrl = (team: string,
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
- * Both teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.
+ * Both teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.
  * @summary Compare one team with its next opponent before the series
  */
 export const matchup = async (team: string,
@@ -5063,7 +4828,7 @@ export type MatchupQueryError = ErrorOut
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
- * Both teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.
+ * Both teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.
  * @summary Compare one team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -5080,7 +4845,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
- * Both teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.
+ * Both teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.
  * @summary Compare one team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -5097,7 +4862,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
- * Both teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.
+ * Both teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.
  * @summary Compare one team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -5108,7 +4873,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
- * Both teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.
+ * Both teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.
  * @summary Compare one team with its next opponent before the series
  */
 export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError = ErrorOut>(
@@ -5188,7 +4953,7 @@ export const getObjectivesUrl = (team: string,
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export const objectives = async (team: string,
@@ -5248,7 +5013,7 @@ export type ObjectivesQueryError = ErrorOut
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -5265,7 +5030,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -5282,7 +5047,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -5293,7 +5058,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -5373,7 +5138,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export const players = async (team: string,
@@ -5433,7 +5198,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5450,7 +5215,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5467,7 +5232,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5478,7 +5243,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -5501,7 +5266,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 
 
 export type replayResponse200 = {
-  data: ReplayOut | ReplayIndexOut
+  data: ReplayOut
   status: 200
 }
 
@@ -5540,31 +5305,24 @@ export type replayResponseError = (replayResponse401 | replayResponse404 | repla
 export type replayResponse = (replayResponseSuccess | replayResponseError)
 
 export const getReplayUrl = (team: string,
-    params?: ReplayParams,) => {
-  const normalizedParams = new URLSearchParams();
+    series: string,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/replay?${stringifiedParams}` : `/api/teams/${team}/replay`
+  return `/api/teams/${team}/replay/${series}`
 }
 
 /**
  * Decision: would the board have named what this team took, step by step?
  *
- * With `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).
+ * `series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.
  * @summary Replay one series' drafts against the board's call
  */
 export const replay = async (team: string,
-    params?: ReplayParams, options?: RequestInit): Promise<replayResponse> => {
+    series: string, options?: RequestInit): Promise<replayResponse> => {
 
-  const res = await fetch(getReplayUrl(team,params),
+  const res = await fetch(getReplayUrl(team,series),
   {
     ...options,
     method: 'GET'
@@ -5585,30 +5343,30 @@ export const replay = async (team: string,
 
 
 export const getReplayQueryKey = (team: string,
-    params?: ReplayParams,) => {
+    series: string,) => {
     return [
-    `/api/teams/${team}/replay`, ...(params ? [params] : [])
+    `/api/teams/${team}/replay/${series}`
     ] as const;
     }
 
 
 export const getReplayQueryOptions = <TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(team: string,
-    params?: ReplayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
+    series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReplayQueryKey(team,params);
+  const queryKey =  queryOptions?.queryKey ?? getReplayQueryKey(team,series);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof replay>>> = ({ signal }) => replay(team,params, { signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof replay>>> = ({ signal }) => replay(team,series, { signal, ...fetchOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ReplayQueryResult = NonNullable<Awaited<ReturnType<typeof replay>>>
@@ -5618,12 +5376,12 @@ export type ReplayQueryError = ErrorOut
 /**
  * Decision: would the board have named what this team took, step by step?
  *
- * With `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).
+ * `series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.
  * @summary Replay one series' drafts against the board's call
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
-    params: undefined |  ReplayParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>> & Pick<
+    series: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof replay>>,
           TError,
@@ -5635,12 +5393,12 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would the board have named what this team took, step by step?
  *
- * With `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).
+ * `series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.
  * @summary Replay one series' drafts against the board's call
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
-    params?: ReplayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>> & Pick<
+    series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof replay>>,
           TError,
@@ -5652,27 +5410,27 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
 /**
  * Decision: would the board have named what this team took, step by step?
  *
- * With `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).
+ * `series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.
  * @summary Replay one series' drafts against the board's call
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
-    params?: ReplayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
+    series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
- * With `series` (a `key` of /history with `replay` true) each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. Without `series`, the series that can be replayed. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy).
+ * `series` is the `key` of a /history row with `replay` true. Each game of the series with the team's draft steps: the five names the board showed before the step (scored on data from before the series), what the team took, whether it was among them and the running hit count of the series. The lists repeat (`ban_in_list`, `pick_in_list` in /api/accuracy). A key without a replay: 404.
  * @summary Replay one series' drafts against the board's call
  */
 export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = ErrorOut>(
  team: string,
-    params?: ReplayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
+    series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getReplayQueryOptions(team,params,options)
+  const queryOptions = getReplayQueryOptions(team,series,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -5743,8 +5501,8 @@ export const getSheetUrl = (team: string,
 /**
  * Decision: what to keep on the desk during the draft.
  *
- * The lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.
- * @summary Print the one-page draft sheet against one opponent
+ * The source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.
+ * @summary Give the rows of the one-page draft sheet against one opponent
  */
 export const sheet = async (team: string,
     params: SheetParams, options?: RequestInit): Promise<sheetResponse> => {
@@ -5803,8 +5561,8 @@ export type SheetQueryError = ErrorOut
 /**
  * Decision: what to keep on the desk during the draft.
  *
- * The lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.
- * @summary Print the one-page draft sheet against one opponent
+ * The source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.
+ * @summary Give the rows of the one-page draft sheet against one opponent
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
@@ -5820,8 +5578,8 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
 /**
  * Decision: what to keep on the desk during the draft.
  *
- * The lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.
- * @summary Print the one-page draft sheet against one opponent
+ * The source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.
+ * @summary Give the rows of the one-page draft sheet against one opponent
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
@@ -5837,8 +5595,8 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
 /**
  * Decision: what to keep on the desk during the draft.
  *
- * The lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.
- * @summary Print the one-page draft sheet against one opponent
+ * The source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.
+ * @summary Give the rows of the one-page draft sheet against one opponent
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,
@@ -5848,8 +5606,8 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
 /**
  * Decision: what to keep on the desk during the draft.
  *
- * The lineup with pools, the most picked champions per role, first bans and picks, the bans of each team against the other (`our_bans`, `their_bans`): rows of the players, habits and matchup answers of the window put on one page, nothing counted anew.
- * @summary Print the one-page draft sheet against one opponent
+ * The source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.
+ * @summary Give the rows of the one-page draft sheet against one opponent
  */
 export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = ErrorOut>(
  team: string,

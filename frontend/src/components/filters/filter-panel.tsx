@@ -56,7 +56,6 @@ export type PanelProps = {
   defaultWindow?: string
   onWindow: (value: string) => void
   patches?: (Choice & { scopes?: string[] })[]
-  unavailable?: Record<string, number>
   labelOf?: (value: string) => string
   quick?: boolean
   fields: Field[]

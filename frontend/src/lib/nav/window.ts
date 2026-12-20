@@ -1,21 +1,21 @@
-import type { Filters } from '@/api/generated'
+const LEAGUES =
+  /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/
 
-const slugOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
+/** An event slug in words: "lec-spring-2026" is "LEC Spring 2026". */
+const eventLabel = (slug: string) =>
+  slug
+    .split('-')
+    .map((w) => (LEAGUES.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ')
 
-/** A window value from /filters in words: "Patches 16.11–16.17", "Season 2026", an event's own name. */
-export function windowLabel(value: string, filters?: Filters) {
+/** A window value from /filters in words: "Patches 16.11–16.17", "Season 2026", an event's name. */
+export function windowLabel(value: string) {
   if (value === 'all') return 'All games'
   if (/^\d{4}$/.test(value)) return `Season ${value}`
   const combined = value.match(/^(?:(\d{4})|(.+))~patches-(.+)-(.+)$/)
   if (combined) {
     const [, season, event, start, end] = combined
-    const prefix = season
-      ? `Season ${season}`
-      : (filters?.events.find((e) => slugOf(e.value) === event)?.value ?? event)
+    const prefix = season ? `Season ${season}` : eventLabel(event)
     const label = start === end ? `Patch ${start}` : `Patches ${start}–${end}`
     return `${prefix}, ${label}`
   }
@@ -24,7 +24,7 @@ export function windowLabel(value: string, filters?: Filters) {
   const patches = value.match(/^patches-(.+)-(.+)$/)
   if (patches)
     return patches[1] === patches[2] ? `Patch ${patches[1]}` : `Patches ${patches[1]}–${patches[2]}`
-  return filters?.events.find((e) => slugOf(e.value) === value)?.value ?? value
+  return value && eventLabel(value)
 }
 
 export function splitWindow(value: string): { scope: string; from?: string; to?: string } {

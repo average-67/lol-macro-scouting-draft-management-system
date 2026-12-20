@@ -1,5 +1,5 @@
 import { isSmall } from '@/lib/stats/count'
-import type { Player, PlayersOut } from '@/api/generated'
+import type { PlayersOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
@@ -17,23 +17,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as const
-
 function verdict(p: PlayersOut): Line[] {
-  const rookies = p.players.filter((pl) => pl.rookie || pl.tags?.includes('new_to_pro'))
+  const rookies = p.players.filter((pl) => pl.rookie)
   const thin = p.players.filter((pl) => isSmall(pl.played))
   const items: Line[] = []
-  if (p.stale)
-    items.push({
-      lead: `Check the lineup: they have not played since ${p.event}.`,
-      rest: 'The league has played a later event without them.',
-    })
-  else if (p.kept !== null)
-    items.push({
-      lead: `${p.kept} of 5 players stayed from the previous event's core.`,
-      rest: <>Lineup from {p.event}.</>,
-    })
-  else items.push({ lead: `Lineup from ${p.event}.`, rest: 'No earlier event to compare it with.' })
+  if (p.event)
+    items.push({ lead: `Lineup from ${p.event}.`, rest: "The team's latest game in this window." })
   if (rookies.length > 0)
     items.push({
       lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`,
@@ -57,7 +46,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
             key={pl.name}
             label={`${pl.role ?? 'Player'}: ${pl.name}`}
             rate={pl.played}
-            note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined}
+            note={pl.rookie ? 'New to pro' : undefined}
           />
         ))}
       </KpiStrip>
@@ -104,7 +93,6 @@ function Lineup({ p }: { p: PlayersOut }) {
               <TableHead>Role</TableHead>
               <TableHead>Player</TableHead>
               <TableHead>Flags</TableHead>
-              <TableHead className="text-right">Pro games</TableHead>
               <TableHead className="text-right">Played for the team</TableHead>
               <TableHead className="text-right">Top champion lane</TableHead>
             </TableRow>
@@ -118,9 +106,8 @@ function Lineup({ p }: { p: PlayersOut }) {
                   {pl.name}
                 </TableCell>
                 <TableCell className="text-label text-muted-foreground">
-                  {flags(pl) || '—'}
+                  {pl.rookie ? 'New to pro' : '—'}
                 </TableCell>
-                <TableCell className="xn text-right">{pl.career ?? '—'}</TableCell>
                 <TableCell className="text-right">
                   <Share value={pl.played} />
                 </TableCell>
@@ -147,12 +134,4 @@ function Lineup({ p }: { p: PlayersOut }) {
       )}
     </Section>
   )
-}
-
-const flags = (pl: Player) => {
-  const tags = pl.tags ?? []
-  return [
-    ...(pl.rookie && !tags.includes('new_to_pro') ? ['New to pro'] : []),
-    ...tags.map((t) => TAGS[t]),
-  ].join(', ')
 }

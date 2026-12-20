@@ -1,4 +1,4 @@
-import type { ChampionStat, HabitsOut, Role } from '@/api/generated'
+import type { ChampionStat, HabitsOut } from '@/api/generated'
 import { FilterBy } from '../filters/page-filters'
 import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
@@ -70,7 +70,6 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
         icon: <ChampionIcon name={c.champion} size={22} />,
         rate: c.picked,
         ref: c.league.total ? (100 * c.league.count) / c.league.total : undefined,
-        sub: <PlayedBy c={c} />,
       }))}
     />
   )
@@ -105,7 +104,6 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Champion</th>
-              <th className="py-1.5 font-medium">Role</th>
               <th className="py-1.5 text-right font-medium">Picked</th>
               <th className="py-1.5 text-right font-medium">Won</th>
               <th className="py-1.5 text-right font-medium">Banned against them</th>
@@ -113,7 +111,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
             </tr>
           </thead>
           <tbody>
-            <Limited items={pool} cols={6}>
+            <Limited items={pool} cols={5}>
               {(c) => <PoolRow key={c.champion} c={c} />}
             </Limited>
           </tbody>
@@ -149,7 +147,6 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
 }
 
 function PoolRow({ c }: { c: ChampionStat }) {
-  const role = Object.entries(c.roles).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
   return (
     <tr className="row-live h-11 border-b border-border">
       <td>
@@ -158,7 +155,6 @@ function PoolRow({ c }: { c: ChampionStat }) {
           <span className="font-medium">{c.champion}</span>
         </span>
       </td>
-      <td className="text-muted-foreground capitalize">{role ?? '—'}</td>
       <td className="text-right">
         <ShareBar value={c.picked} />
         <Share value={c.picked} />
@@ -170,22 +166,8 @@ function PoolRow({ c }: { c: ChampionStat }) {
         <Share value={c.banned_against} />
       </td>
       <td className="text-right">
-        <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
+        <LaneLeaders champion={c.champion} label="Answers" />
       </td>
     </tr>
-  )
-}
-
-/** Who plays it: the player with most games on it, out of the games they picked it. */
-function PlayedBy({ c }: { c: ChampionStat }) {
-  const [who, games] = Object.entries(c.played_by)[0] ?? []
-  if (!who) return null
-  return (
-    <span className="block text-caption text-faint">
-      {who}{' '}
-      <span className="xn">
-        {games}/{c.picked.count}
-      </span>
-    </span>
   )
 }

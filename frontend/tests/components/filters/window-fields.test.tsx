@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
 import { WindowChips } from '@/components/filters/window-fields'
-import { RANGE_RULE, windowFields } from '@/components/filters/window-parts'
+import { windowFields } from '@/components/filters/window-parts'
 import { Options } from '@/components/filters/select'
 
 globalThis.ResizeObserver ??= class {
@@ -94,23 +94,4 @@ it('resets one chip to its default and keeps the others when the result is serve
   expect(p.onWindow).toHaveBeenLastCalledWith('all')
   fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
   expect(p.onWindow).toHaveBeenLastCalledWith('2026~patches-12.08-13.00')
-})
-
-it('greys a range that is not served with its count and the range rule', () => {
-  chips(
-    props({
-      window: 'patches-10.00-10.00',
-      patches: [
-        { value: '10.00', label: '10.00' },
-        { value: '11.00', label: '11.00' },
-      ],
-      unavailable: { 'patches-10.00-11.00': 3 },
-    }),
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Edit patch: Patch: 10.00' }))
-  fireEvent.click(screen.getByRole('button', { name: /^to/i }))
-  const option = screen.getByRole('option', { name: /^11\.00/ })
-  expect(option.getAttribute('aria-disabled')).toBe('true')
-  expect(option.textContent).toContain('3 maps')
-  expect(option.textContent).toContain(RANGE_RULE)
 })
