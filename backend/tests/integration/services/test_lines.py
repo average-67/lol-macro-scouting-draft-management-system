@@ -6,8 +6,9 @@ import pytest
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.common import Suggestion
-from lol_draft.schemas.enums import CheckKey, SuggestionAction, WhyCode
+from lol_draft.schemas.enums import CheckKey, SuggestionAction, WhyCode, WindowKind
 from lol_draft.schemas.matchup import MatchupOut
+from lol_draft.schemas.window import Window
 from lol_draft.services.lines import build_lines
 from support.grid import FakeGrid, FakeTeam, counters_of, game
 
@@ -39,15 +40,18 @@ def _ban(champion: str, count: int) -> Suggestion:
     )
 
 
+ALL = Window(key="all", kind=WindowKind.all)
+
+
 def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: CounterDao) -> None:
     pair = MatchupOut.model_construct(
-        window="all",
+        window=ALL,
         games=6,
         our_bans=[_ban("Sejuani", 4), _ban("Zed", 2)],
         their_bans=[_ban("Ahri", 3)],
     )
     out = build_lines(counts, pair, A, B)
-    assert (out.window, out.games) == ("all", 6)
+    assert (out.window, out.games) == (ALL, 6)
     (mid,) = out.protect
     assert (mid.champion, mid.rate) == ("Ahri", Share(count=3, total=6))
     assert mid.in_pool_of == counts.lineup(A)["mid"]  # his own pool: protect

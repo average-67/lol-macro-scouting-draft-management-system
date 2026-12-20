@@ -137,7 +137,7 @@ def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestCli
     assert all(
         set(x) == {"champion", "rate", "elsewhere", "in_pool_of", "instead"} for x in out["target"]
     )
-    assert (out["window"], out["games"]) == ("all", pair["games"])
+    assert (out["window"], out["games"]) == (pair["window"], pair["games"])
     same = client.get(f"/api/teams/{A}/lines", params={"opponent": A})
     assert (same.status_code, same.json()["code"]) == (422, "same_team")
 

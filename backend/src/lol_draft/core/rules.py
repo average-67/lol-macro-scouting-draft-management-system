@@ -118,7 +118,10 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # lose career, kept, stale, tags, pool; objectives lose firsts, blue_wins, late_game; economy loses
 # the gold curve and closes_when_ahead; the ledger loses streak_ended; `Option` is x of n, no
 # `sure`, no lane_edge reason; the win chance is `blue` and `red` percent
-EXPORT_VERSION = 77
+# 78: golden round 2: window object (M1), option reasons and roles (M2, M3), repeats and games 1-5
+# (M5, M7), board win steps (M6), Fearless series state (M8), gold ladder and first takes (M9),
+# pool marks, lines, protect and ban lines as records (M10), history steps and filters (M13)
+EXPORT_VERSION = 78
 
 # games of the win_draft test (FINAL_LOL, 6 leagues): the draft added +0.0007 Brier, none in any
 WIN_DRAFT_GAMES = 446
