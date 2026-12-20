@@ -299,7 +299,9 @@ def evaluate(
     lane_cuts = _LaneCuts(t.players)
     score = _Score()
     ordered = games_in_order(t)
-    for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
+    # day walk-forward: a game is scored on the games of the days before it, so the meta and team
+    # tables are rebuilt once a day, not once a game (16k games made per-game rebuilds take hours)
+    for day, tied in groupby(ordered, key=lambda pair: _day(game_of[pair[0][0]["game"]])):
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
         # the lists of this batch read only the teams that play in it
@@ -320,7 +322,7 @@ def evaluate(
                     _previous(counts, handles, last, series),
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
                     lanes.get(game["game"], {}),
-                    lane_cuts.before(game["started_at"]),
+                    lane_cuts.before(day),
                     game["game_number"],
                 )
                 _score_game(drafter, played, score)
@@ -341,6 +343,10 @@ def evaluate(
     return Evaluation(
         rows=score.rows(), by_step=score.by_step(), tests=score.lane_test(), replay=score.replay
     )
+
+
+def _day(game: dict) -> datetime:
+    return game["started_at"].replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _in_order(draft: list[dict]) -> bool:

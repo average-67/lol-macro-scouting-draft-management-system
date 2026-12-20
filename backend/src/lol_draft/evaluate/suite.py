@@ -2,8 +2,10 @@
 # only the build database, so with workers they run in separate processes, each on its own
 # read-only connection; the results are joined in the one fixed order below.
 
+import logging
+import time
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -62,6 +64,7 @@ STAGES: dict[str, Stage] = {
     "flags": _one(flags_test),
     "traits": traits_tests,
 }
+log = logging.getLogger("lol_draft")
 EXTRA = frozenset({"roles"})  # what only `lol-draft evaluate` writes
 
 
@@ -90,8 +93,12 @@ def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
         found = {n: STAGES[n](build) for n in names}
     else:
         with ProcessPoolExecutor(min(workers, len(names))) as pool:
-            futures = {n: pool.submit(_stage, path, n, Sources.chosen) for n in names}
-            found = {n: f.result() for n, f in futures.items()}
+            started = time.monotonic()
+            futures = {pool.submit(_stage, path, n, Sources.chosen): n for n in names}
+            found = {}
+            for done in as_completed(futures):
+                found[futures[done]] = done.result()
+                log.info("evaluate %s done after %.0f s", futures[done], time.monotonic() - started)
     evaluation, report = found["draft"]
     repeats = found["repeat"]
     tests = [
