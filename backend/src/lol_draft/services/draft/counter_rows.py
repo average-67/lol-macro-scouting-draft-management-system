@@ -312,7 +312,11 @@ class LaneBook:
 # board serve them; a team under READY games has none (a rating of a few games is not read)
 # and the champions' wins and games, with the win_draft test's weight, games and gain
 def rating_rows(t: Seen, slugs: dict[str, str], win_draft: TestNote | None = None) -> Rows:
-    played = [g for g in t.games if g["winner"] is not None and g["league"] is not None]
+    played = [
+        g
+        for g in t.games
+        if g["winner"] is not None and g["league"] is not None and g["season"] is not None
+    ]
     if not played:
         return {"team_rating": [], "rating_fit": [], "champion_record": []}
     now = rated(played, max(g["season"] for g in played))
