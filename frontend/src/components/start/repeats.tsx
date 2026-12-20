@@ -1,8 +1,8 @@
 import type { HabitsOut } from '@/api/generated'
-import { Dumbbell } from '../viz/dumbbell'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Share } from '../shared/count'
 import { Block } from '../shared/layout'
+import { IconTiles } from './icon-tiles'
 import { repeatLabel } from '@/lib/text/flags'
 import { versusLeague } from '@/lib/text/verdict'
 
@@ -28,25 +28,40 @@ export function KeyFindings({ h }: { h: HabitsOut }) {
   )
 }
 
-/** Every repeat as team against league, one dot each. */
+/** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
 export function RepeatsList({ h }: { h: HabitsOut }) {
   if (h.repeats.length === 0) return null
+  const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
+    h.repeats
+      .filter((r) => r.kind === kind)
+      .slice(0, 10)
+      .map((r) => ({
+        champion: r.champion,
+        share: r.rate,
+        league: r.league,
+        verb: kind === 'ban' ? 'banned' : 'picked',
+      }))
+  const groups = [
+    ['Picks', tiles('pick'), 'bg-primary'],
+    ['Bans', tiles('ban'), 'bg-chart-3'],
+    ['First picks', tiles('first_pick'), 'bg-primary'],
+  ] as const
   return (
     <Block
       attn="repeat"
       title="Which bans and picks repeat?"
-      sub="Picks, bans and first picks in at least 2 games; the grey dot is the league"
+      sub="Picks, bans and first picks in at least 2 games; the tick is the league"
     >
-      <Dumbbell
-        label="Repeats, team against league"
-        teamName="They"
-        rows={h.repeats.slice(0, 10).map((r) => ({
-          key: `${r.kind}-${r.champion}`,
-          label: repeatLabel(r),
-          team: r.rate,
-          league: r.league,
-        }))}
-      />
+      <div className="grid gap-4">
+        {groups
+          .filter(([, items]) => items.length > 0)
+          .map(([name, items, tone]) => (
+            <div key={name} className="grid gap-2">
+              <h4 className="text-label font-medium text-muted-foreground">{name}</h4>
+              <IconTiles label={`${name} that repeat`} items={items} tone={tone} />
+            </div>
+          ))}
+      </div>
     </Block>
   )
 }
