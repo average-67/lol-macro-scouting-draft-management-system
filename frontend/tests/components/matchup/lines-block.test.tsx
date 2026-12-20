@@ -21,6 +21,8 @@ vi.mock('@/api/generated', async (orig) => ({
   }),
 }))
 
+vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+
 afterEach(cleanup)
 
 describe('LinesBlock', () => {
