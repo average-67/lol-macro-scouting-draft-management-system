@@ -8,7 +8,7 @@ from lol_draft.core.part import Part
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import ErrorCode, Role, Side
+from lol_draft.schemas.enums import ErrorCode, GameResult, Role, Side
 from lol_draft.schemas.errors import ErrorOut
 
 if TYPE_CHECKING:
@@ -145,10 +145,18 @@ HistoryOpponent = Annotated[
 ]
 
 
+HistoryResult = Annotated[
+    GameResult | None, Query(description="Only the team's games it won or lost.")
+]
+
+
 class HistoryCut(NamedTuple):
     opponent: str | None
     champion: str | None
     patch: str | None
+    player: str | None = None
+    side: Side | None = None
+    result: GameResult | None = None
 
 
 # the window defaults to every game: the meetings a coach looks for are not in the meta window
@@ -156,16 +164,32 @@ def history_filters(team: TeamPath, policy: Policy, window: WindowKey = None) ->
     return policy.filters(team, window or "all", None)
 
 
+class HistoryWho(NamedTuple):
+    champion: str | None
+    player: str | None
+    side: Side | None
+    result: GameResult | None
+
+
+def history_who(
+    champion: HistoryChampion = None,
+    player: PlayerName = None,
+    side: SideOnly = None,
+    result: HistoryResult = None,
+) -> HistoryWho:
+    return HistoryWho(champion, player, side, result)
+
+
 def history_cut(
     team: TeamPath,
     policy: Policy,
+    who: Annotated[HistoryWho, Depends(history_who)],
     opponent: HistoryOpponent = None,
-    champion: HistoryChampion = None,
     patch: HistoryPatch = None,
 ) -> HistoryCut:
     if opponent is not None:
         policy.pair(team, opponent)
-    return HistoryCut(opponent, champion, patch)
+    return HistoryCut(opponent, who.champion, patch, who.player, who.side, who.result)
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:

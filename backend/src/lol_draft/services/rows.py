@@ -41,6 +41,9 @@ class TeamGame:
     picks: dict[str, str] = field(default_factory=dict)  # role -> champion
     order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
+    steps: list[tuple[int, str, str, str | None, str | None]] = field(
+        default_factory=list
+    )  # the whole draft in order: (seq, kind, team, champion, role), both teams
     day: str = ""  # the game's start date, YYYY-MM-DD
     patch: str | None = None
 
@@ -91,6 +94,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 day=g["started_at"].date().isoformat() if g["started_at"] else "",
                 patch=g["patch"],
             )
+            tg.steps = [(r["seq"], r["kind"], r["team"], r["champion"], r["role"]) for r in actions]
             for r in actions:
                 if r["champion"] is not None:
                     tg.taken.setdefault(r["champion"], r["seq"])

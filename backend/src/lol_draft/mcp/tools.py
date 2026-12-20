@@ -67,6 +67,13 @@ TOOLS = (
             "opponent": OPPONENT,
             "champion": {"type": "string", "description": "Only games with this champion."},
             "patch": {"type": "string", "description": 'Only games on this patch, e.g. "16.14".'},
+            "player": {"type": "string", "description": "Only games this player played."},
+            "side": {"type": "string", "enum": ["blue", "red"], "description": "Only this side."},
+            "result": {
+                "type": "string",
+                "enum": ["won", "lost"],
+                "description": "Only won or lost.",
+            },
         },
     ),
     Tool(

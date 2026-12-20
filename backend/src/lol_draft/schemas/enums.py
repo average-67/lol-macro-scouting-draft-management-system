@@ -87,6 +87,11 @@ class Side(StrEnum):
     red = "red"
 
 
+class GameResult(StrEnum):
+    won = "won"
+    lost = "lost"
+
+
 class Role(StrEnum):
     top = "top"
     jungle = "jungle"
