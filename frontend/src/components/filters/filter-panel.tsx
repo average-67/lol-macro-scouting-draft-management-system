@@ -57,7 +57,6 @@ export type PanelProps = {
   onWindow: (value: string) => void
   patches?: (Choice & { scopes?: string[] })[]
   labelOf?: (value: string) => string
-  changes?: string[]
   quick?: boolean
   fields: Field[]
   answer?: { value: string; games: number } | null
@@ -237,16 +236,6 @@ export function FilterPanel(p: PanelProps) {
       {optional.map((f) => (
         <Control key={f.key} f={f} />
       ))}
-      {p.changes && p.changes.length > 0 && (
-        <div className="col-span-2 !block text-label text-muted-foreground">
-          <p className="font-medium">Changes</p>
-          <ul>
-            {p.changes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   )
   const trigger = (

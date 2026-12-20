@@ -43,7 +43,17 @@ export function GamesLink({ children, items, load }: GamesLinkProps) {
           ) : list.length === 0 ? (
             <li>none in this window</li>
           ) : (
-            list.map((g) => <li key={g.id}>{g.label}</li>)
+            list.map((g) =>
+              g.divider ? (
+                <li key={g.id} className="my-0.5 flex items-center gap-2" aria-label={g.label}>
+                  <span className="h-px flex-1 bg-border" />
+                  <span>{g.label}</span>
+                  <span className="h-px flex-1 bg-border" />
+                </li>
+              ) : (
+                <li key={g.id}>{g.label}</li>
+              ),
+            )
           )}
         </ul>
       )}
