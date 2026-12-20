@@ -6,6 +6,7 @@ import { clock, isSmall, xOfN } from '@/components/viz/format'
 import { PoolGrid } from '@/components/viz/pool-grid'
 import { StepLine } from '@/components/viz/step-line'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
+import { Waffle } from '@/components/viz/waffle'
 
 describe('format, clock', () => {
   it('prints x of n and greys under 8 games', () => {
@@ -107,5 +108,60 @@ describe('TimelineStrip', () => {
     expect(items[0]).toContain('5:30')
     expect(items[1]).toContain('10 of 20 games')
     expect(screen.getByLabelText('Grubs: 5:30, 3 of 4 games')).toBeTruthy()
+  })
+})
+
+describe('TimelineStrip axis', () => {
+  it('ticks the round axis in seconds and dims small marks', () => {
+    render(
+      <TimelineStrip
+        axis="round"
+        unit="rounds"
+        marks={[
+          { label: 'Plant', seconds: 140, sample: { count: 2, total: 5 } },
+          { label: 'Contact', seconds: 25, sample: { count: 30, total: 40 } },
+        ]}
+      />,
+    )
+    for (const t of ['0 s', '25 s', '50 s', '75 s', '100 s'])
+      expect(screen.getByText(t)).toBeTruthy()
+    const items = screen.getAllByRole('listitem').map((l) => l.textContent)
+    expect(items[0]).toContain('Contact')
+    expect(items[1]).toContain('2 of 5 rounds')
+    expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('opacity')).toBe('0.4')
+    expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('cx')).toBe('325')
+  })
+
+  it('keeps the game axis ticks by default', () => {
+    render(<TimelineStrip marks={[]} />)
+    expect(screen.getByText('15 min')).toBeTruthy()
+  })
+})
+
+describe('Waffle', () => {
+  const squares = (c: HTMLElement) => [
+    c.querySelectorAll('[data-filled]').length,
+    c.querySelectorAll('figure div > *').length,
+  ]
+  it('fills 12 of 20', () => {
+    const { container } = render(<Waffle label="Won" share={{ count: 12, total: 20 }} />)
+    expect(squares(container)).toEqual([12, 20])
+  })
+  it('greys under 8 games', () => {
+    const { container } = render(<Waffle label="Won" share={{ count: 5, total: 7 }} />)
+    expect(container.firstElementChild?.className).toContain('opacity-50')
+  })
+  it('scales past the cap and keeps the true n', () => {
+    const { container } = render(
+      <Waffle label="Won" share={{ count: 300, total: 1000 }} unit="rounds" />,
+    )
+    expect(squares(container)).toEqual([30, 100])
+    expect(screen.getByText(/300 of 1000 rounds/)).toBeTruthy()
+    expect(screen.getByText(/each square about 10/)).toBeTruthy()
+  })
+  it('says none for a zero total', () => {
+    const { container } = render(<Waffle label="Won" share={{ count: 0, total: 0 }} />)
+    expect(squares(container)[1]).toBe(0)
+    expect(screen.getByText(/none in this window/)).toBeTruthy()
   })
 })
