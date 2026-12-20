@@ -110,7 +110,7 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 9: gold curve splits suppressed together at each minute
 # 8: health counts scouted teams; 7: filters and reference as answers rows, health from the
 # manifest, zstd; 6: hidden rates, suppressed markers; 5: health without mode or dates
-# 77: golden round 1: `pick_reply` (76) and the per-answer diet (76) together
+# 77: golden round 1: `pick_reply` (76), the per-answer diet (76), slim `/filters` and `/teams`
 # 76: `pick_reply` counters: the team's picks after the enemy's last pick and after the previous
 # draft action, in the team's latest event
 # 75: merged with the league presence (`/api/champions/presence`, table `champion_presence`)

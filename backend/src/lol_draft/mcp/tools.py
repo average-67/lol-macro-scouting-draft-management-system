@@ -20,7 +20,7 @@ GAME: Prop = {"type": "integer", "minimum": 1, "maximum": 5, "description": "Onl
 class Tool:
     name: str
     description: str
-    path: str  # the endpoint; {team} comes from the arguments
+    path: str  # the endpoint; {team} and {series} come from the arguments
     properties: dict[str, Prop] = field(default_factory=dict)
     required: tuple[str, ...] = ()
     count_note: str | None = "Every share comes as count of total; the client greys a small total."
@@ -54,8 +54,8 @@ TOOLS = (
     Tool("list_teams", "List the teams that can be scouted, with their slugs.", "/api/teams"),
     _team(
         "get_filters",
-        "List the windows (with first and last date), opponents, players and champions of one "
-        "team.",
+        "List the seasons, events and patches of one team with their games, and the opponents "
+        "that answer in a window.",
         "filters",
     ),
     _team(
@@ -72,16 +72,20 @@ TOOLS = (
     Tool(
         "get_replay",
         "Replay a series' drafts: the board's call at each of the team's steps against what it "
-        "took, with a running hit count. Without series, the series that can be replayed.",
-        "/api/teams/{team}/replay",
+        "took, with a running hit count. The series is a get_history key with replay true.",
+        "/api/teams/{team}/replay/{series}",
         {
             "team": TEAM,
             "series": {"type": "string", "description": "A series key from get_history."},
         },
-        ("team",),
+        ("team", "series"),
     ),
     _pair("get_matchup", "Compare a team with its next opponent before the series.", "matchup"),
-    _pair("get_sheet", "The one-page draft sheet against one opponent.", "sheet"),
+    _pair(
+        "get_sheet",
+        "The rows of the draft sheet against one opponent: players, first bans, bans, flags.",
+        "sheet",
+    ),
     _team(
         "get_players",
         "A team's lineup with each player's champion pool.",

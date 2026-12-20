@@ -1,4 +1,4 @@
-from typing import Annotated, Any, NamedTuple
+from typing import TYPE_CHECKING, Annotated, Any, NamedTuple
 
 from fastapi import Depends, Path, Query, Request
 
@@ -10,6 +10,9 @@ from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
 from lol_draft.schemas.enums import ErrorCode, Role, Side
 from lol_draft.schemas.errors import ErrorOut
+
+if TYPE_CHECKING:
+    from fastapi.dependencies.models import Dependant
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
@@ -66,6 +69,25 @@ SideOnly = Annotated[Side | None, Query(description="Only the team's games on th
 SideFilter = Annotated[
     Side | None, Query(description="Only the team's games on this side; not with game_number.")
 ]
+
+
+# Game filters (window, opponent, game_number, side, patch, phase) narrow the games an answer
+# counts; row filters (player, role, champion) narrow its rows. A route that cannot apply one of
+# them says so instead of ignoring it.
+FILTER_NAMES = frozenset(
+    {"window", "opponent", "game_number", "side", "patch", "phase", "player", "role", "champion"}
+)
+
+
+def _query_names(dependant: Dependant) -> set[str]:
+    names = {p.alias for p in dependant.query_params}
+    return names.union(*(_query_names(d) for d in dependant.dependencies))
+
+
+def only_applicable(request: Request) -> None:
+    declared = _query_names(request.scope["route"].dependant)
+    for name in sorted((FILTER_NAMES & request.query_params.keys()) - declared):
+        raise InvalidInput(ErrorCode.invalid_request, field=name, reason="filter_not_applicable")
 
 
 def get_catalog(request: Request) -> Catalog:
@@ -174,6 +196,7 @@ def side_part(side: SideOnly = None) -> Part:
 
 RowCutFilter = Annotated[RowCut, Depends(row_cut)]
 RoleCutFilter = Annotated[RowCut, Depends(role_cut)]
+Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
 HistoryFilters = Annotated[Filters, Depends(history_filters)]

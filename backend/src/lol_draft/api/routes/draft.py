@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from lol_draft.api.deps import Counters, Opponent, Policy, TeamPath, problem
+from lol_draft.api.deps import Applicable, Counters, Opponent, Policy, TeamPath, problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.ledger import Ledger
@@ -25,6 +25,7 @@ def router() -> APIRouter:
 
     @r.get(
         "/teams/{team}/forecast",
+        dependencies=[Applicable],
         summary="Forecast one team's first bans and first picks",
         description="Decision: which champions to ban in phase 1 against this team.\n\n"
         "Before the draft: the team's likeliest bans at the first step and first "

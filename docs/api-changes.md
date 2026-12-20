@@ -39,6 +39,19 @@ For the frontend owner. Export version 74. Route by route, old field to new fiel
 
 `ban_in_list`, `ban_names_gone`, `pick_in_list`, `pick_first`, `next_game_in_list`, `instead_in_list`, `win_gate`, `win_estimate`, `win_draft`, `ban_line`, `protect`, `after_win_red`, `gd15`, `cs15`, `vision`, `wards_cleared`, `dragon_share`, `outer_plates`, `control_wards`, `fresh_picks`, `maps_wards`, `lane_flag`, `ban_impact`, `proven_bans`, `player_pools`, `champion_habits`, `head_to_head`, `replay_next_action`, and the thirteen `trait_*`. `history_only` codes: `side_by_game`, `our_bans`, `their_bans`, `jungle_start`, `kill_maps`, `death_maps`, `match_history`, `last_games`, `first_takes`, `turrets`.
 
+# Wave 0 step 4 (routes and filters)
+
+| Route | Change |
+| -- | -- |
+| `GET /api/countries` | already gone (it became `GET /api/players` with the refactor); a team row and `/api/players` carry `country` |
+| `GET /api/teams` | rows are `slug, name, games, country, region, colour, logo`. Gone: `tag`, `season`, `events`, `played` (now `games`), `ink`, `logo_dark`. `region` stays: the places rule of AGENTS.md |
+| `GET /api/teams/{team}/replay` | now `GET /api/teams/{team}/replay/{series}`; the index (`?series` empty) is gone: list `/history` rows with `replay: true` |
+| `GET /api/teams/{team}/filters` | `{window, games, seasons, events, patches, opponents}`, each list `[{value, games}]`. `events[].value` is the event slug (what `window` takes), `patches[].value` the patch (`16.14`), `opponents[].value` the team slug (was `team`, `played`). Gone: `windows`, `meta`, `unavailable`, `also`, `sides`, `slices`, `players`, `champions`, `roles`, `kind`, `first`, `last`, `seasons`/`events` on a patch. Send a patch range as `window="patches-<first>-<last>"` over two listed patches; no window gives the default as before |
+| `GET /api/teams/{team}/sheet` | stays, the planner source: `players`, `first_bans`, `first_picks`, `our_bans`, `their_bans`, and new `flags` (the `/flags` rows of the window) |
+| every team route | a filter query parameter the route does not take is 422 `invalid_request` with params `field` and `reason: filter_not_applicable` (it was ignored). Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow games, row filters (`player`, `role`, `champion`) narrow rows. `habits` has no `opponent`: read the opponent's bans in `/matchup` |
+
+Export version is unchanged (stored answers keep their shape; the replay index row is no longer written).
+
 ## Not changed yet (later steps)
 
 `/countries`, `/sheet` keep their routes; `/filters` keeps `windows`, `unavailable`, `meta`, `also`, `ranges`; `lift`, `shrunk`, `strength`, `band_as_*`, `ready`, `closes_when_ahead`, gold curves are still served. They go in the route and per-answer steps.
@@ -58,3 +71,5 @@ Field by field against "which coach question does it answer". Same route names; 
 | `/flags` | none | the `gd15` flag is still raised from the 10-game, 500-gold rule, computed from `gold_at_15` and `games` |
 
 Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lanes` on the board.
+
+`lift`, `shrunk`, `strength`, `band_as_*`, `ready`, `closes_when_ahead`, gold curves are still served. They go in the per-answer step.

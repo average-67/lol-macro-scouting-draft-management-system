@@ -1,10 +1,16 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
+from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
 from lol_draft.schemas.accuracy import AccuracyOut
-from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, PlayerPlacesOut, TeamEntry
+from lol_draft.schemas.catalog import (
+    ChampionEntry,
+    FiltersOut,
+    HealthOut,
+    PlayerPlacesOut,
+    TeamEntry,
+)
 from lol_draft.schemas.enums import ErrorCode, Feature
 
 NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
@@ -86,19 +92,21 @@ def router() -> APIRouter:
 
 
 def scoped() -> APIRouter:
-    r = APIRouter(prefix="/api/teams/{team}", tags=["data"])
+    r = APIRouter(prefix="/api/teams/{team}", tags=["data"], dependencies=[Applicable])
 
     @r.get(
         "/filters",
-        summary="List the windows one team can be scouted in",
-        description="Decision: which season or event window to scout this team in.\n\n"
-        "The seasons, events and patches the team has games in before the data cut, with game "
-        "counts, and the `window` values the team routes take. `ranges` lists every patch range "
-        "inside a season, an event or all games, with its count and, when it is not served, why. "
-        "Windows are seasons, events and patches, never day counts. For one window (`window`, "
-        "else the default of the team routes, echoed in `window`): the `opponents`, `sides`, "
-        "`slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with "
-        "their games; a value not listed gives 404 or 422.",
+        summary="List the values one team's filters take",
+        description="Decision: which season, event, patch or opponent to cut this team's "
+        "answers to.\n\n"
+        "The `seasons` and `events` (the `window` to send) and the `patches` the team has games "
+        "in before the data cut, with their game counts, never day counts; and, for one window "
+        "(`window`, else the default of the team routes, echoed in `window`), the `opponents` "
+        "the opponent routes answer for. A patch range is `window` "
+        '"patches-<first>-<last>" over two patches listed here. Game filters (`window`, '
+        "`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer "
+        "counts, row filters (`player`, `role`, `champion`) its rows; a filter the route "
+        "cannot apply gives 422 `invalid_request`.",
         response_description="Filter values, newest first.",
         responses=problem(
             404,
@@ -110,7 +118,7 @@ def scoped() -> APIRouter:
     )
     def filters(
         team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
-    ) -> Filters:
+    ) -> FiltersOut:
         f = policy.filters(team, window, None, meta=True)
         return catalog.filter_values(team, f.window, f.games)
 

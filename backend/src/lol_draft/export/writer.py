@@ -51,7 +51,7 @@ from lol_draft.services.draft import counter_rows
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
 
-    from lol_draft.schemas.catalog import Filters, TeamEntry
+    from lol_draft.schemas.catalog import Filters, TeamRow
 
 
 log = logging.getLogger("lol_draft.export")
@@ -290,7 +290,7 @@ class Exporter:
         frame = pack(json.dumps(payload))
         self.rows["answers"].append({"feature": feature, **key.cuts(), "payload": frame})
 
-    def _league(self, entries: list[TeamEntry]) -> None:
+    def _league(self, entries: list[TeamRow]) -> None:
         # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
         champions = counters.champions(self.conn)
@@ -419,14 +419,13 @@ class Exporter:
         w = team_last_key(window, *slugs) if is_last(window) else window
         return _dump(matchup.build(self.conn, w, slugs, comfort))
 
-    # per team: the index in no slice and each series under its key; written once, in the parent
+    # per team: each series under its key; written once, in the parent
     def _replays(self, teams: list[str]) -> None:
         by_team = self.replays.build()
         for team in teams:
             found = by_team.get(self.ids[team])
             if not found:
                 continue
-            self._answer(Feature.replay, _dump(replay.index(found)), AnswerKey.of(team, ""))
             for key, out in sorted(found.items()):
                 self._answer(Feature.replay, _dump(out), AnswerKey.for_series(team, key))
 

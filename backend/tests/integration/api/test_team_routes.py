@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from lol_draft.api.app import create_app
 from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.enums import MapKind
+from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
@@ -95,17 +96,19 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
     assert other["our_bans"] == out["their_bans"]
 
 
-# the sheet is the stored players, habits and matchup answers put together
+# the sheet is the stored players, habits, matchup and flags answers put together
 def test_sheet_uses_only_answers(client: TestClient) -> None:
     params = {"opponent": B, "window": "all"}
     sheet = client.get(f"/api/teams/{A}/sheet", params=params).json()
     players = client.get(f"/api/teams/{A}/players", params={"window": "all"}).json()
     habits = client.get(f"/api/teams/{A}/habits", params={"window": "all"}).json()
     matchup = client.get(f"/api/teams/{A}/matchup", params=params).json()
+    flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()
     composed = sheet_service.compose(
         PlayersOut.model_validate(players),
         HabitsOut.model_validate(habits),
         MatchupOut.model_validate(matchup),
+        FlagsOut.model_validate(flags),
     )
     assert sheet == {**composed.model_dump(mode="json"), "window": "all", "games": 24}
     assert sheet["our_bans"] == matchup["our_bans"]
