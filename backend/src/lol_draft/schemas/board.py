@@ -4,7 +4,7 @@ from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.rating import WinEstimate
+from lol_draft.schemas.rating import BoardWin
 from lol_draft.schemas.rules import SeriesState
 from lol_draft.schemas.window import Window
 
@@ -50,7 +50,7 @@ class Board(Out):
         description="Team slug -> role -> the player of the team's latest game in that role; "
         "their pools are in /api/teams/{team}/players."
     )
-    win: WinEstimate | None = Field(
+    win: BoardWin | None = Field(
         default=None,
         description="The first team's chance of winning a game against the second, from their "
         "ratings and the side, before the draft; null when either team has under 10 rated "

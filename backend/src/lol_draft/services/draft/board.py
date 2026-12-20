@@ -2,10 +2,12 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.evidence import Share
+from lol_draft.core.rules import WIN_DRAFT_GAMES
 from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import StepOptions
 from lol_draft.schemas.enums import Role, WindowKind
+from lol_draft.schemas.rating import BoardWin, DraftChange, WinStep
 from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.replies import after_list
@@ -17,7 +19,7 @@ from lol_draft.services.rules import series_state
 if TYPE_CHECKING:
     from lol_draft.core.draft import Kind
     from lol_draft.dao.counters import CounterDao
-    from lol_draft.schemas.rules import SeriesIn
+    from lol_draft.schemas.rules import SeriesIn, SeriesState
 
 type Picked = dict[str, list[tuple[str, str | None]]]
 
@@ -96,6 +98,19 @@ def window(counts: CounterDao) -> CountsWindow:
     )
 
 
+# no proven draft effect: every step carries the rating-and-side numbers
+def board_win(counts: CounterDao, s: SeriesIn, state: SeriesState) -> BoardWin | None:
+    base = estimate(counts.team_ratings(), *s.teams, {t: t for t in s.teams})
+    if base is None:
+        return None
+    last = state.next.seq if state.next else len(s.games[-1].actions) if s.games else 0
+    return BoardWin(
+        **base.model_dump(),
+        steps=[WinStep(step=i, blue=base.blue, red=base.red) for i in range(1, last + 1)],
+        draft_change=DraftChange(games=WIN_DRAFT_GAMES, none_seen=True),
+    )
+
+
 def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     state = series_state(s)
     lineups = {team: counts.lineup(team) for team in s.teams}
@@ -108,7 +123,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         "lineups": {t: {Role(r): p for r, p in lineup.items()} for t, lineup in lineups.items()},
         "seen_this_split": seen,
         "lanes": lane_matches(counts, s.teams, picked),
-        "win": estimate(counts.team_ratings(), *s.teams, {t: t for t in s.teams}),
+        "win": board_win(counts, s, state),
     }
     step, team = state.next, state.next_team
     if step is None or team is None:

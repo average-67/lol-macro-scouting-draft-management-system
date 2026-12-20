@@ -341,7 +341,7 @@
           "win": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WinEstimate"
+                "$ref": "#/components/schemas/BoardWin"
               },
               {
                 "type": "null"
@@ -418,6 +418,49 @@
           "teams"
         ],
         "title": "BoardIn",
+        "type": "object"
+      },
+      "BoardWin": {
+        "description": "The win chance on the board: rating and side at each draft step, unmoved by the picks.",
+        "properties": {
+          "blue": {
+            "description": "`team`'s chance of winning a game on blue, percent.",
+            "title": "Blue",
+            "type": "integer"
+          },
+          "draft_change": {
+            "$ref": "#/components/schemas/DraftChange"
+          },
+          "records": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played.",
+            "title": "Records",
+            "type": "object"
+          },
+          "red": {
+            "description": "`team`'s chance of winning a game on red, percent.",
+            "title": "Red",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "One per step from 1 to the next step, equal to blue and red: no draft effect is proven.",
+            "items": {
+              "$ref": "#/components/schemas/WinStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blue",
+          "red",
+          "records",
+          "steps",
+          "draft_change"
+        ],
+        "title": "BoardWin",
         "type": "object"
       },
       "BucketRow": {
@@ -764,14 +807,9 @@
             "description": "Each team's latest games counted for its habits (15).",
             "title": "Team Games",
             "type": "integer"
-          },
-          "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The league window counted: kind `meta`, `patches` its first and last patch, `key` the range as team routes take it."
           }
         },
         "required": [
-          "window",
           "league_games",
           "patches",
           "player_games",
@@ -799,6 +837,27 @@
           "total"
         ],
         "title": "Coverage",
+        "type": "object"
+      },
+      "DraftChange": {
+        "description": "What the draft did to the win chance in the games tested.",
+        "properties": {
+          "games": {
+            "description": "Games tested: the draft's champions added to rating and side.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "none_seen": {
+            "description": "True: the draft moved the chance in none of the leagues tested, so the numbers stay the same at every step.",
+            "title": "None Seen",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "games",
+          "none_seen"
+        ],
+        "title": "DraftChange",
         "type": "object"
       },
       "DragonShare": {
@@ -867,8 +926,9 @@
             "type": "array"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -1042,8 +1102,9 @@
             "type": "array"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -1245,8 +1306,9 @@
             "type": "integer"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -1362,50 +1424,6 @@
         "title": "GameIn",
         "type": "object"
       },
-      "GameNumberRow": {
-        "description": "The team's drafts in one game number of the series.",
-        "properties": {
-          "game_number": {
-            "description": "Game number in the series, 1 to 5.",
-            "title": "Game Number",
-            "type": "integer"
-          },
-          "games": {
-            "description": "Their games with this number in scope.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "new_picks": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = picks no player of the lineup had played earlier in the window; total = their picks of this number."
-          },
-          "top_bans": {
-            "description": "Most banned: count = games; total = their games of this number; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Top Bans",
-            "type": "array"
-          },
-          "top_picks": {
-            "description": "Most picked: count = games; total = their games of this number; top 6.",
-            "items": {
-              "$ref": "#/components/schemas/ChampionCount"
-            },
-            "title": "Top Picks",
-            "type": "array"
-          }
-        },
-        "required": [
-          "game_number",
-          "games",
-          "top_picks",
-          "top_bans",
-          "new_picks"
-        ],
-        "title": "GameNumberRow",
-        "type": "object"
-      },
       "GameSide": {
         "description": "How `opponent` started one game number of a series, over every series in the window.",
         "properties": {
@@ -1481,21 +1499,6 @@
             ],
             "description": "Games after winning the previous game of the series; null when none."
           },
-          "by_game_number": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/GameNumberRow"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Games 1 to 5 of the series (the whole window only: null with game_number or side).",
-            "title": "By Game Number"
-          },
           "champions": {
             "description": "Every champion they picked, banned or had banned against them, most games first (ties by name).",
             "items": {
@@ -1540,14 +1543,6 @@
             "$ref": "#/components/schemas/Record",
             "description": "Win record in scope."
           },
-          "repeats": {
-            "description": "Picks, bans and first picks they took in at least 2 games, most games first; empty under 8 games in scope.",
-            "items": {
-              "$ref": "#/components/schemas/Repeat"
-            },
-            "title": "Repeats",
-            "type": "array"
-          },
           "starts": {
             "description": "The four side and pick order starts.",
             "items": {
@@ -1557,8 +1552,9 @@
             "type": "array"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -1569,7 +1565,6 @@
           "starts",
           "after_loss",
           "after_win",
-          "repeats",
           "window",
           "games"
         ],
@@ -1802,8 +1797,9 @@
             "description": "count = listed series the team won; total = listed series (those with a game left)."
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2244,12 +2240,6 @@
             "title": "Minutes",
             "type": "array"
           },
-          "no_data": {
-            "default": false,
-            "description": "True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
-            "title": "No Data",
-            "type": "boolean"
-          },
           "phases": {
             "default": [],
             "description": "Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer.",
@@ -2264,8 +2254,9 @@
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2355,8 +2346,9 @@
             "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate)."
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2498,8 +2490,9 @@
             "description": "Wards cleared per minute, against the team's latest event."
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -2530,10 +2523,13 @@
             "type": "integer"
           },
           "flex": {
-            "default": false,
-            "description": "More than one role holds over 10% of the champion's league picks.",
+            "default": [],
+            "description": "Other roles the league plays it in (20%+ of its recent league picks).",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
             "title": "Flex",
-            "type": "boolean"
+            "type": "array"
           },
           "role": {
             "anyOf": [
@@ -2545,15 +2541,6 @@
               }
             ],
             "description": "Picks: the role it would fill. Bans: the enemy role whose player wants it most. Null when no role applies."
-          },
-          "roles": {
-            "default": [],
-            "description": "The roles the league plays it in, most picks first. Picks: only the roles the team still has open. A record, not a tested call.",
-            "items": {
-              "$ref": "#/components/schemas/RoleCount"
-            },
-            "title": "Roles",
-            "type": "array"
           },
           "total": {
             "description": "The sample of the headline count; see `count`.",
@@ -2933,8 +2920,9 @@
             "type": "array"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -3066,45 +3054,6 @@
         ],
         "title": "Record",
         "type": "object"
-      },
-      "Repeat": {
-        "description": "A champion the team took again and again: what they did, a record.",
-        "properties": {
-          "champion": {
-            "description": "Champion name.",
-            "title": "Champion",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/RepeatKind",
-            "description": "pick, ban or first_pick (their first pick of a game)."
-          },
-          "league": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team-game in scope."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = their games they did it; total = their games."
-          }
-        },
-        "required": [
-          "kind",
-          "champion",
-          "rate",
-          "league"
-        ],
-        "title": "Repeat",
-        "type": "object"
-      },
-      "RepeatKind": {
-        "enum": [
-          "pick",
-          "ban",
-          "first_pick"
-        ],
-        "title": "RepeatKind",
-        "type": "string"
       },
       "ReplayGame": {
         "description": "One game of the series: the team's steps in draft order.",
@@ -3247,32 +3196,6 @@
         ],
         "title": "Role",
         "type": "string"
-      },
-      "RoleCount": {
-        "description": "How often the league plays a champion in one role: `count` of `total` role-known picks.",
-        "properties": {
-          "count": {
-            "description": "Picks of the champion in this role in the league window.",
-            "title": "Count",
-            "type": "integer"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role",
-            "description": "Role."
-          },
-          "total": {
-            "description": "Picks of the champion in any role in the league window.",
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "role",
-          "count",
-          "total"
-        ],
-        "title": "RoleCount",
-        "type": "object"
       },
       "RoleLane": {
         "description": "The team's lane gold at 15:00 in one role against the opposing laner.",
@@ -3544,8 +3467,9 @@
             "type": "array"
           },
           "window": {
-            "$ref": "#/components/schemas/Window",
-            "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
+            "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
@@ -4200,7 +4124,7 @@
         "properties": {
           "code": {
             "$ref": "#/components/schemas/WhyCode",
-            "description": "player_plays: `subject` plays it (rate: of their last games); in_player_pool: the same for a ban, the enemy player `subject` plays it; banned_against_us: the enemy was banned it in phase 1 (rate: times, of its games); league_priority: the league bans it in `phase` (rate: of the latest 60 games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings)."
+            "description": "player_plays: `subject` plays it (rate: of their last games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings)."
           },
           "phase": {
             "anyOf": [
@@ -4255,10 +4179,7 @@
           "team_bans_phase",
           "team_banned_series",
           "banned_against_opponent",
-          "team_banned_versus",
-          "in_player_pool",
-          "banned_against_us",
-          "league_priority"
+          "team_banned_versus"
         ],
         "title": "WhyCode",
         "type": "string"
@@ -4293,72 +4214,32 @@
         "title": "WinEstimate",
         "type": "object"
       },
-      "Window": {
-        "description": "The window an answer counted, by name; no game ids, no dates.",
+      "WinStep": {
+        "description": "The win chance at one step of the draft.",
         "properties": {
-          "event": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The event name it is cut to; null when none.",
-            "title": "Event"
+          "blue": {
+            "description": "The first team's chance on blue at this step, percent.",
+            "title": "Blue",
+            "type": "integer"
           },
-          "key": {
-            "description": "What `window` takes to ask for this window again.",
-            "title": "Key",
-            "type": "string"
+          "red": {
+            "description": "The first team's chance on red at this step, percent.",
+            "title": "Red",
+            "type": "integer"
           },
-          "kind": {
-            "$ref": "#/components/schemas/WindowKind",
-            "description": "What the window is; `meta` is the default patch range."
-          },
-          "patches": {
-            "default": [],
-            "description": "The first and last patch of a patch range; empty otherwise.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Patches",
-            "type": "array"
-          },
-          "season": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The season (year) it is cut to, e.g. \"2026\"; null when none.",
-            "title": "Season"
+          "step": {
+            "description": "Draft step, 1 to 20.",
+            "title": "Step",
+            "type": "integer"
           }
         },
         "required": [
-          "key",
-          "kind"
+          "step",
+          "blue",
+          "red"
         ],
-        "title": "Window",
+        "title": "WinStep",
         "type": "object"
-      },
-      "WindowKind": {
-        "enum": [
-          "all",
-          "season",
-          "event",
-          "meta",
-          "range",
-          "season_range",
-          "event_range",
-          "last"
-        ],
-        "title": "WindowKind",
-        "type": "string"
       }
     }
   },
