@@ -1,5 +1,6 @@
 import type { ActionIn, Board, Option, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Share } from '@/components/shared/count'
 import { Holds } from '@/components/shared/holds'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Section } from '@/components/shared/section'
@@ -35,7 +36,7 @@ export function AllOptions({
       aside={<Holds kind={o.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
       sub={
         ours
-          ? 'Our options, best first: each score adds up counted rates.'
+          ? 'Our options, best first, with the games behind each.'
           : 'A forecast of what they will do, from their counted habits.'
       }
     >
@@ -63,11 +64,11 @@ export function AllOptions({
                         {[
                           o.kind === 'ban' && x.role ? `Wanted by their ${x.role}` : '',
                           (x.flex?.length ?? 0) > 0 ? `Also ${x.flex?.join(', ')}` : '',
-                          x.sure ? (x.sure === 'sure' ? 'Clear first choice' : 'List is open') : '',
                         ]
                           .filter(Boolean)
                           .join(', ')}
                       </span>
+                      <Share value={x} className="block text-label" />
                     </span>
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">
                       {x.why.map((w, i) => (

@@ -37,8 +37,8 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Li
   const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   return {
     lead:
-      s.word === 'clear_edge'
-        ? `${better} has the clearly better season record.`
+      s.word === 'edge'
+        ? `${better} has the edge on season record.`
         : s.word === 'close'
           ? 'The two season records are close.'
           : recordLine,
@@ -48,7 +48,7 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Li
       ) : (
         <>
           {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} />{' '}
-          in {s.season}. A gap of 15+ points in win share counts as a clear edge.
+          in {s.season}. A gap of 15+ points in win share counts as an edge.
         </>
       ),
   }
@@ -98,7 +98,7 @@ export function MatchupBody(props: BodyProps) {
   return (
     <>
       <Verdict lines={lines} />
-      {m.strength.word === 'clear_edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
+      {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
       <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
       <GonePicker gone={gone} />
       <Grid2>

@@ -149,13 +149,8 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
         </div>
       </Section>
 
-      {(l.streak_ended.length > 0 || l.new_on_stage.length > 0) && (
-        <Section title="Ban streaks and new picks">
-          {l.streak_ended.map((s) => (
-            <p key={s.champion} className="border-b border-border py-2 text-muted-foreground">
-              {name(s.team)} banned {s.champion} in each of the last two games and left it open now.
-            </p>
-          ))}
+      {l.new_on_stage.length > 0 && (
+        <Section title="New picks on stage">
           {l.new_on_stage.map((n) => (
             <p
               key={`${n.game_number}${n.team}`}

@@ -81,7 +81,7 @@ export function PageHead({
           {scouted && (
             <TeamLine
               name={team?.name ?? scouted}
-              league={team?.events.at(-1)?.split(' - ')[0]}
+              league={team?.region ?? undefined}
               fresh={!sameTeam}
             />
           )}

@@ -29,7 +29,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 ## Design
 
 - Images only from Riot's Data Dragon (champion, item, rune and spell images, splash art, the map image); one splash per screen at most, the rest at data size. No Riot, game or league logos, Riot fonts, client chrome or Riot-style UI.
-- Teams show as badges only: `TeamTag` and `TeamBadge` (`src/components/teams/`) draw `TeamEntry.tag` on its `colour` and `ink`, else on `--badge-N`. The frontend never reads `TeamEntry.logo` or `logo_dark`.
+- Teams show as badges only: `TeamTag` and `TeamBadge` (`src/components/teams/`) draw the tag from `teamTag(name)` on `TeamEntry.colour` (ink chosen for contrast), else on `--badge-N`. The frontend never reads `TeamEntry.logo`.
 - Riot's legal notice (`riotNotice` in `src/lib/text/notices.ts`) sits on `/terms` and on the report sheet, not in the footer, which has links only. `/terms` also carries the GRID licence line, the credits and the data cut. Player places come from `/api/players`; `/terms` and About credit them with `placesCredit()`, which names the API's `source` and `fetched`.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
 - Sentence case, no glass. The only decorative strip is in the page head: the Horizon pixel line along its bottom, with HeadArt, a masked map or splash image, behind the heading (Val's look, approved in `../docs/refactor/03-plan-final.md` §10 #9). A card may hold one inner box: the page head holds the TeamKpis strip, and the Draft step card holds its bordered pick rows.

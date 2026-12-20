@@ -1,8 +1,6 @@
 import { rangeKey, splitWindow } from '@/lib/nav/window'
 import type { Choice, Field, PanelProps } from './filter-panel'
 
-export const RANGE_RULE = 'Patch ranges under 10 games or over 3 patches are not served'
-
 export const lastN = (v: string) => Number(v.slice(5))
 const isLast = (v?: string) => !!v?.startsWith('last-')
 const partsOf = (v: string) => (isLast(v) ? { scope: 'all' } : splitWindow(v))
@@ -40,6 +38,11 @@ export function windowParts(p: PanelProps) {
     (x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope),
   )
   const at = (v?: string) => patches.findIndex((x) => x.value === v)
+  // any range between two listed patches is asked for; the answer says if it has no games
+  const serves = (key: string) => {
+    const r = splitWindow(key)
+    return served.has(key) || (!!r.from && at(r.from) >= 0 && at(r.from) <= at(r.to))
+  }
   const go = (scope: string, from?: string, to?: string) =>
     p.onWindow(
       from && to ? rangeKey(scope, from, to) : scope === 'all' ? (all?.value ?? 'all') : scope,
@@ -52,12 +55,12 @@ export function windowParts(p: PanelProps) {
     values: p.windows.some((w) => w.kind === kind && w.value === cur.scope) ? [cur.scope] : [],
     onChange: (v) => {
       const scope = v[0] ?? 'all'
-      const keep = cur.from && cur.to && served.has(rangeKey(scope, cur.from, cur.to))
+      const keep = cur.from && cur.to && serves(rangeKey(scope, cur.from, cur.to))
       go(scope, keep ? cur.from : undefined, keep ? cur.to : undefined)
     },
   })
   const firstTo = (from: string) =>
-    patches.slice(at(from)).find((x) => served.has(rangeKey(cur.scope, from, x.value)))?.value
+    patches.slice(at(from)).find((x) => serves(rangeKey(cur.scope, from, x.value)))?.value
   const from: Field = {
     key: 'window-from',
     label: 'Patches from',
@@ -72,7 +75,7 @@ export function windowParts(p: PanelProps) {
       const start = v[0]
       if (!start) return go(cur.scope)
       const end =
-        cur.to && at(cur.to) >= at(start) && served.has(rangeKey(cur.scope, start, cur.to))
+        cur.to && at(cur.to) >= at(start) && serves(rangeKey(cur.scope, start, cur.to))
           ? cur.to
           : firstTo(start)
       go(cur.scope, start, end)
@@ -85,12 +88,7 @@ export function windowParts(p: PanelProps) {
     choices: cur.from
       ? patches.slice(at(cur.from)).map((x) => {
           const key = rangeKey(cur.scope, cur.from!, x.value)
-          const c = served.get(key)?.count ?? p.unavailable?.[key]
-          return {
-            ...x,
-            note: c === undefined ? undefined : `${c} ${p.unit}`,
-            off: served.has(key) ? undefined : RANGE_RULE,
-          }
+          return { ...x, note: undefined, off: serves(key) ? undefined : 'Not a patch range' }
         })
       : [],
     values: cur.to ? [cur.to] : [],
@@ -98,6 +96,7 @@ export function windowParts(p: PanelProps) {
   }
   return {
     served,
+    serves,
     cur,
     all,
     go,
@@ -138,7 +137,7 @@ export function windowChipSpecs(p: PanelProps) {
   const baseSeason = w.season.choices.some((c) => c.value === base.scope) ? base.scope : undefined
   const resetScope = (f: Field, to?: string) => () => f.onChange(to ? [to] : [])
   const resetPatch = () =>
-    base.from && base.to && w.served.has(rangeKey(w.cur.scope, base.from, base.to))
+    base.from && base.to && w.serves(rangeKey(w.cur.scope, base.from, base.to))
       ? w.go(w.cur.scope, base.from, base.to)
       : base.from
         ? p.onWindow(fallback)

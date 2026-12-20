@@ -1,5 +1,4 @@
-import { isSmall } from '@/lib/stats/count'
-import type { FirstSide, MacroLine, ObjectivesOut, Turret } from '@/api/generated'
+import type { FirstSide, ObjectivesOut, Turret } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
@@ -13,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { clock } from '@/lib/text/format'
-import { TURRET } from './objective-data'
+import { type MacroLine, macroLines, TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
   return (
@@ -121,36 +120,21 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
               <TableHead>Measure</TableHead>
               <TableHead className="text-right">Them</TableHead>
               <TableHead className="text-right">League</TableHead>
-              <TableHead className="text-right">Games with a value</TableHead>
-              <TableHead className="text-right">League team games</TableHead>
+              <TableHead className="text-right">Counted</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <Line
-              name="Dragon share"
-              line={o.dragon_share}
-              fmt={(v) => `${Math.round(v * 100)}%`}
-            />
+            {macroLines(o).map((l) => (
+              <Line key={l.name} line={l} />
+            ))}
             <TableRow className="h-9 row-live">
               <TableCell>Control wards past the halfway line</TableCell>
               <TableCell className="text-right">
-                <Share value={o.control_wards.placed} />
+                <Share value={o.control_wards.placed} unit="wards" />
               </TableCell>
               <TableCell className="text-right text-muted-foreground">—</TableCell>
               <TableCell className="text-right text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
             </TableRow>
-            <Line
-              name="Control wards bought per minute"
-              line={o.control_wards}
-              fmt={(v) => v.toFixed(2)}
-            />
-            <Line name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
-            <Line
-              name="Wards cleared per minute"
-              line={o.wards_cleared}
-              fmt={(v) => v.toFixed(2)}
-            />
           </TableBody>
         </Table>
       </TableWrap>
@@ -158,17 +142,15 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
   )
 }
 
-function Line({ name, line, fmt }: { name: string; line: MacroLine; fmt: (v: number) => string }) {
-  const value = isSmall(line.games) ? line.shrunk : line.team
+function Line({ line }: { line: MacroLine }) {
   return (
     <TableRow className="h-9 row-live">
-      <TableCell>{name}</TableCell>
-      <TableCell className="text-right font-medium">{fmt(value)}</TableCell>
-      <TableCell className="text-right text-muted-foreground">{fmt(line.league)}</TableCell>
+      <TableCell>{line.name}</TableCell>
+      <TableCell className="text-right font-medium">{line.fmt(line.team)}</TableCell>
+      <TableCell className="text-right text-muted-foreground">{line.fmt(line.league)}</TableCell>
       <TableCell className="text-right">
-        <Share value={line.games} />
+        <Share value={line.games} unit={line.unit} />
       </TableCell>
-      <TableCell className="xn text-right">{line.league_games}</TableCell>
     </TableRow>
   )
 }

@@ -112,14 +112,8 @@ export function PlayersTile() {
       <Peek pending={q.isPending} data={p}>
         {(p) => (
           <>
-            <div className="text-kpi leading-none font-semibold">
-              {p.kept !== null ? `${p.kept} of 5 players stayed` : `${p.players.length} players`}
-            </div>
-            <Note>
-              {p.stale
-                ? `Check the lineup: they have not played since ${p.event}.`
-                : `Lineup from ${p.event}.`}
-            </Note>
+            <div className="text-kpi leading-none font-semibold">{p.players.length} players</div>
+            <Note>{p.event ? `Lineup from ${p.event}.` : 'No lineup in this window.'}</Note>
           </>
         )}
       </Peek>
@@ -188,7 +182,7 @@ export function EconomyTile() {
     >
       <Peek pending={q.isPending} data={e}>
         {(e) => {
-          const g = Math.round(e.shrunk)
+          const g = Math.round(e.gold_at_15)
           return (
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-kpi leading-none font-semibold">

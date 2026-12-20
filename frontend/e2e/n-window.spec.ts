@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const metaOf = async (page: Page) =>
-  (await (await page.request.get(`/api/teams/${team}/filters`)).json()).meta.value as string
+  (await (await page.request.get(`/api/teams/${team}/filters`)).json()).window as string
 
 const watchScopes = (page: Page, data = DATA) => {
   const windows = new Set<string>()
@@ -23,7 +23,7 @@ const watchScopes = (page: Page, data = DATA) => {
   page.on('response', async (r) => {
     if (!data.test(r.url()) || r.status() !== 200) return
     const body = await r.json().catch(() => undefined)
-    if (body?.scope?.window) windows.add(body.scope.window)
+    if (body?.window) windows.add(body.window)
   })
   return { windows, asked }
 }

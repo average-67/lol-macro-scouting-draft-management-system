@@ -35,7 +35,7 @@ const extra = {
     first_turret: { took: rate(7, 12) },
     dragon_share: { team: 0.62, games: rate(11, 12) },
   },
-  economy: { gd15: { team: 320.4, games: rate(12, 12) }, closes_when_ahead: rate(8, 10) },
+  economy: { gd15: { gold_at_15: 320.4, ahead_in: rate(8, 12), games: rate(12, 12) } },
   matchup: {
     head_to_head: {
       games: rate(3, 5),
