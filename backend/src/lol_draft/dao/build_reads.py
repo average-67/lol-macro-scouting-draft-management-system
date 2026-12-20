@@ -168,6 +168,38 @@ def first_take_clocks(conn: Connection, window: str) -> dict[tuple[str, str, str
     return {(g, t, k): int(c) for g, t, k, c in conn.execute(query)}
 
 
+# the team's first scuttle or grub kill of each game with the champion its jungler played:
+# (champion, seconds) by (game, team)
+@per_run
+def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], tuple[str, int]]:
+    takes = bs.objective_takes
+    first = (
+        select(takes.c.game, takes.c.team, func.min(takes.c.t).label("t"))
+        .where(takes.c.kind.in_(("scuttle", "grubs")), takes.c.t.is_not(None), Sources.of(takes))
+        .group_by(takes.c.game, takes.c.team)
+        .subquery()
+    )
+    query = (
+        select(first.c.game, first.c.team, players.c.champion, first.c.t)
+        .join_from(first, games, first.c.game == games.c.game)
+        .join(
+            players,
+            and_(
+                players.c.game == first.c.game,
+                players.c.team == first.c.team,
+                players.c.role == "jungle",
+                players.c.champion.is_not(None),
+            ),
+        )
+        .where(in_window(conn, window), Sources.of(games))
+        .order_by(first.c.game, first.c.team, players.c.position)
+    )
+    out: dict[tuple[str, str], tuple[str, int]] = {}
+    for game, team, champion, t in conn.execute(query):
+        out.setdefault((game, team), (champion, int(t)))
+    return out
+
+
 # a team's gold lead over the other team at each checkpoint minute (5 to 30), by (game, team)
 @per_run
 def gold_leads(conn: Connection, window: str) -> dict[tuple[str, str], dict[int, float]]:

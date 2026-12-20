@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import GameResult, Side, StepKind
-from lol_draft.schemas.history import HistoryGame, HistoryOut, HistorySeries, HistoryStep
+from lol_draft.dao.build_reads import team_rows
+from lol_draft.schemas.enums import FirstThing, GameResult, Side, StepKind
+from lol_draft.schemas.history import EarlyGoal, HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
@@ -29,7 +30,7 @@ def series_keys(conn: Connection, slugs: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
+def _game(r: TeamGame, theirs: TeamGame, early: list[EarlyGoal]) -> HistoryGame:
     red = r.team if r.red else r.opponent
     return HistoryGame(
         number=r.number,
@@ -53,7 +54,35 @@ def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
             )
             for seq, kind, team, champion, role in r.steps
         ],
+        early=early,
     )
+
+
+EARLY = {
+    FirstThing.herald: "first_herald",
+    FirstThing.dragon: "first_dragon",
+    FirstThing.grubs: "first_grubs",
+}
+LAST = 10
+
+
+# the team's early goals per game: its take rate over its last 10 games of the window before it
+def _early(conn: Connection, team: str, window: str) -> dict[str, list[EarlyGoal]]:
+    mine = [r for r in team_rows(conn, window) if r["team"] == team]
+    return {
+        r["game"]: [
+            EarlyGoal(
+                first=first,
+                before=Share(
+                    count=sum(bool(p[column]) for p in mine[max(0, i - LAST) : i]),
+                    total=len(mine[max(0, i - LAST) : i]),
+                ),
+                happened=bool(r[column]),
+            )
+            for first, column in EARLY.items()
+        ]
+        for i, r in enumerate(mine)
+    }
 
 
 def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
@@ -82,6 +111,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     for r in rows:
         if r.team == team:
             by_series[r.series].append(r)
+    early = _early(conn, team, window)
     matches = []
     for series, played in by_series.items():
         if series not in keys:  # a team whose slug another team took
@@ -96,7 +126,10 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
                 score=Share(count=won, total=len(played)),
                 won=2 * won > len(played),
                 replay=keys[series] in replayed,
-                games=[_game(r, theirs[r.game, played[0].opponent]) for r in played],
+                games=[
+                    _game(r, theirs[r.game, played[0].opponent], early.get(r.game, []))
+                    for r in played
+                ],
             )
         )
     if not matches:

@@ -108,6 +108,27 @@ class Turret(Out):
     lost_clock: float | None = Field(description="Median clock when they lost it; null under 2.")
 
 
+class EpicByNine(Out):
+    """Games in which the team took a herald, grubs or dragon by 9:00, beside the league's."""
+
+    took: Share = Field(
+        description="count = games they took one of the three by 9:00; total = their games in "
+        "scope with objective times."
+    )
+    league: Share = Field(description="The same over every other team's games in the set.")
+
+
+class FirstClear(Out):
+    """How early one jungle champion of the team killed its first scuttle or grubs."""
+
+    champion: str = Field(description="The champion the team's jungler played.")
+    games: int = Field(description="Games with that jungler champion and a scuttle or grub kill.")
+    median_s: float | None = Field(
+        description="Median game clock (seconds) of the team's first scuttle or grub kill; null "
+        "under 2 games."
+    )
+
+
 class ObjectivesOut(Windowed):
     """Turrets, the first turret, first takes, dragons and vision."""
 
@@ -116,6 +137,11 @@ class ObjectivesOut(Windowed):
     first_takes: list[FirstSide] = Field(
         description="Herald, dragon and grubs: their first-take rate beside the league's for "
         "their side mix."
+    )
+    first_epic_by_9: EpicByNine = Field(description="A herald, grubs or dragon by 9:00.")
+    first_clears: list[FirstClear] = Field(
+        description="Per jungle champion of the team, most games first (ties by name): the time "
+        "of its first scuttle or grub kill."
     )
     dragon_share: DragonShare = Field(description="The dragons they took of all dragons.")
     vision: Vision = Field(description="Vision score per minute.")

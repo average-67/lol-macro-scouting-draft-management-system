@@ -82,3 +82,12 @@ Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lan
 | `/objectives` | `control_wards` gone; `first_takes[]` gain `clock` and `league_clock` (median seconds when the team took it first, null under 2) |
 
 Needs a re-ingest: the old build database has no `team_checkpoints` or `objective_takes`.
+
+## Golden S3 and S6 (early plan, first epic by 9:00, jungle first clears)
+
+| Route | Change |
+| -- | -- |
+| `/history` | each game gains `early[{first, before {count,total}, happened}]` for herald, dragon, grubs: the team's first-take rate over its last 10 games before this one in the window, and this game (a record; empty without a team row) |
+| `/objectives` | new `first_epic_by_9 {took, league}` (games with a herald, grubs or dragon by 9:00, GRID games with objective times only) and `first_clears[{champion, games, median_s}]` (first scuttle or grub kill per jungle champion; null under 2 games). Both records: the research rows (X-V8 not held, ML-1747 an error test of a different rule) get no `/accuracy` row |
+
+Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_takes`).
