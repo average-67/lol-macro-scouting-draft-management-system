@@ -37,6 +37,24 @@ For the frontend owner. Export version 74. Route by route, old field to new fiel
 
 `ban_in_list`, `ban_names_gone`, `pick_in_list`, `pick_first`, `pick_reply`, `ban_shield`, `next_game_in_list`, `instead_in_list`, `win_gate`, `win_estimate`, `win_draft`, `ban_line`, `protect`, `after_win_red`, `gd15`, `cs15`, `vision`, `wards_cleared`, `dragon_share`, `outer_plates`, `control_wards`, `fresh_picks`, `maps_wards`, `lane_flag`, `ban_impact`, `proven_bans`, `player_pools`, `champion_habits`, `head_to_head`, `replay_next_action`, and the thirteen `trait_*`. `history_only` codes: `side_by_game`, `our_bans`, `their_bans`, `late_game`, `jungle_start`, `kill_maps`, `death_maps`, `match_history`, `last_games`, `first_takes`, `turrets`.
 
+`ban_in_list`, `ban_names_gone`, `pick_in_list`, `pick_first`, `next_game_in_list`, `instead_in_list`, `win_gate`, `win_estimate`, `win_draft`, `ban_line`, `protect`, `after_win_red`, `gd15`, `cs15`, `vision`, `wards_cleared`, `dragon_share`, `outer_plates`, `control_wards`, `fresh_picks`, `maps_wards`, `lane_flag`, `ban_impact`, `proven_bans`, `player_pools`, `champion_habits`, `head_to_head`, `replay_next_action`, and the thirteen `trait_*`. `history_only` codes: `side_by_game`, `our_bans`, `their_bans`, `jungle_start`, `kill_maps`, `death_maps`, `match_history`, `last_games`, `first_takes`, `turrets`.
+
 ## Not changed yet (later steps)
 
 `/countries`, `/sheet` keep their routes; `/filters` keeps `windows`, `unavailable`, `meta`, `also`, `ranges`; `lift`, `shrunk`, `strength`, `band_as_*`, `ready`, `closes_when_ahead`, gold curves are still served. They go in the route and per-answer steps.
+
+## Per-answer diet (Wave 0 step 5, export version 76)
+
+Field by field against "which coach question does it answer". Same route names; fields below are gone or renamed.
+
+| Route | Gone | Renamed or new |
+| -- | -- | -- |
+| `/habits` | `champions[]`: `lift`, `shrunk`, `picked_against`, `played_by`, `roles`; the order by `shrunk` | `champions[]` come most games first (ties by name), and only champions the team picked, banned or had banned against it; `ban_impact` rows kept, with `code: "no_clear_drop"` (a record: across the league, banning a pool champion showed no clear drop) |
+| `/players` | `career`, `kept`, `stale`, `tags`, `champions[].pool` | `rookie` and `before` stay; `event` is still null with `player`, `role` or `champion` |
+| `/matchup` | `win.band_as_blue`, `win.band_as_red`, `win.ready`; the word `clear_edge` | `win` is `{blue, red, records}`: `blue`, `red` are the chance in percent (integers, were `as_blue`, `as_red` as 0..1); `strength.word` is `edge`, `close` or `none`; `empty_pools[].pool[].pool` gone |
+| `/draft/board`, `/forecast`, `/draft/fearless` | `Option.sure`; the `lane_edge` reason with `edge_gold` and `n` (the board's `lanes` carry lane gold); `streak_ended` | `Option` gains `count` and `total` (the rate of its first counted reason, so a row reads "x of n"); `win` as in `/matchup` |
+| `/objectives` | `firsts`, `blue_wins`, `late_game`, `competition`, `season`; the `MacroLine` fields `shrunk`, `league_games` | `dragon_share` is `{dragons {count,total}, league {count,total}}`; `vision` is `{vision_per_min, league_vision_per_min, games}`; `wards_cleared` is `{wards_cleared_per_min, league_wards_cleared_per_min, games}`; `control_wards` is `{buys_per_min, league_buys_per_min, games, placed}` |
+| `/economy` | `gold` (the gold curve), `closes_when_ahead`, `gd15.trend`, `shrunk`, `league_games`, `players[].line`, `players[].league` | `gd15` is `{gold_at_15, ahead_in {count,total}, games}`; `roles[].gd15` is `gold_diff_15`; `outer_plates` is `{plates_per_game, league_plates_per_game, games}`; `players[]` carry `cs_per_min_15`, `league_cs_per_min_15` |
+| `/flags` | none | the `gd15` flag is still raised from the 10-game, 500-gold rule, computed from `gold_at_15` and `games` |
+
+Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lanes` on the board.

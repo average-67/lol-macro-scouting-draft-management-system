@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.schemas.enums import Role, WhyCode
+from lol_draft.schemas.enums import Role
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, forecast
 from support.grid import FakeGrid, FakeTeam, counters_of, game
@@ -127,23 +127,6 @@ def test_board_gives_the_lane_gold_of_lanes_with_both_laners_picked(counts: Coun
     assert board.lanes[0].edge_gold < 0
 
 
-def test_our_pick_names_the_lane_edge_against_their_laner(counts: CounterDao) -> None:
-    acts = [
-        *bans(6),
-        ActionIn(team=A, kind="pick", champion="Vi"),
-        ActionIn(team=B, kind="pick", champion="Gnar"),
-        ActionIn(team=B, kind="pick", champion="Sejuani"),
-    ]
-    board = build_board(counts, series(acts))
-    assert board.options is not None
-    assert board.options.team == A
-    aatrox = next(o for o in board.options.options if o.champion == "Aatrox")
-    edge = next(w for w in aatrox.why if w.code == WhyCode.lane_edge)
-    assert (edge.subject, edge.n) == ("Gnar", 6)
-    assert edge.edge_gold is not None
-    assert edge.edge_gold < 0
-
-
 def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao) -> None:
     before = forecast(counts, B, A)
     assert len(before.bans) == 5
@@ -163,7 +146,7 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
         grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
     win = build_board(counters_of(grid), series([])).win
     assert win is not None
-    assert 0.5 < win.as_red <= win.as_blue < 1
+    assert 50 < win.red <= win.blue < 100
     assert (win.records[A].count, win.records[A].total) == (12, 12)
 
 

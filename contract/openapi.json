@@ -198,25 +198,6 @@
         "title": "After",
         "type": "object"
       },
-      "Ahead": {
-        "description": "How often the team was ahead in gold at two minutes.",
-        "properties": {
-          "at_15": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = games ahead at 15:00; total = games that reached it."
-          },
-          "at_20": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = games ahead at 20:00; total = games that reached it."
-          }
-        },
-        "required": [
-          "at_15",
-          "at_20"
-        ],
-        "title": "Ahead",
-        "type": "object"
-      },
       "AnswersLeft": {
         "description": "For one pick of the current game: its lane answers, gone or still open.",
         "properties": {
@@ -275,6 +256,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games they won; total = their games where the champion was in their lineup's decayed pool and the opponent banned it."
           },
+          "code": {
+            "$ref": "#/components/schemas/BanImpactCode",
+            "default": "no_clear_drop",
+            "description": "no_clear_drop: across the league, banning a pool champion showed no clear drop in results. A record, never a forecast."
+          },
           "open": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series."
@@ -287,6 +273,13 @@
         "title": "BanImpact",
         "type": "object"
       },
+      "BanImpactCode": {
+        "enum": [
+          "no_clear_drop"
+        ],
+        "title": "BanImpactCode",
+        "type": "string"
+      },
       "BestOf": {
         "enum": [
           1,
@@ -294,25 +287,6 @@
           5
         ],
         "type": "integer"
-      },
-      "BlueWins": {
-        "description": "Blue-side wins in the team's latest league and season.",
-        "properties": {
-          "pooled": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = blue wins; total = games, every league in scope."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = blue wins; total = games, that league and season."
-          }
-        },
-        "required": [
-          "rate",
-          "pooled"
-        ],
-        "title": "BlueWins",
-        "type": "object"
       },
       "Board": {
         "description": "The live draft board: series state, both lineups and the lists for the step to come.",
@@ -373,7 +347,7 @@
                 "type": "null"
               }
             ],
-            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before any draft term (`draft_adds` says whether picks add to it); null when either team has under 10 rated games or it is not calibrated; `ready` is always true when present."
+            "description": "The first team's chance of winning a game against the second, from their ratings and the side, before the draft; null when either team has under 10 rated games or it is not calibrated."
           },
           "window": {
             "anyOf": [
@@ -607,7 +581,7 @@
                 "type": "null"
               }
             ],
-            "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open (test ban_impact, a league line in /api/accuracy); null when it was never in their pool in scope."
+            "description": "Their results when the champion was in their lineup's pool and banned against them, beside when it was open; null when it was never in their pool in scope."
           },
           "banned": {
             "$ref": "#/components/schemas/Share",
@@ -626,42 +600,9 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = teamgames in scope that picked it; total = teamgames in scope, other teams."
           },
-          "lift": {
-            "description": "picked count/total minus league count/total, 4 decimals: how much more often they pick it than the other teams.",
-            "title": "Lift",
-            "type": "number"
-          },
           "picked": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they picked it; total = their games."
-          },
-          "picked_against": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = games their opponent picked it; total = their games."
-          },
-          "played_by": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Player name -> games on it, most first (ties by name).",
-            "title": "Played By",
-            "type": "object"
-          },
-          "roles": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Role it was played in -> games, most first; 2+ roles = a flex pick.",
-            "propertyNames": {
-              "$ref": "#/components/schemas/Role"
-            },
-            "title": "Roles",
-            "type": "object"
-          },
-          "shrunk": {
-            "description": "The picked share pulled toward the league's share with 80 pseudo-games, 0..1: the figure the list is ordered by, so a share over few games does not lead. An estimate (test champion_shrink in /api/accuracy); `picked` stays the count.",
-            "title": "Shrunk",
-            "type": "number"
           },
           "won": {
             "$ref": "#/components/schemas/Share",
@@ -672,14 +613,9 @@
           "champion",
           "picked",
           "league",
-          "lift",
-          "shrunk",
           "won",
           "banned",
-          "banned_against",
-          "picked_against",
-          "played_by",
-          "roles"
+          "banned_against"
         ],
         "title": "ChampionStat",
         "type": "object"
@@ -773,53 +709,30 @@
         "type": "object"
       },
       "ControlWards": {
-        "description": "Control Wards bought per minute, read off the purchase events; where they were placed is\ninferred.\n\nThe line (`team`, `league`, `shrunk`) is purchases per minute. `test` is macro_control_wards.",
+        "description": "Control Wards bought per minute, read off the purchase events; where they were placed is\ninferred.",
         "properties": {
+          "buys_per_min": {
+            "description": "The team's mean over its games with a value.",
+            "title": "Buys Per Min",
+            "type": "number"
+          },
           "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
           },
-          "league": {
-            "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
-            "title": "League",
+          "league_buys_per_min": {
+            "description": "Mean over the comparison set.",
+            "title": "League Buys Per Min",
             "type": "number"
-          },
-          "league_games": {
-            "description": "Comparison-set teamgames with a value.",
-            "title": "League Games",
-            "type": "integer"
           },
           "placed": {
             "$ref": "#/components/schemas/Share",
             "description": "count = control wards placed past the halfway line; total = control wards placed, in the team's games in scope (unit wards). The data has no ward events: a ward counts when a Control Ward leaves a player's inventory, where it was. History."
-          },
-          "shrunk": {
-            "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
-            "title": "Shrunk",
-            "type": "number"
-          },
-          "team": {
-            "description": "The team's mean over its games in scope; the league mean with under 2 games.",
-            "title": "Team",
-            "type": "number"
-          },
-          "trend": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Trend"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line."
           }
         },
         "required": [
-          "team",
-          "league",
-          "league_games",
-          "shrunk",
+          "buys_per_min",
+          "league_buys_per_min",
           "games",
           "placed"
         ],
@@ -883,20 +796,28 @@
         "title": "Coverage",
         "type": "object"
       },
-      "EconomyOut": {
-        "description": "Gold at 15, the gold curve, lane gold, creep score.",
+      "DragonShare": {
+        "description": "The dragons the team took of all dragons in its games, beside the league's.",
         "properties": {
-          "closes_when_ahead": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Share"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "count = games they won; total = games they were 2,000+ gold ahead at 15:00 (the league fact `closing` is the same count for every team). Null with `player` or `role`: the cut cannot narrow it."
+          "dragons": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = dragons they took; total = dragons taken by either team, in their games in scope."
           },
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team's games in the comparison set."
+          }
+        },
+        "required": [
+          "dragons",
+          "league"
+        ],
+        "title": "DragonShare",
+        "type": "object"
+      },
+      "EconomyOut": {
+        "description": "Gold at 15, lane gold, creep score.",
+        "properties": {
           "games": {
             "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
@@ -905,24 +826,13 @@
           "gd15": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MacroLine"
+                "$ref": "#/components/schemas/Gd15"
               },
               {
                 "type": "null"
               }
             ],
             "description": "Team gold lead at 15:00 against the opponent. Null with `player` or `role`: the cut cannot narrow it."
-          },
-          "gold": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/GoldCurve"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Gold lead by minute. Null with `player` or `role`: the cut cannot narrow it."
           },
           "outer_plates": {
             "anyOf": [
@@ -933,7 +843,7 @@
                 "type": "null"
               }
             ],
-            "description": "Outer-turret plates before 14:00 per game: a record (history), see evidence. Null with `player` or `role`: the cut cannot narrow it."
+            "description": "Outer-turret plates before 14:00 per game: a record (history). Null with `player` or `role`: the cut cannot narrow it."
           },
           "players": {
             "description": "One per role with games, top to support.",
@@ -959,8 +869,6 @@
         },
         "required": [
           "gd15",
-          "gold",
-          "closes_when_ahead",
           "outer_plates",
           "roles",
           "players",
@@ -1218,25 +1126,6 @@
           "games"
         ],
         "title": "Filters",
-        "type": "object"
-      },
-      "FirstFact": {
-        "description": "A league fact: how often the game's winner had one first.",
-        "properties": {
-          "first": {
-            "$ref": "#/components/schemas/FirstThing",
-            "description": "The first: tower, herald, dragon, blood or grubs."
-          },
-          "rate": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = games the winner had it; total = games someone had it."
-          }
-        },
-        "required": [
-          "first",
-          "rate"
-        ],
-        "title": "FirstFact",
         "type": "object"
       },
       "FirstSide": {
@@ -1570,86 +1459,29 @@
         "title": "GameSide",
         "type": "object"
       },
-      "GoldCurve": {
-        "description": "The team's mean gold lead minute by minute, overall and in wins and losses.",
+      "Gd15": {
+        "description": "The team's gold lead at 15:00 against the opponent.",
         "properties": {
-          "ahead": {
-            "$ref": "#/components/schemas/Ahead",
-            "description": "Games ahead at 15:00 and 20:00."
+          "ahead_in": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games ahead in gold at 15:00; total = games with a value."
           },
           "games": {
-            "description": "Games that reached each minute, same index as lead.",
-            "items": {
-              "type": "integer"
-            },
-            "title": "Games",
-            "type": "array"
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope."
           },
-          "lead": {
-            "description": "Mean own-minus-enemy gold at minute 1, 2, ... (index 0 = 1:00), up to the last minute 2+ games reached.",
-            "items": {
-              "type": "number"
-            },
-            "title": "Lead",
-            "type": "array"
-          },
-          "loss_games": {
-            "description": "Losses that reached each minute, same index as lead.",
-            "items": {
-              "type": "integer"
-            },
-            "title": "Loss Games",
-            "type": "array"
-          },
-          "losses": {
-            "description": "Mean in losses; null unless at least 2 wins and 2 losses reached the minute.",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Losses",
-            "type": "array"
-          },
-          "win_games": {
-            "description": "Wins that reached each minute, same index as lead.",
-            "items": {
-              "type": "integer"
-            },
-            "title": "Win Games",
-            "type": "array"
-          },
-          "wins": {
-            "description": "Mean in wins; null unless at least 2 wins and 2 losses reached the minute.",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Wins",
-            "type": "array"
+          "gold_at_15": {
+            "description": "Mean own-minus-enemy team gold at 15:00 over the games with a value; the other teams' mean is 0 (a lead is zero-sum).",
+            "title": "Gold At 15",
+            "type": "number"
           }
         },
         "required": [
-          "lead",
-          "games",
-          "win_games",
-          "loss_games",
-          "wins",
-          "losses",
-          "ahead"
+          "gold_at_15",
+          "ahead_in",
+          "games"
         ],
-        "title": "GoldCurve",
+        "title": "Gd15",
         "type": "object"
       },
       "HabitsOut": {
@@ -1678,7 +1510,7 @@
             "description": "Games after winning the previous game of the series; null when none."
           },
           "champions": {
-            "description": "Every champion they picked, banned or faced as an opponent pick, furthest from the league first: the size of `shrunk` minus the league's share, either way (ties: most games, then name).",
+            "description": "Every champion they picked, banned or had banned against them, most games first (ties by name).",
             "items": {
               "$ref": "#/components/schemas/ChampionStat"
             },
@@ -1939,7 +1771,6 @@
           "side_by_game",
           "our_bans",
           "their_bans",
-          "late_game",
           "jungle_start",
           "kill_maps",
           "death_maps",
@@ -2183,31 +2014,6 @@
         "title": "LaneMatch",
         "type": "object"
       },
-      "LateStyle": {
-        "description": "How the team plays the late game: grouped or split, read from where its players stand.\n\nFrom 20:00 on a position is read every 15 s: the players outside their base (more than\n3,500 units from their start; at least four) are grouped when they form one chain with no\ngap over 4,500 units, else split. A style, not a forecast.",
-        "properties": {
-          "games": {
-            "description": "The team's games the snapshots come from.",
-            "title": "Games",
-            "type": "integer"
-          },
-          "grouped": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = snapshots with the players outside base grouped; total = snapshots with four or more players outside base (unit snapshots)."
-          },
-          "league": {
-            "$ref": "#/components/schemas/Share",
-            "description": "The same over every other team's games in the window."
-          }
-        },
-        "required": [
-          "grouped",
-          "league",
-          "games"
-        ],
-        "title": "LateStyle",
-        "type": "object"
-      },
       "Ledger": {
         "description": "The Fearless ledger of a series: what is locked and what each team has left.",
         "properties": {
@@ -2273,14 +2079,6 @@
             "description": "Team slug -> its plan card for the next game; empty before game 1 and once the series ends.",
             "title": "Plan",
             "type": "object"
-          },
-          "streak_ended": {
-            "description": "Two-game ban streaks dropped now; empty before game 3 or once the series ends.",
-            "items": {
-              "$ref": "#/components/schemas/StreakEnded"
-            },
-            "title": "Streak Ended",
-            "type": "array"
           }
         },
         "required": [
@@ -2289,7 +2087,6 @@
           "next_game",
           "comfort_left",
           "coverage",
-          "streak_ended",
           "new_on_stage",
           "answers_left",
           "plan"
@@ -2347,55 +2144,6 @@
           "teams"
         ],
         "title": "LedgerIn",
-        "type": "object"
-      },
-      "MacroLine": {
-        "description": "One team average beside the league's, pulled toward the league by its sample size.",
-        "properties": {
-          "games": {
-            "$ref": "#/components/schemas/Share",
-            "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
-          },
-          "league": {
-            "description": "Mean over the comparison set; 0 for gold at 15 (zero-sum).",
-            "title": "League",
-            "type": "number"
-          },
-          "league_games": {
-            "description": "Comparison-set teamgames with a value.",
-            "title": "League Games",
-            "type": "integer"
-          },
-          "shrunk": {
-            "description": "team pulled toward league with a fixed number of pseudo-games: the value to read when games are few.",
-            "title": "Shrunk",
-            "type": "number"
-          },
-          "team": {
-            "description": "The team's mean over its games in scope; the league mean with under 2 games.",
-            "title": "Team",
-            "type": "number"
-          },
-          "trend": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Trend"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Gold at 15 only: ahead or behind with 10+ games and over 500 gold shrunk, else even. Null on every other line."
-          }
-        },
-        "required": [
-          "team",
-          "league",
-          "league_games",
-          "shrunk",
-          "games"
-        ],
-        "title": "MacroLine",
         "type": "object"
       },
       "MapKind": {
@@ -2542,7 +2290,7 @@
         "type": "string"
       },
       "MatchupOut": {
-        "description": "Two teams before a series: records, the bans they aim at each other, thin pools.",
+        "description": "Two teams before a series: records, the bans they aim at each other, small champion pools.",
         "properties": {
           "empty_pools": {
             "description": "`opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool.",
@@ -2605,7 +2353,7 @@
                 "type": "null"
               }
             ],
-            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate); `ready` is always true when present."
+            "description": "Win chance from rating and side; null when either team has under 10 rated games or the estimate is not calibrated (see /api/accuracy test win_estimate)."
           },
           "window": {
             "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
@@ -2697,24 +2445,15 @@
         "type": "object"
       },
       "ObjectivesOut": {
-        "description": "Turrets, the first turret, dragons, vision and the league's firsts.",
+        "description": "Turrets, the first turret, first takes, dragons and vision.",
         "properties": {
-          "blue_wins": {
-            "$ref": "#/components/schemas/BlueWins",
-            "description": "Blue-side wins in that league and season."
-          },
-          "competition": {
-            "description": "The team's latest home league (competition) in scope, for the facts.",
-            "title": "Competition",
-            "type": "string"
-          },
           "control_wards": {
             "$ref": "#/components/schemas/ControlWards",
             "description": "Control Wards bought per minute (the line), and the share placed past the halfway line between the bases (`placed`)."
           },
           "dragon_share": {
-            "$ref": "#/components/schemas/MacroLine",
-            "description": "Share of the game's dragons they took, 0..1."
+            "$ref": "#/components/schemas/DragonShare",
+            "description": "The dragons they took of all dragons."
           },
           "first_takes": {
             "description": "Herald, dragon and grubs: their first-take rate beside the league's for their side mix.",
@@ -2727,14 +2466,6 @@
           "first_turret": {
             "$ref": "#/components/schemas/FirstTake",
             "description": "The game's first turret."
-          },
-          "firsts": {
-            "description": "That league and season: how often the winner had each first.",
-            "items": {
-              "$ref": "#/components/schemas/FirstFact"
-            },
-            "title": "Firsts",
-            "type": "array"
           },
           "games": {
             "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
@@ -2752,22 +2483,6 @@
             ],
             "description": "Where the jungler starts, against the league (the whole window: null with side, and with no game of a known start)."
           },
-          "late_game": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LateStyle"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Grouped or split late game; null when no game has a late-game snapshot."
-          },
-          "season": {
-            "description": "The season of that league, for the facts.",
-            "title": "Season",
-            "type": "integer"
-          },
           "turrets": {
             "description": "The nine lane turrets, top1 to bot3.",
             "items": {
@@ -2777,11 +2492,11 @@
             "type": "array"
           },
           "vision": {
-            "$ref": "#/components/schemas/MacroLine",
+            "$ref": "#/components/schemas/Vision",
             "description": "Vision score per minute."
           },
           "wards_cleared": {
-            "$ref": "#/components/schemas/MacroLine",
+            "$ref": "#/components/schemas/WardsCleared",
             "description": "Wards cleared per minute, against the team's latest event."
           },
           "window": {
@@ -2798,10 +2513,6 @@
           "control_wards",
           "vision",
           "wards_cleared",
-          "competition",
-          "season",
-          "firsts",
-          "blue_wins",
           "window",
           "games"
         ],
@@ -2830,12 +2541,17 @@
         "type": "object"
       },
       "Option": {
-        "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\n`test` is draft_lists: how often the real ban or pick was in the lists shown, in later games.",
+        "description": "One champion in a draft list: a plain sum of counted rates, not a fitted model.\n\nHow often the real ban or pick was in the lists shown is the `ban_in_list` and `pick_in_list`\nrows of /api/accuracy.",
         "properties": {
           "champion": {
             "description": "Champion name.",
             "title": "Champion",
             "type": "string"
+          },
+          "count": {
+            "description": "The headline count: `count` of `total` is the rate of the first reason that has one (games or times), so a list row reads as x of n.",
+            "title": "Count",
+            "type": "integer"
           },
           "flex": {
             "default": [],
@@ -2857,16 +2573,10 @@
             ],
             "description": "Picks: the role it would fill. Bans: the enemy role whose player wants it most. Null when no role applies."
           },
-          "sure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Sureness"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Picks: \"sure\" when the top 5 of its role list hold 74%+ of the list's score, \"open\" under 60%; null in between and for bans."
+          "total": {
+            "description": "The sample of the headline count; see `count`.",
+            "title": "Total",
+            "type": "integer"
           },
           "why": {
             "description": "The reasons behind it (player, lane answer, teammate pair, team habit, league), each with its count; no ordering by strength.",
@@ -2880,7 +2590,9 @@
         "required": [
           "champion",
           "role",
-          "why"
+          "why",
+          "count",
+          "total"
         ],
         "title": "Option",
         "type": "object"
@@ -2888,13 +2600,25 @@
       "OuterPlates": {
         "description": "Plates the team took from outer turrets before 14:00, per game, against the league.",
         "properties": {
-          "line": {
-            "$ref": "#/components/schemas/MacroLine",
-            "description": "Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; the league's mean and the shrunk team mean."
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope."
+          },
+          "league_plates_per_game": {
+            "description": "The same over the comparison set.",
+            "title": "League Plates Per Game",
+            "type": "number"
+          },
+          "plates_per_game": {
+            "description": "Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall.",
+            "title": "Plates Per Game",
+            "type": "number"
           }
         },
         "required": [
-          "line"
+          "plates_per_game",
+          "league_plates_per_game",
+          "games"
         ],
         "title": "OuterPlates",
         "type": "object"
@@ -3056,24 +2780,12 @@
         "properties": {
           "before": {
             "default": [],
-            "description": "A new_this_split lineup player's champions with other teams, most games first (history, never a forecast); `games` total = his games for them, `pool` as in `champions`. Empty for every other player.",
+            "description": "A lineup player who is new this split (no game for the team before the latest event in scope, though the team had an earlier one): his champions with other teams, most games first (history, never a forecast); `games` total = his games for them. Empty for every other player.",
             "items": {
               "$ref": "#/components/schemas/PoolChampion"
             },
             "title": "Before",
             "type": "array"
-          },
-          "career": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Pro games in the data, any team; null when unknown.",
-            "title": "Career"
           },
           "champions": {
             "description": "Most games first (ties by name).",
@@ -3108,15 +2820,6 @@
             "title": "Rookie",
             "type": "boolean"
           },
-          "tags": {
-            "default": [],
-            "description": "new_to_pro: the same as rookie; new_this_split: no game for the team before the latest event in scope, though the team had an earlier one. Empty when neither.",
-            "items": {
-              "$ref": "#/components/schemas/PlayerTag"
-            },
-            "title": "Tags",
-            "type": "array"
-          },
           "traits": {
             "default": [],
             "description": "The player's measures, in the order of `trait`; empty for players outside the lineup or without a role, and a measure with no game is left out.",
@@ -3132,7 +2835,6 @@
           "role",
           "played",
           "champions",
-          "career",
           "rookie"
         ],
         "title": "Player",
@@ -3141,7 +2843,7 @@
       "PlayerLine": {
         "description": "The team's main player in one role, against the league's players in that role.",
         "properties": {
-          "cs_min": {
+          "cs_per_min_15": {
             "anyOf": [
               {
                 "type": "number"
@@ -3151,20 +2853,24 @@
               }
             ],
             "description": "Their CS per minute at 15:00; null under 2 games.",
-            "title": "Cs Min"
+            "title": "Cs Per Min 15"
           },
           "games": {
             "description": "That player's games in the role in scope.",
             "title": "Games",
             "type": "integer"
           },
-          "league": {
-            "$ref": "#/components/schemas/RoleAverage",
-            "description": "The league's players in the role, comparison set."
-          },
-          "line": {
-            "$ref": "#/components/schemas/MacroLine",
-            "description": "The same CS per minute shrunk toward the role's league (17 pseudo-games)."
+          "league_cs_per_min_15": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league's players in the role, comparison set; null under 2 games.",
+            "title": "League Cs Per Min 15"
           },
           "name": {
             "description": "The player with most games in the role in scope.",
@@ -3180,9 +2886,8 @@
           "role",
           "name",
           "games",
-          "cs_min",
-          "league",
-          "line"
+          "cs_per_min_15",
+          "league_cs_per_min_15"
         ],
         "title": "PlayerLine",
         "type": "object"
@@ -3248,14 +2953,6 @@
         "title": "PlayerPlacesOut",
         "type": "object"
       },
-      "PlayerTag": {
-        "enum": [
-          "new_to_pro",
-          "new_this_split"
-        ],
-        "title": "PlayerTag",
-        "type": "string"
-      },
       "PlayersOut": {
         "description": "The team's lineup: per role the player of its latest game in scope, with pools.",
         "properties": {
@@ -3284,18 +2981,6 @@
             "title": "Games",
             "type": "integer"
           },
-          "kept": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Players of the previous event's core five (5+ games) still in the latest event's core five, 0 to 5; null with no earlier event, and with `player`, `role` or `champion`.",
-            "title": "Kept"
-          },
           "players": {
             "description": "One per role, top to support.",
             "items": {
@@ -3303,18 +2988,6 @@
             },
             "title": "Players",
             "type": "array"
-          },
-          "stale": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "True when the league played a later event without them: confirm the lineup. Null with `player`, `role` or `champion`: the cut cannot narrow it.",
-            "title": "Stale"
           },
           "window": {
             "description": "The window the answer counts, as `window` takes it: the one asked, else the default (the team's meta window, else its latest season).",
@@ -3325,9 +2998,7 @@
         "required": [
           "players",
           "also_played",
-          "kept",
           "event",
-          "stale",
           "window",
           "games"
         ],
@@ -3346,11 +3017,6 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's games on it; total = the player's games."
           },
-          "pool": {
-            "description": "True when the champion is in the player's pool as of the data cut, not the window's end: decayed score of their games (half-life 20) at least 1.5.",
-            "title": "Pool",
-            "type": "boolean"
-          },
           "won": {
             "$ref": "#/components/schemas/Share",
             "description": "count = wins on it; total = games on it."
@@ -3359,8 +3025,7 @@
         "required": [
           "champion",
           "games",
-          "won",
-          "pool"
+          "won"
         ],
         "title": "PoolChampion",
         "type": "object"
@@ -3652,28 +3317,6 @@
         "title": "Role",
         "type": "string"
       },
-      "RoleAverage": {
-        "description": "A role's average creep score per minute at 15:00.",
-        "properties": {
-          "cs_min": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "CS per minute at 15:00, 2 decimals; null under 2 games.",
-            "title": "Cs Min"
-          }
-        },
-        "required": [
-          "cs_min"
-        ],
-        "title": "RoleAverage",
-        "type": "object"
-      },
       "RoleLane": {
         "description": "The team's lane gold at 15:00 in one role against the opposing laner.",
         "properties": {
@@ -3682,7 +3325,7 @@
             "title": "Games",
             "type": "integer"
           },
-          "gd15": {
+          "gold_diff_15": {
             "anyOf": [
               {
                 "type": "number"
@@ -3692,7 +3335,7 @@
               }
             ],
             "description": "Mean gold against the opposing laner; null under 2 games.",
-            "title": "Gd15"
+            "title": "Gold Diff 15"
           },
           "role": {
             "$ref": "#/components/schemas/Role",
@@ -3701,7 +3344,7 @@
         },
         "required": [
           "role",
-          "gd15",
+          "gold_diff_15",
           "games"
         ],
         "title": "RoleLane",
@@ -3755,7 +3398,7 @@
           },
           "word": {
             "$ref": "#/components/schemas/StrengthWord",
-            "description": "clear_edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
+            "description": "edge: the win shares differ by 15 points or more; close: less; none: no word, see reason."
           }
         },
         "required": [
@@ -4221,27 +3864,6 @@
         "title": "StepOut",
         "type": "object"
       },
-      "StreakEnded": {
-        "description": "A champion the team banned in each of the last two games and left open now.",
-        "properties": {
-          "champion": {
-            "description": "Champion name.",
-            "title": "Champion",
-            "type": "string"
-          },
-          "team": {
-            "description": "Slug of the team that dropped the ban.",
-            "title": "Team",
-            "type": "string"
-          }
-        },
-        "required": [
-          "team",
-          "champion"
-        ],
-        "title": "StreakEnded",
-        "type": "object"
-      },
       "StrengthReason": {
         "enum": [
           "too_few_games",
@@ -4253,7 +3875,7 @@
       "StrengthWord": {
         "enum": [
           "close",
-          "clear_edge",
+          "edge",
           "none"
         ],
         "title": "StrengthWord",
@@ -4368,14 +3990,6 @@
           "ban"
         ],
         "title": "SuggestionAction",
-        "type": "string"
-      },
-      "Sureness": {
-        "enum": [
-          "sure",
-          "open"
-        ],
-        "title": "Sureness",
         "type": "string"
       },
       "TeamEntry": {
@@ -4567,15 +4181,6 @@
         "title": "TraitKey",
         "type": "string"
       },
-      "Trend": {
-        "enum": [
-          "ahead",
-          "behind",
-          "even"
-        ],
-        "title": "Trend",
-        "type": "string"
-      },
       "Turret": {
         "description": "One lane turret: how often and when they took it, and lost their own.",
         "properties": {
@@ -4666,36 +4271,64 @@
         "title": "ValueEntry",
         "type": "object"
       },
+      "Vision": {
+        "description": "Vision score per minute, the team's mean beside the league's.",
+        "properties": {
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
+          },
+          "league_vision_per_min": {
+            "description": "Mean over the comparison set.",
+            "title": "League Vision Per Min",
+            "type": "number"
+          },
+          "vision_per_min": {
+            "description": "The team's mean over its games with a value.",
+            "title": "Vision Per Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "vision_per_min",
+          "league_vision_per_min",
+          "games"
+        ],
+        "title": "Vision",
+        "type": "object"
+      },
+      "WardsCleared": {
+        "description": "Wards cleared per minute, the team's mean beside the league's latest event.",
+        "properties": {
+          "games": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
+          },
+          "league_wards_cleared_per_min": {
+            "description": "Mean over the team's latest event, other teams.",
+            "title": "League Wards Cleared Per Min",
+            "type": "number"
+          },
+          "wards_cleared_per_min": {
+            "description": "The team's mean over its games with a value.",
+            "title": "Wards Cleared Per Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "wards_cleared_per_min",
+          "league_wards_cleared_per_min",
+          "games"
+        ],
+        "title": "WardsCleared",
+        "type": "object"
+      },
       "Why": {
         "description": "One reason behind a listed champion: a code and the count it rests on.",
         "properties": {
           "code": {
             "$ref": "#/components/schemas/WhyCode",
             "description": "player_plays: `subject` plays it (rate: of their last games); enemy_answers: teams pick it into the enemy laner `subject` (rate: times); pair_with: picked beside the teammate `subject` (rate: times); team_picks_phase / team_bans_phase: the acting team picks or bans it in `phase` (rate: of its last 15 games); league_picks_role: the league picks it in the option's role (rate: of the latest 60 games); league_bans_phase: the league bans it in `phase`, any phase when null (rate: of the latest 60 games); team_banned_series: the acting team banned it earlier in the series (no rate); lane_edge: expected lane gold at 15:00 against the enemy laner `subject` (edge_gold, n meetings)."
-          },
-          "edge_gold": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "lane_edge only: expected lane gold lead at 15:00, negative when behind.",
-            "title": "Edge Gold"
-          },
-          "n": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "lane_edge only: meetings of the two champions in the role.",
-            "title": "N"
           },
           "phase": {
             "anyOf": [
@@ -4718,7 +4351,7 @@
                 "type": "null"
               }
             ],
-            "description": "The count behind the reason (units games or times); null for team_banned_series and lane_edge."
+            "description": "The count behind the reason (units games or times); null for team_banned_series."
           },
           "subject": {
             "anyOf": [
@@ -4750,8 +4383,7 @@
           "team_bans_phase",
           "team_banned_series",
           "banned_against_opponent",
-          "team_banned_versus",
-          "lane_edge"
+          "team_banned_versus"
         ],
         "title": "WhyCode",
         "type": "string"
@@ -4759,30 +4391,10 @@
       "WinEstimate": {
         "description": "The team's chance of winning a game before the draft, from both teams' ratings and the side.\n\nThe draft adds nothing to it; /api/accuracy has the `win_estimate` row.",
         "properties": {
-          "as_blue": {
-            "description": "`team`'s chance of winning a game on blue, 0..1.",
-            "title": "As Blue",
-            "type": "number"
-          },
-          "as_red": {
-            "description": "`team`'s chance of winning a game on red, 0..1.",
-            "title": "As Red",
-            "type": "number"
-          },
-          "band_as_blue": {
-            "description": "The band of as_blue: the key of the test's `rates` is `band_` plus this.",
-            "title": "Band As Blue",
-            "type": "string"
-          },
-          "band_as_red": {
-            "description": "The band of as_red, the same.",
-            "title": "Band As Red",
-            "type": "string"
-          },
-          "ready": {
-            "description": "Always true when the estimate is present: it is served only when both teams have 10+ rated games (under that it is null). Kept for the shape shared with the VALORANT app, which serves under 10 games with this false.",
-            "title": "Ready",
-            "type": "boolean"
+          "blue": {
+            "description": "`team`'s chance of winning a game on blue, percent.",
+            "title": "Blue",
+            "type": "integer"
           },
           "records": {
             "additionalProperties": {
@@ -4791,14 +4403,16 @@
             "description": "Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played.",
             "title": "Records",
             "type": "object"
+          },
+          "red": {
+            "description": "`team`'s chance of winning a game on red, percent.",
+            "title": "Red",
+            "type": "integer"
           }
         },
         "required": [
-          "as_blue",
-          "as_red",
-          "band_as_blue",
-          "band_as_red",
-          "ready",
+          "blue",
+          "red",
           "records"
         ],
         "title": "WinEstimate",
@@ -5548,7 +5162,7 @@
     },
     "/api/draft/fearless": {
       "post": {
-        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, ban streaks dropped, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.",
+        "description": "Decision: which champions to save or deny for the later games of a Fearless series.\n\nSend the series so far. Returns the champions locked for both teams and those banned in the game in progress, each player's pool picks still open (decayed score of their games, half-life 20) with how far they cover the games left, picks new on stage per game, and the lane answers still open for each pick of the game in progress. The comfort count is context, not a forecast.",
         "operationId": "fearless",
         "requestBody": {
           "content": {
@@ -5987,7 +5601,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 with its trend, the gold curve by minute, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15`, `gold`, `closes_when_ahead` and `outer_plates` are then null.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.",
         "operationId": "economy",
         "parameters": [
           {
@@ -6783,7 +6397,7 @@
     },
     "/api/teams/{team}/habits": {
       "get": {
-        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and faced with the lift over the other teams' pick rate, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
+        "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
         "operationId": "draft_habits",
         "parameters": [
           {
@@ -7500,7 +7114,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`clear_edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft; the draft adds nothing (`draft_adds`). The opponent's first picks are `first_picks` of its /habits.",
+        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -7709,7 +7323,7 @@
     },
     "/api/teams/{team}/objectives": {
       "get": {
-        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only), and the league's firsts and blue-side wins. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
+        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, dragon share, control wards, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "objectives",
         "parameters": [
           {
@@ -7921,7 +7535,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, career games and the rookie flag; players of the last five games outside the lineup; how much of the previous event's core is left. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `kept`, `event` and `stale` are then null.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins and the rookie flag; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
         "operationId": "players",
         "parameters": [
           {

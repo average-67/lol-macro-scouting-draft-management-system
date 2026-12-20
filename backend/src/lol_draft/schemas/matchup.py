@@ -18,7 +18,7 @@ class SeasonStrength(Out):
         "window; null when it has none."
     )
     word: StrengthWord = Field(
-        description="clear_edge: the win shares differ by 15 points or more; close: less; "
+        description="edge: the win shares differ by 15 points or more; close: less; "
         "none: no word, see reason."
     )
     reason: StrengthReason | None = Field(
@@ -87,14 +87,13 @@ class HeadToHead(Out):
 
 
 class MatchupOut(Windowed):
-    """Two teams before a series: records, the bans they aim at each other, thin pools."""
+    """Two teams before a series: records, the bans they aim at each other, small champion pools."""
 
     strength: SeasonStrength = Field(description="Both season records and the word.")
     win: WinEstimate | None = Field(
         default=None,
         description="Win chance from rating and side; null when either team has under 10 rated "
-        "games or the estimate is not calibrated (see /api/accuracy test win_estimate); "
-        "`ready` is always true when present.",
+        "games or the estimate is not calibrated (see /api/accuracy test win_estimate).",
     )
     our_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "

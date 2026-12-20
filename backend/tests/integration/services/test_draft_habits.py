@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.part import Part
-from lol_draft.schemas.enums import Role, Side
+from lol_draft.schemas.enums import Side
 from lol_draft.services import draft_habits
 from support.build_db import BuildDb
 from support.build_db import Side as Lineup
@@ -12,20 +12,18 @@ if TYPE_CHECKING:
     from support.build_db import Connect
 
 
-def test_lift_is_the_team_rate_minus_the_league_rate(build_db: Connection) -> None:
+def test_a_champion_row_counts_picks_against_the_league(build_db: Connection) -> None:
     out = draft_habits.build(build_db, "c9", "2026")
     assert out.record.games.total == 16
     vi = next(c for c in out.champions if c.champion == "Vi")
     assert (vi.picked.count, vi.picked.total) == (16, 16)
     assert (vi.league.count, vi.league.total) == (0, 24)  # every other team
-    assert vi.lift == 1.0
-    assert vi.roles == {Role.jungle: 16}
 
 
 def test_a_part_cuts_the_games_and_keeps_the_rival(build_db: Connection) -> None:
     red = draft_habits.build(build_db, "c9", "2026", part=Part(side=Side.red))
     assert red.record.games.total == 8
-    assert {c.champion for c in red.champions} >= {"Ornn", "Gnar"}  # their picks and the rival's
+    assert {c.champion for c in red.champions} >= {"Ornn"}  # their pick; the rival's are not listed
     assert red.record.games.count == 8
     game1 = draft_habits.build(build_db, "c9", "2026", part=Part(game_number=1))
     assert [c.champion for c in game1.first_bans] == ["Zed"]
@@ -84,8 +82,7 @@ def test_each_start_carries_its_won_record_and_the_league_one(build_db: Connecti
     assert won(out.after_win.combos)[Side.red, True] == (8, 8, 0, 0)
 
 
-def test_champions_come_furthest_from_the_league_first(build_db: Connection) -> None:
+def test_champions_come_most_games_first(build_db: Connection) -> None:
     out = draft_habits.build(build_db, "c9", "2026")
-    gaps = [abs(c.shrunk - c.league.count / c.league.total) for c in out.champions]
-    assert gaps == sorted(gaps, reverse=True)
-    assert out.champions[0].shrunk != out.champions[0].league.count / out.champions[0].league.total
+    seen = [c.picked.count + c.banned.count + c.banned_against.count for c in out.champions]
+    assert seen[0] == max(seen)

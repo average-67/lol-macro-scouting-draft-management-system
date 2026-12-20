@@ -27,10 +27,10 @@ def season(a_wins: int, b_wins: int, games: int = 12, *, b_league: str = "LCS") 
     return db
 
 
-def test_clear_edge(connect: Connect) -> None:
+def test_edge(connect: Connect) -> None:
     out = matchup.strength(connect(season(12, 6)), "all", SLUGS)
     assert (out.word, out.favourite, out.reason, out.season) == (
-        StrengthWord.clear_edge,
+        StrengthWord.edge,
         "alpha",
         None,
         2026,
@@ -39,10 +39,10 @@ def test_clear_edge(connect: Connect) -> None:
     assert (out.records["beta"].count, out.records["beta"].total) == (6, 12)
 
 
-def test_fifteen_point_gap_is_a_clear_edge(connect: Connect) -> None:
+def test_fifteen_point_gap_is_a_edge(connect: Connect) -> None:
     out = matchup.strength(connect(season(12, 9, games=20)), "all", SLUGS)
 
-    assert (out.word, out.favourite) == (StrengthWord.clear_edge, "alpha")
+    assert (out.word, out.favourite) == (StrengthWord.edge, "alpha")
 
 
 def test_close(connect: Connect) -> None:
@@ -73,7 +73,6 @@ def test_the_bans_between_the_two_teams(build_db: Connection) -> None:
         ("Sejuani", 12, 12)
     ]
     assert out.empty_pools[1].pool == []
-    assert all(c.pool for c in jungle.pool)
 
 
 def test_one_meeting_has_its_bans(connect: Connect) -> None:
@@ -167,10 +166,8 @@ def test_two_and_two_sides_are_shown(connect: Connect) -> None:
 def test_the_win_chance_comes_from_both_ratings_and_the_side(connect: Connect) -> None:
     out = matchup.win_estimate(connect(season(12, 6)), "all", SLUGS)
     assert out is not None
-    assert 0.5 < out.as_red <= out.as_blue < 1  # alpha is the better team; no side edge yet
-    assert out.band_as_blue == "70_100"
+    assert 50 < out.red <= out.blue < 100  # alpha is the better team; no side edge yet
     assert (out.records["alpha"].count, out.records["alpha"].total) == (12, 12)
-    assert out.ready
 
 
 def test_no_win_chance_under_ten_rated_games(connect: Connect) -> None:

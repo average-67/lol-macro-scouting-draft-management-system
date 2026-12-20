@@ -63,18 +63,6 @@ def test_cover_uses_each_champion_once() -> None:
     assert (full.filled, full.total) == (4, 4)
 
 
-def test_streak_ended_after_two_bans(counts: CounterDao) -> None:
-    games = [full_game(A, B, 1, "Zed", winner=A), full_game(B, A, 2, "Lux", winner=B)]
-    # game 2: Beta first, so Alpha bans at step 2; put Zed there too
-    games[1].actions[1] = ActionIn(kind="ban", team=A, champion="Zed")
-    third = GameIn(blue=A, red=B, first_pick=A)
-    s = LedgerIn(teams=(A, B), best_of=5, game1_holder=A, games=[*games, third])
-    ledger = build_ledger(counts, s)
-    ended = [(e.team, e.champion) for e in ledger.streak_ended]
-    assert (A, "Zed") in ended
-    assert all(c != "Lux" for _, c in ended)  # banned once only
-
-
 def test_comfort_is_the_decayed_pool_across_seasons(counts: CounterDao) -> None:
     s = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
     mid = {c.player: c for c in build_ledger(counts, s).comfort_left[A]}["Alpmid"]

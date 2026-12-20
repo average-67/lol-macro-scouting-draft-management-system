@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from support.build_db import Connect
 
 
-def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
+def test_objectives_first_turret_and_first_takes(connect: Connect) -> None:
     db = BuildDb()
     for _ in range(6):
         db.game(Side("c9", list("ABCDE"), towers=["top1:600"]), Side("tl", list("FGHIJ")))
@@ -22,9 +22,6 @@ def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
     assert out.first_turret.clock == 600
     top1 = out.turrets[0]
     assert (top1.turret, top1.took.count, top1.league.count, top1.league.total) == ("top1", 6, 0, 6)
-    dragon = next(f for f in out.firsts if f.first == FirstThing.dragon)
-    assert (dragon.rate.count, dragon.rate.total) == (6, 6)
-    assert (out.blue_wins.rate.count, out.blue_wins.rate.total) == (6, 6)
     assert out.vision.games.total == 6
     wards = out.control_wards
     assert (wards.placed.count, wards.placed.total) == (6, 24)  # 1 of 4, x6
@@ -40,17 +37,16 @@ def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
     assert out.gd15 is not None
-    assert out.gold is not None
-    assert out.gd15.trend == Trend.ahead  # 10,000 a game, 10 games
-    assert [r.gd15 for r in out.roles] == [1000.0] * 5
-    assert out.gold.ahead.at_15.count == 10
+    assert economy.trend_of(out.gd15.gold_at_15, out.gd15.games.count) == Trend.ahead  # 10,000 x 10
+    assert [r.gold_diff_15 for r in out.roles] == [1000.0] * 5
+    assert (out.gd15.ahead_in.count, out.gd15.ahead_in.total) == (10, 10)
     db2 = BuildDb()
     for _ in range(9):
         db2.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     nine = economy.build(connect(db2), "c9", "2026")
     assert nine is not None
     assert nine.gd15 is not None
-    assert nine.gd15.trend == Trend.even
+    assert economy.trend_of(nine.gd15.gold_at_15, nine.gd15.games.count) == Trend.even
 
 
 def test_macro_line_reports_its_league_sample_count() -> None:
@@ -86,26 +82,16 @@ def test_a_mean_over_one_game_waits_for_a_second_game(connect: Connect) -> None:
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     one = economy.build(connect(db), "c9", "2026")
     assert one is not None
-    assert [(r.gd15, r.games) for r in one.roles] == [(None, 1)] * 5
-    assert {(p.cs_min, p.league.cs_min) for p in one.players} == {(None, None)}  # league: 1 row
+    assert [(r.gold_diff_15, r.games) for r in one.roles] == [(None, 1)] * 5
+    assert {(p.cs_per_min_15, p.league_cs_per_min_15) for p in one.players} == {
+        (None, None)
+    }  # league: 1 row
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     two = economy.build(connect(db), "c9", "2026")
     assert two is not None
-    assert {r.gd15 for r in two.roles} == {1000.0}
-    assert {p.cs_min for p in two.players} == {8.0}
-    assert {p.league.cs_min for p in two.players} == {8.0}
-
-
-def test_economy_counts_the_wins_from_a_2000_gold_lead_at_15(connect: Connect) -> None:
-    db = BuildDb()
-    lead = {"gold_lead": [2500.0] * 20}
-    for winner in ("blue", "blue", "blue", "red"):
-        db.game(Side("c9", list("ABCDE"), extra=lead), Side("tl", list("FGHIJ")), winner=winner)
-    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))  # +100: not ahead enough
-    out = economy.build(connect(db), "c9", "2026")
-    assert out is not None
-    assert out.closes_when_ahead is not None
-    assert (out.closes_when_ahead.count, out.closes_when_ahead.total) == (3, 4)
+    assert {r.gold_diff_15 for r in two.roles} == {1000.0}
+    assert {p.cs_per_min_15 for p in two.players} == {8.0}
+    assert {p.league_cs_per_min_15 for p in two.players} == {8.0}
 
 
 def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> None:
@@ -135,8 +121,7 @@ def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> 
     assert whole_e.gd15 is not None
     assert (blue_e.gd15.games.total, red_e.gd15.games.total, whole_e.gd15.games.total) == (4, 3, 7)
     # the league and the latest event stay the window's
-    assert (blue_o.competition, blue_o.season) == (whole_o.competition, whole_o.season)
-    assert blue_o.vision.league_games == whole_o.vision.league_games
+    assert blue_o.vision.league_vision_per_min == whole_o.vision.league_vision_per_min
 
 
 def test_a_side_without_games_has_no_answer(connect: Connect) -> None:
@@ -180,26 +165,6 @@ def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
     assert out.outer_plates is not None
-    line = out.outer_plates.line
-    assert (line.team, line.league, line.games.count, line.games.total) == (1.0, 3.0, 6, 6)
-
-
-def test_the_late_game_style_counts_snapshots_against_the_league(connect: Connect) -> None:
-    db = BuildDb()
-    for _ in range(3):
-        db.game(
-            Side("c9", list("ABCDE"), extra={"late_grouped": 30, "late_snapshots": 50}),
-            Side("tl", list("FGHIJ"), extra={"late_grouped": 10, "late_snapshots": 40}),
-        )
-    out = objectives.build(connect(db), "c9", "2026")
-    assert out is not None
-    style = out.late_game
-    assert style is not None
-    assert (style.grouped.count, style.grouped.total) == (90, 150)
-    assert (style.league.count, style.league.total) == (30, 120)
-    assert style.games == 3
-    bare = BuildDb()
-    bare.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
-    one = objectives.build(connect(bare), "c9", "2026")
-    assert one is not None
-    assert one.late_game is None
+    plates = out.outer_plates
+    assert (plates.plates_per_game, plates.league_plates_per_game) == (1.0, 3.0)
+    assert (plates.games.count, plates.games.total) == (6, 6)

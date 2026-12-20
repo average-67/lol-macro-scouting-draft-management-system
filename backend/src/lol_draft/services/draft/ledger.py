@@ -10,7 +10,6 @@ from lol_draft.schemas.ledger import (
     NextGame,
     PlanCard,
     StageSummary,
-    StreakEnded,
 )
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
@@ -22,8 +21,6 @@ if TYPE_CHECKING:
 
     from lol_draft.dao.counters import CounterDao
     from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState
-
-STREAK_GAMES = 2
 
 
 # Kuhn matching of player x remaining-game slots to open comfort champions, each once
@@ -81,20 +78,6 @@ def comfort_left(
 def _instead(counts: CounterDao, team: str, gone: set[str]) -> Callable[[str], list[str]]:
     roles = {player: role for role, player in counts.lineup(team).items()}
     return lambda player: open_picks(counts, player, roles[player], gone, INSTEAD)
-
-
-def _streaks(s: SeriesIn, done: list[GameIn], state: SeriesState) -> list[StreakEnded]:
-    if len(done) < STREAK_GAMES or state.over:
-        return []
-    out = []
-    for team in s.teams:
-        bans = [
-            {a.champion for a in g.actions if a.kind == "ban" and a.team == team and a.champion}
-            for g in done[-STREAK_GAMES:]
-        ]
-        kept = set.intersection(*bans) - set(state.locked) - set(state.banned_now)
-        out += [StreakEnded(team=team, champion=c) for c in sorted(kept)]
-    return out
 
 
 def _new_on_stage(counts: CounterDao, s: SeriesIn, done: list[GameIn]) -> list[StageSummary]:
@@ -183,7 +166,6 @@ def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
             team: cover({p: set(cs) - locked for p, cs in c.items()}, games_left)
             for team, c in comfort.items()
         },
-        streak_ended=_streaks(s, done, state),
         new_on_stage=_new_on_stage(counts, s, done),
         answers_left=[] if current is None else _answers(counts, current, state),
         plan=_plan(counts, s, state, comfort),

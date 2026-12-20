@@ -1,8 +1,12 @@
+from typing import TYPE_CHECKING
+
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rating import Ratings, band_of
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.enums import CheckKey
 from lol_draft.schemas.rating import WinEstimate
+
+if TYPE_CHECKING:
+    from lol_draft.core.rating import Ratings
 
 
 # `names`: team key -> the key the answer shows; none until both teams have READY rated games or if
@@ -16,11 +20,8 @@ def estimate(
     as_blue = ratings.p_blue(team, opponent)
     as_red = 1 - ratings.p_blue(opponent, team)
     return WinEstimate(
-        as_blue=round(as_blue, 3),
-        as_red=round(as_red, 3),
-        band_as_blue=band_of(as_blue),
-        band_as_red=band_of(as_red),
-        ready=True,
+        blue=round(as_blue * 100),
+        red=round(as_red * 100),
         records={
             names[t]: Share(count=ratings.wins[t], total=ratings.games[t]) for t in (team, opponent)
         },

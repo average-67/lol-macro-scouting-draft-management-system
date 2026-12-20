@@ -6,7 +6,6 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import comfort_pools
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
@@ -143,9 +142,3 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
         first.setdefault(r["player"], r)
         games[r["player"]] += 1
     return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
-
-
-# each player's decayed pool over every game in the data, on any team
-@per_run
-def pools_of(conn: Connection) -> dict[str, set[str]]:
-    return comfort_pools((r["player"], r["champion"]) for r in player_rows(conn, ALL))

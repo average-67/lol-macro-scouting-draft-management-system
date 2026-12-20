@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.part import Part
-from lol_draft.schemas.enums import PlayerTag, Role, TraitKey
+from lol_draft.schemas.enums import Role, TraitKey
 from lol_draft.services import players
 from support.build_db import BuildDb, Side
 
@@ -21,7 +21,6 @@ def test_players_rows_have_rates(build_db: Connection) -> None:
         ("Ornn", 8, 8),
     ]
     assert out.event == "LCS 2026 Spring"
-    assert not out.stale
     assert out.also_played == []
 
 
@@ -31,7 +30,7 @@ def test_a_part_counts_only_its_games(build_db: Connection) -> None:
     assert [c.champion for c in top.champions] == ["Ornn"]
 
 
-def test_a_player_new_this_split_is_tagged(connect: Connect) -> None:
+def test_a_player_new_this_split_is_a_rookie(connect: Connect) -> None:
     db = BuildDb()
     for event in ("LCS 2026 Spring", "LCS 2026 Summer"):
         for _ in range(3):
@@ -44,24 +43,10 @@ def test_a_player_new_this_split_is_tagged(connect: Connect) -> None:
         if p["game"] in {"g3", "g4", "g5"} and p["player"] == "c9-mid":
             p["player"], p["name"] = "c9-new", "c9new"
     out = players.build(connect(db), "c9", "lcs-2026-summer")
-    tags = {p.name: p.tags for p in out.players}
-    assert tags["c9new"] == [PlayerTag.new_to_pro, PlayerTag.new_this_split]  # 3 pro games
-    assert tags["c9top"] == []
-    assert next(p for p in out.players if p.name == "c9new").before == []
-    # one event only: nobody is new
-    spring = players.build(connect(db), "c9", "lcs-2026-spring")
-    assert all(PlayerTag.new_this_split not in p.tags for p in spring.players)
-
-
-def test_a_champion_is_in_the_pool_by_decayed_score_not_by_count(connect: Connect) -> None:
-    db = BuildDb()
-    bot = ["Vi", "Ahri", "Jinx", "Nami"]
-    rivals = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
-    for champion in ["Aatrox"] * 3 + ["Ornn"]:
-        db.game(Side("c9", [champion, *bot]), Side("tl", rivals))
-    top = players.build(connect(db), "c9", "all").players[0]
-    flags = {c.champion: (c.pool, c.games.count) for c in top.champions}
-    assert flags == {"Aatrox": (True, 3), "Ornn": (False, 1)}
+    by_name = {p.name: p for p in out.players}
+    assert by_name["c9new"].rookie  # 3 pro games
+    assert not by_name["c9top"].rookie
+    assert by_name["c9new"].before == []
 
 
 def test_traits_are_means_against_the_role_and_the_lane_opponent(connect: Connect) -> None:
