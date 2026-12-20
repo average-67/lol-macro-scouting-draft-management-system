@@ -5,6 +5,7 @@ import { Holds } from '@/components/shared/holds'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Section } from '@/components/shared/section'
 import { WhyText } from '@/components/shared/why-text'
+import { RoleSplit } from './role-split'
 import { ROLES } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 
@@ -63,12 +64,13 @@ export function AllOptions({
                       <span className="block text-label text-faint">
                         {[
                           o.kind === 'ban' && x.role ? `Wanted by their ${x.role}` : '',
-                          (x.flex?.length ?? 0) > 0 ? `Also ${x.flex?.join(', ')}` : '',
+                          x.in_pool_of ? `In ${x.in_pool_of}'s pool` : '',
                         ]
                           .filter(Boolean)
                           .join(', ')}
                       </span>
                       <Share value={x} className="block text-label" />
+                      <RoleSplit x={x} />
                     </span>
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">
                       {x.why.map((w, i) => (
