@@ -1156,6 +1156,22 @@
             "title": "Games",
             "type": "integer"
           },
+          "leagues": {
+            "description": "Leagues of the team's games, most games first: the `league` of /champions/presence.",
+            "items": {
+              "$ref": "#/components/schemas/ValueGames"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "markers": {
+            "description": "Patch changes (`value` the new patch) and roster changes (`value` the new player) in the team's games, oldest first, by `date_key` (the day).",
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            },
+            "title": "Markers",
+            "type": "array"
+          },
           "opponents": {
             "description": "Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`.",
             "items": {
@@ -1189,6 +1205,8 @@
           "seasons",
           "events",
           "patches",
+          "leagues",
+          "markers",
           "opponents",
           "window",
           "games"
@@ -2791,6 +2809,40 @@
           "late"
         ],
         "title": "MapPhase",
+        "type": "string"
+      },
+      "Marker": {
+        "description": "A change in the team's history, to draw on a window strip.",
+        "properties": {
+          "date_key": {
+            "description": "The day of the team's first game after the change, YYYY-MM-DD.",
+            "title": "Date Key",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MarkerKind",
+            "description": "`patch`: the team's first game on a new patch; `roster`: a player not in the game before."
+          },
+          "value": {
+            "description": "The patch number (`16.14`) or the new player's name.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "date_key",
+          "value"
+        ],
+        "title": "Marker",
+        "type": "object"
+      },
+      "MarkerKind": {
+        "enum": [
+          "patch",
+          "roster"
+        ],
+        "title": "MarkerKind",
         "type": "string"
       },
       "MatchupOut": {
