@@ -6,7 +6,6 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.draft import comfort_pools
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import event_window_keys, player_rows, window_games
 from lol_draft.dao.run_cache import per_run
@@ -42,12 +41,18 @@ class TeamGame:
     picks: dict[str, str] = field(default_factory=dict)  # role -> champion
     order: dict[str, list[str | None]] = field(default_factory=dict)  # kind -> own actions in order
     player_of: dict[str, str] = field(default_factory=dict)  # own picked champion -> player
+    steps: list[tuple[int, str, str, str | None, str | None]] = field(
+        default_factory=list
+    )  # the whole draft in order: (seq, kind, team, champion, role), both teams
     day: str = ""  # the game's start date, YYYY-MM-DD
     patch: str | None = None
+    kept: dict[str, set[str]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
-    # the champions of one kind ("pick" or "ban") the team took, in any phase
+    # the champions of one kind ("pick" or "ban") the team took, in any phase; read, not changed
     def named(self, kind: str) -> set[str]:
-        return {c for (k, _), cs in self.own.items() if k == kind for c in cs}
+        if kind not in self.kept:
+            self.kept[kind] = {c for (k, _), cs in self.own.items() if k == kind for c in cs}
+        return self.kept[kind]
 
     def present(self, champion: str) -> bool:
         return any(champion in cs for cs in self.own.values())
@@ -92,6 +97,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 day=g["started_at"].date().isoformat() if g["started_at"] else "",
                 patch=g["patch"],
             )
+            tg.steps = [(r["seq"], r["kind"], r["team"], r["champion"], r["role"]) for r in actions]
             for r in actions:
                 if r["champion"] is not None:
                     tg.taken.setdefault(r["champion"], r["seq"])
@@ -143,9 +149,3 @@ def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
         first.setdefault(r["player"], r)
         games[r["player"]] += 1
     return {p: (games[p], r["event"] != opening[r["league"]]) for p, r in first.items()}
-
-
-# each player's decayed pool over every game in the data, on any team
-@per_run
-def pools_of(conn: Connection) -> dict[str, set[str]]:
-    return comfort_pools((r["player"], r["champion"]) for r in player_rows(conn, ALL))

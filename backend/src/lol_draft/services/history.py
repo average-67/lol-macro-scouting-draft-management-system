@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import Side, Unit
-from lol_draft.schemas.history import HistoryGame, HistoryOut, HistorySeries
+from lol_draft.dao.build_reads import detail_team_rows
+from lol_draft.schemas.enums import FirstThing, GameResult, Side, StepKind
+from lol_draft.schemas.history import EarlyGoal, HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
@@ -29,7 +30,8 @@ def series_keys(conn: Connection, slugs: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
+def _game(r: TeamGame, theirs: TeamGame, early: list[EarlyGoal]) -> HistoryGame:
+    red = r.team if r.red else r.opponent
     return HistoryGame(
         number=r.number,
         date=r.day,
@@ -38,17 +40,56 @@ def _game(r: TeamGame, theirs: TeamGame) -> HistoryGame:
         won=r.won,
         first_pick=r.first_pick,
         picks=[r.picks[role] for role in ROLES if role in r.picks],
+        players=[r.player_of.get(r.picks[role], "") for role in ROLES if role in r.picks],
         bans=[c for c in r.order.get("ban", []) if c],
         their_picks=[theirs.picks[role] for role in ROLES if role in theirs.picks],
         their_bans=[c for c in theirs.order.get("ban", []) if c],
+        steps=[
+            HistoryStep(
+                seq=seq,
+                kind=StepKind(kind),
+                team=Side.red if team == red else Side.blue,
+                champion=champion,
+                role=role if kind == "pick" else None,
+            )
+            for seq, kind, team, champion, role in r.steps
+        ],
+        early=early,
     )
 
 
-def _record(matches: list[HistorySeries]) -> tuple[Rate, Rate]:
+EARLY = {
+    FirstThing.herald: "first_herald",
+    FirstThing.dragon: "first_dragon",
+    FirstThing.grubs: "first_grubs",
+}
+LAST = 10
+
+
+# the team's early goals per game: its take rate over its last 10 games of the window before it
+def _early(conn: Connection, team: str, window: str) -> dict[str, list[EarlyGoal]]:
+    mine = [r for r in detail_team_rows(conn, window) if r["team"] == team]
+    return {
+        r["game"]: [
+            EarlyGoal(
+                first=first,
+                before=Share(
+                    count=sum(bool(p[column]) for p in mine[max(0, i - LAST) : i]),
+                    total=len(mine[max(0, i - LAST) : i]),
+                ),
+                happened=bool(r[column]),
+            )
+            for first, column in EARLY.items()
+        ]
+        for i, r in enumerate(mine)
+    }
+
+
+def _record(matches: list[HistorySeries]) -> tuple[Share, Share]:
     games = [g for m in matches for g in m.games]
     return (
-        Rate(x=sum(g.won for g in games), n=len(games), unit=Unit.games),
-        Rate(x=sum(m.won for m in matches), n=len(matches), unit=Unit.series),
+        Share(count=sum(g.won for g in games), total=len(games)),
+        Share(count=sum(m.won for m in matches), total=len(matches)),
     )
 
 
@@ -70,6 +111,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     for r in rows:
         if r.team == team:
             by_series[r.series].append(r)
+    early = _early(conn, team, window)
     matches = []
     for series, played in by_series.items():
         if series not in keys:  # a team whose slug another team took
@@ -81,10 +123,13 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
                 date=played[0].day,
                 event=played[0].event,
                 opponent=slugs[played[0].opponent],
-                score=Rate(x=won, n=len(played), unit=Unit.games),
+                score=Share(count=won, total=len(played)),
                 won=2 * won > len(played),
                 replay=keys[series] in replayed,
-                games=[_game(r, theirs[r.game, played[0].opponent]) for r in played],
+                games=[
+                    _game(r, theirs[r.game, played[0].opponent], early.get(r.game, []))
+                    for r in played
+                ],
             )
         )
     if not matches:
@@ -92,7 +137,6 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     matches.sort(key=lambda m: (m.date, m.key), reverse=True)
     record, series_record = _record(matches)
     return HistoryOut(
-        evidence=Evidence.history,
         record=record,
         series_record=series_record,
         matches=matches,
@@ -103,22 +147,42 @@ def _has(g: HistoryGame, champion: str) -> bool:
     return champion in (*g.picks, *g.bans, *g.their_picks, *g.their_bans)
 
 
-# the stored answer cut to an opponent, a champion on either side's picks or bans, a patch; the
-# series scores keep the games of the whole window
-def cut(
-    out: HistoryOut, opponent: str | None, champion: str | None, patch: str | None
-) -> HistoryOut:
-    if not (opponent or champion or patch):
+# `player` and `champion` together: the player played that champion; `player` alone: played
+def _kept(g: HistoryGame, cut: Cut) -> bool:
+    if cut.patch and g.patch != cut.patch:
+        return False
+    if cut.side and g.side != cut.side:
+        return False
+    if cut.result and g.won != (cut.result is GameResult.won):
+        return False
+    if cut.player:
+        if cut.champion:
+            return (cut.champion, cut.player) in zip(g.picks, g.players, strict=True)
+        return cut.player in g.players
+    return not cut.champion or _has(g, cut.champion)
+
+
+@dataclass(frozen=True, slots=True)
+class Cut:
+    opponent: str | None = None
+    champion: str | None = None
+    patch: str | None = None
+    player: str | None = None
+    side: Side | None = None
+    result: GameResult | None = None
+
+
+# the stored answer cut to an opponent, a champion on either side's picks or bans (with `player`:
+# one he played), a patch, a player, a side, a result; the series scores keep the games of the
+# whole window
+def cut(out: HistoryOut, by: Cut) -> HistoryOut:
+    if by == Cut():
         return out
     kept = []
     for m in out.matches:
-        if opponent and m.opponent != opponent:
+        if by.opponent and m.opponent != by.opponent:
             continue
-        games = [
-            g
-            for g in m.games
-            if (not champion or _has(g, champion)) and (not patch or g.patch == patch)
-        ]
+        games = [g for g in m.games if _kept(g, by)]
         if games:
             kept.append(m.model_copy(update={"games": games}))
     record, series_record = _record(kept)

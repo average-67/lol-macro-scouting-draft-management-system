@@ -8,8 +8,7 @@ type Prop = dict[str, object]
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
     "type": "string",
-    "description": 'Window: "all", a season year, an event, a patch range or "last-5", '
-    '"last-10", "last-20" from get_filters.',
+    "description": 'Window: "all", a season year, an event, or a patch range from get_filters.',
 }
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 SIDE: Prop = {"type": "string", "enum": ["blue", "red"], "description": "Only games on this side."}
@@ -20,15 +19,17 @@ GAME: Prop = {"type": "integer", "minimum": 1, "maximum": 5, "description": "Onl
 class Tool:
     name: str
     description: str
-    path: str  # the endpoint; {team} comes from the arguments
+    path: str  # the endpoint; {team} and {series} come from the arguments
     properties: dict[str, Prop] = field(default_factory=dict)
     required: tuple[str, ...] = ()
+    count_note: str | None = "Every share comes as count of total; the client greys a small total."
 
     def schema(self) -> dict[str, object]:
         return {
             "name": self.name,
-            "description": f"{self.description} Every count comes as x of n with its unit; "
-            "a count under 8 is marked thin.",
+            "description": f"{self.description} {self.count_note}"
+            if self.count_note
+            else self.description,
             "inputSchema": {
                 "type": "object",
                 "properties": self.properties,
@@ -52,8 +53,8 @@ TOOLS = (
     Tool("list_teams", "List the teams that can be scouted, with their slugs.", "/api/teams"),
     _team(
         "get_filters",
-        "List the windows (with first and last date), opponents, players and champions of one "
-        "team.",
+        "List the seasons, events and patches of one team with their games, and the opponents "
+        "that answer in a window.",
         "filters",
     ),
     _team(
@@ -65,21 +66,32 @@ TOOLS = (
             "opponent": OPPONENT,
             "champion": {"type": "string", "description": "Only games with this champion."},
             "patch": {"type": "string", "description": 'Only games on this patch, e.g. "16.14".'},
+            "player": {"type": "string", "description": "Only games this player played."},
+            "side": {"type": "string", "enum": ["blue", "red"], "description": "Only this side."},
+            "result": {
+                "type": "string",
+                "enum": ["won", "lost"],
+                "description": "Only won or lost.",
+            },
         },
     ),
     Tool(
         "get_replay",
         "Replay a series' drafts: the board's call at each of the team's steps against what it "
-        "took, with a running hit count. Without series, the series that can be replayed.",
-        "/api/teams/{team}/replay",
+        "took, with a running hit count. The series is a get_history key with replay true.",
+        "/api/teams/{team}/replay/{series}",
         {
             "team": TEAM,
             "series": {"type": "string", "description": "A series key from get_history."},
         },
-        ("team",),
+        ("team", "series"),
     ),
     _pair("get_matchup", "Compare a team with its next opponent before the series.", "matchup"),
-    _pair("get_sheet", "The one-page draft sheet against one opponent.", "sheet"),
+    _pair(
+        "get_sheet",
+        "The rows of the draft sheet against one opponent: players, first bans, bans, flags.",
+        "sheet",
+    ),
     _team(
         "get_players",
         "A team's lineup with each player's champion pool.",
@@ -92,14 +104,24 @@ TOOLS = (
         "habits",
         {"side": SIDE, "game_number": GAME},
     ),
-    _team("get_flags", "Habits of a team that cleared the flag threshold.", "flags"),
-    _team("get_protect", "Which of a team's picks opponents ban.", "protect"),
+    _team("get_flags", "Calls about a team that held up: bans, side, traits.", "flags"),
     _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(
-        "get_reference",
-        "What the held-out tests showed, and every test behind the markers.",
-        "/api/reference",
+        "get_accuracy",
+        "How often each call the app makes came true on unseen games, and what is only a record.",
+        "/api/accuracy",
+    ),
+    Tool(
+        "get_presence",
+        "League-wide picks and bans of every champion in one league and patch, "
+        "with plain game counts.",
+        "/api/champions/presence",
+        {
+            "league": {"type": "string", "description": 'League name, e.g. "LEC".'},
+            "patch": {"type": "string", "description": 'Patch, e.g. "16.1".'},
+        },
+        count_note=None,
     ),
 )
 BY_NAME = {t.name: t for t in TOOLS}

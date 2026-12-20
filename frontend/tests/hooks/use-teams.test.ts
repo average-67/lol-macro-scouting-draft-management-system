@@ -6,18 +6,12 @@ import { useScouting, useTeamList, useTeamOption } from '@/hooks/use-teams'
 const team = (more: Partial<TeamEntry>): TeamEntry => ({
   slug: 'cloud9-kia',
   name: 'Cloud9 Kia',
-  tag: 'CK',
-  events: ['LCS - Split 1 2026', 'LCS - Split 3 2026'],
-  played: 40,
-  season: 2026,
+  games: 40,
   region: 'North America',
   ...more,
 })
 
-const TEAMS = [
-  team({}),
-  team({ slug: 'lyon', name: 'LYON', tag: '', events: [], season: null, played: 6, region: null }),
-]
+const TEAMS = [team({}), team({ slug: 'lyon', name: 'LYON', games: 6, region: null })]
 
 const state = vi.hoisted(() => ({
   slug: undefined as string | undefined,
@@ -34,7 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/api/generated', () => ({
   useTeams: () => ({ data: { status: 200, data: TEAMS } }),
   useFilters: () => ({
-    data: { status: 200, data: { meta: state.meta ? { value: state.meta } : null } },
+    data: { status: 200, data: { window: { key: state.meta ?? 'all', kind: 'meta' } } },
   }),
 }))
 
@@ -46,17 +40,17 @@ beforeEach(() => {
 })
 
 describe('useTeamList', () => {
-  it('builds a picker option from each team, with its latest league and event', () => {
+  it('builds a picker option from each team, with its region', () => {
     const { result } = renderHook(() => useTeamList())
     expect(result.current.options).toEqual([
       {
         slug: 'cloud9-kia',
         name: 'Cloud9 Kia',
-        tag: 'CK',
-        sub: '40 games in Season 2026',
-        group: 'LCS',
+        tag: 'C9K',
+        sub: '40 games',
+        group: 'North America',
         region: 'North America',
-        tags: ['LCS', 'Split 3 2026'],
+        tags: ['North America'],
       },
       {
         slug: 'lyon',

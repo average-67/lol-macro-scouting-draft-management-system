@@ -1,17 +1,16 @@
 # The test of the pre-game win chance: each game of the latest season is called from the ratings
 # and the side before it (services/rating.py), the same code the matchup answer serves.
 
-import math
 from collections import defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.core.rating import BAND_KEYS, Called, band_of, walk
+from lol_draft.core.evidence import Evidence, Share
+from lol_draft.core.rating import BAND_KEYS, Called, band_of, draft_chance, draft_strength, walk
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.dao.build_reads import picks, results
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
-from lol_draft.schemas.reference import TestBand, TestNote
-from lol_draft.services.reference import draft_strength
+from lol_draft.schemas.enums import CheckKey, TestStatistic
+from lol_draft.schemas.evaluation import TestBand, TestNote
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -27,7 +26,9 @@ def win_estimate_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         rows = results(conn)
     called = [c for c in walk(rows) if c.ready]
-    latest = max((c.season for c in called), default=None)
+    latest = max((c.season for c in called if c.season is not None), default=None)
+    if latest is None:
+        return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested)
     scored = [c for c in called if c.season == latest]
     if not scored:
         return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested)
@@ -51,7 +52,7 @@ def win_estimate_test(build: Engine) -> TestNote:
             cell[0] += won
             cell[1] += 1
             band_games[key].add(c.game)
-    favourite = Rate(x=sum((c.p_blue > EVEN) == c.blue_won for c in scored), n=n, unit=Unit.games)
+    favourite = Share(count=sum((c.p_blue > EVEN) == c.blue_won for c in scored), total=n)
     score, baseline = round(sum(miss) / n, 4), round(sum(side) / n, 4)
     calibrated = span is not None and span[0] > 0
     return TestNote(
@@ -68,7 +69,7 @@ def win_estimate_test(build: Engine) -> TestNote:
         bands=[
             TestBand(
                 band=key,
-                rate=Rate(x=x, n=k, unit=Unit.teamgames),
+                rate=Share(count=x, total=k),
             )
             for key, (x, k) in bands.items()
             if k
@@ -79,25 +80,26 @@ def win_estimate_test(build: Engine) -> TestNote:
 NEWTON = 8
 
 
-def _logit(p: float) -> float:
-    return math.log(p / (1 - p))
-
-
 # One term is added to the rating's chance: the gap of the two drafts' champions, each a shrunk
 # win rate from the games before (services/reference.py). Its weight is fitted on the seasons
 # before the latest and scored on the latest, so the window is held out.
 def _draft_gaps(rows: list[dict], drafts: dict) -> list[tuple[Called, float]]:
     champ: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     seen: list[tuple[Called, float]] = []
-    for g, c in zip(rows, walk(rows), strict=True):
-        shown = drafts.get(g["game"], {})
-        blue, red = (draft_strength(champ, shown.get(g[side], [])) for side in ("blue", "red"))
-        if c.ready:
-            seen.append((c, blue - red))
-        for team in (g["blue"], g["red"]):
-            for champion in shown.get(team, []):
-                champ[champion][0] += team == g["winner"]
-                champ[champion][1] += 1
+    batches = zip(rows, walk(rows), strict=True)
+    for _, batch in groupby(batches, key=lambda pair: pair[0]["started_at"]):
+        games = list(batch)
+        for g, c in games:
+            shown = drafts.get(g["game"], {})
+            blue, red = (draft_strength(champ, shown.get(g[side], [])) for side in ("blue", "red"))
+            if c.ready:
+                seen.append((c, blue - red))
+        for g, _ in games:
+            shown = drafts.get(g["game"], {})
+            for team in (g["blue"], g["red"]):
+                for champion in shown.get(team, []):
+                    champ[champion][0] += team == g["winner"]
+                    champ[champion][1] += 1
     return seen
 
 
@@ -106,7 +108,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
     for _ in range(NEWTON):
         step = hess = 0.0
         for c, d in fitted:
-            p = 1 / (1 + math.exp(-(_logit(c.p_blue) + weight * d)))
+            p = draft_chance(c.p_blue, weight, d)
             step += (c.blue_won - p) * d
             hess += p * (1 - p) * d * d
         weight += step / hess if hess else 0.0
@@ -116,7 +118,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
 def win_draft_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         seen = _draft_gaps(results(conn), picks(conn))
-    latest = max((c.season for c, _ in seen), default=None)
+    latest = max((c.season for c, _ in seen if c.season is not None), default=None)
     fitted = [(c, d) for c, d in seen if c.season != latest]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:
@@ -125,7 +127,7 @@ def win_draft_test(build: Engine) -> TestNote:
     by_series: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
     before = after = 0.0
     for c, d in scored:
-        p = 1 / (1 + math.exp(-(_logit(c.p_blue) + weight * d)))
+        p = draft_chance(c.p_blue, weight, d)
         before += (c.p_blue - c.blue_won) ** 2
         after += (p - c.blue_won) ** 2
         cell = by_series[c.series]
@@ -148,4 +150,5 @@ def win_draft_test(build: Engine) -> TestNote:
         games=len(scored),
         clusters=len(by_series),
         season=latest,
+        weight=round(weight, 6),
     )

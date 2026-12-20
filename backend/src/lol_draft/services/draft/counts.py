@@ -14,8 +14,7 @@ from lol_draft.core.draft import (
     presence_of,
     rates_of,
 )
-from lol_draft.core.evidence import Rate
-from lol_draft.schemas.enums import Unit
+from lol_draft.core.evidence import Share
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -31,7 +30,7 @@ class DraftCounts(Protocol):
     def player_rates(
         self, player: str | None, role: str, gone: frozenset[str]
     ) -> dict[str, float]: ...
-    def shown_games(self, player: str, champion: str) -> Rate: ...
+    def shown_games(self, player: str, champion: str) -> Share: ...
     def team_picks_in(
         self, team: str, phase: int
     ) -> tuple[Counter[tuple[str, str | None]], int]: ...
@@ -174,9 +173,9 @@ class Counts:
         league = League(self.role_meta(), self.games(), self.presence())
         return rates_of(own, total, role, gone, league)
 
-    def shown_games(self, player: str, champion: str) -> Rate:
+    def shown_games(self, player: str, champion: str) -> Share:
         last = list(self.player.get(player, ()))[-SHOWN_GAMES:]
-        return Rate(x=last.count(champion), n=len(last), unit=Unit.games)
+        return Share(count=last.count(champion), total=len(last))
 
     def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
         games = self.team_picks.get(team, ())

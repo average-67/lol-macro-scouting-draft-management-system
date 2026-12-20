@@ -1,8 +1,8 @@
-import type { FirstSide, MacroLine, ObjectivesOut, Turret } from '@/api/generated'
-import { FilterBy } from '@/components/filters/page-filters'
-import { RateText } from '@/components/shared/rate'
+import type { ObjectivesOut, Turret, VisionBefore } from '@/api/generated'
+import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
+import { Waffle } from '@/components/viz/waffle'
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { clock } from '@/lib/text/format'
-import { TURRET } from './objective-data'
+import { type MacroLine, macroLines, TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
   return (
@@ -38,15 +38,15 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
               <TableRow key={t.turret} className="h-9 row-live">
                 <TableCell>{TURRET(t.turret)}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={t.took} compact />
+                  <Share value={t.took} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.clock)}</TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  <RateText rate={t.league} compact />
+                  <Share value={t.league} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.league_clock)}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={t.lost} compact />
+                  <Share value={t.lost} compact />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.lost_clock)}</TableCell>
               </TableRow>
@@ -58,54 +58,27 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
   )
 }
 
-export function FirstsTable({
-  firsts,
-}: {
-  firsts: { name: string; side: Pick<FirstSide, 'took' | 'league'> }[]
-}) {
+export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
+  if (rows.length === 0) return null
+  const left = rows[0].no_data_games
   return (
     <Section
-      title="First objectives, by side"
-      sub="Games they took it first, beside the league on blue side and on red side"
+      title="Control Ward before the take"
+      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${left} games left out, placements undercounted` : ''}`}
     >
-      <TableWrap>
-        <Table className="min-w-[520px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Objective</TableHead>
-              <TableHead className="text-right">Them</TableHead>
-              <TableHead className="text-right">
-                League on{' '}
-                <FilterBy param="side" value="blue" name="blue side">
-                  blue
-                </FilterBy>
-              </TableHead>
-              <TableHead className="text-right">
-                League on{' '}
-                <FilterBy param="side" value="red" name="red side">
-                  red
-                </FilterBy>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {firsts.map(({ name, side }) => (
-              <TableRow key={name} className="h-9 row-live">
-                <TableCell>{name.replace('the first ', 'First ')}</TableCell>
-                <TableCell className="text-right">
-                  <RateText rate={side.took} />
-                </TableCell>
-                <TableCell className="text-right text-muted-foreground">
-                  {side.league ? <RateText rate={side.league.blue} compact /> : '—'}
-                </TableCell>
-                <TableCell className="text-right text-muted-foreground">
-                  {side.league ? <RateText rate={side.league.red} compact /> : '—'}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrap>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {rows.map((r) => (
+          <li key={r.objective}>
+            {r.with_ward.total === 0 ? (
+              <span className="capitalize">
+                {r.objective}: <span className="normal-case">no takes in games with ward data</span>
+              </span>
+            ) : (
+              <Waffle share={r.with_ward} unit="takes" label={`Ward before the ${r.objective}`} />
+            )}
+          </li>
+        ))}
+      </ul>
     </Section>
   )
 }
@@ -120,36 +93,13 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
               <TableHead>Measure</TableHead>
               <TableHead className="text-right">Them</TableHead>
               <TableHead className="text-right">League</TableHead>
-              <TableHead className="text-right">Games with a value</TableHead>
-              <TableHead className="text-right">League team games</TableHead>
+              <TableHead className="text-right">Counted</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <Line
-              name="Dragon share"
-              line={o.dragon_share}
-              fmt={(v) => `${Math.round(v * 100)}%`}
-            />
-            <TableRow className="h-9 row-live">
-              <TableCell>Control wards past the halfway line</TableCell>
-              <TableCell className="text-right">
-                <RateText rate={o.control_wards.placed} />
-              </TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
-            </TableRow>
-            <Line
-              name="Control wards bought per minute"
-              line={o.control_wards}
-              fmt={(v) => v.toFixed(2)}
-            />
-            <Line name="Vision score per minute" line={o.vision} fmt={(v) => v.toFixed(1)} />
-            <Line
-              name="Wards cleared per minute"
-              line={o.wards_cleared}
-              fmt={(v) => v.toFixed(2)}
-            />
+            {macroLines(o).map((l) => (
+              <Line key={l.name} line={l} />
+            ))}
           </TableBody>
         </Table>
       </TableWrap>
@@ -157,17 +107,15 @@ export function VisionTable({ o }: { o: ObjectivesOut }) {
   )
 }
 
-function Line({ name, line, fmt }: { name: string; line: MacroLine; fmt: (v: number) => string }) {
-  const value = line.games.thin ? line.shrunk : line.team
+function Line({ line }: { line: MacroLine }) {
   return (
     <TableRow className="h-9 row-live">
-      <TableCell>{name}</TableCell>
-      <TableCell className="text-right font-medium">{fmt(value)}</TableCell>
-      <TableCell className="text-right text-muted-foreground">{fmt(line.league)}</TableCell>
+      <TableCell>{line.name}</TableCell>
+      <TableCell className="text-right font-medium">{line.fmt(line.team)}</TableCell>
+      <TableCell className="text-right text-muted-foreground">{line.fmt(line.league)}</TableCell>
       <TableCell className="text-right">
-        <RateText rate={line.games} />
+        <Share value={line.games} unit={line.unit} />
       </TableCell>
-      <TableCell className="xn text-right">{line.league_games}</TableCell>
     </TableRow>
   )
 }

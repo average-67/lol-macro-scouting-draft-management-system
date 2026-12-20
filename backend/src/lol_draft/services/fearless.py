@@ -1,11 +1,9 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
-from lol_draft.core.rules import SERVED
-from lol_draft.schemas.enums import CheckKey, Unit
 from lol_draft.schemas.fearless import BucketRow, Fearless, ProvenBans
 from lol_draft.services.pools import proven_bans
 from lol_draft.services.rows import TeamGame, league_rows, team_games
@@ -16,15 +14,15 @@ if TYPE_CHECKING:
 BUCKET_CHAMPIONS = 8
 
 
-def _open(group: list[TeamGame], champion: str, number: int) -> Rate:
+def _open(group: list[TeamGame], champion: str, number: int) -> Share:
     chances = [r for r in group if r.number == number and champion not in r.locked]
-    return Rate(x=sum(r.present(champion) for r in chances), n=len(chances), unit=Unit.chances)
+    return Share(count=sum(r.present(champion) for r in chances), total=len(chances))
 
 
-def _proven(conn: Connection, rows: list[TeamGame]) -> Rate:
+def _proven(conn: Connection, rows: list[TeamGame]) -> Share:
     found = proven_bans(conn)
     counted = [found[r.game, r.team] for r in rows if (r.game, r.team) in found]
-    return Rate(x=sum(x for x, _ in counted), n=sum(n for _, n in counted), unit=Unit.bans)
+    return Share(count=sum(x for x, _ in counted), total=sum(n for _, n in counted))
 
 
 def build(conn: Connection, team: str, window: str) -> Fearless:
@@ -34,14 +32,11 @@ def build(conn: Connection, team: str, window: str) -> Fearless:
     top = Counter(c for r in mine for cs in r.own.values() for c in cs)
     return Fearless(
         proven_bans=ProvenBans(
-            evidence=SERVED[CheckKey.proven_bans],
-            test=CheckKey.proven_bans,
             team=_proven(conn, mine),
             league=_proven(conn, others),
         ),
         champions=[
             BucketRow(
-                evidence=Evidence.history,
                 champion=c,
                 total=n,
                 team=[_open(mine, c, k) for k in GAME_NUMBERS],

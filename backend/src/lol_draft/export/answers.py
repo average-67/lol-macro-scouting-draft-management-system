@@ -4,8 +4,6 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from lol_draft.core.windows import (
     ALL,
-    LAST,
-    LAST_SIZES,
     MAX_SPAN,
     META_GAMES,
     MIN_RANGE_GAMES,
@@ -21,10 +19,11 @@ from lol_draft.dao.build_reads import (
     game_events,
     latest_event,
     team_game_rows,
+    team_players,
 )
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.catalog import Filters, PatchEntry, WindowEntry
-from lol_draft.schemas.enums import WindowKind
+from lol_draft.schemas.catalog import Filters, Marker, PatchEntry, ValueGames, WindowEntry
+from lol_draft.schemas.enums import MarkerKind, WindowKind
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -109,14 +108,13 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
         served[meta.value] = _members(mine, meta.value, keys)
     lister = _Ranges(conn, mine, scopes, keys)
     ranges = lister.entries(served)
-    last = _last_windows(mine, served, dates)
     taken = {w.value for w in windows} | {meta.value if meta else ""}
     listed, unavailable = _listed(ranges, served, taken, dates)
     windows += listed
-    windows += last
     windows = [_also(w, lister.aliases) for w in windows]
     named = _also(meta, lister.aliases) if meta else None
     patches = Counter(r.patch for r in mine if r.patch)
+    leagues = Counter(r.league for r in mine if r.league).most_common()
     patch_seasons, patch_events = _patch_scopes(
         mine, season_entries, {v: keys[v] for v, _ in events}
     )
@@ -133,12 +131,46 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
                 )
                 for p, n in sorted(patches.items(), key=lambda x: patch_version(x[0]))
             ],
+            leagues=[ValueGames(value=v, games=n) for v, n in leagues],
+            markers=_markers(mine, team_players(conn, team)),
             windows=[named, *windows] if named else windows,
             meta=named,
             unavailable=unavailable,
         ),
         served,
     )
+
+
+# patch changes and new players, by the day of the first game after the change
+def _markers(mine: list[Row], played: list[Row]) -> list[Marker]:
+    out: list[Marker] = []
+    last_patch = None
+    for r in reversed(mine):  # oldest first
+        if r.patch and r.started_at:
+            if last_patch and r.patch != last_patch:
+                out.append(
+                    Marker(
+                        kind=MarkerKind.patch,
+                        date_key=r.started_at.date().isoformat(),
+                        value=r.patch,
+                    )
+                )
+            last_patch = r.patch
+    by_game: dict[str, tuple[str, set[str]]] = {}
+    for r in played:
+        if r.started_at is None:
+            continue
+        day, names = by_game.setdefault(r.game, (r.started_at.date().isoformat(), set()))
+        names.add(r.name)
+    before: set[str] | None = None
+    for day, names in by_game.values():
+        if before is not None:
+            out += [
+                Marker(kind=MarkerKind.roster, date_key=day, value=n)
+                for n in sorted(names - before)
+            ]
+        before = names
+    return sorted(out, key=lambda m: m.date_key)
 
 
 def _patch_scopes(
@@ -156,17 +188,6 @@ def _patch_scopes(
         if row.event in keys:
             events.setdefault(row.patch, set()).add(keys[row.event])
     return seasons, events
-
-
-# last-5, -10 and -20: the team's latest games; with no more games than N the window would be "all"
-def _last_windows(mine: list[Row], served: Served, dates: _Dates) -> list[WindowEntry]:
-    out = []
-    for n in LAST_SIZES:
-        if len(mine) > n:
-            key = f"{LAST}{n}"
-            served[key] = frozenset(r.game for r in mine[:n])
-            out.append(dates.entry(key, WindowKind.last, served[key]))
-    return out
 
 
 # the served ranges not yet a window of their own, and the ranges that are not served

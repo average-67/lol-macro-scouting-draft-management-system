@@ -35,9 +35,10 @@ def test_a_forbidden_key_is_reported() -> None:
     assert [(f.where, f.rule) for f in found] == [("a.players[0]", "forbidden_column")]
 
 
-# `evidence` is the marker (repeats, history, ...); an evidence list is still a leak
-def test_the_evidence_marker_is_not_an_evidence_list() -> None:
-    assert payload("answers", "a", {"evidence": "history", "test": None}) == []
+# no answer carries an `evidence` marker or list any more
+def test_an_evidence_key_is_reported() -> None:
+    found = payload("answers", "a", {"evidence": "history"})
+    assert [f.rule for f in found] == ["forbidden_column"]
     found = payload("answers", "a", {"evidence": [["g", 1]]})
     assert [f.rule for f in found] == ["forbidden_column"]
 

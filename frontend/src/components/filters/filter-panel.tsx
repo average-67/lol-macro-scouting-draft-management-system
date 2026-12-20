@@ -29,15 +29,7 @@ export type Choice = {
   off?: string
   hint?: string
 }
-type WindowKind =
-  | 'meta'
-  | 'season'
-  | 'event'
-  | 'all'
-  | 'range'
-  | 'season_range'
-  | 'event_range'
-  | 'last'
+type WindowKind = 'meta' | 'season' | 'event' | 'all' | 'range' | 'season_range' | 'event_range'
 export type WindowChoice = Choice & { kind: WindowKind; also?: string[] }
 export type Field = {
   key: string
@@ -56,7 +48,6 @@ export type PanelProps = {
   defaultWindow?: string
   onWindow: (value: string) => void
   patches?: (Choice & { scopes?: string[] })[]
-  unavailable?: Record<string, number>
   labelOf?: (value: string) => string
   quick?: boolean
   fields: Field[]

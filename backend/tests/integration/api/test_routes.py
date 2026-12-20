@@ -1,16 +1,21 @@
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
 from lol_draft.api.app import create_app
+from lol_draft.dao.answers import team_key
 from lol_draft.dao.build_store import known_ids
 from lol_draft.dao.engine import connect
+from lol_draft.schemas.catalog import Filters
+from lol_draft.schemas.enums import Feature
 from support.grid import exported_app, two_team_league
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from fastapi import FastAPI
 
     from lol_draft.core.settings import Settings
 
@@ -56,14 +61,14 @@ GETS = [
     "/api/teams",
     "/api/champions",
     "/api/teams/alpha-esports/players",
-    "/api/teams/alpha-esports/habits?opponent=beta",
     "/api/teams/beta/habits?side=red",
     "/api/teams/alpha-esports/objectives?window=lec-spring-2026",
     "/api/teams/alpha-esports/economy",
     "/api/teams/alpha-esports/maps/deaths",
     "/api/teams/alpha-esports/matchup?opponent=beta",
     "/api/teams/alpha-esports/sheet?opponent=beta",
-    "/api/reference",
+    "/api/teams/alpha-esports/lines?opponent=beta",
+    "/api/accuracy",
     "/api/champions/Aatrox/lane-counters",
     "/api/teams/beta/forecast?opponent=alpha-esports",
 ]
@@ -157,35 +162,31 @@ def test_team_routes_honour_the_window(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert filters["events"] == [
-        {
-            "value": "LEC - Spring 2026",
-            "played": 24,
-            "kind": "event",
-            "first": "2026-03-01",
-            "last": "2026-03-12",
-            "also": [],
-            "thin": False,
-        }
-    ]
+    assert filters["seasons"] == [{"value": "2026", "games": 24}]
+    assert filters["events"] == [{"value": "lec-spring-2026", "games": 24}]
+    assert filters["patches"] == [{"value": "16.1", "games": 24}]
+    assert filters["opponents"] == [{"value": "alpha-esports", "games": 24}]
     assert "cells" not in filters
-    keys = [w["value"] for w in filters["windows"]]
+    keys = [w.value for w in _stored(client, "beta").windows]
     assert keys == [
         "patches-16.1-16.1",
         "all",
         "2026",
         "lec-spring-2026",
-        "last-5",
-        "last-10",
-        "last-20",
     ]
     url = "/api/teams/beta/habits"
     by_event = client.get(url, params={"window": keys[2]}).json()
-    assert client.get(url).json() == {  # the latest season holds the same games
-        **by_event,
-        "scope": {**by_event["scope"], "window": "patches-16.1-16.1"},
-    }
+    default = client.get(url).json()
+    assert default["window"]["key"] == "patches-16.1-16.1"
+    assert default == {**by_event, "window": default["window"]}  # the same games
     assert client.get(url, params={"window": "nowhere"}).status_code == 404
+    assert client.get(url, params={"window": "last-10"}).status_code == 404
+
+
+# the windows the export stored for a team, with the keys the filters no longer list
+def _stored(client: TestClient, team: str) -> Filters:
+    found = cast("FastAPI", client.app).state.catalog.answers.find(Feature.filters, team_key(team))
+    return Filters.model_validate(found)
 
 
 # every window in the filters is one the routes answer for; the unavailable ones are not
@@ -194,14 +195,23 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
 ) -> None:
     client, _ = world
     filters = client.get("/api/teams/beta/filters").json()
-    assert {"seasons", "events", "patches", "windows", "meta", "unavailable"} <= filters.keys()
-    assert all({"value", "played", "kind"} <= w.keys() for w in filters["windows"])
-    assert all({"patch", "played"} <= p.keys() for p in filters["patches"])
+    assert filters.keys() == {
+        "window",
+        "games",
+        "seasons",
+        "events",
+        "patches",
+        "leagues",
+        "markers",
+        "opponents",
+    }
+    assert all(v.keys() == {"value", "games"} for k in ("seasons", "events") for v in filters[k])
+    stored = _stored(client, "beta")
     url = "/api/teams/beta/habits"
-    for entry in filters["windows"]:
-        assert client.get(url, params={"window": entry["value"]}).status_code == 200
-    for entry in filters["unavailable"]:
-        assert client.get(url, params={"window": entry["value"]}).status_code == 404
+    for entry in stored.windows:
+        assert client.get(url, params={"window": entry.value}).status_code == 200
+    for entry in stored.unavailable:
+        assert client.get(url, params={"window": entry.value}).status_code == 404
 
 
 def test_a_repeated_get_is_served_from_memory_and_compressed(
@@ -259,8 +269,7 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
 # every key a window lists in `also` answers with the window's own answer
 def test_alias_keys_answer_like_their_window(world: tuple[TestClient, Settings]) -> None:
     client, _ = world
-    filters = client.get("/api/teams/beta/filters").json()
-    pairs = [(w["value"], a) for w in filters["windows"] for a in w["also"]]
+    pairs = [(w.value, a) for w in _stored(client, "beta").windows for a in w.also]
     assert pairs
     url = "/api/teams/beta/habits"
     for window, alias in pairs:

@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 
-const state = vi.hoisted(() => ({ navigate: vi.fn(), mine: 'g2' }))
+const state = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  mine: 'g2' as string | undefined,
+  team: 'c9',
+}))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@/lib/teams/my-team', () => ({
@@ -11,18 +15,21 @@ vi.mock('@/lib/teams/my-team', () => ({
   useMyTeam: () => state.mine,
 }))
 vi.mock('@/hooks/use-teams', () => ({
-  useRouteTeam: () => 'c9',
+  useRouteTeam: () => state.team,
   usePageSearch: () => ({ window: 'all' }),
   useTeamList: () => ({
     list: [],
     options: [
       { slug: 'c9', name: 'C9', tag: 'C9', sub: '', group: 'x' },
       { slug: 'g2', name: 'G2', tag: 'G2', sub: '', group: 'x' },
+      { slug: 'cloud9', name: 'Cloud9', tag: 'C9', sub: '', group: 'x' },
     ],
   }),
 }))
 beforeEach(() => {
   state.navigate.mockClear()
+  state.mine = 'g2'
+  state.team = 'c9'
 })
 
 describe('NeedOpponent', () => {
@@ -54,5 +61,22 @@ describe('NeedOpponent', () => {
     expect(screen.queryByRole('button', { name: /C9/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /G2/ }))
     expect(state.navigate).toHaveBeenCalledWith({ to: '.', search: { window: 'all', vs: 'g2' } })
+  })
+
+  it('preselects Cloud9 as your team when none is remembered', () => {
+    state.mine = undefined
+    render(<NeedOpponent what="x" />)
+    expect(state.navigate).toHaveBeenCalledWith({
+      to: '.',
+      search: { window: 'all', vs: 'cloud9' },
+      replace: true,
+    })
+  })
+
+  it('preselects nothing when scouting Cloud9', () => {
+    state.mine = undefined
+    state.team = 'cloud9'
+    render(<NeedOpponent what="x" />)
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 })

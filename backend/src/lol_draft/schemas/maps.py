@@ -2,10 +2,9 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from lol_draft.core.evidence import Claimed
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import MapPhase
-from lol_draft.schemas.scope import Scoped
+from lol_draft.schemas.window import Windowed
 
 
 class Frame(Out):
@@ -82,12 +81,8 @@ class MinuteCount(Out):
     spots: int = Field(description="The team's spots in that minute over the window's games.")
 
 
-class MapOut(Scoped, Claimed):
-    """One kind of spot on the map: the team's cells beside the league's.
-
-    `evidence` is estimated for wards (placements inferred from control wards leaving the
-    inventory, not read from the data), history for the other kinds.
-    """
+class MapOut(Windowed):
+    """One kind of spot on the map: the team's cells beside the league's."""
 
     team: MapLayer = Field(
         description='The team\'s spots: columns "cell", "side" (index into names.side), '
@@ -96,6 +91,11 @@ class MapOut(Scoped, Claimed):
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
     games: int = Field(description="The team's games: divide counts by it per game.")
     league_games: int = Field(description="Team-games in the comparison set.")
+    no_data: bool = Field(
+        default=False,
+        description="True for a ward map of a window that lies fully in 2026-01 to 2026-06, when "
+        "placements were undercounted: show no map. False for every other layer and window.",
+    )
     phases: list[PhaseEntry] = Field(
         default=[],
         description="Laning, mid and late in game order with the team's spots and kept "

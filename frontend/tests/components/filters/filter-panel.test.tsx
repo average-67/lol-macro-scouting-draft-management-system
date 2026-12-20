@@ -22,7 +22,6 @@ it('draws the Filters button first, before the window chips that load with it', 
       ? [
           { value: 'all', label: 'All games', kind: 'all', count: 40 },
           { value: '2026', label: 'Season 2026', kind: 'season', count: 20 },
-          { value: 'last-10', label: 'Last 10 maps', kind: 'last', count: 10 },
         ]
       : [],
     window: 'all',
@@ -55,8 +54,7 @@ it('draws the Filters button first, before the window chips that load with it', 
 const games = (more: Partial<PanelProps>): PanelProps => ({
   windows: [
     { value: 'all', label: 'All games', kind: 'all', count: 40 },
-    { value: 'last-10', label: 'Last 10', kind: 'last', count: 8 },
-    { value: 'last-20', label: 'Last 20', kind: 'last', count: 20 },
+    { value: 'cup-2026', label: 'Cup 2026', kind: 'event', count: 20 },
   ],
   window: 'all',
   defaultWindow: 'all',
@@ -93,29 +91,18 @@ it('shows a greyed choice reason as text, not only for screen readers', () => {
   expect(reason.closest('.sr-only')).toBeNull()
 })
 
-it('shows the quick windows with All games pressed at the default and the kept label', () => {
+it('shows the quick windows with All games pressed at the default', () => {
   render(<FilterPanel {...games({ quick: true })} />)
   const quick = screen.getByRole('group', { name: 'Recent games' })
   expect(
     within(quick).getByRole('button', { name: 'All games' }).getAttribute('aria-pressed'),
   ).toBe('true')
-  expect(within(quick).getByRole('button', { name: /^Last 10, 8 kept/ })).toBeTruthy()
-  expect(within(quick).getByRole('button', { name: /^Last 20/ }).textContent).toContain('20 games')
-})
-
-it('keeps served Last N chips enabled, as an opponent no longer greys them', () => {
-  render(<FilterPanel {...games({ quick: true })} />)
-  const quick = screen.getByRole('group', { name: 'Recent games' })
-  expect(
-    within(quick)
-      .getByRole('button', { name: /^Last 20/ })
-      .getAttribute('aria-disabled'),
-  ).toBe('false')
+  expect(within(quick).getAllByRole('button')).toHaveLength(1)
 })
 
 it('puts All games in the Filters popover, pressed on the all window, when there is no quick bar', () => {
   const onWindow = vi.fn()
-  render(<FilterPanel {...games({ window: 'last-20', defaultWindow: 'last-20', onWindow })} />)
+  render(<FilterPanel {...games({ window: '2026', defaultWindow: '2026', onWindow })} />)
   fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
   const all = screen.getByRole('button', { name: /^All games/ })
   expect(all.textContent).toContain('40 games')

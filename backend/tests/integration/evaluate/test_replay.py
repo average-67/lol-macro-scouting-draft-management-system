@@ -10,7 +10,7 @@ from support.grid import FakeGrid, FakeTeam, build_of, game
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from lol_draft.schemas.reference import Evaluation
+    from lol_draft.schemas.evaluation import Evaluation
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -42,11 +42,11 @@ def test_the_replay_sums_equal_the_evaluation(tmp_path: Path) -> None:
     for r in result.replay:
         steps[r.seq] += r.hit is not None
         hits[r.seq] += bool(r.hit)
-    assert [(h.step, h.hit.x, h.hit.n) for h in result.by_step] == [
+    assert [(h.step, h.hit.count, h.hit.total) for h in result.by_step] == [
         (s, hits[s], steps[s]) for s in range(1, 21)
     ]
     by_kind = {
-        kind: sum(r.hit.n for r in result.rows if r.kind == kind and r.lists == Scope.all)
+        kind: sum(r.hit.total for r in result.rows if r.kind == kind and r.lists == Scope.all)
         for kind in (EvalKind.ban_in_list, EvalKind.pick_in_list)
     }
     bans = sum(r.hit is not None for r in result.replay if r.kind == "ban")

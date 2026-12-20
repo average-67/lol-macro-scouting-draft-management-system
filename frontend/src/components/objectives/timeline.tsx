@@ -1,5 +1,5 @@
-import type { Rate, Turret } from '@/api/generated'
-import { unitLabel } from '@/lib/stats/rate'
+import type { Share, Turret } from '@/api/generated'
+import { isSmall, xOfN } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 
@@ -44,11 +44,11 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
             sec: number | null | undefined,
             cls: string,
             label: string,
-            r: Rate,
+            r: Share,
             hollow?: boolean,
           ) =>
             sec != null &&
-            r.n > 0 && (
+            r.total > 0 && (
               <circle
                 cx={x(sec)}
                 cy={cy}
@@ -56,11 +56,11 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
                 className={hollow ? `fill-card ${cls}` : cls}
                 strokeWidth={hollow ? 2 : 0}
               >
-                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${r.x}/${r.n} ${unitLabel(r.unit)}${r.thin ? ', few games' : ''}`}</title>
+                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${xOfN(r)}${isSmall(r) ? ', few games' : ''}`}</title>
               </circle>
             )
           return (
-            <g key={t.turret} opacity={t.took.thin ? 0.6 : 1}>
+            <g key={t.turret} opacity={isSmall(t.took) ? 0.6 : 1}>
               <text x={0} y={cy + 4} className="fill-foreground text-[12px]">
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>

@@ -8,15 +8,15 @@ import type { TeamOption } from '@/lib/teams/team-option'
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
   const options: TeamOption[] = list.map((t) => {
-    const [league, event] = (t.events.at(-1) ?? 'Other').split(' - ')
+    const region = t.region ?? undefined
     return {
       slug: t.slug,
       name: t.name,
-      tag: t.tag || teamTag(t.name),
-      sub: t.season ? `${t.played} games in Season ${t.season}` : `${t.played} games`,
-      group: league,
-      region: t.region ?? undefined,
-      tags: event ? [league, event] : [league],
+      tag: teamTag(t.name),
+      sub: `${t.games} games`,
+      group: region ?? 'Other',
+      region,
+      tags: [region ?? 'Other'],
     }
   })
   return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
@@ -38,7 +38,7 @@ export function useScouting() {
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === slug)
   const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
-  const window = search.window ?? (start ? 'all' : (f?.meta?.value ?? 'all'))
+  const window = search.window ?? (start ? 'all' : (f?.window.key ?? 'all'))
   return { slug, search, list, f, team, window }
 }
 

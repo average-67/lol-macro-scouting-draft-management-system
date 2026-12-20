@@ -2,6 +2,7 @@ from typing import get_args
 
 from pydantic import BaseModel
 
+from lol_draft.schemas.accuracy import AccuracyOut
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.counters import LaneCounters
 from lol_draft.schemas.draft_habits import HabitsOut
@@ -11,14 +12,13 @@ from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.objectives import ObjectivesOut
 from lol_draft.schemas.players import PlayersOut
-from lol_draft.schemas.reference import ReferenceOut
 from lol_draft.schemas.sheet import SheetOut
 
 PROSE = {"text", "label", "word", "note", "why", "verdict_text"}
 # what names one game, a date or a GRID ID
 PER_GAME = {"game_id", "series_id", "started_at", "date", "player_id", "team_id"}
 # a raw position or moment: the map views carry cells only
-RAW = {"y", "t", "round"}  # x is also a Rate count; `evidence` is the marker
+RAW = {"y", "t", "round"}  # x is also a Share count; `evidence` is the marker
 
 
 def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> set[str]:
@@ -44,7 +44,7 @@ def test_no_prose_fields() -> None:
         ObjectivesOut,
         EconomyOut,
         MapOut,
-        ReferenceOut,
+        AccuracyOut,
     ):
         assert not PROSE & walk_field_names(model), model
     assert "record" in walk_field_names(HabitsOut)
@@ -69,7 +69,7 @@ def test_no_answer_names_one_game_or_a_date() -> None:
         MapOut,
         MatchupOut,
         SheetOut,
-        ReferenceOut,
+        AccuracyOut,
         Board,
         Forecast,
         Ledger,

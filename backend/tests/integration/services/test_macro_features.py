@@ -1,10 +1,9 @@
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence
 from lol_draft.core.maps import GRIDS
 from lol_draft.core.part import Part
-from lol_draft.core.rules import SERVED
-from lol_draft.schemas.enums import CheckKey, FirstThing, MapKind, MapPhase, SideVerdict, Trend
+from lol_draft.schemas.enums import FirstThing, MapKind, MapPhase, Trend
 from lol_draft.schemas.enums import Side as SideCode
 from lol_draft.services import economy, maps, objectives
 from support.build_db import BuildDb, Side
@@ -13,26 +12,20 @@ if TYPE_CHECKING:
     from support.build_db import Connect
 
 
-def test_objectives_first_turret_and_league_firsts(connect: Connect) -> None:
+def test_objectives_first_turret_and_first_takes(connect: Connect) -> None:
     db = BuildDb()
     for _ in range(6):
         db.game(Side("c9", list("ABCDE"), towers=["top1:600"]), Side("tl", list("FGHIJ")))
     db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")), minutes=8.0)  # too short
     out = objectives.build(connect(db), "c9", "2026")
     assert out is not None
-    assert (out.first_turret.took.x, out.first_turret.took.n) == (6, 6)
+    assert (out.first_turret.took.count, out.first_turret.took.total) == (6, 6)
     assert out.first_turret.clock == 600
     top1 = out.turrets[0]
-    assert (top1.turret, top1.took.x, top1.league.x, top1.league.n) == ("top1", 6, 0, 6)
-    dragon = next(f for f in out.firsts if f.first == FirstThing.dragon)
-    assert (dragon.rate.x, dragon.rate.n) == (6, 6)
-    assert out.blue_wins.verdict == SideVerdict.blue  # 6/6 series
-    assert out.vision.games.n == 6
-    wards = out.control_wards
-    assert (wards.placed.x, wards.placed.n, wards.placed.unit) == (6, 24, "wards")  # 1 of 4, x6
-    assert (wards.evidence, wards.test) == ("history", "macro_control_wards")
+    assert (top1.turret, top1.took.count, top1.league.count, top1.league.total) == ("top1", 6, 0, 6)
+    assert out.vision.games.total == 6
     dragons = next(t for t in out.first_takes if t.first == FirstThing.dragon)
-    assert (dragons.took.x, dragons.took.n) == (6, 6)  # c9 is blue in all six
+    assert (dragons.took.count, dragons.took.total) == (6, 6)  # c9 is blue in all six
     assert dragons.league is None  # the other team never played blue: no baseline
 
 
@@ -43,17 +36,16 @@ def test_economy_trend_needs_gap_and_games(connect: Connect) -> None:
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
     assert out.gd15 is not None
-    assert out.gold is not None
-    assert out.gd15.trend == Trend.ahead  # 10,000 a game, 10 games
-    assert [r.gd15 for r in out.roles] == [1000.0] * 5
-    assert out.gold.ahead.at_15.x == 10
+    assert economy.trend_of(out.gd15.gold_at_15, out.gd15.games.count) == Trend.ahead  # 10,000 x 10
+    assert [r.gold_diff_15 for r in out.roles] == [1000.0] * 5
+    assert (out.gd15.ahead_in.count, out.gd15.ahead_in.total) == (10, 10)
     db2 = BuildDb()
     for _ in range(9):
         db2.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     nine = economy.build(connect(db2), "c9", "2026")
     assert nine is not None
     assert nine.gd15 is not None
-    assert nine.gd15.trend == Trend.even
+    assert economy.trend_of(nine.gd15.gold_at_15, nine.gd15.games.count) == Trend.even
 
 
 def test_macro_line_reports_its_league_sample_count() -> None:
@@ -79,10 +71,8 @@ def test_a_cell_with_one_spot_is_kept(connect: Connect) -> None:
     assert out.team.columns == ["cell", "side", "count"]
     assert sorted(r[2] for r in out.team.rows) == [1, 9]  # the lone spot stays
     assert len(out.team.u) == len(out.team.v) == len(out.team.rows)
-    assert out.evidence == Evidence.history
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
     assert wards is not None
-    assert wards.evidence == Evidence.estimated
     assert wards.team.grid == GRIDS[MapKind.wards] == 10
 
 
@@ -91,26 +81,16 @@ def test_a_mean_over_one_game_waits_for_a_second_game(connect: Connect) -> None:
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     one = economy.build(connect(db), "c9", "2026")
     assert one is not None
-    assert [(r.gd15, r.games) for r in one.roles] == [(None, 1)] * 5
-    assert {(p.cs_min, p.league.cs_min) for p in one.players} == {(None, None)}  # league: 1 row
+    assert [(r.gold_diff_15, r.games) for r in one.roles] == [(None, 1)] * 5
+    assert {(p.cs_per_min_15, p.league_cs_per_min_15) for p in one.players} == {
+        (None, None)
+    }  # league: 1 row
     db.game(Side("c9", list("ABCDE"), gold_15=6000.0), Side("tl", list("FGHIJ")))
     two = economy.build(connect(db), "c9", "2026")
     assert two is not None
-    assert {r.gd15 for r in two.roles} == {1000.0}
-    assert {p.cs_min for p in two.players} == {8.0}
-    assert {p.league.cs_min for p in two.players} == {8.0}
-
-
-def test_economy_counts_the_wins_from_a_2000_gold_lead_at_15(connect: Connect) -> None:
-    db = BuildDb()
-    lead = {"gold_lead": [2500.0] * 20}
-    for winner in ("blue", "blue", "blue", "red"):
-        db.game(Side("c9", list("ABCDE"), extra=lead), Side("tl", list("FGHIJ")), winner=winner)
-    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))  # +100: not ahead enough
-    out = economy.build(connect(db), "c9", "2026")
-    assert out is not None
-    assert out.closes_when_ahead is not None
-    assert (out.closes_when_ahead.x, out.closes_when_ahead.n) == (3, 4)
+    assert {r.gold_diff_15 for r in two.roles} == {1000.0}
+    assert {p.cs_per_min_15 for p in two.players} == {8.0}
+    assert {p.league_cs_per_min_15 for p in two.players} == {8.0}
 
 
 def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> None:
@@ -130,14 +110,17 @@ def test_sides_split_objectives_and_economy_into_the_whole(connect: Connect) -> 
     assert red_o is not None
     assert blue_e is not None
     assert red_e is not None
-    assert (blue_o.vision.games.n, red_o.vision.games.n, whole_o.vision.games.n) == (4, 3, 7)
+    assert (blue_o.vision.games.total, red_o.vision.games.total, whole_o.vision.games.total) == (
+        4,
+        3,
+        7,
+    )
     assert blue_e.gd15 is not None
     assert red_e.gd15 is not None
     assert whole_e.gd15 is not None
-    assert (blue_e.gd15.games.n, red_e.gd15.games.n, whole_e.gd15.games.n) == (4, 3, 7)
+    assert (blue_e.gd15.games.total, red_e.gd15.games.total, whole_e.gd15.games.total) == (4, 3, 7)
     # the league and the latest event stay the window's
-    assert (blue_o.competition, blue_o.season) == (whole_o.competition, whole_o.season)
-    assert blue_o.vision.league_games == whole_o.vision.league_games
+    assert blue_o.vision.league_vision_per_min == whole_o.vision.league_vision_per_min
 
 
 def test_a_side_without_games_has_no_answer(connect: Connect) -> None:
@@ -181,28 +164,136 @@ def test_economy_serves_outer_plates_before_14_00_per_game_against_the_league(
     out = economy.build(connect(db), "c9", "2026")
     assert out is not None
     assert out.outer_plates is not None
-    assert out.outer_plates.test == CheckKey.macro_outer_plates
-    assert out.outer_plates.evidence == SERVED[CheckKey.macro_outer_plates]
-    line = out.outer_plates.line
-    assert (line.team, line.league, line.games.x, line.games.n) == (1.0, 3.0, 6, 6)
+    plates = out.outer_plates
+    assert (plates.plates_per_game, plates.league_plates_per_game) == (1.0, 3.0)
+    assert (plates.games.count, plates.games.total) == (6, 6)
 
 
-def test_the_late_game_style_counts_snapshots_against_the_league(connect: Connect) -> None:
+def test_first_takes_carry_the_median_clock_of_the_team_taking_it_first(connect: Connect) -> None:
     db = BuildDb()
-    for _ in range(3):
+    for i in range(3):
         db.game(
-            Side("c9", list("ABCDE"), extra={"late_grouped": 30, "late_snapshots": 50}),
-            Side("tl", list("FGHIJ"), extra={"late_grouped": 10, "late_snapshots": 40}),
+            Side("c9", list("ABCDE"), takes=[("dragon", 400 + 100 * i), ("dragon", 900)]),
+            Side("tl", list("FGHIJ"), takes=[("dragon", 1000)]),
         )
     out = objectives.build(connect(db), "c9", "2026")
     assert out is not None
-    style = out.late_game
-    assert style is not None
-    assert (style.grouped.x, style.grouped.n, style.grouped.unit) == (90, 150, "snapshots")
-    assert (style.league.x, style.league.n) == (30, 120)
-    assert (style.games, style.evidence, style.test) == (3, Evidence.history, None)
-    bare = BuildDb()
-    bare.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
-    one = objectives.build(connect(bare), "c9", "2026")
-    assert one is not None
-    assert one.late_game is None
+    dragon = next(t for t in out.first_takes if t.first == FirstThing.dragon)
+    assert (dragon.took.count, dragon.took.total) == (3, 3)
+    assert dragon.clock == 500  # the earliest of each game: 400, 500, 600
+    assert dragon.league_clock is None  # tl never took it first
+    herald = next(t for t in out.first_takes if t.first == FirstThing.herald)
+    assert (herald.took.count, herald.clock) == (0, None)
+
+
+def test_economy_ladder_is_the_mean_gold_lead_at_each_checkpoint(connect: Connect) -> None:
+    db = BuildDb()
+    for i in range(3):
+        mine = Side("c9", list("ABCDE"), lead={5: 100.0 * i, 10: 400.0, 15: -200.0})
+        theirs = Side("tl", list("FGHIJ"), lead={5: -100.0 * i, 10: -400.0, 15: 200.0})
+        db.game(mine, theirs)
+    out = economy.build(connect(db), "c9", "2026")
+    assert out is not None
+    steps = {s.minute: s for s in out.ladder}
+    assert list(steps) == [5, 10, 15, 20, 25, 30]
+    assert (steps[5].gold_diff, steps[5].league_gold_diff) == (100.0, -100.0)
+    assert (steps[5].games.count, steps[5].games.total) == (3, 3)
+    assert steps[15].gold_diff == -200.0
+    assert (steps[20].gold_diff, steps[20].games.count) == (None, 0)  # no game reached it
+
+
+def test_economy_carries_control_ward_buys_per_minute(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(
+            Side("c9", list("ABCDE"), extra={"wards_bought": 20}),
+            Side("tl", list("FGHIJ"), extra={"wards_bought": 10}),
+            minutes=20.0,
+        )
+    out = economy.build(connect(db), "c9", "2026")
+    assert out is not None
+    assert out.control_wards is not None
+    wards = out.control_wards
+    assert (wards.buys_per_min, wards.league_buys_per_min) == (1.0, 0.5)
+    assert (wards.games.count, wards.games.total) == (3, 3)
+
+
+def test_first_epic_by_nine_counts_a_herald_grubs_or_dragon_by_540_seconds(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    db.game(Side("c9", list("ABCDE"), takes=[("herald", 540)]), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE"), takes=[("dragon", 541)]), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ"), takes=[("grubs", 300)]))
+    db.game(Side("c9", list("ABCDE"), takes=[("baron", 100)]), Side("tl", list("FGHIJ")))
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    early = out.first_epic_by_9
+    assert (early.took.count, early.took.total) == (1, 3)  # the last game has no epic time
+    assert (early.league.count, early.league.total) == (1, 3)
+
+
+def test_first_clears_are_the_median_scuttle_or_grub_time_per_jungle_champion(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    for champion, kind, t in [
+        ("Vi", "scuttle", 200),
+        ("Vi", "grubs", 400),
+        ("Vi", "scuttle", 300),
+        ("Sejuani", "scuttle", 250),
+    ]:
+        db.game(
+            Side("c9", ["Aatrox", champion, "Ahri", "Jinx", "Nami"], takes=[(kind, t)]),
+            Side("tl", list("FGHIJ")),
+        )
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    rows = [(c.champion, c.games, c.median_s) for c in out.first_clears]
+    assert rows == [("Vi", 3, 300), ("Sejuani", 1, None)]
+
+
+def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_gap(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    june, july = datetime(2026, 6, 30, tzinfo=UTC), datetime(2026, 7, 1, tzinfo=UTC)
+    # blue view: the dragon pit is at (0.67, 0.29); red's own view puts the baron pit there
+    pit = (0.67, 0.29)
+    far = (0.1, 0.1)
+    db.game(
+        Side(
+            "c9",
+            list("ABCDE"),
+            takes=[("dragon", 600), ("dragon", 1200), ("baron", 1800)],
+            wards=[(*pit, 530), (*far, 1130), (*pit, 1000)],
+        ),
+        Side("tl", list("FGHIJ")),
+        when=july,
+    )
+    db.game(
+        Side("tl", list("FGHIJ")),
+        Side("c9", list("ABCDE"), takes=[("baron", 1500)], wards=[(0.28, 0.67, 1450)]),
+        when=july + timedelta(days=1),
+    )
+    db.game(
+        Side("c9", list("ABCDE"), takes=[("dragon", 600)], wards=[(*pit, 590)]),
+        Side("tl", list("FGHIJ")),
+        when=june,
+    )
+    db.game(
+        Side("c9", list("ABCDE"), takes=[("dragon", 600)]),
+        Side("tl", list("FGHIJ")),
+        when=july + timedelta(days=2),
+    )
+    undated = db.games[-1]["game"]
+    for row in db.teams:
+        if row["game"] == undated and row["team"] == "c9":
+            row["started_at"] = None
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    rows = {v.objective: v for v in out.vision_before}
+    assert list(rows) == ["dragon", "baron", "atakhan", "grubs"]
+    assert (rows["dragon"].with_ward.count, rows["dragon"].with_ward.total) == (1, 2)
+    assert (rows["baron"].with_ward.count, rows["baron"].with_ward.total) == (1, 2)  # red view
+    assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 2)

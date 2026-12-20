@@ -1,12 +1,16 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence
 from lol_draft.core.maps import GRIDS, PHASES
-from lol_draft.core.rules import SERVED
-from lol_draft.dao.build_reads import SpotCounts, TeamSpots, spot_counts, team_rows, team_spots
+from lol_draft.dao.build_reads import (
+    SpotCounts,
+    TeamSpots,
+    detail_team_rows,
+    spot_counts,
+    team_spots,
+)
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.enums import CheckKey, MapKind, MapPhase, Side
+from lol_draft.schemas.enums import MapKind, MapPhase, Side
 from lol_draft.schemas.maps import Frame, MapLayer, MapOut, MinuteCount, PhaseEntry
 
 if TYPE_CHECKING:
@@ -64,7 +68,7 @@ def _minutes(spots: TeamSpots) -> list[MinuteCount]:
 def build_phases(
     conn: Connection, team: str, window: str, kind: MapKind
 ) -> dict[MapPhase | None, MapOut] | None:
-    rows = team_rows(conn, window)
+    rows = detail_team_rows(conn, window)
     leagues = {r["league"] for r in rows if r["team"] == team}
     if not leagues:
         return None
@@ -88,8 +92,6 @@ def build_phases(
             league=league[p],
             games=sum(r["team"] == team for r in rows),
             league_games=sum(r["league"] in leagues for r in rows),
-            evidence=SERVED[CheckKey.maps_wards] if kind == MapKind.wards else Evidence.history,
-            test=CheckKey.maps_wards if kind == MapKind.wards else None,
             phases=phases,
             minutes=minutes,
         )

@@ -2,8 +2,10 @@
 # only the build database, so with workers they run in separate processes, each on its own
 # read-only connection; the results are joined in the one fixed order below.
 
+import logging
+import time
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -28,9 +30,11 @@ from lol_draft.evaluate.traits import traits_tests
 from lol_draft.evaluate.win_estimate import win_tests
 
 if TYPE_CHECKING:
+    from datetime import date
+
     from sqlalchemy import Engine
 
-    from lol_draft.schemas.reference import Evaluation, TestNote
+    from lol_draft.schemas.evaluation import Evaluation, TestNote
 
 type Stage = Callable[[Engine], Any]
 
@@ -62,6 +66,7 @@ STAGES: dict[str, Stage] = {
     "flags": _one(flags_test),
     "traits": traits_tests,
 }
+log = logging.getLogger("lol_draft")
 EXTRA = frozenset({"roles"})  # what only `lol-draft evaluate` writes
 
 
@@ -73,8 +78,8 @@ class Suite:
     roles: RoleAccuracy | None
 
 
-def _stage(path: str, name: str, sources: tuple[str, ...]) -> object:
-    Sources.use(sources)
+def _stage(path: str, name: str, sources: tuple[str, ...], since: date | None) -> object:
+    Sources.use(sources, since)
     build = connect(Path(path), read_only=True, limit=BUILD_LIMIT)
     try:
         return STAGES[name](build)
@@ -90,8 +95,14 @@ def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
         found = {n: STAGES[n](build) for n in names}
     else:
         with ProcessPoolExecutor(min(workers, len(names))) as pool:
-            futures = {n: pool.submit(_stage, path, n, Sources.chosen) for n in names}
-            found = {n: f.result() for n, f in futures.items()}
+            started = time.monotonic()
+            futures = {
+                pool.submit(_stage, path, n, Sources.chosen, Sources.since): n for n in names
+            }
+            found = {}
+            for done in as_completed(futures):
+                found[futures[done]] = done.result()
+                log.info("evaluate %s done after %.0f s", futures[done], time.monotonic() - started)
     evaluation, report = found["draft"]
     repeats = found["repeat"]
     tests = [

@@ -1,34 +1,47 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
-from lol_draft.schemas.enums import FlagRule
-from lol_draft.schemas.scope import Scoped
+from lol_draft.core.evidence import Share
+from lol_draft.schemas.base import Out
+from lol_draft.schemas.enums import AccuracyKind
+from lol_draft.schemas.window import Windowed
 
 
-class Flag(Claimed):
-    """A champion the team takes in a large share of its games: its own line."""
+class Flag(Out):
+    """A call about one team that passed a held-out test: its numbers, the league's beside them."""
 
-    subject: str = Field(description="Champion name.")
-    why: FlagRule = Field(
-        description="ban_line: they ban it; pick_line: they pick it. A ban line repeats "
-        "(`evidence`); a pick line stays history."
+    kind: AccuracyKind = Field(
+        description="The call, and the `kind` of its row in /api/accuracy (how sure the app is): "
+        "after_win_red: after a win the team plays red; gd15, vision, wards_cleared, "
+        "trait_*: a measure of the team (or the player `subject`) set apart from the league's."
     )
-    rate: Rate = Field(
-        description="x = games they banned (or picked) it; n = their games in the window; "
-        "`series_count` on a ban line."
+    subject: str | None = Field(description="A player (trait_*); null for a team call.")
+    count: int = Field(
+        description="Games the call counts ("
+        "after_win_red: played red after a win; measures: games with the measure)."
     )
-    league: Rate = Field(
-        description="The same count over every other team's games in the window, x/n teamgames."
+    total: int = Field(
+        description="The games it is over: the team's games in the window (after_win_red: its "
+        "games after a win; trait_*: the player's games)."
     )
-    threshold: float = Field(
-        description="The share of their games (0 to 1) the line had to reach: the one setting."
+    league: Share | None = Field(
+        description="The same count over every other team's games in the window; null for a "
+        "measure."
+    )
+    value: float | None = Field(
+        description="A measure's team (or player) mean, its unit in `kind` (gold, per minute, a "
+        "share 0..1); null for a count."
+    )
+    league_value: float | None = Field(
+        description="The league's mean of the same measure (the player's role for trait_*); null "
+        "for a count."
     )
 
 
-class FlagsOut(Scoped):
-    """Lines a team repeats: champions banned or picked in 30% or more of 8+ games."""
+class FlagsOut(Windowed):
+    """Every call about a team that held up on games the rule never saw."""
 
     flags: list[Flag] = Field(
-        description="Largest share first (ties by champion, ban lines before pick lines); empty "
-        "under 8 games or when no champion reaches the threshold."
+        description="Fixed order of `kind` (after_win_red, gd15, vision, "
+        "wards_cleared, trait_* in the trait order); a call with no support is left out; empty "
+        "under 8 games."
     )

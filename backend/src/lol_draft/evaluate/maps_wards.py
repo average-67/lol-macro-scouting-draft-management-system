@@ -14,7 +14,7 @@ from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import game_spot_counts
 from lol_draft.evaluate.side_after_win import team_events
 from lol_draft.schemas.enums import CheckKey, MapKind, TestStatistic
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:
@@ -60,7 +60,7 @@ def maps_wards_test(build: Engine) -> TestNote:
     for (game, team), counts in spots.items():
         if game in event_of:
             by_event[event_of[game]][team] += counts
-    latest = max(season_of.values(), default=None)
+    latest = max((s for s in season_of.values() if s is not None), default=None)
     by_team: dict[str, list[float]] = defaultdict(list)
     for team, events in team_events(rows).items():
         for a, b in pairwise(events):

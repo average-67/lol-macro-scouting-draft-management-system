@@ -1,42 +1,38 @@
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
-from lol_draft.core.draft import ROLES
 from lol_draft.core.errors import NotFound
-from lol_draft.core.order import ranked
-from lol_draft.core.part import WHOLE, Part
+from lol_draft.core.maps import WARD_GAP
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import PATCHES
+from lol_draft.core.windows import ALL, PATCHES, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
 from lol_draft.dao.app_schema import (
     catalog_champions,
     catalog_teams,
     catalog_windows,
+    champion_presence,
     window_aliases,
 )
 from lol_draft.dao.profiles import Profiles
 from lol_draft.schemas.catalog import (
     ChampionEntry,
     Filters,
+    FiltersOut,
     HealthOut,
-    OpponentEntry,
-    SideEntry,
-    SliceEntry,
     TeamEntry,
-    ValueEntry,
+    TeamRow,
+    ValueGames,
 )
-from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
+from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, WindowKind
+from lol_draft.schemas.presence import ChampionPresenceOut, PresenceEntry
+from lol_draft.schemas.window import Window
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
-
-    from lol_draft.schemas.scope import ScopeOut
-
-MIN_VALUE_GAMES = 2  # a value of fewer games is not listed
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,12 +81,14 @@ class Catalog:
         )
         with self.engine.connect() as db:
             rows = db.execute(query).mappings().all()
-        return [self._entry(r["slug"], r["name"], dict(r)) for r in rows]
+        return [self._entry(TeamRow.model_validate(dict(r))) for r in rows]
 
-    def _entry(self, slug: str, name: str, row: dict[str, object]) -> TeamEntry:
-        profile = self.profiles.team(slug)
-        tag = profile.pop("tag") or initials(name)
-        return TeamEntry.model_validate(row | profile | {"tag": tag})
+    def _entry(self, row: TeamRow) -> TeamEntry:
+        profile = self.profiles.team(row.slug)
+        keep = ("country", "region", "colour", "logo")
+        return TeamEntry(
+            slug=row.slug, name=row.name, games=row.played, **{k: profile[k] for k in keep}
+        )
 
     @cached_property
     def _windows(self) -> dict[str, list[WindowRow]]:
@@ -135,6 +133,53 @@ class Catalog:
         meta = Filters.model_validate(found).meta
         return meta.value if meta else None
 
+    # the window by name: kind from the key, the event name and the meta key from the stored filters
+    # (a team without them, as in a bare test database, keeps the event slug and has no meta)
+    def window(self, team: str, key: str) -> Window:
+        found = self.answers.find(Feature.filters, team_key(team))
+        stored = Filters.model_validate(found) if found is not None else None
+        slugs = [w.value for w in stored.windows if w.kind == WindowKind.event] if stored else []
+        names = dict(zip(slugs, (e.value for e in stored.events), strict=False)) if stored else {}
+        scope = window_scope(key)
+        span = patch_range(key)
+        if key == ALL:
+            kind = WindowKind.all
+        elif stored and stored.meta and stored.meta.value == key:
+            kind = WindowKind.meta
+        elif is_range(key):
+            kind = (
+                WindowKind.range
+                if scope == ALL
+                else WindowKind.season_range
+                if scope.isdigit()
+                else WindowKind.event_range
+            )
+        else:
+            kind = WindowKind.season if key.isdigit() else WindowKind.event
+        season = scope if scope.isdigit() else None
+        event = None if season or scope == ALL or kind == WindowKind.meta else scope
+        return Window(
+            key=key,
+            kind=kind,
+            season=season,
+            event=names.get(event, event) if event else None,
+            patches=[".".join(map(str, v)) for v in span] if span else [],
+        )
+
+    # a window whose games all fall in the months the ward placements were undercounted
+    def in_ward_gap(self, team: str, key: str) -> bool:
+        found = self.answers.find(Feature.filters, team_key(team))
+        if found is None:
+            return False
+        entry = next((w for w in Filters.model_validate(found).windows if w.value == key), None)
+        return bool(
+            entry
+            and entry.first
+            and entry.last
+            and WARD_GAP[0] <= entry.first
+            and entry.last <= WARD_GAP[1]
+        )
+
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
 
@@ -143,73 +188,64 @@ class Catalog:
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
 
-    def filter_values(self, team: str, window: ScopeOut | None = None) -> Filters:
+    # league-wide picks and bans of one league and patch; None for either: all of them
+    def presence(self, league: str | None, patch: str | None) -> ChampionPresenceOut:
+        query = select(champion_presence).order_by(
+            champion_presence.c.league, champion_presence.c.patch, champion_presence.c.champion
+        )
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        if league is not None and league not in {r["league"] for r in rows}:
+            raise NotFound(ErrorCode.league_not_found, league=league)
+        rows = [r for r in rows if league in (None, r["league"]) and patch in (None, r["patch"])]
+        if not rows:
+            params = {k: v for k, v in {"league": league, "patch": patch}.items() if v}
+            raise NotFound(ErrorCode.no_games_in_window, **params)
+        by_champion: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for r in rows:
+            by_champion[r["champion"]][0] += r["picked"]
+            by_champion[r["champion"]][1] += r["banned"]
+        played = {(r["league"], r["patch"]): r["games"] for r in rows}
+        return ChampionPresenceOut(
+            league=league,
+            patch=patch,
+            games=sum(played.values()),
+            champions=[
+                PresenceEntry(champion=c, picked=p, banned=b)
+                for c, (p, b) in sorted(by_champion.items())
+            ],
+        )
+
+    def filter_values(
+        self, team: str, window: str, games: int, named: Window | None = None
+    ) -> FiltersOut:
         if team not in self.slugs:
             raise NotFound(ErrorCode.team_not_found, team=team)
         found = self.answers.find(Feature.filters, team_key(team))
         if found is None:  # an export always writes it: this app database is broken
             raise NotFound(ErrorCode.not_found, path=f"/api/teams/{team}/filters")
-        out = Filters.model_validate(found)
-        return out if window is None else out.model_copy(update=self._cuts(team, window))
-
-    # what each filter answers in one window, read off the stored answers, so a listed value never
-    # gives 404 or 422
-    def _cuts(self, team: str, window: ScopeOut) -> dict[str, object]:
-        habits = self.answers.of_window(Feature.habits, team, window.window)
-        slices = {s: p for o, s, p in habits if not o and isinstance(p, dict)}
-        macro = self.answers.of_window(Feature.objectives, team, window.window)
-        opponents = []
-        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window.window):
-            met = (body or {}).get("head_to_head") if isinstance(body, dict) else None
-            games = met["games"]["n"] if met else 0
-            opponents.append(OpponentEntry(team=opponent, played=games))
-        return {
-            "scope": window,
-            "opponents": [o for o in opponents if o.team],
-            "sides": [
-                SideEntry(value=s, played=slices[Part(side=s).key]["games"])
-                for s in Side
-                if Part(side=s).key in slices
-                and (not macro or any(k == Part(side=s).key for o, k, _ in macro if not o))
+        stored = Filters.model_validate(found)
+        return FiltersOut(
+            window=named or self.window(team, window),
+            games=games,
+            seasons=[ValueGames(value=w.value, games=w.played) for w in stored.seasons],
+            # the stored event entries carry the event name; the `window` key is in `windows`
+            events=[
+                ValueGames(value=w.value, games=w.played)
+                for w in stored.windows
+                if w.kind == WindowKind.event
             ],
-            "slices": [
-                SliceEntry(value=k, played=slices[Part(game_number=k).key]["games"])
-                for k in range(1, 6)
-                if Part(game_number=k).key in slices
-            ],
-            **self._values(team, window.window),
-        }
-
-    def _values(self, team: str, window: str) -> dict[str, list[ValueEntry]]:
-        whole = next(
-            (
-                p
-                for o, k, p in self.answers.of_window(Feature.players, team, window)
-                if not o and k == WHOLE.key and isinstance(p, dict)
-            ),
-            {},
+            patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
+            leagues=stored.leagues,
+            markers=stored.markers,
+            opponents=self._opponents(team, window),
         )
-        people = [*whole.get("players", []), *whole.get("also_played", [])]
-        count: dict[str, Counter[str]] = {
-            "players": Counter(),
-            "champions": Counter(),
-            "roles": Counter(),
-        }
-        for p in people:
-            count["players"][p["name"]] += p["played"]["x"]
-            if p["role"]:
-                count["roles"][p["role"]] += p["played"]["x"]
-            for c in p["champions"]:
-                count["champions"][c["champion"]] += c["games"]["x"]
-        order = {r: i for i, r in enumerate(ROLES)}
-        out = {
-            k: [ValueEntry(value=v, played=n) for v, n in ranked(c) if n >= MIN_VALUE_GAMES]
-            for k, c in count.items()
-        }
-        out["roles"].sort(key=lambda e: order[e.value])
+
+    # the teams a matchup is stored for in the window, so a listed one never gives 422
+    def _opponents(self, team: str, window: str) -> list[ValueGames]:
+        out = []
+        for opponent, _, body in self.answers.of_window(Feature.matchup, team, window):
+            met = body.get("head_to_head") if isinstance(body, dict) else None
+            if opponent:
+                out.append(ValueGames(value=opponent, games=met["games"]["total"] if met else 0))
         return out
-
-
-def initials(name: str) -> str:
-    words = [w for w in name.replace("(", " ").split() if w[0].isalnum()]
-    return ("".join(w[0] for w in words[:3]) if len(words) > 1 else name[:3]).upper()

@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from math import isnan
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import player_rows, team_rows
+from lol_draft.dao.build_reads import detail_player_rows, team_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services import economy
 from lol_draft.services.objectives import K, line, measured, with_opponent
 from lol_draft.services.pools import proven_bans
@@ -53,7 +53,7 @@ def lines(column: str, k: float, gate: float = 0.0) -> Flag:
 
 def gd15_trend(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
     word = {Trend.ahead: 1, Trend.behind: -1, Trend.even: 0}
-    return {e: word.get(economy.gd15(rows, []).trend, 0) for e, rows in earlier.items()}
+    return {e: word.get(economy.gd15_trend(rows, []), 0) for e, rows in earlier.items()}
 
 
 def _peer_key(rows: list[Row]) -> Peer:
@@ -79,6 +79,7 @@ class Claim:
     scale: float = 1.0  # 100: a share, shown in points
     players: bool = False  # read over playergames, else teamgames
     who: str = "teams"
+    record: bool = False  # read over every game, not only the games with in-game detail
 
 
 def _column(column: str) -> Callable[[Row], float | None]:
@@ -137,7 +138,15 @@ CLAIMS = (
         _column("outer_plates"),
         lines("outer_plates", K["plates"]),
     ),
-    _share("proven_bans", "fearless.proven_bans, team against league", "proven_bans", 0),
+    Claim(
+        "proven_bans",
+        "fearless.proven_bans, team against league",
+        "points of share",
+        _column("proven_bans"),
+        lines("proven_bans", 0),
+        scale=100,
+        record=True,
+    ),
     Claim(
         "cs_15",
         "economy.players off (CS at 15:00, 0.5 or more off the role)",
@@ -204,20 +213,24 @@ def _cell(row: Row) -> Hashable:
     return row["league"], row["split"], row.get("side") or row.get("role")
 
 
+def _order(row: Row) -> tuple[Any, str]:
+    return row["started_at"], row["game"]
+
+
 def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames) -> RepeatRow:
     by_entity: dict[Entity, list[Row]] = defaultdict(list)
-    for r in sorted(rows, key=lambda x: (x["started_at"], x["game"])):
-        if claim.value(r) is not None:
-            by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r)})
+    for r in sorted(rows, key=_order):  # from_build sorts once: sorting sorted rows is linear
+        if (value := claim.value(r)) is not None:
+            by_entity[claim.entity(r)].append(r | {"peer": claim.peer(r), "_value": value})
     halves = {e: (rs[: len(rs) // 2], rs[len(rs) // 2 :]) for e, rs in by_entity.items() if rs[1:]}
     earlier = {e: a for e, (a, _) in halves.items() if a}
     flags = claim.flag(earlier)
     plain, adjusted = _Means(), _Means()
     for e, (before, after) in halves.items():
         for r in after:
-            plain.add(_cell(r), e[0], claim.value(r) or 0.0)
+            plain.add(_cell(r), e[0], r["_value"] or 0.0)
             if before:
-                adjusted.add((_cell(r), _band(before)), e[0], claim.value(r) or 0.0)
+                adjusted.add((_cell(r), _band(before)), e[0], r["_value"] or 0.0)
     tests: dict[str, dict[str, list[float]]] = {
         "plain": defaultdict(lambda: [0.0, 0]),
         "adj": defaultdict(lambda: [0.0, 0]),
@@ -227,7 +240,7 @@ def repeat_rows(rows: list[Row], claim: Claim, game_unit: Unit = Unit.teamgames)
     for e in sorted(flagged):  # the draws must not follow the set's hash order
         before, after = halves[e]
         for r in after:
-            value = claim.value(r) or 0.0
+            value = r["_value"] or 0.0
             base = plain.others(_cell(r), e[0])
             adj = adjusted.others((_cell(r), _band(before)), e[0])
             games += base is not None
@@ -282,12 +295,14 @@ def player_claim_rows(rows: list[Row]) -> list[Row]:
 
 def from_build(build: Engine) -> list[RepeatRow]:
     with build.connect() as conn:
-        teams = team_claim_rows(team_rows(conn, ALL), proven_bans(conn))
-        players = player_claim_rows(player_rows(conn, ALL))
+        teams = sorted(team_claim_rows(team_rows(conn, ALL), proven_bans(conn)), key=_order)
+        players = sorted(player_claim_rows(detail_player_rows(conn, ALL)), key=_order)
+    # a claim read from in-game detail scores the games with detail only; a record claim, all
+    seen = [r for r in teams if r["detail"]]
     return [
         repeat_rows(players, c, Unit.playergames)
         if c.players
-        else repeat_rows(teams, c, Unit.teamgames)
+        else repeat_rows(teams if c.record else seen, c, Unit.teamgames)
         for c in CLAIMS
     ]
 
@@ -321,11 +336,7 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
                 value=round(r.adjusted, 4) if shown else None,
                 low=round(r.adjusted_span[0], 4) if shown else None,
                 high=round(r.adjusted_span[1], 4) if shown else None,
-                hit=Rate(
-                    x=r.teams[0],
-                    n=r.teams[1],
-                    unit=Unit.players if r.who == "players" else Unit.teams,
-                ),
+                hit=Share(count=r.teams[0], total=r.teams[1]),
                 games=r.games,
                 clusters=r.series,
             )

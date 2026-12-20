@@ -17,7 +17,7 @@ class FakeApi(ApiClient):
     def __init__(self) -> None:
         super().__init__("http://x")
         self.seen: list[tuple[str, dict[str, Any]]] = []
-        self.answer: tuple[Any, bool] = ({"record": {"x": 1, "n": 2, "unit": "games"}}, True)
+        self.answer: tuple[Any, bool] = ({"record": {"count": 1, "total": 2}}, True)
 
     def get(self, path: str, query: dict[str, Any]) -> tuple[Any, bool]:
         self.seen.append((path, query))
@@ -56,7 +56,7 @@ def test_a_call_is_one_get_with_the_team_in_the_path() -> None:
     reply = _call(Server(api), "get_history", {"team": "c9", "opponent": "tl", "patch": None})
     assert api.seen == [("/api/teams/c9/history", {"opponent": "tl"})]
     assert reply["result"]["isError"] is False
-    assert json.loads(reply["result"]["content"][0]["text"])["record"]["n"] == 2
+    assert json.loads(reply["result"]["content"][0]["text"])["record"]["total"] == 2
 
 
 def test_an_api_error_is_a_tool_error_with_its_code() -> None:
@@ -91,8 +91,17 @@ def test_every_tool_matches_the_contract() -> None:
     for tool in TOOLS:
         get = paths[tool.path]["get"]
         declared = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
-        assert set(tool.properties) - {"team"} <= declared, tool.name
+        assert set(tool.properties) - {"team", "series"} <= declared, tool.name
     assert len(BY_NAME) == len(TOOLS)
+
+
+def test_get_presence_description_uses_plain_counts() -> None:
+    description = BY_NAME["get_presence"].schema()["description"]
+
+    assert isinstance(description, str)
+    assert "plain game counts" in description
+    assert "x of n" not in description
+    assert "thin" not in description
 
 
 class Page(io.BytesIO):

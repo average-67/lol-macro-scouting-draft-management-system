@@ -46,3 +46,19 @@ def test_the_sources_come_from_the_environment_and_default_to_grid(
     assert settings.Settings.from_env().sources == ("grid",)
     monkeypatch.setenv("LOL_DRAFT_SOURCES", "grid, open_access")
     assert settings.Settings.from_env().sources == ("grid", "open_access")
+
+
+def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("LOL_DRAFT_SINCE", "LOL_DRAFT_PAGE_LEAGUES", "LOL_DRAFT_QUICK"):
+        monkeypatch.delenv(name, raising=False)
+    found = settings.Settings.from_env()
+    assert found.since == settings.SINCE
+    assert "LCK" in found.page_leagues
+    monkeypatch.setenv("LOL_DRAFT_SINCE", "")
+    monkeypatch.setenv("LOL_DRAFT_PAGE_LEAGUES", "")
+    found = settings.Settings.from_env()
+    assert (found.since, found.page_leagues) == (None, ())
+    monkeypatch.setenv("LOL_DRAFT_QUICK", "1")
+    found = settings.Settings.from_env()
+    assert found.since is not None
+    assert found.page_leagues == settings.C9_LEAGUES

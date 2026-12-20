@@ -1,11 +1,17 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
+from lol_draft.core.rating import draft_strength
+from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
-from lol_draft.schemas.drafter import Option, StepOptions, Why
-from lol_draft.schemas.enums import Role, Unit, WhyCode
+from lol_draft.schemas.drafter import Option, StepOptions
+from lol_draft.schemas.enums import Role, WindowKind
+from lol_draft.schemas.rating import BoardWin, DraftChange, WinEstimate, WinStep
+from lol_draft.schemas.window import Window
 from lol_draft.services.draft.lanes import lane_edges
+from lol_draft.services.draft.pool_mark import pool_owner
+from lol_draft.services.draft.replies import after_list
 from lol_draft.services.draft.scoring import Drafter
 from lol_draft.services.draft.situation import Seat, Situation
 from lol_draft.services.rating import estimate
@@ -14,7 +20,7 @@ from lol_draft.services.rules import series_state
 if TYPE_CHECKING:
     from lol_draft.core.draft import Kind
     from lol_draft.dao.counters import CounterDao
-    from lol_draft.schemas.rules import SeriesIn
+    from lol_draft.schemas.rules import SeriesIn, SeriesState
 
 type Picked = dict[str, list[tuple[str, str | None]]]
 
@@ -29,9 +35,9 @@ def fill_roles(
     for c in picked:
         plays = sorted(
             (
-                (rate.x / rate.n, role)
+                (rate.count / rate.total, role)
                 for role, player in lineup.items()
-                if (rate := counts.shown_games(player, c)).x
+                if (rate := counts.shown_games(player, c)).count
             ),
             reverse=True,
         )
@@ -58,24 +64,6 @@ def _series_bans(s: SeriesIn) -> dict[str, frozenset[str]]:
     return {team: frozenset(v) for team, v in bans.items()}
 
 
-# 17-D1 context only; it does not change the order
-def _with_lane_edge(
-    counts: CounterDao, options: list[Option], enemy: dict[str, str]
-) -> list[Option]:
-    out = []
-    for o in options:
-        role = o.role
-        edge = lane_edges(counts, role, enemy[role]).get(o.champion) if role in enemy else None
-        if role is None or edge is None:
-            out.append(o)
-            continue
-        why = Why(
-            code=WhyCode.lane_edge, subject=enemy[role], edge_gold=round(edge.edge), n=edge.met
-        )
-        out.append(o.model_copy(update={"why": [*o.why, why]}))
-    return out
-
-
 def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> list[LaneMatch]:
     first, second = teams
     mine = {r: c for c, r in picked.get(first, []) if r}
@@ -88,21 +76,67 @@ def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> 
                 role=Role(role),
                 champions={first: mine[role], second: theirs[role]},
                 edge_gold=round(edge.edge) if edge else 0,
-                met=Rate(
-                    x=edge.behind if edge else 0, n=edge.met if edge else 0, unit=Unit.meetings
-                ),
+                rank=0,
+                met=Share(count=edge.behind if edge else 0, total=edge.met if edge else 0),
             )
         )
-    return out
+    order = sorted(range(len(out)), key=lambda i: -out[i].edge_gold)
+    return [m.model_copy(update={"rank": order.index(i) + 1}) for i, m in enumerate(out)]
 
 
 def window(counts: CounterDao) -> CountsWindow:
+    patches = dict(sorted(counts.patches().items(), key=lambda x: (-x[1], x[0])))
+    span = sorted(patches, key=patch_version)
+    ends = [span[0], span[-1]] if span else []
     return CountsWindow(
+        window=Window(
+            key=patch_key(*ends) if ends else "",
+            kind=WindowKind.meta,
+            patches=ends,
+        ),
         league_games=counts.games(),
-        patches=dict(sorted(counts.patches().items(), key=lambda x: (-x[1], x[0]))),
+        patches=patches,
         player_games=PLAYER_GAMES,
         team_games=TEAM_GAMES,
     )
+
+
+# rating and side, moved by the picks made up to each step (the win_draft test's rule)
+def board_win(counts: CounterDao, s: SeriesIn, state: SeriesState) -> BoardWin | None:
+    ratings, names = counts.team_ratings(), {t: t for t in s.teams}
+    weight, games, gain = counts.draft_term()
+    actions = s.games[-1].actions if s.games else []
+    records = counts.champion_records()
+
+    def at(taken: int) -> WinEstimate | None:
+        mine, theirs = (
+            [a.champion for a in actions[:taken] if a.kind == "pick" and a.team == t and a.champion]
+            for t in s.teams
+        )
+        gap = draft_strength(records, mine) - draft_strength(records, theirs)
+        return estimate(ratings, *s.teams, names, (weight, gap))
+
+    now = at(len(actions))
+    if now is None:
+        return None
+    last = state.next.seq if state.next else len(actions)
+    steps = [step for i in range(1, last + 1) if (step := at(i)) is not None]
+    return BoardWin(
+        **now.model_dump(),
+        steps=[WinStep(step=i, blue=x.blue, red=x.red) for i, x in enumerate(steps, 1)],
+        draft_change=DraftChange(games=games, used=weight != 0, gain=gain),
+    )
+
+
+# a pick looks in its own role's player only; a ban in the enemy lineup, the option's role first
+def with_pool_marks(counts: CounterDao, s: Situation, options: list[Option]) -> list[Option]:
+    team = s.team if s.kind == "pick" else s.opponent
+    marked = []
+    for o in options:
+        roles = [o.role] if s.kind == "pick" else [o.role, *ROLES]
+        owner = pool_owner(counts, team, o.champion, roles)
+        marked.append(o.model_copy(update={"in_pool_of": owner[1] if owner else None}))
+    return marked
 
 
 def build_board(counts: CounterDao, s: SeriesIn) -> Board:
@@ -117,7 +151,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         "lineups": {t: {Role(r): p for r, p in lineup.items()} for t, lineup in lineups.items()},
         "seen_this_split": seen,
         "lanes": lane_matches(counts, s.teams, picked),
-        "win": estimate(counts.team_ratings(), *s.teams, {t: t for t in s.teams}),
+        "win": board_win(counts, s, state),
     }
     step, team = state.next, state.next_team
     if step is None or team is None:
@@ -137,9 +171,16 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         series_bans=_series_bans(s),
     )
     drafter = Drafter(counts)
-    options = drafter.options(situation)
-    if team == s.teams[0] and step.kind == "pick":
-        options = _with_lane_edge(counts, options, {r: c for c, r in picked[opponent] if r})
+    options = with_pool_marks(counts, situation, drafter.options(situation))
+    before = [(a.kind, a.team, a.champion) for a in s.games[-1].actions]
+    replies = (
+        {
+            f"after_{rule}": after_list(counts, team, rule, before, situation.gone)
+            for rule in ("pick", "action")
+        }
+        if step.kind == "pick"
+        else {}
+    )
     roles = drafter.role_order(situation, drafter.open_roles(situation, team))
     board["options"] = StepOptions(
         team=team,
@@ -148,6 +189,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         seq=step.seq,
         options=options,
         role_order=[Role(r) for r in roles] if step.kind == "pick" else [],
+        **replies,
     )
     board["window"] = window(counts)
     return Board.model_validate(board)
@@ -164,6 +206,8 @@ def forecast(
         return Situation(team, opponent, kind, phase, seq, gone, picked, lineups)
 
     drafter = Drafter(counts)
+    bans, picks = at("ban", 1, 1), at("pick", 1, 7)
     return Forecast(
-        bans=drafter.bans(at("ban", 1, 1)), first_picks=drafter.first_picks(at("pick", 1, 7))
+        bans=with_pool_marks(counts, bans, drafter.bans(bans)),
+        first_picks=with_pool_marks(counts, picks, drafter.first_picks(picks)),
     )

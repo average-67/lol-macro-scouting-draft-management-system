@@ -4,23 +4,23 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from lol_draft.core.evidence import Rate
+    from lol_draft.core.evidence import Share
 
 
 def shrink_mean(mean: float, n: int, prior: float, k: float) -> float:
     return (mean * n + prior * k) / (n + k)
 
 
-def x_of_n(rate: Rate) -> str:
-    return f"{rate.x}/{rate.n} {rate.unit}"
+def x_of_n(rate: Share) -> str:
+    return f"{rate.count}/{rate.total}"
 
 
-def share_of(rate: Rate) -> float | None:
-    return round(rate.x / rate.n, 3) if rate.n else None
+def share_of(rate: Share) -> float | None:
+    return round(rate.count / rate.total, 3) if rate.total else None
 
 
 # how much more often the rate happens than its baseline, 4 decimals
-def lift(rate: Rate, league: Rate) -> float:
+def lift(rate: Share, league: Share) -> float:
     return round((share_of(rate) or 0.0) - (share_of(league) or 0.0), 4)
 
 

@@ -1,16 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import type { Rate } from '@/api/generated'
+import type { Share } from '@/api/generated'
 import { TeamKpis } from '@/components/page-head/team-kpis'
 
-const rate = (x: number, n: number): Rate => ({
-  x,
-  n,
-  unit: 'games',
-  low: null,
-  high: null,
-  thin: n < 8,
-})
+const rate = (count: number, total: number): Share => ({ count, total })
 
 const habits = vi.hoisted(() => vi.fn())
 

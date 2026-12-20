@@ -1,16 +1,21 @@
-import type { MatchupOut, Option } from '@/api/generated'
+import type { HistoryParams, MatchupOut, Option, Share as ShareValue } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { PickIcon } from '@/components/shared/pick-icon'
+import { Waffle } from '@/components/viz/waffle'
+import { useHistoryGames } from '@/hooks/use-history-games'
 import { Section } from '@/components/shared/section'
 import { HeatCell, HeatCellLegend, TableWrap } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { primary } from '@/components/errors/not-found'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
-import { Bans, Counts } from './champion-lists'
+import { Counts } from './champion-lists'
+import { BansOnPlayerRow, EmptyPoolRow } from './player-pools'
 
 type Pair = { m: MatchupOut; team: string; opponent: string }
 
@@ -40,7 +45,7 @@ export function Options({ options, pending }: { options?: Option[]; pending: boo
           key={`${o.champion}${o.role}`}
           className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
         >
-          <ChampionIcon name={o.champion} size={32} />
+          <PickIcon kind="champion" name={o.champion} size={32} />
           <div className="min-w-0 flex-1">
             <div className="font-medium">
               {o.champion}{' '}
@@ -61,32 +66,17 @@ export function Options({ options, pending }: { options?: Option[]; pending: boo
   )
 }
 
-export function AimedBans({ m, team, opponent }: Pair) {
-  if (m.our_bans.length === 0 && m.their_bans.length === 0) return null
-  return (
-    <Block
-      title="Which bans did they aim at each other?"
-      sub="Their past meetings in this window, with the rate against all other opponents beside it"
-    >
-      <div className="grid gap-6">
-        <Bans title={`${team} banned`} bans={m.our_bans} />
-        <Bans title={`${opponent} banned`} bans={m.their_bans} />
-      </div>
-    </Block>
-  )
-}
-
 export function OpenWith({
   m,
   team,
   opponent,
   slugs,
 }: Pair & { slugs: { team: string; opponent: string } }) {
-  const ours = useDraftHabits(slugs.team, { window: m.scope.window })
-  const theirs = useDraftHabits(slugs.opponent, { window: m.scope.window })
+  const ours = useDraftHabits(slugs.team, { window: m.window.key })
+  const theirs = useDraftHabits(slugs.opponent, { window: m.window.key })
   const aimed = (ok(ours.data)?.champions ?? [])
-    .filter((c) => c.banned_against.x > 0)
-    .sort((a, b) => b.banned_against.x - a.banned_against.x)
+    .filter((c) => c.banned_against.count > 0)
+    .sort((a, b) => b.banned_against.count - a.banned_against.count)
     .slice(0, 5)
     .map((c) => ({ champion: c.champion, rate: c.banned_against }))
   const firsts = ok(theirs.data)?.first_picks ?? []
@@ -136,20 +126,6 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
   )
 }
 
-function PoolChampions({ champions }: { champions: string[] }) {
-  if (champions.length === 0) return <span className="text-muted-foreground">none open</span>
-  return (
-    <span className="flex items-center gap-2.5">
-      {champions.map((c) => (
-        <span key={c} className="flex items-center gap-1.5">
-          <ChampionIcon name={c} />
-          {c}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
   return (
     <Section
@@ -159,63 +135,98 @@ export function EmptyPools({ m, opponent }: Omit<Pair, 'team'>) {
       {m.empty_pools.length === 0 ? (
         <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
       ) : (
+        <ul aria-label="Comfort pools by player" className="divide-y divide-border">
+          {m.empty_pools.map((p) => (
+            <EmptyPoolRow key={p.player} p={p} />
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+export function BansOnPlayers({ m, team, opponent }: Pair) {
+  if (m.bans_on_player.length === 0) return null
+  return (
+    <Section
+      title={`How often did ${team} ban ${opponent}'s comfort champions?`}
+      sub="Meetings where the ban hit a champion from that player's comfort pool; a record, not a forecast"
+    >
+      <ul
+        aria-label="Meetings with a ban on the pool, by player"
+        className="divide-y divide-border"
+      >
+        {m.bans_on_player.map((p) => (
+          <BansOnPlayerRow key={p.player} p={p} team={team} />
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+function RowCount({ rate, extra }: { rate: ShareValue; extra?: HistoryParams }) {
+  const load = useHistoryGames(extra)
+  const count = <Share value={rate} />
+  return extra ? (
+    <GamesPopover load={load} title={`Games behind ${rate.count} of ${rate.total}`}>
+      {count}
+    </GamesPopover>
+  ) : (
+    count
+  )
+}
+
+export function Meetings({
+  h,
+  win,
+  team,
+  opponent,
+  slugs,
+}: {
+  h: NonNullable<MatchupOut['head_to_head']>
+  win?: MatchupOut['win']
+  team: string
+  opponent: string
+  slugs: { opponent: string }
+}) {
+  const vs = slugs.opponent
+  const rows = [
+    [`${team} won`, h.games, { opponent: vs, result: 'won' }],
+    [`${team} won a series`, h.series_won],
+    [`${team} won on blue side`, h.blue, { opponent: vs, side: 'blue', result: 'won' }],
+    [`${team} won on red side`, h.red, { opponent: vs, side: 'red', result: 'won' }],
+    [`${team} picked first`, h.first_pick],
+  ] as const
+  return (
+    <Section
+      title="Their meetings"
+      aside={<Holds kind={h.kind ?? 'head_to_head'} />}
+      sub="Games in this window, from the scouted team's side"
+    >
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Waffle share={h.games} label={`${team} won`} />
+        {win && (
+          <p>
+            Win chance for {team} before the draft: {win.blue}% on blue, {win.red}% on red.
+          </p>
+        )}
+      </div>
+      <div className="mt-6">
         <TableWrap>
-          <table className="w-full min-w-[420px] border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Player</th>
-                <th className="py-1.5 font-medium">Comfort champion</th>
-              </tr>
-            </thead>
+          <table className="w-full border-collapse">
             <tbody>
-              {m.empty_pools.map((p) => (
-                <tr key={p.player} className="h-9 border-b border-border row-live">
-                  <td className="font-medium">{p.player}</td>
-                  <td>
-                    <PoolChampions champions={p.champions} />
+              {rows.map(([label, rate, extra]) => (
+                <tr key={label} className="h-9 border-b border-border">
+                  <td>{label}</td>
+                  <td className="text-right">
+                    <RowCount rate={rate} extra={extra} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </TableWrap>
-      )}
-    </Section>
-  )
-}
-
-export function Meetings({
-  h,
-  team,
-  opponent,
-}: {
-  h: NonNullable<MatchupOut['head_to_head']>
-  team: string
-  opponent: string
-}) {
-  const rows = [
-    [`${team} won`, h.games],
-    [`${team} won a series`, h.series_won],
-    [`${team} won on blue side`, h.blue],
-    [`${team} won on red side`, h.red],
-    [`${team} picked first`, h.first_pick],
-  ] as const
-  return (
-    <Section title="Their meetings" sub="Games in this window, from the scouted team's side">
-      <TableWrap>
-        <table className="w-full border-collapse">
-          <tbody>
-            {rows.map(([label, rate]) => (
-              <tr key={label} className="h-9 border-b border-border">
-                <td>{label}</td>
-                <td className="text-right">
-                  <RateText rate={rate} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
+      </div>
       <div className="mt-6 grid gap-8 sm:grid-cols-2">
         <Counts title={`${team} picks against ${opponent}`} rows={h.our_picks} />
         <Counts title={`${opponent} picks against ${team}`} rows={h.their_picks} />

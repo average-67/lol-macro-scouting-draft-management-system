@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.core.evidence import Evidence, Rate
-from lol_draft.dao.build_reads import team_rows
-from lol_draft.schemas.enums import Side, Unit
+from lol_draft.core.evidence import Share
+from lol_draft.dao.build_reads import detail_team_rows
+from lol_draft.schemas.enums import Side
 from lol_draft.schemas.jungle import BySide, Jungle
 from lol_draft.services.rows import latest_home, league_rows
 
@@ -17,13 +17,12 @@ def _rate(
     *,
     column: str = "jungle_top_start",
     value: object = True,
-    unit: Unit = Unit.teamgames,
-) -> Rate:
-    return Rate(x=sum(r[column] == value for r in rows), n=len(rows), unit=unit)
+) -> Share:
+    return Share(count=sum(r[column] == value for r in rows), total=len(rows))
 
 
 def _known(conn: Connection, window: str) -> list[Row]:
-    return [r for r in team_rows(conn, window) if r["jungle_top_start"] is not None]
+    return [r for r in detail_team_rows(conn, window) if r["jungle_top_start"] is not None]
 
 
 # A split-only team share is never a habit (25 jungle test), so read the whole season.
@@ -39,6 +38,5 @@ def build(conn: Connection, team: str, window: str) -> Jungle | None:
     return Jungle(
         split=last["split"],
         league=BySide(**{s: _rate([r for r in others if r["side"] == s]) for s in Side}),
-        team=_rate([r for r in cell if r["team"] == team], unit=Unit.games),
-        evidence=Evidence.history,
+        team=_rate([r for r in cell if r["team"] == team]),
     )

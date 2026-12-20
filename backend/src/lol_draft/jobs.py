@@ -16,7 +16,7 @@ from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
 from lol_draft.evaluate.suite import run as run_suite
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
-from lol_draft.schemas.reference import Evaluation
+from lol_draft.schemas.evaluation import Evaluation
 
 if TYPE_CHECKING:
     import argparse
@@ -41,7 +41,8 @@ def run_evaluate(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
-    Sources.use(Settings.from_env().sources)
+    scope = Settings.from_env()
+    Sources.use(scope.sources, scope.since, scope.page_leagues)
     build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         suite = run_suite(build, args.workers, roles=True)
@@ -95,7 +96,8 @@ def run_export(args: argparse.Namespace) -> int:
     if export_writer.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
-    Sources.use(Settings.from_env().sources)
+    scope = Settings.from_env()
+    Sources.use(scope.sources, scope.since, scope.page_leagues)
     build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         newest = args.build.stat().st_mtime

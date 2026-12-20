@@ -2,16 +2,17 @@ from collections import defaultdict
 from statistics import fmean
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import THIN, Rate
-from lol_draft.core.rules import SERVED
+from lol_draft.core.evidence import THIN, Share
 from lol_draft.core.traits import SPECS, Row
-from lol_draft.dao.build_reads import player_rows
+from lol_draft.dao.build_reads import detail_player_rows
 from lol_draft.dao.run_cache import per_run
-from lol_draft.schemas.enums import CheckKey, TraitKey, Unit
+from lol_draft.schemas.enums import AccuracyKind
 from lol_draft.schemas.players import Trait
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
+
+    from lol_draft.schemas.enums import TraitKey
 
 type Slot = tuple[str, str]  # role, trait
 PAIR = 2  # the two players of one lane in one game
@@ -76,7 +77,7 @@ class Table:
 
 @per_run
 def table(conn: Connection, window: str) -> Table:
-    return Table(player_rows(conn, window))
+    return Table(detail_player_rows(conn, window))
 
 
 # the player's traits over `mine` (his games in scope), against the window's table
@@ -93,17 +94,15 @@ def of_player(mine: list[Row], role: str, team: str, found: Table, total: int) -
             continue
         value = fmean(values)
         rank, ranked = found.rank(role, spec.key, value)
-        test = CheckKey(f"trait_{spec.key}")
         out.append(
             Trait(
-                evidence=SERVED[test],
-                test=test,
                 trait=spec.key,
+                kind=AccuracyKind(f"trait_{spec.key}"),
                 value=round(value, 3),
                 league=round(league, 3),
                 rank=rank,
                 ranked=ranked,
-                played=Rate(x=len(values), n=total, unit=Unit.games),
+                played=Share(count=len(values), total=total),
             )
         )
     return out

@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Rate } from '@/api/generated'
+import type { Share as ShareValue } from '@/api/generated'
 import { useTeams } from '@/api/generated'
 import { useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
+import type { Window } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
 import { LICENCE, riotNotice } from '@/lib/text/notices'
@@ -12,7 +13,7 @@ import { LICENCE, riotNotice } from '@/lib/text/notices'
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
 
 /** `f`: the window list of the scouted team (/filters in LoL, filter values in VALORANT). */
-export type WindowList = { meta?: { value: string } | null }
+export type WindowList = { window?: string | Window }
 
 /**
  * Names for the cover and the running header; falls back to the slugs while the lists load. `used`: the window the answer counted (its echo), so the
@@ -23,18 +24,18 @@ export function useReportMeta(
   opponent: string | undefined,
   window: string | undefined,
   f: WindowList | undefined,
-  used?: string,
+  used?: string | Window,
 ) {
   const teams = useTeams()
   const list = teams.data?.status === 200 ? teams.data.data : []
   const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
-  const win = used ?? window ?? f?.meta?.value ?? 'all'
+  const win = used ?? window ?? f?.window ?? 'all'
   // the local date, read when the sheet renders: a tab left open overnight prints today
   const date = new Date().toLocaleDateString('en-CA')
   return {
     team: name(team),
     opponent: opponent ? name(opponent) : 'your team',
-    window: windowLabel(win, f as Parameters<typeof windowLabel>[1]),
+    window: windowLabel(win),
     date,
   }
 }
@@ -213,7 +214,7 @@ export function Tile({
   label?: string
   name: string
   sub?: ReactNode
-  rate?: Rate
+  rate?: ShareValue
   drag?: { name: string; kind?: 'entity' | 'map' }
 }) {
   return (
@@ -224,7 +225,7 @@ export function Tile({
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <RateText rate={rate} />
+          <Share value={rate} />
         </span>
       )}
     </KeptTile>
@@ -246,7 +247,7 @@ export type Tendency = {
   label: string
   name: string
   sub?: ReactNode
-  rate: Rate
+  rate: ShareValue
   drag?: { name: string; kind?: 'entity' | 'map' }
 }
 

@@ -1,17 +1,16 @@
-import type { Rate } from '@/api/generated'
+import type { Share as ShareValue } from '@/api/generated'
 import { useDraftHabits } from '@/api/generated'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { ok } from '@/lib/query/api'
-import { live } from '@/lib/stats/rate'
 
-const value = (rate: Rate) =>
-  live(rate) ? (
+const value = (rate: ShareValue) =>
+  rate.total > 0 ? (
     <>
-      {rate.x}
-      <span className="text-base font-medium text-faint">/{rate.n}</span>
+      {rate.count}
+      <span className="text-base font-medium text-faint">/{rate.total}</span>
     </>
   ) : (
-    <RateText rate={rate} className="font-medium" />
+    <Share value={rate} className="font-medium" />
   )
 
 export function TeamKpis({

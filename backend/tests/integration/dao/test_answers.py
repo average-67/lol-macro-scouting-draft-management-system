@@ -32,7 +32,7 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
                     "slice": "game:2",
                     "payload": 2,
                 },
-                {**KEY, "feature": Feature.reference, "payload": []},
+                {**KEY, "feature": Feature.accuracy, "payload": []},
             ],
             "manifest": [{"key": "version", "value": EXPORT_VERSION}],
         },
@@ -45,7 +45,7 @@ def test_answers_and_manifest_read_back(tmp_path: Path) -> None:
     assert dao.find(Feature.economy, AnswerKey("a", "2026")) is None
     assert dao.find(Feature.economy, key._replace(slice="game:2")) == 2
     assert dao.find(Feature.economy, key._replace(slice="side:red")) is None
-    assert dao.find(Feature.reference, WHOLE_KEY) == []
+    assert dao.find(Feature.accuracy, WHOLE_KEY) == []
     assert dao.manifest("version") == EXPORT_VERSION
     assert dao.manifest("nope") is None
 
@@ -81,3 +81,27 @@ def test_a_miss_names_its_cut(name: str, tmp_path: Path) -> None:
     cut = [(CUT[name], VALUE[name])]
     base = [("team", "a"), ("window", "all")]
     assert _params(none, _keys()[name]) == (ErrorCode.no_games_in_window, [*base, *cut])
+
+
+def test_a_window_of_result_only_games_says_it_has_no_in_game_detail(tmp_path: Path) -> None:
+    out = tmp_path / "app.duckdb"
+    row = {**KEY, "team": "a", "window": "all", "payload": [1]}
+    write({"answers": [{**row, "feature": Feature.players}]}, out, app_schema.metadata)
+    dao = AnswerDao(connect(out, read_only=True))
+    base = [("team", "a"), ("window", "all"), ("feature", Feature.objectives)]
+    with pytest.raises(NotFound) as raised:
+        dao.read(Feature.objectives, AnswerKey("a", "all"))
+    assert (raised.value.code, list(raised.value.params.items())) == (
+        ErrorCode.no_round_detail,
+        base,
+    )
+    with pytest.raises(NotFound) as raised:  # a record feature keeps the plain code
+        dao.read(Feature.history, AnswerKey("a", "all"))
+    assert raised.value.code == ErrorCode.no_games_in_window
+    both = tmp_path / "both.duckdb"
+    answers = [{**row, "feature": Feature.players}, {**row, "feature": Feature.objectives}]
+    write({"answers": answers}, both, app_schema.metadata)
+    dao = AnswerDao(connect(both, read_only=True))
+    with pytest.raises(NotFound) as raised:  # the window has detail: only the slice is empty
+        dao.read(Feature.objectives, AnswerKey.of("a", "all", part=Part(side=Side.red)))
+    assert raised.value.code == ErrorCode.no_games_in_window

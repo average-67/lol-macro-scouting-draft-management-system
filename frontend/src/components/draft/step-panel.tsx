@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ChampionPicker } from './champion-picker'
 import { Recommendations } from './recommendations'
+import { Replies } from './replies'
 import { TEXT, TOP } from './sides'
 
 type Props = { s: Series; us: string; them: string; name: (slug: string) => string; total: number }
@@ -142,6 +143,7 @@ function NextStep(p: Props & { b: Board }) {
         onPick={enter}
         effect={poolEffect(total, b.state.locked.length, s.games, s.bestOf)}
       />
+      {b.options && <Replies o={b.options} />}
     </>
   )
 }

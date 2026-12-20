@@ -3,10 +3,14 @@ from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import DRAFT_LEAGUE_GAMES, ROLES, bucket_counts, comfort_pools
+from lol_draft.core.evidence import Evidence
 from lol_draft.core.rating import READY, rated
 from lol_draft.dao.build_reads import Seen, seen
+from lol_draft.schemas.enums import CheckKey
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.draft.counts import Counts
 from lol_draft.services.draft.lanes import CHAMPION_K
+from lol_draft.services.draft.replies import reply_rows
 from lol_draft.services.rows import latest_home
 
 if TYPE_CHECKING:
@@ -22,14 +26,20 @@ MIN_COUNT = 2  # statistical: a counter over one game is not a pattern
 
 
 # Walk-forward: only games before `as_of` (all games when None).
-def draft_rows(conn: Connection, slugs: dict[str, str], as_of: datetime | None = None) -> Rows:
+def draft_rows(
+    conn: Connection,
+    slugs: dict[str, str],
+    as_of: datetime | None = None,
+    win_draft: TestNote | None = None,
+) -> Rows:
     t = seen(conn, as_of)
     counts = Counts.of(t)
     out = counter_rows(counts, slugs, _names(t))
     out["draft_meta"] += patch_rows(t, counts.games())
     out |= team_rows(t, slugs)
     out |= lane_rows(t)
-    out |= rating_rows(t, slugs)
+    out["pick_reply"] = reply_rows(t, slugs)
+    out |= rating_rows(t, slugs, win_draft)
     return out
 
 
@@ -300,16 +310,39 @@ class LaneBook:
 
 # each team's rating after the latest game and the fitted scale and side, as the matchup and the
 # board serve them; a team under READY games has none (a rating of a few games is not read)
-def rating_rows(t: Seen, slugs: dict[str, str]) -> Rows:
-    played = [g for g in t.games if g["winner"] is not None and g["league"] is not None]
+# and the champions' wins and games, with the win_draft test's weight, games and gain
+def rating_rows(t: Seen, slugs: dict[str, str], win_draft: TestNote | None = None) -> Rows:
+    played = [
+        g
+        for g in t.games
+        if g["winner"] is not None and g["league"] is not None and g["season"] is not None
+    ]
     if not played:
-        return {"team_rating": [], "rating_fit": []}
+        return {"team_rating": [], "rating_fit": [], "champion_record": []}
     now = rated(played, max(g["season"] for g in played))
+    won = {g["game"]: g["winner"] for g in played}
+    record: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for a in t.draft:
+        if a["kind"] == "pick" and a["champion"] and a["game"] in won:
+            record[a["champion"]][0] += a["team"] == won[a["game"]]
+            record[a["champion"]][1] += 1
+    note = win_draft or TestNote(key=CheckKey.win_draft, evidence=Evidence.untested)
     return {
+        "champion_record": [
+            {"champion": c, "games": n, "wins": w} for c, (w, n) in sorted(record.items())
+        ],
         "team_rating": [
             {"team": slugs[team], "rating": now.rating[team], "games": n, "wins": now.wins[team]}
             for team, n in sorted(now.games.items())
             if team in slugs and n >= READY
         ],
-        "rating_fit": [{"scale": now.fit.scale, "side": now.fit.side}],
+        "rating_fit": [
+            {
+                "scale": now.fit.scale,
+                "side": now.fit.side,
+                "weight": note.weight or 0.0,
+                "games": note.games or 0,
+                "gain": note.value or 0.0,
+            }
+        ],
     }

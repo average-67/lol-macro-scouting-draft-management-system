@@ -1,22 +1,22 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
-import { percent, solid } from '@/lib/stats/rate'
+import { enough, isSmall, percent } from '@/lib/stats/count'
 
 /**
  * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
  * in that column (a lower bound: each row leaves out games where its champion was locked); under 8 there is no verdict.
  */
 export function fearlessSentence(rows: BucketRow[]) {
-  const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.n ?? 0))
+  const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.total ?? 0))
   const top = (g: number) =>
     rows
-      .filter((r) => solid(r.team[g]))
-      .sort((a, b) => b.team[g].x / b.team[g].n - a.team[g].x / a.team[g].n)[0]
+      .filter((r) => enough(r.team[g]))
+      .sort((a, b) => b.team[g].count / b.team[g].total - a.team[g].count / a.team[g].total)[0]
   const said = [0, 2, 3, 4].flatMap((g) => {
     const r = top(g)
     return r
       ? [
-          `${r.champion} in game ${g + 1} (${percent(r.team[g])}%, ${r.team[g].x}/${r.team[g].n} games)`,
+          `${r.champion} in game ${g + 1} (${percent(r.team[g])}%, ${r.team[g].count}/${r.team[g].total} games)`,
         ]
       : []
   })
@@ -55,21 +55,21 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
             <span className="truncate">{row.champion}</span>
           </span>
           {row.team.map((r, i) => {
-            const empty = r.n === 0
+            const empty = r.total === 0
             return (
               <span
                 key={i}
                 title={
                   empty
                     ? 'Not open in this window'
-                    : `Game ${i + 1}: ${row.champion} in ${r.x} of ${r.n} games${r.thin ? ' (few games)' : ''}`
+                    : `Game ${i + 1}: ${row.champion} in ${r.count} of ${r.total} games${isSmall(r) ? ' (few games)' : ''}`
                 }
                 className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
               >
                 {!empty && (
                   <span
                     className="absolute inset-0 bg-chart-1"
-                    style={{ opacity: r.thin ? 0.12 : 0.1 + 0.35 * (r.x / r.n) }}
+                    style={{ opacity: isSmall(r) ? 0.12 : 0.1 + 0.35 * (r.count / r.total) }}
                   />
                 )}
                 <span className="relative text-foreground">
@@ -78,7 +78,7 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
                   ) : (
                     <>
                       {percent(r)}%<br />
-                      {r.x}/{r.n}
+                      {r.count}/{r.total}
                     </>
                   )}
                 </span>

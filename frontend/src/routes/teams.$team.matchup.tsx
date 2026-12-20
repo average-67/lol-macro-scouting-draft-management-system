@@ -29,7 +29,7 @@ function Matchup() {
   const { missing, title } = useVersus()
   return (
     <>
-      <PageHead title={title} answer={m?.scope} filters={['window']}>
+      <PageHead title={title} answer={m} filters={['window']}>
         <OpponentField off={off} />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />

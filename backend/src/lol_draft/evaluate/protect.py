@@ -2,6 +2,7 @@
 # game 1 of a series: the team's top three picks of its last 30 games (3 picks or more, 8+ games
 # of history) against the same champion's ban rate over the league's last 150 games. Scored on
 # the latest season with whole series resampled; nothing is tuned (the counts are the rule's).
+# It failed on the 6 main leagues (-13.1 points), so the list is served as a record: history.
 
 from collections import Counter, deque
 from typing import TYPE_CHECKING
@@ -12,12 +13,12 @@ from lol_draft.core.counters import (
     PROTECT_RECENT,
     PROTECT_TOP,
 )
-from lol_draft.core.evidence import THIN, Evidence, Rate
+from lol_draft.core.evidence import THIN, Evidence, Share
 from lol_draft.core.order import ranked
 from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, TestStatistic, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.enums import CheckKey, TestStatistic
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
 
 if TYPE_CHECKING:
@@ -70,13 +71,13 @@ def protect_test(build: Engine) -> TestNote:
         return TestNote(key=CheckKey.protect, evidence=Evidence.untested, season=season)
     return TestNote(
         key=CheckKey.protect,
-        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        evidence=Evidence.history,
         statistic=TestStatistic.gain,
         value=round(banned / lists - expected / lists, 4),
         low=round(span[0], 4),
         high=round(span[1], 4),
         baseline=round(expected / lists, 4),
-        hit=Rate(x=int(banned), n=lists, unit=Unit.picks),
+        hit=Share(count=int(banned), total=lists),
         games=lists,
         clusters=len(clusters),
         season=season,

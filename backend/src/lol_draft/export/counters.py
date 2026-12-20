@@ -8,13 +8,13 @@ from lol_draft.core.counters import GOAL_GAMES, GOALS
 from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
     champion_names,
+    champion_presence,
+    detail_team_rows,
     team_names,
     team_names_by_activity,
-    team_rows,
     team_seasons,
 )
-from lol_draft.dao.catalog import initials
-from lol_draft.schemas.catalog import ChampionEntry, TeamEntry
+from lol_draft.schemas.catalog import ChampionEntry, TeamRow
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -42,7 +42,7 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return {slug(name): team for team, name in team_names_by_activity(conn)}
 
 
-def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
+def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
     shown = team_names(conn)
     played: dict[str, list[Row]] = defaultdict(list)
     for r in team_seasons(conn, list(ids.values())):
@@ -52,10 +52,9 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
         season = played[team][-1].season
         now = [r.event for r in played[team] if r.season == season]
         out.append(
-            TeamEntry(
+            TeamRow(
                 slug=key,
                 name=shown[team],
-                tag=initials(shown[team]),
                 season=season,
                 events=list(dict.fromkeys(now)),
                 played=len(now),
@@ -67,7 +66,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamEntry]:
 # the early goals a team took first in its latest games: herald, grubs and dragon
 def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | int]]:
     games: dict[str, list[dict]] = defaultdict(list)
-    for r in team_rows(conn, ALL):
+    for r in detail_team_rows(conn, ALL):
         games[r["team"]].append(r)
     return [
         {"team": key, "goal": goal, "x": sum(bool(r[column]) for r in recent), "n": len(recent)}
@@ -79,3 +78,7 @@ def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | i
 
 def champions(conn: Connection) -> list[ChampionEntry]:
     return [ChampionEntry(name=n, icon=icon_key(n)) for n in champion_names(conn)]
+
+
+def presence(conn: Connection) -> list[dict[str, str | int]]:
+    return champion_presence(conn)

@@ -1,21 +1,21 @@
-import type { ChampionStat, HabitsOut, Role } from '@/api/generated'
+import type { ChampionStat, HabitsOut } from '@/api/generated'
 import { FilterBy } from '../filters/page-filters'
-import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, KpiStrip } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
-import { RateBar, RateText } from '../shared/rate'
+import { Share, ShareBar } from '../shared/count'
 import { Section } from '../shared/section'
 import { Kpi, Limited, TableWrap } from '../shared/viz'
-import { Held, HabitsExtra } from './habits-extra'
-import { percent, solid } from '@/lib/stats/rate'
+import { IconTiles } from './icon-tiles'
+import { HabitsExtra } from './habits-extra'
+import { enough, percent } from '@/lib/stats/count'
 
 type RecordOut = HabitsOut['record']
 
 function winEdge(record: RecordOut) {
   if (
-    !solid(record.blue) ||
-    !solid(record.red) ||
+    !enough(record.blue) ||
+    !enough(record.red) ||
     Math.abs(percent(record.blue) - percent(record.red)) < 15
   )
     return undefined
@@ -31,8 +31,8 @@ function RecordStrip({ h }: { h: HabitsOut }) {
     <>
       {edge && (
         <p className="mt-4 font-semibold">
-          They win more on {edge} side: blue <RateText rate={record.blue} />, red{' '}
-          <RateText rate={record.red} />.
+          They win more on {edge} side: blue <Share value={record.blue} />, red{' '}
+          <Share value={record.red} />.
         </p>
       )}
       <KpiStrip>
@@ -63,14 +63,13 @@ function RecordStrip({ h }: { h: HabitsOut }) {
 
 function LeanBars({ pool }: { pool: ChampionStat[] }) {
   return (
-    <BarList
-      items={pool.slice(0, 8).map((c) => ({
-        key: c.champion,
-        label: c.champion,
-        icon: <ChampionIcon name={c.champion} size={22} />,
-        rate: c.picked,
-        ref: c.league.n ? (100 * c.league.x) / c.league.n : undefined,
-        sub: <PlayedBy c={c} />,
+    <IconTiles
+      label="Champions they pick"
+      items={pool.slice(0, 10).map((c) => ({
+        champion: c.champion,
+        share: c.picked,
+        league: c.league,
+        verb: 'picked',
       }))}
     />
   )
@@ -78,18 +77,14 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
 
 function BanBars({ h }: { h: HabitsOut }) {
   return (
-    <BarList
-      tone="chart-3"
+    <IconTiles
+      label="Champions they ban"
+      tone="bg-chart-3"
       items={h.champions
-        .filter((c) => c.banned.x > 0)
-        .sort((a, b) => b.banned.x - a.banned.x)
-        .slice(0, 8)
-        .map((c) => ({
-          key: c.champion,
-          label: c.champion,
-          icon: <ChampionIcon name={c.champion} size={22} banned />,
-          rate: c.banned,
-        }))}
+        .filter((c) => c.banned.count > 0)
+        .sort((a, b) => b.banned.count - a.banned.count)
+        .slice(0, 10)
+        .map((c) => ({ champion: c.champion, share: c.banned, verb: 'banned' }))}
     />
   )
 }
@@ -105,7 +100,6 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">
               <th className="py-1.5 font-medium">Champion</th>
-              <th className="py-1.5 font-medium">Role</th>
               <th className="py-1.5 text-right font-medium">Picked</th>
               <th className="py-1.5 text-right font-medium">Won</th>
               <th className="py-1.5 text-right font-medium">Banned against them</th>
@@ -113,7 +107,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
             </tr>
           </thead>
           <tbody>
-            <Limited items={pool} cols={6}>
+            <Limited items={pool} cols={5}>
               {(c) => <PoolRow key={c.champion} c={c} />}
             </Limited>
           </tbody>
@@ -125,7 +119,9 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
 
 /** The rest of the habits answer, below the key calls: record, pick and ban bars, how they open, champion pool. Fearless lives on the Draft board. */
 export function DraftDetail({ h }: { h: HabitsOut }) {
-  const pool = h.champions.filter((c) => c.picked.x > 0).sort((a, b) => b.picked.x - a.picked.x)
+  const pool = h.champions
+    .filter((c) => c.picked.count > 0)
+    .sort((a, b) => b.picked.count - a.picked.count)
   return (
     <>
       <RecordStrip h={h} />
@@ -147,7 +143,6 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
 }
 
 function PoolRow({ c }: { c: ChampionStat }) {
-  const role = Object.entries(c.roles).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0]
   return (
     <tr className="row-live h-11 border-b border-border">
       <td>
@@ -156,37 +151,19 @@ function PoolRow({ c }: { c: ChampionStat }) {
           <span className="font-medium">{c.champion}</span>
         </span>
       </td>
-      <td className="text-muted-foreground capitalize">{role ?? '—'}</td>
       <td className="text-right">
-        <RateBar rate={c.picked} />
-        <RateText rate={c.picked} />
-        <span className="ml-2">
-          <Held c={c} />
-        </span>
+        <ShareBar value={c.picked} />
+        <Share value={c.picked} />
       </td>
       <td className="text-right">
-        <RateText rate={c.won} />
+        <Share value={c.won} />
       </td>
       <td className="text-right">
-        <RateText rate={c.banned_against} />
+        <Share value={c.banned_against} />
       </td>
       <td className="text-right">
-        <LaneLeaders champion={c.champion} role={role as Role | undefined} label="Answers" />
+        <LaneLeaders champion={c.champion} label="Answers" />
       </td>
     </tr>
-  )
-}
-
-/** Who plays it: the player with most games on it, out of the games they picked it. */
-function PlayedBy({ c }: { c: ChampionStat }) {
-  const [who, games] = Object.entries(c.played_by)[0] ?? []
-  if (!who) return null
-  return (
-    <span className="block text-caption text-faint">
-      {who}{' '}
-      <span className="xn">
-        {games}/{c.picked.x}
-      </span>
-    </span>
   )
 }

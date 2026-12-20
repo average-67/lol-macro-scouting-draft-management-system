@@ -36,4 +36,4 @@ def test_the_mcp_server_answers_over_stdio(app_db: Path) -> None:
     assert [r["id"] for r in replies] == [1, 2, 3]
     body = json.loads(replies[2]["result"]["content"][0]["text"])
     assert replies[2]["result"]["isError"] is False
-    assert body["record"]["n"] == 24
+    assert body["record"]["total"] == 24

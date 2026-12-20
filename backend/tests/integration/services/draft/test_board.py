@@ -3,8 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.core.evidence import Evidence
-from lol_draft.schemas.enums import CheckKey, Role, WhyCode
+from lol_draft.schemas.enums import Role
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, forecast
 from support.grid import FakeGrid, FakeTeam, counters_of, game
@@ -47,6 +46,10 @@ def series(actions: list[ActionIn]) -> BoardIn:
     return BoardIn(teams=(A, B), best_of=3, game1_holder=A, games=[g])
 
 
+def first_pick() -> ActionIn:
+    return ActionIn(kind="pick", team=A, champion="Aatrox")
+
+
 def bans(n: int) -> list[ActionIn]:
     return [
         ActionIn(kind="ban", team=A if i % 2 == 0 else B, champion=c)
@@ -71,7 +74,6 @@ def test_board_gives_the_acting_teams_options(counts: CounterDao) -> None:
     shown = [o.champion for o in board.options.options]
     assert "Sejuani" in shown  # Beta's jungler played it in all 6 games
     assert all(o.why for o in board.options.options)
-    assert {(o.evidence, o.test) for o in board.options.options} == {("repeats", "draft_lists")}
     assert board.window is not None
     assert board.window.league_games == 12  # every fake game, all before the data cut
     assert board.window.patches == {"16.1": 12}
@@ -102,6 +104,28 @@ def test_our_pick_turn_lists_options_per_open_role(counts: CounterDao) -> None:
     assert all(len(v) <= 5 for v in by_role.values())
 
 
+def test_a_pick_is_marked_with_the_player_of_its_role_whose_pool_holds_it(
+    counts: CounterDao,
+) -> None:
+    board = build_board(counts, series(bans(6)))
+    assert board.options is not None
+    marks = {(o.role, o.champion): o.in_pool_of for o in board.options.options}
+    assert marks[(Role.top, "Aatrox")] == counts.lineup(A)["top"]
+    # Rumble top is the league's pick, in no Alpha pool; Ahri is a pool champion, but of the mid
+    assert marks.get((Role.top, "Rumble")) is None
+    assert all(v is None or v == counts.lineup(A)[str(r)] for (r, _), v in marks.items())
+
+
+def test_a_ban_is_marked_with_the_enemy_player_whose_pool_holds_it(counts: CounterDao) -> None:
+    board = build_board(counts, series([]))
+    assert board.options is not None
+    marks = {o.champion: o.in_pool_of for o in board.options.options}
+    assert marks["Sejuani"] == counts.lineup(B)["jungle"]
+    assert all(v is None or v in counts.lineup(B).values() for v in marks.values())
+    first = forecast(counts, A, B)
+    assert {o.champion: o.in_pool_of for o in first.bans}["Sejuani"] == counts.lineup(B)["jungle"]
+
+
 def test_fill_roles_puts_a_flex_pick_where_this_lineup_plays_it(counts: CounterDao) -> None:
     lineup = counts.lineup(A)
     assert fill_roles(["Ahri", "Jinx"], counts, lineup) == [("Ahri", "mid"), ("Jinx", "bot")]
@@ -124,26 +148,10 @@ def test_board_gives_the_lane_gold_of_lanes_with_both_laners_picked(counts: Coun
     ]
     board = build_board(counts, series(acts))
     assert [(m.role, m.champions) for m in board.lanes] == [("top", {A: "Aatrox", B: "Gnar"})]
-    assert board.lanes[0].met.n == 6  # they met in all six games
-    assert board.lanes[0].met.x == 0  # Aatrox was behind each time
+    assert board.lanes[0].met.total == 6  # they met in all six games
+    assert board.lanes[0].met.count == 0  # Aatrox was behind each time
     assert board.lanes[0].edge_gold < 0
-
-
-def test_our_pick_names_the_lane_edge_against_their_laner(counts: CounterDao) -> None:
-    acts = [
-        *bans(6),
-        ActionIn(team=A, kind="pick", champion="Vi"),
-        ActionIn(team=B, kind="pick", champion="Gnar"),
-        ActionIn(team=B, kind="pick", champion="Sejuani"),
-    ]
-    board = build_board(counts, series(acts))
-    assert board.options is not None
-    assert board.options.team == A
-    aatrox = next(o for o in board.options.options if o.champion == "Aatrox")
-    edge = next(w for w in aatrox.why if w.code == WhyCode.lane_edge)
-    assert (edge.subject, edge.n) == ("Gnar", 6)
-    assert edge.edge_gold is not None
-    assert edge.edge_gold < 0
+    assert board.lanes[0].rank == 1
 
 
 def test_preview_lists_five_bans_and_first_picks_without_gone(counts: CounterDao) -> None:
@@ -165,6 +173,59 @@ def test_the_board_gives_the_win_chance_once_both_teams_are_rated(
         grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
     win = build_board(counters_of(grid), series([])).win
     assert win is not None
-    assert (win.test, win.draft_adds) == (CheckKey.win_estimate, Evidence.history)
-    assert 0.5 < win.as_red <= win.as_blue < 1
-    assert (win.records[A].x, win.records[A].n) == (12, 12)
+    assert 50 < win.red <= win.blue < 100
+    assert (win.records[A].count, win.records[A].total) == (12, 12)
+    # without the test's weight the draft moves nothing: rating plus side at every step
+    for actions in ([], [*bans(6), first_pick()]):
+        live = build_board(counters_of(grid), series(actions)).win
+        assert live is not None
+        assert (live.blue, live.red) == (win.blue, win.red)
+        assert [x.step for x in live.steps] == list(range(1, len(actions) + 2))
+        assert all((x.blue, x.red) == (win.blue, win.red) for x in live.steps)
+    assert (win.draft_change.games, win.draft_change.used) == (0, False)
+
+
+def test_the_boards_win_chance_moves_with_the_picks_when_the_draft_term_is_used(
+    tmp_path: Path,
+) -> None:
+    a, b = FakeTeam.of("Alpha"), FakeTeam.of("Beta")
+    grid = FakeGrid(tmp_path)
+    for i in range(12):
+        grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
+    counts = counters_of(grid)
+    counts._c.draft_term = (0.5, 5601, 0.0014)  # noqa: SLF001
+    actions = [*bans(6), first_pick()]
+    win = build_board(counts, series(actions)).win
+    assert win is not None
+    assert win.draft_change.used
+    assert (win.draft_change.games, win.draft_change.gain) == (5601, 0.0014)
+    before = [x.blue for x in win.steps]
+    assert before[:6] == [before[0]] * 6  # bans move nothing
+    assert before[-1] > before[0]  # Alpha's pick, a champion it always won with
+    assert (win.steps[-1].blue, win.steps[-1].red) == (win.blue, win.red)
+    assert win.steps[-1].red > win.steps[0].red
+
+
+def test_the_board_lists_the_teams_picks_after_the_enemy_pick_and_the_previous_action(
+    counts: CounterDao,
+) -> None:
+    first = ActionIn(kind="pick", team=A, champion="Aatrox")
+    board = build_board(counts, series([*bans(6), first]))
+    assert board.options is not None
+    assert board.options.team == B
+    for after in (board.options.after_pick, board.options.after_action):
+        assert 0 < len(after) <= 5
+        assert "Aatrox" not in [a.champion for a in after]
+        gnar = next(a for a in after if a.champion == "Gnar")
+        assert (gnar.count, gnar.total) == (6, 6)
+
+
+def test_the_board_has_no_pick_list_before_an_enemy_pick_and_none_on_a_ban(
+    counts: CounterDao,
+) -> None:
+    ban_step = build_board(counts, series([]))
+    assert ban_step.options is not None
+    assert (ban_step.options.after_pick, ban_step.options.after_action) == ([], [])
+    board = build_board(counts, series(bans(6)))
+    assert board.options is not None
+    assert board.options.after_pick == []

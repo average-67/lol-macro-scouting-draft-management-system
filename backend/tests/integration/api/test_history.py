@@ -24,9 +24,8 @@ def _get(client: TestClient, **params: Any) -> Any:
 
 def test_the_history_lists_series_newest_first_with_both_drafts(client: TestClient) -> None:
     body = _get(client)
-    assert body["evidence"] == "history"
-    assert body["scope"]["window"] == "all"
-    assert (body["scope"]["played"], body["record"]["n"], body["series_record"]["n"]) == (
+    assert body["window"]["key"] == "all"
+    assert (body["games"], body["record"]["total"], body["series_record"]["total"]) == (
         24,
         24,
         12,
@@ -48,16 +47,16 @@ def test_the_history_lists_series_newest_first_with_both_drafts(client: TestClie
 
 def test_the_series_score_counts_its_games(client: TestClient) -> None:
     for m in _get(client)["matches"]:
-        assert m["score"]["n"] == len(m["games"]) == 2
-        assert m["score"]["x"] == sum(g["won"] for g in m["games"])
-        assert m["won"] == (2 * m["score"]["x"] > m["score"]["n"])
+        assert m["score"]["total"] == len(m["games"]) == 2
+        assert m["score"]["count"] == sum(g["won"] for g in m["games"])
+        assert m["won"] == (2 * m["score"]["count"] > m["score"]["total"])
 
 
 def test_the_record_counts_the_listed_games(client: TestClient) -> None:
     body = _get(client)
     games = [g for m in body["matches"] for g in m["games"]]
-    assert body["record"]["x"] == sum(g["won"] for g in games)
-    assert body["series_record"]["x"] == sum(m["won"] for m in body["matches"])
+    assert body["record"]["count"] == sum(g["won"] for g in games)
+    assert body["series_record"]["count"] == sum(m["won"] for m in body["matches"])
 
 
 # head to head is this route with `opponent`: its games equal the matchup's head_to_head
@@ -65,31 +64,26 @@ def test_the_opponent_cut_equals_the_matchup_record(client: TestClient) -> None:
     mine = _get(client, opponent=B, window="all")
     pair = client.get(f"/api/teams/{A}/matchup", params={"opponent": B, "window": "all"}).json()
     head = pair["head_to_head"]
-    assert (mine["record"]["x"], mine["record"]["n"]) == (head["games"]["x"], head["games"]["n"])
-    assert (mine["series_record"]["x"], mine["series_record"]["n"]) == (
-        head["series_won"]["x"],
-        head["series_won"]["n"],
+    assert (mine["record"]["count"], mine["record"]["total"]) == (
+        head["games"]["count"],
+        head["games"]["total"],
     )
-    assert mine["scope"]["opponent"] == B
+    assert (mine["series_record"]["count"], mine["series_record"]["total"]) == (
+        head["series_won"]["count"],
+        head["series_won"]["total"],
+    )
 
 
 def test_the_champion_cut_equals_a_pick_count(client: TestClient) -> None:
     body = _get(client, champion="Ahri")
-    assert body["record"]["n"] == 24  # Alpha picks Ahri in every game
-    assert body["scope"]["champion"] == "Ahri"
+    assert body["record"]["total"] == 24  # Alpha picks Ahri in every game
     assert _get(client, champion="Nobody")["matches"] == []
 
 
 def test_the_patch_cut_keeps_that_patch(client: TestClient) -> None:
-    assert _get(client, patch="16.1")["record"]["n"] == 24
+    assert _get(client, patch="16.1")["record"]["total"] == 24
     empty = _get(client, patch="9.9")
-    assert (empty["record"]["n"], empty["matches"]) == (0, [])
-
-
-def test_a_last_window_lists_the_latest_games(client: TestClient) -> None:
-    body = _get(client, window="last-5")
-    assert body["record"]["n"] == 5
-    assert body["matches"][0]["key"] == "2026-03-12-alpha-esports-beta"
+    assert (empty["record"]["total"], empty["matches"]) == (0, [])
 
 
 def test_bad_opponents(client: TestClient) -> None:
@@ -98,3 +92,26 @@ def test_bad_opponents(client: TestClient) -> None:
     unknown = client.get(URL, params={"opponent": "nobody"})
     assert (unknown.status_code, unknown.json()["code"]) == (404, "team_not_found")
     assert client.get("/api/teams/nobody/history").status_code == 404
+
+
+def test_the_side_and_result_cuts_keep_matching_games(client: TestClient) -> None:
+    every = [g for m in _get(client)["matches"] for g in m["games"]]
+    red = _get(client, side="red")
+    assert red["record"]["total"] == sum(g["side"] == "red" for g in every)
+    assert all(g["side"] == "red" for m in red["matches"] for g in m["games"])
+    won = _get(client, result="won")
+    assert won["record"]["total"] == won["record"]["count"] == sum(g["won"] for g in every)
+    lost = _get(client, result="lost")
+    assert lost["record"]["count"] == 0
+    assert _get(client, side="red", result="won")["record"]["total"] <= won["record"]["total"]
+
+
+def test_the_player_cut_and_the_steps(client: TestClient) -> None:
+    every = [g for m in _get(client)["matches"] for g in m["games"]]
+    who = next(p for g in every for p in g["players"] if p)
+    mine = _get(client, player=who)
+    assert 0 < mine["record"]["total"] <= len(every)
+    assert _get(client, player="nobody")["matches"] == []
+    step = every[0]["steps"][0]
+    assert set(step) == {"seq", "kind", "team", "champion", "role"}
+    assert client.get(URL, params={"result": "draw"}).status_code == 422

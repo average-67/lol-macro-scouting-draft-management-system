@@ -11,6 +11,7 @@ from lol_draft.schemas.enums import Feature, MapKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from datetime import date
 
     from lol_draft.schemas.catalog import Filters
 
@@ -28,10 +29,9 @@ SHAPES: dict[Feature, Shape] = {
     Feature.filters: Shape(),
     Feature.players: Shape(windows=True, parts=True),
     Feature.habits: Shape(windows=True, parts=True),
-    Feature.flags: Shape(windows=True),
-    Feature.protect: Shape(windows=True),
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),
+    Feature.flags: Shape(windows=True),  # reads the answers above: it stays after them
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},
     Feature.matchup: Shape(windows=True, opponents=True),
     Feature.history: Shape(windows=True),
@@ -51,6 +51,12 @@ def keys(
                 yield AnswerKey.of(team, window, opponent=opponent, part=part), part
 
 
+# how many keys `keys` yields for one window of a team, without making them
+def count(shape: Shape, teams: int) -> int:
+    parts = 1 + len(SIDE_PARTS if shape.macro else PARTS) if shape.parts else 1
+    return parts + (teams - 1 if shape.opponents else 0)
+
+
 # what a worker needs of the catalog rows written before the teams (read-only, shared with the
 # parent's exporter when it runs in one process)
 @dataclass(frozen=True, slots=True)
@@ -63,3 +69,4 @@ class Plan:
     series: dict[str, str]
     replayed: frozenset[str]
     sources: tuple[str, ...]
+    since: date | None

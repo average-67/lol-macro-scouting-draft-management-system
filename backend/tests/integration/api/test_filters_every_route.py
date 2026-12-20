@@ -1,5 +1,5 @@
 # game_number and side on every route that takes the team filters (team, window, opponent): the two
-# that declare them apply them, the others do not advertise them and answer the same with them.
+# that declare them apply them, the others do not advertise them and refuse them (422).
 
 from collections import Counter
 from typing import Any
@@ -18,6 +18,7 @@ WHOLE_ROUTES = [
     *(f"maps/{k}" for k in MapKind),
     f"matchup?opponent={B}",
     f"sheet?opponent={B}",
+    f"lines?opponent={B}",
     f"forecast?opponent={B}",
 ]
 WINDOWS = [None, "all", "2026", "lec-spring-2026", "patches-16.1-16.1"]
@@ -39,9 +40,9 @@ def _get(client: TestClient, route: str, **params: Any) -> Any:
 def _picks(body: dict[str, Any], route: str) -> Counter[str]:
     if route == "players":
         return Counter(
-            {c["champion"]: c["games"]["x"] for p in body["players"] for c in p["champions"]}
+            {c["champion"]: c["games"]["count"] for p in body["players"] for c in p["champions"]}
         )
-    return Counter({c["champion"]: c["picked"]["x"] for c in body["champions"]})
+    return Counter({c["champion"]: c["picked"]["count"] for c in body["champions"]})
 
 
 @pytest.mark.parametrize("route", [*PART_ROUTES, *SIDE_ROUTES, *WHOLE_ROUTES])
@@ -62,12 +63,13 @@ def test_the_contract_declares_the_filters_only_where_they_apply(
 
 @pytest.mark.parametrize("route", WHOLE_ROUTES)
 @pytest.mark.parametrize("filters", [{"game_number": 1}, {"side": "red"}])
-def test_a_route_without_the_filters_answers_the_same_with_them(
+def test_a_route_without_the_filters_refuses_them(
     client: TestClient, route: str, filters: dict[str, Any]
 ) -> None:
-    whole = _get(client, route)
-    assert whole.status_code == 200, whole.text
-    assert _get(client, route, **filters).json() == whole.json()
+    assert _get(client, route).status_code == 200
+    r = _get(client, route, **filters)
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_request")
+    assert r.json()["params"]["reason"] == "filter_not_applicable"
 
 
 @pytest.mark.parametrize("route", PART_ROUTES)
@@ -99,11 +101,11 @@ def test_the_sides_and_the_game_numbers_each_add_up_to_the_whole(
 def test_draft_habits_count_only_the_slice(client: TestClient) -> None:
     whole = _get(client, "habits").json()
     red = _get(client, "habits", side="red").json()
-    assert (whole["record"]["games"]["n"], red["record"]["games"]["n"]) == (24, 12)
-    assert red["record"]["blue"]["n"] == 0
-    assert red["record"]["red"]["n"] == 12
+    assert (whole["record"]["games"]["total"], red["record"]["games"]["total"]) == (24, 12)
+    assert red["record"]["blue"]["total"] == 0
+    assert red["record"]["red"]["total"] == 12
     one = _get(client, "habits", game_number=1).json()
-    assert one["record"]["games"]["n"] == 12
+    assert one["record"]["games"]["total"] == 12
 
 
 @pytest.mark.parametrize("route", PART_ROUTES)
@@ -127,16 +129,9 @@ def test_both_filters_together_are_422(client: TestClient, route: str) -> None:
     assert r.json() == {"code": "invalid_request", "params": {"reason": "game_number_and_side"}}
 
 
-def test_draft_habits_with_an_opponent_keep_the_slice(client: TestClient) -> None:
-    plain = _get(client, "habits", side="red").json()
-    r = _get(client, "habits", side="red", opponent=B).json()
-    assert r["champions"] == plain["champions"]
-    assert r["record"] == plain["record"]
-
-
 def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestClient) -> None:
     def league_n(**filters: Any) -> int:
-        return _get(client, "habits", **filters).json()["champions"][0]["league"]["n"]
+        return _get(client, "habits", **filters).json()["champions"][0]["league"]["total"]
 
     assert league_n() == 24  # every other team: the team itself is not its own baseline
     assert league_n(side="red") == 12
@@ -149,7 +144,7 @@ def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, rou
         body = _get(client, route, **filters)
         assert body.status_code == 200, body.text
         body = body.json()
-        return (body["vision"] if route == "objectives" else body["gd15"])["games"]["n"]
+        return (body["vision"] if route == "objectives" else body["gd15"])["games"]["total"]
 
     assert games() == 24
     assert games(side="blue") + games(side="red") == 24
@@ -157,5 +152,5 @@ def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, rou
 
 
 @pytest.mark.parametrize("route", SIDE_ROUTES)
-def test_a_macro_route_ignores_game_number(client: TestClient, route: str) -> None:
-    assert _get(client, route, game_number=1).json() == _get(client, route).json()
+def test_a_macro_route_refuses_game_number(client: TestClient, route: str) -> None:
+    assert _get(client, route, game_number=1).status_code == 422

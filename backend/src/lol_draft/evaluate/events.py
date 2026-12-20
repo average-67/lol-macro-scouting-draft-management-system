@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.stats import cluster_bootstrap, shrink_mean
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import team_rows
+from lol_draft.dao.build_reads import detail_team_rows
 from lol_draft.schemas.enums import CheckKey, TestStatistic
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.objectives import K, measured
 
 if TYPE_CHECKING:
@@ -61,7 +61,7 @@ def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], i
 
 def dragon_events_test(build: Engine) -> TestNote:
     with build.connect() as conn:
-        rows = measured(team_rows(conn, ALL))
+        rows = measured(detail_team_rows(conn, ALL))
     cells, teams = dragon_cells(rows)
     key = CheckKey.macro_dragon_share
     if not cells:

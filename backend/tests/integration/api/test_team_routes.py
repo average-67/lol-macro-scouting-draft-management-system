@@ -7,11 +7,11 @@ from fastapi.testclient import TestClient
 from lol_draft.api.app import create_app
 from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.enums import MapKind
+from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
 from lol_draft.services import sheet as sheet_service
 from support.grid import A5, B5, START, exported_app, game, two_team_league
-from support.urls import GETS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,21 +37,24 @@ def test_every_feature_answers_in_every_window(client: TestClient, path: str) ->
 
 def test_a_slice_is_a_stored_variant(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
-    assert client.get(url).json()["games"] == 24
-    assert client.get(url, params={"game_number": 2}).json()["games"] == 12
-    assert client.get(url, params={"side": "red"}).json()["games"] == 12
+
+    def counted(**params: str | int) -> int:
+        return client.get(url, params=params).json()["record"]["games"]["total"]
+
+    assert counted() == 24
+    assert counted(game_number=2) == 12
+    assert counted(side="red") == 12
     players = client.get(f"/api/teams/{A}/players", params={"game_number": 1}).json()
-    assert {p["played"]["n"] for p in players["players"]} == {12}
+    assert {p["played"]["total"] for p in players["players"]} == {12}
     missing = client.get(url, params={"game_number": 3})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
     assert missing.json()["params"] == {"team": A, "window": "patches-16.1-16.1", "game_number": 3}
 
 
-def test_the_scope_names_the_cut(client: TestClient) -> None:
+def test_the_window_and_games_ignore_the_cut(client: TestClient) -> None:
     url = f"/api/teams/{A}/habits"
-    scope = client.get(url, params={"game_number": 2}).json()["scope"]
-    assert (scope["game_number"], scope["side"], scope["played"]) == (2, None, 24)
-    assert client.get(url, params={"side": "red"}).json()["scope"]["side"] == "red"
+    body = client.get(url, params={"game_number": 2}).json()
+    assert (body["window"]["key"], body["games"]) == ("patches-16.1-16.1", 24)
 
 
 def test_one_filter_at_a_time(client: TestClient) -> None:
@@ -67,11 +70,9 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
     assert not {"forecast", "mirror_bans", "bans_aimed"} & out.keys()
 
 
-def test_the_ward_map_is_estimated(client: TestClient) -> None:
+def test_the_ward_map_has_cells(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
-    assert (wards["evidence"], wards["test"]) == ("estimated", "maps_wards")
     assert wards["team"]["columns"] == ["cell", "side", "count"]
-    assert client.get(f"/api/teams/{A}/maps/kills").json()["evidence"] == "history"
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
 
 
@@ -88,69 +89,77 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
         params = {"opponent": B} | ({"window": window} if window else {})
         out = client.get(f"/api/teams/{A}/matchup", params=params).json()
         records = out["strength"]["records"]
-        assert {k: r["n"] for k, r in records.items()} == {A: 24, B: 24}
-        assert out["strength"]["word"] in {"close", "clear_edge"}
-        assert all(b["rate"]["n"] == 24 for b in out["our_bans"])
+        assert {k: r["total"] for k, r in records.items()} == {A: 24, B: 24}
+        assert out["strength"]["word"] in {"close", "edge"}
+        assert all(b["rate"]["total"] == 24 for b in out["our_bans"])
     other = client.get(f"/api/teams/{B}/matchup", params={"opponent": A}).json()
     assert other["our_bans"] == out["their_bans"]
 
 
-# the sheet is the stored players, habits and matchup answers put together
+# the sheet is the stored players, habits, matchup and flags answers put together
 def test_sheet_uses_only_answers(client: TestClient) -> None:
     params = {"opponent": B, "window": "all"}
     sheet = client.get(f"/api/teams/{A}/sheet", params=params).json()
     players = client.get(f"/api/teams/{A}/players", params={"window": "all"}).json()
     habits = client.get(f"/api/teams/{A}/habits", params={"window": "all"}).json()
     matchup = client.get(f"/api/teams/{A}/matchup", params=params).json()
+    flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()
     composed = sheet_service.compose(
         PlayersOut.model_validate(players),
         HabitsOut.model_validate(habits),
         MatchupOut.model_validate(matchup),
+        FlagsOut.model_validate(flags),
     )
-    scope = {
-        "window": "all",
-        "played": 24,
-        "side": None,
-        "game_number": None,
-        "opponent": B,
-        "player": None,
-        "role": None,
-        "champion": None,
-        "patch": None,
+    window = {"key": "all", "kind": "all", "season": None, "event": None, "patches": []}
+    assert sheet == {**composed.model_dump(mode="json"), "window": window, "games": 24}
+    assert set(sheet) == {
+        "window",
+        "games",
+        "players",
+        "first_bans",
+        "first_picks",
+        "our_bans",
+        "their_bans",
+        "flags",
     }
-    assert sheet == {**composed.model_dump(mode="json"), "scope": scope}
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
     assert sheet["first_picks"] == habits["first_picks"]
 
 
-def test_reference_is_one_stored_row(client: TestClient) -> None:
-    out = client.get("/api/reference").json()
-    assert "league_facts" not in out
-    assert out["evaluation"] == []  # the test world exports without the list test
-    assert {"win_gate", "after_win_red", "maps_wards"} <= {t["key"] for t in out["tests"]}
+def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestClient) -> None:
+    params = {"opponent": B, "window": "all"}
+    out = client.get(f"/api/teams/{A}/lines", params=params).json()
+    pair = client.get(f"/api/teams/{A}/matchup", params=params).json()
+    assert [x["champion"] for x in out["target"]] == [x["subject"] for x in pair["our_bans"]]
+    assert [x["champion"] for x in out["protect"]] == [x["subject"] for x in pair["their_bans"]]
+    assert out["target"]
+    assert all(
+        set(x) == {"champion", "rate", "elsewhere", "in_pool_of", "instead"} for x in out["target"]
+    )
+    assert (out["window"], out["games"]) == (pair["window"], pair["games"])
+    same = client.get(f"/api/teams/{A}/lines", params={"opponent": A})
+    assert (same.status_code, same.json()["code"]) == (422, "same_team")
 
 
-def _tests_named(value: object) -> set[str]:
-    if isinstance(value, dict):
-        named = value.get("test")
-        found = {named} if isinstance(named, str) and "evidence" in value else set()
-        return found.union(*(_tests_named(v) for v in value.values()))
-    if isinstance(value, list):
-        return set().union(*(_tests_named(v) for v in value))
-    return set()
+def test_accuracy_is_one_stored_row(client: TestClient) -> None:
+    out = client.get("/api/accuracy").json()
+    kinds = {r["kind"] for r in out["rows"]}
+    assert {"win_gate", "after_win_red", "maps_wards", "ban_line", "head_to_head"} <= kinds
+    assert {r["result"] for r in out["rows"]} <= {"holds_up", "record_only", "too_few_games"}
+    assert "side_by_game" in out["history_only"]
 
 
-# every `test` an answer names is a key of /api/reference `tests`
-def test_every_test_key_resolves_in_the_reference(client: TestClient) -> None:
-    known = {t["key"] for t in client.get("/api/reference").json()["tests"]}
-    used: set[str] = set()
-    for url in GETS:
-        used |= _tests_named(client.get(url).json())
-    assert "macro_cs15" in used
-    rows = client.get("/api/reference").json()["evaluation"]
-    assert {r["key"] for r in rows} <= known
-    assert used <= known, used - known
+def test_every_flag_kind_has_an_accuracy_row_that_holds_up(client: TestClient) -> None:
+    held = {
+        r["kind"] for r in client.get("/api/accuracy").json()["rows"] if r["result"] == "holds_up"
+    }
+    flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"}).json()["flags"]
+    assert flags
+    assert {f["kind"] for f in flags} <= held
+    rows = {r["kind"]: r["result"] for r in client.get("/api/accuracy").json()["rows"]}
+    assert rows["protect"] == rows["ban_line"] == "record_only"
+    assert client.get(f"/api/teams/{A}/protect").status_code == 404
 
 
 def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path) -> None:
@@ -177,8 +186,7 @@ def test_a_slice_of_one_game_is_served_and_an_empty_one_is_a_404(tmp_path: Path)
 
 def test_the_jungle_start_is_in_objectives_for_the_whole_window_only(client: TestClient) -> None:
     whole = client.get(f"/api/teams/{A}/objectives").json()["jungle"]
-    assert whole["evidence"] == "history"
-    assert whole["team"]["n"] > 0
+    assert whole["team"]["total"] > 0
     assert client.get(f"/api/teams/{A}/objectives", params={"side": "red"}).json()["jungle"] is None
     assert client.get(f"/api/teams/{A}/jungle").status_code == 404
 
@@ -188,7 +196,6 @@ def test_the_fearless_buckets_are_in_the_habits_for_the_whole_window_only(
 ) -> None:
     url = f"/api/teams/{A}/habits"
     whole = client.get(url).json()["fearless"]
-    assert whole["proven_bans"]["evidence"] == "history"
     assert len(whole["champions"][0]["team"]) == 5
     assert client.get(url, params={"side": "red"}).json()["fearless"] is None
     assert client.get(f"/api/teams/{A}/fearless").status_code == 404

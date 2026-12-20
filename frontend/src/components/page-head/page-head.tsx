@@ -1,13 +1,15 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { ScopeOut } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { type FilterKey, PageFilters } from '@/components/filters/page-filters'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { WindowLabel } from '@/components/shared/window-label'
 import { useScope } from '@/hooks/page-scope'
 import { useScouting } from '@/hooks/use-teams'
 import { TABS } from '@/lib/nav/nav'
+import { windowKey } from '@/lib/nav/window'
 import { errorOf } from '@/lib/query/api'
 import { Heading } from './heading'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
@@ -17,7 +19,7 @@ import { TeamKpis } from './team-kpis'
 type HeadProps = {
   title?: string
   sub?: ReactNode
-  answer?: ScopeOut | null
+  answer?: Answer | null
   games?: number
   plain?: boolean
   fixed?: boolean
@@ -28,10 +30,12 @@ type HeadProps = {
 }
 
 function ScopeLines({ answer, games, fixed }: Pick<HeadProps, 'answer' | 'games' | 'fixed'>) {
-  const { line, note } = useScope(answer, games, fixed)
+  const { line, note, window, games: count } = useScope(answer, games, fixed)
   return (
     <>
-      <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">{line}</p>
+      <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">
+        {count === undefined ? line : <WindowLabel window={window} games={count} />}
+      </p>
       {note && <p className="head-sub mt-0.5 text-label text-faint">{note}</p>}
     </>
   )
@@ -78,7 +82,7 @@ export function PageHead({
           {scouted && (
             <TeamLine
               name={team?.name ?? scouted}
-              league={team?.events.at(-1)?.split(' - ')[0]}
+              league={team?.region ?? undefined}
               fresh={!sameTeam}
             />
           )}
@@ -87,7 +91,7 @@ export function PageHead({
               <Heading key={text} text={text} />
             </h1>
             {scouted && answer && (
-              <TeamKpis team={scouted} window={answer.window} still={sameTeam} />
+              <TeamKpis team={scouted} window={windowKey(answer.window)} still={sameTeam} />
             )}
           </div>
           {!plain && <ScopeLines answer={answer} games={games} fixed={fixed} />}

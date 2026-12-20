@@ -125,7 +125,7 @@ def test_counts_assign_same_role_picks_to_their_players() -> None:
 def test_a_game_only_counts_what_came_before_it() -> None:
     c = counts(3)
     assert c.games() == 3
-    assert c.shown_games("us-top", "Aatrox").x == 3
+    assert c.shown_games("us-top", "Aatrox").count == 3
     assert c.answers("top", "Aatrox") == {"Gnar": 3}  # Gnar was picked into Aatrox
     assert c.pairs("Jinx")[("Nami", "support")] == 3
     assert c.slots_at(US, 7) == {"top": 3}

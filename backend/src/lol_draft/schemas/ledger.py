@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.board import Forecast
 from lol_draft.schemas.counters import LaneCounter
@@ -26,7 +26,7 @@ class ComfortLeft(Out):
     instead: list[str] = Field(
         description="The 3 open champions the player is likeliest to pick in his role (the "
         "draft board's pick rate), likeliest first; empty when no pool champion is denied. "
-        "Held out: /api/reference `evaluation[]` key `instead`."
+        "Its accuracy row is `instead_in_list` in /api/accuracy."
     )
 
 
@@ -39,13 +39,6 @@ class Coverage(Out):
         "`comfort_left[].left`."
     )
     total: int = Field(description="All such slots: players x games left; 0 once the series ends.")
-
-
-class StreakEnded(Out):
-    """A champion the team banned in each of the last two games and left open now."""
-
-    team: str = Field(description="Slug of the team that dropped the ban.")
-    champion: str = Field(description="Champion name.")
 
 
 class StageSummary(Out):
@@ -87,11 +80,11 @@ class NextPick(Out):
     )
 
 
-class NextGame(Claimed):
+class NextGame(Out):
     """Each team's shortlist for the next game of a Fearless series.
 
-    `test` is next_game: hits x/n against the player's most-played open champions, in
-    /api/reference `evaluation[]`.
+    `test` is next_game: hits count/total against the player's most-played open champions, in
+    /api/accuracy `evaluation[]`.
     """
 
     teams: dict[str, list[NextPick]] = Field(
@@ -104,29 +97,25 @@ class PlanGoal(Out):
     """One early goal: how often the team took it first in its latest games."""
 
     first: FirstThing = Field(description="herald, grubs or dragon.")
-    rate: Rate = Field(
-        description="x = games they took it first; n = their latest 10 games with the data."
+    rate: Share = Field(
+        description="count = games they took it first; total = their latest 10 games with the data."
     )
 
 
-class PressurePoint(Claimed):
-    """The player with the fewest open comfort picks, from the third game of the series on.
-
-    `evidence` is history: most of it is a small pool (a smallest-pool rule does nearly as
-    well); the locks add a few points.
-    """
+class PressurePoint(Out):
+    """The player with the fewest open comfort picks, from the third game of the series on."""
 
     player: str = Field(description="Player name: the only one with the fewest open picks.")
-    open: Rate = Field(
-        description="x = his open comfort picks; n = his comfort picks (unit picks)."
+    open: Share = Field(
+        description="count = his open comfort picks; total = his comfort picks (unit picks)."
     )
 
 
-class StressRow(Claimed):
+class StressRow(Out):
     """What covers a player if his likeliest open pick is banned.
 
     `test` is instead: the same 3 open picks `comfort_left[].instead` names, held out in
-    /api/reference `evaluation[]`.
+    /api/accuracy `evaluation[]`.
     """
 
     player: str = Field(description="Player name.")
@@ -139,9 +128,9 @@ class StressRow(Claimed):
 
 
 class PlanCard(Out):
-    """One team's card for the next game of the series: lists, goals, the pressure and the cover."""
+    """One team's card for one coming game of the series: lists, goals, pressure and cover."""
 
-    game_number: int = Field(description="The next game of the series.")
+    game_number: int = Field(description="The game of the series the card is for.")
     forecast: Forecast = Field(
         description="Its likeliest bans and first picks with the champions locked so far taken "
         "out: the same lists as /api/teams/{team}/forecast with `gone`."
@@ -157,9 +146,53 @@ class PlanCard(Out):
     stress: list[StressRow] = Field(description="One per seat, top to support.")
 
 
+class PoolGame(Out):
+    """One player's open comfort picks at the start of one game of the series."""
+
+    game_number: int = Field(description="Game number in the series, 1 to 5.")
+    team: str = Field(description="Team slug.")
+    player: str = Field(description="Player name.")
+    open: Share = Field(
+        description="count = his comfort champions not locked by the games before this one; "
+        "total = his comfort champions (unit picks)."
+    )
+
+
+class GameStart(Out):
+    """How one game of the series started: side and First Selection are two separate fields."""
+
+    game_number: int = Field(description="Game number in the series, 1 to 5.")
+    blue: str = Field(description="Slug of the team on blue side.")
+    first_pick: str = Field(description="Slug of the team that picks first.")
+    first_selection_holder: str | None = Field(
+        description="Slug of the team with First Selection: game 1 from the rulebook "
+        "(`game1_holder`, null when not given), later games the previous game's loser."
+    )
+
+
+class SeriesStatus(Out):
+    """Where the series stands."""
+
+    best_of: int = Field(description="Series length: 1, 3 or 5.")
+    game_number: int = Field(
+        description="The current game, or the next one between games; the last game once over."
+    )
+    wins: dict[str, int] = Field(description="Team slug -> games won so far (the score).")
+    over: bool = Field(description="True once a team has won best_of // 2 + 1 games.")
+
+
 class Ledger(Out):
     """The Fearless ledger of a series: what is locked and what each team has left."""
 
+    state: SeriesStatus = Field(description="Score, game number and series length.")
+    pool_by_game: list[PoolGame] = Field(
+        description="Per game played or in progress, per player of each team (teams in request "
+        "order, top to support): how many comfort champions were still open at its start."
+    )
+    side_by_game: list[GameStart] = Field(
+        description="Per game played or in progress: blue side, first pick and First Selection "
+        "holder, game order."
+    )
     locked: list[str] = Field(
         description="Champions picked in completed games: gone for both teams for the rest of "
         "the series (hard Fearless), sorted by name."
@@ -175,16 +208,14 @@ class Ledger(Out):
     coverage: dict[str, Coverage] = Field(
         description="Team slug -> how far open comfort picks cover the games left."
     )
-    streak_ended: list[StreakEnded] = Field(
-        description="Two-game ban streaks dropped now; empty before game 3 or once the series ends."
-    )
     new_on_stage: list[StageSummary] = Field(
         description="Per completed game, one entry per team, in game order."
     )
     answers_left: list[AnswersLeft] = Field(
         description="Per pick of the game in progress, in draft order; empty between games."
     )
-    plan: dict[str, PlanCard] = Field(
-        description="Team slug -> its plan card for the next game; empty before game 1 and once "
-        "the series ends."
+    plan: dict[str, list[PlanCard]] = Field(
+        description="Team slug -> one plan card per remaining game, from the next game to game "
+        "`best_of`; locks of games not yet played are unknown, so the lists use what is locked "
+        "now. Empty before game 1 and once the series ends."
     )

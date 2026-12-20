@@ -2,10 +2,10 @@ from collections import Counter
 from dataclasses import replace
 
 from lol_draft.core.draft import ROLES
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.stats import x_of_n
-from lol_draft.schemas.enums import Sureness, Unit, WhyCode
-from lol_draft.services.draft.scoring import Drafter, sureness
+from lol_draft.schemas.enums import WhyCode
+from lol_draft.services.draft.scoring import Drafter, Sureness, sureness
 from lol_draft.services.draft.situation import Seat, Situation
 from support.drafts import OURS, THEIRS, THEM, US, counts, draft, lineup, situation
 
@@ -22,7 +22,7 @@ def test_pick_lists_lead_with_the_players_own_champion() -> None:
     assert top.why[0].code == WhyCode.player_plays
     assert top.why[0].subject == "us top"
     assert top.why[0].rate is not None
-    assert x_of_n(top.why[0].rate) == "6/6 games"
+    assert x_of_n(top.why[0].rate) == "6/6"
 
 
 def test_options_run_role_by_role_in_the_teams_slot_order() -> None:
@@ -89,8 +89,23 @@ def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
         modified = {**OURS, "mid": "Gnar"}
         c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
     d = Drafter(c)
-    assert d.flex("Gnar", "top") == ["mid"]
-    assert d.flex("Aatrox", "top") == []
+    roles, flex = d.roles("Gnar")
+    assert flex
+    assert [(r.role, r.count, r.total) for r in roles][:2] == [("top", 9, 12), ("mid", 3, 12)]
+    assert not d.roles("Aatrox")[1]
+
+
+def test_pick_roles_keep_only_the_roles_the_team_has_open() -> None:
+    c = counts()
+    for i in range(3):
+        modified = {**OURS, "mid": "Gnar"}
+        c.add(draft(f"f{i}", modified, THEIRS, ["Zed"]), lineup(modified, THEIRS))
+    d = Drafter(c)
+    s = situation("pick")
+    assert {r.role for r in d.roles("Gnar", s)[0]} == {"top", "mid"}
+    filled = replace(s, picked={**s.picked, US: [("Ahri", "mid")]})
+    assert [r.role for r in d.roles("Gnar", filled)[0]] == ["top"]
+    assert d.roles("Gnar", filled)[1]
 
 
 def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> None:
@@ -105,16 +120,23 @@ def test_a_champion_the_league_bans_rises_in_its_main_role_with_the_reason() -> 
     assert reasons
     assert reasons[0].phase is None
     assert reasons[0].rate is not None
-    assert x_of_n(reasons[0].rate) == "4/11 games"
+    assert x_of_n(reasons[0].rate) == "4/11"
     assert c.presence().get("mid", {}).get("Riven") is None
 
 
-def test_pick_lists_are_tagged_sure_or_open_by_the_weight_their_top_5_hold() -> None:
-    options = Drafter(counts()).options(situation("pick"))
-    assert next(o for o in options if o.role == "top").sure == Sureness.sure
+def test_sureness_is_scored_by_the_weight_the_top_5_hold() -> None:
+    assert sureness(0.8) == Sureness.sure
     assert sureness(0.5) == Sureness.open
     assert sureness(0.65) is None
-    assert all(o.sure is None for o in Drafter(counts()).options(situation("ban")))
+
+
+def test_an_option_reads_as_x_of_n_from_its_first_counted_reason() -> None:
+    options = Drafter(counts()).options(situation("pick"))
+    top = next(o for o in options if o.role == "top")
+    assert top.why[0].rate is not None
+    assert (top.count, top.total) == (top.why[0].rate.count, top.why[0].rate.total)
+    bans = Drafter(counts()).options(situation("ban"))
+    assert all(o.total > 0 for o in bans)
 
 
 def test_first_picks_take_each_champion_once_over_all_roles() -> None:
@@ -142,9 +164,9 @@ class FakeCounts:
         rates = {"Ahri": 0.8, "Syndra": 0.2} if player == "p-mid" and role == "mid" else {}
         return {c: r for c, r in rates.items() if c not in gone}
 
-    def shown_games(self, player: str, champion: str) -> Rate:
+    def shown_games(self, player: str, champion: str) -> Share:
         x = 9 if (player, champion) == ("p-mid", "Ahri") else 0
-        return Rate(x=x, n=10, unit=Unit.games)
+        return Share(count=x, total=10)
 
     def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
         del team, phase
@@ -203,14 +225,14 @@ def test_scoring_with_fake_counts() -> None:
     assert [(o.role, o.champion) for o in options] == [("mid", "Ahri"), ("mid", "Syndra")]
     ahri = options[0]
     assert [(w.code, w.subject, w.rate) for w in ahri.why] == [
-        (WhyCode.player_plays, "Mid", Rate(x=9, n=10, unit=Unit.games))
+        (WhyCode.player_plays, "Mid", Share(count=9, total=10))
     ]
     assert options[1].why[0].code == WhyCode.league_picks_role
     bans = d.options(Situation(US, THEM, "ban", 1, 1, frozenset({"Ahri"}), {}, lineups))
     assert [o.champion for o in bans] == ["Syndra", "Zed"]
     zed = bans[1]
     assert zed.role is None
-    assert [(w.code, w.phase) for w in zed.why] == [(WhyCode.league_bans_phase, 1)]
+    assert [(w.code, w.phase) for w in zed.why] == [(WhyCode.league_priority, 1)]
 
 
 class BannedAgainstCounts(FakeCounts):
@@ -233,7 +255,10 @@ def test_phase_one_bans_add_banned_against_head_to_head_and_recent_bans() -> Non
     options = d.options(one)
     assert [o.champion for o in options] == ["Ahri", "Zed", "Lux", "Kayn", "Syndra"]
     why = {o.champion: [(w.code, x_of_n(w.rate)) for w in o.why if w.rate] for o in options}
-    assert (WhyCode.banned_against_opponent, "6/10 games") in why["Lux"]
-    assert (WhyCode.team_banned_versus, "2/2 games") in why["Kayn"]
+    assert (WhyCode.banned_against_us, "6/10") in why["Lux"]
+    assert (WhyCode.team_banned_versus, "2/2") in why["Kayn"]
+    phases = {w.code: w.phase for o in options for w in o.why}
+    assert phases[WhyCode.banned_against_us] == 1
+    assert phases[WhyCode.team_banned_versus] == 1
     plain = Drafter(FakeCounts()).options(two)
     assert [o.champion for o in d.options(two)] == [o.champion for o in plain]

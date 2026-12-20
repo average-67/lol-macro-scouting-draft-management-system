@@ -1,10 +1,11 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { Filters, ScopeOut, TeamEntry } from '@/api/generated'
+import type { FiltersOut, TeamEntry } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { useFilters } from '@/api/generated'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { windowLabel } from '@/lib/nav/window'
+import { windowKey, windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { type Field, FilterPanel, type PanelProps, type WindowChoice } from './filter-panel'
@@ -13,7 +14,7 @@ export type FilterKey = 'window' | 'vs' | 'side' | 'game'
 
 type FilterProps = {
   keys: FilterKey[]
-  answer?: ScopeOut | null
+  answer?: Answer | null
   defaultWindow?: string
   quick?: boolean
 }
@@ -24,7 +25,7 @@ type Ctx = {
   search: PageSearch
   team: string
   teams: TeamEntry[]
-  f?: Filters
+  f?: FiltersOut
   where: string
   both: boolean
   set: (patch: Patch) => void
@@ -32,10 +33,8 @@ type Ctx = {
 
 const BOTH = 'Pick a side or a game in the series, not both'
 
-const gamesText = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
-
 const vsField = (c: Ctx): Field => {
-  const met = new Map((c.f?.opponents ?? []).map((o) => [o.team, o.played]))
+  const met = new Map((c.f?.opponents ?? []).map((o) => [o.value, o.games]))
   return {
     key: 'vs',
     label: 'Opponent',
@@ -47,61 +46,42 @@ const vsField = (c: Ctx): Field => {
         value: t.slug,
         label: t.name,
         note: (met.get(t.slug) ?? 0) >= 2 ? `${met.get(t.slug)} meetings` : undefined,
-        off: c.f?.opponents && !met.get(t.slug) ? `Under 2 meetings in ${c.where}` : undefined,
+        off:
+          c.f?.opponents && !met.has(t.slug)
+            ? `No games against ${t.name} in ${c.where}`
+            : undefined,
       })),
     onChange: (v) => c.set({ vs: v[0] }),
   }
 }
 
-const sideOff = (c: Ctx, side: string, played?: number) =>
-  c.search.game !== undefined && c.both
-    ? BOTH
-    : c.f && played === undefined
-      ? `Under 2 ${side} side games in ${c.where}`
-      : undefined
+const sideField = (c: Ctx): Field => ({
+  key: 'side',
+  label: 'Side',
+  any: 'Both',
+  segmented: true,
+  values: c.search.side ? [c.search.side] : [],
+  choices: (['blue', 'red'] as const).map((v) => ({
+    value: v,
+    label: v === 'blue' ? 'Blue' : 'Red',
+    off: c.search.game !== undefined && c.both ? BOTH : undefined,
+  })),
+  onChange: (v) => c.set({ side: v[0] as PageSearch['side'] }),
+})
 
-const sideField = (c: Ctx): Field => {
-  const played = new Map(c.f?.sides?.map((x) => [x.value as string, x.played]))
-  return {
-    key: 'side',
-    label: 'Side',
-    any: 'Both',
-    segmented: true,
-    values: c.search.side ? [c.search.side] : [],
-    choices: (['blue', 'red'] as const).map((v) => ({
-      value: v,
-      label: v === 'blue' ? 'Blue' : 'Red',
-      note: played.has(v) ? gamesText(played.get(v)!) : undefined,
-      off: sideOff(c, v, played.get(v)),
-    })),
-    onChange: (v) => c.set({ side: v[0] as PageSearch['side'] }),
-  }
-}
-
-const gameOff = (c: Ctx, n: number, played?: number) =>
-  c.search.side && c.both
-    ? BOTH
-    : c.f?.slices && played === undefined
-      ? `Under 2 games at place ${n} of a series in ${c.where}`
-      : undefined
-
-const gameField = (c: Ctx): Field => {
-  const played = new Map(c.f?.slices?.map((x) => [x.value, x.played]))
-  return {
-    key: 'game',
-    label: 'Game in series',
-    any: 'Any',
-    segmented: true,
-    values: c.search.game === undefined ? [] : [String(c.search.game)],
-    choices: [1, 2, 3, 4, 5].map((n) => ({
-      value: String(n),
-      label: String(n),
-      note: played.has(n) ? gamesText(played.get(n)!) : undefined,
-      off: gameOff(c, n, played.get(n)),
-    })),
-    onChange: (v) => c.set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
-  }
-}
+const gameField = (c: Ctx): Field => ({
+  key: 'game',
+  label: 'Game in series',
+  any: 'Any',
+  segmented: true,
+  values: c.search.game === undefined ? [] : [String(c.search.game)],
+  choices: [1, 2, 3, 4, 5].map((n) => ({
+    value: String(n),
+    label: String(n),
+    off: c.search.side && c.both ? BOTH : undefined,
+  })),
+  onChange: (v) => c.set({ game: v[0] === undefined ? undefined : Number(v[0]) }),
+})
 
 const BUILD: Record<Exclude<FilterKey, 'window'>, (c: Ctx) => Field> = {
   vs: vsField,
@@ -109,22 +89,24 @@ const BUILD: Record<Exclude<FilterKey, 'window'>, (c: Ctx) => Field> = {
   game: gameField,
 }
 
-const windowsOf = (f?: Filters): WindowChoice[] =>
-  (f?.windows ?? []).map((w) => ({
+const windowsOf = (f?: FiltersOut): WindowChoice[] => [
+  { value: 'all', label: windowLabel('all'), kind: 'all' },
+  ...(f?.seasons ?? []).map((w) => ({
     value: w.value,
-    label: windowLabel(w.value, f),
-    count: w.played,
-    kind: w.kind,
-    also: w.also,
-  }))
+    label: windowLabel(w.value),
+    count: w.games,
+    kind: 'season' as const,
+  })),
+  ...(f?.events ?? []).map((w) => ({
+    value: w.value,
+    label: windowLabel(w.value),
+    count: w.games,
+    kind: 'event' as const,
+  })),
+]
 
-const patchesOf = (f?: Filters) =>
-  (f?.patches ?? []).map((x) => ({
-    value: x.patch,
-    label: x.patch,
-    count: x.played,
-    scopes: [...x.seasons, ...x.events],
-  }))
+const patchesOf = (f?: FiltersOut) =>
+  (f?.patches ?? []).map((x) => ({ value: x.value, label: x.value, count: x.games }))
 
 function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterProps): PanelProps {
   const team = useRouteTeam() ?? ''
@@ -137,7 +119,8 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     { query: { enabled: !!team } },
   )
   const f = ok(q.data)
-  const defaultWindow = pageDefault ?? f?.meta?.value ?? 'all'
+  const base = ok(useFilters(team, undefined, { query: { enabled: !!team } }).data)
+  const defaultWindow = pageDefault ?? base?.window.key ?? 'all'
   const current = search.window ?? defaultWindow
   const set = (patch: Patch) => navigate({ to: '.', search: { ...search, ...patch } })
   const c: Ctx = {
@@ -145,21 +128,20 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     team,
     teams,
     f,
-    where: windowLabel(f?.scope.window ?? current, f),
+    where: windowLabel(f?.window ?? current),
     both: keys.includes('side') && keys.includes('game'),
     set,
   }
   const fields = keys.flatMap((k) => (k === 'window' ? [] : [BUILD[k](c)]))
-  const winCount = f?.windows.find((w) => w.value === current || w.also?.includes(current))?.played
-  const shown = answer ?? f?.scope
+  const winCount = f?.window.key === current ? f.games : undefined
+  const shown = answer ?? f
   return {
     windows: windowsOf(f),
     patches: patchesOf(f),
-    unavailable: Object.fromEntries((f?.unavailable ?? []).map((w) => [w.value, w.played])),
-    labelOf: (v) => windowLabel(v, f),
+    labelOf: (v) => windowLabel(v),
     quick,
     window: keys.includes('window') ? current : '',
-    answer: shown ? { value: shown.window, games: shown.played } : undefined,
+    answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
     defaultWindow,
     onWindow: (w) => set({ window: w === defaultWindow ? undefined : w }),
     fields,

@@ -34,6 +34,9 @@ class Side:
     scuttle: str | None = "bot"
     gold_15: float = 5000.0
     towers: list[str] = field(default_factory=list)
+    lead: dict[int, float] = field(default_factory=dict)  # checkpoint minute -> team gold lead
+    takes: list[tuple[Any, ...]] = field(default_factory=list)  # (kind, seconds[, lane, tier])
+    wards: Sequence[tuple[float, float, int]] = ()  # Control Wards placed: own view x, y, seconds
     kills: Sequence[tuple[float, ...]] = field(default_factory=list)  # view x, y, seconds (300)
     extra: dict[str, Any] = field(default_factory=dict)
     stats: dict[str, dict[str, Any]] = field(default_factory=dict)  # role -> player column values
@@ -45,6 +48,9 @@ class BuildDb:
     draft: list[dict[str, Any]] = field(default_factory=list)
     players: list[dict[str, Any]] = field(default_factory=list)
     teams: list[dict[str, Any]] = field(default_factory=list)
+    checkpoints: list[dict[str, Any]] = field(default_factory=list)
+    takes: list[dict[str, Any]] = field(default_factory=list)
+    wards: list[dict[str, Any]] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)
 
     def game(
@@ -60,10 +66,11 @@ class BuildDb:
         season: int = 2026,
         first_pick: str = "blue",
         minutes: float = 30.0,
+        when: datetime | None = None,
     ) -> None:
         i = len(self.games)
         gid = f"g{i}"
-        when = START + timedelta(hours=i)
+        when = when or START + timedelta(hours=i)
         sides = {"blue": blue, "red": red}
         self.games.append(
             {
@@ -139,6 +146,34 @@ class BuildDb:
                     }
                     | s.stats.get(role, {})
                 )
+            self.checkpoints += [
+                {"game": gid, "team": s.team, "minute": m, "gold_lead": v, "source": "grid"}
+                for m, v in s.lead.items()
+            ]
+            self.takes += [
+                {
+                    "game": gid,
+                    "t": t,
+                    "kind": k,
+                    "team": s.team,
+                    "lane": lane,
+                    "variant": tier,
+                    "source": "grid",
+                }
+                for k, t, lane, tier in ((*take, None, None)[:4] for take in s.takes)
+            ]
+            self.wards += [
+                {
+                    "game": gid,
+                    "t": t,
+                    "kind": "placed",
+                    "team": s.team,
+                    "spot_x": x,
+                    "spot_y": y,
+                    "source": "grid",
+                }
+                for x, y, t in s.wards
+            ]
             self.teams.append(
                 {
                     "game": gid,
@@ -211,6 +246,9 @@ class BuildDb:
             "draft": self.draft,
             "players": self.players,
             "teams": self.teams,
+            "team_checkpoints": self.checkpoints,
+            "objective_takes": self.takes,
+            "control_wards": self.wards,
             "names": names,
         }
         write(tables, path)

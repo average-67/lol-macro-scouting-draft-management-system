@@ -6,6 +6,7 @@ export type PageSearch = {
   side?: 'blue' | 'red'
   game?: number
   gone?: string
+  pick?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
@@ -17,17 +18,18 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   side: (v) => (v === 'blue' || v === 'red' ? v : undefined),
   game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
   gone: text,
+  pick: text,
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game'],
+  start: ['window', 'vs', 'side', 'game', 'pick'],
   draft: ['window', 'vs'],
-  players: ['window', 'side', 'game'],
+  players: ['window', 'side', 'game', 'pick'],
   jungle: ['window'],
   objectives: ['window', 'side'],
   maps: ['window'],
   economy: ['window', 'side'],
-  matchup: ['window', 'vs', 'gone'],
+  matchup: ['window', 'vs', 'gone', 'pick'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 

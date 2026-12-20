@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from lol_draft.api.deps import Counters, Opponent, Policy, TeamPath, problem
+from lol_draft.api.deps import Applicable, Counters, Opponent, Policy, TeamPath, problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.ledger import Ledger
@@ -25,6 +25,7 @@ def router() -> APIRouter:
 
     @r.get(
         "/teams/{team}/forecast",
+        dependencies=[Applicable],
         summary="Forecast one team's first bans and first picks",
         description="Decision: which champions to ban in phase 1 against this team.\n\n"
         "Before the draft: the team's likeliest bans at the first step and first "
@@ -83,7 +84,7 @@ def router() -> APIRouter:
         "Fearless series.\n\n"
         "Send the series so far. Returns the champions locked for both teams and those banned "
         "in the game in progress, each player's pool picks still open (decayed score of their "
-        "games, half-life 20) with how far they cover the games left, ban streaks dropped, "
+        "games, half-life 20) with how far they cover the games left, "
         "picks new on stage per game, and the lane answers still open for each pick of the "
         "game in progress. The comfort count is "
         "context, not a forecast.",

@@ -128,6 +128,17 @@ role_answers = Table(
     Column("champion", String),
     Column("k", BigInteger),
 )
+pick_reply = Table(
+    "pick_reply",
+    metadata,
+    Column("event", String),
+    Column("team", String),
+    Column("rule", String),
+    Column("trigger", String),
+    Column("champion", String),
+    Column("k", BigInteger),
+    Column("games", BigInteger),
+)
 pairs = Table(
     "pairs",
     metadata,
@@ -163,11 +174,23 @@ team_rating = Table(
     Column("games", BigInteger),
     Column("wins", BigInteger),
 )
+# `weight`, `games` and `gain`: the win_draft test's fitted weight, its games and its Brier gain
 rating_fit = Table(
     "rating_fit",
     metadata,
     Column("scale", Double),
     Column("side", Double),
+    Column("weight", Double),
+    Column("games", BigInteger),
+    Column("gain", Double),
+)
+# wins and games of each champion's picks in every game up to the export (the draft's strength)
+champion_record = Table(
+    "champion_record",
+    metadata,
+    Column("champion", String),
+    Column("games", BigInteger),
+    Column("wins", BigInteger),
 )
 # per team: the player of its latest game in each role
 lineups = Table(
@@ -205,11 +228,13 @@ COUNTERS = (
     team_goals,
     role_slots,
     role_answers,
+    pick_reply,
     pairs,
     lane_strength,
     lane_pairs,
     team_rating,
     rating_fit,
+    champion_record,
     lineups,
     team_champions,
     champion_roles,
@@ -245,6 +270,17 @@ catalog_champions = Table(
     metadata,
     Column("name", String, primary_key=True),
     Column("icon", String),
+)
+# league-wide picks and bans per league and patch; `games` is the games of that league and patch
+champion_presence = Table(
+    "champion_presence",
+    metadata,
+    Column("league", String),
+    Column("patch", String),
+    Column("champion", String),
+    Column("picked", BigInteger),
+    Column("banned", BigInteger),
+    Column("games", BigInteger),
 )
 # the export's facts: version, data_cut, teams, games, seasons, windows, rules, rows, answers
 manifest = Table(

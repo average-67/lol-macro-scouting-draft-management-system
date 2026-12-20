@@ -6,16 +6,16 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import groupby
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ORDER, ROLES, Step, decayed_pool
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_bootstrap, cluster_gain, lift, x_of_n
 from lol_draft.core.windows import patch_version
 from lol_draft.dao.build_reads import seen
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic, Unit
-from lol_draft.schemas.reference import EvalRow, Evaluation, ReplayRecord, StepHit, TestNote
+from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
+from lol_draft.schemas.evaluation import EvalRow, Evaluation, ReplayRecord, StepHit, TestNote
 from lol_draft.services.draft.counter_rows import LaneBook, counter_rows
 from lol_draft.services.draft.counts import Counts, DraftCounts, games_in_order
 from lol_draft.services.draft.lanes import EDGE_GOLD, lane_edges
@@ -26,7 +26,7 @@ from lol_draft.services.draft.situation import Seat, Situation
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-EVALUATION_VERSION = 24  # part of the cache file name in cli.py
+EVALUATION_VERSION = 25  # part of the cache file name in cli.py
 CHOSEN_ON = "2025, July to December"
 CHOSEN_FROM = datetime(2025, 7, 1, tzinfo=UTC)
 
@@ -60,11 +60,11 @@ class _Base:
         self.hits[key][0] += hit
         self.hits[key][1] += 1
 
-    def rate(self, key: Key, unit: Unit) -> Rate | None:
+    def rate(self, key: Key) -> Share | None:
         found = self.hits.get(key)
         if not found:
             return None
-        return Rate(x=found[0], n=found[1], unit=unit)
+        return Share(count=found[0], total=found[1])
 
 
 class _Score:
@@ -92,10 +92,8 @@ class _Score:
             return []
         season = max(self.lanes)
         cells = self.lanes[season]
-        led = Rate(
-            x=sum(c[0] for c in cells.values()),
-            n=sum(c[1] for c in cells.values()),
-            unit=Unit.meetings,
+        led = Share(
+            count=sum(c[0] for c in cells.values()), total=sum(c[1] for c in cells.values())
         )
         span = cluster_bootstrap([(x, n) for x, n in cells.values()])
         evidence = Evidence.untested if span is None else _evidence((span[0] - 0.5, span[1] - 0.5))
@@ -104,7 +102,7 @@ class _Score:
                 key=CheckKey.lane_flag,
                 evidence=evidence,
                 statistic=TestStatistic.share,
-                value=round(led.x / led.n, 4) if led.n else None,
+                value=round(led.count / led.total, 4) if led.total else None,
                 low=None if span is None else round(span[0], 4),
                 high=None if span is None else round(span[1], 4),
                 baseline=0.5,
@@ -160,7 +158,7 @@ class _Score:
         return [
             StepHit(
                 step=seq,
-                hit=Rate(x=x, n=n, unit=Unit.steps),
+                hit=Share(count=x, total=n),
             )
             for (season, seq), (x, n) in sorted(self.steps.items())
             if season == latest
@@ -214,11 +212,8 @@ class _Score:
         spans, team_spans = self._gains(self.league), self._gains(self.team)
         for key, (x, n) in sorted(self.ours.items()):
             season, kind, phase, scope, shown = key
-            unit = Unit.names if kind == EvalKind.ban_names_gone else Unit.steps
-            if kind in CHECKS:
-                unit = Unit.picks
-            hit = Rate(x=x, n=n, unit=unit)
-            league, team = self.league.rate(key, unit), self.team.rate(key, unit)
+            hit = Share(count=x, total=n)
+            league, team = self.league.rate(key), self.team.rate(key)
             span, team_span = spans.get(key), team_spans.get(key)
             out.append(
                 EvalRow(
@@ -257,36 +252,52 @@ class Lists:
     team: list[str]
 
 
+# The full orders below are kept for the counts they were made from: a day's counts serve every
+# step of its games (they are rebuilt once a day), so each order is sorted once, not per step.
+_ORDERS: list[Any] = [None, {}]
+
+
+def _orders(counts: DraftCounts) -> dict[tuple, list[str]]:
+    if _ORDERS[0] is not counts:
+        _ORDERS[:] = [counts, {}]
+    return _ORDERS[1]
+
+
 # the team's picks in the role (bans in the phase when no role) over its last 15 games, ties by the
 # league's count
 def _team_list(
     counts: DraftCounts, team: str, phase: int, role: str | None, gone: set[str]
 ) -> list[str]:
-    if role:
-        own: Counter[str] = Counter()
-        for ph in (1, 2):
-            found, _ = counts.team_picks_in(team, ph)
-            own.update({c: k for (c, r), k in found.items() if r == role})
-        league = counts.role_meta().get(role, Counter())
-    else:
-        own, _ = counts.team_bans_in(team, phase)
-        league = counts.league_bans(phase)
-    names = {*own, *league} - gone
-    return sorted(names, key=lambda c: (-own[c], -league[c], c))[:SHOWN]
+    orders = _orders(counts)
+    if (key := ("team", team, phase, role)) not in orders:
+        if role:
+            own: Counter[str] = Counter()
+            for ph in (1, 2):
+                found, _ = counts.team_picks_in(team, ph)
+                own.update({c: k for (c, r), k in found.items() if r == role})
+            league = counts.role_meta().get(role, Counter())
+        else:
+            own, _ = counts.team_bans_in(team, phase)
+            league = counts.league_bans(phase)
+        orders[key] = sorted({*own, *league}, key=lambda c: (-own[c], -league[c], c))
+    return [c for c in orders[key] if c not in gone][:SHOWN]
 
 
 def _league_list(
     counts: DraftCounts, kind: str, phase: int, role: str | None, gone: set[str]
 ) -> list[str]:
-    if kind == "pick":
-        c = (
-            counts.role_meta().get(role or "", Counter())
-            if role
-            else sum(counts.role_meta().values(), Counter())
-        )
-    else:
-        c = counts.league_bans(phase)
-    return [x for x, _ in c.most_common() if x not in gone][:SHOWN]
+    orders = _orders(counts)
+    if (key := ("league", kind, phase, role)) not in orders:
+        if kind == "pick":
+            c = (
+                counts.role_meta().get(role or "", Counter())
+                if role
+                else sum(counts.role_meta().values(), Counter())
+            )
+        else:
+            c = counts.league_bans(phase)
+        orders[key] = [x for x, _ in c.most_common()]
+    return [x for x in orders[key] if x not in gone][:SHOWN]
 
 
 def evaluate(
@@ -304,7 +315,9 @@ def evaluate(
     lane_cuts = _LaneCuts(t.players)
     score = _Score()
     ordered = games_in_order(t)
-    for _, tied in groupby(ordered, key=lambda pair: game_of[pair[0][0]["game"]]["started_at"]):
+    # day walk-forward: a game is scored on the games of the days before it, so the meta and team
+    # tables are rebuilt once a day, not once a game (16k games made per-game rebuilds take hours)
+    for day, tied in groupby(ordered, key=lambda pair: _day(game_of[pair[0][0]["game"]])):
         batch = list(tied)
         season = game_of[batch[0][0][0]["game"]]["season"]
         # the lists of this batch read only the teams that play in it
@@ -325,7 +338,7 @@ def evaluate(
                     _previous(counts, handles, last, series),
                     {handles.get(p, p): tuple(counts.player.get(p, ())) for p in lineup.values()},
                     lanes.get(game["game"], {}),
-                    lane_cuts.before(game["started_at"]),
+                    lane_cuts.before(day),
                     game["game_number"],
                 )
                 _score_game(drafter, played, score)
@@ -346,6 +359,10 @@ def evaluate(
     return Evaluation(
         rows=score.rows(), by_step=score.by_step(), tests=score.lane_test(), replay=score.replay
     )
+
+
+def _day(game: dict) -> datetime:
+    return game["started_at"].replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _in_order(draft: list[dict]) -> bool:
@@ -471,6 +488,9 @@ class _LaneCuts:
     def before(self, when: datetime) -> CounterDao:
         if self.kept is None or self.kept[0] != when:
             cut = bisect_left(self.players, when, key=lambda p: p["started_at"])
+            if self.kept is not None and cut == self.at:  # no new player: the same model
+                self.kept = (when, self.kept[1])
+                return self.kept[1]
             self.book.add(self.players[self.at : cut])
             self.at = cut
             self.kept = (when, CounterDao.from_rows(self.book.rows()))

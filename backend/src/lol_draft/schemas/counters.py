@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Claimed, Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Role
 
@@ -17,13 +17,14 @@ class LaneCounter(Out):
         description="This champion's games in the role: the sample behind its lane strength."
     )
     own_games: int = Field(description="The asked champion's games in the role.")
-    met: Rate = Field(
-        description="x = meetings where the asked champion was behind at 15:00; n = meetings "
+    met: Share = Field(
+        description="count = meetings where the asked champion was behind at 15:00; total = "
+        "meetings "
         "of the two in this role (0 when they never met)."
     )
 
 
-class LaneCounters(Claimed):
+class LaneCounters(Out):
     """The champions expected to be stronger in lane at 15:00 than one champion, by 250+ gold.
 
     `test` is lane_flag: how often the flagged champion led its lane at 15:00 in later games.

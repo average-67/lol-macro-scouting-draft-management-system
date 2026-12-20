@@ -33,23 +33,16 @@ function Maps() {
   const when = PHASES.find((x) => x.value === phase)
   return (
     <>
-      <PageHead answer={m?.scope} filters={['window']}>
+      <PageHead answer={m} filters={['window']} defaultWindow="all">
         <Seg label="Kind" options={KIND_OPTIONS} value={kind} onChange={setKind} />
         <Seg label="Side" options={SIDES} value={side} onChange={setSide} />
         <Seg label="View" options={MODES} value={mode} onChange={setMode} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
-      {m && m.team.rows.length === 0 && phase && (
+      {m?.no_data && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.scope.played} games`}
-          why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.scope.window)}.`}
-          remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
-        />
-      )}
-      {m && m.team.rows.length === 0 && !phase && (
-        <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${m.scope.played} games`}
-          why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.scope.window)}. Use a wider window, such as a season or All games.`}
+          what="No ward map for this window"
+          why="Ward placements from January to June 2026 were undercounted in the source data, so no map is drawn. Pick a window that reaches past June 2026."
           remove={[
             {
               label: 'Show all games',
@@ -58,7 +51,26 @@ function Maps() {
           ]}
         />
       )}
-      {m && m.team.rows.length > 0 && (
+      {m && !m.no_data && m.team.rows.length === 0 && phase && (
+        <EmptyState
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.games} games`}
+          why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
+          remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
+        />
+      )}
+      {m && !m.no_data && m.team.rows.length === 0 && !phase && (
+        <EmptyState
+          what={`No ${info.noun} of theirs on the map in ${m.games} games`}
+          why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
+          remove={[
+            {
+              label: 'Show all games',
+              run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
+            },
+          ]}
+        />
+      )}
+      {m && !m.no_data && m.team.rows.length > 0 && (
         <Body m={m} kind={info} side={side} mode={mode} phase={phase} onPhase={setPhase} />
       )}
     </>

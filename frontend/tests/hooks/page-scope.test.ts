@@ -2,23 +2,13 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useOpponentOff, useScope } from '@/hooks/page-scope'
 
-const win = (value: string, kind: string, also?: string[]) => ({
-  value,
-  kind,
-  also,
-  played: 10,
-  first: null,
-  last: null,
-  thin: false,
-})
-
-const filters = (window: string, opponents: string[], windows = [win(window, 'season')]) => ({
-  scope: { window, played: 10 },
+const filters = (window: string, opponents: string[]) => ({
+  window,
+  games: 10,
   events: [],
   patches: [],
   seasons: [],
-  windows,
-  opponents: opponents.map((team) => ({ team, played: 3 })),
+  opponents: opponents.map((value) => ({ value, games: 3 })),
 })
 
 type Answer = ReturnType<typeof filters> | undefined
@@ -52,7 +42,7 @@ vi.mock('@/api/generated', () => ({
 beforeEach(() => {
   state.search = {}
   state.window = '2026'
-  state.f = filters('2026', [], [win('all', 'all'), win('2026', 'season'), win('2025', 'season')])
+  state.f = filters('2026', [])
   state.answers = {}
 })
 
@@ -72,23 +62,6 @@ describe('useOpponentOff', () => {
     expect(reason('g2-esports')).toBe('No games for G2 Esports in Season 2025')
     expect(reason('t1')).toBe('No games for t1 in Season 2025')
   })
-
-  it('with no window, also offers the teams of the latest season and names both', () => {
-    const windows = [
-      win('patches-16.8-16.10', 'meta'),
-      win('2025', 'season'),
-      win('2026', 'season'),
-    ]
-    state.answers[''] = filters('patches-16.8-16.10', ['lyon'], windows)
-    expect(off()).toBeUndefined()
-    state.answers['2026'] = filters('2026', ['t1'])
-    const reason = off()!
-    expect(reason('lyon')).toBeUndefined()
-    expect(reason('t1')).toBeUndefined()
-    expect(reason('g2-esports')).toBe(
-      'No games for G2 Esports in Patches 16.8–16.10 or Season 2026',
-    )
-  })
 })
 
 describe('useScope', () => {
@@ -96,27 +69,22 @@ describe('useScope', () => {
     renderHook(() => useScope(...args)).result.current
 
   it('prints the window the answer used and its games, or the count it is given', () => {
-    expect(scope({ window: '2025', played: 6 })).toEqual({
+    expect(scope({ window: '2025', games: 6 })).toEqual({
       line: 'Season 2025, 6 games',
       note: undefined,
+      window: '2025',
+      games: 6,
     })
-    expect(scope({ window: '2025', played: 6 }, 4).line).toBe('Season 2025, 4 games')
+    expect(scope({ window: '2025', games: 6 }, 4).line).toBe('Season 2025, 4 games')
     expect(scope().line).toBe('Season 2026')
   })
 
   it('notes a fallback window only when the URL asked for another one', () => {
-    expect(scope({ window: '2025', played: 6 }).note).toBeUndefined()
+    expect(scope({ window: '2025', games: 6 }).note).toBeUndefined()
     state.search = { window: '2026' }
-    expect(scope({ window: '2025', played: 6 }).note).toBe(
+    expect(scope({ window: '2025', games: 6 }).note).toBe(
       'Using Season 2025: Season 2026 has too few games for this team or the opponent.',
     )
-    expect(scope({ window: '2025', played: 6 }, undefined, true).note).toBeUndefined()
-  })
-
-  it('gives no note when the answer used a window the API lists as the same games', () => {
-    state.f = filters('2026', [], [win('2026', 'season', ['all'])])
-    state.search = { window: 'all' }
-    state.window = 'all'
-    expect(scope({ window: '2026', played: 10 }).note).toBeUndefined()
+    expect(scope({ window: '2025', games: 6 }, undefined, true).note).toBeUndefined()
   })
 })

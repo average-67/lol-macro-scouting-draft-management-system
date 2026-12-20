@@ -38,7 +38,7 @@ def test_an_empty_database_passes(tmp_app_db: Engine) -> None:
 def test_single_game_counts_and_dates_are_published(tmp_app_db: Engine) -> None:
     insert_answer(
         tmp_app_db,
-        {"rate": {"x": 1, "n": 1, "unit": "games"}, "played": 1, "when": "2026-01-02"},
+        {"rate": {"count": 1, "total": 1}, "played": 1, "when": "2026-01-02"},
     )
     assert scan(tmp_app_db) == []
 

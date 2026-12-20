@@ -6,10 +6,10 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.schemas.reference import TestBand, TestNote
+from lol_draft.schemas.enums import CheckKey
+from lol_draft.schemas.evaluation import TestBand, TestNote
 from lol_draft.services.rows import team_games
 
 if TYPE_CHECKING:
@@ -49,12 +49,10 @@ def fresh_test(build: Engine) -> TestNote:
     return TestNote(
         key=key,
         evidence=Evidence.history,
-        hit=Rate(x=bands["G3+"][0], n=bands["G3+"][1], unit=Unit.picks),
-        league=Rate(x=bands["G1"][0], n=bands["G1"][1], unit=Unit.picks),
+        hit=Share(count=bands["G3+"][0], total=bands["G3+"][1]),
+        league=Share(count=bands["G1"][0], total=bands["G1"][1]),
         players=players,
         bands=[
-            TestBand(band=name, rate=Rate(x=x, n=n, unit=Unit.picks))
-            for name, (x, n) in bands.items()
-            if n
+            TestBand(band=name, rate=Share(count=x, total=n)) for name, (x, n) in bands.items() if n
         ],
     )

@@ -1,14 +1,19 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Answers, CatalogDep, Policy, TeamPath, WindowKey, problem
+from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy, TeamPath, WindowKey, problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
-from lol_draft.schemas.catalog import ChampionEntry, Filters, HealthOut, PlayerPlacesOut, TeamEntry
+from lol_draft.schemas.accuracy import AccuracyOut
+from lol_draft.schemas.catalog import (
+    ChampionEntry,
+    FiltersOut,
+    HealthOut,
+    PlayerPlacesOut,
+    TeamEntry,
+)
 from lol_draft.schemas.enums import ErrorCode, Feature
-from lol_draft.schemas.reference import ReferenceOut
-from lol_draft.schemas.scope import ScopeOut
 
-NO_DATA = problem(404, "the export stored no reference", ErrorCode.not_found)
+NO_DATA = problem(404, "the export stored no accuracy answer", ErrorCode.not_found)
 
 
 def router() -> APIRouter:
@@ -64,42 +69,44 @@ def router() -> APIRouter:
         return catalog.champions()
 
     @r.get(
-        "/reference",
-        summary="Show the league-wide reference: facts, win gate, list test, notes",
-        description="Decision: how far to trust the draft lists and how much weight to give "
-        "the draft against the teams' form.\n\n"
-        "League facts measured once on 2025-26, each a code with its counts; the win gate per "
-        "season (does record plus draft call winners better than the record alone; `evidence` "
-        "repeats only when the two 95% ranges do not overlap); `tests`, keyed by `key`, the "
-        "value of every `test` field in the answers; the walk-forward test of the draft lists "
-        "the API serves, every step scored with only the games before it, against the league's "
-        "plain list; and the fixed notes as codes with their numbers. The client words them.",
-        response_description="The reference.",
+        "/accuracy",
+        summary="Show how often each call the app makes came true",
+        description="Decision: how far to trust each call, and which numbers are only a record.\n\n"
+        "One row per call the app makes (`kind`): how often it came true on games its rule "
+        "never saw (`ours`, count of total), how often a plain guess did on the same tries "
+        "(`guess`), `better` and `result` (`holds_up`: the call is a flag, "
+        "`record_only`: shown as what happened, `too_few_games`). `history_only` lists the "
+        "served numbers that are a record and never a forecast. A flag in "
+        "/api/teams/{team}/flags has the `kind` of its row. The method is in "
+        "docs/evaluation.md.",
+        response_description="The accuracy rows and the history-only list.",
         responses=NO_DATA,
     )
-    def reference(answers: Answers) -> ReferenceOut:
-        found = answers.find(Feature.reference, WHOLE_KEY)
+    def accuracy(answers: Answers) -> AccuracyOut:
+        found = answers.find(Feature.accuracy, WHOLE_KEY)
         if found is None:  # an export always writes it: this app database is broken
-            raise NotFound(ErrorCode.not_found, path="/api/reference")
-        return ReferenceOut.model_validate(found)
+            raise NotFound(ErrorCode.not_found, path="/api/accuracy")
+        return AccuracyOut.model_validate(found)
 
     return r
 
 
 def scoped() -> APIRouter:
-    r = APIRouter(prefix="/api/teams/{team}", tags=["data"])
+    r = APIRouter(prefix="/api/teams/{team}", tags=["data"], dependencies=[Applicable])
 
     @r.get(
         "/filters",
-        summary="List the windows one team can be scouted in",
-        description="Decision: which season or event window to scout this team in.\n\n"
-        "The seasons, events and patches the team has games in before the data cut, with game "
-        "counts, and the `window` values the team routes take. `ranges` lists every patch range "
-        "inside a season, an event or all games, with its count and, when it is not served, why. "
-        "Windows are seasons, events and patches, never day counts. For one window (`window`, "
-        "else the default of the team routes, echoed in `scope`): the `opponents`, `sides`, "
-        "`slices` (game numbers), `players`, `champions` and `roles` the routes answer for, with "
-        "their games; a value not listed gives 404 or 422.",
+        summary="List the values one team's filters take",
+        description="Decision: which season, event, patch or opponent to cut this team's "
+        "answers to.\n\n"
+        "The `seasons` and `events` (the `window` to send) and the `patches` the team has games "
+        "in before the data cut, with their game counts, never day counts; and, for one window "
+        "(`window`, else the default of the team routes, echoed in `window`), the `opponents` "
+        "the opponent routes answer for. A patch range is `window` "
+        '"patches-<first>-<last>" over two patches listed here. Game filters (`window`, '
+        "`opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer "
+        "counts, row filters (`player`, `role`, `champion`) its rows; a filter the route "
+        "cannot apply gives 422 `invalid_request`.",
         response_description="Filter values, newest first.",
         responses=problem(
             404,
@@ -111,8 +118,8 @@ def scoped() -> APIRouter:
     )
     def filters(
         team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
-    ) -> Filters:
+    ) -> FiltersOut:
         f = policy.filters(team, window, None, meta=True)
-        return catalog.filter_values(team, ScopeOut(window=f.window, played=f.games))
+        return catalog.filter_values(team, f.window, f.games, f.named)
 
     return r

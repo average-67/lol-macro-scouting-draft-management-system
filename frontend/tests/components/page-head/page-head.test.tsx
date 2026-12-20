@@ -1,40 +1,23 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { Rate } from '@/api/generated'
+import type { Share } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 
-const rate = (x: number, n: number): Rate => ({
-  x,
-  n,
-  unit: 'games',
-  low: null,
-  high: null,
-  thin: n < 8,
-})
-
-const win = (value: string, kind: string, played: number) => ({
-  value,
-  kind,
-  played,
-  first: null,
-  last: null,
-  thin: false,
-})
+const rate = (count: number, total: number): Share => ({ count, total })
 
 const FILTERS = {
-  scope: { window: '2026', played: 40 },
-  meta: null,
+  window: '2026',
+  games: 40,
   events: [],
-  seasons: [],
+  seasons: [
+    { value: '2026', games: 40 },
+    { value: '2025', games: 6 },
+  ],
   patches: [],
-  windows: [win('all', 'all', 142), win('2026', 'season', 40), win('2025', 'season', 6)],
+  opponents: [],
 }
 
-const TEAM = {
-  slug: 'cloud9-kia',
-  name: 'Cloud9 Kia',
-  events: ['LCS - Split 1 2026', 'LCS - Split 3 2026'],
-}
+const TEAM = { slug: 'cloud9-kia', name: 'Cloud9 Kia', region: 'North America', games: 40 }
 
 const state = vi.hoisted(() => ({
   path: '/teams/$team/players',
@@ -103,18 +86,18 @@ beforeEach(() => {
 
 const scopeLine = () => screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling
 
-it('names the page from the nav, the team with its league, and the scope as window and games', () => {
-  render(<PageHead answer={{ window: '2026', played: 40 }} />)
+it('names the page from the nav, the team with its region, and the scope as window and games', () => {
+  render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
-  expect(screen.getByText(/Cloud9 Kia, LCS/).textContent).toBe('{ Cloud9 Kia, LCS }')
+  expect(screen.getByText(/Cloud9 Kia, North America/).textContent).toBe(
+    '{ Cloud9 Kia, North America }',
+  )
   expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
   expect(scopeLine()?.className).toContain('text-muted-foreground')
 })
 
 it('takes the title and the game count from its props', () => {
-  render(
-    <PageHead title="Scouting Cloud9 Kia" answer={{ window: '2026', played: 40 }} games={12} />,
-  )
+  render(<PageHead title="Scouting Cloud9 Kia" answer={{ window: '2026', games: 40 }} games={12} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Scouting Cloud9 Kia')
   expect(scopeLine()?.textContent).toBe('Season 2026, 12 games')
 })
@@ -122,7 +105,7 @@ it('takes the title and the game count from its props', () => {
 it('notes the fallback window and asks /habits in the window the answer used', () => {
   state.search = { window: '2025' }
   state.window = '2025'
-  render(<PageHead answer={{ window: '2026', played: 40 }} />)
+  render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
   expect(
     screen.getByText(
@@ -137,7 +120,7 @@ it('fixed: reads its own window with no fallback note and no filters, and the KP
   state.path = '/teams/$team/jungle'
   state.search = { window: 'all' }
   state.window = 'all'
-  render(<PageHead fixed filters={['window']} answer={{ window: '2026', played: 78 }} />)
+  render(<PageHead fixed filters={['window']} answer={{ window: '2026', games: 78 }} />)
   expect(scopeLine()?.textContent).toBe('Season 2026, 78 games')
   expect(screen.queryByText(/has too few games/)).toBeNull()
   expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
@@ -145,7 +128,7 @@ it('fixed: reads its own window with no fallback note and no filters, and the KP
 })
 
 it('plain: no team line, no KPIs and no scope line', () => {
-  render(<PageHead title="Terms of service" plain answer={{ window: '2026', played: 40 }} />)
+  render(<PageHead title="Terms of service" plain answer={{ window: '2026', games: 40 }} />)
   expect(screen.queryByText(/Cloud9 Kia/)).toBeNull()
   expect(screen.queryByText('Games won')).toBeNull()
   expect(state.habits).not.toHaveBeenCalled()

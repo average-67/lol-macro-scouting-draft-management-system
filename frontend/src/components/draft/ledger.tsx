@@ -1,7 +1,10 @@
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Holds } from '@/components/shared/holds'
 import { Section } from '@/components/shared/section'
 import { ROLES } from '@/lib/draft/series'
+import { SeriesPools } from './fearless-pool'
+import { SeriesPlan, SeriesStart } from './series-card'
 import { cn } from '@/lib/utils'
 
 export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
@@ -10,6 +13,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
   return (
     <Section
       title="Counter-plan"
+      aside={<Holds kind="lane_flag" />}
       sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00."
     >
       <ul className="space-y-2">
@@ -36,18 +40,14 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
               </span>
               <span className="xn">
                 {o.lane_games} games in the role
-                {o.met.n > 0
-                  ? `, ${a.champion} behind in ${o.met.x}/${o.met.n} meetings`
+                {o.met.total > 0
+                  ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
                   : ', never met'}
               </span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 text-label text-faint">
-        There is no live win chance here: on the Accuracy page, calling winners from the draft did
-        no better than the season record alone.
-      </p>
     </Section>
   )
 }
@@ -56,8 +56,12 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
   const slugs = Object.keys(l.comfort_left)
   return (
     <>
+      <SeriesStart l={l} name={name} />
+      <SeriesPlan l={l} name={name} />
+      <SeriesPools l={l} name={name} />
       <Section
         title="Lane answers still open"
+        aside={<Holds kind="lane_flag" />}
         sub="For each pick in this game: champions expected to lead its lane by 250+ gold at 15:00"
       >
         {l.answers_left.length === 0 ? (
@@ -97,7 +101,9 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
                           <ChampionIcon name={o.champion} size={20} />
                           {o.champion} <span className="text-gold">+{o.edge_gold}</span>
                           <span className="xn">
-                            {o.met.n > 0 ? `${o.met.x}/${o.met.n} meetings` : 'never met'}
+                            {o.met.total > 0
+                              ? `${o.met.count}/${o.met.total} meetings`
+                              : 'never met'}
                           </span>
                         </li>
                       ))}
@@ -114,6 +120,7 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
 
       <Section
         title="Comfort picks left"
+        aside={<Holds kind="next_game_in_list" />}
         sub="Each player's pool champions (recent games, weighted) that are still open in the series"
       >
         <div className="grid gap-8 sm:grid-cols-2">
@@ -143,13 +150,8 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
         </div>
       </Section>
 
-      {(l.streak_ended.length > 0 || l.new_on_stage.length > 0) && (
-        <Section title="Ban streaks and new picks">
-          {l.streak_ended.map((s) => (
-            <p key={s.champion} className="border-b border-border py-2 text-muted-foreground">
-              {name(s.team)} banned {s.champion} in each of the last two games and left it open now.
-            </p>
-          ))}
+      {l.new_on_stage.length > 0 && (
+        <Section title="New picks on stage">
           {l.new_on_stage.map((n) => (
             <p
               key={`${n.game_number}${n.team}`}

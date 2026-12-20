@@ -1,11 +1,17 @@
-import type { Player, PlayersOut } from '@/api/generated'
+import { isSmall } from '@/lib/stats/count'
+import type { PlayersOut, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { ChampionIcon } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
+import { GamesPopover } from '@/components/shared/games-popover'
+import { PickChip } from '@/components/shared/pick-chip'
+import { PickIcon } from '@/components/shared/pick-icon'
+import { useHistoryGames } from '@/hooks/use-history-games'
+import { usePick } from '@/hooks/use-pick'
 import { Section } from '@/components/shared/section'
+import { TraitList } from '@/components/players/trait-list'
 import { Kpi, TableWrap } from '@/components/shared/viz'
 import {
   Table,
@@ -16,23 +22,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-const TAGS = { new_to_pro: 'New to pro', new_this_split: 'New this split' } as const
-
 function verdict(p: PlayersOut): Line[] {
-  const rookies = p.players.filter((pl) => pl.rookie || pl.tags?.includes('new_to_pro'))
-  const thin = p.players.filter((pl) => pl.thin)
+  const rookies = p.players.filter((pl) => pl.rookie)
+  const thin = p.players.filter((pl) => isSmall(pl.played))
   const items: Line[] = []
-  if (p.stale)
-    items.push({
-      lead: `Check the lineup: they have not played since ${p.event}.`,
-      rest: 'The league has played a later event without them.',
-    })
-  else if (p.kept !== null)
-    items.push({
-      lead: `${p.kept} of 5 players stayed from the previous event's core.`,
-      rest: <>Lineup from {p.event}.</>,
-    })
-  else items.push({ lead: `Lineup from ${p.event}.`, rest: 'No earlier event to compare it with.' })
+  if (p.event)
+    items.push({ lead: `Lineup from ${p.event}.`, rest: "The team's latest game in this window." })
   if (rookies.length > 0)
     items.push({
       lead: `${rookies.map((r) => r.name).join(', ')} ${rookies.length > 1 ? 'are' : 'is'} new to pro.`,
@@ -46,9 +41,32 @@ function verdict(p: PlayersOut): Line[] {
   return items
 }
 
+/** Games on one champion by one player, and the won ones, each opening its list. */
+function Games({ player, champion, won }: { player: string; champion: string; won?: ShareValue }) {
+  const all = useHistoryGames({ player, champion })
+  const wins = useHistoryGames({ player, champion, result: 'won' })
+  return (
+    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
+      <GamesPopover load={all} title={`${player} on ${champion}`}>
+        games
+      </GamesPopover>
+      {won && (
+        <>
+          {', '}
+          <GamesPopover load={wins} title={`${player} won on ${champion}`}>
+            won <Share value={won} compact />
+          </GamesPopover>
+        </>
+      )}
+    </span>
+  )
+}
+
 export function Body({ players: p }: { players: PlayersOut }) {
+  const { pick } = usePick()
   return (
     <>
+      <PickChip />
       <Verdict lines={verdict(p)} />
       <KpiStrip>
         {p.players.map((pl) => (
@@ -56,7 +74,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
             key={pl.name}
             label={`${pl.role ?? 'Player'}: ${pl.name}`}
             rate={pl.played}
-            note={pl.career !== null ? `${pl.career} pro games` : flags(pl) || undefined}
+            note={pl.rookie ? 'New to pro' : undefined}
           />
         ))}
       </KpiStrip>
@@ -66,26 +84,66 @@ export function Body({ players: p }: { players: PlayersOut }) {
           <Block
             key={pl.name}
             title={`${pl.name}, ${pl.role ?? 'role unknown'}`}
-            sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${pl.thin ? '. Few games: most picks will be outside this pool' : ''}`}
+            sub={`From pro games. Games on each champion out of ${pl.name}'s games; wins out of games on it${isSmall(pl.played) ? '. Few games: most picks will be outside this pool' : ''}`}
           >
             <BarList
+              hl={pick}
               items={pl.champions
-                .filter((c) => c.games.x > 0)
+                .filter((c) => c.games.count > 0)
                 .slice(0, 5)
                 .map((c) => ({
                   key: c.champion,
-                  icon: <ChampionIcon name={c.champion} size={22} />,
+                  icon: <PickIcon kind="champion" name={c.champion} size={22} />,
                   label: c.champion,
                   rate: c.games,
                   sub: (
-                    <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
-                      won <RateText rate={c.won} compact />
-                    </span>
+                    <>
+                      <Games player={pl.name} champion={c.champion} won={c.won} />
+                      {c.open_picked && c.open_picked.total > 0 && (
+                        <span className="ml-2 block text-caption text-muted-foreground max-sm:ml-0">
+                          picked when open <Share value={c.open_picked} compact />
+                        </span>
+                      )}
+                    </>
                   ),
                 }))}
             />
           </Block>
         ))}
+      </Grid2>
+
+      <Grid2>
+        {p.players
+          .filter((pl) => pl.traits?.length)
+          .map((pl) => (
+            <Block
+              key={pl.name}
+              title={`${pl.name}, how he plays`}
+              sub="His mean over the games with the measure, beside the role's league mean. Holds is shown for the top and bottom three of the role."
+            >
+              <TraitList traits={pl.traits ?? []} />
+            </Block>
+          ))}
+        {p.players
+          .filter((pl) => pl.before?.length)
+          .map((pl) => (
+            <Block
+              key={`before-${pl.name}`}
+              title={`${pl.name}, with other teams`}
+              sub="New to this lineup: his champions before, history only"
+            >
+              <BarList
+                hl={pick}
+                items={(pl.before ?? []).slice(0, 5).map((c) => ({
+                  key: c.champion,
+                  icon: <PickIcon kind="champion" name={c.champion} size={22} />,
+                  label: c.champion,
+                  rate: c.games,
+                  sub: <Games player={pl.name} champion={c.champion} won={c.won} />,
+                }))}
+              />
+            </Block>
+          ))}
       </Grid2>
 
       <Lineup p={p} />
@@ -103,7 +161,6 @@ function Lineup({ p }: { p: PlayersOut }) {
               <TableHead>Role</TableHead>
               <TableHead>Player</TableHead>
               <TableHead>Flags</TableHead>
-              <TableHead className="text-right">Pro games</TableHead>
               <TableHead className="text-right">Played for the team</TableHead>
               <TableHead className="text-right">Top champion lane</TableHead>
             </TableRow>
@@ -117,11 +174,10 @@ function Lineup({ p }: { p: PlayersOut }) {
                   {pl.name}
                 </TableCell>
                 <TableCell className="text-label text-muted-foreground">
-                  {flags(pl) || '—'}
+                  {pl.rookie ? 'New to pro' : '—'}
                 </TableCell>
-                <TableCell className="xn text-right">{pl.career ?? '—'}</TableCell>
                 <TableCell className="text-right">
-                  <RateText rate={pl.played} />
+                  <Share value={pl.played} />
                 </TableCell>
                 <TableCell className="text-right">
                   {pl.champions[0] ? (
@@ -146,12 +202,4 @@ function Lineup({ p }: { p: PlayersOut }) {
       )}
     </Section>
   )
-}
-
-const flags = (pl: Player) => {
-  const tags = pl.tags ?? []
-  return [
-    ...(pl.rookie && !tags.includes('new_to_pro') ? ['New to pro'] : []),
-    ...tags.map((t) => TAGS[t]),
-  ].join(', ')
 }

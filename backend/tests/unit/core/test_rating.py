@@ -1,6 +1,18 @@
 from datetime import UTC, datetime, timedelta
 
-from lol_draft.core.rating import FIT_FROM, READY, START, Ratings, band_of, walk
+import pytest
+
+from lol_draft.core.rating import (
+    FIT_FROM,
+    K_CHAMPION,
+    READY,
+    START,
+    Ratings,
+    band_of,
+    draft_chance,
+    draft_strength,
+    walk,
+)
 
 
 def _game(
@@ -81,3 +93,18 @@ def test_the_bands_cover_every_chance_once() -> None:
         "70_100",
         "70_100",
     ]
+
+
+def test_the_draft_term_is_zero_at_weight_zero_and_lifts_blue_with_a_positive_gap() -> None:
+    assert draft_chance(0.6, 0.0, 3.0) == pytest.approx(0.6)
+    assert draft_chance(0.6, 0.5, 0.0) == pytest.approx(0.6)
+    assert draft_chance(0.6, 0.5, 0.4) > 0.6 > draft_chance(0.6, 0.5, -0.4)
+
+
+def test_a_champions_strength_is_its_win_rate_shrunk_toward_half() -> None:
+    record = {"Ahri": [10, 10], "Zed": [0, 10]}
+    assert draft_strength(record, ["Ahri"]) == pytest.approx(
+        (10 + K_CHAMPION / 2) / (10 + K_CHAMPION)
+    )
+    assert draft_strength(record, ["Ahri"]) > 0.5 > draft_strength(record, ["Zed"])
+    assert draft_strength(record, ["Unseen"]) == 0.5

@@ -1,13 +1,24 @@
-import type { MatchupOut, Rate } from '@/api/generated'
+import type { MatchupOut, Share as ShareValue } from '@/api/generated'
 import { useForecastRoute } from '@/api/generated'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
+import { Holds } from '@/components/shared/holds'
+import { PickChip } from '@/components/shared/pick-chip'
 import { Kpi } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
-import { AimedBans, EmptyPools, Meetings, OpenWith, Options, SideByGame } from './matchup-blocks'
+import { BanImpact } from './ban-impact'
+import { LinesBlock } from './lines-block'
+import {
+  BansOnPlayers,
+  EmptyPools,
+  Meetings,
+  OpenWith,
+  Options,
+  SideByGame,
+} from './matchup-blocks'
 
 type Slugs = { team: string; opponent: string }
 
@@ -24,19 +35,20 @@ const REASONS = {
   no_shared_league: 'they have not played in the same league this season',
 } as const
 
-function Rec({ r }: { r?: Rate }) {
-  return r ? <RateText rate={r} className="[&>span:first-child]:text-foreground" /> : null
+function Rec({ r }: { r?: ShareValue }) {
+  return r ? <Share value={r} className="[&>span:first-child]:text-foreground" /> : null
 }
 
 function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Line {
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
-  const won = (slug: string) => s.records[slug] && `${s.records[slug]!.x}/${s.records[slug]!.n}`
+  const won = (slug: string) =>
+    s.records[slug] && `${s.records[slug]!.count}/${s.records[slug]!.total}`
   const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   return {
     lead:
-      s.word === 'clear_edge'
-        ? `${better} has the clearly better season record.`
+      s.word === 'edge'
+        ? `${better} has the edge on season record.`
         : s.word === 'close'
           ? 'The two season records are close.'
           : recordLine,
@@ -46,7 +58,7 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Li
       ) : (
         <>
           {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} />{' '}
-          in {s.season}. A gap of 15+ points in win share counts as a clear edge.
+          in {s.season}. A gap of 15+ points in win share counts as an edge.
         </>
       ),
   }
@@ -96,27 +108,37 @@ export function MatchupBody(props: BodyProps) {
   return (
     <>
       <Verdict lines={lines} />
+      {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
       <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
       <GonePicker gone={gone} />
+      <div className="mt-3 empty:hidden">
+        <PickChip />
+      </div>
       <Grid2>
         <Block
           title={`What will ${team} ban first?`}
+          aside={<Holds kind="ban_in_list" />}
           sub="Likeliest bans at the first step, from counted rates"
         >
           <Options options={pv?.bans} pending={preview.isPending} />
         </Block>
         <Block
           title={`What will ${team} pick first?`}
+          aside={<Holds kind="pick_first" />}
           sub="Likeliest first picks over all five roles"
         >
           <Options options={pv?.first_picks} pending={preview.isPending} />
         </Block>
-        <AimedBans m={m} team={team} opponent={opponent} />
+        <BanImpact opponent={slugs.opponent} name={opponent} window={m.window.key} />
+        <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} />
         <OpenWith m={m} team={team} opponent={opponent} slugs={slugs} />
         <SideByGame m={m} opponent={opponent} />
       </Grid2>
       <EmptyPools m={m} opponent={opponent} />
-      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
+      <BansOnPlayers m={m} team={team} opponent={opponent} />
+      {m.head_to_head && (
+        <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} slugs={slugs} />
+      )}
     </>
   )
 }

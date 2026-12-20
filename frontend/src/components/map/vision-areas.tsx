@@ -1,5 +1,6 @@
+import { pct } from '@/lib/stats/count'
 import { Block } from '@/components/shared/layout'
-import { RateText } from '@/components/shared/rate'
+import { Share } from '@/components/shared/count'
 import { Limited, TableWrap } from '@/components/shared/viz'
 import {
   Table,
@@ -43,7 +44,7 @@ export function AreaShares({
               <span className="relative h-2 rounded-[2px] bg-track">
                 <span
                   className="absolute inset-y-0 left-0 bg-chart-1"
-                  style={{ width: `${r.rate.n ? (100 * r.rate.x) / r.rate.n : 0}%` }}
+                  style={{ width: `${pct(r.rate)}%` }}
                 />
                 {r.league !== undefined && (
                   <span
@@ -53,8 +54,9 @@ export function AreaShares({
                   />
                 )}
               </span>
-              <RateText
-                rate={r.rate}
+              <Share
+                value={r.rate}
+                unit={noun}
                 className="text-right max-sm:whitespace-normal max-sm:[&_.xn]:inline-block"
               />
             </button>

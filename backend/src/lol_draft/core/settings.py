@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 RATE = 1200  # requests per client a minute
@@ -16,6 +17,20 @@ TITLE = "lol"  # GRID's short name of this app's game: the only title it downloa
 OPEN_ACCESS_KEY_VARS = {TITLE: "LOL_DRAFT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
 GRID = "grid"
+SINCE = date(2025, 1, 1)
+# Cloud9's league and the international events: the quick preset's page leagues
+INTERNATIONAL = ("Worlds", "MSI", "First Stand", "Americas Cup")
+C9_LEAGUES = ("LCS", "LTA North", "LTA Cross-Conference", *INTERNATIONAL)
+# the big regions' leagues and the internationals: teams of these get pages by default
+PAGE_LEAGUES = (
+    *C9_LEAGUES,
+    "LTA South",
+    "LCK",
+    "LPL",
+    "LEC",
+    "LCP",
+    "CBLOL",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +52,16 @@ class Settings:
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
     # the sources `evaluate` and `export` read from the build database
     sources: tuple[str, ...] = (GRID,)
+    # games before this day are not read (None: all); the leagues whose teams get team pages, and
+    # every team that played Cloud9 (empty: every team); `quick` presets both for daily work
+    since: date | None = None
+    page_leagues: tuple[str, ...] = ()
+    quick: bool = False
+
+    def __post_init__(self) -> None:
+        if self.quick:
+            object.__setattr__(self, "since", date(date.today().year, 1, 1))  # noqa: DTZ011
+            object.__setattr__(self, "page_leagues", C9_LEAGUES)
 
     @property
     def open_access_dir(self) -> Path:  # this game's folder under the root
@@ -64,4 +89,16 @@ class Settings:
             sources=tuple(
                 s.strip() for s in (env.get("LOL_DRAFT_SOURCES") or GRID).split(",") if s.strip()
             ),
+            since=_since(env.get("LOL_DRAFT_SINCE")),
+            page_leagues=_leagues(env.get("LOL_DRAFT_PAGE_LEAGUES")),
+            quick=env.get("LOL_DRAFT_QUICK") == "1",
         )
+
+
+# unset: the default; set but empty: no limit
+def _since(raw: str | None) -> date | None:
+    return SINCE if raw is None else date.fromisoformat(raw) if raw.strip() else None
+
+
+def _leagues(raw: str | None) -> tuple[str, ...]:
+    return PAGE_LEAGUES if raw is None else tuple(n.strip() for n in raw.split(",") if n.strip())

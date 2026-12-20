@@ -82,7 +82,7 @@ def test_no_meta_window_under_ten_games(tmp_path: Path) -> None:
     found = _filters_of(tmp_path, [("16.1", "Cup", 4), ("16.2", "Cup", 5)])
 
     assert found.meta is None
-    assert [w.value for w in found.windows] == ["all", "2026", "cup", "last-5"]
+    assert [w.value for w in found.windows] == ["all", "2026", "cup"]
 
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
@@ -134,29 +134,6 @@ def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
     assert f"2026~patches-16.1-16.{MAX_SPAN + 1}" in unavailable
 
 
-def test_last_n_windows_are_listed_with_kind_last(tmp_path: Path) -> None:
-    found = _filters_of(tmp_path, [("16.1", "Cup", 12), ("16.2", "Cup", 12)])
-
-    last = {w.value: (w.played, w.kind) for w in found.windows if w.kind == "last"}
-    assert last == {"last-5": (5, "last"), "last-10": (10, "last"), "last-20": (20, "last")}
-
-
-def test_last_n_needs_more_games_than_n(tmp_path: Path) -> None:
-    found = _filters_of(tmp_path, [("16.1", "Cup", 12)])
-
-    values = {w.value for w in found.windows} | {u.value for u in found.unavailable}
-    assert {"last-5", "last-10"} <= values
-    assert "last-20" not in values
-
-
-# six games in one event: the latest five differ from the season and the event by one game
-def test_last_n_is_served_for_every_team(tmp_path: Path) -> None:
-    found = _filters_of(tmp_path, [("16.1", "Cup", 6)])
-
-    assert "last-5" in {w.value for w in found.windows}
-    assert not {u.value for u in found.unavailable} & {"last-5"}
-
-
 def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_league(
     tmp_path: Path,
 ) -> None:
@@ -200,6 +177,5 @@ def test_every_window_entry_carries_its_first_and_last_date(tmp_path: Path) -> N
 
     dates = {w.value: (w.first, w.last) for w in [*found.windows, *found.unavailable]}
     assert dates["all"] == ("2026-01-10", "2026-01-11")
-    assert dates["last-5"] == ("2026-01-11", "2026-01-11")
     assert all(first and last and first <= last for first, last in dates.values())
     assert dates["2026"] == dates["all"]

@@ -6,6 +6,10 @@ export type Fix = 'wider' | 'reset' | 'retry' | 'start' | 'none'
 
 export const CODES: Record<string, { text: string; fix: Fix }> = {
   no_games_in_window: { text: 'No games for this filter. Try Season or All.', fix: 'wider' },
+  no_round_detail: {
+    text: 'No in-game detail in this window: these games come from result-only data. Pick an earlier window.',
+    fix: 'wider',
+  },
   window_not_found: {
     text: "This window doesn't exist for this team. Try Season or All.",
     fix: 'wider',
@@ -22,6 +26,7 @@ export const CODES: Record<string, { text: string; fix: Fix }> = {
     text: "That one isn't in the data. Pick another from the list.",
     fix: 'none',
   },
+  league_not_found: { text: "That league isn't in the data. Pick another league.", fix: 'reset' },
   map_not_found: { text: "That map isn't in the data. Pick another map.", fix: 'reset' },
   map_required: { text: 'Pick a map first.', fix: 'none' },
   invalid_request: {

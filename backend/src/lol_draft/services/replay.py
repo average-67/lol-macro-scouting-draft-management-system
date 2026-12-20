@@ -1,13 +1,11 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Rate
-from lol_draft.core.rules import DRAFT_LISTS
-from lol_draft.schemas.enums import CheckKey, Unit
-from lol_draft.schemas.replay import ReplayEntry, ReplayGame, ReplayIndexOut, ReplayOut, ReplayStep
+from lol_draft.core.evidence import Share
+from lol_draft.schemas.replay import ReplayGame, ReplayOut, ReplayStep
 
 if TYPE_CHECKING:
-    from lol_draft.schemas.reference import ReplayRecord
+    from lol_draft.schemas.evaluation import ReplayRecord
 
 FIRST_STEP = 1  # the team that takes step 1 has first selection
 
@@ -58,7 +56,7 @@ class Replays:
                         champion=r.champion,
                         shown=r.shown,
                         hit=r.hit,
-                        running=Rate(x=hits, n=scored, unit=Unit.steps),
+                        running=Share(count=hits, total=scored),
                     )
                 )
             games.append(
@@ -70,22 +68,9 @@ class Replays:
             )
         key = self.keys[series]
         return ReplayOut(
-            evidence=DRAFT_LISTS[CheckKey.draft_lists],
-            test=CheckKey.draft_lists,
             key=key,
             date=key[:10],
             opponent=self.slugs[other],
-            hit=Rate(x=hits, n=scored, unit=Unit.steps),
+            hit=Share(count=hits, total=scored),
             games=games,
         )
-
-
-def index(replays: dict[str, ReplayOut]) -> ReplayIndexOut:
-    found = sorted(replays.values(), key=lambda r: (r.date, r.key), reverse=True)
-    return ReplayIndexOut(
-        evidence=DRAFT_LISTS[CheckKey.draft_lists],
-        test=CheckKey.draft_lists,
-        matches=[
-            ReplayEntry(key=r.key, date=r.date, opponent=r.opponent, hit=r.hit) for r in found
-        ],
-    )

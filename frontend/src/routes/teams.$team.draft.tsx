@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import type { ScopeOut } from '@/api/generated'
+import type { Answer } from '@/hooks/page-scope'
 import { useChampions, useDraftHabits, useTeams } from '@/api/generated'
 import { AllOptions } from '@/components/draft/all-options'
 import { FearlessHistory } from '@/components/draft/fearless-history'
@@ -14,6 +14,7 @@ import {
   TeamFields,
 } from '@/components/draft/series-controls'
 import { SideColumn } from '@/components/draft/side-column'
+import { WinChance } from '@/components/draft/win-chance'
 import { StepPanel } from '@/components/draft/step-panel'
 import { PageHead } from '@/components/page-head/page-head'
 import { Section } from '@/components/shared/section'
@@ -55,7 +56,7 @@ function DraftHelper() {
   if (!us)
     return (
       <>
-        <PageHead answer={habits?.scope} filters={['window']}>
+        <PageHead answer={habits} filters={['window']}>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <TeamFields sides={sides} />
           </div>
@@ -67,7 +68,7 @@ function DraftHelper() {
         )}
       </>
     )
-  return <DraftSeries sides={{ ...sides, us }} answer={habits?.scope} window={search.window} />
+  return <DraftSeries sides={{ ...sides, us }} answer={habits} window={search.window} />
 }
 
 function DraftSeries({
@@ -76,7 +77,7 @@ function DraftSeries({
   window,
 }: {
   sides: Sides
-  answer?: ScopeOut
+  answer?: Answer
   window?: string
 }) {
   const { us, them, name } = sides
@@ -132,6 +133,7 @@ function DraftSeries({
         </Section>
       )}
       {b && s.live && !isFinished(s.current) && <AllOptions b={b} us={us} onAdd={s.add} />}
+      {b && <WinChance b={b} name={name} us={us} />}
       {l && <Plan l={l} us={us} name={name} />}
       {l && <LedgerView l={l} name={name} />}
       <FearlessHistory team={them} name={name(them)} window={window} />

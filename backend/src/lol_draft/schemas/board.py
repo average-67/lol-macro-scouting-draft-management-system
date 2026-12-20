@@ -1,11 +1,12 @@
 from pydantic import Field
 
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.drafter import Option, StepOptions
 from lol_draft.schemas.enums import Role
-from lol_draft.schemas.rating import WinEstimate
+from lol_draft.schemas.rating import BoardWin
 from lol_draft.schemas.rules import SeriesState
+from lol_draft.schemas.window import Window
 
 
 class LaneMatch(Out):
@@ -19,9 +20,13 @@ class LaneMatch(Out):
         description="Expected lane gold lead at 15:00 of the first team's champion; negative "
         "when it is expected behind."
     )
-    met: Rate = Field(
-        description="x = meetings where the first team's champion was ahead at 15:00; "
-        "n = meetings of the two in this role."
+    rank: int = Field(
+        description="1 = the matchup where the first team's champion is expected furthest ahead "
+        "among the matchups listed, so the last is the weakest; ties keep the role order."
+    )
+    met: Share = Field(
+        description="count = meetings where the first team's champion was ahead at 15:00; "
+        "total = meetings of the two in this role."
     )
 
 
@@ -29,6 +34,10 @@ class LaneMatch(Out):
 class CountsWindow(Out):
     """What the draft lists count: the latest league games and each player's and team's last."""
 
+    window: Window = Field(
+        description="The league window counted: kind `meta`, `patches` its first and last patch, "
+        "`key` the range as team routes take it."
+    )
     league_games: int = Field(description="League games in the meta window (the latest 60).")
     patches: dict[str, int] = Field(
         description="Patch -> league games counted on it, most games first."
@@ -45,12 +54,11 @@ class Board(Out):
         description="Team slug -> role -> the player of the team's latest game in that role; "
         "their pools are in /api/teams/{team}/players."
     )
-    win: WinEstimate | None = Field(
+    win: BoardWin | None = Field(
         default=None,
         description="The first team's chance of winning a game against the second, from their "
-        "ratings and the side, before any draft term (`draft_adds` says whether picks add "
-        "to it); null when either team has under 10 rated games or it is not calibrated; `ready` "
-        "is always true when present.",
+        "ratings and the side, before the draft; null when either team has under 10 rated "
+        "games or it is not calibrated.",
     )
     options: StepOptions | None = Field(
         default=None,

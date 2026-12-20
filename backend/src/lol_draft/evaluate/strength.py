@@ -5,11 +5,11 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from lol_draft.core.evidence import Evidence, Rate
+from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.stats import cluster_gain
 from lol_draft.dao.build_reads import results
-from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic, Unit
-from lol_draft.schemas.reference import TestNote
+from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic
+from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.matchup import SeasonRecords
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ def strength_test(build: Engine) -> TestNote:
     called: list[tuple[int, str, bool, bool]] = []  # season, series, favourite won, blue won
     for g in rows:
         word, favourite, _ = records.call(g["season"], g["blue"], g["red"])
-        if word == StrengthWord.clear_edge and favourite is not None:
+        if word == StrengthWord.edge and favourite is not None:
             called.append(
                 (g["season"], g["series"], favourite == g["winner"], g["blue"] == g["winner"])
             )
@@ -49,8 +49,8 @@ def strength_test(build: Engine) -> TestNote:
         value=round(won / n - blue / n, 4),
         low=round(span[0], 4),
         high=round(span[1], 4),
-        hit=Rate(x=won, n=n, unit=Unit.games),
-        league=Rate(x=blue, n=n, unit=Unit.games),
+        hit=Share(count=won, total=n),
+        league=Share(count=blue, total=n),
         games=n,
         clusters=len(clusters),
         season=latest,

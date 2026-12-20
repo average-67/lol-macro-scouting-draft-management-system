@@ -8,6 +8,6 @@ FORBIDDEN_COLUMNS = frozenset({"game_id", "series_id", "player_id", "team_id"})
 RATE_KEYS = frozenset({"x", "n", "unit"})
 
 
-# the shape of a published Rate, read from a dict
+# the shape of a published Share, read from a dict
 def is_rate(d: dict) -> bool:
     return d.keys() >= RATE_KEYS

@@ -169,7 +169,8 @@ class OpenRows:
                 "event": item.event,
                 "league": league_of(item.event),
                 "split": item.event,
-                "season": season_of(item.event),
+                # an event name without a year ("CBLOL - COPA CBLOL") takes the year it was played
+                "season": season_of(item.event) or (start.year if start else None),
                 "stage": item.stage,
                 "patch": ".".join(version.split(".")[:2]) if version else None,
                 "started_at": start,

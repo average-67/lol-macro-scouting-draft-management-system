@@ -6,10 +6,9 @@ from typing import TYPE_CHECKING, Self
 from sqlalchemy import case, select
 
 from lol_draft.core.draft import ROLES, SHOWN_GAMES, League, pooled, presence_of, rates_of
-from lol_draft.core.evidence import Rate
+from lol_draft.core.evidence import Share
 from lol_draft.core.rating import Fit, Ratings
 from lol_draft.dao.app_schema import COUNTERS, lineups, team_champions, team_goals
-from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -57,6 +56,8 @@ class _Loaded:
     answers: dict[tuple[str, str], Counter[str]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
+    replies: dict[tuple[str, str, str, str], tuple[int, Counter[str]]] = field(default_factory=dict)
+    reply_events: dict[str, str] = field(default_factory=dict)
     pairs: dict[str, Counter[tuple[str, str | None]]] = field(
         default_factory=lambda: defaultdict(Counter)
     )
@@ -66,6 +67,8 @@ class _Loaded:
     main: dict[str, str] = field(default_factory=dict)
     ratings: list[tuple[str, float, int, int]] = field(default_factory=list)
     fit: Fit = field(default_factory=Fit)
+    draft_term: tuple[float, int, float] = (0.0, 0, 0.0)
+    records: dict[str, list[int]] = field(default_factory=dict)
     strength: dict[str, dict[str, tuple[int, float]]] = field(
         default_factory=lambda: defaultdict(dict)
     )
@@ -121,6 +124,12 @@ class _Loaded:
         role, enemy, champion, k = row
         self.answers[role, enemy][champion] = k
 
+    def _pick_reply(self, row: tuple) -> None:
+        event, team, rule, trigger, champion, k, games = row
+        self.replies.setdefault((event, team, rule, trigger), (games, Counter()))[1][champion] = k
+        if team:
+            self.reply_events[team] = event
+
     def _pairs(self, row: tuple) -> None:
         mate, role, champion, k = row
         self.pairs[mate][champion, role] = k
@@ -141,7 +150,12 @@ class _Loaded:
         self.ratings.append(row)
 
     def _rating_fit(self, row: tuple) -> None:
-        self.fit = Fit(*row)
+        scale, side, *draft = row
+        self.fit, self.draft_term = Fit(scale, side), (draft[0], draft[1], draft[2])
+
+    def _champion_record(self, row: tuple) -> None:
+        champion, games, wins = row
+        self.records[champion] = [wins, games]
 
     def _lane_strength(self, row: tuple) -> None:
         role, champion, games, strength = row
@@ -203,10 +217,10 @@ class CounterDao:
         league = League(self._c.meta, self._c.meta_games, self._presence)
         return rates_of(own, total, role, gone, league)
 
-    def shown_games(self, player: str, champion: str) -> Rate:
+    def shown_games(self, player: str, champion: str) -> Share:
         games, counts = self._c.pool.get(player, (0, {}))
         x = sum(counts.get(champion, [0, 0])[:2])
-        return Rate(x=x, n=min(games, SHOWN_GAMES), unit=Unit.games)
+        return Share(count=x, total=min(games, SHOWN_GAMES))
 
     def team_picks_in(self, team: str, phase: int) -> tuple[Counter[tuple[str, str | None]], int]:
         n, counts = self._c.picks.get(team, (0, Counter()))
@@ -238,6 +252,16 @@ class CounterDao:
     def answers(self, role: str, enemy: str) -> Counter[str]:
         return self._c.answers.get((role, enemy), Counter())
 
+    # the event of the team's latest game: its reply lists are of that event
+    def reply_event(self, team: str) -> str | None:
+        return self._c.reply_events.get(team)
+
+    # champion -> picks after the trigger, and the team-games the trigger came up in; team "" is
+    # the league, event "all" every event, trigger "" the unconditioned list
+    def replies(self, event: str, team: str, rule: str, trigger: str) -> tuple[Counter[str], int]:
+        n, counts = self._c.replies.get((event, team, rule, trigger), (0, Counter()))
+        return counts, n
+
     def pairs(self, mate: str) -> Counter[tuple[str, str | None]]:
         return self._c.pairs.get(mate, Counter())
 
@@ -260,6 +284,14 @@ class CounterDao:
 
     def team_ratings(self) -> Ratings:
         return Ratings.stored(self._c.ratings, self._c.fit)
+
+    # the win_draft test's (weight, games, Brier gain); weight 0 when it did not run
+    def draft_term(self) -> tuple[float, int, float]:
+        return self._c.draft_term
+
+    # champion -> [wins, games] over every game up to the export
+    def champion_records(self) -> dict[str, list[int]]:
+        return self._c.records
 
     def lane_strength(self, role: str) -> dict[str, tuple[int, float]]:
         return self._c.strength.get(role, {})

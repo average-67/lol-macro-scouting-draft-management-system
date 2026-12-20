@@ -1,23 +1,55 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useReference } from '@/api/generated'
-import { AccuracyBody } from '@/components/accuracy/accuracy-body'
+import { AccuracyResult, type AccuracyOut } from '@/api/generated'
+import { ClaimLookup } from '@/components/accuracy/claim-lookup'
+import {
+  HeldBlock,
+  SummaryStrip,
+  HistoryBlock,
+  TooFewBlock,
+} from '@/components/accuracy/accuracy-sections'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { ok } from '@/lib/query/api'
+import { Grid2, Verdict } from '@/components/shared/layout'
+import { useAccuracyTable } from '@/hooks/use-accuracy'
 
-export const Route = createFileRoute('/accuracy')({ component: Reference })
+export const Route = createFileRoute('/accuracy')({ component: Accuracy })
 
-function Reference() {
-  const q = useReference({ query: { staleTime: Infinity } })
-  const r = ok(q.data)
+function Accuracy() {
+  const { q, data } = useAccuracyTable()
   return (
     <>
       <PageHead
-        title="Can you trust the draft lists?"
-        sub="Each list is tested against real later games, across every team in the data."
+        title="How sure are we?"
+        sub="Each call is tested against real later games, across every team in the data."
         plain
       />
       <Status pending={q.isPending} res={q.data} />
-      {r && <AccuracyBody r={r} />}
+      {data && <Body r={data} />}
+      <ClaimLookup />
+    </>
+  )
+}
+
+function Body({ r }: { r: AccuracyOut }) {
+  const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
+  const held = by(AccuracyResult.holds_up)
+  const tested = r.rows.length - by(AccuracyResult.too_few_games).length
+  return (
+    <>
+      <Verdict
+        lines={[
+          {
+            lead: `${held.length} of ${tested} calls held up on games the rule never saw.`,
+            rest: 'The rest are shown as what happened, not as a forecast.',
+          },
+        ]}
+        empty="No test results yet."
+      />
+      <SummaryStrip rows={r.rows} />
+      <Grid2>
+        <HeldBlock rows={held} />
+        <HistoryBlock rows={by(AccuracyResult.record_only)} kinds={r.history_only} />
+      </Grid2>
+      <TooFewBlock rows={by(AccuracyResult.too_few_games)} />
     </>
   )
 }

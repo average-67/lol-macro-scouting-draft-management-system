@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
 import { WindowChips } from '@/components/filters/window-fields'
-import { RANGE_RULE, windowFields } from '@/components/filters/window-parts'
+import { windowFields } from '@/components/filters/window-parts'
 import { Options } from '@/components/filters/select'
 
 globalThis.ResizeObserver ??= class {
@@ -16,11 +16,11 @@ const props = (more: Partial<PanelProps>): PanelProps => ({
   windows: [
     { value: 'all', label: 'All games', kind: 'all', count: 40 },
     {
-      value: 'last-10',
-      label: 'Last 10',
-      kind: 'last',
+      value: 'cup-2026',
+      label: 'Cup 2026',
+      kind: 'event',
       count: 10,
-      off: 'No games for this team on Bind in Last 10',
+      off: 'No games for this team on Bind in Cup 2026',
     },
   ],
   window: 'all',
@@ -38,12 +38,12 @@ const chips = (p: PanelProps) =>
     </ul>,
   )
 
-it('keeps the reason a recent window already carries when the panel has none of its own', () => {
-  const recent = windowFields(props({})).find((f) => f.key === 'window-recent')!
+it('keeps the reason an event window already carries when the panel has none of its own', () => {
+  const recent = windowFields(props({})).find((f) => f.key === 'window-event')!
   render(<Options f={recent} done={() => {}} />)
-  const option = screen.getByRole('option', { name: /^Last 10/ })
+  const option = screen.getByRole('option', { name: /^Cup 2026/ })
   expect(option.getAttribute('aria-disabled')).toBe('true')
-  expect(option.textContent).toContain('No games for this team on Bind in Last 10')
+  expect(option.textContent).toContain('No games for this team on Bind in Cup 2026')
 })
 
 const seasonPage = (window: string) =>
@@ -64,7 +64,7 @@ const seasonPage = (window: string) =>
         count: 10,
         also: ['2026~patches-12.08-13.00'],
       },
-      { value: 'last-10', label: 'Last 10', kind: 'last', count: 10 },
+      { value: 'cup-2026', label: 'Cup 2026', kind: 'event', count: 10 },
     ],
     patches: [
       { value: '12.08', label: '12.08' },
@@ -80,11 +80,11 @@ it('offers no reset while every window chip is at the page default', () => {
   expect(screen.queryAllByRole('button', { name: /^Reset/ })).toHaveLength(0)
 })
 
-it('keeps event and recent out of the chips and in the filters panel', () => {
+it('keeps event out of the chips and in the filters panel', () => {
   const p = seasonPage('patches-12.08-13.00')
   chips(p)
-  expect(screen.queryByRole('button', { name: /^Edit (event|recent):/ })).toBeNull()
-  expect(windowFields(p).map((f) => f.label)).toEqual(['Recent'])
+  expect(screen.queryByRole('button', { name: /^Edit event:/ })).toBeNull()
+  expect(windowFields(p).map((f) => f.label)).toEqual(['Event'])
 })
 
 it('resets one chip to its default and keeps the others when the result is served', () => {
@@ -94,23 +94,4 @@ it('resets one chip to its default and keeps the others when the result is serve
   expect(p.onWindow).toHaveBeenLastCalledWith('all')
   fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
   expect(p.onWindow).toHaveBeenLastCalledWith('2026~patches-12.08-13.00')
-})
-
-it('greys a range that is not served with its count and the range rule', () => {
-  chips(
-    props({
-      window: 'patches-10.00-10.00',
-      patches: [
-        { value: '10.00', label: '10.00' },
-        { value: '11.00', label: '11.00' },
-      ],
-      unavailable: { 'patches-10.00-11.00': 3 },
-    }),
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Edit patch: Patch: 10.00' }))
-  fireEvent.click(screen.getByRole('button', { name: /^to/i }))
-  const option = screen.getByRole('option', { name: /^11\.00/ })
-  expect(option.getAttribute('aria-disabled')).toBe('true')
-  expect(option.textContent).toContain('3 maps')
-  expect(option.textContent).toContain(RANGE_RULE)
 })
