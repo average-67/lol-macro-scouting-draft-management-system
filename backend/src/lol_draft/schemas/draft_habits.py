@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import BanImpactCode, RepeatKind, Side
+from lol_draft.schemas.enums import AccuracyKind, BanImpactCode, RepeatKind, Side
 from lol_draft.schemas.fearless import Fearless
 from lol_draft.schemas.window import Windowed
 
@@ -20,6 +20,11 @@ class Record(Out):
 
 class BanImpact(Out):
     """How the team's results differ when its player's champion is banned against it or open."""
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.ban_impact,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     banned: Share = Field(
         description="count = games they won; total = their games where the champion was in their "

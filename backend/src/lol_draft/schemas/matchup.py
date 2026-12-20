@@ -4,7 +4,7 @@ from lol_draft.core.evidence import HISTORY_NOTE, Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.common import Suggestion
 from lol_draft.schemas.draft_habits import ChampionCount
-from lol_draft.schemas.enums import StrengthReason, StrengthWord
+from lol_draft.schemas.enums import AccuracyKind, StrengthReason, StrengthWord
 from lol_draft.schemas.players import PoolChampion
 from lol_draft.schemas.rating import WinEstimate
 from lol_draft.schemas.window import Windowed
@@ -51,6 +51,17 @@ class EmptyPool(Out):
     )
 
 
+class PlayerBans(Out):
+    """How often `team`'s bans against `opponent` hit one player's comfort pool."""
+
+    player: str = Field(description="`opponent`'s current player, as the data names him.")
+    count: int = Field(
+        description="Meetings where `team` banned a champion of his comfort pool (decayed score "
+        "of his games, half-life 20, at least 1.5)."
+    )
+    total: int = Field(description="Meetings of `team` and `opponent` in the window.")
+
+
 class GameSide(Out):
     """How `opponent` started one game number of a series, over every series in the window."""
 
@@ -65,6 +76,11 @@ class GameSide(Out):
 
 class HeadToHead(Out):
     """What happened when `team` met `opponent` in the window: records, starts, champions."""
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.head_to_head,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     games: Share = Field(description="count = games `team` won; total = games against `opponent`.")
     series_won: Share = Field(
@@ -106,6 +122,11 @@ class MatchupOut(Windowed):
     head_to_head: HeadToHead | None = Field(
         default=None,
         description="Past meetings of `team` and `opponent` in the window; null under 2 games.",
+    )
+    bans_on_player: list[PlayerBans] = Field(
+        description="Per `opponent` player, top to support: in how many meetings `team` banned a "
+        "champion of his comfort pool. A record: the held-out test (ban targeting by player) "
+        "failed, so it is no forecast; empty under 2 meetings."
     )
     side_by_game: list[GameSide] = Field(
         description="`opponent`'s side and pick order per game number, 1-5, those with games."

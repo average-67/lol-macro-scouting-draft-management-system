@@ -6,9 +6,10 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.windows import ALL
-from lol_draft.schemas.enums import Role
+from lol_draft.schemas.enums import PoolSource, Role
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
 from lol_draft.services import traits
+from lol_draft.services.pools import OPEN, ban_states
 from lol_draft.services.rows import careers, player_rows_by
 
 if TYPE_CHECKING:
@@ -22,12 +23,21 @@ ALSO_PLAYED_GAMES = 5
 ROOKIE_GAMES = 15
 
 
+# the player's games where the champion was open to the team: how often he picked it
+def _open_picked(
+    mine: list[Row], champion: str, states: dict[tuple[str, str], dict[str, str]]
+) -> Share:
+    open_ = [r for r in mine if states.get((r["game"], r["team"]), {}).get(champion) == OPEN]
+    return Share(count=sum(r["champion"] == champion for r in open_), total=len(open_))
+
+
 # the record on each champion, for the prep sheet: shown as wins/games, never as a strength alone
 def _player(
     mine: list[Row],
     who: tuple[str, str | None],  # name, role
     team_games: int,
     career: tuple[int, bool] | None,
+    states: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> Player:
     played = Counter(r["champion"] for r in mine if r["champion"] is not None)
     wins = Counter(r["champion"] for r in mine if r["champion"] is not None and r["win"])
@@ -38,11 +48,14 @@ def _player(
         name=name,
         role=Role(role) if role else None,
         played=Share(count=len(mine), total=team_games),
+        source=PoolSource.pro_games,
+        games=len(mine),
         champions=[
             PoolChampion(
                 champion=c,
                 games=Share(count=n, total=len(mine)),
                 won=Share(count=wins[c], total=n),
+                open_picked=_open_picked(mine, c, states) if states is not None else None,
             )
             for c, n in ranked(played)
         ],
@@ -87,12 +100,13 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
     event = rows[-1]["event"] if rows else ""
     new = newcomers([r for r in everything if not r["placeholder"]], event)
 
+    states = ban_states(conn)
     found = traits.table(conn, window)
     everyone_by_player = player_rows_by(conn, ALL, "player")
 
     def player(p: str, role: str | None, *, lined: bool = False) -> Player:
         mine = [r for r in sliced if r["player"] == p]
-        out = _player(mine, (handle[p], role), team_games, known.get(p))
+        out = _player(mine, (handle[p], role), team_games, known.get(p), states)
         if lined and role:
             out = out.model_copy(
                 update={"traits": traits.of_player(mine, role, team, found, len(mine))}

@@ -20,6 +20,7 @@ from lol_draft.schemas.matchup import (
     GameSide,
     HeadToHead,
     MatchupOut,
+    PlayerBans,
     SeasonStrength,
     WinEstimate,
 )
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
 CUTOFF_POINTS = 15  # 14-strength: fixed, never refitted per window or league
 MIN_SEASON_GAMES = 10
+MIN_MEETINGS = 2  # bans against an opponent are listed from two meetings
 THIN_POOL = 1  # comfort champions: one ban, or two, empties the pool
 
 
@@ -148,6 +150,23 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
     ]
 
 
+# per opponent player: the meetings where `team` banned a champion of his comfort pool
+def bans_on_player(
+    rows: list[TeamGame], team: str, opponent: str, comfort: dict[str, list[str]]
+) -> list[PlayerBans]:
+    met = [r for r in rows if r.team == team and r.opponent == opponent]
+    if len(met) < MIN_MEETINGS:
+        return []
+    return [
+        PlayerBans(
+            player=player,
+            count=sum(bool(_bans(r) & set(pool)) for r in met),
+            total=len(met),
+        )
+        for player, pool in comfort.items()
+    ]
+
+
 def side_by_game(rows: list[TeamGame], team: str) -> list[GameSide]:
     groups = {
         number: [r for r in rows if r.team == team and r.number == number]
@@ -233,6 +252,7 @@ def build(
         our_bans=bans_against(rows, team, opponent) if met else [],
         their_bans=bans_against(rows, opponent, team) if met else [],
         head_to_head=head_to_head(rows, team, opponent),
+        bans_on_player=bans_on_player(rows, team, opponent, comfort),
         side_by_game=side_by_game(rows, opponent),
         empty_pools=empty_pools(conn, window, opponent, comfort),
     )

@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.enums import AccuracyKind
 
 
 class WinEstimate(Out):
@@ -9,6 +10,11 @@ class WinEstimate(Out):
 
     The draft adds nothing to it; /api/accuracy has the `win_estimate` row.
     """
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.win_estimate,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     blue: int = Field(description="`team`'s chance of winning a game on blue, percent.")
     red: int = Field(description="`team`'s chance of winning a game on red, percent.")
