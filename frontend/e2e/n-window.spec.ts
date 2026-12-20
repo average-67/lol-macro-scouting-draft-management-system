@@ -23,7 +23,7 @@ const watchScopes = (page: Page, data = DATA) => {
   page.on('response', async (r) => {
     if (!data.test(r.url()) || r.status() !== 200) return
     const body = await r.json().catch(() => undefined)
-    if (body?.scope?.window) windows.add(body.scope.window)
+    if (body?.window) windows.add(body.window)
   })
   return { windows, asked }
 }
