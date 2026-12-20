@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 // shortcut: one pinned Data Dragon version for every icon, spell and the map; read the latest from versions.json when patches matter.
 const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
-const DDRAGON = `${CDN}/img/champion`
+export const DDRAGON = `${CDN}/img/champion`
 /** Summoner's Rift, the map behind Vision and fights and its Start tile. */
 export const MAP_IMAGE = `${CDN}/img/map/map11.png`
 
