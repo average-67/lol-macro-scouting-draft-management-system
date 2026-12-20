@@ -76,10 +76,12 @@ def lane_matches(counts: CounterDao, teams: tuple[str, str], picked: Picked) -> 
                 role=Role(role),
                 champions={first: mine[role], second: theirs[role]},
                 edge_gold=round(edge.edge) if edge else 0,
+                rank=0,
                 met=Share(count=edge.behind if edge else 0, total=edge.met if edge else 0),
             )
         )
-    return out
+    order = sorted(range(len(out)), key=lambda i: -out[i].edge_gold)
+    return [m.model_copy(update={"rank": order.index(i) + 1}) for i, m in enumerate(out)]
 
 
 def window(counts: CounterDao) -> CountsWindow:

@@ -82,3 +82,12 @@ Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lan
 | `/objectives` | `control_wards` gone; `first_takes[]` gain `clock` and `league_clock` (median seconds when the team took it first, null under 2) |
 
 Needs a re-ingest: the old build database has no `team_checkpoints` or `objective_takes`.
+
+## Golden S5 and S7 (vision before objectives, lane order)
+
+| Route | Change |
+| -- | -- |
+| `/objectives` | new `vision_before[{objective, with_ward {count,total}, games_with_data, no_data_games}]` for dragon, baron, atakhan, grubs, tower: takes with a Control Ward placed by the team in the zone in the 90 s before. A record, no `/accuracy` row. Games of 2026-01 to 2026-06 are left out (`no_data_games`) |
+| `/draft/board`, `/forecast`, `/draft/fearless` | `lanes[]` gain `rank` (1 = matchup with the largest `edge_gold` for the first team) |
+
+`/players` traits already carry `rank` and `ranked` per role (incl. `gold_diff_15`); no change. Needs a re-ingest for `control_wards` and `objective_takes` rows.

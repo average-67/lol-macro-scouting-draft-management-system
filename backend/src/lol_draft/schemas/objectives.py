@@ -108,6 +108,26 @@ class Turret(Out):
     lost_clock: float | None = Field(description="Median clock when they lost it; null under 2.")
 
 
+class VisionBefore(Out):
+    """Control Wards the team placed in the 90 seconds before it took one kind of objective."""
+
+    objective: str = Field(description="dragon, baron, atakhan, grubs or tower.")
+    with_ward: Share = Field(
+        description="count = takes with a Control Ward placed by the team in that zone in the 90 "
+        "seconds before; total = the team's takes of it in games with placement data. Control "
+        "Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, "
+        "baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of "
+        "the tower."
+    )
+    games_with_data: int = Field(
+        description="The team's games in scope outside 2026-01 to 2026-06, when placements are "
+        "undercounted."
+    )
+    no_data_games: int = Field(
+        description="The team's games in scope inside 2026-01 to 2026-06, left out of this block."
+    )
+
+
 class ObjectivesOut(Windowed):
     """Turrets, the first turret, first takes, dragons and vision."""
 
@@ -121,6 +141,12 @@ class ObjectivesOut(Windowed):
     vision: Vision = Field(description="Vision score per minute.")
     wards_cleared: WardsCleared = Field(
         description="Wards cleared per minute, against the team's latest event."
+    )
+    vision_before: list[VisionBefore] = Field(
+        default=[],
+        description="A record per objective kind, in the order dragon, baron, atakhan, grubs, "
+        "tower: how often the team had a Control Ward down before its takes. Empty when no game "
+        "in scope has placement data.",
     )
     jungle: Jungle | None = Field(
         default=None,

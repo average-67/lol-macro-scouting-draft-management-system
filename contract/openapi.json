@@ -2263,6 +2263,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = meetings where the first team's champion was ahead at 15:00; total = meetings of the two in this role."
           },
+          "rank": {
+            "description": "1 = the matchup where the first team's champion is expected furthest ahead among the matchups listed, so the last is the weakest; ties keep the role order.",
+            "title": "Rank",
+            "type": "integer"
+          },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "top, jungle, mid, bot or support."
@@ -2272,6 +2277,7 @@
           "role",
           "champions",
           "edge_gold",
+          "rank",
           "met"
         ],
         "title": "LaneMatch",
@@ -2875,6 +2881,15 @@
           "vision": {
             "$ref": "#/components/schemas/Vision",
             "description": "Vision score per minute."
+          },
+          "vision_before": {
+            "default": [],
+            "description": "A record per objective kind, in the order dragon, baron, atakhan, grubs, tower: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data.",
+            "items": {
+              "$ref": "#/components/schemas/VisionBefore"
+            },
+            "title": "Vision Before",
+            "type": "array"
           },
           "wards_cleared": {
             "$ref": "#/components/schemas/WardsCleared",
@@ -4629,6 +4644,38 @@
           "games"
         ],
         "title": "Vision",
+        "type": "object"
+      },
+      "VisionBefore": {
+        "description": "Control Wards the team placed in the 90 seconds before it took one kind of objective.",
+        "properties": {
+          "games_with_data": {
+            "description": "The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted.",
+            "title": "Games With Data",
+            "type": "integer"
+          },
+          "no_data_games": {
+            "description": "The team's games in scope inside 2026-01 to 2026-06, left out of this block.",
+            "title": "No Data Games",
+            "type": "integer"
+          },
+          "objective": {
+            "description": "dragon, baron, atakhan, grubs or tower.",
+            "title": "Objective",
+            "type": "string"
+          },
+          "with_ward": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of the tower."
+          }
+        },
+        "required": [
+          "objective",
+          "with_ward",
+          "games_with_data",
+          "no_data_games"
+        ],
+        "title": "VisionBefore",
         "type": "object"
       },
       "WardsCleared": {

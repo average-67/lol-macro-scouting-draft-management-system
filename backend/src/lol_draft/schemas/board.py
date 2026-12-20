@@ -20,6 +20,10 @@ class LaneMatch(Out):
         description="Expected lane gold lead at 15:00 of the first team's champion; negative "
         "when it is expected behind."
     )
+    rank: int = Field(
+        description="1 = the matchup where the first team's champion is expected furthest ahead "
+        "among the matchups listed, so the last is the weakest; ties keep the role order."
+    )
     met: Share = Field(
         description="count = meetings where the first team's champion was ahead at 15:00; "
         "total = meetings of the two in this role."
