@@ -9,7 +9,6 @@ import { useScope } from '@/hooks/page-scope'
 import { useScouting } from '@/hooks/use-teams'
 import { TABS } from '@/lib/nav/nav'
 import { errorOf } from '@/lib/query/api'
-import { HeadArt } from './head-art'
 import { Heading } from './heading'
 import { lastHeading, lastTeam, rememberTeam } from './heading-state'
 import { Horizon } from './horizon'
@@ -25,7 +24,6 @@ type HeadProps = {
   filters?: FilterKey[]
   quick?: boolean
   defaultWindow?: string
-  art?: string
   children?: ReactNode
 }
 
@@ -60,7 +58,6 @@ export function PageHead({
   filters,
   quick,
   defaultWindow,
-  art,
   children,
 }: HeadProps) {
   const { slug, team } = useScouting()
@@ -74,9 +71,8 @@ export function PageHead({
     <>
       <Card
         data-head
-        className={`${shownBefore ? 'in ' : ''}relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
+        className={`${shownBefore ? 'in ' : ''}dark-panel relative min-h-[237px] overflow-hidden px-4 pt-5 pb-12 md:px-8 md:pt-[30px] lg:min-h-[236px] lg:pb-18`}
       >
-        <HeadArt src={art} />
         <Horizon />
         <div className="relative">
           {scouted && (
