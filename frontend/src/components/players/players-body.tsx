@@ -57,7 +57,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
           <Block
             key={pl.name}
             title={`${pl.name}, ${pl.role ?? 'role unknown'}`}
-            sub={`Games on each champion out of ${pl.name}'s games; wins out of games on it${isSmall(pl.played) ? '. Few games: most picks will be outside this pool' : ''}`}
+            sub={`From pro games. Games on each champion out of ${pl.name}'s games; wins out of games on it${isSmall(pl.played) ? '. Few games: most picks will be outside this pool' : ''}`}
           >
             <BarList
               items={pl.champions
@@ -71,6 +71,11 @@ export function Body({ players: p }: { players: PlayersOut }) {
                   sub: (
                     <span className="ml-2 text-label text-muted-foreground max-sm:ml-0 max-sm:block">
                       won <Share value={c.won} compact />
+                      {c.open_picked && c.open_picked.total > 0 && (
+                        <>
+                          , picked when open <Share value={c.open_picked} compact />
+                        </>
+                      )}
                     </span>
                   ),
                 }))}

@@ -92,3 +92,25 @@ def test_the_cut_by_side_result_and_player(connect: Connect) -> None:
     assert history.cut(out, history.Cut(player=who)).record.total >= 1
     assert history.cut(out, history.Cut(player="nobody")).matches == []
     assert history.cut(out, history.Cut(player=who, champion="Gnar")).matches == []
+
+
+def test_games_carry_the_early_plan_and_what_happened(connect: Connect) -> None:
+    db = BuildDb()
+    for i in range(12):
+        db.game(Side("a", P1), Side("b", P2), series=f"s{i}")
+    for t in db.teams:
+        if t["team"] == "a":
+            t["first_herald"] = int(t["game"][1:]) % 2 == 0
+    conn = connect(db)
+    names = history.Names(SLUGS, history.series_keys(conn, SLUGS))
+    out = history.build(conn, "a", "all", names)
+    assert out is not None
+    herald = sorted(
+        (e.before.total, e.before.count, e.happened)
+        for m in out.matches
+        for e in m.games[0].early
+        if e.first == "herald"
+    )
+    assert herald[0] == (0, 0, True)  # g0: no game before it
+    assert herald[-1] in {(10, 5, False), (10, 5, True)}  # g10, g11: games g0-g9 / g1-g10
+    assert [h[0] for h in herald] == [*range(11), 10]

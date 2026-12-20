@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Role, TraitKey
+from lol_draft.schemas.enums import AccuracyKind, PoolSource, Role, TraitKey
 from lol_draft.schemas.window import Windowed
 
 
@@ -14,6 +14,13 @@ class PoolChampion(Out):
         description="count = the player's games on it; total = the player's games."
     )
     won: Share = Field(description="count = wins on it; total = games on it.")
+    open_picked: Share | None = Field(
+        default=None,
+        description="Signature pick, a record (too few games to test): count = the player's "
+        "games he picked it; total = his games where it was in his team's decayed pool "
+        "(half-life 20 games) and open (banned by neither team, not locked by an earlier game of "
+        "the series). Null outside `champions` of a lineup or also-played player.",
+    )
 
 
 class Trait(Out):
@@ -26,6 +33,10 @@ class Trait(Out):
         "experience and net worth minus the lane opponent's at minute N (10, 15, 20). `test` is "
         "trait_<trait> in /api/accuracy: it repeats when the player's value in one event "
         "ranks the same at his next event beyond his win share."
+    )
+    kind: AccuracyKind = Field(
+        description="trait_<trait>: the row of this `kind` in /api/accuracy says whether the "
+        "player's value repeats."
     )
     value: float = Field(
         description="The player's mean over `played.count` games in scope, 3 decimals."
@@ -53,6 +64,11 @@ class Player(Out):
     played: Share = Field(
         description="count = the player's games for the team; total = the team's games."
     )
+    source: PoolSource = Field(
+        description="Where the pool comes from: pro_games, the player's games in the data "
+        "(scrims are not in it)."
+    )
+    games: int = Field(description="The games the pool counts: the player's games in scope.")
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     rookie: bool = Field(
         description="True in their first 15 pro games, and not only cut off by the data start."

@@ -2,12 +2,17 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Role
+from lol_draft.schemas.enums import AccuracyKind, Role
 from lol_draft.schemas.window import Windowed
 
 
 class Gd15(Out):
     """The team's gold lead at 15:00 against the opponent."""
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.gd15,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     gold_at_15: float = Field(
         description="Mean own-minus-enemy team gold at 15:00 over the games with a value; the "
@@ -41,6 +46,11 @@ class LadderStep(Out):
 class ControlWards(Out):
     """Control Wards bought per minute, read off the purchase events."""
 
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.control_wards,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
+
     buys_per_min: float = Field(description="The team's mean over its games with a value.")
     league_buys_per_min: float = Field(description="Mean over the comparison set.")
     games: Share = Field(
@@ -61,6 +71,11 @@ class RoleLane(Out):
 
 class OuterPlates(Out):
     """Plates the team took from outer turrets before 14:00, per game, against the league."""
+
+    kind: AccuracyKind = Field(
+        default=AccuracyKind.outer_plates,
+        description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
+    )
 
     plates_per_game: float = Field(
         description="Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, "

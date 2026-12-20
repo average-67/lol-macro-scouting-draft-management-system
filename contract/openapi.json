@@ -261,6 +261,11 @@
             "default": "no_clear_drop",
             "description": "no_clear_drop: across the league, banning a pool champion showed no clear drop in results. A record, never a forecast."
           },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "ban_impact",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
+          },
           "open": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series."
@@ -430,6 +435,11 @@
           },
           "draft_change": {
             "$ref": "#/components/schemas/DraftChange"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "win_estimate",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
           },
           "records": {
             "additionalProperties": {
@@ -763,6 +773,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games with a value; total = the team's games in scope (10:00 or longer)."
           },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "control_wards",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
+          },
           "league_buys_per_min": {
             "description": "Mean over the comparison set.",
             "title": "League Buys Per Min",
@@ -877,6 +892,31 @@
           "league"
         ],
         "title": "DragonShare",
+        "type": "object"
+      },
+      "EarlyGoal": {
+        "description": "One early objective: how often the team took it first before this game, and this game.",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = of the team's last 10 games before this one in the window, those it took it first; total = those games (under 10 early in the window)."
+          },
+          "first": {
+            "$ref": "#/components/schemas/FirstThing",
+            "description": "herald, dragon or grubs."
+          },
+          "happened": {
+            "description": "True when the team took it first in this game.",
+            "title": "Happened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "first",
+          "before",
+          "happened"
+        ],
+        "title": "EarlyGoal",
         "type": "object"
       },
       "EconomyOut": {
@@ -1001,6 +1041,25 @@
         "title": "EmptyPool",
         "type": "object"
       },
+      "EpicByNine": {
+        "description": "Games in which the team took a herald, grubs or dragon by 9:00, beside the league's.",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same over every other team's games in the set."
+          },
+          "took": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games they took one of the three by 9:00; total = their games in scope with objective times."
+          }
+        },
+        "required": [
+          "took",
+          "league"
+        ],
+        "title": "EpicByNine",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "team_not_found",
@@ -1097,6 +1156,22 @@
             "title": "Games",
             "type": "integer"
           },
+          "leagues": {
+            "description": "Leagues of the team's games, most games first: the `league` of /champions/presence.",
+            "items": {
+              "$ref": "#/components/schemas/ValueGames"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "markers": {
+            "description": "Patch changes (`value` the new patch) and roster changes (`value` the new player) in the team's games, oldest first, by `date_key` (the day).",
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            },
+            "title": "Markers",
+            "type": "array"
+          },
           "opponents": {
             "description": "Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`.",
             "items": {
@@ -1130,11 +1205,47 @@
           "seasons",
           "events",
           "patches",
+          "leagues",
+          "markers",
           "opponents",
           "window",
           "games"
         ],
         "title": "FiltersOut",
+        "type": "object"
+      },
+      "FirstClear": {
+        "description": "How early one jungle champion of the team killed its first scuttle or grubs.",
+        "properties": {
+          "champion": {
+            "description": "The champion the team's jungler played.",
+            "title": "Champion",
+            "type": "string"
+          },
+          "games": {
+            "description": "Games with that jungler champion and a scuttle or grub kill.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "median_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median game clock (seconds) of the team's first scuttle or grub kill; null under 2 games.",
+            "title": "Median S"
+          }
+        },
+        "required": [
+          "champion",
+          "games",
+          "median_s"
+        ],
+        "title": "FirstClear",
         "type": "object"
       },
       "FirstSide": {
@@ -1600,6 +1711,11 @@
             "description": "Mean own-minus-enemy team gold at 15:00 over the games with a value; the other teams' mean is 0 (a lead is zero-sum).",
             "title": "Gold At 15",
             "type": "number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "gd15",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
           }
         },
         "required": [
@@ -1745,6 +1861,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games `team` won; total = games against `opponent`."
           },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "head_to_head",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
+          },
           "our_picks": {
             "description": "`team`'s 6 most frequent picks against `opponent`: count = games; total = meetings.",
             "items": {
@@ -1844,6 +1965,14 @@
             "title": "Date",
             "type": "string"
           },
+          "early": {
+            "description": "The early plan against the game: herald, dragon and grubs; empty when the game has no objective record.",
+            "items": {
+              "$ref": "#/components/schemas/EarlyGoal"
+            },
+            "title": "Early",
+            "type": "array"
+          },
           "first_pick": {
             "description": "True when the team had first selection.",
             "title": "First Pick",
@@ -1928,7 +2057,8 @@
           "bans",
           "their_picks",
           "their_bans",
-          "steps"
+          "steps",
+          "early"
         ],
         "title": "HistoryGame",
         "type": "object"
@@ -2263,6 +2393,11 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = meetings where the first team's champion was ahead at 15:00; total = meetings of the two in this role."
           },
+          "rank": {
+            "description": "1 = the matchup where the first team's champion is expected furthest ahead among the matchups listed, so the last is the weakest; ties keep the role order.",
+            "title": "Rank",
+            "type": "integer"
+          },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "top, jungle, mid, bot or support."
@@ -2272,6 +2407,7 @@
           "role",
           "champions",
           "edge_gold",
+          "rank",
           "met"
         ],
         "title": "LaneMatch",
@@ -2675,9 +2811,51 @@
         "title": "MapPhase",
         "type": "string"
       },
+      "Marker": {
+        "description": "A change in the team's history, to draw on a window strip.",
+        "properties": {
+          "date_key": {
+            "description": "The day of the team's first game after the change, YYYY-MM-DD.",
+            "title": "Date Key",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MarkerKind",
+            "description": "`patch`: the team's first game on a new patch; `roster`: a player not in the game before."
+          },
+          "value": {
+            "description": "The patch number (`16.14`) or the new player's name.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "date_key",
+          "value"
+        ],
+        "title": "Marker",
+        "type": "object"
+      },
+      "MarkerKind": {
+        "enum": [
+          "patch",
+          "roster"
+        ],
+        "title": "MarkerKind",
+        "type": "string"
+      },
       "MatchupOut": {
         "description": "Two teams before a series: records, the bans they aim at each other, small champion pools.",
         "properties": {
+          "bans_on_player": {
+            "description": "Per `opponent` player, top to support: in how many meetings `team` banned a champion of his comfort pool. A record: the held-out test (ban targeting by player) failed, so it is no forecast; empty under 2 meetings.",
+            "items": {
+              "$ref": "#/components/schemas/PlayerBans"
+            },
+            "title": "Bans On Player",
+            "type": "array"
+          },
           "empty_pools": {
             "description": "`opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool.",
             "items": {
@@ -2750,6 +2928,7 @@
           "strength",
           "our_bans",
           "their_bans",
+          "bans_on_player",
           "side_by_game",
           "empty_pools",
           "window",
@@ -2836,6 +3015,18 @@
             "$ref": "#/components/schemas/DragonShare",
             "description": "The dragons they took of all dragons."
           },
+          "first_clears": {
+            "description": "Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill.",
+            "items": {
+              "$ref": "#/components/schemas/FirstClear"
+            },
+            "title": "First Clears",
+            "type": "array"
+          },
+          "first_epic_by_9": {
+            "$ref": "#/components/schemas/EpicByNine",
+            "description": "A herald, grubs or dragon by 9:00."
+          },
           "first_takes": {
             "description": "Herald, dragon and grubs: their first-take rate beside the league's for their side mix.",
             "items": {
@@ -2876,6 +3067,15 @@
             "$ref": "#/components/schemas/Vision",
             "description": "Vision score per minute."
           },
+          "vision_before": {
+            "default": [],
+            "description": "A record per objective kind, in the order dragon, baron, atakhan, grubs, tower: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data.",
+            "items": {
+              "$ref": "#/components/schemas/VisionBefore"
+            },
+            "title": "Vision Before",
+            "type": "array"
+          },
           "wards_cleared": {
             "$ref": "#/components/schemas/WardsCleared",
             "description": "Wards cleared per minute, against the team's latest event."
@@ -2889,6 +3089,8 @@
           "turrets",
           "first_turret",
           "first_takes",
+          "first_epic_by_9",
+          "first_clears",
           "dragon_share",
           "vision",
           "wards_cleared",
@@ -2979,6 +3181,11 @@
           "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games with a value; total = the team's games in scope."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "outer_plates",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
           },
           "league_plates_per_game": {
             "description": "The same over the comparison set.",
@@ -3132,6 +3339,11 @@
             "title": "Champions",
             "type": "array"
           },
+          "games": {
+            "description": "The games the pool counts: the player's games in scope.",
+            "title": "Games",
+            "type": "integer"
+          },
           "name": {
             "description": "Player name as the data gives it.",
             "title": "Name",
@@ -3157,6 +3369,10 @@
             "title": "Rookie",
             "type": "boolean"
           },
+          "source": {
+            "$ref": "#/components/schemas/PoolSource",
+            "description": "Where the pool comes from: pro_games, the player's games in the data (scrims are not in it)."
+          },
           "traits": {
             "default": [],
             "description": "The player's measures, in the order of `trait`; empty for players outside the lineup or without a role, and a measure with no game is left out.",
@@ -3171,10 +3387,39 @@
           "name",
           "role",
           "played",
+          "source",
+          "games",
           "champions",
           "rookie"
         ],
         "title": "Player",
+        "type": "object"
+      },
+      "PlayerBans": {
+        "description": "How often `team`'s bans against `opponent` hit one player's comfort pool.",
+        "properties": {
+          "count": {
+            "description": "Meetings where `team` banned a champion of his comfort pool (decayed score of his games, half-life 20, at least 1.5).",
+            "title": "Count",
+            "type": "integer"
+          },
+          "player": {
+            "description": "`opponent`'s current player, as the data names him.",
+            "title": "Player",
+            "type": "string"
+          },
+          "total": {
+            "description": "Meetings of `team` and `opponent` in the window.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player",
+          "count",
+          "total"
+        ],
+        "title": "PlayerBans",
         "type": "object"
       },
       "PlayerLine": {
@@ -3353,6 +3598,17 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = the player's games on it; total = the player's games."
           },
+          "open_picked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Share"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Signature pick, a record (too few games to test): count = the player's games he picked it; total = his games where it was in his team's decayed pool (half-life 20 games) and open (banned by neither team, not locked by an earlier game of the series). Null outside `champions` of a lineup or also-played player."
+          },
           "won": {
             "$ref": "#/components/schemas/Share",
             "description": "count = wins on it; total = games on it."
@@ -3397,6 +3653,13 @@
         ],
         "title": "PoolGame",
         "type": "object"
+      },
+      "PoolSource": {
+        "enum": [
+          "pro_games"
+        ],
+        "title": "PoolSource",
+        "type": "string"
       },
       "PresenceEntry": {
         "description": "One champion's picks and bans in the games counted.",
@@ -3448,6 +3711,11 @@
       "ProvenBans": {
         "description": "The share of the team's bans spent on champions the opponent's lineup has proven.",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "proven_bans",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
+          },
           "league": {
             "$ref": "#/components/schemas/Share",
             "description": "The same over every other team's bans in scope."
@@ -4456,6 +4724,10 @@
       "Trait": {
         "description": "One measure of the player over his games in scope, beside the league in his role.",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "description": "trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats."
+          },
           "league": {
             "description": "The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals.",
             "title": "League",
@@ -4487,6 +4759,7 @@
         },
         "required": [
           "trait",
+          "kind",
           "value",
           "league",
           "rank",
@@ -4631,6 +4904,38 @@
         "title": "Vision",
         "type": "object"
       },
+      "VisionBefore": {
+        "description": "Control Wards the team placed in the 90 seconds before it took one kind of objective.",
+        "properties": {
+          "games_with_data": {
+            "description": "The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted.",
+            "title": "Games With Data",
+            "type": "integer"
+          },
+          "no_data_games": {
+            "description": "The team's games in scope inside 2026-01 to 2026-06, left out of this block.",
+            "title": "No Data Games",
+            "type": "integer"
+          },
+          "objective": {
+            "description": "dragon, baron, atakhan, grubs or tower.",
+            "title": "Objective",
+            "type": "string"
+          },
+          "with_ward": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of the tower."
+          }
+        },
+        "required": [
+          "objective",
+          "with_ward",
+          "games_with_data",
+          "no_data_games"
+        ],
+        "title": "VisionBefore",
+        "type": "object"
+      },
       "WardsCleared": {
         "description": "Wards cleared per minute, the team's mean beside the league's latest event.",
         "properties": {
@@ -4732,6 +5037,11 @@
             "description": "`team`'s chance of winning a game on blue, percent.",
             "title": "Blue",
             "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccuracyKind",
+            "default": "win_estimate",
+            "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
           },
           "records": {
             "additionalProperties": {

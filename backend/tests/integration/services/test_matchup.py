@@ -188,3 +188,31 @@ def test_no_win_chance_unless_the_evaluation_found_it_calibrated(
 ) -> None:
     monkeypatch.setitem(SERVED, CheckKey.win_estimate, Evidence.history)
     assert matchup.win_estimate(connect(season(12, 6)), "all", SLUGS) is None
+
+
+def test_bans_on_player_counts_meetings_that_hit_his_comfort_pool(connect: Connect) -> None:
+    db = BuildDb()
+    for bans in (["Sejuani"], ["Sejuani"], ["Zed"]):
+        db.game(Side("a", P1, bans=bans), Side("b", P2))
+    comfort = {"tljungle": ["Sejuani"], "tlmid": ["Syndra"]}
+    out = matchup.build(connect(db), "all", SLUGS, comfort)
+    assert [(p.player, p.count, p.total) for p in out.bans_on_player] == [
+        ("tljungle", 2, 3),
+        ("tlmid", 0, 3),
+    ]
+
+
+def test_bans_on_player_is_empty_under_two_meetings(connect: Connect) -> None:
+    db = BuildDb()
+    db.game(Side("a", P1, bans=["Sejuani"]), Side("b", P2))
+    out = matchup.build(connect(db), "all", SLUGS, {"tljungle": ["Sejuani"]})
+    assert out.bans_on_player == []
+
+
+def test_blocks_carry_the_kind_of_their_accuracy_row(connect: Connect) -> None:
+    db = BuildDb()
+    db.game(Side("a", P1), Side("b", P2))
+    db.game(Side("a", P1), Side("b", P2))
+    out = matchup.build(connect(db), "all", SLUGS, {})
+    assert out.head_to_head is not None
+    assert out.head_to_head.kind == "head_to_head"

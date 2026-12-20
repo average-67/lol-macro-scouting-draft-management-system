@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus, WindowKind
+from lol_draft.schemas.enums import HealthStatus, MarkerKind, WindowKind
 from lol_draft.schemas.window import Windowed
 
 
@@ -138,6 +138,10 @@ class Filters(Windowed):
         "event name, its `window` key is the slug in `windows`."
     )
     patches: list[PatchEntry] = Field(description="The patches the team played, oldest first.")
+    leagues: list[ValueGames] = Field(
+        default=[], description="Leagues of the team's games, most games first, as `games.league`."
+    )
+    markers: list[Marker] = Field(default=[], description="Patch and roster changes, oldest first.")
     windows: list[WindowEntry] = Field(
         description="Every valid `window` value, the same in the VALORANT app: the meta window "
         "when there is one, `all`, each season and each event, then the served patch ranges "
@@ -165,6 +169,19 @@ class ValueGames(Out):
     games: int = Field(description="The team's games with it, before the data cut.")
 
 
+class Marker(Out):
+    """A change in the team's history, to draw on a window strip."""
+
+    kind: MarkerKind = Field(
+        description="`patch`: the team's first game on a new patch; "
+        "`roster`: a player not in the game before."
+    )
+    date_key: str = Field(
+        description="The day of the team's first game after the change, YYYY-MM-DD."
+    )
+    value: str = Field(description="The patch number (`16.14`) or the new player's name.")
+
+
 class FiltersOut(Windowed):
     """The values the filters of one team take."""
 
@@ -178,6 +195,14 @@ class FiltersOut(Windowed):
         description='Patches the team played, oldest first, e.g. "16.14": the `patch` of '
         "/history, or the ends of a patch range `window` such as "
         '"patches-16.12-16.15".'
+    )
+    leagues: list[ValueGames] = Field(
+        description="Leagues of the team's games, most games first: the `league` of "
+        "/champions/presence."
+    )
+    markers: list[Marker] = Field(
+        description="Patch changes (`value` the new patch) and roster changes (`value` the new "
+        "player) in the team's games, oldest first, by `date_key` (the day)."
     )
     opponents: list[ValueGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, by slug, with the team's "

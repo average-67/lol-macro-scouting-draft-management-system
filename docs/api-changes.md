@@ -46,7 +46,7 @@ For the frontend owner. Export version 74. Route by route, old field to new fiel
 | `GET /api/countries` | already gone (it became `GET /api/players` with the refactor); a team row and `/api/players` carry `country` |
 | `GET /api/teams` | rows are `slug, name, games, country, region, colour, logo`. Gone: `tag`, `season`, `events`, `played` (now `games`), `ink`, `logo_dark`. `region` stays: the places rule of AGENTS.md |
 | `GET /api/teams/{team}/replay` | now `GET /api/teams/{team}/replay/{series}`; the index (`?series` empty) is gone: list `/history` rows with `replay: true` |
-| `GET /api/teams/{team}/filters` | `{window, games, seasons, events, patches, opponents}`, each list `[{value, games}]`. `events[].value` is the event slug (what `window` takes), `patches[].value` the patch (`16.14`), `opponents[].value` the team slug (was `team`, `played`). Gone: `windows`, `meta`, `unavailable`, `also`, `sides`, `slices`, `players`, `champions`, `roles`, `kind`, `first`, `last`, `seasons`/`events` on a patch. Send a patch range as `window="patches-<first>-<last>"` over two listed patches; no window gives the default as before |
+| `GET /api/teams/{team}/filters` | `{window, games, seasons, events, patches, leagues, markers, opponents}`, each list `[{value, games}]`. `events[].value` is the event slug (what `window` takes), `patches[].value` the patch (`16.14`), `leagues[].value` the league name as in `/champions/presence?league=`, `markers[{kind patch/roster, date_key, value}]` the day of the first game after a patch change (value the patch) or a new player (value the name), `opponents[].value` the team slug (was `team`, `played`). Gone: `windows`, `meta`, `unavailable`, `also`, `sides`, `slices`, `players`, `champions`, `roles`, `kind`, `first`, `last`, `seasons`/`events` on a patch. Send a patch range as `window="patches-<first>-<last>"` over two listed patches; no window gives the default as before |
 | `GET /api/teams/{team}/sheet` | stays, the planner source: `players`, `first_bans`, `first_picks`, `our_bans`, `their_bans`, and new `flags` (the `/flags` rows of the window) |
 | every team route | a filter query parameter the route does not take is 422 `invalid_request` with params `field` and `reason: filter_not_applicable` (it was ignored). Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow games, row filters (`player`, `role`, `champion`) narrow rows. `habits` has no `opponent`: read the opponent's bans in `/matchup` |
 
@@ -82,3 +82,21 @@ Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lan
 | `/objectives` | `control_wards` gone; `first_takes[]` gain `clock` and `league_clock` (median seconds when the team took it first, null under 2) |
 
 Needs a re-ingest: the old build database has no `team_checkpoints` or `objective_takes`.
+
+## Golden S3 and S6 (early plan, first epic by 9:00, jungle first clears)
+
+| Route | Change |
+| -- | -- |
+| `/history` | each game gains `early[{first, before {count,total}, happened}]` for herald, dragon, grubs: the team's first-take rate over its last 10 games before this one in the window, and this game (a record; empty without a team row) |
+| `/objectives` | new `first_epic_by_9 {took, league}` (games with a herald, grubs or dragon by 9:00, GRID games with objective times only) and `first_clears[{champion, games, median_s}]` (first scuttle or grub kill per jungle champion; null under 2 games). Both records: the research rows (X-V8 not held, ML-1747 an error test of a different rule) get no `/accuracy` row |
+
+Needs a re-ingest for `first_clears` and `first_epic_by_9` (reads `objective_takes`).
+
+## Golden S5 and S7 (vision before objectives, lane order)
+
+| Route | Change |
+| -- | -- |
+| `/objectives` | new `vision_before[{objective, with_ward {count,total}, games_with_data, no_data_games}]` for dragon, baron, atakhan, grubs, tower: takes with a Control Ward placed by the team in the zone in the 90 s before. A record, no `/accuracy` row. Games of 2026-01 to 2026-06 are left out (`no_data_games`) |
+| `/draft/board`, `/forecast`, `/draft/fearless` | `lanes[]` gain `rank` (1 = matchup with the largest `edge_gold` for the first team) |
+
+`/players` traits already carry `rank` and `ranked` per role (incl. `gold_diff_15`); no change. Needs a re-ingest for `control_wards` and `objective_takes` rows.

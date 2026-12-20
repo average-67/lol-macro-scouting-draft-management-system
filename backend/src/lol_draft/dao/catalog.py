@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
+from lol_draft.core.maps import WARD_GAP
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import ALL, PATCHES, is_last, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
@@ -32,10 +33,6 @@ from lol_draft.schemas.window import Window
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
-
-
-# first and last day of the months GRID undercounts Control Ward placements (2026-01 to 2026-06)
-WARD_GAP = ("2026-01-01", "2026-06-30")
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,6 +238,8 @@ class Catalog:
                 if w.kind == WindowKind.event
             ],
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
+            leagues=stored.leagues,
+            markers=stored.markers,
             opponents=self._opponents(team, window),
         )
 

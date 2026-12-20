@@ -6,6 +6,7 @@ from lol_draft.core.evidence import THIN, Share
 from lol_draft.core.traits import SPECS, Row
 from lol_draft.dao.build_reads import player_rows
 from lol_draft.dao.run_cache import per_run
+from lol_draft.schemas.enums import AccuracyKind
 from lol_draft.schemas.players import Trait
 
 if TYPE_CHECKING:
@@ -96,6 +97,7 @@ def of_player(mine: list[Row], role: str, team: str, found: Table, total: int) -
         out.append(
             Trait(
                 trait=spec.key,
+                kind=AccuracyKind(f"trait_{spec.key}"),
                 value=round(value, 3),
                 league=round(league, 3),
                 rank=rank,

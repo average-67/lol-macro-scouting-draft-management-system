@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.maps import GRIDS
@@ -215,3 +216,76 @@ def test_economy_carries_control_ward_buys_per_minute(connect: Connect) -> None:
     wards = out.control_wards
     assert (wards.buys_per_min, wards.league_buys_per_min) == (1.0, 0.5)
     assert (wards.games.count, wards.games.total) == (3, 3)
+
+
+def test_first_epic_by_nine_counts_a_herald_grubs_or_dragon_by_540_seconds(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    db.game(Side("c9", list("ABCDE"), takes=[("herald", 540)]), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE"), takes=[("dragon", 541)]), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ"), takes=[("grubs", 300)]))
+    db.game(Side("c9", list("ABCDE"), takes=[("baron", 100)]), Side("tl", list("FGHIJ")))
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    early = out.first_epic_by_9
+    assert (early.took.count, early.took.total) == (1, 3)  # the last game has no epic time
+    assert (early.league.count, early.league.total) == (1, 3)
+
+
+def test_first_clears_are_the_median_scuttle_or_grub_time_per_jungle_champion(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    for champion, kind, t in [
+        ("Vi", "scuttle", 200),
+        ("Vi", "grubs", 400),
+        ("Vi", "scuttle", 300),
+        ("Sejuani", "scuttle", 250),
+    ]:
+        db.game(
+            Side("c9", ["Aatrox", champion, "Ahri", "Jinx", "Nami"], takes=[(kind, t)]),
+            Side("tl", list("FGHIJ")),
+        )
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    rows = [(c.champion, c.games, c.median_s) for c in out.first_clears]
+    assert rows == [("Vi", 3, 300), ("Sejuani", 1, None)]
+
+
+def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_gap(
+    connect: Connect,
+) -> None:
+    db = BuildDb()
+    june, july = datetime(2026, 6, 30, tzinfo=UTC), datetime(2026, 7, 1, tzinfo=UTC)
+    # blue view: the dragon pit is at (0.67, 0.29); red's own view puts the baron pit there
+    pit = (0.67, 0.29)
+    far = (0.1, 0.1)
+    db.game(
+        Side(
+            "c9",
+            list("ABCDE"),
+            takes=[("dragon", 600), ("dragon", 1200), ("baron", 1800)],
+            wards=[(*pit, 530), (*far, 1130), (*pit, 1000)],
+        ),
+        Side("tl", list("FGHIJ")),
+        when=july,
+    )
+    db.game(
+        Side("tl", list("FGHIJ")),
+        Side("c9", list("ABCDE"), takes=[("baron", 1500)], wards=[(0.28, 0.67, 1450)]),
+        when=july + timedelta(days=1),
+    )
+    db.game(
+        Side("c9", list("ABCDE"), takes=[("dragon", 600)], wards=[(*pit, 590)]),
+        Side("tl", list("FGHIJ")),
+        when=june,
+    )
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    rows = {v.objective: v for v in out.vision_before}
+    assert list(rows) == ["dragon", "baron", "atakhan", "grubs", "tower"]
+    assert (rows["dragon"].with_ward.count, rows["dragon"].with_ward.total) == (1, 2)
+    assert (rows["baron"].with_ward.count, rows["baron"].with_ward.total) == (1, 2)  # red view
+    assert (rows["tower"].with_ward.count, rows["tower"].with_ward.total) == (0, 0)
+    assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 1)

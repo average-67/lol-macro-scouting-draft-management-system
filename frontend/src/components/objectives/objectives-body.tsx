@@ -6,7 +6,7 @@ import { Kpi } from '@/components/shared/viz'
 import { enough, percent, xOfN } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
-import { FirstsTable, TurretTable, VisionTable } from './objectives-tables'
+import { FirstsTable, TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { Timeline } from './timeline'
 
@@ -55,6 +55,12 @@ export function Body({ o }: { o: ObjectivesOut }) {
             note="League for their side mix"
           />
         ))}
+        <Kpi
+          label="Herald, grubs or dragon by 9:00"
+          rate={o.first_epic_by_9.took}
+          league={o.first_epic_by_9.league}
+          note="League, same games"
+        />
       </KpiStrip>
       <Block
         title="Early plan"
@@ -102,6 +108,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <TurretTable turrets={o.turrets} />
       <FirstsTable firsts={firsts} />
       <VisionTable o={o} />
+      <VisionBeforeTable rows={o.vision_before ?? []} />
     </>
   )
 }

@@ -1,5 +1,6 @@
 import type { EconomyOut } from '@/api/generated'
 import { CompareBars } from '@/components/shared/bars'
+import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
@@ -106,13 +107,18 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       {e.ladder.length > 0 && (
         <Block
           title="How does their gold lead grow?"
+          aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
           sub="Mean gold lead at each checkpoint beside the league's; checkpoints under 2 games are left out"
         >
           <Ladder ladder={e.ladder} />
         </Block>
       )}
       {e.control_wards && (
-        <Block title="Do they buy control wards?" sub="Bought per minute, beside the league's">
+        <Block
+          title="Do they buy control wards?"
+          aside={<Holds kind={e.control_wards.kind ?? 'control_wards'} />}
+          sub="Bought per minute, beside the league's"
+        >
           <ul className="space-y-4">
             <CompareBars
               name="Control wards bought per minute"
@@ -127,6 +133,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       {plates && (
         <Block
           title="How many plates do they take?"
+          aside={<Holds kind={plates.kind ?? 'outer_plates'} />}
           sub="One number for all three lanes, beside the league's; the games are those with a value"
         >
           <ul className="space-y-4">

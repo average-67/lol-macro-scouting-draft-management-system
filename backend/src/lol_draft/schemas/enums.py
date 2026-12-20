@@ -256,6 +256,11 @@ class EvalKind(StrEnum):
     instead_in_list = "instead_in_list"
 
 
+# where a player's champion pool comes from; scrims are not in the data
+class PoolSource(StrEnum):
+    pro_games = "pro_games"
+
+
 class Scope(StrEnum):
     all = "all"
     sure = "sure"
@@ -338,3 +343,8 @@ class RepeatKind(StrEnum):
     pick = "pick"
     ban = "ban"
     first_pick = "first_pick"
+
+
+class MarkerKind(StrEnum):
+    patch = "patch"
+    roster = "roster"

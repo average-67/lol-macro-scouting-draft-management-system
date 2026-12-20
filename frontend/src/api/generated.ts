@@ -270,6 +270,8 @@ export interface BanImpact {
   banned: Share;
   /** no_clear_drop: across the league, banning a pool champion showed no clear drop in results. A record, never a forecast. */
   code?: BanImpactCode;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** count = games they won; total = their games where it was in the pool and banned by neither team and not locked by an earlier game of the series. */
   open: Share;
 }
@@ -303,6 +305,8 @@ export interface LaneMatch {
   edge_gold: number;
   /** count = meetings where the first team's champion was ahead at 15:00; total = meetings of the two in this role. */
   met: Share;
+  /** 1 = the matchup where the first team's champion is expected furthest ahead among the matchups listed, so the last is the weakest; ties keep the role order. */
+  rank: number;
   /** top, jungle, mid, bot or support. */
   role: Role;
 }
@@ -479,6 +483,8 @@ export interface BoardWin {
   /** `team`'s chance of winning a game on blue, percent. */
   blue: number;
   draft_change: DraftChange;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played. */
   records: BoardWinRecords;
   /** `team`'s chance of winning a game on red, percent. */
@@ -738,6 +744,8 @@ export interface ControlWards {
   buys_per_min: number;
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** Mean over the comparison set. */
   league_buys_per_min: number;
 }
@@ -762,6 +770,29 @@ export interface DragonShare {
   league: Share;
 }
 
+export type FirstThing = typeof FirstThing[keyof typeof FirstThing];
+
+
+export const FirstThing = {
+  tower: 'tower',
+  herald: 'herald',
+  dragon: 'dragon',
+  blood: 'blood',
+  grubs: 'grubs',
+} as const;
+
+/**
+ * One early objective: how often the team took it first before this game, and this game.
+ */
+export interface EarlyGoal {
+  /** count = of the team's last 10 games before this one in the window, those it took it first; total = those games (under 10 early in the window). */
+  before: Share;
+  /** herald, dragon or grubs. */
+  first: FirstThing;
+  /** True when the team took it first in this game. */
+  happened: boolean;
+}
+
 /**
  * The team's gold lead at 15:00 against the opponent.
  */
@@ -772,6 +803,8 @@ export interface Gd15 {
   games: Share;
   /** Mean own-minus-enemy team gold at 15:00 over the games with a value; the other teams' mean is 0 (a lead is zero-sum). */
   gold_at_15: number;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
 }
 
 /**
@@ -794,6 +827,8 @@ export interface LadderStep {
 export interface OuterPlates {
   /** count = games with a value; total = the team's games in scope. */
   games: Share;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** The same over the comparison set. */
   league_plates_per_game: number;
   /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall. */
@@ -858,6 +893,8 @@ export interface PoolChampion {
   champion: string;
   /** count = the player's games on it; total = the player's games. */
   games: Share;
+  /** Signature pick, a record (too few games to test): count = the player's games he picked it; total = his games where it was in his team's decayed pool (half-life 20 games) and open (banned by neither team, not locked by an earlier game of the series). Null outside `champions` of a lineup or also-played player. */
+  open_picked?: Share | null;
   /** count = wins on it; total = games on it. */
   won: Share;
 }
@@ -874,6 +911,16 @@ export interface EmptyPool {
   player: string;
   /** Every comfort champion of the player, open or not, with the player's games on it in the window (count = games on it; total = the player's games in the window); most games first, ties by name. Empty when the window has no game of theirs. */
   pool: PoolChampion[];
+}
+
+/**
+ * Games in which the team took a herald, grubs or dragon by 9:00, beside the league's.
+ */
+export interface EpicByNine {
+  /** The same over every other team's games in the set. */
+  league: Share;
+  /** count = games they took one of the three by 9:00; total = their games in scope with objective times. */
+  took: Share;
 }
 
 export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
@@ -922,6 +969,8 @@ export interface ErrorOut {
  * The share of the team's bans spent on champions the opponent's lineup has proven.
  */
 export interface ProvenBans {
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** The same over every other team's bans in scope. */
   league: Share;
   /** count = bans on a champion in the decayed pool (half-life 20 games) of the opponent's lineup that game, from the games before it; total = the team's bans in scope. */
@@ -948,6 +997,26 @@ export interface ValueGames {
   value: string;
 }
 
+export type MarkerKind = typeof MarkerKind[keyof typeof MarkerKind];
+
+
+export const MarkerKind = {
+  patch: 'patch',
+  roster: 'roster',
+} as const;
+
+/**
+ * A change in the team's history, to draw on a window strip.
+ */
+export interface Marker {
+  /** The day of the team's first game after the change, YYYY-MM-DD. */
+  date_key: string;
+  /** `patch`: the team's first game on a new patch; `roster`: a player not in the game before. */
+  kind: MarkerKind;
+  /** The patch number (`16.14`) or the new player's name. */
+  value: string;
+}
+
 /**
  * The values the filters of one team take.
  */
@@ -956,6 +1025,10 @@ export interface FiltersOut {
   events: ValueGames[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
+  /** Leagues of the team's games, most games first: the `league` of /champions/presence. */
+  leagues: ValueGames[];
+  /** Patch changes (`value` the new patch) and roster changes (`value` the new player) in the team's games, oldest first, by `date_key` (the day). */
+  markers: Marker[];
   /** Teams `opponent` answers 200 for in `window`, by slug, with the team's games against it (0 when never met); one not listed gives 422 `invalid_opponent`. */
   opponents: ValueGames[];
   /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
@@ -966,16 +1039,17 @@ export interface FiltersOut {
   window: Window;
 }
 
-export type FirstThing = typeof FirstThing[keyof typeof FirstThing];
-
-
-export const FirstThing = {
-  tower: 'tower',
-  herald: 'herald',
-  dragon: 'dragon',
-  blood: 'blood',
-  grubs: 'grubs',
-} as const;
+/**
+ * How early one jungle champion of the team killed its first scuttle or grubs.
+ */
+export interface FirstClear {
+  /** The champion the team's jungler played. */
+  champion: string;
+  /** Games with that jungler champion and a scuttle or grub kill. */
+  games: number;
+  /** Median game clock (seconds) of the team's first scuttle or grub kill; null under 2 games. */
+  median_s: number | null;
+}
 
 /**
  * The league's rate for one first take, weighted by the team's own blue and red games.
@@ -1222,6 +1296,8 @@ export interface HeadToHead {
   first_pick: Share;
   /** count = games `team` won; total = games against `opponent`. */
   games: Share;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** `team`'s 6 most frequent picks against `opponent`: count = games; total = meetings. */
   our_picks: ChampionCount[];
   /** The same on red. */
@@ -1288,6 +1364,8 @@ export interface HistoryGame {
   bans: string[];
   /** Date of the game, YYYY-MM-DD. */
   date: string;
+  /** The early plan against the game: herald, dragon and grubs; empty when the game has no objective record. */
+  early: EarlyGoal[];
   /** True when the team had first selection. */
   first_pick: boolean;
   /** Place in the series, 1-5. */
@@ -1689,6 +1767,18 @@ export interface MapOut {
   window: Window;
 }
 
+/**
+ * How often `team`'s bans against `opponent` hit one player's comfort pool.
+ */
+export interface PlayerBans {
+  /** Meetings where `team` banned a champion of his comfort pool (decayed score of his games, half-life 20, at least 1.5). */
+  count: number;
+  /** `opponent`'s current player, as the data names him. */
+  player: string;
+  /** Meetings of `team` and `opponent` in the window. */
+  total: number;
+}
+
 export type SuggestionAction = typeof SuggestionAction[keyof typeof SuggestionAction];
 
 
@@ -1767,6 +1857,8 @@ export type WinEstimateRecords = {[key: string]: Share};
 export interface WinEstimate {
   /** `team`'s chance of winning a game on blue, percent. */
   blue: number;
+  /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
+  kind?: AccuracyKind;
   /** Team slug -> the games its rating was built from, all seasons up to the latest one of `team`: count = games won; total = games played. */
   records: WinEstimateRecords;
   /** `team`'s chance of winning a game on red, percent. */
@@ -1777,6 +1869,8 @@ export interface WinEstimate {
  * Two teams before a series: records, the bans they aim at each other, small champion pools.
  */
 export interface MatchupOut {
+  /** Per `opponent` player, top to support: in how many meetings `team` banned a champion of his comfort pool. A record: the held-out test (ban targeting by player) failed, so it is no forecast; empty under 2 meetings. */
+  bans_on_player: PlayerBans[];
   /** `opponent`'s current players with at most one pool champion (decayed score of their games), top to support: a ban or two empties their pool. */
   empty_pools: EmptyPool[];
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
@@ -1830,6 +1924,20 @@ export interface Vision {
 }
 
 /**
+ * Control Wards the team placed in the 90 seconds before it took one kind of objective.
+ */
+export interface VisionBefore {
+  /** The team's games in scope outside 2026-01 to 2026-06, when placements are undercounted. */
+  games_with_data: number;
+  /** The team's games in scope inside 2026-01 to 2026-06, left out of this block. */
+  no_data_games: number;
+  /** dragon, baron, atakhan, grubs or tower. */
+  objective: string;
+  /** count = takes with a Control Ward placed by the team in that zone in the 90 seconds before; total = the team's takes of it in games with placement data. Control Wards only: stealth wards and trinkets are not in the data. Zone: the pit for dragon, baron, atakhan and grubs (grubs, baron and Atakhan share the baron pit), the lane of the tower. */
+  with_ward: Share;
+}
+
+/**
  * Wards cleared per minute, the team's mean beside the league's latest event.
  */
 export interface WardsCleared {
@@ -1847,6 +1955,10 @@ export interface WardsCleared {
 export interface ObjectivesOut {
   /** The dragons they took of all dragons. */
   dragon_share: DragonShare;
+  /** Per jungle champion of the team, most games first (ties by name): the time of its first scuttle or grub kill. */
+  first_clears: FirstClear[];
+  /** A herald, grubs or dragon by 9:00. */
+  first_epic_by_9: EpicByNine;
   /** Herald, dragon and grubs: their first-take rate beside the league's for their side mix. */
   first_takes: FirstSide[];
   /** The game's first turret. */
@@ -1859,11 +1971,20 @@ export interface ObjectivesOut {
   turrets: Turret[];
   /** Vision score per minute. */
   vision: Vision;
+  /** A record per objective kind, in the order dragon, baron, atakhan, grubs, tower: how often the team had a Control Ward down before its takes. Empty when no game in scope has placement data. */
+  vision_before?: VisionBefore[];
   /** Wards cleared per minute, against the team's latest event. */
   wards_cleared: WardsCleared;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
+
+export type PoolSource = typeof PoolSource[keyof typeof PoolSource];
+
+
+export const PoolSource = {
+  pro_games: 'pro_games',
+} as const;
 
 export type TraitKey = typeof TraitKey[keyof typeof TraitKey];
 
@@ -1888,6 +2009,8 @@ export const TraitKey = {
  * One measure of the player over his games in scope, beside the league in his role.
  */
 export interface Trait {
+  /** trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats. */
+  kind: AccuracyKind;
   /** The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals. */
   league: number;
   /** count = the player's games with the measure; total = the player's games in scope. */
@@ -1910,6 +2033,8 @@ export interface Player {
   before?: PoolChampion[];
   /** Most games first (ties by name). */
   champions: PoolChampion[];
+  /** The games the pool counts: the player's games in scope. */
+  games: number;
   /** Player name as the data gives it. */
   name: string;
   /** count = the player's games for the team; total = the team's games. */
@@ -1918,6 +2043,8 @@ export interface Player {
   role: Role | null;
   /** True in their first 15 pro games, and not only cut off by the data start. */
   rookie: boolean;
+  /** Where the pool comes from: pro_games, the player's games in the data (scrims are not in it). */
+  source: PoolSource;
   /** The player's measures, in the order of `trait`; empty for players outside the lineup or without a role, and a measure with no game is left out. */
   traits?: Trait[];
 }
