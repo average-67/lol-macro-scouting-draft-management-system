@@ -148,6 +148,48 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return _dicts(conn, query)
 
 
+# the team's own earliest take of each epic monster, by (game, team, kind): the time of its first
+@per_run
+def first_take_clocks(conn: Connection, window: str) -> dict[tuple[str, str, str], int]:
+    takes = bs.objective_takes
+    query = (
+        select(takes.c.game, takes.c.team, takes.c.kind, func.min(takes.c.t))
+        .join_from(takes, games, takes.c.game == games.c.game)
+        .where(
+            in_window(conn, window),
+            Sources.of(games),
+            Sources.of(takes),
+            takes.c.kind.in_(("herald", "dragon", "grubs")),
+            takes.c.t.is_not(None),
+        )
+        .group_by(takes.c.game, takes.c.team, takes.c.kind)
+        .order_by(takes.c.game, takes.c.team, takes.c.kind)
+    )
+    return {(g, t, k): int(c) for g, t, k, c in conn.execute(query)}
+
+
+# a team's gold lead over the other team at each checkpoint minute (5 to 30), by (game, team)
+@per_run
+def gold_leads(conn: Connection, window: str) -> dict[tuple[str, str], dict[int, float]]:
+    points = bs.team_checkpoints
+    query = (
+        select(points.c.game, points.c.team, points.c.minute, points.c.gold_lead)
+        .join_from(points, games, points.c.game == games.c.game)
+        .where(
+            in_window(conn, window),
+            Sources.of(games),
+            Sources.of(points),
+            points.c.gold_lead.is_not(None),
+            points.c.minute.between(5, 30),
+        )
+        .order_by(points.c.game, points.c.team, points.c.minute)
+    )
+    out: dict[tuple[str, str], dict[int, float]] = {}
+    for game, team, minute, lead in conn.execute(query):
+        out.setdefault((game, team), {})[minute] = lead
+    return out
+
+
 @per_run
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]

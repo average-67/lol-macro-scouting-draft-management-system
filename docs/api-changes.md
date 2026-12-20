@@ -73,3 +73,12 @@ Field by field against "which coach question does it answer". Same route names; 
 Not changed: the 13 player `traits` (each has an accuracy row), `Why.rate`, `lanes` on the board.
 
 `lift`, `shrunk`, `strength`, `band_as_*`, `ready`, `closes_when_ahead`, gold curves are still served. They go in the per-answer step.
+
+## Golden M9 (gold ladder, first-take clocks, Control Ward buys)
+
+| Route | Change |
+| -- | -- |
+| `/economy` | new `ladder[{minute, gold_diff, league_gold_diff, games}]` (minutes 5 to 30 in steps of 5; `gold_diff` null under 2 games); `control_wards {buys_per_min, league_buys_per_min, games}` moved here from `/objectives` (`placed` is gone). Both are empty or null with `player` or `role` |
+| `/objectives` | `control_wards` gone; `first_takes[]` gain `clock` and `league_clock` (median seconds when the team took it first, null under 2) |
+
+Needs a re-ingest: the old build database has no `team_checkpoints` or `objective_takes`.

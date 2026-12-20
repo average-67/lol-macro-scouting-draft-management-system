@@ -5,10 +5,9 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
-from lol_draft.dao.build_reads import team_rows
+from lol_draft.dao.build_reads import first_take_clocks, team_rows
 from lol_draft.schemas.enums import FirstThing, Side
 from lol_draft.schemas.objectives import (
-    ControlWards,
     DragonShare,
     FirstSide,
     FirstTake,
@@ -42,6 +41,14 @@ FIRSTS = {
     FirstThing.grubs: "first_grubs",
 }
 
+
+# the first-take kinds served with a clock: the column that says the team took it first, and the
+# kind in `objective_takes`
+CLOCKED = {
+    FirstThing.herald: "herald",
+    FirstThing.dragon: "dragon",
+    FirstThing.grubs: "grubs",
+}
 
 PLATE_FALL = 840  # plates fall at 14:00
 OUTER = {
@@ -85,9 +92,21 @@ def measured(rows: list[Row]) -> list[Row]:
     return out
 
 
+# the clock of a team's own first herald, dragon or grubs, kept only where it took it first
+def with_clocks(rows: list[Row], clocks: dict[tuple[str, str, str], int]) -> list[Row]:
+    return [
+        r
+        | {
+            f"clock_{kind}": clocks.get((r["game"], r["team"], kind)) if r[FIRSTS[first]] else None
+            for first, kind in CLOCKED.items()
+        }
+        for r in rows
+    ]
+
+
 class Scope:
     def __init__(self, conn: Connection, team: str, window: str, part: Part = WHOLE) -> None:
-        self.rows = measured(team_rows(conn, window))
+        self.rows = with_clocks(measured(team_rows(conn, window)), first_take_clocks(conn, window))
         everything = [r for r in self.rows if r["team"] == team]
         leagues = {r["league"] for r in everything}
         self.league = league_rows([r for r in self.rows if r["league"] in leagues], team)
@@ -235,10 +254,13 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
         def outcomes(rows: list[Row], field: str = column) -> list[tuple[bool, int]]:
             return [(bool(r[field]), 0) for r in rows]
 
+        clock = f"clock_{CLOCKED[first]}"
         out.append(
             FirstSide(
                 first=first,
                 took=Share(count=len(outcomes([r for r in mine if r[column]])), total=len(mine)),
+                clock=_median([r[clock] for r in mine if r[clock] is not None]),
+                league_clock=_median([r[clock] for r in league if r[clock] is not None]),
                 league=for_sides(mine, league, outcomes),
             )
         )
@@ -253,19 +275,6 @@ def dragon_share(mine: list[Row], league: list[Row]) -> DragonShare:
         )
 
     return DragonShare(dragons=dragons(mine), league=dragons(league))
-
-
-def control_wards(mine: list[Row], league: list[Row], total: int) -> ControlWards:
-    base = line(mine, league, "bought_pm", K["bought"], total=total)
-    return ControlWards(
-        buys_per_min=base.team,
-        league_buys_per_min=base.league,
-        games=base.games,
-        placed=Share(
-            count=sum(r["control_wards_enemy"] for r in mine),
-            total=sum(r["control_wards"] for r in mine),
-        ),
-    )
 
 
 def vision(mine: list[Row], league: list[Row], total: int) -> Vision:
@@ -294,7 +303,6 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
         dragon_share=dragon_share(s.mine, s.league),
-        control_wards=control_wards(s.mine, s.league, total),
         vision=vision(s.mine, s.league, total),
         wards_cleared=wards_cleared(s.mine, event, total),
         jungle=jungle.build(conn, team, window) if part == WHOLE else None,
