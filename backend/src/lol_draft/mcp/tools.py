@@ -23,12 +23,16 @@ class Tool:
     path: str  # the endpoint; {team} comes from the arguments
     properties: dict[str, Prop] = field(default_factory=dict)
     required: tuple[str, ...] = ()
+    count_note: str | None = (
+        "Every count comes as x of n with its unit; a count under 8 is marked thin."
+    )
 
     def schema(self) -> dict[str, object]:
         return {
             "name": self.name,
-            "description": f"{self.description} Every count comes as x of n with its unit; "
-            "a count under 8 is marked thin.",
+            "description": f"{self.description} {self.count_note}"
+            if self.count_note
+            else self.description,
             "inputSchema": {
                 "type": "object",
                 "properties": self.properties,
@@ -98,13 +102,14 @@ TOOLS = (
     _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
     Tool(
         "get_presence",
-        "League-wide picks and bans of every champion in one league and patch, with the games "
-        "counted.",
+        "League-wide picks and bans of every champion in one league and patch, "
+        "with plain game counts.",
         "/api/champions/presence",
         {
             "league": {"type": "string", "description": 'League name, e.g. "LEC".'},
             "patch": {"type": "string", "description": 'Patch, e.g. "16.1".'},
         },
+        count_note=None,
     ),
     Tool(
         "get_reference",
