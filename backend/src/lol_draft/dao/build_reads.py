@@ -297,6 +297,39 @@ def champion_names(conn: Connection) -> list[str]:
     return sorted(conn.execute(query).scalars())
 
 
+# League-wide picks and bans per league and patch. Reads every source, not `Sources.chosen`: plain
+# counts of a league, no team (the licence's results and statistics, 4(b)).
+def champion_presence(conn: Connection) -> list[dict[str, Any]]:
+    where = and_(
+        games.c.league.is_not(None), games.c.patch.is_not(None), draft.c.champion.is_not(None)
+    )
+    join = games.join(draft, draft.c.game == games.c.game)
+    played = (
+        select(games.c.league, games.c.patch, func.count(func.distinct(games.c.game)).label("n"))
+        .select_from(join)
+        .where(where)
+        .group_by(games.c.league, games.c.patch)
+        .subquery()
+    )
+    kind = draft.c.kind
+    query = (
+        select(
+            games.c.league,
+            games.c.patch,
+            draft.c.champion,
+            func.count().filter(kind == "pick").label("picked"),
+            func.count().filter(kind == "ban").label("banned"),
+            played.c.n.label("games"),
+        )
+        .select_from(join)
+        .join(played, and_(played.c.league == games.c.league, played.c.patch == games.c.patch))
+        .where(where)
+        .group_by(games.c.league, games.c.patch, draft.c.champion, played.c.n)
+        .order_by(games.c.league, games.c.patch, draft.c.champion)
+    )
+    return _dicts(conn, query)
+
+
 def _index(
     view: ColumnElement[float], image: tuple[float, float], grid: int
 ) -> ColumnElement[float]:

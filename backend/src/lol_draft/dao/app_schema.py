@@ -246,6 +246,17 @@ catalog_champions = Table(
     Column("name", String, primary_key=True),
     Column("icon", String),
 )
+# league-wide picks and bans per league and patch; `games` is the games of that league and patch
+champion_presence = Table(
+    "champion_presence",
+    metadata,
+    Column("league", String),
+    Column("patch", String),
+    Column("champion", String),
+    Column("picked", BigInteger),
+    Column("banned", BigInteger),
+    Column("games", BigInteger),
+)
 # the export's facts: version, data_cut, teams, games, seasons, windows, rules, rows, answers
 manifest = Table(
     "manifest",

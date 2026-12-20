@@ -16,6 +16,7 @@ from lol_draft.dao.app_schema import (
     catalog_champions,
     catalog_teams,
     catalog_windows,
+    champion_presence,
     window_aliases,
 )
 from lol_draft.dao.profiles import Profiles
@@ -30,6 +31,7 @@ from lol_draft.schemas.catalog import (
     ValueEntry,
 )
 from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Side
+from lol_draft.schemas.presence import ChampionPresenceOut, PresenceEntry
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -142,6 +144,33 @@ class Catalog:
         query = select(catalog_champions).order_by(catalog_champions.c.name)
         with self.engine.connect() as db:
             return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
+
+    # league-wide picks and bans of one league and patch; None for either: all of them
+    def presence(self, league: str | None, patch: str | None) -> ChampionPresenceOut:
+        query = select(champion_presence).order_by(
+            champion_presence.c.league, champion_presence.c.patch, champion_presence.c.champion
+        )
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        if league is not None and league not in {r["league"] for r in rows}:
+            raise NotFound(ErrorCode.league_not_found, league=league)
+        rows = [r for r in rows if league in (None, r["league"]) and patch in (None, r["patch"])]
+        if not rows:
+            raise NotFound(ErrorCode.no_games_in_window, league=league or "", patch=patch or "")
+        by_champion: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for r in rows:
+            by_champion[r["champion"]][0] += r["picked"]
+            by_champion[r["champion"]][1] += r["banned"]
+        played = {(r["league"], r["patch"]): r["games"] for r in rows}
+        return ChampionPresenceOut(
+            league=league,
+            patch=patch,
+            games=sum(played.values()),
+            champions=[
+                PresenceEntry(champion=c, picked=p, banned=b)
+                for c, (p, b) in sorted(by_champion.items())
+            ],
+        )
 
     def filter_values(self, team: str, window: ScopeOut | None = None) -> Filters:
         if team not in self.slugs:
