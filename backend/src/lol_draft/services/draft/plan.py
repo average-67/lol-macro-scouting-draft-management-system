@@ -57,23 +57,31 @@ def stress(counts: CounterDao, team: str, gone: set[str]) -> list[StressRow]:
     return out
 
 
-# `open_`: team -> player -> (open comfort picks, comfort picks); `gone`: locked or picked now
+# `open_`: team -> player -> (open comfort picks, comfort picks); `gone`: locked or picked now;
+# one card per game number in `games`
 def build_plan(
     counts: CounterDao,
     teams: list[str],
-    game_number: int,
+    games: range,
     gone: set[str],
     open_: dict[str, dict[str, tuple[int, int]]],
-) -> dict[str, PlanCard]:
-    return {
-        team: PlanCard(
-            game_number=game_number,
+) -> dict[str, list[PlanCard]]:
+    out = {}
+    for team in teams:
+        card = PlanCard(
+            game_number=games[0],
             forecast=forecast(
                 counts, team, next(t for t in teams if t != team), gone=frozenset(gone)
             ),
             goals=_goals(counts, team),
-            pressure=pressure(open_[team]) if game_number >= PRESSURE_FROM else None,
+            pressure=None,
             stress=stress(counts, team, gone),
         )
-        for team in teams
-    }
+        point = pressure(open_[team])
+        out[team] = [
+            card.model_copy(
+                update={"game_number": n, "pressure": point if n >= PRESSURE_FROM else None}
+            )
+            for n in games
+        ]
+    return out

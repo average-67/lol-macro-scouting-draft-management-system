@@ -199,14 +199,14 @@ def test_instead_names_three_open_picks_once_a_pool_champion_is_gone(counts: Cou
     assert (top.denied, top.instead) == ([], [])
 
 
-def test_plan_card_is_built_for_the_next_game_only(counts: CounterDao) -> None:
+def test_plan_has_one_card_per_remaining_game(counts: CounterDao) -> None:
     fresh = LedgerIn(teams=(A, B), best_of=3, game1_holder=A)
     assert build_ledger(counts, fresh).plan == {}
     g1 = full_game(A, B, 1, "Zed", winner=B)
     plan = build_ledger(counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1])).plan
-    card = plan[A]
+    assert [c.game_number for c in plan[A]] == [2, 3]  # one card per remaining game of the Bo3
+    card = plan[A][0]
     assert set(plan) == {A, B}
-    assert card.game_number == 2
     assert card.pressure is None  # before game 3
     assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
     assert all(r.top not in r.cover for r in card.stress)
@@ -219,3 +219,31 @@ def test_pressure_names_the_alone_fewest_open_pool() -> None:
     assert (found.player, found.open.count, found.open.total) == ("a", 1, 4)
     assert pressure({"a": (1, 4), "b": (1, 4), "c": (2, 5)}) is None
     assert pressure({"a": (1, 4), "b": (3, 4)}) is None
+
+
+def test_bo5_ledger_has_series_state_pools_sides_and_plan_to_game_five(counts: CounterDao) -> None:
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    g1.actions[6] = ActionIn(kind="pick", team=A, champion="Ahri")
+    g2 = full_game(A, B, 2, "Zed", winner=A)
+    g2 = g2.model_copy(update={"blue": B, "red": A})  # side and pick order are separate
+    s = LedgerIn(teams=(A, B), best_of=5, game1_holder=A, games=[g1, g2])
+    ledger = build_ledger(counts, s)
+    assert (ledger.state.best_of, ledger.state.game_number) == (5, 3)
+    assert ledger.state.wins == {A: 1, B: 1}
+    assert [
+        (g.game_number, g.blue, g.first_pick, g.first_selection_holder) for g in ledger.side_by_game
+    ] == [
+        (1, A, A, A),
+        (2, B, A, A),  # game 1 loser holds First Selection
+    ]
+    mid = {(p.game_number, p.player): p.open for p in ledger.pool_by_game if p.team == A}
+    assert mid[(1, "Alpmid")].count == mid[(1, "Alpmid")].total  # nothing locked at game 1
+    assert mid[(2, "Alpmid")].count == mid[(1, "Alpmid")].count - 1  # Ahri locked by game 1
+    assert {p.game_number for p in ledger.pool_by_game} == {1, 2}
+    assert [c.game_number for c in ledger.plan[A]] == [3, 4, 5]
+    over = LedgerIn(
+        teams=(A, B), best_of=3, game1_holder=A, games=[g1, full_game(A, B, 2, "Zed", winner=B)]
+    )
+    done = build_ledger(counts, over)
+    assert done.state.over
+    assert done.plan == {}

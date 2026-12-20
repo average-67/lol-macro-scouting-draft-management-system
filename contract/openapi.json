@@ -1449,6 +1449,46 @@
         "title": "GameSide",
         "type": "object"
       },
+      "GameStart": {
+        "description": "How one game of the series started: side and First Selection are two separate fields.",
+        "properties": {
+          "blue": {
+            "description": "Slug of the team on blue side.",
+            "title": "Blue",
+            "type": "string"
+          },
+          "first_pick": {
+            "description": "Slug of the team that picks first.",
+            "title": "First Pick",
+            "type": "string"
+          },
+          "first_selection_holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Slug of the team with First Selection: game 1 from the rulebook (`game1_holder`, null when not given), later games the previous game's loser.",
+            "title": "First Selection Holder"
+          },
+          "game_number": {
+            "description": "Game number in the series, 1 to 5.",
+            "title": "Game Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_number",
+          "blue",
+          "first_pick",
+          "first_selection_holder"
+        ],
+        "title": "GameStart",
+        "type": "object"
+      },
       "Gd15": {
         "description": "The team's gold lead at 15:00 against the opponent.",
         "properties": {
@@ -2064,14 +2104,40 @@
           },
           "plan": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/PlanCard"
+              "items": {
+                "$ref": "#/components/schemas/PlanCard"
+              },
+              "type": "array"
             },
-            "description": "Team slug -> its plan card for the next game; empty before game 1 and once the series ends.",
+            "description": "Team slug -> one plan card per remaining game, from the next game to game `best_of`; locks of games not yet played are unknown, so the lists use what is locked now. Empty before game 1 and once the series ends.",
             "title": "Plan",
             "type": "object"
+          },
+          "pool_by_game": {
+            "description": "Per game played or in progress, per player of each team (teams in request order, top to support): how many comfort champions were still open at its start.",
+            "items": {
+              "$ref": "#/components/schemas/PoolGame"
+            },
+            "title": "Pool By Game",
+            "type": "array"
+          },
+          "side_by_game": {
+            "description": "Per game played or in progress: blue side, first pick and First Selection holder, game order.",
+            "items": {
+              "$ref": "#/components/schemas/GameStart"
+            },
+            "title": "Side By Game",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SeriesStatus",
+            "description": "Score, game number and series length."
           }
         },
         "required": [
+          "state",
+          "pool_by_game",
+          "side_by_game",
           "locked",
           "banned",
           "next_game",
@@ -2637,14 +2703,14 @@
         "type": "object"
       },
       "PlanCard": {
-        "description": "One team's card for the next game of the series: lists, goals, the pressure and the cover.",
+        "description": "One team's card for one coming game of the series: lists, goals, pressure and cover.",
         "properties": {
           "forecast": {
             "$ref": "#/components/schemas/Forecast",
             "description": "Its likeliest bans and first picks with the champions locked so far taken out: the same lists as /api/teams/{team}/forecast with `gone`."
           },
           "game_number": {
-            "description": "The next game of the series.",
+            "description": "The game of the series the card is for.",
             "title": "Game Number",
             "type": "integer"
           },
@@ -2958,6 +3024,38 @@
           "won"
         ],
         "title": "PoolChampion",
+        "type": "object"
+      },
+      "PoolGame": {
+        "description": "One player's open comfort picks at the start of one game of the series.",
+        "properties": {
+          "game_number": {
+            "description": "Game number in the series, 1 to 5.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "open": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = his comfort champions not locked by the games before this one; total = his comfort champions (unit picks)."
+          },
+          "player": {
+            "description": "Player name.",
+            "title": "Player",
+            "type": "string"
+          },
+          "team": {
+            "description": "Team slug.",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_number",
+          "team",
+          "player",
+          "open"
+        ],
+        "title": "PoolGame",
         "type": "object"
       },
       "PresenceEntry": {
@@ -3387,6 +3485,42 @@
           "over"
         ],
         "title": "SeriesState",
+        "type": "object"
+      },
+      "SeriesStatus": {
+        "description": "Where the series stands.",
+        "properties": {
+          "best_of": {
+            "description": "Series length: 1, 3 or 5.",
+            "title": "Best Of",
+            "type": "integer"
+          },
+          "game_number": {
+            "description": "The current game, or the next one between games; the last game once over.",
+            "title": "Game Number",
+            "type": "integer"
+          },
+          "over": {
+            "description": "True once a team has won best_of // 2 + 1 games.",
+            "title": "Over",
+            "type": "boolean"
+          },
+          "wins": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Team slug -> games won so far (the score).",
+            "title": "Wins",
+            "type": "object"
+          }
+        },
+        "required": [
+          "best_of",
+          "game_number",
+          "wins",
+          "over"
+        ],
+        "title": "SeriesStatus",
         "type": "object"
       },
       "Share": {
