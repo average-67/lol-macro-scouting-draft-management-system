@@ -37,7 +37,14 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
               {b.lanes?.map((ln) => (
                 <tr key={ln.role} className="h-9 border-b border-border">
                   <td className="w-24">{ROLES[ln.role]}</td>
-                  <td>{Object.values(ln.champions).join(' against ')}</td>
+                  <td>
+                    {Object.values(ln.champions).join(' against ')}
+                    {ln.rank === 1 && (
+                      <span className="ml-2 text-label text-muted-foreground">
+                        biggest lane edge
+                      </span>
+                    )}
+                  </td>
                   <td className="text-right font-medium text-gold">
                     {ln.edge_gold > 0 ? '+' : ''}
                     {ln.edge_gold}

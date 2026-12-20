@@ -6,7 +6,7 @@ import { Kpi } from '@/components/shared/viz'
 import { enough, percent, xOfN } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
-import { FirstsTable, TurretTable, VisionTable } from './objectives-tables'
+import { FirstsTable, TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { Timeline } from './timeline'
 
@@ -108,6 +108,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <TurretTable turrets={o.turrets} />
       <FirstsTable firsts={firsts} />
       <VisionTable o={o} />
+      <VisionBeforeTable rows={o.vision_before ?? []} />
     </>
   )
 }

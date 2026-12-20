@@ -1,4 +1,4 @@
-import type { FirstSide, ObjectivesOut, Turret } from '@/api/generated'
+import type { FirstSide, ObjectivesOut, Turret, VisionBefore } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
@@ -100,6 +100,36 @@ export function FirstsTable({
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
                   {side.league ? <Share value={side.league.red} compact /> : '—'}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableWrap>
+    </Section>
+  )
+}
+
+export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
+  if (rows.length === 0) return null
+  const left = rows[0].no_data_games
+  return (
+    <Section
+      title="Control Ward before the take"
+      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${left} games left out, placements undercounted` : ''}`}
+    >
+      <TableWrap>
+        <Table className="min-w-[420px] [&_td]:py-1.5">
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.objective} className="h-9 row-live">
+                <TableCell className="capitalize">{r.objective}</TableCell>
+                <TableCell className="text-right">
+                  {r.with_ward.total === 0 ? (
+                    'no takes in games with ward data'
+                  ) : (
+                    <Share value={r.with_ward} unit="takes" />
+                  )}
                 </TableCell>
               </TableRow>
             ))}
