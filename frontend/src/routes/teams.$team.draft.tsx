@@ -14,6 +14,7 @@ import {
   TeamFields,
 } from '@/components/draft/series-controls'
 import { SideColumn } from '@/components/draft/side-column'
+import { WinChance } from '@/components/draft/win-chance'
 import { StepPanel } from '@/components/draft/step-panel'
 import { PageHead } from '@/components/page-head/page-head'
 import { Section } from '@/components/shared/section'
@@ -132,6 +133,7 @@ function DraftSeries({
         </Section>
       )}
       {b && s.live && !isFinished(s.current) && <AllOptions b={b} us={us} onAdd={s.add} />}
+      {b && <WinChance b={b} name={name} us={us} />}
       {l && <Plan l={l} us={us} name={name} />}
       {l && <LedgerView l={l} name={name} />}
       <FearlessHistory team={them} name={name(them)} window={window} />

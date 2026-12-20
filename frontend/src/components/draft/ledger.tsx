@@ -46,10 +46,6 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
           )
         })}
       </ul>
-      <p className="mt-3 text-label text-faint">
-        There is no live win chance here: on the Accuracy page, calling winners from the draft did
-        no better than the season record alone.
-      </p>
     </Section>
   )
 }

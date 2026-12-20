@@ -1,6 +1,8 @@
 import type { Board, Option, Role } from '@/api/generated'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
 import { ChampionIcon, LoadingArt, Spells } from '../shared/champion-icon'
+import { Share } from '../shared/count'
+import { RoleSplit } from './role-split'
 import { WhyText } from '../shared/why-text'
 
 export function Recommendations({
@@ -48,6 +50,13 @@ export function Recommendations({
                 </span>
               )}
             </span>
+            <Share value={top} className="mt-0.5 block text-label" />
+            {top.in_pool_of && (
+              <span className="block text-label text-muted-foreground">
+                In {top.in_pool_of}'s pool
+              </span>
+            )}
+            <RoleSplit x={top} />
             <span className="mt-1 block">
               <Spells name={top.champion} size={20} />
             </span>
