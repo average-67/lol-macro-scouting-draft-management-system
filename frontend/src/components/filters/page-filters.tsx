@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import type { FiltersOut, TeamEntry } from '@/api/generated'
 import type { Answer } from '@/hooks/page-scope'
 import { useFilters } from '@/api/generated'
-import { markerText } from '@/lib/text/format'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { windowKey, windowLabel } from '@/lib/nav/window'
@@ -139,7 +138,6 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
   return {
     windows: windowsOf(f),
     patches: patchesOf(f),
-    changes: (f?.markers ?? []).slice(-8).map(markerText),
     labelOf: (v) => windowLabel(v),
     quick,
     window: keys.includes('window') ? current : '',
