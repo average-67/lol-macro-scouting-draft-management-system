@@ -198,9 +198,20 @@ EXAMPLE_PARAMS: dict[ErrorCode, dict[str, str | int]] = {
 }
 
 
-def problem(status: int, description: str, *examples: ErrorCode) -> dict[int | str, dict[str, Any]]:
+def problem(
+    status: int,
+    description: str,
+    *examples: ErrorCode,
+    example_params: dict[ErrorCode, dict[str, str | int]] | None = None,
+) -> dict[int | str, dict[str, Any]]:
     shown = {
-        c.value: {"value": {"code": c.value, "params": EXAMPLE_PARAMS.get(c, {})}} for c in examples
+        c.value: {
+            "value": {
+                "code": c.value,
+                "params": (example_params or {}).get(c, EXAMPLE_PARAMS.get(c, {})),
+            }
+        }
+        for c in examples
     }
     return {
         status: {
