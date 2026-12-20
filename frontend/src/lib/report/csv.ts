@@ -16,7 +16,7 @@ export const entryRows = (entries: Entry[]): BlockRow[] =>
   entries.map((e) => ({
     keys: [e.key],
     item: e.name,
-    detail: [e.label, e.detail].filter(Boolean).join(' - ') || undefined,
+    detail: [e.label, e.detail, e.value].filter(Boolean).join(' - ') || undefined,
     share: e.share,
     unit: e.unit && unitLabel(e.unit),
   }))
@@ -51,7 +51,12 @@ export function ownRows(b: NonNullable<Draft['own'][string]>): BlockRow[] {
  * The sheet as a table, from the same blocks, in the coach's order: hidden blocks and kept-off items stay out, edited titles are used, own blocks come as they are.
  * `order` is the cover's ids then the later pages' ids; `known` the data blocks by id.
  */
-export function sheetCsv(draft: Draft, order: string[], known: Record<string, Exported>) {
+export function sheetCsv(
+  draft: Draft,
+  order: string[],
+  known: Record<string, Exported>,
+  line?: string,
+) {
   const lines: (string | number | undefined)[][] = [
     ['Block', 'Item', 'Detail', 'Count', 'Total', 'Sample'],
   ]
@@ -73,5 +78,6 @@ export function sheetCsv(draft: Draft, order: string[], known: Record<string, Ex
       ])
     }
   }
+  if (line) lines.push(['Source', line])
   return toCsv(lines)
 }

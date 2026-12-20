@@ -92,6 +92,47 @@ function BansAndPicks({ rows }: { rows: PlanData['rows'] }) {
   )
 }
 
+/** A topic of plain tiles (no icon): a name, its measure and its x/n. */
+function Facts({ title, entries, none }: { title: string; entries: Entry[]; none: string }) {
+  return (
+    <Topic title={title}>
+      {entries.length > 0 ? (
+        <Tiles>
+          {entries.map((e) => (
+            <Tile
+              key={e.key}
+              k={e.key}
+              icon={e.champion ? <Champ name={e.champion} banned={e.banned} /> : null}
+              label={e.label}
+              name={e.name}
+              sub={e.value ?? e.detail}
+              rate={rateOf(e)}
+              drag={drag(e)}
+            />
+          ))}
+        </Tiles>
+      ) : (
+        <Ed k="none" text={none} as="p" className="mt-3 text-muted-foreground" />
+      )}
+    </Topic>
+  )
+}
+
+const facts = (
+  id: string,
+  title: string,
+  reads: string,
+  pick: (d: PlanData) => Entry[],
+  none: string,
+): SheetBlock => ({
+  id,
+  title,
+  group: 'later',
+  reads,
+  render: (d) => <Facts title={title} entries={pick(d)} none={none} />,
+  rows: (d) => entryRows(pick(d)),
+})
+
 export const BLOCKS: SheetBlock[] = [
   {
     id: 'tendencies',
@@ -134,4 +175,39 @@ export const BLOCKS: SheetBlock[] = [
         })),
       ),
   },
+  facts(
+    'series',
+    'Series state',
+    'draft board: score, game number, champions used',
+    (d) => d.series,
+    'No series set up on the draft board.',
+  ),
+  facts(
+    'objectives',
+    'Objectives',
+    'objectives: firsts and dragons',
+    (d) => d.objectives,
+    'No objective numbers in this window.',
+  ),
+  facts(
+    'economy',
+    'Economy',
+    'economy: gold at 15:00',
+    (d) => d.economy,
+    'No gold numbers in this window.',
+  ),
+  facts(
+    'head-to-head',
+    'Head to head',
+    'matchup: past meetings',
+    (d) => d.headToHead,
+    'Fewer than 2 meetings in this window.',
+  ),
+  facts(
+    'held',
+    'Calls that held up',
+    'flags: lines that passed their test',
+    (d) => d.held,
+    'No call held up its test in this window.',
+  ),
 ]

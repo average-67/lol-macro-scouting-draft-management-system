@@ -42,6 +42,7 @@ export type Api = {
   saved: boolean
   setText: (id: string, value?: string, orig?: string) => void
   toggleItem: (section: string, key: string) => void
+  reset: () => void
   pool: Entity[]
   maps?: MapChoice[]
   board?: BoardDef

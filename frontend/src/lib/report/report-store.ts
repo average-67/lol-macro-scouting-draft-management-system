@@ -52,6 +52,9 @@ export const emptyDraft = (): Draft => ({
   text: {},
 })
 
+/** "Reset to the default sheet": no edits, every block shown in the registry's order. */
+export const resetDraft = (_: Draft): Draft => emptyDraft()
+
 const read = <T>(key: string, fallback: T): T => {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback
