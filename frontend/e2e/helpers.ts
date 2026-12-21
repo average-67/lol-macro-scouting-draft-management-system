@@ -66,7 +66,8 @@ export function percentsWithoutSample(page: Page, allow: string[]) {
       let ok = false
       for (let i = 0; i < 3 && box && !ok; i += 1, box = box.parentElement)
         ok =
-          /\d+\/\d+/.test(box.textContent ?? '') || /\d+\/\d+/.test(box.getAttribute('title') ?? '')
+          /\d+(\/| of )\d+/.test(box.textContent ?? '') ||
+          /\d+(\/| of )\d+/.test(box.getAttribute('title') ?? '')
       if (!ok && !allowed.includes(text.trim()))
         out.push(
           `${text.trim().slice(0, 80)}  <${el.tagName.toLowerCase()} class="${el.className}">`,
