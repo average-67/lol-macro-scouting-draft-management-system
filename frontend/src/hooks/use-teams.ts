@@ -38,8 +38,13 @@ export function useScouting() {
   const filters = useFilters(slug ?? '', undefined, { query: { enabled: !!slug } })
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === slug)
-  const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
-  const window = search.window ?? (start ? 'all' : (f?.window.key ?? 'all'))
+  // Start and the versus pages open on all games; the draft pages on the team's meta window
+  const allGames = [
+    useMatch({ from: '/teams/$team/', shouldThrow: false }),
+    useMatch({ from: '/teams/$team/matchup', shouldThrow: false }),
+    useMatch({ from: '/teams/$team/report', shouldThrow: false }),
+  ].some(Boolean)
+  const window = search.window ?? (allGames ? 'all' : (f?.window.key ?? 'all'))
   return { slug, search, list, f, team, window }
 }
 

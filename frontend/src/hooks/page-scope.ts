@@ -8,11 +8,12 @@ export type Answer = { window: Window | string; games: number }
 
 export type OffReason = (slug: string) => string | undefined
 
-export function useOpponentOff(): OffReason | undefined {
+/** `fallback`: the window the page uses when the URL names none (the picker must match the answer). */
+export function useOpponentOff(fallback?: string): OffReason | undefined {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const teams = useTeams()
-  const f = useFilters(team, { window }, { query: { enabled: !!team } })
+  const f = useFilters(team, { window: window ?? fallback }, { query: { enabled: !!team } })
   const fd = f.data?.status === 200 ? f.data.data : undefined
   if (!fd?.opponents) return undefined
   const ok = new Set(fd.opponents.map((o) => o.value))
