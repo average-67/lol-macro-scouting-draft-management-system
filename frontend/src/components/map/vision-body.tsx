@@ -92,7 +92,7 @@ export function Body({
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
-  const mineCells = useMemo(() => cellsOf(m.team, m.games, side), [m, side])
+  const mineCells = useMemo(() => cellsOf(m.team, m.team_games, side), [m, side])
   const leagueCells = useMemo(() => cellsOf(m.league, m.league_games, side), [m, side])
   const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
   const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
@@ -144,9 +144,9 @@ export function Body({
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        {mine.total} of their {all} {kind.noun} in {m.games} games fall in the cells the map draws,
-        map cells {grid} by {grid}, and the maps and shares count only those. Areas are rough bands
-        of the map image; a cell across a band edge is split between them.
+        {mine.total} of their {all} {kind.noun} in {m.team_games} games fall in the cells the map
+        draws, map cells {grid} by {grid}, and the maps and shares count only those. Areas are rough
+        bands of the map image; a cell across a band edge is split between them.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -166,11 +166,11 @@ export function Body({
           title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
           cells={mineCells}
           other={leagueById}
-          games={m.games}
+          games={m.team_games}
           otherLabel="League"
           mode={mode}
           max={max}
-          caption={`${mine.total} of ${all} ${kind.noun} drawn, ${m.games} games`}
+          caption={`${mine.total} of ${all} ${kind.noun} drawn, ${m.team_games} games`}
         />
         <MapPanel
           {...shared}
@@ -190,7 +190,7 @@ export function Body({
         <BusiestCells
           cells={listed}
           league={leagueById}
-          games={m.games}
+          games={m.team_games}
           grid={grid}
           noun={kind.noun}
           area={area}

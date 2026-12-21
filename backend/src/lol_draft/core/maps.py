@@ -29,15 +29,19 @@ WARD_GAP = ("2026-01-01", "2026-06-30")
 
 # Control Ward zones for `/objectives` `vision_before`, in the blue view of the map (0, 0 the blue
 # fountain, 1, 1 the red one). The pits are the Riot-unit spots (9866, 4414) and (5007, 10471)
-# taken through the two fountain starts; grubs, baron and Atakhan are fought in the baron pit.
+# taken through the two fountain starts; grubs and baron are fought in the baron pit. Atakhan
+# spawned in either river pit: 410 takes of 2025 had a Control Ward in the baron pit in 176 games,
+# in the dragon pit only in 89 and in both in 21, so its zone is both pits.
 VISION_SECONDS = 90
 PIT_RADIUS = 0.13
 VISION_KINDS = ("dragon", "baron", "atakhan", "grubs")
+DRAGON_PIT = (0.672, 0.289)
+BARON_PIT = (0.323, 0.725)
 PITS = {
-    "dragon": (0.672, 0.289),
-    "baron": (0.323, 0.725),
-    "atakhan": (0.323, 0.725),
-    "grubs": (0.323, 0.725),
+    "dragon": (DRAGON_PIT,),
+    "baron": (BARON_PIT,),
+    "atakhan": (BARON_PIT, DRAGON_PIT),
+    "grubs": (BARON_PIT,),
 }
 
 
@@ -48,5 +52,5 @@ def blue_view(x: float, y: float, *, red: bool) -> tuple[float, float]:
 
 
 def in_zone(kind: str, spot: tuple[float, float]) -> bool:
-    (px, py), (x, y) = PITS[kind], spot
-    return (x - px) ** 2 + (y - py) ** 2 <= PIT_RADIUS**2
+    x, y = spot
+    return any((x - px) ** 2 + (y - py) ** 2 <= PIT_RADIUS**2 for px, py in PITS[kind])

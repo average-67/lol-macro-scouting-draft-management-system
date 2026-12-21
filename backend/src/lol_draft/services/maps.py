@@ -90,7 +90,7 @@ def build_phases(
         p: MapOut(
             team=own[p],
             league=league[p],
-            games=sum(r["team"] == team for r in rows),
+            team_games=sum(r["team"] == team for r in rows),
             league_games=sum(r["league"] in leagues for r in rows),
             phases=phases,
             minutes=minutes,

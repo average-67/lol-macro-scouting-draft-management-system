@@ -1754,7 +1754,7 @@ export interface PhaseEntry {
  * One kind of spot on the map: the team's cells beside the league's.
  */
 export interface MapOut {
-  /** The team's games: divide counts by it per game. */
+  /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** The same over every team-game in the comparison set. */
   league: MapLayer;
@@ -1768,6 +1768,8 @@ export interface MapOut {
   phases?: PhaseEntry[];
   /** The team's spots: columns "cell", "side" (index into names.side), "count"; every cell with a spot. */
   team: MapLayer;
+  /** The team's games with in-game detail in the window (GRID only, not the `games` header count): divide counts by it per game. */
+  team_games: number;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }

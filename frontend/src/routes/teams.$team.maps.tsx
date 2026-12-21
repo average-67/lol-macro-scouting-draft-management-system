@@ -53,14 +53,14 @@ function Maps() {
       )}
       {m && !m.no_data && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.games} games`}
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.team_games} games`}
           why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
         />
       )}
       {m && !m.no_data && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${m.games} games`}
+          what={`No ${info.noun} of theirs on the map in ${m.team_games} games`}
           why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
           remove={[
             {

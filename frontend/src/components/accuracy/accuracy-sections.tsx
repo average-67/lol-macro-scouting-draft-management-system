@@ -112,7 +112,7 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
   return (
     <Block
       title="History only"
-      sub="No test: a record, not a forecast., not as a forecast: the test did not find that earlier games predict later ones."
+      sub="Shown as what happened, not as a forecast: the test did not find that earlier games predict later ones."
     >
       <ul className="divide-y divide-border">
         {rows.map((r) => (

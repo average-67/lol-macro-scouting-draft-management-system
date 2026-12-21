@@ -126,7 +126,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
         <span>{last} min</span>
       </div>
       <p className="mt-1 text-caption text-faint">
-        Every minute with one of their {noun} is counted, over all {m.games} games.
+        Every minute with one of their {noun} is counted, over all {m.team_games} games.
       </p>
     </Block>
   )

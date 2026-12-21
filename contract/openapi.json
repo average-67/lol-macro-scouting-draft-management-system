@@ -2753,7 +2753,7 @@
         "description": "One kind of spot on the map: the team's cells beside the league's.",
         "properties": {
           "games": {
-            "description": "The team's games: divide counts by it per game.",
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
             "type": "integer"
           },
@@ -2794,15 +2794,20 @@
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
+          "team_games": {
+            "description": "The team's games with in-game detail in the window (GRID only, not the `games` header count): divide counts by it per game.",
+            "title": "Team Games",
+            "type": "integer"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
-          "games",
           "team",
           "league",
+          "team_games",
           "league_games",
           "window",
           "games"

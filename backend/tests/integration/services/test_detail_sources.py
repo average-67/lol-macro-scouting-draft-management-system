@@ -88,7 +88,7 @@ def test_a_result_only_game_counts_in_the_record_and_in_no_detail_total(connect:
 
     wards = maps.build(conn, "c9", "2026", MapKind.kills)
     assert wards is not None
-    assert (wards.games, wards.league_games) == (GRID_GAMES, 2 * GRID_GAMES)
+    assert (wards.team_games, wards.league_games) == (GRID_GAMES, 2 * GRID_GAMES)
 
 
 def test_jungle_and_player_traits_count_games_with_detail_only(connect: Connect) -> None:

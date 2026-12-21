@@ -89,7 +89,10 @@ class MapOut(Windowed):
         '"count"; every cell with a spot.'
     )
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
-    games: int = Field(description="The team's games: divide counts by it per game.")
+    team_games: int = Field(
+        description="The team's games with in-game detail in the window (GRID only, not the "
+        "`games` header count): divide counts by it per game."
+    )
     league_games: int = Field(description="Team-games in the comparison set.")
     no_data: bool = Field(
         default=False,
