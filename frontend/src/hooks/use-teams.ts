@@ -4,6 +4,7 @@ import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { gamesLabel } from '@/lib/text/format'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
@@ -13,7 +14,7 @@ export function useTeamList() {
       slug: t.slug,
       name: t.name,
       tag: teamTag(t.name),
-      sub: `${t.games} games`,
+      sub: gamesLabel(t.games),
       group: region ?? 'Other',
       region,
       country: t.country ?? undefined,

@@ -6,6 +6,7 @@ import { ROLES } from '@/lib/draft/series'
 import { SeriesPools } from './fearless-pool'
 import { SeriesPlan, SeriesStart } from './series-card'
 import { cn } from '@/lib/utils'
+import { gamesLabel } from '@/lib/text/format'
 
 export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
@@ -39,7 +40,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
                 .
               </span>
               <span className="xn">
-                {o.lane_games} games in the role
+                {gamesLabel(o.lane_games)} in the role
                 {o.met.total > 0
                   ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
                   : ', never met'}
@@ -96,7 +97,7 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
                         <li
                           key={o.champion}
                           className="flex items-center gap-1.5"
-                          title={`${o.lane_games} games in the role`}
+                          title={`${gamesLabel(o.lane_games)} in the role`}
                         >
                           <ChampionIcon name={o.champion} size={20} />
                           {o.champion} <span className="text-gold">+{o.edge_gold}</span>

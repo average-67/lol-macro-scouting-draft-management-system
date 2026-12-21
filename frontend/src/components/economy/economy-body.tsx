@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { enough, isSmall, percent, xOfN } from '@/lib/stats/count'
 import { LaneBars } from './economy-charts'
 import { gold } from './gold'
+import { gamesLabel } from '@/lib/text/format'
 
 function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
@@ -98,7 +99,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
                 them={p.cs_per_min_15}
                 league={p.league_cs_per_min_15}
                 fmt={(v) => v.toFixed(1)}
-                n={`${p.games} games`}
+                n={gamesLabel(p.games)}
               />
             ),
           )}
@@ -173,7 +174,7 @@ function LaneTable({ roles }: { roles: EconomyOut['roles'] }) {
                 <td className="text-right font-medium text-gold">
                   {r.gold_diff_15 === null ? '—' : gold(r.gold_diff_15)}
                 </td>
-                <td className="xn text-right">{r.games} games</td>
+                <td className="xn text-right">{gamesLabel(r.games)}</td>
               </tr>
             ))}
           </tbody>
@@ -211,7 +212,7 @@ function CsTable({ players }: { players: EconomyOut['players'] }) {
                 <td className="text-right text-muted-foreground">
                   {p.league_cs_per_min_15 === null ? '—' : p.league_cs_per_min_15.toFixed(1)}
                 </td>
-                <td className="xn text-right">{p.games} games</td>
+                <td className="xn text-right">{gamesLabel(p.games)}</td>
               </tr>
             ))}
           </tbody>

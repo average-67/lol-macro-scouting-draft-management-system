@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/section'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
+import { gamesLabel } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/maps')({
   validateSearch: pageSearch(...PAGE_KEYS.maps),
@@ -58,21 +59,21 @@ function Maps() {
       )}
       {m && !m.no_data && !!m.no_data_games && (
         <p className="mt-2 text-label text-faint">
-          Wards are drawn for {m.team_games} of {m.team_games + m.no_data_games} games in{' '}
-          {windowLabel(m.window)}. The {m.no_data_games} games from January to June 2026 are left
-          out: ward placements were undercounted in the source data.
+          Wards are drawn for {m.team_games} of {gamesLabel(m.team_games + m.no_data_games)} in{' '}
+          {windowLabel(m.window)}. The {gamesLabel(m.no_data_games)} from January to June 2026 are
+          left out: ward placements were undercounted in the source data.
         </p>
       )}
       {m && !m.no_data && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.team_games} games`}
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${gamesLabel(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
         />
       )}
       {m && !m.no_data && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${m.team_games} games`}
+          what={`No ${info.noun} of theirs on the map in ${gamesLabel(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
           remove={widen}
         />

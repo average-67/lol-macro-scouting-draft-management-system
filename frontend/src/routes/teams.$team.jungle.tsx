@@ -11,7 +11,7 @@ import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { useHistoryGames } from '@/hooks/use-history-games'
 import { clearMarks } from '@/components/objectives/clear-marks'
 import { cn } from '@/lib/utils'
-import { clock } from '@/lib/text/format'
+import { clock, gamesLabel } from '@/lib/text/format'
 import { Kpi } from '@/components/shared/viz'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
@@ -89,7 +89,7 @@ function ClearRow({ c }: { c: FirstClear }) {
       <span className="font-medium">{c.champion}</span>
       <span className="ml-auto">{c.median_s === null ? 'too few games' : clock(c.median_s)}</span>
       <GamesPopover load={load} title={`Games with ${c.champion}`}>
-        <span className="xn">{c.games} games</span>
+        <span className="xn">{gamesLabel(c.games)}</span>
       </GamesPopover>
     </li>
   )

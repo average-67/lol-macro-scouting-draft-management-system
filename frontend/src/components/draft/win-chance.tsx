@@ -3,6 +3,7 @@ import { Holds } from '@/components/shared/holds'
 import { Share } from '@/components/shared/count'
 import { Section } from '@/components/shared/section'
 import { StepLine } from '@/components/viz/step-line'
+import { gamesLabel } from '@/lib/text/format'
 
 /** Win chance by draft step: rating and side, moved a little by the picks made so far. */
 export function WinChance({ b, name, us }: { b: Board; name: (s: string) => string; us: string }) {
@@ -16,7 +17,7 @@ export function WinChance({ b, name, us }: { b: Board; name: (s: string) => stri
       </p>
       <p className="text-label text-muted-foreground">
         {w.draft_change.used
-          ? `Draft counted: picks move this by a little (tested on ${w.draft_change.games} games).`
+          ? `Draft counted: picks move this by a little (tested on ${gamesLabel(w.draft_change.games)}).`
           : 'Rating and side only: the picks do not move this.'}
       </p>
       {points.length > 1 && <StepLine points={points} base={points[0].value} />}
