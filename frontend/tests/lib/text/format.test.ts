@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capitalise, clock } from '@/lib/text/format'
+import { capitalise, clock, detailNote, gamesLabel } from '@/lib/text/format'
 
 describe('clock', () => {
   it('prints game seconds as m:ss', () => {
@@ -25,5 +25,22 @@ describe('capitalise', () => {
     expect(capitalise('jungle')).toBe('Jungle')
     expect(capitalise('Azir')).toBe('Azir')
     expect(capitalise('')).toBe('')
+  })
+})
+
+describe('gamesLabel', () => {
+  it('is singular for one game', () => {
+    expect(gamesLabel(1)).toBe('1 game')
+    expect(gamesLabel(0)).toBe('0 games')
+    expect(gamesLabel(12)).toBe('12 games')
+  })
+})
+
+describe('detailNote', () => {
+  it('says how many games have in-game detail, only when some lack it', () => {
+    expect(detailNote(142, 174)).toBe(
+      '142 of 174 games have in-game detail; every figure below counts those.',
+    )
+    expect(detailNote(174, 174)).toBeUndefined()
   })
 })
