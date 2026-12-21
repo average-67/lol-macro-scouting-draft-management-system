@@ -1,4 +1,4 @@
-import type { AccuracyKind, Flag, Repeat } from '@/api/generated'
+import type { AccuracyKind, AccuracyRow, Flag, Repeat } from '@/api/generated'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
@@ -18,6 +18,10 @@ const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digit
   trait_gold_diff_15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
   trait_gold_diff_20: { label: 'Gold lead at 20:00', unit: 'gold', digits: 0 },
 }
+
+/** The flags whose test held up on unseen games: the one rule behind Start's and the report's "Calls that held up". */
+export const heldFlags = (flags: Flag[] | undefined, rows: AccuracyRow[] | undefined) =>
+  (flags ?? []).filter((f) => rows?.find((r) => r.kind === f.kind)?.result === 'holds_up')
 
 /** What a flag says, in words: "Plays red after a win", or the measure's name, with the player when there is one. */
 export function flagLabel(f: Pick<Flag, 'kind' | 'subject'>) {

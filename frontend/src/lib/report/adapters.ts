@@ -1,4 +1,5 @@
 import type {
+  AccuracyRow,
   EconomyOut,
   FlagsOut,
   MatchupOut,
@@ -8,6 +9,7 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import { enough, xOfN } from '@/lib/stats/count'
+import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 
 /**
@@ -46,6 +48,8 @@ export type Extra = {
   economy?: EconomyOut
   matchup?: MatchupOut
   flags?: FlagsOut
+  /** The accuracy rows: a flag is held up only when its row says so. */
+  accuracy?: AccuracyRow[]
 }
 
 export const GRID_LINE = 'Official Riot Esports Data powered by GRID'
@@ -165,18 +169,22 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
     .map((x) => ({ key: x.key, name: x.name, ...asShare(x.rate) }))
 }
 
-/** The calls that held up: `/flags` rows that are counts of a champion; measures read as their own tiles. */
-function heldEntries(f?: FlagsOut): Entry[] {
-  return (f?.flags ?? [])
-    .filter((x) => (x.kind === 'ban_line' || x.kind === 'protect') && x.subject && x.total > 0)
-    .map((x) => ({
-      key: `held:${x.kind}:${x.subject}`,
-      name: x.subject!,
-      champion: x.subject!,
-      label: x.kind === 'ban_line' ? 'They ban it' : 'Opponents ban it',
-      banned: true,
-      share: { count: x.count, total: x.total },
-    }))
+/** The calls that held up: every `/flags` row whose test held up, worded as on Start (`flagLabel`, `flagMeasure`). */
+function heldEntries(f?: FlagsOut, accuracy?: AccuracyRow[]): Entry[] {
+  return heldFlags(f?.flags, accuracy)
+    .filter((x) => x.total > 0)
+    .map((x) => {
+      const m = flagMeasure(x)
+      const unit = m?.unit === '%' ? '%' : ` ${m?.unit}`
+      return {
+        key: `held:${x.kind}:${x.subject}`,
+        name: flagLabel(x),
+        ...(m && {
+          value: `${m.value}${unit}${m.league === undefined ? '' : `, league ${m.league}`}`,
+        }),
+        share: { count: x.count, total: x.total },
+      }
+    })
 }
 
 export function planData(
@@ -200,7 +208,7 @@ export function planData(
     objectives: objectiveEntries(extra.objectives),
     economy: economyEntries(extra.economy),
     headToHead: headToHeadEntries(extra.matchup),
-    held: heldEntries(extra.flags),
+    held: heldEntries(extra.flags, extra.accuracy),
     lineup: s.players.map((p) => {
       const main = p.champions.find((c) => c.games.count > 0)
       return {
