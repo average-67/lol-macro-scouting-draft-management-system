@@ -20,6 +20,7 @@ from lol_draft.api.deps import (
     problem,
 )
 from lol_draft.api.policy import Filters, Matchup
+from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.dao.answers import AnswerDao, AnswerKey
@@ -37,6 +38,7 @@ from lol_draft.schemas.replay import ReplayOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
 from lol_draft.services import economy as economy_service
+from lol_draft.services import flags as flags_service
 from lol_draft.services import history as history_service
 from lol_draft.services import lines as lines_service
 from lol_draft.services import players as players_service
@@ -80,6 +82,15 @@ def served[T: Windowed](
     return model.model_validate(answers.read(feature, key)).model_copy(
         update={"window": f.named, "games": f.games}
     )
+
+
+# the team's flags, composed from its stored whole-window answers
+def flags_of(answers: AnswerDao, f: Filters | Matchup) -> FlagsOut:
+    key = AnswerKey.of(f.team, f.window)
+    found = flags_service.from_answers(lambda feature: answers.find(feature, key))
+    if found is None:
+        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+    return found.model_copy(update={"window": f.named, "games": f.games})
 
 
 def router() -> APIRouter:
@@ -136,7 +147,7 @@ def router() -> APIRouter:
         response_description="The flags, in the fixed order of `kind`.",
     )
     def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
-        return served(answers, Feature.flags, FlagsOut, f)
+        return flags_of(answers, f)
 
     @r.get(
         "/objectives",
@@ -254,7 +265,7 @@ def _pair_routes(r: APIRouter) -> None:
             served(answers, Feature.players, PlayersOut, f),
             served(answers, Feature.habits, HabitsOut, f),
             pair,
-            served(answers, Feature.flags, FlagsOut, f),
+            flags_of(answers, f),
         ).model_copy(update={"window": pair.window, "games": pair.games})
 
 

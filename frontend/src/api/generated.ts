@@ -1116,6 +1116,8 @@ export interface Flag {
   league: Share | null;
   /** The league's mean of the same measure (the player's role for trait_*); null for a count. */
   league_value: number | null;
+  /** The side the call is on (after_win_red: red); null when it has none. */
+  side: Side | null;
   /** A player (trait_*); null for a team call. */
   subject: string | null;
   /** The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games). */

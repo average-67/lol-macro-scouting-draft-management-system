@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import AccuracyKind
+from lol_draft.schemas.enums import AccuracyKind, Side
 from lol_draft.schemas.window import Windowed
 
 
@@ -15,6 +15,9 @@ class Flag(Out):
         "trait_*: a measure of the team (or the player `subject`) set apart from the league's."
     )
     subject: str | None = Field(description="A player (trait_*); null for a team call.")
+    side: Side | None = Field(
+        description="The side the call is on (after_win_red: red); null when it has none."
+    )
     count: int = Field(
         description="Games the call counts ("
         "after_win_red: played red after a win; measures: games with the measure)."

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { flagLabel, flagMeasure, repeatLabel } from '@/lib/text/flags'
 
-const base = { count: 9, total: 12, league: null, league_value: null, subject: null, value: null }
+const base = {
+  count: 9,
+  total: 12,
+  league: null,
+  league_value: null,
+  side: null,
+  subject: null,
+  value: null,
+}
 
 describe('flags text', () => {
   it('labels a count flag and a player measure', () => {

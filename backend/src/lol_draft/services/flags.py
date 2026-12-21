@@ -3,15 +3,16 @@ from typing import TYPE_CHECKING
 from lol_draft.core.counters import TRAIT_EDGE, TRAIT_MIN_RANKED
 from lol_draft.core.evidence import THIN, Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, SERVED
-from lol_draft.schemas.enums import AccuracyKind, Trend
+from lol_draft.schemas.draft_habits import HabitsOut
+from lol_draft.schemas.economy import EconomyOut
+from lol_draft.schemas.enums import AccuracyKind, Feature, Side, Trend
 from lol_draft.schemas.flags import Flag, FlagsOut
+from lol_draft.schemas.objectives import ObjectivesOut
+from lol_draft.schemas.players import PlayersOut
 from lol_draft.services.economy import trend_of
 
 if TYPE_CHECKING:
-    from lol_draft.schemas.draft_habits import HabitsOut
-    from lol_draft.schemas.economy import EconomyOut
-    from lol_draft.schemas.objectives import ObjectivesOut
-    from lol_draft.schemas.players import PlayersOut
+    from collections.abc import Callable
 
 HELD = {ACCURACY_OF[k] for k, e in SERVED.items() if k in ACCURACY_OF and e == Evidence.repeats}
 
@@ -22,6 +23,7 @@ def _measure(kind: AccuracyKind, value: float, league: float, games: Share) -> F
     return Flag(
         kind=kind,
         subject=None,
+        side=None,
         count=games.count,
         total=games.total,
         league=None,
@@ -41,6 +43,7 @@ def measure_lines(
             Flag(
                 kind=AccuracyKind.after_win_red,
                 subject=None,
+                side=Side.red,
                 count=after.red.count,
                 total=after.red.total,
                 league=Share(count=after.league_red.count, total=after.league_red.total),
@@ -66,6 +69,7 @@ def measure_lines(
             Flag(
                 kind=AccuracyKind(f"trait_{t.trait}"),
                 subject=p.name,
+                side=None,
                 count=t.played.count,
                 total=t.played.total,
                 league=None,
@@ -83,3 +87,22 @@ def measure_lines(
 # only calls whose test held up are flags; `measures` are the team's, from `measure_lines`
 def gather(measures: list[Flag]) -> FlagsOut:
     return FlagsOut(flags=[f for f in measures if f.kind in HELD])
+
+
+READS = (Feature.habits, Feature.economy, Feature.objectives, Feature.players)
+
+
+# Composed at request time from the stored whole-window answers: nothing is counted anew. None when
+# one of them is not stored.
+def from_answers(read: Callable[[Feature], object]) -> FlagsOut | None:
+    habits, economy, objectives, players = (read(f) for f in READS)
+    if habits is None or economy is None or objectives is None or players is None:
+        return None
+    return gather(
+        measure_lines(
+            HabitsOut.model_validate(habits),
+            EconomyOut.model_validate(economy),
+            ObjectivesOut.model_validate(objectives),
+            PlayersOut.model_validate(players),
+        )
+    )

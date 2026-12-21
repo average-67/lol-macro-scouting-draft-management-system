@@ -74,7 +74,6 @@ class Feature(StrEnum):
     maps_wards = "maps_wards"
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
-    flags = "flags"
     matchup = "matchup"
     history = "history"
     replay = "replay"  # one answer per team and series, and the team's index; written once

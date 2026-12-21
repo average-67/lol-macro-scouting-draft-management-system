@@ -1420,6 +1420,17 @@
             "description": "The league's mean of the same measure (the player's role for trait_*); null for a count.",
             "title": "League Value"
           },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the call is on (after_win_red: red); null when it has none."
+          },
           "subject": {
             "anyOf": [
               {
@@ -1453,6 +1464,7 @@
         "required": [
           "kind",
           "subject",
+          "side",
           "count",
           "total",
           "league",
