@@ -35,7 +35,7 @@ export function flagMeasure(f: Flag) {
   const m = MEASURE[f.kind]
   if (!m || f.value === null) return undefined
   const k = m.unit === '%' ? 100 : 1
-  const show = (v: number) => (v * k).toFixed(m.digits ?? 1)
+  const show = (v: number) => (v * k).toFixed(m.digits ?? 1).replace(/^-(0\.?0*)$/, '$1')
   return {
     value: Number(show(f.value)),
     league: f.league_value === null ? undefined : show(f.league_value),

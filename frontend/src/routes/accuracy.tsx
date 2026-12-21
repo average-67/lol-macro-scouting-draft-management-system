@@ -40,7 +40,7 @@ function Body({ r }: { r: AccuracyOut }) {
         lines={[
           {
             lead: `${held.length} of ${tested} tested calls held up on games the rule never saw.`,
-            rest: `The other tested calls are shown as what happened, not as a forecast.${tooFew > 0 ? ` ${tooFew} of ${r.rows.length} calls have too few games to test.` : ''}`,
+            rest: `The other tested calls are shown as what happened, not as a forecast.${tooFew > 0 ? ` ${tooFew} of ${r.rows.length} calls ${tooFew === 1 ? 'has' : 'have'} too few games to test.` : ''}`,
           },
         ]}
         empty="No test results yet."

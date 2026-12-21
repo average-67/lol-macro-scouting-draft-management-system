@@ -180,7 +180,7 @@ function heldEntries(f?: FlagsOut, accuracy?: AccuracyRow[]): Entry[] {
         key: `held:${x.kind}:${x.subject}`,
         name: flagLabel(x),
         ...(m && {
-          value: `${m.value}${unit}${m.league === undefined ? '' : `, league ${m.league}`}`,
+          value: `${m.value.toFixed(m.digits)}${unit}${m.league === undefined ? '' : `, league ${m.league}`}`,
         }),
         share: { count: x.count, total: x.total },
       }
