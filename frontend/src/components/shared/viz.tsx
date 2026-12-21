@@ -16,6 +16,7 @@ export function Kpi({
   leaguePct,
   note,
   baseline,
+  unit,
 }: {
   label: ReactNode
   rate: Share
@@ -23,6 +24,8 @@ export function Kpi({
   leaguePct?: number
   note?: ReactNode
   baseline?: string
+  /** What the share counts, when it is not games. */
+  unit?: string
 }) {
   const name = baseline ?? 'league'
   const lg = leaguePct ?? (league && !isSmall(league) ? Math.round(pct(league)) : undefined)
@@ -40,7 +43,7 @@ export function Kpi({
             <span className={cn('text-kpi leading-none font-semibold', small && 'text-faint')}>
               {Math.round(pct(rate))}%
             </span>
-            <span className="xn">{xOfN(rate)}</span>
+            <span className="xn">{xOfN(rate, unit)}</span>
           </>
         )}
       </div>

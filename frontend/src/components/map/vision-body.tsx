@@ -140,6 +140,7 @@ export function Body({
             rate={r.rate}
             leaguePct={r.league}
             note={`Share of their ${kind.noun}`}
+            unit={kind.noun}
           />
         ))}
       </KpiStrip>
