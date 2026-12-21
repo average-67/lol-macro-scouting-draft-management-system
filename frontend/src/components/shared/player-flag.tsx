@@ -26,3 +26,19 @@ export function PlayerFlag({
     />
   )
 }
+
+/** A country flag at data size, for filter rows. */
+export function Flag({ code }: { code: string }) {
+  return (
+    <img
+      src={`/flags/${code}.svg`}
+      alt=""
+      onError={(e) => {
+        e.currentTarget.hidden = true
+      }}
+      width={16}
+      height={12}
+      className="inline-block h-3 w-4 rounded-[2px] object-cover align-baseline"
+    />
+  )
+}

@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
+vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
 vi.mock('@/lib/teams/my-team', () => ({
   NOT_IN_DATA: 'none',
   rememberMyTeam: vi.fn(),

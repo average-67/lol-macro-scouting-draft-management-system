@@ -44,7 +44,7 @@ export function NeedOpponent({ what, off, missing }: NeedOpponentProps) {
       <h2 className="text-section font-semibold">Pick your team</h2>
       <p className="mt-1 max-w-[65ch] text-muted-foreground">{what}</p>
       <div className="mt-4">
-        <TeamList teams={shown} onPick={set} />
+        <TeamList teams={shown} onPick={set} inline />
       </div>
       {missing && (
         <p className="mt-4 text-muted-foreground">

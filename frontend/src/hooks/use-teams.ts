@@ -16,6 +16,7 @@ export function useTeamList() {
       sub: `${t.games} games`,
       group: region ?? 'Other',
       region,
+      country: t.country ?? undefined,
       tags: [region ?? 'Other'],
     }
   })
