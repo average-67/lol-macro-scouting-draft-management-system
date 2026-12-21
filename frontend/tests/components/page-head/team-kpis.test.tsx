@@ -25,3 +25,20 @@ it('reads the record of the window it is given as x/n, with no side or game cut'
   expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
   expect(screen.getByText('Won on red').parentElement?.textContent).toContain('none in this window')
 })
+
+it('follows a side cut: asks for it and shows only the tiles with games', () => {
+  habits.mockReturnValue({
+    data: {
+      status: 200,
+      data: { record: { games: rate(7, 10), blue: rate(7, 10), red: rate(0, 0) } },
+    },
+  })
+  render(<TeamKpis team="cloud9-kia" window="2026" side="blue" />)
+  expect(habits).toHaveBeenLastCalledWith('cloud9-kia', {
+    window: '2026',
+    side: 'blue',
+    game_number: undefined,
+  })
+  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
+  expect(screen.queryByText('Won on red')).toBeNull()
+})

@@ -64,7 +64,7 @@ export function PageHead({
   defaultWindow,
   children,
 }: HeadProps) {
-  const { slug, team } = useScouting()
+  const { slug, team, search } = useScouting()
   const path: string = useMatch({ strict: false }).fullPath
   const text = title ?? TABS.find((t) => t.to === path.replace(/(.)\/$/, '$1'))?.label
   const [shownBefore] = useState(() => lastHeading() !== undefined)
@@ -91,7 +91,13 @@ export function PageHead({
               <Heading key={text} text={text} />
             </h1>
             {scouted && answer && (
-              <TeamKpis team={scouted} window={windowKey(answer.window)} still={sameTeam} />
+              <TeamKpis
+                team={scouted}
+                window={windowKey(answer.window)}
+                side={search.side}
+                game={search.game}
+                still={sameTeam}
+              />
             )}
           </div>
           {!plain && <ScopeLines answer={answer} games={games} fixed={fixed} />}
