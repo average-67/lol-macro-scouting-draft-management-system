@@ -1,14 +1,25 @@
 import type { Window } from '@/api/generated'
 import { useHistoryGames } from '@/hooks/use-history-games'
+import { usePageSearch } from '@/hooks/use-teams'
 import { windowKey, windowLabel } from '@/lib/nav/window'
 import { GamesLink } from './games-link'
 
-/** "Spring 2026, 22 games": the window an answer counted and the team's games in it; the count opens the games. */
-export function WindowLabel({ window, games }: { window: Window | string; games: number }) {
-  const load = useHistoryGames({ window: windowKey(window), opponent: undefined })
+/** "Spring 2026, 22 games": the window an answer counted and the team's games in it; the count opens the games. A side or game filter (`part`) is named before the count. */
+export function WindowLabel({
+  window,
+  games,
+  part,
+}: {
+  window: Window | string
+  games: number
+  part?: string
+}) {
+  const { side, game } = usePageSearch()
+  const load = useHistoryGames({ window: windowKey(window), opponent: undefined, side })
   return (
     <span>
-      {windowLabel(window)}, <GamesLink load={load}>{games} games</GamesLink>
+      {windowLabel(window)}, {part && `${part}, `}
+      {game ? `${games} games` : <GamesLink load={load}>{games} games</GamesLink>}
     </span>
   )
 }

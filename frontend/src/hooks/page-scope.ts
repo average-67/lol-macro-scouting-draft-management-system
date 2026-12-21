@@ -1,6 +1,7 @@
 import { useFilters, useTeams } from '@/api/generated'
 import type { Window } from '@/api/generated'
 import { windowKey, windowLabel } from '@/lib/nav/window'
+import { capitalise } from '@/lib/text/format'
 import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
 
 /** What an answer says about its window: the window it counted and the team's games in it. */
@@ -26,12 +27,19 @@ export function useOpponentOff(): OffReason | undefined {
 export function useScope(answer?: Answer | null, games?: number, fixed?: boolean) {
   const { search, window } = useScouting()
   const used = answer?.window ?? window
-  const count = games ?? answer?.games
+  // a side or game filter narrows the figures: the window's own count would be the wrong sample
+  const part = search.side
+    ? `${capitalise(search.side)} side only`
+    : search.game
+      ? `Game ${search.game} only`
+      : undefined
+  const count = games ?? (part ? undefined : answer?.games)
   const swapped = !!answer && !!search.window && !fixed && windowKey(answer.window) !== window
   return {
     window: windowKey(used),
     games: count,
-    line: [windowLabel(used), count === undefined ? undefined : `${count} games`]
+    part,
+    line: [windowLabel(used), part, count === undefined ? undefined : `${count} games`]
       .filter(Boolean)
       .join(', '),
     note: swapped

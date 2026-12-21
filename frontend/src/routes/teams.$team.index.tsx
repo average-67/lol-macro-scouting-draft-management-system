@@ -28,6 +28,7 @@ function Start() {
       <PageHead
         title={`Scouting ${name}`}
         answer={h}
+        games={side || game ? h?.record.games.total : undefined}
         filters={['window', 'vs', 'side', 'game']}
         defaultWindow="all"
         quick
