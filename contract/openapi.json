@@ -123,12 +123,37 @@
           "result": {
             "$ref": "#/components/schemas/AccuracyResult",
             "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run.",
+            "title": "Sample"
+          },
+          "sample_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SampleUnit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `sample` counts; null with it."
           }
         },
         "required": [
           "kind",
           "ours",
           "guess",
+          "sample",
+          "sample_unit",
           "better",
           "result"
         ],
@@ -4040,6 +4065,15 @@
         ],
         "title": "RoleLane",
         "type": "object"
+      },
+      "SampleUnit": {
+        "enum": [
+          "games",
+          "tries",
+          "pairs"
+        ],
+        "title": "SampleUnit",
+        "type": "string"
       },
       "SeasonStrength": {
         "description": "Two teams' season records in one word: no probability, no rating.",

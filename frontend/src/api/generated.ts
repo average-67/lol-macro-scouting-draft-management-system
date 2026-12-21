@@ -153,6 +153,15 @@ export const AccuracyResult = {
   too_few_games: 'too_few_games',
 } as const;
 
+export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
+
+
+export const SampleUnit = {
+  games: 'games',
+  tries: 'tries',
+  pairs: 'pairs',
+} as const;
+
 /**
  * How often one call the app makes came true on games its rule never saw.
  */
@@ -167,6 +176,10 @@ export interface AccuracyRow {
   ours: Share | null;
   /** holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run. */
+  sample: number | null;
+  /** What `sample` counts; null with it. */
+  sample_unit: SampleUnit | null;
 }
 
 /**

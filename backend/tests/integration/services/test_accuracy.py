@@ -97,3 +97,24 @@ def test_every_held_up_research_call_has_its_snapshot_row() -> None:
         r["kind"] for r in json.loads(accuracy.SNAPSHOT.read_text()) if r["result"] == "holds_up"
     }
     assert {"pick_reply", "ban_shield", "replay_next_action"} <= held
+
+
+def test_a_rate_test_row_carries_how_many_it_scored() -> None:
+    tests = [
+        TestNote(key=CheckKey.macro_gd15, evidence=Evidence.repeats, games=458),
+        TestNote(key=CheckKey.trait_xp_diff_15, evidence=Evidence.repeats, pairs=171),
+        TestNote(key=CheckKey.lane_flag, evidence=Evidence.repeats, hit=_games(142, 213)),
+        *(
+            t
+            for t in _served_tests()
+            if t.key not in {CheckKey.macro_gd15, CheckKey.trait_xp_diff_15, CheckKey.lane_flag}
+        ),
+    ]
+    rows = {r.kind: r for r in accuracy.build(Evaluation(rows=[], by_step=[], tests=tests)).rows}
+    want = {
+        AccuracyKind.gd15: (458, "games"),
+        AccuracyKind.trait_xp_diff_15: (171, "pairs"),
+        AccuracyKind.lane_flag: (213, "tries"),
+    }
+    assert {k: (rows[k].sample, rows[k].sample_unit) for k in want} == want
+    assert all(rows[k].ours is None for k in want)  # a counted row keeps its own count
