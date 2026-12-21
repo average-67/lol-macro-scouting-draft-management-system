@@ -19,6 +19,7 @@ import { AreaButtons } from './map-zoom'
 import { AreaShares, BusiestCells } from './vision-areas'
 import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision-data'
 import { Minutes, When } from './vision-time'
+import { gamesLabel } from '@/lib/text/format'
 
 function areaLines(rows: AreaRow[], noun: string): Line[] {
   const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]
@@ -92,7 +93,7 @@ export function Body({
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
-  const mineCells = useMemo(() => cellsOf(m.team, m.games, side), [m, side])
+  const mineCells = useMemo(() => cellsOf(m.team, m.team_games, side), [m, side])
   const leagueCells = useMemo(() => cellsOf(m.league, m.league_games, side), [m, side])
   const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
   const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
@@ -140,13 +141,14 @@ export function Body({
             rate={r.rate}
             leaguePct={r.league}
             note={`Share of their ${kind.noun}`}
+            unit={kind.noun}
           />
         ))}
       </KpiStrip>
       <p className="mt-2 text-label text-faint">
-        {mine.total} of their {all} {kind.noun} in {m.games} games fall in the cells the map draws,
-        map cells {grid} by {grid}, and the maps and shares count only those. Areas are rough bands
-        of the map image; a cell across a band edge is split between them.
+        {mine.total} of their {all} {kind.noun} in {gamesLabel(m.team_games)} fall in the cells the
+        map draws, map cells {grid} by {grid}, and the maps and shares count only those. Areas are
+        rough bands of the map image; a cell across a band edge is split between them.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -166,11 +168,11 @@ export function Body({
           title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
           cells={mineCells}
           other={leagueById}
-          games={m.games}
+          games={m.team_games}
           otherLabel="League"
           mode={mode}
           max={max}
-          caption={`${mine.total} of ${all} ${kind.noun} drawn, ${m.games} games`}
+          caption={`${mine.total} of ${all} ${kind.noun} drawn, ${gamesLabel(m.team_games)}`}
         />
         <MapPanel
           {...shared}
@@ -181,7 +183,7 @@ export function Body({
           otherLabel="They"
           mode={mode === 'difference' ? 'density' : mode}
           max={max}
-          caption={`${lg.total} ${kind.noun} in ${m.league_games} games`}
+          caption={`${lg.total} ${kind.noun} in ${gamesLabel(m.league_games)}`}
         />
       </div>
       <Minutes m={m} noun={kind.noun} phase={phase} />
@@ -190,7 +192,7 @@ export function Body({
         <BusiestCells
           cells={listed}
           league={leagueById}
-          games={m.games}
+          games={m.team_games}
           grid={grid}
           noun={kind.noun}
           area={area}

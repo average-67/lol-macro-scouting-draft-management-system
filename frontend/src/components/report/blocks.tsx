@@ -106,6 +106,7 @@ function Facts({ title, entries, none }: { title: string; entries: Entry[]; none
               name={e.name}
               sub={e.value ?? e.detail}
               rate={rateOf(e)}
+              unit={e.unit}
               drag={drag(e)}
             />
           ))}

@@ -5,7 +5,6 @@ from fastapi import APIRouter, Path, Query
 from lol_draft.api.deps import (
     Answers,
     Applicable,
-    CatalogDep,
     Counters,
     DetailFilters,
     HistoryCutFilter,
@@ -21,6 +20,7 @@ from lol_draft.api.deps import (
     problem,
 )
 from lol_draft.api.policy import Filters, Matchup
+from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.dao.answers import AnswerDao, AnswerKey
@@ -38,6 +38,7 @@ from lol_draft.schemas.replay import ReplayOut
 from lol_draft.schemas.sheet import SheetOut
 from lol_draft.schemas.window import Windowed
 from lol_draft.services import economy as economy_service
+from lol_draft.services import flags as flags_service
 from lol_draft.services import history as history_service
 from lol_draft.services import lines as lines_service
 from lol_draft.services import players as players_service
@@ -81,6 +82,15 @@ def served[T: Windowed](
     return model.model_validate(answers.read(feature, key)).model_copy(
         update={"window": f.named, "games": f.games}
     )
+
+
+# the team's flags, composed from its stored whole-window answers
+def flags_of(answers: AnswerDao, f: Filters | Matchup) -> FlagsOut:
+    key = AnswerKey.of(f.team, f.window)
+    found = flags_service.from_answers(lambda feature: answers.find(feature, key))
+    if found is None:
+        raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
+    return found.model_copy(update={"window": f.named, "games": f.games})
 
 
 def router() -> APIRouter:
@@ -137,7 +147,7 @@ def router() -> APIRouter:
         response_description="The flags, in the fixed order of `kind`.",
     )
     def flags(f: TeamFilters, answers: Answers) -> FlagsOut:
-        return served(answers, Feature.flags, FlagsOut, f)
+        return flags_of(answers, f)
 
     @r.get(
         "/objectives",
@@ -182,14 +192,14 @@ def router() -> APIRouter:
         "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
         "every team-game of the same leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
-        "`minutes` are the same in every phase.",
+        "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
+        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
         response_description="The map layer.",
     )
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
         f: DetailFilters,
         answers: Answers,
-        catalog: CatalogDep,
         phase: Annotated[
             MapPhase | None,
             Query(
@@ -198,9 +208,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        out = served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
-        gap = kind == MapKind.wards and catalog.in_ward_gap(f.team, f.window)
-        return out.model_copy(update={"no_data": gap})
+        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
 
     _record_routes(r)
     _pair_routes(r)
@@ -257,7 +265,7 @@ def _pair_routes(r: APIRouter) -> None:
             served(answers, Feature.players, PlayersOut, f),
             served(answers, Feature.habits, HabitsOut, f),
             pair,
-            served(answers, Feature.flags, FlagsOut, f),
+            flags_of(answers, f),
         ).model_copy(update={"window": pair.window, "games": pair.games})
 
 

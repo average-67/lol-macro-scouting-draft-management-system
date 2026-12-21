@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from lol_draft.core.maps import GRIDS, PHASES
+from lol_draft.core.maps import GRIDS, PHASES, in_ward_gap
 from lol_draft.dao.build_reads import (
     SpotCounts,
     TeamSpots,
@@ -72,6 +72,9 @@ def build_phases(
     leagues = {r["league"] for r in rows if r["team"] == team}
     if not leagues:
         return None
+    # a ward map leaves out the games of the months the placements were undercounted
+    left = [r for r in rows if kind == MapKind.wards and in_ward_gap(r["started_at"])]
+    rows = [r for r in rows if r not in left]
     spots = team_spots(conn, window, kind, team)
     own = layers(spots.counts, kind)
     league = league_layers(conn, window, kind, frozenset(leagues))
@@ -90,8 +93,10 @@ def build_phases(
         p: MapOut(
             team=own[p],
             league=league[p],
-            games=sum(r["team"] == team for r in rows),
+            team_games=sum(r["team"] == team for r in rows),
             league_games=sum(r["league"] in leagues for r in rows),
+            no_data_games=sum(r["team"] == team for r in left),
+            no_data=bool(left) and not any(r["team"] == team for r in rows),
             phases=phases,
             minutes=minutes,
         )

@@ -41,6 +41,7 @@ export type Field = {
   multi?: boolean
   segmented?: boolean
   required?: boolean
+  pin?: boolean // always shown as its own chip, like the map
 }
 export type PanelProps = {
   windows: WindowChoice[]
@@ -48,8 +49,10 @@ export type PanelProps = {
   defaultWindow?: string
   onWindow: (value: string) => void
   patches?: (Choice & { scopes?: string[] })[]
+  ranges?: string[] // the patch-range windows the API serves
   labelOf?: (value: string) => string
   quick?: boolean
+  inline?: boolean // inside a card, below a page's own pinned filters: does not stick
   fields: Field[]
   answer?: { value: string; games: number } | null
   total?: number
@@ -181,7 +184,7 @@ export function FilterPanel(p: PanelProps) {
   const stuck = useStuck(stagger)
   const focusAt = useRef<number | null>(null)
   const { winCount, winText } = windowCount(p)
-  const baked = (f: Field) => !f.segmented && (f.required || f.key === 'map')
+  const baked = (f: Field) => !f.segmented && (f.pin || f.required || f.key === 'map')
   const pinned = p.fields.filter(baked)
   const rows = p.fields.filter((f) => f.required && f.segmented)
   const optional = [
@@ -292,7 +295,7 @@ export function FilterPanel(p: PanelProps) {
       role="group"
       aria-label="Filters"
       data-stuck={stuck || undefined}
-      className="pin no-print mt-[18px]"
+      className={cn('no-print mt-[18px]', !p.inline && 'pin')}
     >
       <div className="flex items-center gap-2 max-sm:min-h-7.5">
         <span className="sr-only" aria-live="polite">
@@ -322,7 +325,7 @@ export function FilterPanel(p: PanelProps) {
                 <FilterChip
                   key={f.key}
                   label={f.label.toLowerCase()}
-                  text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}`}
+                  text={`${f.label}: ${f.choices.find((c) => c.value === f.values[0])?.label ?? f.any}${f.values.length > 1 ? ` +${f.values.length - 1}` : ''}`}
                   idle={f.values.length === 0}
                   remove={!f.required && f.values.length > 0 ? () => f.onChange([]) : undefined}
                   removeLabel={`Reset ${f.label.toLowerCase()}`}

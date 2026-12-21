@@ -89,12 +89,22 @@ class MapOut(Windowed):
         '"count"; every cell with a spot.'
     )
     league: MapLayer = Field(description="The same over every team-game in the comparison set.")
-    games: int = Field(description="The team's games: divide counts by it per game.")
+    team_games: int = Field(
+        description="The team's games with in-game detail in the window (GRID only, not the "
+        "`games` header count), without the games in `no_data_games`: divide counts by it per "
+        "game."
+    )
     league_games: int = Field(description="Team-games in the comparison set.")
     no_data: bool = Field(
         default=False,
-        description="True for a ward map of a window that lies fully in 2026-01 to 2026-06, when "
-        "placements were undercounted: show no map. False for every other layer and window.",
+        description="True for a ward map when every one of the team's games in the window is in "
+        "2026-01 to 2026-06, when placements were undercounted: show no map. False for every "
+        "other layer and window.",
+    )
+    no_data_games: int = Field(
+        default=0,
+        description="The team's games of the window left out of a ward map because they are in "
+        "2026-01 to 2026-06; `team_games` counts the others. 0 for kills and deaths.",
     )
     phases: list[PhaseEntry] = Field(
         default=[],

@@ -1,8 +1,9 @@
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { Control, type Field } from '@/components/filters/filter-panel'
-import { useStagger } from '@/hooks/use-stagger'
+import { type Field, FilterPanel } from '@/components/filters/filter-panel'
+import { Flag } from '@/components/shared/player-flag'
+import { countryName, HIDDEN_COUNTRIES } from '@/lib/game/flags'
 import { TeamBadge } from './team-badge'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
 import { Button } from '@/components/ui/button'
@@ -10,17 +11,23 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
+const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
+
 const counted = (values: string[]) =>
   [...values.reduce((m, v) => m.set(v, (m.get(v) ?? 0) + 1), new Map<string, number>())].sort(
     (a, b) => b[1] - a[1],
   )
 
-function useLeagueFilter(teams: TeamOption[]) {
+const shownCountry = (t: TeamOption) =>
+  t.country && !HIDDEN_COUNTRIES.includes(t.country) ? t.country : undefined
+
+function useTeamFilters(teams: TeamOption[]) {
   const [regions, setRegions] = useState<string[]>([])
-  const [leagues, setLeagues] = useState<string[]>([])
+  const [countries, setCountries] = useState<string[]>([])
   const regionOf = (t: TeamOption) => t.region ?? 'Other'
   const region: Field = {
     key: 'region',
+    pin: true,
     label: 'Region',
     any: 'All regions',
     multi: true,
@@ -28,34 +35,32 @@ function useLeagueFilter(teams: TeamOption[]) {
     choices: counted(teams.map(regionOf)).map(([value, n]) => ({
       value,
       label: value,
-      note: `${n} teams`,
+      note: teamCount(n),
     })),
-    onChange: (v) => {
-      setRegions(v)
-      setLeagues((picked) =>
-        picked.filter(
-          (l) => v.length === 0 || teams.some((t) => t.group === l && v.includes(regionOf(t))),
-        ),
-      )
-    },
+    onChange: setRegions,
   }
   const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(regionOf(t)))
-  const league: Field = {
-    key: 'league',
-    label: 'League',
-    any: 'All leagues',
+  const perCountry = counted(inRegion.flatMap((t) => shownCountry(t) ?? []))
+  const listed = countries.filter((c) => perCountry.some(([v]) => v === c))
+  if (listed.length !== countries.length) setCountries(listed)
+  const country: Field = {
+    key: 'country',
+    pin: true,
+    label: 'Country',
+    any: 'All countries',
     multi: true,
-    values: leagues,
-    choices: counted(inRegion.map((t) => t.group)).map(([value, n]) => ({
+    values: listed,
+    choices: perCountry.map(([value, n]) => ({
       value,
-      label: value,
-      note: `${n} teams`,
+      label: countryName(value),
+      note: teamCount(n),
+      icon: <Flag code={value} />,
     })),
-    onChange: setLeagues,
+    onChange: setCountries,
   }
   return {
-    fields: [region, league],
-    kept: inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group)),
+    fields: [region, country],
+    kept: inRegion.filter((t) => listed.length === 0 || listed.includes(shownCountry(t) ?? '')),
   }
 }
 
@@ -63,10 +68,12 @@ export function TeamList({
   teams,
   current,
   onPick,
+  inline,
 }: {
   teams: TeamOption[]
   current?: string
   onPick: (slug: string) => void
+  inline?: boolean
 }) {
   const ordered = useMemo(
     () =>
@@ -77,11 +84,10 @@ export function TeamList({
       ]),
     [teams, current],
   )
-  const { fields, kept } = useLeagueFilter(ordered)
+  const { fields, kept } = useTeamFilters(ordered)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)
-  const stagger = useStagger<HTMLDivElement>()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -106,16 +112,16 @@ export function TeamList({
   const left = matches.length - shown
   return (
     <>
-      <div
-        ref={stagger}
-        role="group"
-        aria-label="Filters"
-        className="flex flex-wrap gap-x-6 gap-y-3"
-      >
-        {fields.map((f) => (
-          <Control key={f.key} f={f} />
-        ))}
-      </div>
+      <FilterPanel
+        inline={inline}
+        windows={[]}
+        window=""
+        onWindow={() => {}}
+        fields={fields}
+        total={kept.length}
+        unit="teams"
+        onClear={() => fields.forEach((f) => f.onChange([]))}
+      />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-h-11 min-w-0 flex-1 basis-72 items-center gap-2 rounded-md border border-input bg-background px-3 py-2.5 focus-within:outline-2 focus-within:outline-ring sm:max-w-[480px]">
           <Search aria-hidden className="size-4 shrink-0 text-faint" />

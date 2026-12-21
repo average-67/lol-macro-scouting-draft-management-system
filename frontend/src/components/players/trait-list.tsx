@@ -23,8 +23,9 @@ const LOOK: Record<TraitKey, Look> = {
 }
 
 const shown = (v: number, l: Look) => {
-  const n = v * (l.scale ?? 1)
-  return l.signed && n > 0 ? `+${n.toFixed(l.digits)}` : n.toFixed(l.digits)
+  const text = (v * (l.scale ?? 1)).toFixed(l.digits)
+  if (/^-0\.?0*$/.test(text)) return text.slice(1) // a lead that rounds to zero has no sign
+  return l.signed && !text.startsWith('-') && Number(text) > 0 ? `+${text}` : text
 }
 
 /** Top or bottom three of the role: the only ranks the traits test covers. */
@@ -66,7 +67,8 @@ function Strip({ t }: { t: Trait }) {
       </span>
       <Measure value={t.value * (l.scale ?? 1)} unit={l.unit} games={t.played} digits={l.digits} />
       <span className="text-caption text-muted-foreground">
-        Role mean {shown(t.league, l)} {l.unit}; rank {t.rank} of {t.ranked} in the role
+        Role mean {shown(t.league, l)}
+        {l.unit && ` ${l.unit}`}; rank {t.rank} of {t.ranked} in the role
       </span>
     </li>
   )

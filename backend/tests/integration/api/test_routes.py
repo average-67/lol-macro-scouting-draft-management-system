@@ -203,6 +203,7 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
         "patches",
         "leagues",
         "markers",
+        "ranges",
         "opponents",
     }
     assert all(v.keys() == {"value", "games"} for k in ("seasons", "events") for v in filters[k])
@@ -212,6 +213,9 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
         assert client.get(url, params={"window": entry.value}).status_code == 200
     for entry in stored.unavailable:
         assert client.get(url, params={"window": entry.value}).status_code == 404
+    assert not {e.value for e in stored.unavailable} & set(filters["ranges"])
+    for key in filters["ranges"]:
+        assert client.get(url, params={"window": key}).status_code == 200
 
 
 def test_a_repeated_get_is_served_from_memory_and_compressed(

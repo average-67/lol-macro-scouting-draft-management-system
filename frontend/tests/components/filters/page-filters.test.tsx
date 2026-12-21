@@ -123,7 +123,11 @@ it('shows no window chips on a page without the window filter', () => {
 
 it('asks /filters in the page default window when the URL has none', () => {
   render(<PageFilters keys={['window']} defaultWindow="all" />)
-  expect(state.calls[0]).toEqual(['cloud9-kia', { window: 'all' }, { query: { enabled: true } }])
+  expect(state.calls).toContainEqual([
+    'cloud9-kia',
+    { window: 'all' },
+    { query: { enabled: true } },
+  ])
 })
 
 it('Clear all clears the opponent where the page offers it', () => {
@@ -144,4 +148,13 @@ it('Clear all keeps vs on a window-only page such as the Draft board', () => {
     to: '.',
     search: { window: undefined, vs: 'lyon' },
   })
+})
+
+it('takes the answer window as the default when the API fell back from the meta window', () => {
+  render(<PageFilters keys={['window']} answer={{ window: '2026', games: 101 }} />)
+  expect(state.calls).toContainEqual([
+    'cloud9-kia',
+    { window: '2026' },
+    { query: { enabled: true } },
+  ])
 })

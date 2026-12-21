@@ -74,7 +74,6 @@ class Feature(StrEnum):
     maps_wards = "maps_wards"
     maps_kills = "maps_kills"
     maps_deaths = "maps_deaths"
-    flags = "flags"
     matchup = "matchup"
     history = "history"
     replay = "replay"  # one answer per team and series, and the team's index; written once
@@ -324,6 +323,13 @@ class AccuracyResult(StrEnum):
     holds_up = "holds_up"  # the held-out test passed: the call is a flag
     record_only = "record_only"  # tested, does not predict the next games: shown as what happened
     too_few_games = "too_few_games"  # too few games to test
+
+
+# what an accuracy row's `sample` counts
+class SampleUnit(StrEnum):
+    games = "games"
+    tries = "tries"
+    pairs = "pairs"
 
 
 # served numbers shown as a record, with no test and no claim

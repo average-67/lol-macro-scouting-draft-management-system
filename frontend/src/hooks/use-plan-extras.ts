@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useBoard, useEconomy, useFlags, useMatchup, useObjectives } from '@/api/generated'
 import type { Extra } from '@/lib/report/adapters'
+import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
 import { useSeriesFeed } from '@/lib/report/series-feed'
 
@@ -12,6 +13,7 @@ export function usePlanExtras(team: string, opponent: string | undefined, window
   const economy = useEconomy(team, params)
   const flags = useFlags(team, params)
   const matchup = useMatchup(team, { opponent: opponent ?? '', window }, on)
+  const accuracy = useAccuracyTable().data?.rows
   const fed = useSeriesFeed((f) => f.body)
   const board = useBoard()
   const mine = fed && opponent && fed.teams[0] === team && fed.teams[1] === opponent
@@ -25,6 +27,7 @@ export function usePlanExtras(team: string, opponent: string | undefined, window
     objectives: ok(objectives.data),
     economy: ok(economy.data),
     flags: ok(flags.data),
+    accuracy,
     matchup: ok(matchup.data),
   }
 }

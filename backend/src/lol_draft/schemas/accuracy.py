@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, HistoryKind
+from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, HistoryKind, SampleUnit
 
 
 class AccuracyRow(Out):
@@ -19,6 +19,12 @@ class AccuracyRow(Out):
         description="The same tries answered by a plain guess (the league's favourites, a coin, "
         "the team's last games): equal total to `ours`; null when `ours` is null."
     )
+    sample: int | None = Field(
+        description="How many the test scored when `ours` carries no count: `sample_unit` says "
+        "what (games, tries, or pairs of one player's consecutive events); null when `ours` has "
+        "the count or the test could not run."
+    )
+    sample_unit: SampleUnit | None = Field(description="What `sample` counts; null with it.")
     better: bool = Field(
         description="True when the held-out test passed (`result` holds_up): ours beat the guess."
     )

@@ -31,7 +31,6 @@ SHAPES: dict[Feature, Shape] = {
     Feature.habits: Shape(windows=True, parts=True),
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),
-    Feature.flags: Shape(windows=True),  # reads the answers above: it stays after them
     **{Feature(f"maps_{kind}"): Shape(windows=True) for kind in MapKind},
     Feature.matchup: Shape(windows=True, opponents=True),
     Feature.history: Shape(windows=True),

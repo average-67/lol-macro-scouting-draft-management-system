@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
-from lol_draft.core.maps import WARD_GAP
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import ALL, PATCHES, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
@@ -87,7 +86,11 @@ class Catalog:
         profile = self.profiles.team(row.slug)
         keep = ("country", "region", "colour", "logo")
         return TeamEntry(
-            slug=row.slug, name=row.name, games=row.played, **{k: profile[k] for k in keep}
+            slug=row.slug,
+            name=row.name,
+            games=row.played,
+            season=row.season,
+            **{k: profile[k] for k in keep},
         )
 
     @cached_property
@@ -166,20 +169,6 @@ class Catalog:
             patches=[".".join(map(str, v)) for v in span] if span else [],
         )
 
-    # a window whose games all fall in the months the ward placements were undercounted
-    def in_ward_gap(self, team: str, key: str) -> bool:
-        found = self.answers.find(Feature.filters, team_key(team))
-        if found is None:
-            return False
-        entry = next((w for w in Filters.model_validate(found).windows if w.value == key), None)
-        return bool(
-            entry
-            and entry.first
-            and entry.last
-            and WARD_GAP[0] <= entry.first
-            and entry.last <= WARD_GAP[1]
-        )
-
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
         return self.games(team, window) > 0 and self.games(opponent, window) > 0
 
@@ -238,6 +227,7 @@ class Catalog:
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
             leagues=stored.leagues,
             markers=stored.markers,
+            ranges=sorted({k for w in stored.windows for k in (w.value, *w.also) if is_range(k)}),
             opponents=self._opponents(team, window),
         )
 

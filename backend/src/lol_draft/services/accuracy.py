@@ -6,7 +6,14 @@ from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
 from lol_draft.dao.profiles import DATA
 from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow
-from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, EvalKind, Scope
+from lol_draft.schemas.enums import (
+    AccuracyKind,
+    AccuracyResult,
+    CheckKey,
+    EvalKind,
+    SampleUnit,
+    Scope,
+)
 
 if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import Evaluation, TestNote
@@ -69,15 +76,30 @@ def _share(rate: Share) -> Share:
     return Share(count=rate.count, total=rate.total)
 
 
+def _sample(note: TestNote) -> tuple[int, SampleUnit] | None:
+    if note.games:
+        return note.games, SampleUnit.games
+    if note.hit and note.hit.total:
+        return note.hit.total, SampleUnit.tries
+    return (note.pairs, SampleUnit.pairs) if note.pairs else None
+
+
 def _row(
-    kind: AccuracyKind, evidence: Evidence, ours: Share | None, guess: Share | None
+    kind: AccuracyKind,
+    evidence: Evidence,
+    ours: Share | None,
+    guess: Share | None,
+    note: TestNote | None = None,
 ) -> AccuracyRow:
     same = ours is not None and guess is not None and ours.total == guess.total
     result = RESULT[evidence]
+    sample = None if same or note is None else _sample(note)
     return AccuracyRow(
         kind=kind,
         ours=_share(ours) if same and ours else None,
         guess=_share(guess) if same and guess else None,
+        sample=sample[0] if sample else None,
+        sample_unit=sample[1] if sample else None,
         better=result == AccuracyResult.holds_up,
         result=result,
     )
@@ -107,7 +129,7 @@ def _list_rows(evaluation: Evaluation) -> list[AccuracyRow]:
 
 
 def _note_row(note: TestNote) -> AccuracyRow:
-    return _row(ACCURACY_OF[note.key], note.evidence, note.hit, note.league)
+    return _row(ACCURACY_OF[note.key], note.evidence, note.hit, note.league, note)
 
 
 def snapshot() -> list[AccuracyRow]:
@@ -116,6 +138,8 @@ def snapshot() -> list[AccuracyRow]:
             kind=r["kind"],
             ours=r["ours"],
             guess=r["guess"],
+            sample=None,
+            sample_unit=None,
             better=r["result"] == AccuracyResult.holds_up,
             result=r["result"],
         )

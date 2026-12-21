@@ -60,11 +60,13 @@ def test_traits_are_means_against_the_role_and_the_lane_opponent(connect: Connec
             Side("tl", rivals),
             series=f"s{i}",
         )
+    for i in range(10):  # a third pair of teams, level in the lane: the league leaves c9 and tl out
+        db.game(Side("a", rivals), Side("b", rivals), series=f"x{i}")
     top = players.build(connect(db), "c9", "all").players[0]
     traits = {t.trait: t for t in top.traits}
     lead = traits[TraitKey.cs_diff_15]
-    assert (lead.value, lead.league) == (20.0, -20.0)  # tl's top is 20 behind; no other team
-    assert (lead.rank, lead.ranked) == (1, 2)
+    assert (lead.value, lead.league) == (20.0, 0.0)  # tl's top is 20 behind, not the league's lead
+    assert (lead.rank, lead.ranked) == (1, 4)
     assert (lead.played.count, lead.played.total) == (10, 10)
     assert traits[TraitKey.damage_share].value == 0.2
     assert traits[TraitKey.vision_per_min].value == 1.0  # 30 over 30 minutes

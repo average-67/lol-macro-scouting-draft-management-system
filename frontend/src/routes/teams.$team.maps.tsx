@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/section'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
+import { gamesLabel } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/maps')({
   validateSearch: pageSearch(...PAGE_KEYS.maps),
@@ -31,6 +32,16 @@ function Maps() {
   const m = ok(q.data)
   const info = KINDS.find((k) => k.value === kind)!
   const when = PHASES.find((x) => x.value === phase)
+  // the default window is already all games, so the button only shows for a narrower one
+  const widen =
+    (window ?? 'all') === 'all'
+      ? []
+      : [
+          {
+            label: 'Show all games',
+            run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
+          },
+        ]
   return (
     <>
       <PageHead answer={m} filters={['window']} defaultWindow="all">
@@ -42,32 +53,29 @@ function Maps() {
       {m?.no_data && (
         <EmptyState
           what="No ward map for this window"
-          why="Ward placements from January to June 2026 were undercounted in the source data, so no map is drawn. Pick a window that reaches past June 2026."
-          remove={[
-            {
-              label: 'Show all games',
-              run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
-            },
-          ]}
+          why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Pick a window that reaches past June 2026.`}
+          remove={widen}
         />
+      )}
+      {m && !m.no_data && !!m.no_data_games && (
+        <p className="mt-2 text-label text-faint">
+          Wards are drawn for {m.team_games} of {gamesLabel(m.team_games + m.no_data_games)} in{' '}
+          {windowLabel(m.window)}. The {gamesLabel(m.no_data_games)} from January to June 2026 are
+          left out: ward placements were undercounted in the source data.
+        </p>
       )}
       {m && !m.no_data && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${m.games} games`}
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${gamesLabel(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
         />
       )}
       {m && !m.no_data && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${m.games} games`}
+          what={`No ${info.noun} of theirs on the map in ${gamesLabel(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
-          remove={[
-            {
-              label: 'Show all games',
-              run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
-            },
-          ]}
+          remove={widen}
         />
       )}
       {m && !m.no_data && m.team.rows.length > 0 && (

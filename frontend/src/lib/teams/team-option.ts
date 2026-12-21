@@ -5,6 +5,7 @@ export type TeamOption = {
   sub: string
   group: string
   region?: string
+  country?: string
   tags?: string[]
   off?: string
 }

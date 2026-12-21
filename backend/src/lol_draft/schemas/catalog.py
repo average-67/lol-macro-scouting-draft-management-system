@@ -45,6 +45,7 @@ class TeamEntry(Out):
     )
     name: str = Field(description="Display name.")
     games: int = Field(description="The team's games in its latest season.")
+    season: int | None = Field(description="That latest season (year) with games, null if none.")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
         default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'
@@ -203,6 +204,11 @@ class FiltersOut(Windowed):
     markers: list[Marker] = Field(
         description="Patch changes (`value` the new patch) and roster changes (`value` the new "
         "player) in the team's games, oldest first, by `date_key` (the day)."
+    )
+    ranges: list[str] = Field(
+        description="Every patch-range `window` the routes answer for this team, bare "
+        '("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with '
+        "the other keys of the same games: a range not listed here is 404 `window_not_found`."
     )
     opponents: list[ValueGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, by slug, with the team's "

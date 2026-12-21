@@ -6,7 +6,7 @@ import { KpiStat } from '@/components/shared/viz'
 import { KpiStrip } from '@/components/shared/layout'
 import type { Share as ShareValue } from '@/api/generated'
 import { greyClass, pct, xOfN } from '@/lib/stats/count'
-import { RESULT_WORD } from '@/lib/text/verdict'
+import { RESULT_WORD, sampleText } from '@/lib/text/verdict'
 import { CLAIMS, HISTORY } from './accuracy-copy'
 import { counted, MAP_KINDS, recordReason, tally } from './accuracy-model'
 
@@ -52,20 +52,25 @@ type RowsProps = { rows: AccuracyRow[] }
 /** Three counts at the top: holds up, record only, too few games. */
 export function SummaryStrip({ rows }: RowsProps) {
   const t = tally(rows)
-  const of = `of ${t.total} calls`
+  const tested = `of ${t.held + t.record} tested calls`
   return (
     <KpiStrip>
-      <KpiStat label="Holds up" value={t.held} n={of} note="Beat a plain guess on unseen games" />
+      <KpiStat
+        label="Holds up"
+        value={t.held}
+        n={tested}
+        note="Beat a plain guess on unseen games"
+      />
       <KpiStat
         label="Record only"
         value={t.record}
-        n={of}
-        note="No test: a record, not a forecast."
+        n={tested}
+        note="Tested, but earlier games did not predict later ones."
       />
       <KpiStat
         label={RESULT_WORD.too_few_games}
         value={t.tooFew}
-        n={of}
+        n={`of ${t.total} calls`}
         note="Not enough games to test"
       />
     </KpiStrip>
@@ -95,7 +100,9 @@ export function HeldBlock({ rows }: RowsProps) {
               {counted(r) ? (
                 <CallDumbbell ours={r.ours} guess={r.guess} />
               ) : (
-                <span className="mt-1 block text-label text-muted-foreground">Rate test</span>
+                <span className="mt-1 block text-label text-muted-foreground">
+                  Rate test{sampleText(r) && ` on ${sampleText(r)}`}
+                </span>
               )}
             </li>
           ))}
@@ -112,7 +119,7 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
   return (
     <Block
       title="History only"
-      sub="No test: a record, not a forecast., not as a forecast: the test did not find that earlier games predict later ones."
+      sub="Shown as what happened, not as a forecast: the test did not find that earlier games predict later ones."
     >
       <ul className="divide-y divide-border">
         {rows.map((r) => (
@@ -121,7 +128,10 @@ export function HistoryBlock({ rows, kinds }: HistoryProps) {
             <MapIcon kind={r.kind} />
             <span>
               {CLAIMS[r.kind]}
-              <span className="block text-label text-muted-foreground">{recordReason()}</span>
+              <span className="block text-label text-muted-foreground">
+                {recordReason()}
+                {sampleText(r) && ` Tested on ${sampleText(r)}.`}
+              </span>
             </span>
           </li>
         ))}

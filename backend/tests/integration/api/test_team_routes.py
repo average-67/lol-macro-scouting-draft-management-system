@@ -73,6 +73,9 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
 def test_the_ward_map_has_cells(client: TestClient) -> None:
     wards = client.get(f"/api/teams/{A}/maps/wards").json()
     assert wards["team"]["columns"] == ["cell", "side", "count"]
+    # `games` is the header count of the window; the layer divides by its own detail games, and
+    # the games of the undercounted months are counted apart
+    assert 0 < wards["team_games"] + wards["no_data_games"] <= wards["games"]
     assert client.get(f"/api/teams/{A}/maps/vision").status_code == 422
 
 

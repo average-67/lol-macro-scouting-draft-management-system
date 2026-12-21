@@ -14,7 +14,7 @@ export const Route = createFileRoute('/teams/$team/report')({
 })
 
 function Brief() {
-  const off = useOpponentOff()
+  const off = useOpponentOff('all')
   const { team } = Route.useParams()
   const { window, vs: opponent } = Route.useSearch()
   const { missing, title } = useVersus()
@@ -23,12 +23,16 @@ function Brief() {
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
   const stand = missing ? fd?.opponents?.[0]?.value : undefined
   const against = opponent ?? stand
-  const q = useSheet(team, { opponent: against ?? '', window }, { query: { enabled: !!against } })
+  const q = useSheet(
+    team,
+    { opponent: against ?? '', window: window ?? 'all' },
+    { query: { enabled: !!against } },
+  )
   const s = q.data?.status === 200 ? q.data.data : undefined
   const meta = useReportMeta(team, opponent, window, fd, s?.window)
   return (
     <>
-      <PageHead title={title} answer={s} filters={['window']}>
+      <PageHead title={title} answer={s} filters={['window']} defaultWindow="all">
         <OpponentField off={off} />
         {against && <ReportActions ready={!!s} />}
       </PageHead>

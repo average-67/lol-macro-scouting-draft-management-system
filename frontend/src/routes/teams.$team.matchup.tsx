@@ -16,20 +16,20 @@ export const Route = createFileRoute('/teams/$team/matchup')({
 })
 
 function Matchup() {
-  const off = useOpponentOff()
+  const off = useOpponentOff('all')
   const { team } = Route.useParams()
   const { window, vs: opponent, gone } = Route.useSearch()
   const { name } = useTeamList()
   const q = useMatchup(
     team,
-    { opponent: opponent ?? '', window },
+    { opponent: opponent ?? '', window: window ?? 'all' },
     { query: { enabled: !!opponent } },
   )
   const m = ok(q.data)
   const { missing, title } = useVersus()
   return (
     <>
-      <PageHead title={title} answer={m} filters={['window']}>
+      <PageHead title={title} answer={m} filters={['window']} defaultWindow="all">
         <OpponentField off={off} />
       </PageHead>
       <TeamPair team={useTeamOption(team)} opponent={useTeamOption(opponent)} />

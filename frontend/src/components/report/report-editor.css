@@ -196,8 +196,7 @@ button.ed-pin { cursor: grab; touch-action: none; }
 @media print {
   .paper { width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
   .rp-foot { display: none; }
-  .rp-cover { break-after: page; }
-  .rp-page { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
+  .rp-page { margin-top: 0; padding-top: 0; border-top: 0; }
   .rp-tile, .rp-maprow, .rp-rows > div, .ed-brow { break-inside: avoid; }
   .ed-board { break-inside: avoid; }
   h2, h3 { break-after: avoid; }

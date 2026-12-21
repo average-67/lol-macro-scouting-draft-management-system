@@ -3,9 +3,10 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import date
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from sqlalchemy import Integer, and_, case, cast, func, or_, select, true, tuple_
+from sqlalchemy import Date, Integer, and_, case, cast, func, not_, or_, select, true, tuple_
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.maps import (
@@ -17,6 +18,7 @@ from lol_draft.core.maps import (
     MIN_MINUTES,
     PHASES,
     VISION_KINDS,
+    WARD_GAP,
 )
 from lol_draft.core.settings import GRID as GRID_SOURCE
 from lol_draft.core.windows import (
@@ -33,7 +35,7 @@ from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import MapKind, MapPhase, Side
 
 if TYPE_CHECKING:
-    from datetime import date, datetime
+    from datetime import datetime
 
     from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery, Table
 
@@ -523,16 +525,28 @@ def cell_index(
     return cast(row * grid + _index(x, IMAGE_X, grid), Integer)
 
 
-# the spots of the window's games of 10:00 or longer, x, y, and the filters every count applies
+def _scope(team: str | None, leagues: list[str] | None) -> ColumnElement[bool]:
+    if team is None and leagues is None:
+        return true()
+    return teams.c.team == team if leagues is None else games.c.league.in_(leagues)
+
+
+# the spots of the window's games of 10:00 or longer, x, y, and the filters every count applies;
+# `served` leaves out the games of the months the ward placements were undercounted
 def _spots(
-    conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
+    conn: Connection,
+    window: str,
+    kind: MapKind,
+    which: ColumnElement[bool],
+    *,
+    served: bool = False,
 ) -> tuple[Subquery, ColumnElement[float], ColumnElement[float], list[ColumnElement[bool]]]:
-    which = (
-        true()
-        if team is None and leagues is None
-        else teams.c.team == team
-        if leagues is None
-        else games.c.league.in_(leagues)
+    day = cast(teams.c.started_at, Date)
+    gap = not_(
+        or_(
+            teams.c.started_at.is_(None),
+            day.between(date.fromisoformat(WARD_GAP[0]), date.fromisoformat(WARD_GAP[1])),
+        )
     )
     spots = (
         select(
@@ -545,6 +559,7 @@ def _spots(
             Sources.detail(teams),
             teams.c.minutes >= MIN_MINUTES,
             which,
+            gap if served and kind == MapKind.wards else true(),
         )
         .subquery()
     )
@@ -568,7 +583,7 @@ def _side(spots: Subquery) -> ColumnElement[int]:
 def spot_counts(
     conn: Connection, window: str, kind: MapKind, team: str | None, leagues: list[str] | None
 ) -> SpotCounts:
-    spots, x, y, where = _spots(conn, window, kind, team, leagues)
+    spots, x, y, where = _spots(conn, window, kind, _scope(team, leagues), served=True)
     cell = cell_index(x, y, GRIDS[kind]).label("cell")
     side = _side(spots)
     phase = _phase(func.struct_extract(spots.c.s, "t")).label("phase")
@@ -585,7 +600,7 @@ def spot_counts(
 def game_spot_counts(
     conn: Connection, kind: MapKind
 ) -> dict[tuple[str, str], Counter[tuple[int, int]]]:
-    spots, x, y, where = _spots(conn, ALL, kind, None, None)
+    spots, x, y, where = _spots(conn, ALL, kind, _scope(None, None), served=False)
     cell, side = cell_index(x, y, GRIDS[kind]).label("cell"), _side(spots)
     query = (
         select(spots.c.game, spots.c.team, cell, side, func.count())
@@ -612,7 +627,7 @@ BY_CELL, BY_MINUTE, BY_PHASE = 0b0001, 0b1110, 0b0111
 # One team's spots in one pass over its games: the counts per phase, cell and side, per minute
 # (with its games) and the games per phase.
 def team_spots(conn: Connection, window: str, kind: MapKind, team: str) -> TeamSpots:
-    spots, x, y, where = _spots(conn, window, kind, team, None)
+    spots, x, y, where = _spots(conn, window, kind, _scope(team, None), served=True)
     t = func.struct_extract(spots.c.s, "t")
     phase, cell = _phase(t).label("phase"), cell_index(x, y, GRIDS[kind]).label("cell")
     side = _side(spots)

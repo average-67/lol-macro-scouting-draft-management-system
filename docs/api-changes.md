@@ -139,3 +139,12 @@ Needs a new evaluation (`EVALUATION_VERSION` 25) and an export (new app tables `
 - New 404 code `no_round_detail` (`params`: `team`, `window`, `feature`, and the cut that was asked): the team has games in the window and none with in-game detail. Raised by `/objectives`, `/economy` and `/maps/{kind}`. The client says: "No in-game detail in this window: these games come from result-only data. Pick an earlier window."
 - Needs a re-export (`EXPORT_VERSION` 84) and a new evaluation: the detail tests (`gd15`, vision, wards cleared, control wards, plates, first takes, dragon share, traits, CS) score games with detail only; the `proven_bans` test keeps every game.
 - `/objectives`, `/economy` and `/maps/{kind}` with no `window` answer for `all` (the games in scope), not the meta window; the other team routes keep the meta window. The pages pass `defaultWindow="all"` to the filters.
+
+## Export version 85: map games and the Atakhan zone
+
+| Route | Change |
+| -- | -- |
+| `/maps/{kind}` | new `team_games`: the team's games with in-game detail (GRID only), the count the layer divides by. `games` is now only the window's header count (all sources, as on every team answer); before, the export's own detail count was replaced by the header count, so the per-game rates and the "in N games" captions read too low when result-only games sat in the window (174 games against 142 with detail for Cloud9, all games) |
+| `/objectives` | `vision_before` for `atakhan`: the zone is both river pits (baron and dragon), not the baron pit alone. Of 410 Atakhan takes with placement data, 176 had a Control Ward in the baron pit only, 89 in the dragon pit only and 21 in both; with the baron pit alone the share read 48.0% (197/410), with both 69.8% (286/410) |
+
+Needs a re-export (`EXPORT_VERSION` 85).

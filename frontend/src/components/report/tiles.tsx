@@ -61,13 +61,14 @@ export function Kept({
   )
 }
 
-const rateBadge = (r?: Share) => (r && r.total > 0 ? xOfN(r) : undefined)
+const rateBadge = (r?: Share, unit?: string) => (r && r.total > 0 ? xOfN(r, unit) : undefined)
 
 export function KeptTile({
   k,
   label,
   drag,
   rate,
+  unit,
   className,
   children,
 }: {
@@ -75,6 +76,7 @@ export function KeptTile({
   label: string
   drag?: { name: string; kind?: Kind }
   rate?: Share
+  unit?: string
   className?: string
   children: ReactNode
 }) {
@@ -89,7 +91,7 @@ export function KeptTile({
       label,
       name: drag?.name,
       kind: drag && (drag.kind ?? 'entity'),
-      badge: rateBadge(rate),
+      badge: rateBadge(rate, unit),
       list: list?.id,
       keys: list?.keys,
       section,

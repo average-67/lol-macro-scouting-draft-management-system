@@ -130,7 +130,13 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 82: proven bans and ban impact repeat, ward maps history (the tests on all sources)
 # 83: no last-N windows
 # 84: in-game detail features count games with detail only (GRID), not result-only Open Access
-EXPORT_VERSION = 84
+# 85: map layers divide by `team_games` (games with detail), not the window's `games`; the
+# Atakhan zone of `vision_before` is both river pits; a ward map leaves
+# out 2026-01 to 2026-06 and counts those games in `no_data_games`
+# 86: a player trait's league mean leaves out every game of the team (a lead is zero-sum, so the
+# opponents' rows had read as the team's own lead flipped); an accuracy row of a rate test carries
+# `sample` and `sample_unit`
+EXPORT_VERSION = 86
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

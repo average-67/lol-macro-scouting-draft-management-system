@@ -153,6 +153,15 @@ export const AccuracyResult = {
   too_few_games: 'too_few_games',
 } as const;
 
+export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
+
+
+export const SampleUnit = {
+  games: 'games',
+  tries: 'tries',
+  pairs: 'pairs',
+} as const;
+
 /**
  * How often one call the app makes came true on games its rule never saw.
  */
@@ -167,6 +176,10 @@ export interface AccuracyRow {
   ours: Share | null;
   /** holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run. */
+  sample: number | null;
+  /** What `sample` counts; null with it. */
+  sample_unit: SampleUnit | null;
 }
 
 /**
@@ -1038,6 +1051,8 @@ export interface FiltersOut {
   opponents: ValueGames[];
   /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
   patches: ValueGames[];
+  /** Every patch-range `window` the routes answer for this team, bare ("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with the other keys of the same games: a range not listed here is 404 `window_not_found`. */
+  ranges: string[];
   /** Seasons (`window`), newest first (by latest game). */
   seasons: ValueGames[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
@@ -1114,6 +1129,8 @@ export interface Flag {
   league: Share | null;
   /** The league's mean of the same measure (the player's role for trait_*); null for a count. */
   league_value: number | null;
+  /** The side the call is on (after_win_red: red); null when it has none. */
+  side: Side | null;
   /** A player (trait_*); null for a team call. */
   subject: string | null;
   /** The games it is over: the team's games in the window (after_win_red: its games after a win; trait_*: the player's games). */
@@ -1754,7 +1771,7 @@ export interface PhaseEntry {
  * One kind of spot on the map: the team's cells beside the league's.
  */
 export interface MapOut {
-  /** The team's games: divide counts by it per game. */
+  /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
   /** The same over every team-game in the comparison set. */
   league: MapLayer;
@@ -1762,12 +1779,16 @@ export interface MapOut {
   league_games: number;
   /** The team's spots per minute of the game, minutes in order. The same in every phase's answer. */
   minutes?: MinuteCount[];
-  /** True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
+  /** True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
   no_data?: boolean;
+  /** The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `games` counts the others. 0 for kills and deaths. */
+  no_data_games?: number;
   /** Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer. */
   phases?: PhaseEntry[];
   /** The team's spots: columns "cell", "side" (index into names.side), "count"; every cell with a spot. */
   team: MapLayer;
+  /** The team's games with in-game detail in the window (GRID only, not the `games` header count): divide counts by it per game. */
+  team_games: number;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
@@ -2017,7 +2038,7 @@ export const TraitKey = {
 export interface Trait {
   /** trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats. */
   kind: AccuracyKind;
-  /** The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals. */
+  /** The mean over the window's players in the same role in games the team did not play (their games with the measure), 3 decimals; a lead is about 0 there. */
   league: number;
   /** count = the player's games with the measure; total = the player's games in scope. */
   played: Share;
@@ -2182,6 +2203,8 @@ export interface TeamEntry {
   name: string;
   /** Where the team is from, for filters, e.g. "Korea", "Europe". */
   region?: string | null;
+  /** That latest season (year) with games, null if none. */
+  season: number | null;
   /** Name slug, lower case with hyphens, e.g. "example-esports": the team key in every path, query and body. */
   slug: string;
 }

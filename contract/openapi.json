@@ -123,12 +123,37 @@
           "result": {
             "$ref": "#/components/schemas/AccuracyResult",
             "description": "holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test."
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run.",
+            "title": "Sample"
+          },
+          "sample_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SampleUnit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `sample` counts; null with it."
           }
         },
         "required": [
           "kind",
           "ours",
           "guess",
+          "sample",
+          "sample_unit",
           "better",
           "result"
         ],
@@ -1196,6 +1221,14 @@
             "title": "Patches",
             "type": "array"
           },
+          "ranges": {
+            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-16.12-16.15\") or inside a season or event (\"2026~patches-16.12-16.15\"), with the other keys of the same games: a range not listed here is 404 `window_not_found`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
           "seasons": {
             "description": "Seasons (`window`), newest first (by latest game).",
             "items": {
@@ -1215,6 +1248,7 @@
           "patches",
           "leagues",
           "markers",
+          "ranges",
           "opponents",
           "window",
           "games"
@@ -1411,6 +1445,17 @@
             "description": "The league's mean of the same measure (the player's role for trait_*); null for a count.",
             "title": "League Value"
           },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side the call is on (after_win_red: red); null when it has none."
+          },
           "subject": {
             "anyOf": [
               {
@@ -1444,6 +1489,7 @@
         "required": [
           "kind",
           "subject",
+          "side",
           "count",
           "total",
           "league",
@@ -2753,7 +2799,7 @@
         "description": "One kind of spot on the map: the team's cells beside the league's.",
         "properties": {
           "games": {
-            "description": "The team's games: divide counts by it per game.",
+            "description": "The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count.",
             "title": "Games",
             "type": "integer"
           },
@@ -2777,9 +2823,15 @@
           },
           "no_data": {
             "default": false,
-            "description": "True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
+            "description": "True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
             "title": "No Data",
             "type": "boolean"
+          },
+          "no_data_games": {
+            "default": 0,
+            "description": "The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `team_games` counts the others. 0 for kills and deaths.",
+            "title": "No Data Games",
+            "type": "integer"
           },
           "phases": {
             "default": [],
@@ -2794,15 +2846,20 @@
             "$ref": "#/components/schemas/MapLayer",
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
+          "team_games": {
+            "description": "The team's games with in-game detail in the window (GRID only, not the `games` header count), without the games in `no_data_games`: divide counts by it per game.",
+            "title": "Team Games",
+            "type": "integer"
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
           }
         },
         "required": [
-          "games",
           "team",
           "league",
+          "team_games",
           "league_games",
           "window",
           "games"
@@ -4009,6 +4066,15 @@
         "title": "RoleLane",
         "type": "object"
       },
+      "SampleUnit": {
+        "enum": [
+          "games",
+          "tries",
+          "pairs"
+        ],
+        "title": "SampleUnit",
+        "type": "string"
+      },
       "SeasonStrength": {
         "description": "Two teams' season records in one word: no probability, no rating.",
         "properties": {
@@ -4715,6 +4781,18 @@
             "description": "Where the team is from, for filters, e.g. \"Korea\", \"Europe\".",
             "title": "Region"
           },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "That latest season (year) with games, null if none.",
+            "title": "Season"
+          },
           "slug": {
             "description": "Name slug, lower case with hyphens, e.g. \"example-esports\": the team key in every path, query and body.",
             "title": "Slug",
@@ -4724,7 +4802,8 @@
         "required": [
           "slug",
           "name",
-          "games"
+          "games",
+          "season"
         ],
         "title": "TeamEntry",
         "type": "object"
@@ -4737,7 +4816,7 @@
             "description": "trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats."
           },
           "league": {
-            "description": "The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals.",
+            "description": "The mean over the window's players in the same role in games the team did not play (their games with the measure), 3 decimals; a lead is about 0 there.",
             "title": "League",
             "type": "number"
           },
@@ -7879,7 +7958,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
         "operationId": "maps",
         "parameters": [
           {

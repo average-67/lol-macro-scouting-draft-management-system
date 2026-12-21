@@ -271,7 +271,7 @@ export function Panel({
       )}
       {pages.map((p) => (
         <p key={p.name} className="ed-overflow" role="status">
-          {p.name} runs about {p.mm} mm past one printed page, so the rest prints on another page.
+          {p.name} runs about {p.mm} mm past two printed pages, so the rest prints on another page.
           Hide an item or move a block to fix it.
         </p>
       ))}

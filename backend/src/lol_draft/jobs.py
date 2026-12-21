@@ -10,7 +10,7 @@ from lol_draft.core.settings import BACKEND, Settings
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
-from lol_draft.evaluate.evaluation import EVALUATION_VERSION, served_markdown, to_markdown
+from lol_draft.evaluate.evaluation import EVALUATION_VERSION, HEADER, served_markdown, to_markdown
 from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
 from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
 from lol_draft.evaluate.suite import run as run_suite
@@ -52,7 +52,8 @@ def run_evaluate(args: argparse.Namespace) -> int:
         suite.evaluation.model_dump_json(context={"samples": True}), encoding="utf-8"
     )
     args.markdown.write_text(
-        to_markdown(suite.evaluation.rows, suite.report)
+        HEADER
+        + to_markdown(suite.evaluation.rows, suite.report)
         + "\n"
         + repeat_markdown(suite.repeats)
         + "\n"
