@@ -19,6 +19,11 @@ export function watch(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
   page.on('pageerror', (e) => errors.push(`exception: ${e.message}`))
+  page.on('response', (r) => {
+    const u = new URL(r.url())
+    if (u.pathname.startsWith('/api/') && r.status() >= 400)
+      errors.push(`api ${r.status()}: ${r.request().method()} ${u.pathname}`)
+  })
   page.on('request', (r) => {
     const u = new URL(r.url())
     if (u.pathname.startsWith('/api/')) appendFileSync(CALLS, `${r.method()} ${u.pathname}\n`)
