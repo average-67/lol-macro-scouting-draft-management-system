@@ -10,6 +10,19 @@ export function useDesktopDark() {
   })
 }
 
+export function usePhoneDark() {
+  test.use({ viewport: { width: 390, height: 844 } })
+  test.beforeEach(async ({ page }) => {
+    await setTheme(page, 'dark')
+  })
+}
+
+export async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+}
+
 export async function smoke(page: Page, path: string, heading: string | RegExp) {
   const errors = watch(page)
   await open(page, path)

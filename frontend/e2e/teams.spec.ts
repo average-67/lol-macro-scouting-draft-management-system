@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures'
-import { open, setTheme } from './helpers'
-import { smoke, useDesktopDark } from './smoke'
+import { open } from './helpers'
+import { noOverflow, smoke, useDesktopDark, usePhoneDark } from './smoke'
 
 useDesktopDark()
 
@@ -32,17 +32,12 @@ test('a team card opens Start', async ({ page }) => {
 })
 
 test.describe('phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-  test.beforeEach(async ({ page }) => {
-    await setTheme(page, 'dark')
-  })
+  usePhoneDark()
 
   test('teams list fits 390 px', async ({ page }) => {
     const errors = await smoke(page, '/teams', 'Choose the team to scout')
     await expect(page.getByRole('button', { name: /^Cloud9 \d+ games/ })).toBeVisible()
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true)
+    await noOverflow(page)
     expect(errors).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures'
-import { open, openFilters, setTheme, watch } from './helpers'
-import { smoke, useDesktopDark } from './smoke'
+import { open, openFilters, watch } from './helpers'
+import { noOverflow, smoke, useDesktopDark, usePhoneDark } from './smoke'
 import { APP } from './app'
 
 useDesktopDark()
@@ -21,16 +21,11 @@ test('side filter updates URL and page', async ({ page }) => {
 })
 
 test.describe('phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-  test.beforeEach(async ({ page }) => {
-    await setTheme(page, 'dark')
-  })
+  usePhoneDark()
 
   test('Start fits 390 px', async ({ page }) => {
     const errors = await smoke(page, APP.teamPath, 'Scouting Cloud9')
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true)
+    await noOverflow(page)
     expect(errors).toEqual([])
   })
 })
