@@ -3,10 +3,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from lol_draft.api.app import create_app
+from lol_draft.dao import app_schema
+from lol_draft.dao.engine import connect
 from lol_draft.schemas.draft_habits import HabitsOut
-from lol_draft.schemas.enums import MapKind
+from lol_draft.schemas.enums import Feature, MapKind
 from lol_draft.schemas.flags import FlagsOut
 from lol_draft.schemas.matchup import MatchupOut
 from lol_draft.schemas.players import PlayersOut
@@ -128,6 +131,32 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
     assert sheet["our_bans"] == matchup["our_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
     assert sheet["first_picks"] == habits["first_picks"]
+
+
+def test_missing_detail_answers_report_no_round_detail_on_flags_and_sheet(tmp_path: Path) -> None:
+    grid = two_team_league(tmp_path)
+    settings = exported_app(grid)
+    writer = connect(settings.app_db, read_only=False)
+    with writer.begin() as db:
+        db.execute(
+            delete(app_schema.answers).where(
+                app_schema.answers.c.team == A,
+                app_schema.answers.c.feature == Feature.objectives,
+            )
+        )
+        db.execute(delete(app_schema.answers).where(app_schema.answers.c.team == B))
+    writer.dispose()
+    client = TestClient(create_app(settings))
+
+    for path, params in (
+        ("flags", {"window": "all"}),
+        ("sheet", {"opponent": B, "window": "all"}),
+    ):
+        response = client.get(f"/api/teams/{A}/{path}", params=params)
+        assert (response.status_code, response.json()["code"]) == (404, "no_round_detail")
+
+    missing = client.get(f"/api/teams/{B}/flags", params={"window": "all"})
+    assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")
 
 
 def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestClient) -> None:

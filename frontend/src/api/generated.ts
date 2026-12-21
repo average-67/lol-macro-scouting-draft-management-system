@@ -1781,13 +1781,13 @@ export interface MapOut {
   minutes?: MinuteCount[];
   /** True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
   no_data?: boolean;
-  /** The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `games` counts the others. 0 for kills and deaths. */
+  /** The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `team_games` counts the others. 0 for kills and deaths. */
   no_data_games?: number;
   /** Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer. */
   phases?: PhaseEntry[];
   /** The team's spots: columns "cell", "side" (index into names.side), "count"; every cell with a spot. */
   team: MapLayer;
-  /** The team's games with in-game detail in the window (GRID only, not the `games` header count): divide counts by it per game. */
+  /** The team's games with in-game detail in the window (GRID only, not the `games` header count), without the games in `no_data_games`: divide counts by it per game. */
   team_games: number;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
@@ -5199,7 +5199,7 @@ export const getMapsUrl = (team: string,
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export const maps = async (team: string,
@@ -5262,7 +5262,7 @@ export type MapsQueryError = ErrorOut
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5280,7 +5280,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5298,7 +5298,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5310,7 +5310,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(

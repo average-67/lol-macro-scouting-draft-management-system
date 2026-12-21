@@ -89,6 +89,7 @@ def flags_of(answers: AnswerDao, f: Filters | Matchup) -> FlagsOut:
     key = AnswerKey.of(f.team, f.window)
     found = flags_service.from_answers(lambda feature: answers.find(feature, key))
     if found is None:
+        answers.read(Feature.objectives, key)  # raises no_round_detail for a result-only window
         raise NotFound(ErrorCode.no_games_in_window, team=f.team, window=f.window)
     return found.model_copy(update={"window": f.named, "games": f.games})
 

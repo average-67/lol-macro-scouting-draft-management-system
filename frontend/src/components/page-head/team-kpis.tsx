@@ -16,19 +16,25 @@ const value = (rate: ShareValue) =>
 export function TeamKpis({
   team,
   window,
+  side,
+  game,
   still,
 }: {
   team: string
   window: string
+  side?: 'blue' | 'red'
+  game?: number
   still?: boolean
 }) {
-  const record = ok(useDraftHabits(team, { window }).data)?.record
+  const cut = side || game ? { side, game_number: game } : {}
+  const record = ok(useDraftHabits(team, { window, ...cut }).data)?.record
   if (!record) return null
+  // under a side or game cut, a tile with no games is not part of the cut
   const shown = [
     { label: 'Games won', rate: record.games },
     { label: 'Won on blue', rate: record.blue },
     { label: 'Won on red', rate: record.red },
-  ]
+  ].filter((k, i) => i === 0 || !(side || game) || k.rate.total > 0)
   return (
     <dl
       className={`${still ? '' : 'head-sub '}grid grid-cols-2 gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) [--hd:640ms] sm:flex`}
