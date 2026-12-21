@@ -1038,6 +1038,8 @@ export interface FiltersOut {
   opponents: ValueGames[];
   /** Patches the team played, oldest first, e.g. "16.14": the `patch` of /history, or the ends of a patch range `window` such as "patches-16.12-16.15". */
   patches: ValueGames[];
+  /** Every patch-range `window` the routes answer for this team, bare ("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with the other keys of the same games: a range not listed here is 404 `window_not_found`. */
+  ranges: string[];
   /** Seasons (`window`), newest first (by latest game). */
   seasons: ValueGames[];
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */

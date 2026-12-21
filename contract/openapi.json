@@ -1196,6 +1196,14 @@
             "title": "Patches",
             "type": "array"
           },
+          "ranges": {
+            "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-16.12-16.15\") or inside a season or event (\"2026~patches-16.12-16.15\"), with the other keys of the same games: a range not listed here is 404 `window_not_found`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
           "seasons": {
             "description": "Seasons (`window`), newest first (by latest game).",
             "items": {
@@ -1215,6 +1223,7 @@
           "patches",
           "leagues",
           "markers",
+          "ranges",
           "opponents",
           "window",
           "games"

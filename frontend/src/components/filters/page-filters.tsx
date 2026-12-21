@@ -108,19 +108,22 @@ const windowsOf = (f?: FiltersOut): WindowChoice[] => [
 const patchesOf = (f?: FiltersOut) =>
   (f?.patches ?? []).map((x) => ({ value: x.value, label: x.value, count: x.games }))
 
+// the answer's own window, when the API fell back from the team's meta window with none asked for
+// (a head to head or report the team's latest patches do not cover): it is then the default
+const fellBack = (asked?: string, answer?: Answer | null, meta?: string) =>
+  !asked && answer && windowKey(answer.window) !== meta ? windowKey(answer.window) : undefined
+
 function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterProps): PanelProps {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams } = useTeamList()
-  const q = useFilters(
-    team,
-    { window: search.window ?? pageDefault },
-    { query: { enabled: !!team } },
-  )
-  const f = ok(q.data)
   const base = ok(useFilters(team, undefined, { query: { enabled: !!team } }).data)
-  const defaultWindow = pageDefault ?? base?.window.key ?? 'all'
+  const asked = search.window ?? pageDefault
+  const fell = fellBack(asked, answer, base?.window.key)
+  const q = useFilters(team, { window: asked ?? fell }, { query: { enabled: !!team } })
+  const f = ok(q.data)
+  const defaultWindow = pageDefault ?? fell ?? base?.window.key ?? 'all'
   const current = search.window ?? defaultWindow
   const set = (patch: Patch) => navigate({ to: '.', search: { ...search, ...patch } })
   const c: Ctx = {
@@ -138,6 +141,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
   return {
     windows: windowsOf(f),
     patches: patchesOf(f),
+    ranges: f?.ranges,
     labelOf: (v) => windowLabel(v),
     quick,
     window: keys.includes('window') ? current : '',

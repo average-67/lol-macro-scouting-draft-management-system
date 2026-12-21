@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { PanelProps } from '@/components/filters/filter-panel'
 import { WindowChips } from '@/components/filters/window-fields'
-import { windowFields } from '@/components/filters/window-parts'
+import { windowFields, windowParts } from '@/components/filters/window-parts'
 import { Options } from '@/components/filters/select'
 
 globalThis.ResizeObserver ??= class {
@@ -94,4 +94,19 @@ it('resets one chip to its default and keeps the others when the result is serve
   expect(p.onWindow).toHaveBeenLastCalledWith('all')
   fireEvent.click(screen.getByRole('button', { name: 'Reset patch' }))
   expect(p.onWindow).toHaveBeenLastCalledWith('2026~patches-12.08-13.00')
+})
+
+it('offers only the patch ranges the API lists', () => {
+  const p = {
+    ...seasonPage('all'),
+    patches: [
+      { value: '12.02', label: '12.02' },
+      { value: '12.08', label: '12.08' },
+      { value: '13.00', label: '13.00' },
+    ],
+    ranges: ['patches-12.08-13.00'],
+  }
+  const w = windowParts(p)
+  expect(w.serves('patches-12.08-13.00')).toBe(true)
+  expect(w.serves('patches-12.02-13.00')).toBe(false)
 })

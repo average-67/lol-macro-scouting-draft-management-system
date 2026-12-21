@@ -223,6 +223,7 @@ class Catalog:
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
             leagues=stored.leagues,
             markers=stored.markers,
+            ranges=sorted({k for w in stored.windows for k in (w.value, *w.also) if is_range(k)}),
             opponents=self._opponents(team, window),
         )
 

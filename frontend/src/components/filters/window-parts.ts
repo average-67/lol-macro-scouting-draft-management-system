@@ -14,10 +14,15 @@ export function windowParts(p: PanelProps) {
     (x) => cur.scope === 'all' || !x.scopes || x.scopes.includes(cur.scope),
   )
   const at = (v?: string) => patches.findIndex((x) => x.value === v)
-  // any range between two listed patches is asked for; the answer says if it has no games
+  // the API serves only the ranges it lists; without the list, any range between two listed
+  // patches is asked for and the answer says if it has none
+  const ranges = p.ranges && new Set(p.ranges)
   const serves = (key: string) => {
     const r = splitWindow(key)
-    return served.has(key) || (!!r.from && at(r.from) >= 0 && at(r.from) <= at(r.to))
+    return (
+      served.has(key) ||
+      (ranges ? ranges.has(key) : !!r.from && at(r.from) >= 0 && at(r.from) <= at(r.to))
+    )
   }
   const go = (scope: string, from?: string, to?: string) =>
     p.onWindow(

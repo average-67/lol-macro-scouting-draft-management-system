@@ -204,6 +204,11 @@ class FiltersOut(Windowed):
         description="Patch changes (`value` the new patch) and roster changes (`value` the new "
         "player) in the team's games, oldest first, by `date_key` (the day)."
     )
+    ranges: list[str] = Field(
+        description="Every patch-range `window` the routes answer for this team, bare "
+        '("patches-16.12-16.15") or inside a season or event ("2026~patches-16.12-16.15"), with '
+        "the other keys of the same games: a range not listed here is 404 `window_not_found`."
+    )
     opponents: list[ValueGames] = Field(
         description="Teams `opponent` answers 200 for in `window`, by slug, with the team's "
         "games against it (0 when never met); one not listed gives 422 `invalid_opponent`."
