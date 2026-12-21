@@ -5,7 +5,6 @@ from fastapi import APIRouter, Path, Query
 from lol_draft.api.deps import (
     Answers,
     Applicable,
-    CatalogDep,
     Counters,
     DetailFilters,
     HistoryCutFilter,
@@ -182,14 +181,14 @@ def router() -> APIRouter:
         "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
         "every team-game of the same leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
-        "`minutes` are the same in every phase.",
+        "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
+        "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
         response_description="The map layer.",
     )
     def maps(
         kind: Annotated[MapKind, Path(description="wards, kills or deaths.")],
         f: DetailFilters,
         answers: Answers,
-        catalog: CatalogDep,
         phase: Annotated[
             MapPhase | None,
             Query(
@@ -198,9 +197,7 @@ def router() -> APIRouter:
             ),
         ] = None,
     ) -> MapOut:
-        out = served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
-        gap = kind == MapKind.wards and catalog.in_ward_gap(f.team, f.window)
-        return out.model_copy(update={"no_data": gap})
+        return served(answers, Feature(f"maps_{kind}"), MapOut, f, phase)
 
     _record_routes(r)
     _pair_routes(r)

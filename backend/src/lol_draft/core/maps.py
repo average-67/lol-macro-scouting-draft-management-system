@@ -1,6 +1,11 @@
 # Map constants the build reads and the services share.
 
+from typing import TYPE_CHECKING
+
 from lol_draft.schemas.enums import MapKind, MapPhase
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 MIN_MINUTES = 10  # 14-wards: map play counts games of 10:00 or longer
 # Cells per side of each layer: a constant of the layer, never a setting. Tested on the next
@@ -26,6 +31,12 @@ PHASES: dict[MapPhase, tuple[int, int | None]] = {
 
 # first and last day of the months GRID undercounts Control Ward placements (2026-01 to 2026-06)
 WARD_GAP = ("2026-01-01", "2026-06-30")
+
+
+# a game with no start time cannot be placed outside the months, so it counts as inside
+def in_ward_gap(started_at: datetime | None) -> bool:
+    return started_at is None or WARD_GAP[0] <= started_at.date().isoformat() <= WARD_GAP[1]
+
 
 # Control Ward zones for `/objectives` `vision_before`, in the blue view of the map (0, 0 the blue
 # fountain, 1, 1 the red one). The pits are the Riot-unit spots (9866, 4414) and (5007, 10471)

@@ -1762,8 +1762,10 @@ export interface MapOut {
   league_games: number;
   /** The team's spots per minute of the game, minutes in order. The same in every phase's answer. */
   minutes?: MinuteCount[];
-  /** True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
+  /** True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
   no_data?: boolean;
+  /** The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `games` counts the others. 0 for kills and deaths. */
+  no_data_games?: number;
   /** Laning, mid and late in game order with the team's spots and kept cells: the same in every phase's answer. */
   phases?: PhaseEntry[];
   /** The team's spots: columns "cell", "side" (index into names.side), "count"; every cell with a spot. */

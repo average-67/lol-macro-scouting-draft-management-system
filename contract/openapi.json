@@ -2777,9 +2777,15 @@
           },
           "no_data": {
             "default": false,
-            "description": "True for a ward map of a window that lies fully in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
+            "description": "True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window.",
             "title": "No Data",
             "type": "boolean"
+          },
+          "no_data_games": {
+            "default": 0,
+            "description": "The team's games of the window left out of a ward map because they are in 2026-01 to 2026-06; `team_games` counts the others. 0 for kills and deaths.",
+            "title": "No Data Games",
+            "type": "integer"
           },
           "phases": {
             "default": [],
@@ -2795,7 +2801,7 @@
             "description": "The team's spots: columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a spot."
           },
           "team_games": {
-            "description": "The team's games with in-game detail in the window (GRID only, not the `games` header count): divide counts by it per game.",
+            "description": "The team's games with in-game detail in the window (GRID only, not the `games` header count), without the games in `no_data_games`: divide counts by it per game.",
             "title": "Team Games",
             "type": "integer"
           },
@@ -7884,7 +7890,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
         "operationId": "maps",
         "parameters": [
           {

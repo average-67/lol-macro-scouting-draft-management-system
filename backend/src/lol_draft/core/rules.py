@@ -131,7 +131,8 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 83: no last-N windows
 # 84: in-game detail features count games with detail only (GRID), not result-only Open Access
 # 85: map layers divide by `team_games` (games with detail), not the window's `games`; the
-# Atakhan zone of `vision_before` is both river pits
+# Atakhan zone of `vision_before` is both river pits; a ward map leaves
+# out 2026-01 to 2026-06 and counts those games in `no_data_games`
 EXPORT_VERSION = 85
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;

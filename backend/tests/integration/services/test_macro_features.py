@@ -297,3 +297,29 @@ def test_vision_before_counts_takes_with_a_ward_in_the_zone_and_skips_the_ward_g
     assert (rows["dragon"].with_ward.count, rows["dragon"].with_ward.total) == (1, 2)
     assert (rows["baron"].with_ward.count, rows["baron"].with_ward.total) == (1, 2)  # red view
     assert (rows["dragon"].games_with_data, rows["dragon"].no_data_games) == (2, 2)
+
+
+# the months GRID undercounts placements (2026-01 to 2026-06) are left out of a ward map and counted
+def test_a_ward_map_leaves_out_the_undercounted_months(connect: Connect) -> None:
+    june, july = datetime(2026, 6, 30, 12, tzinfo=UTC), datetime(2026, 7, 1, 12, tzinfo=UTC)
+    spot = {"t": 600, "x": 0.3, "y": 0.6, "player": None, "assists": []}
+    db = BuildDb()
+    for when in (june, june, july):
+        db.game(
+            Side("c9", list("ABCDE"), kills=[(0.5, 0.5)], extra={"ward_spots": [spot]}),
+            Side("tl", list("FGHIJ")),
+            when=when,
+        )
+    wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
+    assert wards is not None
+    assert (wards.team_games, wards.no_data_games, wards.league_games, wards.no_data) == (1, 2, 2, False)
+    assert sum(r[2] for r in wards.team.rows) == 1
+    kills = maps.build(connect(db), "c9", "2026", MapKind.kills)
+    assert kills is not None
+    assert (kills.team_games, kills.no_data_games, kills.no_data) == (3, 0, False)
+
+    only = BuildDb()
+    only.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")), when=june)
+    none = maps.build(connect(only), "c9", "2026", MapKind.wards)
+    assert none is not None
+    assert (none.team_games, none.no_data_games, none.no_data, none.team.rows) == (0, 1, True, [])
