@@ -27,7 +27,10 @@ export function TeamKpis({
   still?: boolean
 }) {
   const cut = side || game ? { side, game_number: game } : {}
-  const record = ok(useDraftHabits(team, { window, ...cut }).data)?.record
+  const q = useDraftHabits(team, { window, ...cut })
+  const record = ok(q.data)?.record
+  // the figures still show the previous window while the new one loads
+  const stale = q.isPlaceholderData
   if (!record) return null
   // under a side or game cut, a tile with no games is not part of the cut
   const shown = [
@@ -37,7 +40,8 @@ export function TeamKpis({
   ].filter((k, i) => i === 0 || !(side || game) || k.rate.total > 0)
   return (
     <dl
-      className={`${still ? '' : 'head-sub '}grid grid-cols-2 gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) [--hd:640ms] sm:flex`}
+      aria-busy={stale}
+      className={`${still ? '' : 'head-sub '}grid grid-cols-2 gap-y-3 rounded-md bg-raised py-3.5 shadow-(--shadow-float) transition-opacity [--hd:640ms] sm:flex ${stale ? 'opacity-50' : ''}`}
     >
       {shown.map((k, i) => (
         <div
