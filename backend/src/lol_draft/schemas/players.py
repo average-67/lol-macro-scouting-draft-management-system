@@ -42,8 +42,8 @@ class Trait(Out):
         description="The player's mean over `played.count` games in scope, 3 decimals."
     )
     league: float = Field(
-        description="The mean over the window's players in the same role on other teams "
-        "(their games with the measure), 3 decimals."
+        description="The mean over the window's players in the same role in games the team did "
+        "not play (their games with the measure), 3 decimals; a lead is about 0 there."
     )
     rank: int = Field(
         description="1 = highest value among the window's players in the role with 8+ games of "

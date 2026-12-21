@@ -2025,7 +2025,7 @@ export const TraitKey = {
 export interface Trait {
   /** trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats. */
   kind: AccuracyKind;
-  /** The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals. */
+  /** The mean over the window's players in the same role in games the team did not play (their games with the measure), 3 decimals; a lead is about 0 there. */
   league: number;
   /** count = the player's games with the measure; total = the player's games in scope. */
   played: Share;
