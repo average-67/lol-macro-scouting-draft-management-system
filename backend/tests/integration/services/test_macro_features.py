@@ -312,7 +312,12 @@ def test_a_ward_map_leaves_out_the_undercounted_months(connect: Connect) -> None
         )
     wards = maps.build(connect(db), "c9", "2026", MapKind.wards)
     assert wards is not None
-    assert (wards.team_games, wards.no_data_games, wards.league_games, wards.no_data) == (1, 2, 2, False)
+    assert (wards.team_games, wards.no_data_games, wards.league_games, wards.no_data) == (
+        1,
+        2,
+        2,
+        False,
+    )
     assert sum(r[2] for r in wards.team.rows) == 1
     kills = maps.build(connect(db), "c9", "2026", MapKind.kills)
     assert kills is not None
