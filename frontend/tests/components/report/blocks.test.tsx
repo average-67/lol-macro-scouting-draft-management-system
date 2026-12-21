@@ -45,10 +45,23 @@ const extra = {
       first_pick: rate(0, 0),
     },
   },
+  accuracy: [
+    { kind: 'after_win_red', result: 'holds_up' },
+    { kind: 'gd15', result: 'holds_up' },
+    { kind: 'vision', result: 'record' },
+  ],
   flags: {
     flags: [
-      { kind: 'ban_line', subject: 'Azir', count: 6, total: 10, league: null },
-      { kind: 'gd15', subject: null, count: 5, total: 10, league: null, value: 300 },
+      { kind: 'after_win_red', subject: null, count: 6, total: 10, league: null, value: null },
+      {
+        kind: 'gd15',
+        subject: null,
+        count: 5,
+        total: 10,
+        league: null,
+        value: 300,
+        league_value: 0,
+      },
     ],
   },
 }
@@ -68,7 +81,10 @@ test('new blocks give rows with x of n', () => {
     share: { count: 8, total: 12 },
   })
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
-  expect(rowsOf('held').map((r) => r.item)).toEqual(['Azir'])
+  expect(rowsOf('held')).toMatchObject([
+    { item: 'Plays red after a win', share: { count: 6, total: 10 } },
+    { item: 'Gold lead at 15:00', detail: '300 gold, league 0', share: { count: 5, total: 10 } },
+  ])
 })
 
 test('data line is in the csv, and reset gives the default sheet', () => {

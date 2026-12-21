@@ -153,6 +153,15 @@ export const AccuracyResult = {
   too_few_games: 'too_few_games',
 } as const;
 
+export type SampleUnit = typeof SampleUnit[keyof typeof SampleUnit];
+
+
+export const SampleUnit = {
+  games: 'games',
+  tries: 'tries',
+  pairs: 'pairs',
+} as const;
+
 /**
  * How often one call the app makes came true on games its rule never saw.
  */
@@ -167,6 +176,10 @@ export interface AccuracyRow {
   ours: Share | null;
   /** holds_up: the call is a flag; record_only: tested, does not predict the next games, shown as what happened; too_few_games: too few games to test. */
   result: AccuracyResult;
+  /** How many the test scored when `ours` carries no count: `sample_unit` says what (games, tries, or pairs of one player's consecutive events); null when `ours` has the count or the test could not run. */
+  sample: number | null;
+  /** What `sample` counts; null with it. */
+  sample_unit: SampleUnit | null;
 }
 
 /**
@@ -2025,7 +2038,7 @@ export const TraitKey = {
 export interface Trait {
   /** trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats. */
   kind: AccuracyKind;
-  /** The mean over the window's players in the same role on other teams (their games with the measure), 3 decimals. */
+  /** The mean over the window's players in the same role in games the team did not play (their games with the measure), 3 decimals; a lead is about 0 there. */
   league: number;
   /** count = the player's games with the measure; total = the player's games in scope. */
   played: Share;
@@ -2190,6 +2203,8 @@ export interface TeamEntry {
   name: string;
   /** Where the team is from, for filters, e.g. "Korea", "Europe". */
   region?: string | null;
+  /** That latest season (year) with games, null if none. */
+  season: number | null;
   /** Name slug, lower case with hyphens, e.g. "example-esports": the team key in every path, query and body. */
   slug: string;
 }

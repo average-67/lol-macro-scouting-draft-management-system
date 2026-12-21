@@ -74,9 +74,18 @@ describe('useScope', () => {
       note: undefined,
       window: '2025',
       games: 6,
+      part: undefined,
     })
     expect(scope({ window: '2025', games: 6 }, 4).line).toBe('Season 2025, 4 games')
     expect(scope().line).toBe('Season 2026')
+  })
+
+  it('names a side or game filter and drops the window count it does not match', () => {
+    state.search = { side: 'blue' }
+    expect(scope({ window: '2025', games: 6 }).line).toBe('Season 2025, Blue side only')
+    expect(scope({ window: '2025', games: 6 }, 3).line).toBe('Season 2025, Blue side only, 3 games')
+    state.search = { game: 2 }
+    expect(scope({ window: '2025', games: 6 }).line).toBe('Season 2025, Game 2 only')
   })
 
   it('notes a fallback window only when the URL asked for another one', () => {

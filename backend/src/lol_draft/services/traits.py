@@ -45,19 +45,26 @@ def measures(rows: list[Row]) -> dict[tuple[str, str], dict[TraitKey, float]]:
 
 
 class Table:
-    """The window's players by role and trait: league means without a team, and the ranking."""
+    """The window's players by role and trait: league means over games the team missed, ranks."""
 
     def __init__(self, rows: list[Row]) -> None:
         self.found = measures(rows)
         self.total: dict[Slot, list[float]] = defaultdict(lambda: [0.0, 0])
         self.by_team: dict[tuple[str, str, str], list[float]] = defaultdict(lambda: [0.0, 0])
+        # a lead is zero-sum within a lane: the league leaves out every game of the team, its
+        # opponents' rows included, or it would read as the team's own lead with the sign flipped
+        teams_of: dict[str, set[str]] = defaultdict(set)
+        for r in rows:
+            if not r["placeholder"]:
+                teams_of[r["game"]].add(r["team"])
         mine: dict[tuple[Slot, str], list[float]] = defaultdict(list)
         for r in rows:
             if r["placeholder"] or not r["role"]:
                 continue
             for key, v in self.found[r["game"], r["player"]].items():
                 slot = (r["role"], key)
-                for cell in (self.total[slot], self.by_team[r["role"], key, r["team"]]):
+                cells = [self.by_team[r["role"], key, t] for t in teams_of[r["game"]]]
+                for cell in (self.total[slot], *cells):
                     cell[0] += v
                     cell[1] += 1
                 mine[slot, r["player"]].append(v)

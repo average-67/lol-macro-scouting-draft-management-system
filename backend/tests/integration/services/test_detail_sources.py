@@ -92,7 +92,10 @@ def test_a_result_only_game_counts_in_the_record_and_in_no_detail_total(connect:
 
 
 def test_jungle_and_player_traits_count_games_with_detail_only(connect: Connect) -> None:
-    conn = connect(world())
+    db = world()
+    for _ in range(GRID_GAMES):  # a third pair of teams, so the league of c9's roles is not empty
+        db.game(Side("a", list("ABCDE")), Side("b", list("FGHIJ")))
+    conn = connect(db)
     found = jungle.build(conn, "c9", "2026")
     assert found is not None
     assert found.team.total == GRID_GAMES

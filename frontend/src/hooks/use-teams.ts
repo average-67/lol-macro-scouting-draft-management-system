@@ -14,7 +14,7 @@ export function useTeamList() {
       slug: t.slug,
       name: t.name,
       tag: teamTag(t.name),
-      sub: gamesLabel(t.games),
+      sub: `${gamesLabel(t.games)}${t.season ? `, Season ${t.season}` : ''}`,
       group: region ?? 'Other',
       region,
       country: t.country ?? undefined,

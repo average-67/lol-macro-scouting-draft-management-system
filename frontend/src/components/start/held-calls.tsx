@@ -2,7 +2,7 @@ import type { Flag } from '@/api/generated'
 import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
-import { flagLabel, flagMeasure } from '@/lib/text/flags'
+import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { measureText, pct, xOfN } from '@/lib/stats/count'
 import { counted } from '../accuracy/accuracy-model'
 import type { AccuracyRow } from '@/api/generated'
@@ -71,7 +71,7 @@ export function HeldCalls({ team, window }: { team: string; window: string }) {
   const flags = useFlags(team, { window })
   const table = useAccuracyTable().data
   const rowOf = (kind: string) => table?.rows.find((r) => r.kind === kind)
-  const held = (ok(flags.data)?.flags ?? []).filter((f) => rowOf(f.kind)?.result === 'holds_up')
+  const held = heldFlags(ok(flags.data)?.flags, table?.rows)
   if (held.length === 0) return null
   return (
     <Block

@@ -32,14 +32,15 @@ function Accuracy() {
 function Body({ r }: { r: AccuracyOut }) {
   const by = (result: AccuracyResult) => r.rows.filter((x) => x.result === result)
   const held = by(AccuracyResult.holds_up)
-  const tested = r.rows.length - by(AccuracyResult.too_few_games).length
+  const tooFew = by(AccuracyResult.too_few_games).length
+  const tested = r.rows.length - tooFew
   return (
     <>
       <Verdict
         lines={[
           {
-            lead: `${held.length} of ${tested} calls held up on games the rule never saw.`,
-            rest: 'The rest are shown as what happened, not as a forecast.',
+            lead: `${held.length} of ${tested} tested calls held up on games the rule never saw.`,
+            rest: `The other tested calls are shown as what happened, not as a forecast.${tooFew > 0 ? ` ${tooFew} of ${r.rows.length} calls ${tooFew === 1 ? 'has' : 'have'} too few games to test.` : ''}`,
           },
         ]}
         empty="No test results yet."

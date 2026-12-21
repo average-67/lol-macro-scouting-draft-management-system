@@ -7,11 +7,12 @@ const team = (more: Partial<TeamEntry>): TeamEntry => ({
   slug: 'cloud9-kia',
   name: 'Cloud9 Kia',
   games: 40,
+  season: 2026,
   region: 'North America',
   ...more,
 })
 
-const TEAMS = [team({}), team({ slug: 'lyon', name: 'LYON', games: 6, region: null })]
+const TEAMS = [team({}), team({ slug: 'lyon', name: 'LYON', games: 6, season: null, region: null })]
 
 const state = vi.hoisted(() => ({
   slug: undefined as string | undefined,
@@ -47,7 +48,7 @@ describe('useTeamList', () => {
         slug: 'cloud9-kia',
         name: 'Cloud9 Kia',
         tag: 'C9K',
-        sub: '40 games',
+        sub: '40 games, Season 2026',
         group: 'North America',
         region: 'North America',
         tags: ['North America'],

@@ -86,7 +86,11 @@ class Catalog:
         profile = self.profiles.team(row.slug)
         keep = ("country", "region", "colour", "logo")
         return TeamEntry(
-            slug=row.slug, name=row.name, games=row.played, **{k: profile[k] for k in keep}
+            slug=row.slug,
+            name=row.name,
+            games=row.played,
+            season=row.season,
+            **{k: profile[k] for k in keep},
         )
 
     @cached_property

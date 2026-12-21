@@ -325,6 +325,13 @@ class AccuracyResult(StrEnum):
     too_few_games = "too_few_games"  # too few games to test
 
 
+# what an accuracy row's `sample` counts
+class SampleUnit(StrEnum):
+    games = "games"
+    tries = "tries"
+    pairs = "pairs"
+
+
 # served numbers shown as a record, with no test and no claim
 class HistoryKind(StrEnum):
     side_by_game = "side_by_game"
