@@ -367,6 +367,8 @@ def test_the_served_tests_are_listed_with_their_counts() -> None:
     )
     text = served_markdown([note])
     assert "| lane_flag | repeats | share 0.657 [0.5854, 0.7] | hit 138/210 |" in text
+    small = note.model_copy(update={"value": -5.9e-05, "low": None, "high": None})
+    assert "share -0.000059 |" in served_markdown([small])
 
 
 def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> None:
