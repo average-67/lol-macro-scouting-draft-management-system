@@ -81,6 +81,9 @@ def test_health_counts_only_scoutable_teams(tmp_path: Path) -> None:
     client = synthetic_client(db, tmp_path)
     teams = client.get("/api/teams").json()
     assert {team["slug"] for team in teams} == {"alpha", "beta"}
+    assert {(team["games"], team["season"]) for team in teams} == {
+        (2, 2026)
+    }  # games name their season
     assert client.get("/api/health").json()["teams"] == 2
 
 

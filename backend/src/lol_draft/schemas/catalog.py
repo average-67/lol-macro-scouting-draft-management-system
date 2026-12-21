@@ -45,6 +45,7 @@ class TeamEntry(Out):
     )
     name: str = Field(description="Display name.")
     games: int = Field(description="The team's games in its latest season.")
+    season: int | None = Field(description="That latest season (year) with games, null if none.")
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
         default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'

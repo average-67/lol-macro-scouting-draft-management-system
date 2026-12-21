@@ -2190,6 +2190,8 @@ export interface TeamEntry {
   name: string;
   /** Where the team is from, for filters, e.g. "Korea", "Europe". */
   region?: string | null;
+  /** That latest season (year) with games, null if none. */
+  season: number | null;
   /** Name slug, lower case with hyphens, e.g. "example-esports": the team key in every path, query and body. */
   slug: string;
 }

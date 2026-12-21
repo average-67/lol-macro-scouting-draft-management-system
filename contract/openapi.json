@@ -4747,6 +4747,18 @@
             "description": "Where the team is from, for filters, e.g. \"Korea\", \"Europe\".",
             "title": "Region"
           },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "That latest season (year) with games, null if none.",
+            "title": "Season"
+          },
           "slug": {
             "description": "Name slug, lower case with hyphens, e.g. \"example-esports\": the team key in every path, query and body.",
             "title": "Slug",
@@ -4756,7 +4768,8 @@
         "required": [
           "slug",
           "name",
-          "games"
+          "games",
+          "season"
         ],
         "title": "TeamEntry",
         "type": "object"
