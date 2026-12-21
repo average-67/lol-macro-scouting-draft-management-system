@@ -130,7 +130,14 @@ function objectiveEntries(o?: ObjectivesOut): Entry[] {
       .filter((t) => live(t.rate))
       .map((t) => ({ key: `obj:${t.key}`, name: t.name, ...asShare(t.rate) })),
     ...(live(o.dragon_share.dragons)
-      ? [{ key: 'obj:dragons', name: 'Dragons taken', ...asShare(o.dragon_share.dragons) }]
+      ? [
+          {
+            key: 'obj:dragons',
+            name: 'Dragons taken',
+            unit: 'dragons',
+            ...asShare(o.dragon_share.dragons),
+          },
+        ]
       : []),
   ]
 }
@@ -138,13 +145,13 @@ function objectiveEntries(o?: ObjectivesOut): Entry[] {
 function economyEntries(e?: EconomyOut): Entry[] {
   if (!e) return []
   return [
-    ...(e.gd15 && live(e.gd15.games)
+    ...(e.gd15 && live(e.gd15.ahead_in)
       ? [
           {
             key: 'eco:gd15',
             name: 'Gold at 15:00',
-            value: `${gold(e.gd15.gold_at_15)} on average`,
-            ...asShare(e.gd15.games),
+            value: `${gold(e.gd15.gold_at_15)} on average, ahead in`,
+            ...asShare(e.gd15.ahead_in),
           },
         ]
       : []),

@@ -207,6 +207,7 @@ export function Tile({
   name,
   sub,
   rate,
+  unit,
   drag,
 }: {
   k: string
@@ -215,17 +216,19 @@ export function Tile({
   name: string
   sub?: ReactNode
   rate?: ShareValue
+  /** What the rate counts, when not games. */
+  unit?: string
   drag?: { name: string; kind?: 'entity' | 'map' }
 }) {
   return (
-    <KeptTile k={k} label={name} drag={drag} rate={rate} className="rp-tile">
+    <KeptTile k={k} label={name} drag={drag} rate={rate} unit={unit} className="rp-tile">
       {label && <span className="rp-lab">{label}</span>}
       <span className="rp-ico">{icon}</span>
       <strong className="rp-name">{name}</strong>
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <Share value={rate} />
+          <Share value={rate} unit={unit} />
         </span>
       )}
     </KeptTile>

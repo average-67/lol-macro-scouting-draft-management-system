@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { clock } from '@/lib/text/format'
+import { clock, gamesLabel } from '@/lib/text/format'
 import { type MacroLine, macroLines, TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
@@ -64,7 +64,7 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
   return (
     <Section
       title="Control Ward before the take"
-      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${left} games left out, placements undercounted` : ''}`}
+      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${gamesLabel(left)} left out, placements undercounted` : ''}`}
     >
       <ul className="grid gap-4 sm:grid-cols-2">
         {rows.map((r) => (

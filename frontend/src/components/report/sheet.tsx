@@ -11,6 +11,7 @@ import { BLOCKS } from './blocks'
 import { CsvButton } from './csv-button'
 import { ResetButton } from './reset-button'
 import { type BoardDef, ReportEditor, type SectionDef, Sections } from './report-editor'
+import { gamesLabel } from '@/lib/text/format'
 
 function Splash({ name }: { name?: string }) {
   const { data } = useChampions({ query: { staleTime: Infinity } })
@@ -107,8 +108,8 @@ export function Sheet({
           hero={<Splash name={hero} />}
           facts={[
             { label: 'Window', value: meta.window },
-            { label: 'Games analysed', value: `${games} games` },
-            ...(opponent ? [{ label: 'Meetings with you', value: `${meetings} games` }] : []),
+            { label: 'Games analysed', value: gamesLabel(games) },
+            ...(opponent ? [{ label: 'Meetings with you', value: gamesLabel(meetings) }] : []),
           ]}
         >
           <Sections group="cover" />

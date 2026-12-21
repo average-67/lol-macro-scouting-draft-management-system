@@ -2,6 +2,7 @@ import type { MapOut, MapPhase } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { cn } from '@/lib/utils'
 import { PHASES } from './vision-data'
+import { gamesLabel } from '@/lib/text/format'
 
 export function When({
   m,
@@ -126,7 +127,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
         <span>{last} min</span>
       </div>
       <p className="mt-1 text-caption text-faint">
-        Every minute with one of their {noun} is counted, over all {m.team_games} games.
+        Every minute with one of their {noun} is counted, over all {gamesLabel(m.team_games)}.
       </p>
     </Block>
   )

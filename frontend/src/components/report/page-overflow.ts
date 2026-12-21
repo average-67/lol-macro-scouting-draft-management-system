@@ -4,6 +4,7 @@ const MM = 96 / 25.4
 const PAGE_H = (297 - 42) * MM
 const PAGE_W = (210 - 30) * MM
 const EDIT_STRIP = 18
+const PAGES = 2
 
 export function usePageOverflow(layout: RefObject<HTMLDivElement | null>, editing: boolean) {
   const [pages, setPages] = useState<{ name: string; mm: number }[]>([])
@@ -55,20 +56,16 @@ function measurePages(paper: HTMLElement) {
           ).size,
       0,
     )
-  const chunks: { name: string; els: Element[] }[] = []
+  // print flows the cover and the later sections without forced breaks: one run of two pages
   const cover = paper.querySelector('.rp-cover')
-  if (cover) chunks.push({ name: 'Cover page', els: [cover] })
-  for (const sec of paper.querySelectorAll(':scope > .ed-sec:not(.ed-off)')) {
-    if (chunks.length < 2 || sec.querySelector(':scope > .rp-page'))
-      chunks.push({ name: `Page ${chunks.length + 1}`, els: [] })
-    chunks.at(-1)!.els.push(sec)
-  }
-  return chunks.flatMap(({ name, els }) => {
-    if (!els.length) return []
-    const h =
-      els.at(-1)!.getBoundingClientRect().bottom -
-      els[0].getBoundingClientRect().top -
-      els.reduce((t, e) => t + skipped(e), 0)
-    return h > PAGE_H ? [{ name, mm: Math.ceil((h - PAGE_H) / MM) }] : []
-  })
+  const els = [
+    ...(cover ? [cover] : []),
+    ...paper.querySelectorAll(':scope > .ed-sec:not(.ed-off)'),
+  ]
+  if (!els.length) return []
+  const h =
+    els.at(-1)!.getBoundingClientRect().bottom -
+    els[0].getBoundingClientRect().top -
+    els.reduce((t, e) => t + skipped(e), 0)
+  return h > PAGES * PAGE_H ? [{ name: 'The sheet', mm: Math.ceil((h - PAGES * PAGE_H) / MM) }] : []
 }

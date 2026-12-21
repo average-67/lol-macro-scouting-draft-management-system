@@ -64,8 +64,8 @@ test('new blocks give rows with x of n', () => {
     share: { count: 9, total: 12 },
   })
   expect(rowsOf('economy')[0]).toMatchObject({
-    detail: '+320 gold on average',
-    share: { total: 12 },
+    detail: '+320 gold on average, ahead in',
+    share: { count: 8, total: 12 },
   })
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
   expect(rowsOf('held').map((r) => r.item)).toEqual(['Azir'])

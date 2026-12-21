@@ -4,6 +4,7 @@ import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
 import type { TeamOption } from '@/lib/teams/team-option'
+import { gamesLabel } from '@/lib/text/format'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
@@ -13,7 +14,7 @@ export function useTeamList() {
       slug: t.slug,
       name: t.name,
       tag: teamTag(t.name),
-      sub: `${t.games} games`,
+      sub: gamesLabel(t.games),
       group: region ?? 'Other',
       region,
       country: t.country ?? undefined,
@@ -38,8 +39,13 @@ export function useScouting() {
   const filters = useFilters(slug ?? '', undefined, { query: { enabled: !!slug } })
   const f = ok(filters.data)
   const team = list.find((t) => t.slug === slug)
-  const start = !!useMatch({ from: '/teams/$team/', shouldThrow: false })
-  const window = search.window ?? (start ? 'all' : (f?.window.key ?? 'all'))
+  // Start and the versus pages open on all games; the draft pages on the team's meta window
+  const allGames = [
+    useMatch({ from: '/teams/$team/', shouldThrow: false }),
+    useMatch({ from: '/teams/$team/matchup', shouldThrow: false }),
+    useMatch({ from: '/teams/$team/report', shouldThrow: false }),
+  ].some(Boolean)
+  const window = search.window ?? (allGames ? 'all' : (f?.window.key ?? 'all'))
   return { slug, search, list, f, team, window }
 }
 
