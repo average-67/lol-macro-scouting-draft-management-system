@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test'
 import { openFilters } from './helpers'
 
-const TEAM = '/teams/cloud9-kia'
+const TEAM = '/teams/cloud9'
 
 /** What differs between the two apps; the specs next to this file are shared. */
 export const APP = {
   name: 'Draftbook',
-  team: 'cloud9-kia',
-  opponent: 'team-liquid-alienware',
+  team: 'cloud9',
+  opponent: 'team-liquid',
   teamPath: TEAM,
   // Every page in the side navigation.
   routes: [

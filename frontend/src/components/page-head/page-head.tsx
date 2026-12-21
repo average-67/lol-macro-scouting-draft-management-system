@@ -33,9 +33,9 @@ function ScopeLines({ answer, games, fixed }: Pick<HeadProps, 'answer' | 'games'
   const { line, note, window, games: count, part } = useScope(answer, games, fixed)
   return (
     <>
-      <p className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">
+      <div className="head-sub mt-2.5 max-w-[65ch] text-muted-foreground">
         {count === undefined ? line : <WindowLabel window={window} games={count} part={part} />}
-      </p>
+      </div>
       {note && <p className="head-sub mt-0.5 text-label text-faint">{note}</p>}
     </>
   )
