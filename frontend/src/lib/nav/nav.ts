@@ -14,7 +14,7 @@ const PAGES = [
 ] as const
 export type PageName = (typeof PAGES)[number]
 
-export const FALLBACK_TEAM = 'cloud9-kia'
+export const FALLBACK_TEAM = 'cloud9'
 
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
