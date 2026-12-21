@@ -1,9 +1,9 @@
 import { test, expect } from './fixtures'
 import { open, percentsWithoutSample, watch } from './helpers'
-import { smoke, useDesktopDark } from './smoke'
+import { smoke, desktopDark } from './smoke'
 import { APP } from './app'
 
-useDesktopDark()
+desktopDark()
 
 const TITLE = /^Cloud9 \(opponent\) vs Team Liquid/
 const path = `${APP.teamPath}/report?vs=${APP.opponent}`
@@ -22,7 +22,7 @@ test('the opponent picker changes the opponent', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Search your team' }).fill('Fly')
   await page.getByRole('option', { name: 'FlyQuest' }).click()
   await expect(page).toHaveURL(/vs=flyquest/)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('FlyQuest')
+  await expect(page.getByRole('heading', { level: 1, name: /vs FlyQuest/ })).toBeVisible()
   expect(errors).toEqual([])
 })
 

@@ -1,9 +1,9 @@
 import { test, expect } from './fixtures'
 import { open, watch } from './helpers'
-import { smoke, useDesktopDark } from './smoke'
+import { smoke, desktopDark } from './smoke'
 import { APP } from './app'
 
-useDesktopDark()
+desktopDark()
 
 const HEAD = new RegExp('^Cloud9 \\(opponent\\) vs Team Liquid')
 const path = `${APP.teamPath}/matchup?vs=${APP.opponent}`

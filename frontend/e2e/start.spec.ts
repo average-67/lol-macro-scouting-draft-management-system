@@ -1,9 +1,9 @@
 import { test, expect } from './fixtures'
 import { open, openFilters, watch } from './helpers'
-import { noOverflow, smoke, useDesktopDark, usePhoneDark } from './smoke'
+import { noOverflow, smoke, desktopDark, phoneDark } from './smoke'
 import { APP } from './app'
 
-useDesktopDark()
+desktopDark()
 
 test('Start loads for Cloud9', async ({ page }) => {
   const errors = await smoke(page, APP.teamPath, 'Scouting Cloud9')
@@ -21,7 +21,7 @@ test('side filter updates URL and page', async ({ page }) => {
 })
 
 test.describe('phone', () => {
-  usePhoneDark()
+  phoneDark()
 
   test('Start fits 390 px', async ({ page }) => {
     const errors = await smoke(page, APP.teamPath, 'Scouting Cloud9')
