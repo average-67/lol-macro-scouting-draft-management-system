@@ -3,7 +3,7 @@ import { isSmall } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { type Line } from '@/components/shared/layout'
+import { Block, type Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
@@ -75,6 +75,7 @@ export function Body({
   mode,
   phase,
   onPhase,
+  note,
 }: {
   m: MapOut
   kind: Kind
@@ -82,6 +83,7 @@ export function Body({
   mode: MapMode
   phase?: MapPhase
   onPhase: (p?: MapPhase) => void
+  note?: string
 }) {
   const mine = shares(m.team, side)
   const lg = shares(m.league, side)
@@ -147,47 +149,48 @@ export function Body({
           />
         ))}
       </KpiStrip>
-      <p className="mt-2 text-label text-faint">
-        {mine.total} of their {all} {kind.noun} in {gamesLabel(m.team_games)} fall in the cells the
-        map draws, map cells {grid} by {grid}, and the maps and shares count only those. Areas are
-        rough bands of the map image; a cell across a band edge is split between them.
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <MapLegend mode={mode} max={max} noun={kind.noun} />
-        <span className="text-label text-faint">
-          Hover a cell for its numbers, click to pin it.
-        </span>
-      </div>
-      <When m={m} noun={kind.noun} phase={phase} onPhase={onPhase} />
-      <AreaButtons
-        zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
-        className="mt-4"
-      />
-      <div className="grid items-stretch gap-4 xl:grid-cols-2">
-        <MapPanel
-          {...shared}
-          title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
-          cells={mineCells}
-          other={leagueById}
-          games={m.team_games}
-          otherLabel="League"
-          mode={mode}
-          max={max}
-          caption={`${mine.total} of ${all} ${kind.noun} drawn, ${gamesLabel(m.team_games)}`}
+      <Block
+        className="mt-(--g)"
+        mark="ward"
+        title={`Where are their ${kind.noun}?`}
+        sub={`${mine.total} of their ${all} ${kind.noun} in ${gamesLabel(m.team_games)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        lead={note}
+        aside={
+          <span className="ml-auto">
+            <MapLegend mode={mode} max={max} noun={kind.noun} />
+          </span>
+        }
+      >
+        <When m={m} phase={phase} onPhase={onPhase} />
+        <AreaButtons
+          zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
+          className="mt-4"
         />
-        <MapPanel
-          {...shared}
-          title="The league"
-          cells={leagueCells}
-          other={mineById}
-          games={m.league_games}
-          otherLabel="They"
-          mode={mode === 'difference' ? 'density' : mode}
-          max={max}
-          caption={`${lg.total} ${kind.noun} in ${gamesLabel(m.league_games)}`}
-        />
-      </div>
+        <div className="grid items-stretch gap-(--g) xl:grid-cols-2">
+          <MapPanel
+            {...shared}
+            title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
+            cells={mineCells}
+            other={leagueById}
+            games={m.team_games}
+            otherLabel="League"
+            mode={mode}
+            max={max}
+            caption={`${mine.total} of ${all} ${kind.noun} drawn, ${gamesLabel(m.team_games)}`}
+          />
+          <MapPanel
+            {...shared}
+            title="The league"
+            cells={leagueCells}
+            other={mineById}
+            games={m.league_games}
+            otherLabel="They"
+            mode={mode === 'difference' ? 'density' : mode}
+            max={max}
+            caption={`${lg.total} ${kind.noun} in ${gamesLabel(m.league_games)}`}
+          />
+        </div>
+      </Block>
       <Minutes m={m} noun={kind.noun} phase={phase} />
       <div className="mt-(--g) grid items-stretch gap-(--g) xl:grid-cols-2">
         <AreaShares rows={rows} noun={kind.noun} area={area} onArea={setArea} />

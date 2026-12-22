@@ -35,11 +35,11 @@ A count opens exactly the games it counts. `/history` takes `how` (what the team
 
 ## Default window
 
-Picks and bans follow the patch. On 874 team-games of 2026, a team's latest patches (back to 10 games) predicted its next picks and bans better than its season, its event or its whole history. Draft answers therefore open on that window.
+Picks and bans follow the patch. On 874 team-games of 2026, a team's latest patches (back to 10 games) predicted its next picks and bans better than its season, its event or its whole history. The API answers draft questions on that window when none is named. The pages open on every game instead, so all filters start on Any and mean the same on each page; the latest patches are one choice away.
 
 ## Exact windows
 
-A coach can pick a season, an event and a patch range, alone or together. The export stores every range with at least 10 games and at most 3 played patches; the limit of 3 keeps the database small. "Last N games" windows were removed: they predicted worse than the event and took 7 to 8 minutes each to export.
+A coach can pick a season, an event and a patch range, alone or together. The export stores every range with at least 10 games and at most 3 played patches; the limit of 3 keeps the database small. Neighbouring seasons, and neighbouring events of one season, are stored over that limit, so a coach can choose several at once. Events that are not neighbours in time cannot be joined: the filter says "on its own". "Last N games" windows were removed: they predicted worse than the event and took 7 to 8 minutes each to export.
 
 ## What repeats, and what is only history
 

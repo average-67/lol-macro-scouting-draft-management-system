@@ -4,7 +4,6 @@ import { Waffle } from '../viz/waffle'
 import { shareText } from '@/lib/stats/count'
 import { Grid2, Block } from '../shared/layout'
 import { Share } from '../shared/share'
-import { Section } from '../shared/section'
 
 const sideRow = (label: string, s: HabitsOut['after_win']) =>
   s
@@ -27,6 +26,7 @@ function LeagueLine({ share }: { share?: ShareValue }) {
 function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
+      mark="sword"
       title="Which start do they take?"
       sub="One square per game of theirs; filled squares took this start"
     >
@@ -53,6 +53,7 @@ function StartsBlock({ h }: { h: HabitsOut }) {
 function SwitchBlock({ after }: { after: NonNullable<ReturnType<typeof sideRow>>[] }) {
   return (
     <Block
+      mark="sword"
       title="Do they change sides in a series?"
       sub="Out of their games after a win or a loss in the same series; one square per game"
     >
@@ -87,15 +88,10 @@ export function HabitsExtra({ h }: { h: HabitsOut }) {
     (x) => x !== null,
   )
   return (
-    <Section
-      title="How they open"
-      sub="Side and pick order they start with, and what they do after winning or losing the game before"
-    >
-      <Grid2>
-        <StartsBlock h={h} />
-        <SwitchBlock after={after} />
-      </Grid2>
-    </Section>
+    <Grid2>
+      <StartsBlock h={h} />
+      <SwitchBlock after={after} />
+    </Grid2>
   )
 }
 
@@ -108,6 +104,7 @@ export function TargetBans({ h }: { h: HabitsOut }) {
   if (bans.length === 0) return null
   return (
     <Block
+      mark="ban"
       title="What do their opponents ban against them?"
       sub="Games an opponent banned it against them, out of all their games against anyone"
     >

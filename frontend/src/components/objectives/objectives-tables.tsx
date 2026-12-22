@@ -1,6 +1,6 @@
+import { Block } from '@/components/shared/layout'
 import type { Turret, VisionBefore } from '@/api/generated'
 import { Share } from '@/components/shared/share'
-import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
 import { Waffle } from '@/components/viz/waffle'
 import {
@@ -16,7 +16,9 @@ import { TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="turret"
       title="Turrets"
       sub="Games they destroyed it and games they lost their own, with the median time"
     >
@@ -54,7 +56,7 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
           </TableBody>
         </Table>
       </TableWrap>
-    </Section>
+    </Block>
   )
 }
 
@@ -62,7 +64,9 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
   if (rows.length === 0) return null
   const left = rows[0].no_data_games
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="ward"
       title="Control Ward before the take"
       sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${gamesLabel(left)} left out, placements undercounted` : ''}`}
     >
@@ -79,6 +83,6 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
           </li>
         ))}
       </ul>
-    </Section>
+    </Block>
   )
 }

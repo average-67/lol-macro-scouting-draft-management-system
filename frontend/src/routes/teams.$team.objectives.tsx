@@ -21,7 +21,6 @@ function Objectives() {
       <PageHead
         answer={o}
         filters={['window', 'side']}
-        defaultWindow="all"
         sub={!side && o?.turrets[0] ? detailNote(o.turrets[0].took.total, o.games) : undefined}
       />
       <Status pending={q.isPending} res={q.data} />

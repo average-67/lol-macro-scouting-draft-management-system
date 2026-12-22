@@ -4,6 +4,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { Body } from '@/components/players/players-body'
 import { EmptyState } from '@/components/shared/section'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 
 export const Route = createFileRoute('/teams/$team/players')({
@@ -15,7 +16,7 @@ function Players() {
   const { team } = Route.useParams()
   const { window, side, game } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const q = usePlayers(team, { window, side, game_number: game })
+  const q = usePlayers(team, { window: window ?? WindowKind.all, side, game_number: game })
   const p = ok(q.data)
   return (
     <>

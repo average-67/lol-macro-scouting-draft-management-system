@@ -85,19 +85,26 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: champions, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
-- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
+- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
+- Filters open on Any. Season and event take several choices, a patch filter is a from and a to.
 - The filter bar reads broad to narrow: Filters, against whom (opponent), when (window), then cuts inside a series (side, game); Clear and the page's own buttons sit at the right end.
 
 ## Champions and the map
 
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
-- One splash per page head at most, dimmed under a scrim. Everything else stays at icon size.
+- One splash per page head at most, dimmed under a scrim. The match report and the series cards use champion art as tiles; everything else stays at icon size.
 - The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it.
+- A heatmap is a soft field in `heat-1` to `heat-4` with fine halftone over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
 
 ## Pages and the sidebar
 
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. A block is worth its place or it goes. `Fold` is for one case only: the long list behind an answer that is already on the page (Draft and Start). The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
+- The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
+- The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board.
+- A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
+- Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
+- The match report is tiles with pictures: champion art, items and the map. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
 - The sidebar holds one match card with the opponent, which opens the chooser. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile, and the one-line brief shows as a tooltip.
@@ -107,6 +114,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
+- The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
 - Motion starts from a tap, a key or new data, never from scrolling: no parallax, no reveal on scroll, no pinned sections. Content is visible as soon as the page loads.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.

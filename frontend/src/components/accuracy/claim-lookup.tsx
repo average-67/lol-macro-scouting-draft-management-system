@@ -3,13 +3,14 @@ import { history, type HistoryOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
+import { GamesBoard } from '@/components/shared/games-board'
 import { gameItems } from '@/lib/text/game-items'
 
 const field = 'rounded-md border border-input bg-background px-2 py-1 text-foreground'
 
 /** Check a claim (J31): the games where a team's player played a champion, from /history, as a record and never a forecast. */
 export function ClaimLookup() {
-  const { list, name } = useTeamList()
+  const { list } = useTeamList()
   const [team, setTeam] = useState('')
   const [player, setPlayer] = useState('')
   const [champion, setChampion] = useState('')
@@ -91,11 +92,9 @@ export function ClaimLookup() {
               </>
             )}
           </p>
-          <ul className="mt-1 text-label text-muted-foreground">
-            {gameItems(out, name).map((g) => (
-              <li key={g.id}>{g.label}</li>
-            ))}
-          </ul>
+          <div className="mt-2 max-h-80 overflow-y-auto">
+            <GamesBoard items={gameItems(out)} />
+          </div>
         </div>
       )}
     </Block>

@@ -42,9 +42,12 @@ function Maps() {
             run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
           },
         ]
+  const left = m?.no_data_games
+    ? `Wards of ${m.team_games} of ${gamesLabel(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
+    : undefined
   return (
     <>
-      <PageHead answer={m} filters={['window']} defaultWindow="all">
+      <PageHead answer={m} filters={['window']}>
         <Seg label="Kind" options={KIND_OPTIONS} value={kind} onChange={setKind} />
         <Seg label="Side" options={SIDES} value={side} onChange={setSide} />
         <Seg label="View" options={MODES} value={mode} onChange={setMode} />
@@ -56,13 +59,6 @@ function Maps() {
           why={`All ${m.no_data_games} of their games in ${windowLabel(m.window)} are from January to June 2026, when ward placements were undercounted in the source data, so no map is drawn. Pick a window that reaches past June 2026.`}
           remove={widen}
         />
-      )}
-      {m && !m.no_data && !!m.no_data_games && (
-        <p className="mt-2 text-label text-faint">
-          Wards are drawn for {m.team_games} of {gamesLabel(m.team_games + m.no_data_games)} in{' '}
-          {windowLabel(m.window)}. The {gamesLabel(m.no_data_games)} from January to June 2026 are
-          left out: ward placements were undercounted in the source data.
-        </p>
       )}
       {m && !m.no_data && m.team.rows.length === 0 && phase && (
         <EmptyState
@@ -79,7 +75,15 @@ function Maps() {
         />
       )}
       {m && !m.no_data && m.team.rows.length > 0 && (
-        <Body m={m} kind={info} side={side} mode={mode} phase={phase} onPhase={setPhase} />
+        <Body
+          m={m}
+          kind={info}
+          side={side}
+          mode={mode}
+          phase={phase}
+          onPhase={setPhase}
+          note={left}
+        />
       )}
     </>
   )

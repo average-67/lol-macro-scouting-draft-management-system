@@ -1,4 +1,5 @@
 import type { Window } from '@/api/generated'
+import { APP } from '@/lib/game/app'
 
 export const WindowKind = {
   all: 'all',
@@ -7,14 +8,11 @@ export const WindowKind = {
 } as const
 export type WindowKind = (typeof WindowKind)[keyof typeof WindowKind]
 
-const LEAGUES =
-  /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/
-
 /** An event slug in words: "lec-spring-2026" is "LEC Spring 2026". */
 const eventLabel = (slug: string) =>
   slug
     .split('-')
-    .map((w) => (LEAGUES.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .map((w) => (APP.capitals.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
 
 /** The string `window` takes, from either form. */

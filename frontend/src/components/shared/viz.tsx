@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import { pct, xOfN } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
+import type { GlyphName } from '@/lib/game/glyphs'
+import { Glyph } from './glyph'
 import { Tip } from './hint'
 import { Share as ShareText } from './share'
 import { Card } from '@/components/ui/card'
@@ -15,6 +17,7 @@ export const KpiStrip = ({ children }: { children: ReactNode }) => (
 )
 
 export function Kpi({
+  mark,
   label,
   rate,
   league,
@@ -23,6 +26,7 @@ export function Kpi({
   baseline,
   unit,
 }: {
+  mark?: GlyphName
   label: ReactNode
   rate: Share
   league?: Share
@@ -38,7 +42,10 @@ export function Kpi({
   const empty = rate.total === 0
   return (
     <Card className="shadow-1 p-4">
-      <div className="text-label text-muted-foreground">{label}</div>
+      <div className="flex min-h-6 items-start justify-between gap-2 text-label text-muted-foreground">
+        {label}
+        {mark && <Glyph name={mark} className="size-6 shrink-0 text-brand" />}
+      </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
           <ShareText share={rate} unit="games" />

@@ -26,16 +26,15 @@ it('marks an average so the report never prints its sample as a percentage', () 
   })
   expect(plan.held).toEqual([
     expect.objectContaining({
-      mean: true,
       name: 'Vision score per minute',
-      value: '9.0, league 8.8',
+      value: '9.0',
+      detail: 'league 8.8',
     }),
   ])
 })
 
-it('gives a series that has not started no share', () => {
+it('leaves out a series that has not started', () => {
   const state = { wins: {}, locked: [], over: false, game_number: 1 }
   const plan = planData(sheet, 'FlyQuest', true, { state } as never, { team: 'a', opponent: 'b' })
-  expect(plan.series[0].name).toBe('0-0')
-  expect(plan.series[0].share).toBeUndefined()
+  expect(plan.series).toEqual([])
 })

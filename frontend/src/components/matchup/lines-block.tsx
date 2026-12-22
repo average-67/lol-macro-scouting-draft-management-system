@@ -76,6 +76,7 @@ export function LinesBlock({
   const l = ok(q.data)
   return (
     <Block
+      mark="ban"
       title="Which bans did they aim at each other?"
       sub="History only, not a forecast: meetings in this window, with the count against all other opponents beside it"
     >

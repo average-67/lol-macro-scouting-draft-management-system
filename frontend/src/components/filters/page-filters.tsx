@@ -15,7 +15,6 @@ export type FilterKey = 'window' | 'vs' | 'side' | 'game'
 type FilterProps = {
   keys: FilterKey[]
   answer?: Answer | null
-  defaultWindow?: string
   actions?: ReactNode
 }
 
@@ -108,21 +107,14 @@ const windowsOf = (f?: FiltersOut): WindowChoice[] => [
 const patchesOf = (f?: FiltersOut) =>
   (f?.patches ?? []).map((x) => ({ value: x.value, label: x.value, count: x.games }))
 
-const fellBack = (asked?: string, answer?: Answer | null, meta?: string) =>
-  !asked && answer && windowKey(answer.window) !== meta ? windowKey(answer.window) : undefined
-
-function usePanel({ keys, answer, defaultWindow: pageDefault }: FilterProps): PanelProps {
+function usePanel({ keys, answer }: FilterProps): PanelProps {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams } = useTeamList()
-  const base = ok(useFilterValues(team, undefined, { query: { enabled: !!team } }).data)
-  const asked = search.window ?? pageDefault
-  const fell = fellBack(asked, answer, base?.window.key)
-  const q = useFilterValues(team, { window: asked ?? fell }, { query: { enabled: !!team } })
+  const current = search.window ?? WindowKind.all
+  const q = useFilterValues(team, { window: current }, { query: { enabled: !!team } })
   const f = ok(q.data)
-  const defaultWindow = pageDefault ?? fell ?? base?.window.key ?? 'all'
-  const current = search.window ?? defaultWindow
   const set = (patch: Patch) => navigate({ to: '.', search: { ...search, ...patch } })
   const c: Ctx = {
     search,
@@ -142,8 +134,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault }: FilterProps): Pa
     ranges: f?.ranges,
     window: keys.includes('window') ? current : '',
     answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
-    defaultWindow,
-    onWindow: (w) => set({ window: w === defaultWindow ? undefined : w }),
+    onWindow: (w) => set({ window: w === WindowKind.all ? undefined : w }),
     fields,
     total: fields.every((x) => x.values.length === 0) ? winCount : undefined,
     unit: 'games',

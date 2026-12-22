@@ -122,8 +122,8 @@ it('shows no window chips on a page without the window filter', () => {
   expect(screen.queryByText(/^Patch:/)).toBeNull()
 })
 
-it('asks /filters in the page default window when the URL has none', () => {
-  render(<PageFilters keys={['window']} defaultWindow="all" />)
+it('opens on all games when the URL has no window', () => {
+  render(<PageFilters keys={['window']} />)
   expect(state.calls).toContainEqual([
     'cloud9-kia',
     { window: 'all' },
@@ -149,13 +149,4 @@ it('Clear all keeps vs on a window-only page such as the Draft board', () => {
     to: '.',
     search: { window: undefined, vs: 'lyon' },
   })
-})
-
-it('takes the answer window as the default when the API fell back from the meta window', () => {
-  render(<PageFilters keys={['window']} answer={{ window: '2026', games: 101 }} />)
-  expect(state.calls).toContainEqual([
-    'cloud9-kia',
-    { window: '2026' },
-    { query: { enabled: true } },
-  ])
 })

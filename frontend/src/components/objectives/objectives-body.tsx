@@ -1,3 +1,4 @@
+import type { GlyphName } from '@/lib/game/glyphs'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { CompareBars } from '@/components/shared/compare-bars'
@@ -34,13 +35,18 @@ export function Body({ o }: { o: ObjectivesOut }) {
   const firsts = [
     {
       name: 'the first turret',
+      mark: 'turret' as GlyphName,
       side: {
         first: 'tower' as const,
         took: o.first_turret.took,
         league: o.first_turret.league,
       },
     },
-    ...o.first_takes.map((s) => ({ name: `the first ${FIRST[s.first]}`, side: s })),
+    ...o.first_takes.map((s) => ({
+      name: `the first ${FIRST[s.first]}`,
+      mark: s.first as GlyphName,
+      side: s,
+    })),
   ]
   const verdicts = firsts.flatMap(({ name, side }) => verdict(name, side) ?? [])
   return (
@@ -52,8 +58,9 @@ export function Body({ o }: { o: ObjectivesOut }) {
         empty="They take the first objectives about as often as the league does."
       />
       <KpiStrip>
-        {firsts.map(({ name, side }) => (
+        {firsts.map(({ name, mark, side }) => (
           <Kpi
+            mark={mark}
             key={name}
             label={name.replace('the first ', 'First ')}
             rate={side.took}
@@ -70,12 +77,14 @@ export function Body({ o }: { o: ObjectivesOut }) {
       </KpiStrip>
       <Grid2>
         <Block
+          mark="herald"
           title="Early plan"
           sub="Median time they take each first objective (filled), beside the league's (hollow), over the games of 10:00 or longer they took it first"
         >
           <EarlyLanes marks={earlyMarks(o)} />
         </Block>
         <Block
+          mark="turret"
           title="First inhibitor"
           sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. Bigger dots mean more games; their base is drawn bottom left on both sides. A record, not a forecast."
         >
@@ -85,12 +94,14 @@ export function Body({ o }: { o: ObjectivesOut }) {
 
       <Grid2>
         <Block
+          mark="turret"
           title="When do turrets fall?"
           sub="Median time of each turret: they destroy it, the league destroys it, they lose theirs"
         >
           <Timeline turrets={o.turrets} />
         </Block>
         <Block
+          mark="turret"
           title="Which turrets do they take?"
           sub="Games they destroyed it out of their games; the tick is the league's rate"
         >
@@ -104,6 +115,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
           />
         </Block>
         <Block
+          mark="dragon"
           title="Where do they differ on dragons and vision?"
           sub="Their average per game against the league's"
         >

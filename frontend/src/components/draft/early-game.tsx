@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useObjectives } from '@/api/generated'
 import { FIRST } from '@/components/objectives/objective-data'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
+import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
 
 const PAGES = [
@@ -17,9 +18,9 @@ export function EarlyGame({ team, name, window }: EarlyGameProps) {
   if (!o) return null
   const wards = o.vision_before?.find((v) => v.objective === 'dragon')
   return (
-    <section aria-labelledby="early-game" className="mt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id="early-game" className="text-section font-semibold">
+    <section aria-labelledby="early-game">
+      <Card className="mt-(--g) flex flex-wrap items-baseline justify-between gap-x-4 px-(--g) py-3">
+        <h2 id="early-game" className="text-lg leading-6 font-bold">
           What does {name} do early?
         </h2>
         <p className="flex flex-wrap gap-x-4 text-label">
@@ -29,7 +30,7 @@ export function EarlyGame({ team, name, window }: EarlyGameProps) {
             </Link>
           ))}
         </p>
-      </div>
+      </Card>
       <KpiStrip>
         {o.jungle && (
           <Kpi label="Jungler starts top side" rate={o.jungle.team} note="This season, a record" />

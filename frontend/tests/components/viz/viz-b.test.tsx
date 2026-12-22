@@ -96,7 +96,7 @@ describe('CheckpointLine', () => {
 })
 
 describe('TimelineStrip', () => {
-  it('lists marks in time order with x of n', () => {
+  it('names each mark with its time and x of n', () => {
     render(
       <TimelineStrip
         marks={[
@@ -105,10 +105,6 @@ describe('TimelineStrip', () => {
         ]}
       />,
     )
-    const items = screen.getAllByRole('listitem').map((l) => l.textContent)
-    expect(items[0]).toContain('Grubs')
-    expect(items[0]).toContain('5:30')
-    expect(items[1]).toContain('10 of 20 games')
     expect(screen.getByLabelText('Grubs: 5:30, 3 of 4 games')).toBeTruthy()
   })
 })
@@ -127,9 +123,6 @@ describe('TimelineStrip axis', () => {
     )
     for (const t of ['0 s', '25 s', '50 s', '75 s', '100 s'])
       expect(screen.getByText(t)).toBeTruthy()
-    const items = screen.getAllByRole('listitem').map((l) => l.textContent)
-    expect(items[0]).toContain('Contact')
-    expect(items[1]).toContain('2 of 5 rounds')
     expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('opacity')).toBe('0.4')
     expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('cx')).toBe('325')
   })

@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
-import { KEEP_SIZE, type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
+import { type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
 import { gamesLabel } from '@/lib/text/format'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
@@ -13,7 +13,7 @@ export type Layer = {
   u?: number[]
   v?: number[]
 }
-export type MapMode = 'density' | 'dots' | 'difference'
+export type MapMode = 'density' | 'difference'
 
 /** Places to zoom to on the map image (blue base bottom left, red base top right): plain names, not game data. */
 export const RIFT_AREAS: MapArea[] = [
@@ -94,7 +94,7 @@ export type MapProps = {
 
 const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 
-export const heatRadius = (grid: number) => 0.7 / grid
+export const heatRadius = (grid: number) => 0.55 / grid
 
 export const heatWeight = (perGame: number, max: number) => (perGame / max) ** 2
 
@@ -105,7 +105,6 @@ export function MapPanel(p: MapProps) {
     () => (p.mode === 'difference' ? mergeDiff(p.cells, p.other) : []),
     [p.mode, p.cells, p.other],
   )
-  const smooth = p.mode !== 'dots'
   const id = p.hover ?? p.pinned
   const mine = p.cells.find((c) => c.id === id)
   const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
@@ -146,13 +145,10 @@ export function MapPanel(p: MapProps) {
         zoom={zoom}
         label={`${p.alt}: ${typeof p.title === 'string' ? p.title : 'map'}`}
         ui={p.zoomUi}
-        className={cn(
-          'aspect-square rounded-lg border border-border bg-card',
-          smooth && 'cursor-crosshair',
-        )}
+        className={cn('aspect-square cursor-crosshair rounded-md bg-background')}
         overlay={
           <>
-            {smooth && hot && where && (
+            {hot && where && (
               <span
                 aria-hidden
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-foreground"
@@ -186,20 +182,16 @@ export function MapPanel(p: MapProps) {
           </>
         }
         onMouseLeave={() => p.onHover(null)}
-        onPointerMove={smooth ? (e) => p.onHover(at(e)?.id ?? null) : undefined}
-        onClick={
-          smooth
-            ? (e) => {
-                const c = at(e)
-                if (c) p.onPin(c.id)
-              }
-            : undefined
-        }
+        onPointerMove={(e) => p.onHover(at(e)?.id ?? null)}
+        onClick={(e) => {
+          const c = at(e)
+          if (c) p.onPin(c.id)
+        }}
       >
         <img
           src={p.image}
           alt={p.alt}
-          className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
+          className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-25"
           draggable={false}
         />
         {p.mode === 'density' && (
@@ -224,24 +216,6 @@ export function MapPanel(p: MapProps) {
             />
           </>
         )}
-        {p.mode === 'dots' &&
-          p.cells.map((c) => (
-            <CellButton
-              key={c.id}
-              id={c.id}
-              label={`${c.count} ${p.noun}, mostly on ${c.bySide.blue >= c.bySide.red ? 'blue' : 'red'} side`}
-              u={c.u}
-              v={c.v}
-              size={Math.max(cell * 0.35, cell * 1.6 * Math.sqrt(c.perGame / p.max))}
-              round={c.bySide.blue >= c.bySide.red}
-              active={c.id === p.pinned}
-              lit={c.id === p.hover}
-              className={c.bySide.blue >= c.bySide.red ? 'bg-side-1' : 'bg-side-2'}
-              opacity={p.dim?.(c) ? 0.12 : 0.75}
-              onHover={p.onHover}
-              onPin={p.onPin}
-            />
-          ))}
       </ZoomFrame>
     </figure>
   )
@@ -258,67 +232,8 @@ function mergeDiff(cells: Cell[], other: Map<number, Cell> | undefined) {
   })
 }
 
-function CellButton(p: {
-  id: number
-  label: string
-  u: number
-  v: number
-  size: number
-  round?: boolean
-  active: boolean
-  lit: boolean
-  className: string
-  opacity: number
-  onHover: (id: number | null) => void
-  onPin: (id: number) => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={p.label}
-      aria-pressed={p.active}
-      onMouseEnter={() => p.onHover(p.id)}
-      onFocus={() => p.onHover(p.id)}
-      onBlur={() => p.onHover(null)}
-      onClick={() => p.onPin(p.id)}
-      className="absolute -translate-x-1/2 -translate-y-1/2 outline-offset-1 focus-visible:outline-2 focus-visible:outline-ring"
-      style={{
-        left: `${p.u * 100}%`,
-        top: `${p.v * 100}%`,
-        width: `${p.size}%`,
-        height: `${p.size}%`,
-        ...KEEP_SIZE,
-      }}
-    >
-      <span
-        className={cn(
-          'block size-full',
-          p.round && 'rounded-full',
-          p.className,
-          (p.active || p.lit) && 'ring-2 ring-foreground',
-        )}
-        style={{ opacity: p.active || p.lit ? 1 : p.opacity }}
-      />
-    </button>
-  )
-}
-
 /** One legend for every map of the page: the same scale, in words. */
 export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; noun: string }) {
-  if (mode === 'dots')
-    return (
-      <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-side-1" /> mostly on blue side
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-3 bg-side-2" /> mostly on red side
-        </span>
-        <span>
-          Dot area: {noun} per game, up to {per(max)}
-        </span>
-      </div>
-    )
   if (mode === 'difference')
     return (
       <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">

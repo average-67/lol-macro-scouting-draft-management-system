@@ -28,6 +28,7 @@ export function BanImpact({
     }))
   return (
     <Block
+      mark="ban"
       title={`Which ban hurts ${name} most?`}
       aside={<Holds kind="ban_impact" />}
       sub="Games won when the champion was banned against them, beside games won when it stayed open"

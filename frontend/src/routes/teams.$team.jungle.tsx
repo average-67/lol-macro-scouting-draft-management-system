@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Block } from '@/components/shared/layout'
+import { Verdict, Block } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -33,22 +33,14 @@ function Jungle() {
   const j = o?.jungle ?? undefined
   return (
     <>
-      <PageHead fixed answer={j && { window: seasonOf(j.split), games: j.team.total }} />
-      {j && (
-        <p className="mt-3 text-label text-muted-foreground">
-          Jungle starts are read per season, so the window filter does not apply to them; first
-          clears follow the window.
-        </p>
-      )}
+      <PageHead
+        fixed
+        answer={j && { window: seasonOf(j.split), games: j.team.total }}
+        sub="Jungle starts are read per season; first clears follow the window."
+      />
       <Status pending={q.isPending} res={q.data} />
       {o &&
-        (j ? (
-          <Body j={j} />
-        ) : (
-          <p className="mt-4 text-muted-foreground">
-            Too few games to say where their jungler starts.
-          </p>
-        ))}
+        (j ? <Body j={j} /> : <Verdict empty="Too few games to say where their jungler starts." />)}
       {o && <FirstClears list={o.first_clears} window={o.window.key} />}
     </>
   )
@@ -60,6 +52,7 @@ function FirstClears({ list, window }: FirstClearsProps) {
   return (
     <Block
       className="mt-(--g)"
+      mark="camp"
       title="How early does the jungler clear his first camp?"
       sub="Median game clock of the first scuttle or grub kill, per jungle champion"
     >
@@ -68,9 +61,9 @@ function FirstClears({ list, window }: FirstClearsProps) {
       ) : (
         <>
           <TimelineStrip marks={clearMarks(list)} />
-          <ul className="mt-3 divide-y divide-border">
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             {list.map((c) => (
-              <ClearRow key={c.champion} c={c} window={window} />
+              <ClearTile key={c.champion} c={c} window={window} />
             ))}
           </ul>
         </>
@@ -79,17 +72,16 @@ function FirstClears({ list, window }: FirstClearsProps) {
   )
 }
 
-function ClearRow({ c, window }: { c: FirstClear; window: string }) {
+function ClearTile({ c, window }: { c: FirstClear; window: string }) {
   return (
     <li
       className={cn(
-        'flex items-center gap-3 py-2 first:pt-0 last:pb-0',
+        'grid justify-items-center gap-1 rounded-md bg-raised p-2',
         c.games < 8 && 'text-faint',
       )}
     >
-      <ChampionIcon name={c.champion} size={22} />
-      <span className="font-medium">{c.champion}</span>
-      <span className="ml-auto">{c.median_s === null ? 'too few games' : clock(c.median_s)}</span>
+      <ChampionIcon name={c.champion} size={44} quiet={c.median_s === null} />
+      <span className="font-label font-bold">{c.median_s === null ? '—' : clock(c.median_s)}</span>
       <HistoryPopover
         title={`First clears on ${c.champion}`}
         extra={{ champion: c.champion, how: 'first_clear', window }}
@@ -128,17 +120,16 @@ function Body({ j }: { j: JungleOut }) {
       />
       <KpiStrip>
         <Kpi label="Their jungler starts top half" rate={j.team} />
-        <Kpi label="League, blue side" rate={j.league.blue} />
-        <Kpi label="League, red side" rate={j.league.red} />
+        {j.league.blue.total > 0 && <Kpi label="League, blue side" rate={j.league.blue} />}
+        {j.league.red.total > 0 && <Kpi label="League, red side" rate={j.league.red} />}
       </KpiStrip>
-      <p className="mt-2 text-label text-faint">Read against {j.split}, jungler position at 1:35</p>
-
       <Block
         className="mt-(--g)"
+        mark="camp"
         title="Where does the jungler start?"
-        sub="Games the jungler was on the top half at 1:35, out of games with a known start"
+        sub={`Games the jungler was on the top half at 1:35, out of games with a known start, against ${j.split}`}
       >
-        <BarList unit="games" items={rows} />
+        <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
       </Block>
     </>
   )

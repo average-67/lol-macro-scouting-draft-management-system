@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Seg } from '@/components/shared/layout'
 import { cn } from '@/lib/utils'
 
 /** The view of a map, in fractions of the frame: a map point (u, v) sits at (u * s + tx, v * s + ty). */
@@ -23,9 +24,6 @@ function viewOf(area?: MapArea): ZoomView {
   const s = AREA_ZOOM
   return { s, tx: clamp(0.5 - area.u * s, 1 - s, 0), ty: clamp(0.5 - area.v * s, 1 - s, 0) }
 }
-
-/** Counter-scale for a mark inside the zoomed layer: it keeps its screen size while the map grows. Spread into `style`. */
-export const KEEP_SIZE: CSSProperties = { scale: 'calc(1 / var(--s, 1))' }
 
 /** Zoom by named area. `shared` is a [name, set] pair from the page, so maps side by side zoom together. */
 export function useMapZoom(
@@ -62,7 +60,9 @@ export function useMapZoom(
 }
 export type MapZoom = ReturnType<typeof useMapZoom>
 
-/** "Whole map" and one button per named area; the pressed one is the view shown. */
+const WHOLE = 'Whole map'
+
+/** "Whole map" and every named area; the pressed one is the view shown. */
 export function AreaButtons({
   zoom,
   className,
@@ -71,38 +71,14 @@ export function AreaButtons({
   className?: string
 }) {
   if (zoom.areas.length === 0) return null
-  const btn = (on: boolean) =>
-    cn(
-      'min-h-6 rounded-md border px-2.5 py-1 text-label transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-      on
-        ? 'border-brand bg-accent-tint font-medium text-foreground'
-        : 'border-border text-muted-foreground hover:border-input hover:text-foreground',
-    )
   return (
-    <div
-      role="group"
-      aria-label="Show an area"
-      className={cn('mb-2 flex flex-wrap items-center gap-1 print:hidden', className)}
-    >
-      <button
-        type="button"
-        aria-pressed={!zoom.area}
-        onClick={() => zoom.setArea(undefined)}
-        className={btn(!zoom.area)}
-      >
-        Whole map
-      </button>
-      {zoom.areas.map((a) => (
-        <button
-          key={a.name}
-          type="button"
-          aria-pressed={zoom.area === a.name}
-          onClick={() => zoom.setArea(zoom.area === a.name ? undefined : a.name)}
-          className={btn(zoom.area === a.name)}
-        >
-          {a.name}
-        </button>
-      ))}
+    <div className={cn('mb-2 print:hidden', className)}>
+      <Seg
+        label="Area"
+        value={zoom.area ?? WHOLE}
+        options={[WHOLE, ...zoom.areas.map((a) => a.name)].map((a) => [a, a] as const)}
+        onChange={(a) => zoom.setArea(a === WHOLE ? undefined : a)}
+      />
     </div>
   )
 }
@@ -110,7 +86,7 @@ export function AreaButtons({
 type Ui = 'always' | 'hover' | 'none'
 
 /**
- * The square frame of a map. Children draw in the zoomed layer (map units, 0..1; give marks `KEEP_SIZE`); `overlay` draws in
+ * The square frame of a map. Children draw in the zoomed layer (map units, 0..1); `overlay` draws in
  * screen space on top (labels, tooltips) and is never scaled. The area buttons above it zoom; `ui` other than 'always' (small maps) hides them.
  */
 export function ZoomFrame({

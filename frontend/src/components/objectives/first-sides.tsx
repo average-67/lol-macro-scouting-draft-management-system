@@ -1,6 +1,6 @@
+import { Block } from '@/components/shared/layout'
 import type { FirstSide } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
-import { Section } from '@/components/shared/section'
 import { greyClass, pct, shareText } from '@/lib/stats/count'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
@@ -16,7 +16,9 @@ const Dot = ({ at, cls }: { at: number; cls: string }) => (
 /** Games they took each first objective first, with the league's blue-side and red-side rate as marks on the same track. */
 export function FirstsBySide({ firsts }: { firsts: Row[] }) {
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="dragon"
       title="First objectives, by side"
       sub="Games they took it first (filled), beside the league on blue side and on red side"
     >
@@ -59,6 +61,6 @@ export function FirstsBySide({ firsts }: { firsts: Row[] }) {
           )
         })}
       </ul>
-    </Section>
+    </Block>
   )
 }

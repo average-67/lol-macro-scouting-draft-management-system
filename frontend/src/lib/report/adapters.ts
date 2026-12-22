@@ -28,7 +28,6 @@ export type Entry = {
   champion?: string
   banned?: boolean
   share?: Share
-  mean?: boolean
   /** What the share counts, when not games. */
   unit?: string
 }
@@ -97,7 +96,7 @@ const live = (r?: Share | null): r is Share => !!r && r.total > 0
 const gold = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} gold`
 
 function seriesEntries(st: SeriesState | undefined, team: string, opponent: string): Entry[] {
-  if (!st) return []
+  if (!st || (st.locked.length === 0 && !Object.values(st.wins).some(Boolean))) return []
   const mine = st.wins[team] ?? 0
   const theirs = st.wins[opponent] ?? 0
   const played = mine + theirs
@@ -150,10 +149,8 @@ function economyEntries(e?: EconomyOut): Entry[] {
           {
             key: 'eco:gd15',
             name: 'Gold at 15:00',
-            value:
-              e.gd15.gold_at_15 === null
-                ? 'ahead in'
-                : `${gold(e.gd15.gold_at_15)} on average, ahead in`,
+            detail:
+              e.gd15.gold_at_15 === null ? 'ahead in' : `${gold(e.gd15.gold_at_15)}, ahead in`,
             ...asShare(e.gd15.ahead_in),
           },
         ]
@@ -175,23 +172,28 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
     .map((x) => ({ key: x.key, name: x.name, unit: x.unit, ...asShare(x.rate) }))
 }
 
-/** The calls that held up: every `/flags` row whose test held up, worded as on Start (`flagLabel`, `flagMeasure`). */
-function heldEntries(f?: FlagsOut, accuracy?: AccuracyRow[]): Entry[] {
-  return heldFlags(f?.flags, accuracy)
-    .filter((x) => x.total > 0)
-    .map((x) => {
-      const m = flagMeasure(x)
-      const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
-      return {
-        key: `held:${x.kind}:${x.subject}`,
-        name: flagLabel(x),
-        ...(m && {
-          mean: true,
-          value: `${m.value.toFixed(m.digits)}${unit}${m.league === undefined ? '' : `, league ${m.league}`}`,
-        }),
-        share: { count: x.count, total: x.total },
-      }
-    })
+/** The calls that held up, one per player (Players lists every one) and each measure of the team, worded as on Start. */
+function heldEntries(
+  f: FlagsOut | undefined,
+  accuracy: AccuracyRow[] | undefined,
+  mainOf: (player: string) => string | undefined,
+): Entry[] {
+  const held = heldFlags(f?.flags, accuracy).filter((x) => x.total > 0)
+  return [...new Map(held.map((x) => [x.subject || x.kind, x])).values()].map((x) => {
+    const m = flagMeasure(x)
+    const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
+    const label = flagLabel({ kind: x.kind, subject: null })
+    return {
+      key: `held:${x.kind}:${x.subject || ''}`,
+      name: x.subject || label,
+      ...(x.subject && { detail: label, champion: mainOf(x.subject) }),
+      ...(m && {
+        value: `${m.value.toFixed(m.digits)}${unit}`,
+        ...(Number(m.league) && !x.subject && { detail: `league ${m.league}` }),
+      }),
+      share: { count: x.count, total: x.total },
+    }
+  })
 }
 
 export function planData(
@@ -215,7 +217,13 @@ export function planData(
     objectives: objectiveEntries(extra.objectives),
     economy: economyEntries(extra.economy),
     headToHead: headToHeadEntries(extra.matchup),
-    held: heldEntries(extra.flags, extra.accuracy),
+    held: heldEntries(
+      extra.flags,
+      extra.accuracy,
+      (player) =>
+        s.players.find((p) => p.name === player)?.champions.find((c) => c.games.count > 0)
+          ?.champion,
+    ),
     lineup: s.players.map((p) => {
       const main = p.champions.find((c) => c.games.count > 0)
       return {

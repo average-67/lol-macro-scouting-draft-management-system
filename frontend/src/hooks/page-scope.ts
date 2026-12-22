@@ -35,11 +35,10 @@ export function useScope(answer?: Answer | null, games?: number, fixed?: boolean
       ? `Game ${search.game} only`
       : undefined
   const count = games ?? (part ? undefined : answer?.games)
-  const swapped = !!answer && !!search.window && !fixed && windowKey(answer.window) !== window
+  // a patch range may come back with its season in front: the same games, not another window
+  const own = answer ? windowKey(answer.window) : window
+  const swapped = !!search.window && !fixed && own !== window && !own.endsWith(`~${window}`)
   return {
-    window: windowKey(used),
-    games: count,
-    part,
     line: [windowLabel(used), part, count === undefined ? undefined : gamesLabel(count)]
       .filter(Boolean)
       .join(', '),

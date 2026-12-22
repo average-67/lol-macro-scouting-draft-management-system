@@ -3,11 +3,9 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { Section } from '@/components/shared/section'
 import { WhyText } from '@/components/shared/why-text'
 import { RoleSplit } from './role-split'
 import { ROLES } from '@/lib/draft/series'
-import { cn } from '@/lib/utils'
 
 export function AllOptions({
   b,
@@ -32,16 +30,15 @@ export function AllOptions({
   const add = (champion: string | null, role?: Role | null) =>
     onAdd({ kind: next.kind, team, champion }, role)
   return (
-    <Section
-      title={`All options for step ${next.step}`}
-      aside={<Holds kind={o.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
-      sub={
-        ours
-          ? 'Our options, best first, with the games behind each.'
-          : 'A forecast of what they will do, from their counted habits.'
-      }
-    >
-      <div className={cn('grid gap-x-8', o.kind === 'pick' ? 'grid-cols-1' : 'grid-cols-1')}>
+    <>
+      <p className="mb-3 text-label text-muted-foreground">
+        Step {next.step},{' '}
+        {ours
+          ? 'our options, best first.'
+          : 'a forecast of what they will do, from their counted habits.'}{' '}
+        <Holds kind={o.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />
+      </p>
+      <div>
         {groups.map((g) => (
           <div key={g.title} className="mb-4">
             {o.kind === 'pick' && (
@@ -91,6 +88,6 @@ export function AllOptions({
           </div>
         ))}
       </div>
-    </Section>
+    </>
   )
 }

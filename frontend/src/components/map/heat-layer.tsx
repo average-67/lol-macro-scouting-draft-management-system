@@ -1,5 +1,6 @@
 import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
+import { heatDots } from './heat-dots'
 
 /** One weighted spot on a map, u across and v down in 0..1. */
 export type HeatPoint = { u: number; v: number; w: number }
@@ -119,6 +120,9 @@ function paint(
       img.data[o + 3] = alpha * 255
     }
   ctx.putImageData(img, 0, 0)
+  const value = (u: number, v: number) =>
+    Math.min(1, acc[Math.floor(v * H) * W + Math.floor(u * W)]) ** 0.6
+  heatDots(canvas, { value, colours }, detail)
 }
 
 /**

@@ -94,8 +94,9 @@ export function MatchupBody(props: BodyProps) {
     })
   return (
     <>
-      <VerdictLines lines={lines} />
-      {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
+      <VerdictLines lines={lines}>
+        {m.strength.word === 'edge' && <Holds kind="win_gate" />}
+      </VerdictLines>
       <MatchupKpis m={m} team={team} />
       <GonePicker gone={gone} />
       <div className="mt-3 empty:hidden">
@@ -103,6 +104,7 @@ export function MatchupBody(props: BodyProps) {
       </div>
       <Grid2>
         <Block
+          mark="ban"
           title={`What will ${team} ban first?`}
           aside={<Holds kind="ban_in_list" />}
           sub="Likeliest bans at the first step, from their latest drafts, not the chosen window"
@@ -110,6 +112,7 @@ export function MatchupBody(props: BodyProps) {
           <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
         </Block>
         <Block
+          mark="crown"
           title={`What will ${team} pick first?`}
           aside={<Holds kind="pick_first" />}
           sub="Likeliest first picks over all five roles, from their latest drafts, not the chosen window"

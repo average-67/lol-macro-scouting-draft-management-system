@@ -1,10 +1,8 @@
+import { Block } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
-import { Section } from '@/components/shared/section'
 import { ROLES } from '@/lib/draft/series'
-import { SeriesPools } from './fearless-pool'
-import { SeriesStart } from './series-card'
 import { cn } from '@/lib/utils'
 import { gamesLabel } from '@/lib/text/format'
 
@@ -12,7 +10,9 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
   if (rows.length === 0) return null
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="sword"
       title="Counter-plan"
       aside={<Holds kind="lane_flag" />}
       sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00."
@@ -49,7 +49,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
           )
         })}
       </ul>
-    </Section>
+    </Block>
   )
 }
 
@@ -57,7 +57,9 @@ type LedgerProps = { l: Ledger; name: (s: string) => string }
 
 export function ComfortLeft({ l, name }: LedgerProps) {
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="crown"
       title="Which comfort picks are left?"
       aside={<Holds kind="next_game_in_list" />}
       sub="Each player's pool champions (recent games, weighted); grey ones are locked, banned or picked"
@@ -94,85 +96,68 @@ export function ComfortLeft({ l, name }: LedgerProps) {
           </div>
         ))}
       </div>
-    </Section>
+    </Block>
   )
 }
 
-export function SeriesDetail({ l, name }: LedgerProps) {
+export function LaneAnswers({ l, name }: LedgerProps) {
   return (
     <>
-      <SeriesStart l={l} name={name} />
-      <SeriesPools l={l} name={name} />
-      <Section
-        title="Lane answers still open"
-        aside={<Holds kind="lane_flag" />}
-        sub="For each pick in this game: champions expected to lead its lane by 250+ gold at 15:00"
-      >
-        {l.answers_left.length === 0 ? (
-          <p className="text-muted-foreground">No pick in this game yet.</p>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-muted-foreground">
-                <th className="py-1.5 font-medium">Pick</th>
-                <th className="py-1.5 font-medium">Open answers</th>
-                <th className="py-1.5 font-medium">Gone</th>
-              </tr>
-            </thead>
-            <tbody>
-              {l.answers_left.map((a) => (
-                <tr key={a.champion} className="border-b border-border align-top">
-                  <td className="py-2">
-                    <span className="flex items-center gap-2.5">
-                      <ChampionIcon name={a.champion} />
-                      <span>
-                        {a.champion}
-                        <span className="block text-label text-faint">
-                          {name(a.team)}
-                          {a.role && `, ${a.role}`}
-                        </span>
+      <p className="mb-3 text-label text-muted-foreground">
+        Champions expected to lead each pick's lane by 250 gold or more at 15:00.{' '}
+        <Holds kind="lane_flag" />
+      </p>
+      {l.answers_left.length === 0 ? (
+        <p className="text-muted-foreground">No pick in this game yet.</p>
+      ) : (
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-border text-left text-label text-muted-foreground">
+              <th className="py-1.5 font-medium">Pick</th>
+              <th className="py-1.5 font-medium">Open answers</th>
+              <th className="py-1.5 font-medium">Gone</th>
+            </tr>
+          </thead>
+          <tbody>
+            {l.answers_left.map((a) => (
+              <tr key={a.champion} className="border-b border-border align-top">
+                <td className="py-2">
+                  <span className="flex items-center gap-2.5">
+                    <ChampionIcon name={a.champion} />
+                    <span>
+                      {a.champion}
+                      <span className="block text-label text-faint">
+                        {name(a.team)}
+                        {a.role && `, ${a.role}`}
                       </span>
                     </span>
-                  </td>
-                  <td className="py-2">
-                    <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                      {a.open.map((o) => (
-                        <li
-                          key={o.champion}
-                          className="flex items-center gap-1.5"
-                          title={`${gamesLabel(o.lane_games)} in the role`}
-                        >
-                          <ChampionIcon name={o.champion} size={20} />
-                          {o.champion} <span className="text-gold">+{o.edge_gold}</span>
-                          <span className="xn">
-                            {o.met.total > 0
-                              ? `${o.met.count} of ${o.met.total} meetings`
-                              : 'never met'}
-                          </span>
-                        </li>
-                      ))}
-                      {a.open.length === 0 && <li className="text-faint">none open</li>}
-                    </ul>
-                  </td>
-                  <td className="py-2 text-muted-foreground">{a.gone.join(', ') || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Section>
-      {l.new_on_stage.length > 0 && (
-        <Section title="New picks on stage">
-          {l.new_on_stage.map((n) => (
-            <p
-              key={`${n.game_number}${n.team}`}
-              className="border-b border-border py-2 text-muted-foreground"
-            >
-              Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage
-              {n.new.length > 0 && ` (${n.new.join(', ')})`}.
-            </p>
-          ))}
-        </Section>
+                  </span>
+                </td>
+                <td className="py-2">
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                    {a.open.map((o) => (
+                      <li
+                        key={o.champion}
+                        className="flex items-center gap-1.5"
+                        title={`${gamesLabel(o.lane_games)} in the role`}
+                      >
+                        <ChampionIcon name={o.champion} size={20} />
+                        {o.champion} <span className="text-gold">+{o.edge_gold}</span>
+                        <span className="xn">
+                          {o.met.total > 0
+                            ? `${o.met.count} of ${o.met.total} meetings`
+                            : 'never met'}
+                        </span>
+                      </li>
+                    ))}
+                    {a.open.length === 0 && <li className="text-faint">none open</li>}
+                  </ul>
+                </td>
+                <td className="py-2 text-muted-foreground">{a.gone.join(', ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </>
   )

@@ -16,6 +16,7 @@ it('follows the colour settings at once, uses the heat ramp and the reduce motio
     getImageData: () => ({ data: [0, 0, 0, 255] }),
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: paint,
+    drawImage: () => {},
   } as never)
   vi.stubGlobal(
     'ResizeObserver',

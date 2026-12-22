@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { type ReactNode, useContext } from 'react'
+import { LoadingArt } from '@/components/shared/champion-icon'
 import type { Entry, PlanData } from '@/lib/report/adapters'
 import { type BlockRow, entryRows } from '@/lib/report/csv'
-import { COLS } from '@/lib/report/report-store'
-import { Share } from '@/components/shared/share'
-import { Tendencies, Tile, Tiles } from './report'
+import type { GlyphName } from '@/lib/game/glyphs'
+import { Glyph } from '@/components/shared/glyph'
+import { EditorCtx } from './dnd'
+import { Tendencies, Tile, type TileLook, Tiles } from './report'
 import { Ed, KeptTile, TileList } from './kept'
 
 export type SheetBlock = {
@@ -15,10 +16,32 @@ export type SheetBlock = {
   rows: (d: PlanData) => BlockRow[]
 }
 
-const Champ = ({ name, banned }: { name: string; banned?: boolean }) => (
-  <ChampionIcon name={name} size={44} banned={banned} />
-)
 const drag = (e: Entry) => (e.champion ? { name: e.champion } : undefined)
+
+const MARKS: Record<string, GlyphName> = {
+  'obj:herald': 'herald',
+  'obj:dragon': 'dragon',
+  'obj:grubs': 'grubs',
+  'obj:turret': 'turret',
+  'obj:dragons': 'dragon',
+  'eco:gd15': 'gold',
+  'held:after_win_red:': 'sword',
+  'held:vision:': 'ward',
+  'held:wards_cleared:': 'ward',
+}
+
+const look = (e: Entry): TileLook => ({
+  art: e.champion && <LoadingArt name={e.champion} />,
+  icon: MARKS[e.key] && <Glyph name={MARKS[e.key]} />,
+  ban: e.banned,
+  label: e.label,
+  name: e.name,
+  sub: e.detail,
+  value: e.value,
+  rate: e.share,
+  unit: e.unit ?? 'games',
+  drag: drag(e),
+})
 
 type EntryTilesProps = { entries: Entry[] }
 
@@ -26,36 +49,19 @@ function EntryTiles({ entries }: EntryTilesProps) {
   return (
     <Tiles>
       {entries.map((e) => (
-        <Tile
-          key={e.key}
-          k={e.key}
-          icon={e.champion ? <Champ name={e.champion} banned={e.banned} /> : null}
-          label={e.label}
-          name={e.name}
-          sub={
-            e.mean && e.share ? (
-              <>
-                <span className="block font-semibold text-balance text-foreground">{e.value}</span>
-                <Share share={e.share} unit="games" className="whitespace-normal" />
-              </>
-            ) : (
-              (e.value ?? e.detail)
-            )
-          }
-          rate={e.mean ? undefined : e.share}
-          unit={e.unit ?? 'games'}
-          drag={drag(e)}
-        />
+        <Tile key={e.key} k={e.key} {...look(e)} />
       ))}
     </Tiles>
   )
 }
 
-type SectionProps = { title: string; none: string; children?: ReactNode }
+type SectionProps = { title: string; none: string; tall?: boolean; children?: ReactNode }
 
-function Section({ title, none, children }: SectionProps) {
+function Section({ title, none, tall, children }: SectionProps) {
+  const editing = useContext(EditorCtx)?.editing
+  if (!children && !editing) return null
   return (
-    <div className="rp-block">
+    <div className={tall ? 'rp-block rp-tall' : 'rp-block'}>
       <Ed k="title" text={title} as="h2" className="rp-h2" />
       {children || <Ed k="none" text={none} as="p" className="mt-3 text-muted-foreground" />}
     </div>
@@ -84,13 +90,13 @@ const facts = (
   title: string,
   pick: (d: PlanData) => Entry[],
   none: string,
-  size?: number,
+  { size, tall }: { size?: number; tall?: boolean } = {},
 ): SheetBlock => ({
   id,
   title,
   size,
   render: (d) => (
-    <Section title={title} none={none}>
+    <Section title={title} none={none} tall={tall}>
       {pick(d).length > 0 && <EntryTiles entries={pick(d)} />}
     </Section>
   ),
@@ -103,19 +109,12 @@ export const BLOCKS: SheetBlock[] = [
     title: 'Main calls',
     render: (d) => (
       <Tendencies
-        items={d.calls.map((e) => ({
-          icon: <Champ name={e.champion ?? e.name} banned={e.banned} />,
-          label: e.label ?? '',
-          name: e.name,
-          rate: e.share!,
-          unit: 'games',
-          drag: drag(e),
-        }))}
+        items={d.calls.map((e) => ({ ...look(e), label: e.label ?? '', rate: e.share! }))}
       />
     ),
     rows: (d) => entryRows(d.calls),
   },
-  facts('lineup', 'The lineup', (d) => d.lineup, 'No lineup in this window.'),
+  facts('lineup', 'The lineup', (d) => d.lineup, 'No lineup in this window.', { tall: true }),
   {
     id: 'plan',
     title: 'Bans and picks',
@@ -133,15 +132,13 @@ export const BLOCKS: SheetBlock[] = [
         })),
       ),
   },
+  facts('series', 'Series state', (d) => d.series, 'No game of this series is on the draft board.'),
   facts(
-    'series',
-    'Series state',
-    (d) => d.series,
-    'No series set up on the draft board.',
-    COLS / 2,
+    'objectives',
+    'Objectives and gold',
+    (d) => [...d.objectives, ...d.economy],
+    'No objective numbers in this window.',
   ),
-  facts('economy', 'Economy', (d) => d.economy, 'No gold numbers in this window.', COLS / 2),
-  facts('objectives', 'Objectives', (d) => d.objectives, 'No objective numbers in this window.'),
   facts(
     'head-to-head',
     'Head to head',

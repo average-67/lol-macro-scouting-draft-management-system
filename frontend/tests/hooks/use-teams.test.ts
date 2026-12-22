@@ -110,13 +110,7 @@ describe('useScouting', () => {
     expect(window()).toBe('2025')
   })
 
-  it('defaults to all games on Start and to the meta window elsewhere', () => {
-    state.meta = 'patches-16.8-16.10'
-    expect(window()).toBe('patches-16.8-16.10')
-    state.start = true
-    expect(window()).toBe('all')
-    state.start = false
-    state.meta = undefined
+  it('opens on all games when the URL names no window', () => {
     expect(window()).toBe('all')
   })
 })
