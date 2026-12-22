@@ -194,6 +194,23 @@ def test_first_takes_carry_the_median_clock_of_the_team_taking_it_first(connect:
     assert (herald.took.count, herald.clock) == (0, None)
 
 
+def test_a_first_take_counts_the_games_where_someone_took_it(connect: Connect) -> None:
+    db = BuildDb()
+    herald = {"first_herald": True}
+    db.game(Side("c9", list("ABCDE"), extra=herald), Side("tl", list("FGHIJ")))
+    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ"), extra=herald))
+    db.game(Side("c9", list("ABCDE")), Side("tl", list("FGHIJ")))
+    _rest(db, 1, extra=herald)  # both sides carry it, so the league has a rate
+    _rest(db, 1)
+    out = objectives.build(connect(db), "c9", "2026")
+    assert out is not None
+    found = next(t for t in out.first_takes if t.first == FirstThing.herald)
+    assert (found.took.count, found.took.total) == (1, 2)
+    assert found.league is not None
+    assert (found.league.blue.total, found.league.red.total) == (1, 1)
+    assert (found.league.their_blue, found.league.their_red) == (2, 0)
+
+
 def test_economy_ladder_is_the_mean_gold_lead_at_each_checkpoint(connect: Connect) -> None:
     db = BuildDb()
     for i in range(3):

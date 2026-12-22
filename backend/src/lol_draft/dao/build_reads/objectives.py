@@ -73,10 +73,13 @@ def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], 
     return out
 
 
-# the first inhibitor that fell in each game: (seconds, lane, the team that took it)
+# the first inhibitor that fell in each game: (seconds, lane, the team that took it); of two that
+# fell in the same second the lane, or the team, is None where they differ
 @per_run
 @cache
-def first_inhibitors(conn: Connection, window: str) -> dict[str, tuple[int, str, str]]:
+def first_inhibitors(
+    conn: Connection, window: str
+) -> dict[str, tuple[int, str | None, str | None]]:
     falls = bs.inhibitors
     query = (
         select(falls.c.game, falls.c.t, falls.c.lane, falls.c.team)
@@ -84,9 +87,15 @@ def first_inhibitors(conn: Connection, window: str) -> dict[str, tuple[int, str,
         .where(in_window(conn, window), Sources.of(games), Sources.of(falls))
         .order_by(falls.c.game, falls.c.t, falls.c.lane)
     )
-    out: dict[str, tuple[int, str, str]] = {}
+    out: dict[str, tuple[int, str | None, str | None]] = {}
     for game, t, lane, team in conn.execute(query).fetchall():
-        out.setdefault(game, (int(t), lane, team))
+        at, first_lane, taker = out.setdefault(game, (int(t), lane, team))
+        if at == int(t):
+            out[game] = (
+                at,
+                first_lane if first_lane == lane else None,
+                team if taker == team else None,
+            )
     return out
 
 

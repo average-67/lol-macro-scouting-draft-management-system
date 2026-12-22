@@ -31,8 +31,7 @@ def lineup_pools(conn: Connection) -> dict[tuple[str, str], set[str]]:
                     pool |= decayed_pool(history[r["player"]])
             out[game, team] = pool
         for r in rows:
-            if r["champion"]:
-                history[r["player"]].append(r["champion"])
+            history[r["player"]].append(r["champion"])
     return out
 
 

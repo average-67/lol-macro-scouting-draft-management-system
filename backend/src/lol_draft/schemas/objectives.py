@@ -15,7 +15,7 @@ class DragonShare(Out):
         "games in scope."
     )
     league: Share = Field(
-        description="The same over the comparison set's games the team did not play, both sides."
+        description="The same over the same leagues' games the team did not play, both sides."
     )
 
 
@@ -26,7 +26,7 @@ class Vision(Out):
         description="The team's mean over its games with a value; null under 2 games."
     )
     league_vision_per_min: float | None = Field(
-        description="Mean over the comparison set's games the team did not play; null under 2."
+        description="Mean over the same leagues' games the team did not play; null under 2."
     )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
@@ -55,7 +55,7 @@ class SidesBaseline(Out):
 
     share: float = Field(
         description="League rate weighted by the team's side mix, 0..1. The league: the "
-        "comparison set's games the team did not play, both sides."
+        "same leagues' games the team did not play, both sides."
     )
     blue: Share = Field(
         description="count = league teamgames on blue that took it first; total = league teamgames "
@@ -71,13 +71,13 @@ class FirstTake(Out):
 
     took: Share = Field(
         description="count = games they took the game's first turret; total = games where someone "
-        "did."
+        "did. A tie in the same second counts for neither team."
     )
     clock: float | None = Field(
         description="Median game clock (seconds) when they took it; null under 2 takes."
     )
     league_clock: float | None = Field(
-        description="The same over the comparison set's games the team did not play; null under 2."
+        description="The same over the same leagues' games the team did not play; null under 2."
     )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by the team's side mix; null with no games."
@@ -101,7 +101,7 @@ class FirstInhibitor(Out):
 
     took: Share = Field(
         description="count = games they took the game's first inhibitor; total = games where one "
-        "fell."
+        "fell. A tie in the same second counts for neither team."
     )
     clock: float | None = Field(
         description="Median game clock (seconds) when they took it; null under 2 takes."
@@ -111,9 +111,11 @@ class FirstInhibitor(Out):
     )
     league_clock: float | None = Field(
         description="Median game clock of the first inhibitor, whoever took it, over the "
-        "comparison set's games the team did not play; null under 2."
+        "same leagues' games the team did not play; null under 2."
     )
-    lanes: list[InhibitorLane] = Field(description="top, mid and bot.")
+    lanes: list[InhibitorLane] = Field(
+        description="top, mid and bot. Two lanes in the same second count for neither lane."
+    )
 
 
 class FirstSide(Out):
@@ -121,14 +123,15 @@ class FirstSide(Out):
 
     first: FirstThing = Field(description="herald, dragon or grubs.")
     took: Share = Field(
-        description="count = games they took it first; total = their games in scope."
+        description="count = games they took it first; total = their games in scope where "
+        "someone did, as in `league`."
     )
     clock: float | None = Field(
         description="Median game clock (seconds) when they took it, over the games they took it "
         "first; null under 2 takes."
     )
     league_clock: float | None = Field(
-        description="The same over the comparison set's games the team did not play; null under 2."
+        description="The same over the same leagues' games the team did not play; null under 2."
     )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by their blue and red games; null with no games."
@@ -143,7 +146,7 @@ class Turret(Out):
     clock: float | None = Field(description="Median clock (seconds) when they did; null under 2.")
     league: Share = Field(
         description="count = teamgames that destroyed it; total = teamgames, both over the "
-        "comparison set's games the team did not play."
+        "same leagues' games the team did not play."
     )
     league_clock: float | None = Field(description="Median clock over those; null under 2.")
     lost: Share = Field(description="count = games they lost their own; total = their games.")
@@ -158,7 +161,7 @@ class EpicByNine(Out):
         "scope with objective times."
     )
     league: Share = Field(
-        description="The same over the set's games the team did not play, both sides."
+        description="The same over the same leagues' games the team did not play, both sides."
     )
 
 
@@ -193,7 +196,10 @@ class VisionBefore(Out):
 
 
 class ObjectivesOut(Windowed):
-    """Turrets, the first turret, first takes, dragons and vision."""
+    """Turrets, the first turret, first takes, dragons and vision.
+
+    The same leagues: those of the team's own games.
+    """
 
     turrets: list[Turret] = Field(description="The nine lane turrets, top1 to bot3.")
     first_turret: FirstTake = Field(description="The game's first turret.")

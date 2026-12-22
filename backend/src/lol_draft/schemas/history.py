@@ -89,7 +89,8 @@ class HistoryOut(Windowed):
     record: Share = Field(
         description="count = listed games the team won; total = listed games. After `opponent`, "
         "`champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the "
-        "games they leave."
+        "games they leave. A series against a team without a page here is not listed, so the total "
+        "can be under the window's `games`."
     )
     series_record: Share = Field(
         description="count = listed series the team won; total = listed series (those with a game "

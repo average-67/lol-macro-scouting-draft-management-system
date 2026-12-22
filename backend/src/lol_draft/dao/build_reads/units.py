@@ -3,7 +3,7 @@
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from sqlalchemy import and_, select, true
+from sqlalchemy import and_, func, select, true
 
 from lol_draft.core.maps import (
     MIN_MINUTES,
@@ -20,7 +20,7 @@ from lol_draft.dao.build_schema import draft, games, players, teams
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
-    from sqlalchemy import ColumnElement, Connection, Executable, Row
+    from sqlalchemy import ColumnElement, Connection, Executable, Row, Subquery
 
 
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
@@ -67,6 +67,24 @@ def event_window_keys(conn: Connection) -> dict[str, str]:
     )
 
 
+# the player rows every read starts from: a listed player without a champion sat out, and a player
+# spelled two ways has the name of his latest game
+def played() -> Subquery:
+    latest = (
+        select(players.c.player, func.arg_max(players.c.name, players.c.started_at).label("name"))
+        .where(Sources.of(players), players.c.name.is_not(None))
+        .group_by(players.c.player)
+        .subquery()
+    )
+    name = func.coalesce(latest.c.name, players.c.name).label("name")
+    return (
+        select(*(name if c.name == "name" else c for c in players.c))
+        .outerjoin_from(players, latest, players.c.player == latest.c.player)
+        .where(Sources.of(players), players.c.champion.is_not(None))
+        .subquery("played")
+    )
+
+
 class WindowGames(NamedTuple):
     games: list[Any]  # decided games with a first pick, in start order
     picks: list[Any]  # their draft actions, by game and sequence
@@ -87,10 +105,11 @@ def window_games(conn: Connection, window: str) -> WindowGames:
     ids = select(games.c.game).where(where)
     pick_query = select(draft).where(draft.c.game.in_(ids))
     drafted = list(conn.execute(pick_query.order_by(draft.c.game, draft.c.seq)).mappings())
-    played = select(players.c.game, players.c.team, players.c.champion, players.c.name).where(
-        players.c.champion.is_not(None), players.c.name.is_not(None), players.c.game.in_(ids)
+    seats = played()
+    named = select(seats.c.game, seats.c.team, seats.c.champion, seats.c.name).where(
+        seats.c.name.is_not(None), seats.c.game.in_(ids)
     )
-    return WindowGames(rows, drafted, list(conn.execute(played.order_by(players.c.started_at))))
+    return WindowGames(rows, drafted, list(conn.execute(named.order_by(seats.c.started_at))))
 
 
 # Maps read the omitted spot lists in SQL.
@@ -121,8 +140,9 @@ def detail_team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 @per_run
 @cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
-    columns = [c for c in players.c if c.name != "source"]
-    red = (games.c.red == players.c.team).label("red")
+    seats = played()
+    columns = [c for c in seats.c if c.name != "source"]
+    red = (games.c.red == seats.c.team).label("red")
     query = (
         select(
             *columns,
@@ -130,11 +150,11 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
             games.c.game_number,
             games.c.minutes,
             red,
-            players.c.source.in_(DETAIL_SOURCES).label("detail"),
+            seats.c.source.in_(DETAIL_SOURCES).label("detail"),
         )
-        .join_from(players, games, players.c.game == games.c.game)
+        .join_from(seats, games, seats.c.game == games.c.game)
         .where(in_window(conn, window), Sources.of(games))
-        .order_by(players.c.started_at, players.c.game, players.c.team, players.c.player)
+        .order_by(seats.c.started_at, seats.c.game, seats.c.team, seats.c.player)
     )
     return dicts(conn, query)
 

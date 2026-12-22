@@ -10,7 +10,7 @@ from lol_draft.dao import run_cache
 if TYPE_CHECKING:
     from datetime import date
 
-    from sqlalchemy import ColumnElement, Table
+    from sqlalchemy import ColumnElement, FromClause
 
 
 # Sources that carry the in-game detail (event feed: objectives, wards, vision, gold, creep score).
@@ -39,17 +39,17 @@ class Sources:
 
     # a table without a start time (the objective and ward rows) is always read through its game
     @classmethod
-    def of(cls, table: Table) -> ColumnElement[bool]:
+    def of(cls, table: FromClause) -> ColumnElement[bool]:
         return and_(table.c.source.in_(cls.chosen), cls.dated(table))
 
     # the same, for the sources with in-game detail only
     @classmethod
-    def detail(cls, table: Table) -> ColumnElement[bool]:
+    def detail(cls, table: FromClause) -> ColumnElement[bool]:
         kept = [s for s in cls.chosen if s in DETAIL_SOURCES]
         return and_(table.c.source.in_(kept), cls.dated(table))
 
     @classmethod
-    def dated(cls, table: Table) -> ColumnElement[bool]:
+    def dated(cls, table: FromClause) -> ColumnElement[bool]:
         if cls.since is None or "started_at" not in table.c:
             return true()
         return table.c.started_at >= cls.since

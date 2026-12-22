@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from lol_draft.ingest.roles import game_roles, vote
@@ -42,6 +43,14 @@ def test_maymin_rule_with_duo_in_top_half() -> None:
         "adc": "bot",
         "sup": "support",
     }
+
+
+def test_a_sixth_listed_player_without_a_champion_leaves_the_five_their_roles() -> None:
+    team = [_p("top", 40, 0), _p("jg", 2, 45), _p("mid", 45, 0, 0.9)]
+    team += [_p("adc", 50, 0), _p("sup", 10, 0, 0.1)]
+    five = game_roles(team, {})
+    assert len(five) == 5
+    assert game_roles([*team, replace(_p("sub", 0, 0), champion=None)], {}) == five
 
 
 def test_vote_takes_the_players_usual_role_in_the_event() -> None:

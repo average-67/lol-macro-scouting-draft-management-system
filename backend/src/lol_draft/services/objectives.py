@@ -174,6 +174,7 @@ def with_opponent(rows: list[Row], everyone: list[Row]) -> list[Row]:
         | {
             "their_objectives": o["objectives"],
             "their_towers": o["towers"],
+            **{f"their_{FIRSTS[first]}": o[FIRSTS[first]] for first in CLOCKED},
         }
         for r in rows
         for o in by_game[r["game"]]
@@ -267,13 +268,13 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
         column = FIRSTS[first]
 
         def outcomes(rows: list[Row], field: str = column) -> list[tuple[bool, int]]:
-            return [(bool(r[field]), 0) for r in rows]
+            return [(bool(r[field]), 0) for r in rows if r[field] or r[f"their_{field}"]]
 
         clock = f"clock_{CLOCKED[first]}"
         out.append(
             FirstSide(
                 first=first,
-                took=Share(count=len(outcomes([r for r in mine if r[column]])), total=len(mine)),
+                took=Share(count=sum(bool(r[column]) for r in mine), total=len(outcomes(mine))),
                 clock=median_of([r[clock] for r in mine if r[clock] is not None]),
                 league_clock=median_of([r[clock] for r in league if r[clock] is not None]),
                 league=for_sides(mine, league, outcomes),

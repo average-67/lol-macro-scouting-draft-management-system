@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import and_, select
 
 from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.dao.build_reads.units import dicts
-from lol_draft.dao.build_schema import draft, games, players
+from lol_draft.dao.build_reads.units import dicts, played
+from lol_draft.dao.build_schema import draft, games
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, Connection, Table
+    from sqlalchemy import ColumnElement, Connection, FromClause
 
 
 @per_run
@@ -36,7 +36,7 @@ class Seen:
 
 
 def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
-    def read(table: Table, *order: ColumnElement[Any]) -> list[dict[str, Any]]:
+    def read(table: FromClause, *order: ColumnElement[Any]) -> list[dict[str, Any]]:
         cut = (
             Sources.of(table)
             if as_of is None
@@ -48,8 +48,9 @@ def seen(conn: Connection, as_of: datetime | None = None) -> Seen:
 
     # inside a game the players keep the roster file's order (ingest writes them so): two players
     # of a team can share a voted role, and the later one fills it
+    seats = played()
     return Seen(
         games=read(games, games.c.started_at, games.c.game_number, games.c.game),
         draft=read(draft, draft.c.game, draft.c.seq),
-        players=read(players, players.c.started_at, players.c.game, players.c.position),
+        players=read(seats, seats.c.started_at, seats.c.game, seats.c.position),
     )

@@ -36,7 +36,7 @@ def build_rows(conn: Connection, window: str) -> dict[PlayerGame, Row]:
     out = {}
     for r in detail_player_rows(conn, window):
         key = (r["game"], r["player"])
-        if r["placeholder"] or r["champion"] is None:
+        if r["placeholder"]:
             continue
         clock, items = _items(bought.get(key, []), "finished")
         counted = r["champion"] not in NO_ULTIMATE_COUNT

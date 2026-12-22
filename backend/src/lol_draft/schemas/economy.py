@@ -36,7 +36,7 @@ class LadderStep(Out):
         "it; null under 2 games."
     )
     league_gold_diff: float | None = Field(
-        description="The same over the comparison set's games the team did not play, both sides "
+        description="The same over the same leagues' games the team did not play, both sides "
         "(0: a lead is zero-sum); null under 2 games."
     )
     games: Share = Field(
@@ -56,7 +56,7 @@ class ControlWards(Out):
         description="The team's mean over its games with a value; null under 2 games."
     )
     league_buys_per_min: float | None = Field(
-        description="Mean over the comparison set's games the team did not play; null under 2."
+        description="Mean over the same leagues' games the team did not play; null under 2."
     )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
@@ -87,7 +87,7 @@ class OuterPlates(Out):
         "bot) taken before 14:00, when plates fall; null under 2 games."
     )
     league_plates_per_game: float | None = Field(
-        description="The same over the comparison set's games the team did not play; null under 2."
+        description="The same over the same leagues' games the team did not play; null under 2."
     )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope."
@@ -99,23 +99,25 @@ class PlayerLine(Out):
 
     role: Role = Field(description="The role.")
     name: str = Field(description="The player with most games in the role in scope.")
-    games: int = Field(description="That player's games in the role in scope.")
+    games: int = Field(
+        description="That player's games in the role in scope; a game he sat out is not one."
+    )
     cs_per_min_15: float | None = Field(
         description="Their CS per minute at 15:00; null under 2 games."
     )
     league_cs_per_min_15: float | None = Field(
-        description="The players in the role over the comparison set's games the team did not "
+        description="The players in the role over the same leagues' games the team did not "
         "play; null under 2 games."
     )
     levels: list[LevelClock] = Field(
         default=[],
-        description="When they reached level 6, 11 and 16; empty without a game with in-game "
-        "detail.",
+        description="When they reached level 6, 11 and 16, over their games in this role only "
+        "(/players counts every role); empty without a game with in-game detail.",
     )
 
 
 class EconomyOut(Windowed):
-    """Gold at 15, lane gold, creep score."""
+    """Gold at 15, lane gold, creep score. The same leagues: those of the team's own games."""
 
     gd15: Gd15 | None = Field(
         description="Team gold lead at 15:00 against the opponent."

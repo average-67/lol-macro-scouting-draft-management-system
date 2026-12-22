@@ -14,7 +14,8 @@ class Record(Out):
     blue: Share = Field(description="count = wins on blue; total = games on blue.")
     red: Share = Field(description="count = wins on red; total = games on red.")
     league_blue: Share = Field(
-        description="count = blue-side wins; total = the games in scope the team did not play."
+        description="count = blue-side wins; total = the games in scope of every league the team "
+        "did not play."
     )
 
 
@@ -50,7 +51,7 @@ class ChampionStat(Out):
     picked: Share = Field(description="count = games they picked it; total = their games.")
     league: Share = Field(
         description="count = teamgames in scope that picked it; total = teamgames in scope, both "
-        "over the games the team did not play."
+        "over the games of every league the team did not play."
     )
     won: Share = Field(description="count = games they won with it; total = games they picked it.")
     ban_impact: BanImpact | None = Field(
@@ -82,7 +83,8 @@ class Combo(Out):
         description="count = their games that started this way; total = their games."
     )
     league: Share = Field(
-        description="The same over the set's games the team did not play, both sides."
+        description="The same over the games in scope of every league the team did not play, "
+        "both sides."
     )
     won: Share = Field(
         description="count = their games that started this way and that they won; total = their "
@@ -120,7 +122,8 @@ class Repeat(Out):
     champion: str = Field(description="Champion name.")
     rate: Share = Field(description="count = their games they did it; total = their games.")
     league: Share = Field(
-        description="The same over the games in scope the team did not play, both sides."
+        description="The same over the games in scope of every league the team did not play, "
+        "both sides."
     )
 
 
@@ -142,7 +145,10 @@ class GameNumberRow(Out):
 
 
 class HabitsOut(Windowed):
-    """How a team drafts: champions, opening and side choice."""
+    """How a team drafts: champions, opening and side choice.
+
+    The league here is every league in the window, not only the team's own.
+    """
 
     record: Record = Field(description="Win record in scope.")
     champions: list[ChampionStat] = Field(
