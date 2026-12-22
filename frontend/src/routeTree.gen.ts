@@ -19,8 +19,10 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsTeamRouteImport } from './routes/teams.$team'
 import { Route as TeamsTeamIndexRouteImport } from './routes/teams.$team.index'
+import { Route as TeamsTeamChampionsRouteImport } from './routes/teams.$team.champions'
 import { Route as TeamsTeamDraftRouteImport } from './routes/teams.$team.draft'
 import { Route as TeamsTeamEconomyRouteImport } from './routes/teams.$team.economy'
+import { Route as TeamsTeamItemsRouteImport } from './routes/teams.$team.items'
 import { Route as TeamsTeamJungleRouteImport } from './routes/teams.$team.jungle'
 import { Route as TeamsTeamMapsRouteImport } from './routes/teams.$team.maps'
 import { Route as TeamsTeamMatchupRouteImport } from './routes/teams.$team.matchup'
@@ -79,6 +81,11 @@ const TeamsTeamIndexRoute = TeamsTeamIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TeamsTeamRoute,
 } as any)
+const TeamsTeamChampionsRoute = TeamsTeamChampionsRouteImport.update({
+  id: '/champions',
+  path: '/champions',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
 const TeamsTeamDraftRoute = TeamsTeamDraftRouteImport.update({
   id: '/draft',
   path: '/draft',
@@ -87,6 +94,11 @@ const TeamsTeamDraftRoute = TeamsTeamDraftRouteImport.update({
 const TeamsTeamEconomyRoute = TeamsTeamEconomyRouteImport.update({
   id: '/economy',
   path: '/economy',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
+const TeamsTeamItemsRoute = TeamsTeamItemsRouteImport.update({
+  id: '/items',
+  path: '/items',
   getParentRoute: () => TeamsTeamRoute,
 } as any)
 const TeamsTeamJungleRoute = TeamsTeamJungleRouteImport.update({
@@ -135,8 +147,10 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
+  '/teams/$team/champions': typeof TeamsTeamChampionsRoute
   '/teams/$team/draft': typeof TeamsTeamDraftRoute
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/items': typeof TeamsTeamItemsRoute
   '/teams/$team/jungle': typeof TeamsTeamJungleRoute
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
@@ -155,8 +169,10 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams': typeof TeamsIndexRoute
+  '/teams/$team/champions': typeof TeamsTeamChampionsRoute
   '/teams/$team/draft': typeof TeamsTeamDraftRoute
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/items': typeof TeamsTeamItemsRoute
   '/teams/$team/jungle': typeof TeamsTeamJungleRoute
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
@@ -177,8 +193,10 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
   '/teams/': typeof TeamsIndexRoute
+  '/teams/$team/champions': typeof TeamsTeamChampionsRoute
   '/teams/$team/draft': typeof TeamsTeamDraftRoute
   '/teams/$team/economy': typeof TeamsTeamEconomyRoute
+  '/teams/$team/items': typeof TeamsTeamItemsRoute
   '/teams/$team/jungle': typeof TeamsTeamJungleRoute
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
@@ -200,8 +218,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/teams/$team'
     | '/teams/'
+    | '/teams/$team/champions'
     | '/teams/$team/draft'
     | '/teams/$team/economy'
+    | '/teams/$team/items'
     | '/teams/$team/jungle'
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
@@ -220,8 +240,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/teams'
+    | '/teams/$team/champions'
     | '/teams/$team/draft'
     | '/teams/$team/economy'
+    | '/teams/$team/items'
     | '/teams/$team/jungle'
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
@@ -241,8 +263,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/teams/$team'
     | '/teams/'
+    | '/teams/$team/champions'
     | '/teams/$team/draft'
     | '/teams/$team/economy'
+    | '/teams/$team/items'
     | '/teams/$team/jungle'
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
@@ -337,6 +361,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsTeamIndexRouteImport
       parentRoute: typeof TeamsTeamRoute
     }
+    '/teams/$team/champions': {
+      id: '/teams/$team/champions'
+      path: '/champions'
+      fullPath: '/teams/$team/champions'
+      preLoaderRoute: typeof TeamsTeamChampionsRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
     '/teams/$team/draft': {
       id: '/teams/$team/draft'
       path: '/draft'
@@ -349,6 +380,13 @@ declare module '@tanstack/react-router' {
       path: '/economy'
       fullPath: '/teams/$team/economy'
       preLoaderRoute: typeof TeamsTeamEconomyRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
+    '/teams/$team/items': {
+      id: '/teams/$team/items'
+      path: '/items'
+      fullPath: '/teams/$team/items'
+      preLoaderRoute: typeof TeamsTeamItemsRouteImport
       parentRoute: typeof TeamsTeamRoute
     }
     '/teams/$team/jungle': {
@@ -404,8 +442,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface TeamsTeamRouteChildren {
+  TeamsTeamChampionsRoute: typeof TeamsTeamChampionsRoute
   TeamsTeamDraftRoute: typeof TeamsTeamDraftRoute
   TeamsTeamEconomyRoute: typeof TeamsTeamEconomyRoute
+  TeamsTeamItemsRoute: typeof TeamsTeamItemsRoute
   TeamsTeamJungleRoute: typeof TeamsTeamJungleRoute
   TeamsTeamMapsRoute: typeof TeamsTeamMapsRoute
   TeamsTeamMatchupRoute: typeof TeamsTeamMatchupRoute
@@ -417,8 +457,10 @@ interface TeamsTeamRouteChildren {
 }
 
 const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
+  TeamsTeamChampionsRoute: TeamsTeamChampionsRoute,
   TeamsTeamDraftRoute: TeamsTeamDraftRoute,
   TeamsTeamEconomyRoute: TeamsTeamEconomyRoute,
+  TeamsTeamItemsRoute: TeamsTeamItemsRoute,
   TeamsTeamJungleRoute: TeamsTeamJungleRoute,
   TeamsTeamMapsRoute: TeamsTeamMapsRoute,
   TeamsTeamMatchupRoute: TeamsTeamMatchupRoute,

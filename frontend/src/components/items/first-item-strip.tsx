@@ -1,0 +1,104 @@
+import type { PlayerItems } from '@/api/generated'
+import { Holds } from '@/components/shared/holds'
+import { PlayerFlag } from '@/components/shared/player-flag'
+import { Share } from '@/components/shared/share'
+import { TableWrap } from '@/components/shared/viz'
+import { greyClass, xOfN } from '@/lib/stats/count'
+import { clock } from '@/lib/text/format'
+import { cn } from '@/lib/utils'
+
+const MINUTE = 60
+
+export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
+  const timed = players.filter((p) => p.first_item_clock !== null)
+  const clocks = timed.flatMap((p) => [p.first_item_clock!, p.league_first_item_clock ?? []].flat())
+  if (clocks.length === 0)
+    return <p className="text-muted-foreground">Too few games to time a first item.</p>
+  const from = Math.floor(Math.min(...clocks) / MINUTE - 0.5)
+  const to = Math.ceil(Math.max(...clocks) / MINUTE + 0.5)
+  const at = (seconds: number) => `${(100 * (seconds / MINUTE - from)) / (to - from)}%`
+  const minutes = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  return (
+    <TableWrap>
+      <table className="w-full min-w-[640px] border-collapse">
+        <thead>
+          <tr className="text-left text-label text-muted-foreground">
+            <th className="w-36 py-1.5 font-medium">Player</th>
+            <th className="py-1.5 font-normal">
+              <span className="relative block h-4">
+                {minutes.map((m) => (
+                  <span
+                    key={m}
+                    className="absolute -translate-x-1/2 text-caption text-faint"
+                    style={{ left: at(m * MINUTE) }}
+                  >
+                    {m}:00
+                  </span>
+                ))}
+              </span>
+            </th>
+            <th className="w-48 py-1.5 pl-6 text-right font-medium">Usual time</th>
+            <th className="w-52 py-1.5 text-right font-medium">
+              Done by 12:00 <Holds kind="first_item_by_12" />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {timed.map((p) => (
+            <tr
+              key={`${p.role}-${p.name}`}
+              className={cn('h-12 border-t border-border row-live', greyClass(p.first_item_games))}
+            >
+              <td>
+                <span className="block font-medium">
+                  <PlayerFlag handle={p.name} />
+                  {p.name}
+                </span>
+                <span className="block text-caption text-muted-foreground capitalize">
+                  {p.role}
+                </span>
+              </td>
+              <td>
+                <span aria-hidden className="relative block h-3 rounded-full bg-track">
+                  {p.league_first_item_clock !== null && (
+                    <span
+                      className="absolute -inset-y-1 w-0.5 bg-foreground"
+                      style={{ left: at(p.league_first_item_clock) }}
+                    />
+                  )}
+                  <span
+                    className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-1"
+                    style={{ left: at(p.first_item_clock!) }}
+                  />
+                </span>
+              </td>
+              <td className="pl-6 text-right">
+                <span className="font-medium">{clock(p.first_item_clock)}</span>{' '}
+                <span className="xn">{xOfN(p.first_item_games)}</span>
+                <span className="block text-caption text-muted-foreground">
+                  league {clock(p.league_first_item_clock)}
+                </span>
+              </td>
+              <td className="text-right">
+                <Share share={p.first_item_by_12} unit="games" percent compact />
+                <span className="block text-caption text-muted-foreground">
+                  league <Share share={p.league_first_item_by_12} unit="games" percent compact />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 flex flex-wrap gap-4 text-label text-muted-foreground">
+        <span>
+          <span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-chart-1" />
+          Player
+        </span>
+        <span>
+          <span aria-hidden className="mr-1.5 inline-block h-3 w-0.5 bg-foreground align-middle" />
+          League, same role
+        </span>
+      </p>
+    </TableWrap>
+  )
+}

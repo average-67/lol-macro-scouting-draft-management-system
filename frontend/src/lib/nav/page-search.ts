@@ -25,6 +25,8 @@ export const PAGE_KEYS = {
   start: ['window', 'vs', 'side', 'game', 'pick'],
   draft: ['window', 'vs'],
   players: ['window', 'side', 'game', 'pick'],
+  champions: ['window', 'pick'],
+  items: ['window'],
   jungle: ['window'],
   objectives: ['window', 'side'],
   maps: ['window'],

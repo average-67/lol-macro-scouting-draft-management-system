@@ -23,6 +23,8 @@ it('gives each page its own keys, and Start the default ones', () => {
   expect(searchFor('draft', all)).toEqual({ window: 'all', vs: 'b' })
   expect(searchFor('players', all)).toEqual({ window: 'all', side: 'red', game: 2 })
   expect(searchFor('economy', all)).toEqual({ window: 'all', side: 'red' })
+  expect(searchFor('champions', { ...all, pick: 'Ahri' })).toEqual({ window: 'all', pick: 'Ahri' })
+  expect(searchFor('items', all)).toEqual({ window: 'all' })
   expect(searchFor('jungle', all)).toEqual({ window: 'all' })
   expect(searchFor('objectives', all)).toEqual({ window: 'all', side: 'red' })
   expect(searchFor('maps', all)).toEqual({ window: 'all' })

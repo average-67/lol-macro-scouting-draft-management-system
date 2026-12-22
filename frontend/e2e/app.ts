@@ -14,6 +14,8 @@ export const APP = {
     TEAM,
     `${TEAM}/draft`,
     `${TEAM}/players`,
+    `${TEAM}/champions`,
+    `${TEAM}/items`,
     `${TEAM}/objectives`,
     `${TEAM}/jungle`,
     `${TEAM}/economy`,
