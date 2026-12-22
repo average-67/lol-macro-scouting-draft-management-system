@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -7,6 +8,7 @@ import pytest
 from lol_draft import jobs
 from lol_draft.cli import main
 from lol_draft.core.evidence import Evidence, Share
+from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import connect
 from lol_draft.evaluate.evaluation import Report
 from lol_draft.evaluate.suite import Suite
@@ -51,7 +53,7 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     build = connect(table, read_only=True)  # never opened: the evaluation is replaced
 
     def cached() -> Evaluation:
-        return jobs.cached_evaluation(cache, table.stat().st_mtime, build)
+        return jobs.cached_evaluation(table, build)
 
     cached()
     assert cached().rows == [ROW]
@@ -60,6 +62,10 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     os.utime(table, (later, later))
     cached()
     assert len(runs) == 2
+    # under another scope the same database is evaluated again
+    monkeypatch.setattr(Sources, "since", date(2026, 1, 1))
+    cached()
+    assert len(runs) == 3
 
 
 def test_ingest_refuses_the_deployable_folder(
