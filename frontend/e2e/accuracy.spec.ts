@@ -7,7 +7,13 @@ desktopDark()
 
 test('loads', async ({ page }) => {
   const errors = await smoke(page, '/accuracy', 'Accuracy')
-  for (const name of ['Draft', 'Head to head', 'Shown as a record'])
+  for (const name of [
+    'How we check a call',
+    'Which games we used',
+    'Draft',
+    'Head to head',
+    'Not tested',
+  ])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
   await expect(page.getByText(/\d+ of \d+ calls did better than a guess/).first()).toBeVisible()
   expect(errors).toEqual([])
