@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, shareText } from '@/lib/stats/count'
 
 export type PairedRow = { key: string; label: string; with: Share; without: Share }
 
@@ -10,9 +10,7 @@ function Bar({ name, s, unit, tone }: { name: string; s: Share; unit: string; to
       <span className="h-2 rounded-full bg-track max-sm:order-1 max-sm:col-span-full">
         <span className={`block h-full rounded-full ${tone}`} style={{ width: `${pct(s)}%` }} />
       </span>
-      <span className="text-right tabular-nums">
-        {Math.round(pct(s))}% ({xOfN(s, unit)})
-      </span>
+      <span className="text-right tabular-nums">{shareText(s, unit)}</span>
     </span>
   )
 }

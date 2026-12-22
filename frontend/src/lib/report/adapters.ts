@@ -9,7 +9,7 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import { xOfN } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { solid, rankOf } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { GRID_LINE } from '@/lib/text/notices'
@@ -82,7 +82,7 @@ function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
   const pool = s.players
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
     .filter((c) => solid(c.games))
-    .sort((a, b) => b.games.count / b.games.total - a.games.count / a.games.total)[0]
+    .sort((a, b) => rankOf(b.games) - rankOf(a.games))[0]
   const one = (label: string, champion: string, r: Share, banned?: boolean): Entry[] =>
     habit(r)
       ? [{ key: label + champion, label, name: champion, champion, banned, ...asShare(r) }]

@@ -29,6 +29,6 @@ describe('IconTiles', () => {
     expect(
       screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 10% \(100 of 1000 games\)/),
     ).toBeTruthy()
-    expect(screen.getByTitle(/Jax: 40%/).className).toContain('text-muted-foreground')
+    expect(screen.getByTitle(/Jax: 2 of 5 games/).className).toContain('text-muted-foreground')
   })
 })

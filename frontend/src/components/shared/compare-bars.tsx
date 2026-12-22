@@ -7,22 +7,24 @@ type CompareBarsProps = {
   fmt: (v: number) => string
   n: ReactNode
   note?: ReactNode
+  themText?: string
 }
 
-export function CompareBars({ name, them, league, fmt, n, note }: CompareBarsProps) {
+export function CompareBars({ name, them, league, fmt, n, note, themText }: CompareBarsProps) {
   const max = Math.max(them, league, 1e-9)
+  const themShown = themText ?? fmt(them)
   return (
-    <li title={`Them ${fmt(them)}, league ${fmt(league)}`}>
+    <li title={`Them ${themShown}, league ${fmt(league)}`}>
       <div className="mb-1 flex items-baseline justify-between gap-3">
         <span>{name}</span>
         <span className="xn">{n}</span>
       </div>
       {(
         [
-          ['Them', them, 'var(--chart-1)'],
-          ['League', league, 'var(--chart-3)'],
+          ['Them', them, themShown, 'var(--chart-1)'],
+          ['League', league, fmt(league), 'var(--chart-3)'],
         ] as const
-      ).map(([who, v, colour]) => (
+      ).map(([who, v, text, colour]) => (
         <div
           key={who}
           className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label"
@@ -34,7 +36,7 @@ export function CompareBars({ name, them, league, fmt, n, note }: CompareBarsPro
               style={{ width: `${(100 * v) / max}%`, background: colour }}
             />
           </span>
-          <span className="text-right font-medium">{fmt(v)}</span>
+          <span className="text-right font-medium">{text}</span>
         </div>
       ))}
       {note && <div className="mt-1 text-label text-faint">{note}</div>}

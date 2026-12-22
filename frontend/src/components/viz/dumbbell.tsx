@@ -1,5 +1,5 @@
 import type { Share } from '@/api/generated'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, shareText } from '@/lib/stats/count'
 
 export type DumbbellRow = { key: string; label: string; team: Share; league: Share }
 
@@ -40,8 +40,7 @@ export function Dumbbell({
               />
             </span>
             <span className="text-caption tabular-nums text-muted-foreground">
-              {teamName} {Math.round(a)}% ({xOfN(r.team, unit)}), league {Math.round(b)}% (
-              {xOfN(r.league, unit)})
+              {teamName} {shareText(r.team, unit)}, league {shareText(r.league, unit)}
             </span>
           </li>
         )

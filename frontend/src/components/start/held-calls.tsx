@@ -3,7 +3,7 @@ import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
-import { measureText, pct, xOfN } from '@/lib/stats/count'
+import { measureText, pct, shareText } from '@/lib/stats/count'
 import { counted } from '../accuracy/accuracy-model'
 import type { AccuracyRow } from '@/api/generated'
 import { Holds } from '../shared/holds'
@@ -59,8 +59,7 @@ function GuessDumbbell({ row }: { row: AccuracyRow }) {
         <span aria-hidden className={`${dot} bg-chart-1`} style={{ left: `${a}%` }} />
       </span>
       <span className="text-label tabular-nums text-muted-foreground">
-        Ours {Math.round(a)}% ({xOfN(row.ours, 'tries')}), plain guess {Math.round(b)}% (
-        {xOfN(row.guess, 'tries')})
+        Ours {shareText(row.ours, 'tries')}, plain guess {shareText(row.guess, 'tries')}
       </span>
     </span>
   )

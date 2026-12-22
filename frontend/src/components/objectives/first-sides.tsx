@@ -1,7 +1,7 @@
 import type { FirstSide } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
 import { Section } from '@/components/shared/section'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, shareText } from '@/lib/stats/count'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
 
@@ -52,10 +52,8 @@ export function FirstsBySide({ firsts }: { firsts: Row[] }) {
                 <Dot at={pct(side.took)} cls="rounded-full bg-primary" />
               </span>
               <span className="text-caption tabular-nums text-muted-foreground">
-                Them {Math.round(pct(side.took))}% ({xOfN(side.took)})
-                {lg
-                  ? `, league blue ${Math.round(pct(lg.blue))}% (${xOfN(lg.blue)}), red ${Math.round(pct(lg.red))}% (${xOfN(lg.red)})`
-                  : ''}
+                Them {shareText(side.took)}
+                {lg ? `, league blue ${shareText(lg.blue)}, red ${shareText(lg.red)}` : ''}
               </span>
             </li>
           )

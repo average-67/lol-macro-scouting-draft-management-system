@@ -4,7 +4,7 @@ import { Share } from '@/components/shared/share'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { KpiStat, KpiStrip } from '@/components/shared/viz'
 import type { Share as ShareValue } from '@/api/generated'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, shareText } from '@/lib/stats/count'
 import { RESULT_WORD, sampleText } from '@/lib/text/verdict'
 import { CLAIMS, HISTORY } from './accuracy-copy'
 import { counted, MAP_KINDS, recordReason, tally } from './accuracy-model'
@@ -39,8 +39,7 @@ function CallDumbbell({ ours, guess }: { ours: ShareValue; guess: ShareValue }) 
         <span aria-hidden className={`${dot} bg-chart-1`} style={{ left: `${a}%` }} />
       </span>
       <span className="text-label tabular-nums text-muted-foreground">
-        Ours {Math.round(a)}% ({xOfN(ours, 'tries')}), plain guess {Math.round(b)}% (
-        {xOfN(guess, 'tries')})
+        Ours {shareText(ours, 'tries')}, plain guess {shareText(guess, 'tries')}
       </span>
     </span>
   )

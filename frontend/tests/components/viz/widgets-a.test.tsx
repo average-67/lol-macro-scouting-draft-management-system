@@ -60,7 +60,7 @@ describe('PairedBars', () => {
         rows={[{ key: 'a', label: 'Ahri banned', with: s(3, 4), without: s(10, 16) }]}
       />,
     )
-    expect(screen.getByText(/75% \(3 of 4 games\)/)).toBeTruthy()
+    expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
     expect(screen.getByText(/63% \(10 of 16 games\)/)).toBeTruthy()
   })
 })
