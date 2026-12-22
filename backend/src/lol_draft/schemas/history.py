@@ -48,6 +48,10 @@ class HistoryGame(Out):
     steps: list[HistoryStep] = Field(
         description="The whole draft in order, both teams (the timeline grid)."
     )
+    first_clear: str | None = Field(
+        description="The team's jungle champion when its first scuttle or grub kill has a time "
+        "(the games of `first_clears` in /objectives); null when unknown."
+    )
     early: list[EarlyGoal] = Field(
         description="The early plan against the game: herald, dragon and grubs; empty when the "
         "game has no objective record."
@@ -74,8 +78,8 @@ class HistorySeries(Out):
         description="True when /replay has this series: the draft lists were scored on it."
     )
     games: list[HistoryGame] = Field(
-        description="The games in play order; with a cut (`champion`, `patch`, `player`, `side`, "
-        "`result`) only those that match."
+        description="The games in play order; with a cut (`champion`, `how`, `patch`, `player`, "
+        "`side`, `game_number`, `result`) only those that match."
     )
 
 
@@ -84,7 +88,8 @@ class HistoryOut(Windowed):
 
     record: Share = Field(
         description="count = listed games the team won; total = listed games. After `opponent`, "
-        "`champion`, `patch`, `player`, `side` and `result` it counts the games they leave."
+        "`champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the "
+        "games they leave."
     )
     series_record: Share = Field(
         description="count = listed series the team won; total = listed series (those with a game "

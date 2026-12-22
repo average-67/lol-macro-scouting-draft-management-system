@@ -279,8 +279,10 @@ def _record_routes(r: APIRouter) -> None:
         "Series newest first, each with its date, opponent, score and games: side, result, "
         "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
         "(picked or banned by either team), `patch`, `player` (a `players` value of /filters), "
-        "`side` and `result` (won or lost) keep only the games that match; `player` with "
-        "`champion` keeps the games he played that champion. Each game lists its draft steps, "
+        "`side`, `game_number` and `result` (won or lost) keep only the games that match. `how` "
+        "says what the team did with `champion`: with the same window, side and game the list "
+        "holds exactly the games a count of /habits holds. `player` with `champion` keeps the "
+        "games he played that champion. Each game lists its draft steps, "
         "both teams in order. "
         "`record` and `series_record` count what is listed. "
         f"{HISTORY_NOTE}",

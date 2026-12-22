@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from lol_draft.schemas.enums import HistoryHow
+
 type Prop = dict[str, object]
 
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
@@ -73,6 +75,12 @@ TOOLS = (
         {
             "opponent": OPPONENT,
             "champion": {"type": "string", "description": "Only games with this champion."},
+            "how": {
+                "type": "string",
+                "enum": [how.value for how in HistoryHow],
+                "description": "With champion: what the team did with it.",
+            },
+            "game_number": GAME,
             "patch": {"type": "string", "description": 'Only games on this patch, e.g. "16.14".'},
             "player": {"type": "string", "description": "Only games this player played."},
             "side": SIDE,

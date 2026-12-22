@@ -1388,6 +1388,8 @@ export interface HistoryGame {
   date: string;
   /** The early plan against the game: herald, dragon and grubs; empty when the game has no objective record. */
   early: EarlyGoal[];
+  /** The team's jungle champion when its first scuttle or grub kill has a time (the games of `first_clears` in /objectives); null when unknown. */
+  first_clear: string | null;
   /** True when the team had first selection. */
   first_pick: boolean;
   /** Place in the series, 1-5. */
@@ -1410,6 +1412,17 @@ export interface HistoryGame {
   won: boolean;
 }
 
+export type HistoryHow = typeof HistoryHow[keyof typeof HistoryHow];
+
+
+export const HistoryHow = {
+  picked: 'picked',
+  banned: 'banned',
+  first_picked: 'first_picked',
+  banned_against: 'banned_against',
+  first_clear: 'first_clear',
+} as const;
+
 /**
  * One series of the team in the window, its games in play order.
  */
@@ -1418,7 +1431,7 @@ export interface HistorySeries {
   date: string;
   /** The event the series belongs to. */
   event: string;
-  /** The games in play order; with a cut (`champion`, `patch`, `player`, `side`, `result`) only those that match. */
+  /** The games in play order; with a cut (`champion`, `how`, `patch`, `player`, `side`, `game_number`, `result`) only those that match. */
   games: HistoryGame[];
   /** The series, `date-team-team`: the date of its first game and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `series` of /replay. */
   key: string;
@@ -1440,7 +1453,7 @@ export interface HistoryOut {
   games: number;
   /** Newest series first (ties by key); empty when the cuts leave none. */
   matches: HistorySeries[];
-  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `patch`, `player`, `side` and `result` it counts the games they leave. */
+  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave. */
   record: Share;
   /** count = listed series the team won; total = listed series (those with a game left). */
   series_record: Share;
@@ -2266,14 +2279,18 @@ export type HistoryParams = {
   window?: string | null;
   /** Only series against this team, a slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`). With no games against it: an empty list. */
   opponent?: string | null;
-  /** Only games on this patch, e.g. "16.14". */
-  patch?: string | null;
   /** Only games where this champion was picked or banned by either team. */
   champion?: string | null;
+  /** With `champion`: only games where the team did this with it. `picked`, `banned`, `first_picked` and `banned_against` (the opponent banned it) are the games /habits counts; `first_clear` the games of `first_clears` in /objectives. */
+  how?: HistoryHow | null;
   /** Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error. */
   player?: string | null;
+  /** Only games on this patch, e.g. "16.14". */
+  patch?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
+  /** Only this game of the series, 1-5. */
+  game_number?: number | null;
   /** Only the team's games it won or lost. */
   result?: GameResult | null;
 };
@@ -4840,7 +4857,7 @@ export const getHistoryUrl = (team: string,
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export const history = async (team: string,
@@ -4901,7 +4918,7 @@ export type HistoryQueryError = ErrorOut
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4918,7 +4935,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4935,7 +4952,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4946,7 +4963,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(

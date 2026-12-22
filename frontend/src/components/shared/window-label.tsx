@@ -1,6 +1,5 @@
 import type { Window } from '@/api/generated'
 import { useHistoryGames } from '@/hooks/use-history-games'
-import { usePageSearch } from '@/hooks/use-teams'
 import { windowKey, windowLabel } from '@/lib/nav/window'
 import { GamesLink } from './games-link'
 import { gamesLabel } from '@/lib/text/format'
@@ -15,12 +14,11 @@ export function WindowLabel({
   games: number
   part?: string
 }) {
-  const { side, game } = usePageSearch()
-  const { load } = useHistoryGames({ window: windowKey(window), opponent: undefined, side })
+  const { load } = useHistoryGames({ window: windowKey(window) })
   return (
     <span>
       {windowLabel(window)}, {part && `${part}, `}
-      {game ? gamesLabel(games) : <GamesLink load={load}>{gamesLabel(games)}</GamesLink>}
+      <GamesLink load={load}>{gamesLabel(games)}</GamesLink>
     </span>
   )
 }

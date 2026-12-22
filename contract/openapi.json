@@ -2048,6 +2048,18 @@
             "title": "Early",
             "type": "array"
           },
+          "first_clear": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's jungle champion when its first scuttle or grub kill has a time (the games of `first_clears` in /objectives); null when unknown.",
+            "title": "First Clear"
+          },
           "first_pick": {
             "description": "True when the team had first selection.",
             "title": "First Pick",
@@ -2133,10 +2145,22 @@
           "their_picks",
           "their_bans",
           "steps",
+          "first_clear",
           "early"
         ],
         "title": "HistoryGame",
         "type": "object"
+      },
+      "HistoryHow": {
+        "enum": [
+          "picked",
+          "banned",
+          "first_picked",
+          "banned_against",
+          "first_clear"
+        ],
+        "title": "HistoryHow",
+        "type": "string"
       },
       "HistoryKind": {
         "enum": [
@@ -2172,7 +2196,7 @@
           },
           "record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion`, `patch`, `player`, `side` and `result` it counts the games they leave."
+            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave."
           },
           "series_record": {
             "$ref": "#/components/schemas/Share",
@@ -2207,7 +2231,7 @@
             "type": "string"
           },
           "games": {
-            "description": "The games in play order; with a cut (`champion`, `patch`, `player`, `side`, `result`) only those that match.",
+            "description": "The games in play order; with a cut (`champion`, `how`, `patch`, `player`, `side`, `game_number`, `result`) only those that match.",
             "items": {
               "$ref": "#/components/schemas/HistoryGame"
             },
@@ -7477,7 +7501,7 @@
     },
     "/api/teams/{team}/history": {
       "get": {
-        "description": "Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.",
+        "description": "Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.\n\nSeries newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.",
         "operationId": "history",
         "parameters": [
           {
@@ -7540,28 +7564,6 @@
             }
           },
           {
-            "description": "Only games on this patch, e.g. \"16.14\".",
-            "in": "query",
-            "name": "patch",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 20,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Only games on this patch, e.g. \"16.14\".",
-              "examples": [
-                "16.14"
-              ],
-              "title": "Patch"
-            }
-          },
-          {
             "description": "Only games where this champion was picked or banned by either team.",
             "in": "query",
             "name": "champion",
@@ -7584,6 +7586,24 @@
             }
           },
           {
+            "description": "With `champion`: only games where the team did this with it. `picked`, `banned`, `first_picked` and `banned_against` (the opponent banned it) are the games /habits counts; `first_clear` the games of `first_clears` in /objectives.",
+            "in": "query",
+            "name": "how",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/HistoryHow"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With `champion`: only games where the team did this with it. `picked`, `banned`, `first_picked` and `banned_against` (the opponent banned it) are the games /habits counts; `first_clear` the games of `first_clears` in /objectives.",
+              "title": "How"
+            }
+          },
+          {
             "description": "Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error.",
             "in": "query",
             "name": "player",
@@ -7603,6 +7623,28 @@
             }
           },
           {
+            "description": "Only games on this patch, e.g. \"16.14\".",
+            "in": "query",
+            "name": "patch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games on this patch, e.g. \"16.14\".",
+              "examples": [
+                "16.14"
+              ],
+              "title": "Patch"
+            }
+          },
+          {
             "description": "Only the team's games on this side.",
             "in": "query",
             "name": "side",
@@ -7618,6 +7660,26 @@
               ],
               "description": "Only the team's games on this side.",
               "title": "Side"
+            }
+          },
+          {
+            "description": "Only this game of the series, 1-5.",
+            "in": "query",
+            "name": "game_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 5,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this game of the series, 1-5.",
+              "title": "Game Number"
             }
           },
           {

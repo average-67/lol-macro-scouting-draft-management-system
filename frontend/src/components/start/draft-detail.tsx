@@ -70,7 +70,7 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
         champion: c.champion,
         share: c.picked,
         league: c.league,
-        verb: 'picked',
+        how: 'picked',
       }))}
     />
   )
@@ -85,7 +85,7 @@ function BanBars({ h }: { h: HabitsOut }) {
         .filter((c) => c.banned.count > 0)
         .sort((a, b) => b.banned.count - a.banned.count)
         .slice(0, 10)
-        .map((c) => ({ champion: c.champion, share: c.banned, verb: 'banned' }))}
+        .map((c) => ({ champion: c.champion, share: c.banned, how: 'banned' }))}
     />
   )
 }

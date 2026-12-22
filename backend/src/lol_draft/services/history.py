@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import detail_team_rows
-from lol_draft.schemas.enums import FirstThing, GameResult, Side, StepKind
+from lol_draft.dao.build_reads import detail_team_rows, jungle_first_clears
+from lol_draft.schemas.enums import FirstThing, GameResult, HistoryHow, Side, StepKind
 from lol_draft.schemas.history import EarlyGoal, HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
@@ -30,7 +30,9 @@ def series_keys(conn: Connection, slugs: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def _game(r: TeamGame, theirs: TeamGame, early: list[EarlyGoal]) -> HistoryGame:
+def _game(
+    r: TeamGame, theirs: TeamGame, early: list[EarlyGoal], first_clear: str | None
+) -> HistoryGame:
     red = r.team if r.red else r.opponent
     return HistoryGame(
         number=r.number,
@@ -54,6 +56,7 @@ def _game(r: TeamGame, theirs: TeamGame, early: list[EarlyGoal]) -> HistoryGame:
             )
             for seq, kind, team, champion, role in r.steps
         ],
+        first_clear=first_clear,
         early=early,
     )
 
@@ -112,6 +115,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
         if r.team == team:
             by_series[r.series].append(r)
     early = _early(conn, team, window)
+    clears = jungle_first_clears(conn, window)
     matches = []
     for series, played in by_series.items():
         if series not in keys:  # a team whose slug another team took
@@ -127,7 +131,14 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
                 won=2 * won > len(played),
                 replay=keys[series] in replayed,
                 games=[
-                    _game(r, theirs[r.game, played[0].opponent], early.get(r.game, []))
+                    _game(
+                        r,
+                        theirs[r.game, played[0].opponent],
+                        early.get(r.game, []),
+                        clears[r.game, team][0]
+                        if r.game in early and (r.game, team) in clears
+                        else None,
+                    )
                     for r in played
                 ],
             )
@@ -143,23 +154,44 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     )
 
 
-def _has(g: HistoryGame, champion: str) -> bool:
-    return champion in (*g.picks, *g.bans, *g.their_picks, *g.their_bans)
+# the champions of a game a `how` counts, the way /habits and `first_clears` count them
+def _named(g: HistoryGame, how: HistoryHow | None) -> set[str | None]:
+    picks = [s.champion for s in g.steps if s.kind == StepKind.pick and s.team == g.side]
+    match how:
+        case HistoryHow.picked:
+            return set(picks)
+        case HistoryHow.first_picked:
+            return set(picks[:1])
+        case HistoryHow.banned:
+            return set(g.bans)
+        case HistoryHow.banned_against:
+            return set(g.their_bans)
+        case HistoryHow.first_clear:
+            return {g.first_clear}
+        case None:
+            return {*g.picks, *g.bans, *g.their_picks, *g.their_bans}
+
+
+def _of_the_cut(g: HistoryGame, cut: Cut) -> bool:
+    return (
+        cut.patch in (None, g.patch)
+        and cut.side in (None, g.side)
+        and cut.game_number in (None, g.number)
+        and cut.result in (None, GameResult.won if g.won else GameResult.lost)
+    )
 
 
 # `player` and `champion` together: the player played that champion; `player` alone: played
 def _kept(g: HistoryGame, cut: Cut) -> bool:
-    if cut.patch and g.patch != cut.patch:
+    if not _of_the_cut(g, cut):
         return False
-    if cut.side and g.side != cut.side:
+    if cut.how and cut.champion not in _named(g, cut.how):
         return False
-    if cut.result and g.won != (cut.result is GameResult.won):
-        return False
+    if cut.player and cut.champion:
+        return (cut.champion, cut.player) in zip(g.picks, g.players, strict=True)
     if cut.player:
-        if cut.champion:
-            return (cut.champion, cut.player) in zip(g.picks, g.players, strict=True)
         return cut.player in g.players
-    return not cut.champion or _has(g, cut.champion)
+    return not cut.champion or cut.champion in _named(g, cut.how)
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,11 +202,13 @@ class Cut:
     player: str | None = None
     side: Side | None = None
     result: GameResult | None = None
+    how: HistoryHow | None = None  # what the team did with `champion`
+    game_number: int | None = None
 
 
 # the stored answer cut to an opponent, a champion on either side's picks or bans (with `player`:
-# one he played), a patch, a player, a side, a result; the series scores keep the games of the
-# whole window
+# one he played; with `how`: what the team did with it), a patch, a player, a side, a game, a
+# result; the series scores keep the games of the whole window
 def cut(out: HistoryOut, by: Cut) -> HistoryOut:
     if by == Cut():
         return out

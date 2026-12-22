@@ -33,7 +33,7 @@ it('writes no percentage for fewer than 8 games', () => {
           },
         ]}
       />
-      <IconTiles label="i" items={[{ champion: 'Jax', share: one, league: one }]} />
+      <IconTiles label="i" items={[{ champion: 'Jax', share: one, league: one, how: 'picked' }]} />
       <FearlessStrip rows={[{ champion: 'Jax', team: [one] } as never]} />
     </>,
   )
