@@ -16,6 +16,6 @@ export const shareText = (s: Share, unit = 'games') =>
 export const measureText = (value: number, unitWord: string, games: Share, digits = 1) =>
   games.total === 0
     ? NONE
-    : `${value.toFixed(digits)}${unitWord ? ` ${unitWord}` : ''} (${xOfN(games)})`
+    : `${value.toFixed(digits)}${unitWord && unitWord !== '%' ? ' ' : ''}${unitWord} (${xOfN(games)})`
 
 export const percent = (s: Share) => Math.round(pct(s))

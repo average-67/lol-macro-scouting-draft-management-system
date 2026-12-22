@@ -24,7 +24,7 @@ describe('TraitList', () => {
       <TraitList traits={[trait({}), trait({ trait: 'damage_share', rank: 10, value: 0.25 })]} />,
     )
     expect(screen.getByText('1.90 per min (18 of 20 games)')).toBeTruthy()
-    expect(screen.getByText('25 % (18 of 20 games)')).toBeTruthy()
+    expect(screen.getByText('25% (18 of 20 games)')).toBeTruthy()
     expect(screen.getAllByText(/rank \d+ of 20 in the role/)).toHaveLength(2)
     expect(screen.getAllByText(/^holds /)).toHaveLength(1)
     expect(screen.getByText('holds trait_vision_per_min')).toBeTruthy()

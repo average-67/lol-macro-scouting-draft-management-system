@@ -3,9 +3,7 @@ import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
-import { measureText, pct, shareText } from '@/lib/stats/count'
-import { counted } from '../accuracy/accuracy-model'
-import type { AccuracyRow } from '@/api/generated'
+import { measureText } from '@/lib/stats/count'
 import { Holds } from '../shared/holds'
 import { Share } from '../shared/share'
 import { Block } from '../shared/layout'
@@ -18,7 +16,7 @@ function FlagValue({ f }: { f: Flag }) {
   return (
     <span className={greyClass(games)}>
       {measureText(m.value, m.unit, games, m.digits)}
-      {m.league !== undefined && `, league ${m.league}`}
+      {m.league !== undefined && m.league !== '0' && `, league ${m.league}`}
     </span>
   )
 }
@@ -37,31 +35,26 @@ function CountLine({ f }: { f: Flag }) {
   )
 }
 
-const dot = 'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full'
-
-/** "Beats the plain guess": ours and a plain guess on the same unseen tries, two dots on one track, each with x of n. */
-function GuessDumbbell({ row }: { row: AccuracyRow }) {
-  if (!counted(row)) return null
-  const a = pct(row.ours)
-  const b = pct(row.guess)
+/** One call: its name and test once, then each player it is about. The test itself is on /accuracy. */
+function Call({ flags }: { flags: Flag[] }) {
+  const [first] = flags
   return (
-    <span className={`mt-1 grid gap-1 ${greyClass(row.ours)}`}>
-      <span className="flex items-center gap-2 text-label text-muted-foreground">
-        {row.better ? 'Beats the plain guess' : 'Does not beat the plain guess'}
-      </span>
-      <span className="relative block h-3 rounded-full bg-track">
-        <span
-          aria-hidden
-          className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-muted-foreground"
-          style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(a - b)}%` }}
-        />
-        <span aria-hidden className={`${dot} bg-chart-2`} style={{ left: `${b}%` }} />
-        <span aria-hidden className={`${dot} bg-chart-1`} style={{ left: `${a}%` }} />
-      </span>
-      <span className="text-label tabular-nums text-muted-foreground">
-        Ours {shareText(row.ours, 'tries')}, plain guess {shareText(row.guess, 'tries')}
-      </span>
-    </span>
+    <li className="py-2">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-medium">{flagLabel({ kind: first.kind, subject: null })}</span>
+        {!first.subject && <FlagValue f={first} />}
+        <Holds kind={first.kind} className="ml-auto" />
+      </div>
+      {first.subject && (
+        <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+          {flags.map((f) => (
+            <li key={f.subject}>
+              {f.subject} <FlagValue f={f} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   )
 }
 
@@ -69,27 +62,14 @@ function GuessDumbbell({ row }: { row: AccuracyRow }) {
 export function HeldCalls({ team, window }: { team: string; window: string }) {
   const flags = useFlags(team, { window })
   const table = useAccuracyTable().data
-  const rowOf = (kind: string) => table?.rows.find((r) => r.kind === kind)
   const held = heldFlags(ok(flags.data)?.flags, table?.rows)
   if (held.length === 0) return null
+  const kinds = [...new Set(held.map((f) => f.kind))]
   return (
     <Block title="Calls that held up" sub="Each was tested on games it had not seen">
       <ul className="divide-y divide-border">
-        {held.map((f) => (
-          <li
-            key={`${f.kind}-${f.subject}`}
-            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
-          >
-            <span className="min-w-0">
-              <span className="font-medium">{flagLabel(f)}</span> <FlagValue f={f} />
-            </span>
-            <Holds kind={f.kind} />
-            {rowOf(f.kind) && (
-              <span className="basis-full">
-                <GuessDumbbell row={rowOf(f.kind)!} />
-              </span>
-            )}
-          </li>
+        {kinds.map((kind) => (
+          <Call key={kind} flags={held.filter((f) => f.kind === kind)} />
         ))}
       </ul>
     </Block>
