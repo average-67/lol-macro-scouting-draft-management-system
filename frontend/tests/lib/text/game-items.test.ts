@@ -14,8 +14,8 @@ describe('gameItems', () => {
       matches: [{ key: 'k1', opponent: 'lyon', games: [game(1, true), game(2, false)] }],
     } as unknown as HistoryOut
     expect(gameItems(h, () => 'LYON')).toEqual([
-      { id: 'k1:1', date: '2026-03-05', label: '2026-03-05 vs LYON, game 1, won' },
-      { id: 'k1:2', date: '2026-03-05', label: '2026-03-05 vs LYON, game 2, lost' },
+      { id: 'k1:1', date: '2026-03-05', label: '5 Mar 2026 vs LYON, game 1, won' },
+      { id: 'k1:2', date: '2026-03-05', label: '5 Mar 2026 vs LYON, game 2, lost' },
     ])
   })
 })

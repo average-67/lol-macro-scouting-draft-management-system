@@ -22,7 +22,7 @@ export function PickIcon({ name, size = 24, count, className }: PickIconProps) {
       aria-label={`Filter by ${name}`}
       onClick={() => toggle(name)}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-ring',
+        'inline-flex cursor-pointer items-center gap-1.5 rounded-sm p-0.5 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
         on && 'bg-accent-tint',
         className,
       )}

@@ -1,4 +1,5 @@
 import type { HistoryOut } from '@/api/generated'
+import { shortDate } from './history-text'
 
 export type GameItem = { id: string; label: string; date?: string; divider?: boolean }
 
@@ -35,13 +36,13 @@ export function withMarkers(items: GameItem[], markers: Marker[]): GameItem[] {
   return items.flatMap((g, k) => [...(at.get(k) ?? []), g]).concat(at.get(items.length) ?? [])
 }
 
-/** One line per listed game of /history: "2026-03-05 vs lyon, game 2, won". */
+/** One line per listed game of /history: "5 Mar 2026 vs lyon, game 2, won". */
 export function gameItems(h: HistoryOut, name: (slug: string) => string = (s) => s): GameItem[] {
   return h.matches.flatMap((s) =>
     s.games.map((g) => ({
       id: `${s.key}:${g.number}`,
       date: g.date,
-      label: `${g.date} vs ${name(s.opponent)}, game ${g.number}, ${g.won ? 'won' : 'lost'}`,
+      label: `${shortDate(g.date)} vs ${name(s.opponent)}, game ${g.number}, ${g.won ? 'won' : 'lost'}`,
     })),
   )
 }
