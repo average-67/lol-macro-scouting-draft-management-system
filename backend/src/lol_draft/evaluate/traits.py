@@ -12,15 +12,17 @@ from statistics import fmean
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.stats import cluster_statistic
 from lol_draft.core.traits import MIN_GAMES, SPECS, TraitSpec, residuals, spearman
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import detail_player_rows
+from lol_draft.evaluate.bootstrap import benjamini_hochberg, cluster_statistic
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.traits import measures
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from sqlalchemy import Engine
 
 DRAWS = 500
@@ -37,18 +39,21 @@ class Pair:
     after: tuple[float, float]
 
 
-def pairs(rows: list[dict], spec: TraitSpec, found: dict) -> list[Pair]:
-    cells: dict[tuple[str, str], list[float]] = defaultdict(list)
-    wins: dict[tuple[str, str], list[float]] = defaultdict(list)
-    roles: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
-    season: dict[str, int] = {}
-    order: dict[str, dict[str, None]] = defaultdict(dict)
+type Key = tuple[str, str]  # player, event
+
+
+# (player, event) -> his mean less the mean of his role in the event, and his win share. `until`:
+# a player's games of an event from his next event's first game on are not counted
+def values(
+    rows: list[dict], spec: TraitSpec, found: dict, until: dict[Key, datetime] | None = None
+) -> dict[Key, tuple[float, float]]:
+    cells: dict[Key, list[float]] = defaultdict(list)
+    wins: dict[Key, list[float]] = defaultdict(list)
+    roles: dict[Key, Counter[str]] = defaultdict(Counter)
     for r in rows:
-        if r["placeholder"] or not r["role"]:
-            continue
         key = (r["player"], r["event"])
-        order[r["player"]].setdefault(r["event"])
-        season[r["event"]] = r["season"]
+        if until and key in until and r["started_at"] >= until[key]:
+            continue
         roles[key][r["role"]] += 1
         wins[key].append(float(bool(r["win"])))
         if (v := found[r["game"], r["player"]].get(spec.key)) is not None:
@@ -58,22 +63,34 @@ def pairs(rows: list[dict], spec: TraitSpec, found: dict) -> list[Pair]:
     peers: dict[tuple[str, str], list[float]] = defaultdict(list)
     for (player, event), m in means.items():
         peers[event, role_of[player, event]].append(m)
-
-    def value(who: str, at: str) -> tuple[float, float]:
-        mean = means[who, at] - fmean(peers[at, role_of[who, at]])
-        return mean, fmean(wins[who, at])
-
-    out = []
-    for player, events in order.items():
-        kept = [
-            e
-            for e in events
-            if (player, e) in means and len(peers[e, role_of[player, e]]) >= MIN_CELL
-        ]
-        out += [
-            Pair(player, season[b], value(player, a), value(player, b)) for a, b in pairwise(kept)
-        ]
+    out = {}
+    for key, m in means.items():
+        cell = peers[key[1], role_of[key]]
+        if len(cell) >= MIN_CELL:
+            out[key] = (m - fmean(cell), fmean(wins[key]))
     return out
+
+
+# Events overlap: the games of the earlier event a player played after his next event began are not
+# history for it, so the value before counts only the games up to that start.
+def pairs(rows: list[dict], spec: TraitSpec, found: dict) -> list[Pair]:
+    rows = [r for r in rows if r["role"] and not r["placeholder"]]
+    first: dict[str, dict[str, dict]] = defaultdict(dict)  # player -> event -> his first game
+    for r in rows:
+        first[r["player"]].setdefault(r["event"], r)
+    full = values(rows, spec, found)
+    steps = [
+        (player, a, b)
+        for player, events in first.items()
+        for a, b in pairwise(e for e in events if (player, e) in full)
+    ]
+    until = {(player, a): first[player][b]["started_at"] for player, a, b in steps}
+    cut = values(rows, spec, found, until)
+    return [
+        Pair(player, first[player][b]["season"], cut[player, a], full[player, b])
+        for player, a, b in steps
+        if (player, a) in cut
+    ]
 
 
 def correlation(found: list[Pair]) -> float | None:
@@ -102,20 +119,18 @@ def traits_tests(build: Engine) -> list[TestNote]:
     for spec in SPECS:
         mine = [p for p in pairs(rows, spec, found) if p.season == latest]
         scored.append((spec, mine, resampled(mine) if mine else None))
-    # Benjamini-Hochberg: the largest rank i with p(i) <= q i / m passes, and every smaller p
-    ps = sorted(s[3] for _, _, s in scored if s)
-    cut = max((p for i, p in enumerate(ps, 1) if p <= Q * i / len(ps)), default=0.0)
+    passed = benjamini_hochberg([s[3] if s else None for _, _, s in scored], Q)
     out = []
-    for spec, mine, stats in scored:
+    for (spec, mine, stats), ok in zip(scored, passed, strict=True):
         key = CheckKey(f"trait_{spec.key}")
         if stats is None:
             out.append(TestNote(key=key, evidence=Evidence.untested, season=latest))
             continue
-        rho, low, high, p = stats
+        rho, low, high, _ = stats
         out.append(
             TestNote(
                 key=key,
-                evidence=Evidence.repeats if p <= cut and low > 0 else Evidence.history,
+                evidence=Evidence.repeats if ok and low > 0 else Evidence.history,
                 statistic=TestStatistic.correlation,
                 value=round(rho, 4),
                 low=round(low, 4),

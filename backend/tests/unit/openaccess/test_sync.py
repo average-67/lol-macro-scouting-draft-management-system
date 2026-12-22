@@ -277,6 +277,30 @@ def test_a_series_on_another_data_model_gets_its_own_fields(tmp_path: Path) -> N
     }
 
 
+def test_an_older_series_does_not_narrow_the_fields_of_later_ones(tmp_path: Path) -> None:
+    class Recording(VersionedClient):
+        def ask(self, url: str, text: str) -> dict:
+            out = super().ask(url, text)
+            if url == STATE and '"mid"' in text and "{ version }" not in text:
+                self.mid = text
+            return out
+
+    client = Recording([_node("old", 300), _node("mid", 100), _node("new", 5)], finished=set())
+    sync(client, Store(tmp_path / "lol", "lol"), now=NOW)
+    assert "finished" in client.mid
+
+
+def test_a_newest_series_without_a_version_does_not_end_the_sync(tmp_path: Path) -> None:
+    class NoNewest(FakeClient):
+        def ask(self, url: str, text: str) -> dict:
+            return {"data": {}} if url != CENTRAL and '"new"' in text else super().ask(url, text)
+
+    store = Store(tmp_path / "lol", "lol")
+    counts = sync(NoNewest([_node("old", 300), _node("new", 5)], finished=set()), store, now=NOW)
+    assert store.state("old") is not None
+    assert counts["unfinished"] >= 1
+
+
 def test_a_series_without_a_state_has_no_version(tmp_path: Path) -> None:
     class Empty(FakeClient):
         def ask(self, url: str, text: str) -> dict:

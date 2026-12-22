@@ -1,4 +1,5 @@
-from lol_draft.evaluate.role_accuracy import MIN_OTHER_GAMES, role_accuracy, to_markdown
+from lol_draft.evaluate.markdown import roles
+from lol_draft.evaluate.role_accuracy import MIN_OTHER_GAMES, role_accuracy
 
 
 def _game(game: str, series: str, number: int) -> dict:
@@ -32,12 +33,12 @@ def test_champion_check_leaves_the_game_out_and_needs_enough_other_games() -> No
     players += [_p("g1", "z", "Rare", "mid", "mid")]
     r = role_accuracy(games, players)
     assert (r.champion["rule"].agree, r.champion["rule"].total) == (MIN_OTHER_GAMES, n)
-    assert "Rare" not in to_markdown(r)
-    assert f"{MIN_OTHER_GAMES}/{n} playergames" in to_markdown(r)
+    assert "Rare" not in roles(r)
+    assert f"{MIN_OTHER_GAMES}/{n} playergames" in roles(r)
 
 
 def test_markdown_gives_every_number_with_its_sample() -> None:
-    text = to_markdown(role_accuracy([_game("g1", "s", 1)], [_p("g1", "x", "Ahri", "mid", "mid")]))
+    text = roles(role_accuracy([_game("g1", "s", 1)], [_p("g1", "x", "Ahri", "mid", "mid")]))
     assert "1/1 playergames" in text
     assert "0/0 pairs of games" in text
 

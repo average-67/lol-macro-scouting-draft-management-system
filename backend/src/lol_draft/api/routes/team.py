@@ -16,10 +16,10 @@ from lol_draft.api.deps import (
     RowCutFilter,
     SidePartFilter,
     TeamFilters,
-    TeamPath,
-    problem,
 )
+from lol_draft.api.params import TeamPath
 from lol_draft.api.policy import Filters, Matchup
+from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import HISTORY_NOTE
 from lol_draft.core.part import WHOLE, Part

@@ -8,9 +8,11 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.stats import cluster_bootstrap, shrink_mean
+from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import detail_team_rows
+from lol_draft.evaluate.bootstrap import cluster_bootstrap
+from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.objectives import K, measured
@@ -74,7 +76,7 @@ def dragon_events_test(build: Engine) -> TestNote:
         return TestNote(key=key, evidence=Evidence.untested, season=season)
     return TestNote(
         key=key,
-        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        evidence=evidence_of(span),
         statistic=TestStatistic.gain,
         value=round(sum(x for x, _ in clusters) / games, 6),
         low=round(span[0], 6),

@@ -7,19 +7,15 @@ from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rating import READY
 from lol_draft.evaluate.ban_impact import ban_impact_test
-from lol_draft.evaluate.evaluation import (
-    Played,
-    Report,
-    _league_list,
-    _Score,
-    _score_game,
-    _team_list,
-    evaluate,
-    served_markdown,
-    to_markdown,
-)
+from lol_draft.evaluate.draft_lists import score_game
+from lol_draft.evaluate.draft_score import Report, Score
+from lol_draft.evaluate.draft_walk import evaluate
+from lol_draft.evaluate.markdown import draft_lists, served
+from lol_draft.evaluate.plain_lists import league_list, team_list
+from lol_draft.evaluate.played import Played
 from lol_draft.evaluate.shrink import _season, shrink_test
-from lol_draft.evaluate.win_estimate import _draft_gaps, win_draft_test, win_estimate_test
+from lol_draft.evaluate.win_draft import _draft_gaps, win_draft_test
+from lol_draft.evaluate.win_estimate import win_estimate_test
 from lol_draft.schemas.drafter import Option
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope, TestStatistic
 from lol_draft.schemas.evaluation import EvalRow, TestNote
@@ -125,9 +121,9 @@ def test_ban_names_gone_scores_the_shown_list_when_league_list_is_short(
         }
         for step in ORDER
     ]
-    score = _Score()
+    score = Score()
 
-    _score_game(
+    score_game(
         drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 2026), score
     )
 
@@ -169,8 +165,8 @@ def test_role_first_counts_either_role_of_a_double_pick(monkeypatch: pytest.Monk
         draft.append(
             {"game": "g", "team": team, "kind": step.kind, "champion": f"c{step.seq}", "role": role}
         )
-    score = _Score()
-    _score_game(
+    score = Score()
+    score_game(
         drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 1), score
     )
     hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
@@ -189,8 +185,8 @@ def test_role_first_ignores_a_pick_followed_by_a_ban(monkeypatch: pytest.MonkeyP
         draft.append(
             {"game": "g", "team": team, "kind": step.kind, "champion": f"c{step.seq}", "role": role}
         )
-    score = _Score()
-    _score_game(
+    score = Score()
+    score_game(
         drafter, Played(draft, {}, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 1), score
     )
     hits = [v for k, v in score.ours.items() if k[1] == EvalKind.role_first]
@@ -224,10 +220,10 @@ def test_scored_games_seat_each_player_by_the_role_they_drafted(
         )
     lineup = {("a", "c7"): "a-top", ("b", "c8"): "b-top"}
 
-    _score_game(
+    score_game(
         Drafter(Counts()),
         Played(draft, lineup, set(), {("s", "a"): set(), ("s", "b"): set()}, "s", 2026),
-        _Score(),
+        Score(),
     )
 
     seats = seen_lineups[0]
@@ -263,12 +259,12 @@ def test_report_gives_series_spans_and_hits_patch_by_patch(tmp_path: Path) -> No
 
 def test_the_team_list_keeps_the_teams_own_picks_ahead_of_the_leagues() -> None:
     c = counts()
-    own = _team_list(c, US, 1, "top", set())
+    own = team_list(c, US, 1, "top", set())
     assert own[0] == "Aatrox"
-    assert _team_list(c, US, 1, "top", {"Aatrox"})[0] != "Aatrox"
-    assert _team_list(c, US, 1, None, set())[:2] == ["Kayn", "Yone"]
-    unknown = _team_list(c, "nobody", 1, None, set())
-    assert set(unknown) == set(_league_list(c, "ban", 1, None, set()))
+    assert team_list(c, US, 1, "top", {"Aatrox"})[0] != "Aatrox"
+    assert team_list(c, US, 1, None, set())[:2] == ["Kayn", "Yone"]
+    unknown = team_list(c, "nobody", 1, None, set())
+    assert set(unknown) == set(league_list(c, "ban", 1, None, set()))
 
 
 def test_markdown_shows_the_span_and_the_patch_table() -> None:
@@ -290,7 +286,7 @@ def test_markdown_shows_the_span_and_the_patch_table() -> None:
         spans={(2026, EvalKind.pick_in_list, 1, Scope.all, 5): (0.5, 0.9)},
         patches=[("16.1", EvalKind.pick_in_list, 1, 8, 10)],
     )
-    text = to_markdown([row], report)
+    text = draft_lists([row], report)
     assert "8/10 (50%-90%)" in text
     assert "| 16.1 |" in text
     assert "8/10" in text.split("per patch", 1)[1]
@@ -365,10 +361,10 @@ def test_the_served_tests_are_listed_with_their_counts() -> None:
         high=0.7,
         hit=Share(count=138, total=210),
     )
-    text = served_markdown([note])
+    text = served([note])
     assert "| lane_flag | repeats | share 0.657 [0.5854, 0.7] | hit 138/210 |" in text
     small = note.model_copy(update={"value": -5.9e-05, "low": None, "high": None})
-    assert "share -0.000059 |" in served_markdown([small])
+    assert "share -0.000059 |" in served([small])
 
 
 def test_the_win_estimate_is_called_walk_forward_and_binned(tmp_path: Path) -> None:

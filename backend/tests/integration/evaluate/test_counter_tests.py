@@ -1,4 +1,5 @@
-from typing import TYPE_CHECKING
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.traits import SPECS
@@ -6,10 +7,11 @@ from lol_draft.core.windows import ALL
 from lol_draft.evaluate.events import dragon_cells
 from lol_draft.evaluate.flags import flag_cells, flags_test
 from lol_draft.evaluate.protect import protect_cells, protect_test
-from lol_draft.evaluate.traits import Pair, correlation, traits_tests
+from lol_draft.evaluate.shrink import _season
+from lol_draft.evaluate.traits import Pair, correlation, pairs, traits_tests
 from lol_draft.schemas.enums import CheckKey, TraitKey
 from lol_draft.services.rows import team_games
-from support.build_db import BuildDb, Side
+from support.build_db import START, BuildDb, Side
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -115,3 +117,66 @@ def test_every_trait_has_a_test_and_a_spec(tmp_path: Path) -> None:
     assert [n.key for n in notes] == [CheckKey(f"trait_{s.key}") for s in SPECS]
     assert {s.key for s in SPECS} == set(TraitKey)
     assert {n.evidence for n in notes} == {Evidence.untested}
+
+
+# E2 opens while E1 is still running: a's bans in E1's last games come after E2 began
+def test_flags_ignore_games_of_an_earlier_event_played_after_the_next_one_began(
+    tmp_path: Path,
+) -> None:
+    db = BuildDb()
+    late = START + timedelta(days=30)
+    for i in range(8):
+        bans = ["Zed"] if i == 0 else []
+        db.game(Side("a", A5, bans=bans), Side("b", B5), event="E1", when=START + timedelta(days=i))
+    for i in range(6):
+        db.game(Side("a", A5), Side("b", B5), event="E2", when=late + timedelta(days=i))
+        db.game(
+            Side("a", A5, bans=["Zed"]),
+            Side("b", B5),
+            event="E1",
+            when=late + timedelta(days=i, hours=1),
+        )
+    with db.write(tmp_path / "build.duckdb").connect() as conn:
+        cells, teams = flag_cells(team_games(conn, ALL))
+    assert (cells, teams) == ({}, set())
+
+
+def test_games_that_start_together_are_no_history_for_each_other(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(7):
+        db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=i))
+    for _ in range(2):  # the eighth and ninth game of both teams
+        db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=9))
+    build = db.write(tmp_path / "build.duckdb")
+    with build.connect() as conn:
+        rows = team_games(conn, ALL)
+    assert protect_cells(rows) == {}
+    assert _season(rows, (80,)) == {}
+
+
+def _trait_rows(second: datetime) -> list[dict[str, Any]]:
+    return [
+        {
+            "player": f"p{p}",
+            "event": event,
+            "season": 2026,
+            "started_at": at + timedelta(days=i),
+            "game": f"{event}-{at}-{i}",
+            "role": "mid",
+            "placeholder": False,
+            "win": i % 2 == 0,
+            "v": float(p),
+        }
+        for p in range(3)
+        for event, at in (("E1", START), ("E2", second))
+        for i in range(8)
+    ]
+
+
+# E1 lasts eight days: only an E2 that opens after it leaves its eight games as history
+def test_a_players_games_after_his_next_event_began_are_not_the_value_before_it() -> None:
+    spec = SPECS[0]
+    for second, expected in ((START + timedelta(days=30), 3), (START + timedelta(days=4), 0)):
+        rows = _trait_rows(second)
+        found = {(r["game"], r["player"]): {spec.key: r["v"]} for r in rows}
+        assert len(pairs(rows, spec, found)) == expected

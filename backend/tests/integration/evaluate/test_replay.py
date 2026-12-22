@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.evaluate.evaluation import evaluate
+from lol_draft.evaluate.draft_walk import evaluate
 from lol_draft.schemas.enums import EvalKind, Scope
 from support.grid import FakeGrid, FakeTeam, build_of, game
 

@@ -1,4 +1,4 @@
-from lol_draft.core.stats import cluster_bootstrap, cluster_gain
+from lol_draft.evaluate.bootstrap import cluster_bootstrap, cluster_gain
 
 
 def test_bootstrap_span_is_fixed_by_the_seed_and_holds_the_pooled_rate() -> None:

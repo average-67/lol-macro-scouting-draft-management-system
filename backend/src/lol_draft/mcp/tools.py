@@ -1,6 +1,3 @@
-# The tools: one per read endpoint of the API, the same names in the VALORANT app where the
-# feature exists in both. Parameters are the endpoint's own query parameters.
-
 from dataclasses import dataclass, field
 
 type Prop = dict[str, object]
@@ -13,13 +10,19 @@ WINDOW: Prop = {
 OPPONENT: Prop = {"type": "string", "description": "The other team's slug from list_teams."}
 SIDE: Prop = {"type": "string", "enum": ["blue", "red"], "description": "Only games on this side."}
 GAME: Prop = {"type": "integer", "minimum": 1, "maximum": 5, "description": "Only this game, 1-5."}
+PLAYER: Prop = {"type": "string", "description": "Only this player."}
+ROLE: Prop = {
+    "type": "string",
+    "enum": ["top", "jungle", "mid", "bot", "support"],
+    "description": "Only this role.",
+}
 
 
 @dataclass(frozen=True)
 class Tool:
     name: str
     description: str
-    path: str  # the endpoint; {team} and {series} come from the arguments
+    path: str
     properties: dict[str, Prop] = field(default_factory=dict)
     required: tuple[str, ...] = ()
     count_note: str | None = "Every share comes as count of total; the client greys a small total."
@@ -39,14 +42,19 @@ class Tool:
         }
 
 
-def _team(name: str, description: str, feature: str, extra: dict[str, Prop] | None = None) -> Tool:
+def _team(
+    name: str,
+    description: str,
+    feature: str,
+    extra: dict[str, Prop] | None = None,
+    required: tuple[str, ...] = (),
+) -> Tool:
     props = {"team": TEAM, "window": WINDOW, **(extra or {})}
-    return Tool(name, description, f"/api/teams/{{team}}/{feature}", props, ("team",))
+    return Tool(name, description, f"/api/teams/{{team}}/{feature}", props, ("team", *required))
 
 
 def _pair(name: str, description: str, feature: str) -> Tool:
-    props = {"team": TEAM, "opponent": OPPONENT, "window": WINDOW}
-    return Tool(name, description, f"/api/teams/{{team}}/{feature}", props, ("team", "opponent"))
+    return _team(name, description, feature, {"opponent": OPPONENT}, ("opponent",))
 
 
 TOOLS = (
@@ -67,7 +75,7 @@ TOOLS = (
             "champion": {"type": "string", "description": "Only games with this champion."},
             "patch": {"type": "string", "description": 'Only games on this patch, e.g. "16.14".'},
             "player": {"type": "string", "description": "Only games this player played."},
-            "side": {"type": "string", "enum": ["blue", "red"], "description": "Only this side."},
+            "side": SIDE,
             "result": {
                 "type": "string",
                 "enum": ["won", "lost"],
@@ -96,7 +104,13 @@ TOOLS = (
         "get_players",
         "A team's lineup with each player's champion pool.",
         "players",
-        {"side": SIDE, "game_number": GAME},
+        {
+            "side": SIDE,
+            "game_number": GAME,
+            "player": PLAYER,
+            "role": ROLE,
+            "champion": {"type": "string", "description": "Only the pool rows on this champion."},
+        },
     ),
     _team(
         "get_habits",
@@ -105,8 +119,18 @@ TOOLS = (
         {"side": SIDE, "game_number": GAME},
     ),
     _team("get_flags", "Calls about a team that held up: bans, side, traits.", "flags"),
-    _team("get_objectives", "A team's turrets, dragons, vision and jungle start.", "objectives"),
-    _team("get_economy", "A team's gold lead at 15:00 and lane and player economy.", "economy"),
+    _team(
+        "get_objectives",
+        "A team's turrets, dragons, vision and jungle start.",
+        "objectives",
+        {"side": SIDE},
+    ),
+    _team(
+        "get_economy",
+        "A team's gold lead at 15:00 and lane and player economy.",
+        "economy",
+        {"side": SIDE, "player": PLAYER, "role": ROLE},
+    ),
     Tool(
         "get_accuracy",
         "How often each call the app makes came true on unseen games, and what is only a record.",

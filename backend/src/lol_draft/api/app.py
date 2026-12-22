@@ -13,8 +13,8 @@ from starlette.exceptions import HTTPException
 
 from lol_draft.api.body import BodyLimit
 from lol_draft.api.cache import AnswerCache, Next
-from lol_draft.api.deps import GATES
 from lol_draft.api.errors import error_response, install_handlers
+from lol_draft.api.responses import GATES
 from lol_draft.api.routes import routers
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 
 TITLE = "lol-draft"
 VERSION = "0.1.0"
+CACHED = 256  # GET answers kept in memory; the app database is read-only while the app runs
+WINDOW_S = 60.0  # the rate limit counts requests per client in this many seconds
+MAX_CLIENTS = 10_000
 DESCRIPTION = """
 League of Legends draft preparation for coaches: scouting reports, map play, a live Fearless
 draft board and series ledger, built on the GRID esports data.
@@ -93,9 +96,35 @@ TAGS = [
     },
     {"name": "champions", "description": "One champion's lane answers."},
 ]
-CACHED = 256
-WINDOW_S = 60.0
-MAX_CLIENTS = 10_000
+ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}, 422: {"model": ErrorOut}}
+
+
+def _base() -> FastAPI:
+    app = FastAPI(
+        title=TITLE,
+        version=VERSION,
+        description=DESCRIPTION,
+        openapi_tags=TAGS,
+        responses=ERRORS | GATES,
+        separate_input_output_schemas=False,
+        generate_unique_id_function=lambda route: route.name,
+    )
+    for router in routers():
+        app.include_router(router)
+    return app
+
+
+# read what the first request would, then freeze those long-lived tables: a full garbage
+# collection over them paused a request by 43-48 ms
+def warm(app: FastAPI) -> None:
+    app.state.catalog.warm()
+    app.state.counters.warm()
+    gc.freeze()
+
+
+# the routes read the app database only through dependencies, so the schema needs none
+def contract() -> dict[str, Any]:
+    return _base().openapi()
 
 
 def _password_gate(app: FastAPI, password: str) -> None:
@@ -119,8 +148,7 @@ def _password_gate(app: FastAPI, password: str) -> None:
         )
 
 
-# the proxy's header when the settings name one (the host overwrites it); generic forwarding
-# headers are user-controlled
+# only the proxy's header named in settings: generic forwarding headers are user-controlled
 def _client(request: Request, header: str | None) -> str:
     named = request.headers.get(header, "").strip() if header else ""
     return named or (request.client.host if request.client else "")
@@ -161,39 +189,6 @@ def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:
     )
 
 
-ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}, 422: {"model": ErrorOut}}
-
-
-def _base() -> FastAPI:
-    app = FastAPI(
-        title=TITLE,
-        version=VERSION,
-        description=DESCRIPTION,
-        openapi_tags=TAGS,
-        responses=ERRORS | GATES,
-        separate_input_output_schemas=False,
-        generate_unique_id_function=lambda route: route.name,
-    )
-    for router in routers():
-        app.include_router(router)
-    return app
-
-
-# what the first request would read, read before the server takes requests; those tables live
-# as long as the process, so the collector stops walking them: a full collection over them paused
-# a request by 43-48 ms (measured 2026-12-13)
-def warm(app: FastAPI) -> None:
-    app.state.catalog.warm()
-    app.state.counters.warm()
-    gc.freeze()
-
-
-# the routes read the app database only through dependencies, so the schema needs none
-def contract() -> dict[str, Any]:
-    return _base().openapi()
-
-
-# the app database is opened on the first request
 def create_app(settings: Settings) -> FastAPI:
     engine = connect(settings.app_db, read_only=True)
     app = _base()

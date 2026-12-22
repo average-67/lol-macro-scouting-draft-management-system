@@ -4,6 +4,7 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.windows import ALL
@@ -11,10 +12,12 @@ from lol_draft.dao.build_reads import event_window_keys, player_rows, window_gam
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from sqlalchemy import Connection
 
 
-# a cross-conference event puts two conferences in one cell: never a team's home league (11 S5)
+# a cross-conference event puts two conferences in one cell: never a team's home league
 def latest_home(rows: list[dict[str, Any]]) -> dict[str, Any]:
     home = [r for r in rows if "Cross-Conference" not in (r["league"] or "")]
     return (home or rows)[-1]
@@ -45,6 +48,7 @@ class TeamGame:
         default_factory=list
     )  # the whole draft in order: (seq, kind, team, champion, role), both teams
     day: str = ""  # the game's start date, YYYY-MM-DD
+    at: datetime | None = None  # the game's start
     patch: str | None = None
     kept: dict[str, set[str]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
@@ -64,6 +68,7 @@ def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list
 
 
 @per_run
+@cache
 def team_games(conn: Connection, window: str) -> list[TeamGame]:
     rows, actions, played = window_games(conn, window)
     winners = {(r["series"], r["game_number"]): r["winner"] for r in rows}
@@ -95,6 +100,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 series=g["series"],
                 player_of=names.get((g["game"], team), {}),
                 day=g["started_at"].date().isoformat() if g["started_at"] else "",
+                at=g["started_at"],
                 patch=g["patch"],
             )
             tg.steps = [(r["seq"], r["kind"], r["team"], r["champion"], r["role"]) for r in actions]
@@ -115,6 +121,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
 
 # the window's player rows by team and by league, in row order: a team's answers read only theirs
 @per_run
+@cache
 def player_rows_by(conn: Connection, window: str, column: str) -> dict[str, list[dict[str, Any]]]:
     out: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in player_rows(conn, window):
@@ -139,6 +146,7 @@ def previous_games(conn: Connection, team: str, window: str) -> list[TeamGame]:
 # whether a player's first game came after their league's first event in the data (else earlier
 # games are simply missing)
 @per_run
+@cache
 def careers(conn: Connection) -> dict[str, tuple[int, bool]]:
     rows = player_rows(conn, ALL)
     opening: dict[str, str] = {}

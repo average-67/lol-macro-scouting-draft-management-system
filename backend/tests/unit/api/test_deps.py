@@ -1,6 +1,7 @@
 import pytest
 
-from lol_draft.api.deps import GATES, part, problem
+from lol_draft.api.deps import part
+from lol_draft.api.responses import GATES, problem
 from lol_draft.core.errors import ApiError
 from lol_draft.schemas.enums import ErrorCode, Side
 

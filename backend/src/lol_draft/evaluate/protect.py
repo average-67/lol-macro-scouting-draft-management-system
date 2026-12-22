@@ -15,8 +15,9 @@ from lol_draft.core.counters import (
 )
 from lol_draft.core.evidence import THIN, Evidence, Share
 from lol_draft.core.order import ranked
-from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
+from lol_draft.evaluate.bootstrap import cluster_gain
+from lol_draft.evaluate.walk import by_start
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
@@ -28,17 +29,14 @@ type Cells = dict[str, list[float]]  # series -> [banned, lists, league rate sum
 
 
 def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
-    by_game: dict[str, list[TeamGame]] = {}
-    for r in rows:
-        by_game.setdefault(r.game, []).append(r)
     history: dict[str, list[TeamGame]] = {}
     league: deque[list[TeamGame]] = deque(maxlen=PROTECT_LEAGUE_GAMES)
     out: dict[int, Cells] = {}
-    for sides in by_game.values():
-        bans = {r.team: r.named("ban") for r in sides}
+    for together in by_start(rows):
+        bans = {(r.game, r.team): r.named("ban") for r in together}
         recent = Counter(c for g in league for r in g for c in r.named("ban"))
         sides_seen = sum(len(g) for g in league) or 1
-        for r in sides:
+        for r in together:
             past = history.get(r.team, [])
             if r.number != 1 or len(past) < THIN:
                 continue
@@ -46,13 +44,15 @@ def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
             top = [c for c, k in ranked(counts)[:PROTECT_TOP] if k >= PROTECT_MIN_PICKS]
             for c in top:
                 cell = out.setdefault(r.season, {}).setdefault(r.series, [0.0, 0, 0.0, 0])
-                cell[0] += c in bans[r.opponent]
+                cell[0] += c in bans[r.game, r.opponent]
                 cell[1] += 1
                 cell[2] += recent[c] / sides_seen
                 cell[3] += 1
-        for r in sides:
+        games: dict[str, list[TeamGame]] = {}
+        for r in together:
             history.setdefault(r.team, []).append(r)
-        league.append(sides)
+            games.setdefault(r.game, []).append(r)
+        league.extend(games.values())
     return out
 
 

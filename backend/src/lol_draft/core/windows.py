@@ -68,8 +68,8 @@ def split_scope(key: str) -> tuple[str, str]:
 
 
 # one key per distinct event of the build, the same for every team and the league baseline: its
-# slug, numbered when two events share one (the number goes before a trailing season year: the
-# leak relations read the season from the key's last part); never a reserved key
+# slug, numbered when two events share one (the number goes before a trailing season year);
+# never a reserved key
 def event_keys(events: Iterable[str], reserved: Iterable[str]) -> dict[str, str]:
     used = set(reserved)
     out = {}

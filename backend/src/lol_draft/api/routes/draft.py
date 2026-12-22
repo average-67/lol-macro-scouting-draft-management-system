@@ -2,7 +2,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from lol_draft.api.deps import Applicable, Counters, Opponent, Policy, TeamPath, problem
+from lol_draft.api.deps import Applicable, Counters, Policy
+from lol_draft.api.params import Opponent, TeamPath
+from lol_draft.api.responses import problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.ledger import Ledger

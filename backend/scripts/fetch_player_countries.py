@@ -19,7 +19,7 @@ Data: Liquipedia, CC BY-SA 3.0.
 import argparse, datetime, gzip, hashlib, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Draftbook-Roundbook-hackathon/0.1 (https://github.com/average-67)"
+UA = "Lookout-Vantage-hackathon/0.1 (https://github.com/average-67)"
 BATCH, SLEEP = 50, 2.1
 REQUESTS = 0
 _COUNTRY_NAMES = """
