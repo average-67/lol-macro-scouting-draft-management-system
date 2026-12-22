@@ -8,12 +8,7 @@ import { ComfortLeft, Plan, SeriesDetail } from '@/components/draft/ledger'
 import { PhaseTimeline } from '@/components/draft/phase-timeline'
 import { ReadDraft } from '@/components/draft/read-draft'
 import { Lanes, SeriesPlan } from '@/components/draft/series-card'
-import {
-  SampleNote,
-  SeriesControls,
-  type Sides,
-  TeamFields,
-} from '@/components/draft/series-controls'
+import { SampleNote, SeriesControls, type Sides } from '@/components/draft/series-controls'
 import { SideColumn } from '@/components/draft/side-column'
 import { WinBar, WinSteps } from '@/components/draft/win-chance'
 import { StepPanel } from '@/components/draft/step-panel'
@@ -27,7 +22,6 @@ import { isFinished, sideOf } from '@/lib/draft/series'
 import { pickTarget } from '@/lib/nav/nav'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 
 export const Route = createFileRoute('/teams/$team/draft')({
   validateSearch: pageSearch(...PAGE_KEYS.draft),
@@ -35,42 +29,34 @@ export const Route = createFileRoute('/teams/$team/draft')({
 })
 
 function DraftHelper() {
-  const { team: them } = Route.useParams()
+  const { team: us } = Route.useParams()
   const search = Route.useSearch()
   const navigate = useNavigate()
   const teams = useTeamList()
   const pending = useTeams().isPending
-  const mine = useMyTeam()
-  const habits = ok(useDraftHabits(them, { window: search.window }).data)
-  const own = search.vs ?? mine
-  const us = own && own !== them && teams.list.some((t) => t.slug === own) ? own : undefined
+  const habits = ok(useDraftHabits(us, { window: search.window }).data)
+  const them =
+    search.vs !== us && teams.list.some((t) => t.slug === search.vs) ? search.vs : undefined
   const sides: Sides = {
-    us: us ?? '',
-    them,
+    us,
+    them: them ?? '',
     teams: teams.options,
     name: teams.name,
-    onUs: (v) => {
-      rememberMyTeam(v)
-      navigate({ to: '.', search: { ...search, vs: v } })
-    },
-    onThem: (v) => navigate(pickTarget(v, 'draft', search)),
+    onUs: (v) => navigate(pickTarget(v, 'draft', search)),
+    onThem: (vs) => navigate({ to: '.', search: { ...search, vs } }),
   }
-  if (!us)
+  if (!them)
     return (
       <>
         <PageHead
           answer={habits}
           filters={['window']}
-          sub={`Pick your team as Us to plan the series against ${teams.name(them)}: what is locked, and what to ban and pick next.`}
-        >
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <TeamFields sides={sides} />
-          </div>
-        </PageHead>
+          sub={`Pick the opponent to plan the series of ${teams.name(us)}: what is locked, and what to ban and pick next.`}
+        />
         {!pending && <NeedOpponent />}
       </>
     )
-  return <DraftSeries sides={{ ...sides, us }} habits={habits} window={search.window} />
+  return <DraftSeries sides={{ ...sides, them }} habits={habits} window={search.window} />
 }
 
 type DraftSeriesProps = { sides: Sides; habits?: HabitsOut; window?: string }
@@ -85,10 +71,13 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
   const b = s.board
   const l = s.ledger
   const side = sideOf(s.current, us)
+  const season = useTeamList().list.find((t) => t.slug === them)?.season
+  const span = window ?? (season ? String(season) : undefined)
+  const theirs = ok(useDraftHabits(them, { window: span }).data)
   return (
     <>
       <PageHead answer={habits} filters={['window']} />
-      {habits && <ReadDraft h={habits} name={name(them)} />}
+      {theirs && <ReadDraft h={theirs} name={name(them)} />}
       <Section title={`Draft the series against ${name(them)}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
           <SeriesControls s={s} sides={sides} />
@@ -102,7 +91,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
             name={name}
           />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="mt-4 grid grid-cols-2 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)_minmax(0,1fr)]">
           <div data-attn="draft-board" className="contents">
             {(['blue', 'red'] as const).map((column) => (
               <SideColumn
@@ -124,7 +113,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
           >
             <WinBar win={b?.win} us={name(us)} them={name(them)} side={side} />
             <PhaseTimeline game={game} next={next} />
-            <StepPanel s={s} us={us} them={them} name={name} total={total} habits={habits} />
+            <StepPanel s={s} us={us} them={them} name={name} total={total} habits={theirs} />
           </div>
         </div>
       </Section>
@@ -132,7 +121,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
       {l && <Plan l={l} us={us} name={name} />}
       {l && <SeriesPlan l={l} name={name} />}
       {l && <ComfortLeft l={l} name={name} />}
-      <EarlyGame team={them} name={name(them)} window={window} />
+      <EarlyGame team={them} name={name(them)} window={span} />
       {b && s.live && !isFinished(s.current) && (
         <Fold title="Every option for this step">
           <AllOptions b={b} us={us} onAdd={s.add} />

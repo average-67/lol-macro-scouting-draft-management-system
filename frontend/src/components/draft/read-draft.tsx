@@ -1,6 +1,7 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RepeatsList } from '@/components/start/repeats'
+import { windowLabel } from '@/lib/nav/window'
 import { xOfN } from '@/lib/stats/count'
 import { gamesLabel } from '@/lib/text/format'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
@@ -10,16 +11,27 @@ export function ReadDraft({ h, name }: { h: HabitsOut; name: string }) {
   const games = h.by_game_number ?? []
   const rows = h.fearless?.champions ?? []
   return (
-    <section aria-label={`How ${name} drafts`} className="mt-(--g) grid gap-(--g)">
+    <section aria-labelledby="read-draft" className="mt-6 grid gap-(--g)">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 id="read-draft" className="text-section font-semibold">
+          How does {name} draft?
+        </h2>
+        <p className="text-label text-muted-foreground">
+          {windowLabel(h.window)}, {gamesLabel(h.games)}
+        </p>
+      </div>
       <RepeatsList h={h} limit={4} />
       {games.length > 0 && (
         <Block
-          title="How does their draft change from game 1 to 5?"
+          title="How does it change from game 1 to 5?"
           sub="Most picked and banned in each game of their past series. A gold frame marks a champion missing from the earlier games. A record, not a forecast."
         >
           <GameGrid
             label={`${name} by game of the series`}
-            games={games.map((g) => ({ n: g.game_number, note: gamesLabel(g.games) }))}
+            columns={games.map((g) => ({
+              title: `Game ${g.game_number}`,
+              note: gamesLabel(g.games),
+            }))}
             rows={[
               { name: 'Picks', cells: markFresh(games.map((g) => entries(g.top_picks))) },
               {

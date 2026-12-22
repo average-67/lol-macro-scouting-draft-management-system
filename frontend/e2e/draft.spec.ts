@@ -1,23 +1,57 @@
 import { test, expect } from './fixtures'
-import { open, openFilters, watch } from './helpers'
-import { smoke, desktopDark } from './smoke'
+import { noOverflow, smoke, desktopDark, phoneDark } from './smoke'
 import { APP } from './app'
 
 desktopDark()
 
-test('loads for Cloud9', async ({ page }) => {
-  const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft board')
-  await expect(page.getByRole('button', { name: 'Cloud9' })).toBeVisible()
+const path = `${APP.teamPath}/draft?vs=${APP.opponent}`
+
+test('asks for the opponent first', async ({ page }) => {
+  const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft')
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /Team Liquid/ })
+    .click()
+  await expect(page).toHaveURL(/vs=team-liquid/)
+  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('the patch filter updates the active filters', async ({ page }) => {
-  const errors = watch(page)
-  await open(page, `${APP.teamPath}/draft`)
-  await (await openFilters(page)).getByRole('button', { name: /^All games/ }).click()
-  await expect(page).toHaveURL(/window=all/)
-  await expect(page.getByRole('list', { name: 'Active filters' }).first()).not.toContainText(
-    'Patch: 16.17',
-  )
+test('answers the two questions about the opponent before the board', async ({ page }) => {
+  const errors = await smoke(page, path, 'Draft')
+  const heads = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
+  const asked = [
+    'How does Team Liquid draft?',
+    'Which bans and picks repeat?',
+    'How does it change from game 1 to 5?',
+    'Draft the series against Team Liquid',
+  ]
+  expect(heads.slice(0, 4).map((h, i) => h.startsWith(asked[i]))).toEqual(asked.map(() => true))
+  const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
+  await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
+  await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('our ban step shows what happened with a champion banned and open', async ({ page }) => {
+  const errors = await smoke(page, path, 'Draft')
+  const effect = page.getByRole('region', { name: 'What if we ban it?' })
+  const first = effect.getByRole('button').first()
+  await expect(first).toContainText(/Banned.*\d+ of \d+.*Open/)
+  await first.click()
+  await expect(page.getByText('Step 2 of 20, phase 1')).toBeVisible()
+  await expect(effect).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Step 1 of 20, phase 1')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test.describe('phone', () => {
+  phoneDark()
+
+  test('the Draft page fits 390 px', async ({ page }) => {
+    const errors = await smoke(page, path, 'Draft')
+    await noOverflow(page)
+    expect(errors).toEqual([])
+  })
 })

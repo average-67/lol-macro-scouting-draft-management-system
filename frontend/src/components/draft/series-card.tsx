@@ -1,4 +1,4 @@
-import type { Board, Ledger, PlanGoal } from '@/api/generated'
+import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
@@ -80,51 +80,36 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
   )
 }
 
-/** One card per coming game and team: likeliest bans and first picks, early goals, the thinnest pool. */
-export function SeriesPlan({ l, name }: { l: Ledger; name: (s: string) => string }) {
+const thinnest = (cards: PlanCard[]) =>
+  cards
+    .flatMap((c) =>
+      c.pressure
+        ? [`Game ${c.game_number}: ${c.pressure.player}, ${xOfN(c.pressure.open, 'picks')} open`]
+        : [],
+    )
+    .join('. ')
+
+type SeriesPlanProps = { l: Ledger; name: (s: string) => string }
+
+export function SeriesPlan({ l, name }: SeriesPlanProps) {
   const teams = Object.entries(l.plan).filter(([, cards]) => cards.length > 0)
   if (teams.length === 0) return null
+  const next = teams.map(([, cards]) => cards[0])
   return (
     <Section
       title="Plan for the games left"
-      sub="Likeliest bans and first picks with what is locked now taken out; a record of their past games, not a forecast"
+      sub="Likeliest bans and first picks without what is locked now; a record of past games, not a forecast"
     >
-      <div className="space-y-6">
-        {teams.map(([team, cards]) => (
-          <div key={team}>
-            <h3 className="mb-2 font-semibold">{name(team)}</h3>
-            <GameGrid
-              label={`${name(team)} plan`}
-              games={cards.map((c) => ({ n: c.game_number }))}
-              rows={[
-                {
-                  name: 'Bans',
-                  banned: true,
-                  cells: cards.map((c) => optionEntries(c.forecast.bans)),
-                },
-                {
-                  name: 'First picks',
-                  cells: cards.map((c) => optionEntries(c.forecast.first_picks)),
-                },
-                {
-                  name: 'Takes first',
-                  cells: cards.map((c) => c.goals.map(goalText).join(', ') || undefined),
-                },
-                {
-                  name: 'Thinnest pool',
-                  cells: cards
-                    .map(
-                      (c) =>
-                        c.pressure &&
-                        `${c.pressure.player}, ${xOfN(c.pressure.open, 'picks')} open`,
-                    )
-                    .map((text) => text ?? undefined),
-                },
-              ]}
-            />
-          </div>
-        ))}
-      </div>
+      <GameGrid
+        label="Plan for the games left"
+        columns={teams.map(([team]) => ({ title: name(team) }))}
+        rows={[
+          { name: 'Bans', banned: true, cells: next.map((c) => optionEntries(c.forecast.bans)) },
+          { name: 'First picks', cells: next.map((c) => optionEntries(c.forecast.first_picks)) },
+          { name: 'Takes first', cells: next.map((c) => c.goals.map(goalText).join(', ')) },
+          { name: 'Thinnest pool', cells: teams.map(([, cards]) => thinnest(cards)) },
+        ]}
+      />
     </Section>
   )
 }

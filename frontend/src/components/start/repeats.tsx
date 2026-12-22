@@ -30,7 +30,9 @@ export function KeyFindings({ h }: { h: HabitsOut }) {
 }
 
 /** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-export function RepeatsList({ h, limit = 10 }: { h: HabitsOut; limit?: number }) {
+type RepeatsListProps = { h: HabitsOut; limit?: number }
+
+export function RepeatsList({ h, limit = 10 }: RepeatsListProps) {
   if (h.repeats.length === 0) return null
   const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
     h.repeats

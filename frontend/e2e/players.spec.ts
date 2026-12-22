@@ -10,7 +10,7 @@ test('loads for Cloud9', async ({ page }) => {
   await expect(
     page
       .getByRole('main')
-      .getByText(/\d+\/\d+/)
+      .getByText(/\d+ of \d+/)
       .first(),
   ).toBeVisible()
   expect(errors).toEqual([])

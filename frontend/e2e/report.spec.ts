@@ -1,37 +1,37 @@
 import { test, expect } from './fixtures'
 import { open, percentsWithoutSample, watch } from './helpers'
-import { smoke, desktopDark } from './smoke'
+import { desktopDark } from './smoke'
 import { APP } from './app'
 
 desktopDark()
 
-const TITLE = /^Cloud9 \(opponent\) vs Team Liquid/
-const path = `${APP.teamPath}/report?vs=${APP.opponent}`
-
-test('loads for Cloud9', async ({ page }) => {
-  const errors = await smoke(page, path, TITLE)
-  await expect(page.getByRole('heading', { level: 2, name: 'Main calls' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: 'Bans and picks' })).toBeVisible()
+test('loads for Cloud9 without an opponent', async ({ page }) => {
+  const errors = watch(page)
+  await open(page, `${APP.teamPath}/report`)
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  expect(await percentsWithoutSample(page, APP.percentAllowlist)).toEqual([])
+  await expect(page.getByRole('link', { name: 'Choose the next opponent' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('the opponent picker changes the opponent', async ({ page }) => {
+test('opponent picker sets the opponent', async ({ page }) => {
   const errors = watch(page)
-  await open(page, path)
-  await page.getByRole('button', { name: 'Your team: Team Liquid' }).click()
-  await page.getByRole('combobox', { name: 'Search your team' }).fill('Fly')
-  await page.getByRole('option', { name: 'FlyQuest' }).click()
-  await expect(page).toHaveURL(/vs=flyquest/)
-  await expect(page.getByRole('heading', { level: 1, name: /vs FlyQuest/ })).toBeVisible()
+  await open(page, `${APP.teamPath}/report`)
+  await page.getByRole('link', { name: 'Choose the next opponent' }).click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /Team Liquid/ })
+    .click()
+  await expect(page).toHaveURL(/vs=team-liquid/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Cloud9 vs Team Liquid' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('prints without errors', async ({ page }) => {
   const errors = watch(page)
-  await open(page, path)
+  await open(page, `${APP.teamPath}/report?vs=team-liquid`)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.getByRole('heading', { level: 2, name: 'Main calls' })).toBeVisible()
-  expect(await percentsWithoutSample(page, APP.percentAllowlist)).toEqual([])
-  expect(errors).toEqual([])
+  await expect(page.getByRole('heading', { level: 1, name: 'Cloud9', exact: true })).toBeVisible()
   await page.emulateMedia({ media: 'screen' })
+  expect(errors).toEqual([])
 })

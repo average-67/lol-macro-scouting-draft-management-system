@@ -32,7 +32,7 @@ describe('game grid', () => {
     render(
       <GameGrid
         label="By game"
-        games={[{ n: 1, note: '9 games' }, { n: 2 }]}
+        columns={[{ title: 'Game 1', note: '9 games' }, { title: 'Game 2' }]}
         rows={[{ name: 'Picks', cells: [[{ champion: 'Azir', share: rate(5, 9) }], undefined] }]}
       />,
     )
