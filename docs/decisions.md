@@ -21,6 +21,14 @@ The GRID licence forbids sharing the data (3(a)) and allows results, statistics 
 
 Every number shows its games. Under 8 it is greyed and gets no verdict. A patch range needs 10 games, and a counter or a mean needs 2: under that it is noise.
 
+## The league beside a team
+
+A league line beside a team's figure counts the games the team did not play, both sides. Its opponents' rows stay out too: their gold lead in those games is the team's own turned round. A team figure over too few games is empty, never the league's.
+
+## The games behind a number
+
+A count opens exactly the games it counts. `/history` takes `how` (what the team did with the champion) beside the window, side and game of the page; the VALORANT app has the same filter for agents.
+
 ## Default window
 
 Picks and bans follow the patch. On 874 team-games of 2026, a team's latest patches (back to 10 games) predicted its next picks and bans better than its season, its event or its whole history. Draft answers therefore open on that window.
