@@ -6,7 +6,7 @@ desktopDark()
 for (const [path, heading] of [
   ['/about', 'About'],
   ['/privacy', 'Privacy'],
-  ['/terms', 'Terms of service'],
+  ['/terms', 'Terms'],
 ]) {
   test(`${path} loads`, async ({ page }) => {
     const errors = await smoke(page, path, heading)
