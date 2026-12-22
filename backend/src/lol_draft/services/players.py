@@ -113,7 +113,12 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
                 update={"traits": traits.of_player(seen, role, team, found, len(seen))}
             )
         if p in new:
-            moved = [r for r in everyone_by_player.get(p, []) if r["team"] != team]
+            joined = min(r["started_at"] for r in everything if r["player"] == p)
+            moved = [
+                r
+                for r in everyone_by_player.get(p, [])
+                if r["team"] != team and r["started_at"] < joined
+            ]
             elsewhere = _player(moved, (handle[p], role), 0, None)
             return out.model_copy(update={"before": elsewhere.champions}) if lined else out
         return out
