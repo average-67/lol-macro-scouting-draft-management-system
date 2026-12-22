@@ -1,98 +1,58 @@
-# AI-powered workflow: a draft-prep tool for coaches
+# One agent builds, another one looks for the problem
 
-A coach preparing a best-of-five Fearless series needs the opponent's picks, bans, champion pools and map habits, each with the number of games behind it. We built that over the licensed GRID pro games. The licence forbids publishing any single game, so every number has to survive a privacy floor.
+Two people built this draft-prep tool for League of Legends coaches in under a month. Claude Code wrote most of the backend. JetBrains tools had the other job: finding what was wrong with it. Junie and Air reviewed, DataGrip and PyCharm checked the running app, Qodana checked every pull request.
 
-This file shows how the work was split between agents and JetBrains tools, what each one found, and what we learned. Claims link to a commit, a file or a screenshot in this repository; session figures (time, model calls, cost) are the tools' own reports. The session-by-session record is the Log in [docs/jetbrains.md](docs/jetbrains.md).
+![The loop: build, review, check, fix, merge](docs/img/2026-12-22-review-loop.svg)
 
-## Who did what
+The reviewer never edits. We check each finding against the code before anyone fixes it, and a fix starts with a test that fails.
 
-| Agent or tool | Role | Evidence |
-| -- | -- | -- |
-| Claude Code (not a JetBrains tool) | Tested ideas on the data; designed and built the backend test-first | `Assisted-by: Claude Code` trailers |
-| Junie (PyCharm panel, Air, CLI) | Fixed its own tooling, fixed every confirmed finding test-first (Junie Lite for the second review), rebuilt the branch, trimmed the comments | `Co-authored-by: Junie` trailers, `/stats` screenshots |
-| Air | Reviewed the whole backend branch twice with subagents and throwaway synthetic tests | [review](docs/img/2026-12-09-air-review.png), findings table in [docs/jetbrains.md](docs/jetbrains.md) |
-| PyCharm | Inspections, run configurations, HTTP client, debugger | `.run/`, `backend/http/`, screenshots |
-| DataGrip | Checked the API's numbers against the app database | `backend/sql/`, `.idea/dataSources.xml`, screenshots |
-| Qodana | PyCharm's inspections over the backend, then on every pull request | `qodana.yaml`, `.github/workflows/code_quality.yml` |
+![42 of 72 reviews led to a change, 21 found nothing, 9 were turned down](docs/img/2026-12-22-review-results.svg)
 
-Rule we kept: one agent builds, a different tool finds the problem, Junie fixes it test-first, and a person checks the diff.
+## Four cases
 
-## What we tried, what helped, what we learned
+### The formatter that broke the agent
 
-### 1. The formatter that broke the agent
+Junie could not read its own project skill and command. The cause was our Markdown formatter: it had turned the header of both files into ordinary text. Junie found this, excluded the folder, restored the files and ran the formatter twice to prove they stayed the same. It took 1 minute 18 seconds ([PR #5](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/5)).
 
-- **Tried:** gave Junie project skills and commands in `.junie/`.
-- **What happened:** our Markdown formatter turned their YAML frontmatter into plain headings, so Junie could not read its own skills.
-- **Helped:** Junie found the cause, excluded the agent folders from the formatter, restored both files, and proved it with two identical formatter runs (1 min 18 s, 25 tool calls; folded into `fc9a3fa` when the branch was rebuilt).
-- **Learned:** agent config is code. Lint it, and check that the agent can still read it.
+**Learned:** agent settings are code. When they break, nothing fails; the agent just gets worse.
 
-![Junie fixes its frontmatter](docs/img/2026-12-09-junie-frontmatter-fix.png)
+![Junie explains the broken headers and its fix](docs/img/2026-12-09-junie-frontmatter-fix.png)
 
-### 2. IDE checks that found real bugs
+### 45 teams or 44?
 
-- **PyCharm inspection:** `starlette` was imported directly but never declared. Junie declared it (`84f7927`). Miss: its test only checks `pyproject.toml`, not behaviour.
-- **DataGrip:** a read-only connection to the app database and three cross-check queries in `backend/sql/`. `health_vs_teams.sql` showed `/api/health` reporting 45 teams while `/api/teams` listed 44. Junie reproduced it on synthetic data and fixed it (`41e21d2`).
-- **Learned:** querying the shipped database by hand finds bugs that unit tests on fixtures cannot, because fixtures agree with the code by construction.
+Our tests saw nothing wrong. A DataGrip query over the finished database showed the health check reporting 45 teams while the team list had 44. Junie reproduced it in a test and fixed it ([41e21d2](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/5/commits/41e21d27f0637b7935fe51aa41d1c14aeb1b3986)).
 
-![DataGrip before](docs/img/2026-12-09-datagrip-teams-before.png) ![DataGrip after](docs/img/2026-12-09-datagrip-teams-after.png)
+**Learned:** test data agrees with the code that was written for it. Query the real output too.
 
-### 3. Review loop: Air finds, Junie fixes
+![DataGrip: 45 and 44 before the fix](docs/img/2026-12-09-datagrip-teams-before.png)
 
-- **Tried:** Air reviewed `feat/backend` against `main` with our review skills, three subagents, and temporary synthetic tests to confirm each lead before reporting it.
-- **Best finding:** the gold curve published the all-games mean next to the win and loss means. With one loss at a minute, subtraction gives back that game's exact gold lead: a privacy leak.
-- **Helped:** Junie in Air reproduced the leak in a failing test, hid both split means unless both sides have 2+ games, added a leak-scan rule, and bumped the export version (`1c5bdd0`; 3 min 21 s, 44 tool calls). After re-export, 7,395 of 8,327 minute splits are still shown.
-- **Learned:** a review agent that writes its own throwaway tests gives fewer false leads. We still checked each lead by hand before any fix.
+### Tests that could not fail
 
-![Junie fixes the gold leak](docs/img/2026-12-09-junie-gold-leak-fix.png)
+We asked Junie to review tests, not only code. One test for the Accuracy page checked that a number looked like "x/n", so the wrong number would have passed ([PR #75](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/75)). Another changed a setting that the code under test never reads ([PR #69](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/69)). Both now check the real values.
 
-### 4. Landing the branch
+**Learned:** ask the reviewer "what bug would this test miss?"
 
-- **Tried:** the backend was built on a long local branch with working notes.
-- **Helped:** Junie CLI rebuilt it as 12 area commits on `feat/backend` (`fc9a3fa` to `de6093e`), kept every tool's trailer, and proved an empty diff against the source branch (58 model calls, about $0.09).
-- **Learned:** headless Junie with a narrow brief and a hard proof step ("the diff must be empty") is cheap and safe for mechanical git work.
+### A forecast that saw the future
 
-### 5. Seeing it run in the IDE
+Our win chance is tested only on games the model has not seen. Junie read that test and found a leak: games starting at the same time could see each other's results. That was one of six findings in the review; Junie fixed five of them, each starting with a failing test ([PR #97](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/97)).
 
-- **HTTP client:** `backend/http/catalog.http` against the served database, with a response test on every request.
-- **Debugger:** stopped at the draft-board route during a live request and stepped into `build_board`, showing the request and the call stack. The second Air review flagged roster names in our first debugger screenshots, so we retook them at the request boundary.
-- **Qodana:** on the pull request, 40 new problems: 3 "unbound local" warnings (all false alarms from `:=` inside comprehensions and a loop variable) and 37 notices. Junie Lite fixed them without changing behaviour (`e062040`); tests may use private helpers and fake classes (`qodana.yaml`). The false positives from the first run (a `return` inside `with`, PEP 695 `type` aliases, dataclass-style classes) stay excluded.
+**Learned:** the code that measures quality needs a reviewer more than any other, because its mistakes look like good news.
 
-![HTTP client](docs/img/2026-12-09-pycharm-http-client.png) ![Debugger](docs/img/2026-12-09-pycharm-debugger.png)
+## Where agents were wrong
 
-Before:
+- We reread 15 of Junie's fixes. Three were wrong, and each had passed the tests Junie wrote for it.
+- An agent committed a link to its own `node_modules` folder, which broke the pre-push check in every working copy until [PR #20](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/20).
+- Nine reviews raised something we checked and turned down.
 
-![Qodana on the pull request, before](docs/img/2026-12-10-qodana-pr-comment.png) ![Qodana Cloud, before](docs/img/2026-12-10-qodana-cloud.png)
+This is why a finding is checked before it is fixed, and a fix is read before it is merged.
 
-After:
+## Limits we hit, and what we did
 
-![Qodana on the pull request, after](docs/img/2026-12-10-qodana-pr-comment-after.png) ![Qodana Cloud, after](docs/img/2026-12-10-qodana-cloud-after.png)
+- **Tokens.** Real work uses a lot of them: one day of planning with Junie took [7.8 million](docs/img/2026-12-01-junie-docs-stats.png). On our heaviest backend day we used up our credits. Junie Lite, the lighter model, kept us going and proved good enough for focused reviews and small fixes. For full-time production work we would want a larger allowance.
+- **Long sessions.** Two of Air's big reviews stalled before the end. The problems they had already found were still useful, and a second run with Junie Lite found 14 more. Short, narrow tasks finished far more reliably.
 
-### 6. Less noise in the code
+None of this stopped us. It changed how we work: small tasks, a clear question, and the big model only where it pays off.
 
-Junie cut the backend's comments to the ones that explain why, from 396 lines to 234, changing no code (`e7ad358`). We checked this by comparing the syntax tree of every changed file before and after.
+## Check it yourself
 
-### 7. The second review, fixed by Junie Lite
-
-- **Tried:** a second Air review wrote 41 failing synthetic tests, then its subagents stalled. We grouped them into 32 distinct findings and triaged each from the code: 22 real bugs, 2 in the demo, 8 wrong tests or design choices. A Junie Lite rerun reproduced 14 more.
-- **Helped:** Junie Lite fixed them in a separate worktree in six batches, one test-first commit per finding (`edda66f` to `e96b3d0`, 44 commits): one-game remainders across windows, one-game champion facts and teams, feed reversals, a failed ingest that emptied the build, unbounded API input, a forgeable rate-limit address, and the demo password sent to another API origin. 359 tests pass; the export's leak scan is clean. [docs/jetbrains.md](docs/jetbrains.md) maps every finding to its commit.
-- **Checked:** a Claude Code subagent reviewed 15 of the fixes and found three regressions in Junie's fixes: a reversal matched only at the same clock, rare champions lost their role, and a literal 1 instead of the floor constant. Batch 6 fixed all three test-first.
-- **Learned:** the free model fixes well from a brief that names the file, the line and the failing case. Its fixes still need a second reader: three of the 15 fixes it reviewed were wrong in ways the tests it wrote could not see.
-- **Same code in both apps:** the fixes that apply to the VALORANT app were ported both ways, so the shared plumbing (`api/errors.py`, `api/cache.py`, `core/evidence.py`, `core/settings.py`, the rate limit) is the same text in both repositories.
-
-### 8. Where agents went wrong
-
-- Planning with Junie (PR #3): "synthetic data" spread from the tests into the demo and video plan. Review caught six scope errors.
-- One Junie test checked config instead of behaviour (item 2).
-- An Air review stalled after an hour. We took its leads and verified them by hand.
-- Three Junie Lite fixes were wrong in ways their own tests missed (item 7); a second review caught them.
-- An agent committed a `frontend/node_modules` link from its worktree (PR #11); it broke the pre-push hook in every worktree until PR #20 removed it and widened the ignore rule.
-
-### 9. A read-only review before every real export
-
-- **Tried:** every branch of the last round (series-resampled ranges and hits per patch in the evaluation, the role accuracy report, the filter tests on every route, the final code-quality pass) got the same narrow read-only Junie Lite review before it was pushed, with the vendored Python skills in `.agents/skills/` for the last pass.
-- **Helped:** it found four real defects that the branch's own tests missed: a per-patch row could rest on one game, a range drawn from one series looked precise, the role check paired two games across a game with no role, and a tie for a champion's usual role was settled by insertion order. Each became a failing test before the fix; the Log rows name the tests.
-- **Learned:** the review pays off even where the export does not change: all four were in `docs/evaluation.md`, which tells coaches how far to trust the draft lists.
-
-## Data rule
-
-GRID data never left the machine. There are no transcripts, rows or IDs here, and the screenshots show team and champion or agent names and aggregates, never a single game's rows.
+Every session is a row in the [log](docs/jetbrains.md#log): the task, what the tool did, and what we kept. No GRID files, raw events or IDs appear here.

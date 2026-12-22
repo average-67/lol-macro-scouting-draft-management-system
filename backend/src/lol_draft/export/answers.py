@@ -229,7 +229,7 @@ def _members(mine: list[Row], key: str, keys: dict[str, str]) -> frozenset[str]:
     )
 
 
-# the patch ranges served for a team: see docs/decisions.md, 9
+# the patch ranges served for a team: see docs/decisions.md, "Exact windows"
 class _Ranges:
     def __init__(
         self,

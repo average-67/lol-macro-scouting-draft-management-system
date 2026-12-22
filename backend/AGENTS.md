@@ -1,6 +1,6 @@
 # AGENTS.md (backend)
 
-FastAPI API over DuckDB (SQLAlchemy Core). The full guide is [docs/backend-guide.md](../docs/backend-guide.md). Design notes, research and reviews are in the research archive outside the repo (`../research/lol/`, never pushed); a comment like `doc 24` or `11 F2` cites a note there.
+FastAPI API over DuckDB (SQLAlchemy Core). How the parts fit together: [docs/architecture.md](../docs/architecture.md); environment variables: [docs/deploy.md](../docs/deploy.md). Design notes, research and reviews are in the research archive outside the repo (`../research/lol/`, never pushed); a comment like `doc 24` or `11 F2` cites a note there.
 
 ## Structure
 

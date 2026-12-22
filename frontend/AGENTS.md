@@ -24,7 +24,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 - Every count is a `Share` `{count, total}`. Show it as "12 of 20 games" with `Share`/`Measure` (`src/components/shared/count.tsx`, helpers in `src/lib/stats/count.ts`), greyed when `total` is under 8 (`isSmall`), with no verdict on it. `total` is 0: show "none in this window", never "0%". Each page head says its window and games with `WindowLabel`; the count opens its games (`GamesLink`, `useHistoryGames` over `/history`). A card whose call has an `/accuracy` row carries `Holds` with that `kind`.
 - 404 `no_games_in_window` (params: team, window): show "no games for this filter".
 - Errors are `ErrorOut {code, params}` for every 4xx; map each `code` to a message in one place (`src/components/errors/error-copy.ts`).
-- Run the API locally: from the repo root, `uv sync --extra local`, then `uv run lol-draft serve` on port 8100. Allowed browser origins come from `LOL_DRAFT_CORS_ORIGINS`.
+- Run the API locally: from the repo root, `uv sync`, then `uv run lol-draft serve` on port 8100. Allowed browser origins come from `LOL_DRAFT_CORS_ORIGINS`.
 
 ## Design
 
@@ -32,7 +32,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 - Teams show as badges only: `TeamTag` and `TeamBadge` (`src/components/teams/`) draw the tag from `teamTag(name)` on `TeamEntry.colour` (ink chosen for contrast), else on `--badge-N`. The frontend never reads `TeamEntry.logo`.
 - Riot's legal notice (`riotNotice` in `src/lib/text/notices.ts`) sits on `/terms` and on the report sheet, not in the footer, which has links only. `/terms` also carries the GRID licence line, the credits and the data cut. Player places come from `/api/players`; `/terms` and About credit them with `placesCredit()`, which names the API's `source` and `fetched`.
 - Plain words for coaches: verdicts in words, never p, q or r values on the page.
-- Sentence case, no glass. The only decorative strip is in the page head: the Horizon pixel line along its bottom, with HeadArt, a masked map or splash image, behind the heading (Val's look, approved in `../docs/refactor/03-plan-final.md` §10 #9). A card may hold one inner box: the page head holds the TeamKpis strip, and the Draft step card holds its bordered pick rows.
+- Sentence case, no glass. The only decorative strip is in the page head: the Horizon pixel line along its bottom, with HeadArt, a masked map or splash image, behind the heading. A card may hold one inner box: the page head holds the TeamKpis strip, and the Draft step card holds its bordered pick rows.
 
 ## Hosting
 

@@ -250,7 +250,7 @@ def for_sides(
 
 
 # 21-audit D4: only the first turret keeps a clock; epic first-take clocks do not repeat
-# (decisions section 5, 11 M5), and the lane shares of the first turret cut with D5
+# (11 M5), and the lane shares of the first turret cut with D5
 def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     took = took_first(mine)
     own = [clock for won, clock in took if won]
