@@ -205,7 +205,7 @@ export function planData(
   const rows = [
     { title: 'They ban first', entries: cells(s.first_bans, 'ban') },
     { title: 'They pick first', entries: cells(s.first_picks, 'pick') },
-    { title: `Banned against them by ${opponent}`, entries: cells(aimed, 'aimed') },
+    { title: `They banned against ${opponent}`, entries: cells(aimed, 'aimed') },
   ].filter((r) => r.entries.length > 0)
   return {
     opponent,

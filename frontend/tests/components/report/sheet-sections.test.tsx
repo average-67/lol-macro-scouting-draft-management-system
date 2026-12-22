@@ -127,7 +127,7 @@ test('a saved two-page draft draws in its order, with its edits and without what
   expect(titles).not.toContain('The lineup')
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'They ban first',
-    'Bans we expect from them',
+    'They banned against LYON',
   ])
   expect(screen.getAllByText('12 of 20 games').length).toBeGreaterThan(0)
 })

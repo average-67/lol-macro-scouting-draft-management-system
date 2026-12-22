@@ -8,7 +8,8 @@ it('shows the lanes and gives no comparison for a side with few games', () => {
   render(
     <FirstInhibitor
       first={{
-        took: s(20, 23),
+        took: s(20, 24),
+        lost: s(3, 24),
         clock_s: 1773,
         lost_clock_s: 2002,
         league_clock_s: 1834,
@@ -17,6 +18,7 @@ it('shows the lanes and gives no comparison for a side with few games', () => {
     />,
   )
   expect(screen.getByText('12 of 20')).toBeTruthy()
+  expect(screen.getByText(/3 of 24 games/)).toBeTruthy()
   expect(screen.getByText('1:01 earlier')).toBeTruthy()
   expect(screen.queryByText(/later/)).toBeNull()
 })
@@ -24,7 +26,14 @@ it('shows the lanes and gives no comparison for a side with few games', () => {
 it('says so when no inhibitor fell', () => {
   render(
     <FirstInhibitor
-      first={{ took: s(0, 0), clock_s: null, lost_clock_s: null, league_clock_s: 1834, lanes: [] }}
+      first={{
+        took: s(0, 0),
+        lost: s(0, 0),
+        clock_s: null,
+        lost_clock_s: null,
+        league_clock_s: 1834,
+        lanes: [],
+      }}
     />,
   )
   expect(screen.getByText('No inhibitor fell in this window.')).toBeTruthy()

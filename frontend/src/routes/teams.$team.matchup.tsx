@@ -56,7 +56,13 @@ function Matchup() {
         />
       )}
       {m && opponent && (
-        <HistoryList team={team} window={m.window.key} opponent={opponent} title="Past meetings" />
+        <HistoryList
+          key={`${team} ${opponent} ${m.window.key}`}
+          team={team}
+          window={m.window.key}
+          opponent={opponent}
+          title="Past meetings"
+        />
       )}
     </>
   )

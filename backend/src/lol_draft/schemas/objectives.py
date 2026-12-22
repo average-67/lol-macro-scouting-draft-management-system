@@ -103,6 +103,7 @@ class FirstInhibitor(Out):
         description="count = games they took the game's first inhibitor; total = games where one "
         "fell. A tie in the same second counts for neither team."
     )
+    lost: Share = Field(description="The same for games the opponent took it.")
     clock_s: float | None = Field(
         description="Median game clock (seconds) when they took it; null under 2 takes."
     )

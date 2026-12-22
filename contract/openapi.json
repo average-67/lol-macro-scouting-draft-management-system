@@ -1402,6 +1402,10 @@
             "description": "Median game clock of the first inhibitor, whoever took it, over the same leagues' games the team did not play; null under 2.",
             "title": "League Clock S"
           },
+          "lost": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The same for games the opponent took it."
+          },
           "lost_clock_s": {
             "anyOf": [
               {
@@ -1421,6 +1425,7 @@
         },
         "required": [
           "took",
+          "lost",
           "clock_s",
           "lost_clock_s",
           "league_clock_s",

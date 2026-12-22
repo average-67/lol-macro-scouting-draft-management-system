@@ -140,7 +140,7 @@ def _plan(
         return {}
     taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
     open_ = {
-        team: {p: (len([c for c in cs if c not in state.locked]), len(cs)) for p, cs in c.items()}
+        team: {p: (len([c for c in cs if c not in taken]), len(cs)) for p, cs in c.items()}
         for team, c in comfort.items()
     }
     return build_plan(counts, list(s.teams), range(len(s.games) + 1, s.best_of + 1), taken, open_)

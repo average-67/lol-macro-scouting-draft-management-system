@@ -2,7 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 92
+EXPORT_VERSION = 93
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.

@@ -43,12 +43,19 @@ function Start() {
           <HeldCalls team={team} window={h.window.key} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">
             <TargetBans h={h} />
-            <LeaguePresence team={team} />
+            <LeaguePresence key={team} team={team} />
           </div>
           <TheirDraft h={h} />
         </div>
       )}
-      <HistoryList team={team} window={window} title="Recent matches" />
+      <HistoryList
+        key={`${team} ${window} ${side} ${game}`}
+        team={team}
+        window={window}
+        side={side}
+        game={game}
+        title="Recent matches"
+      />
     </>
   )
 }

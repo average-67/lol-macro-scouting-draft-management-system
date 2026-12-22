@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type HistorySeries, useHistory } from '@/api/generated'
+import { type HistoryParams, type HistorySeries, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/filter-panel'
 import { Block } from '@/components/shared/layout'
@@ -18,12 +18,14 @@ type HistoryListProps = {
   team: string
   window?: string
   opponent?: string
+  side?: HistoryParams['side']
+  game?: number
   title: string
 }
 
-export function HistoryList({ team, window, opponent, title }: HistoryListProps) {
+export function HistoryList({ team, window, opponent, side, game, title }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
-  const base = { window, opponent }
+  const base = { window, opponent, side, game_number: game }
   const all = useHistory(team, base)
   const q = useHistory(team, {
     ...base,

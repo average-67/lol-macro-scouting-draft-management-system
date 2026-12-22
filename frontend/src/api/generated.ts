@@ -1183,6 +1183,8 @@ export interface FirstInhibitor {
   lanes: InhibitorLane[];
   /** Median game clock of the first inhibitor, whoever took it, over the same leagues' games the team did not play; null under 2. */
   league_clock_s: number | null;
+  /** The same for games the opponent took it. */
+  lost: Share;
   /** Median game clock when the opponent took it; null under 2 losses. */
   lost_clock_s: number | null;
   /** count = games they took the game's first inhibitor; total = games where one fell. A tie in the same second counts for neither team. */
