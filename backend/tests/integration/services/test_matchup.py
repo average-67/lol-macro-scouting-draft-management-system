@@ -216,3 +216,20 @@ def test_blocks_carry_the_kind_of_their_accuracy_row(connect: Connect) -> None:
     out = matchup.build(connect(db), "all", SLUGS, {})
     assert out.head_to_head is not None
     assert out.head_to_head.kind == "head_to_head"
+
+
+def test_a_game_without_a_season_does_not_stop_the_matchup(connect: Connect) -> None:
+    db = season(12, 6)
+    db.game(Side("a", P1), Side("b", P2), season=None, event="Showmatch")
+    conn = connect(db)
+    out = matchup.strength(conn, "all", SLUGS)
+    assert (out.season, out.word, out.records["alpha"].total) == (2026, StrengthWord.edge, 12)
+    assert matchup.win_estimate(conn, "all", SLUGS) is not None
+
+
+def test_a_team_with_no_season_at_all_has_no_word(connect: Connect) -> None:
+    db = BuildDb()
+    db.game(Side("a", P1), Side("b", P2), season=None)
+    conn = connect(db)
+    assert matchup.strength(conn, "all", SLUGS).word == StrengthWord.none
+    assert matchup.win_estimate(conn, "all", SLUGS) is None

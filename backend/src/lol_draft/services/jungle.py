@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
+from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import detail_team_rows
 from lol_draft.schemas.enums import Side
 from lol_draft.schemas.jungle import BySide, Jungle
@@ -31,7 +32,7 @@ def build(conn: Connection, team: str, window: str) -> Jungle | None:
     if not mine:
         return None
     last = latest_home(mine)
-    rows = _known(conn, str(last["season"]))
+    rows = _known(conn, str(last["season"] or ALL))
     split = [r for r in rows if r["split"] == last["split"]]
     others = league_rows(split, team)
     cell = [r for r in rows if r["league"] == last["league"] and r["season"] == last["season"]]

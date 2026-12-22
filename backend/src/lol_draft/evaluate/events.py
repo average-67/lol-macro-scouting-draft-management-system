@@ -55,7 +55,7 @@ def dragon_cells(rows: list[dict]) -> tuple[dict[int, dict[str, list[float]]], i
             if history[1] >= MIN_HISTORY:
                 teams.add(r["team"])
                 predicted = shrink_mean(history[0] / history[1], int(history[1]), 0.0, K["dragon"])
-                cell = out[r["season"]].setdefault(r["series"], [0.0, 0])
+                cell = out[r["season"] or 0].setdefault(r["series"], [0.0, 0])
                 cell[0] += residual**2 - (residual - predicted) ** 2
                 cell[1] += 1
     return out, len(teams)

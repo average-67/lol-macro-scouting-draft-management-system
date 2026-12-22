@@ -108,3 +108,13 @@ def test_a_champions_strength_is_its_win_rate_shrunk_toward_half() -> None:
     )
     assert draft_strength(record, ["Ahri"]) > 0.5 > draft_strength(record, ["Zed"])
     assert draft_strength(record, ["Unseen"]) == 0.5
+
+
+def test_a_game_without_a_season_starts_no_new_season() -> None:
+    plain, mixed = Ratings(), Ratings()
+    for ratings, seasons in ((plain, (2026, 2026)), (mixed, (2026, 0, 2026))):
+        ratings.enter(seasons[0])
+        ratings.add("a", "b", blue_won=True)
+        for season in seasons[1:]:
+            ratings.enter(season)
+    assert mixed.rating["a"] == plain.rating["a"] > START

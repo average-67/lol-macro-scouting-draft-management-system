@@ -92,10 +92,15 @@ def records(conn: Connection) -> SeasonRecords:
     return out
 
 
+def _latest_season(conn: Connection, team: str, window: str) -> int | None:
+    mine = (r.season for r in team_games(conn, window) if r.team == team)
+    return max((s for s in mine if s), default=None)
+
+
 # `slugs`: the two teams' GRID IDs -> their slugs, `team` first; records are keyed by slug
 def strength(conn: Connection, window: str, slugs: dict[str, str]) -> SeasonStrength:
     team, opponent = slugs
-    season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
+    season = _latest_season(conn, team, window)
     if season is None:
         return SeasonStrength(
             season=None,
@@ -124,7 +129,7 @@ def ratings(conn: Connection, season: int) -> Ratings:
 # `team`'s chance on either side from the ratings after its latest season in the window
 def win_estimate(conn: Connection, window: str, slugs: dict[str, str]) -> WinEstimate | None:
     team, opponent = slugs
-    season = max((r.season for r in team_games(conn, window) if r.team == team), default=None)
+    season = _latest_season(conn, team, window)
     return None if season is None else estimate(ratings(conn, season), team, opponent, slugs)
 
 

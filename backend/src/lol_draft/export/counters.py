@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 from lol_draft.core.counters import GOAL_GAMES, GOALS
 from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads import (
+    active_team_names,
     champion_names,
     champion_presence,
     detail_team_rows,
     team_names,
-    team_names_by_activity,
     team_seasons,
 )
 from lol_draft.schemas.catalog import ChampionEntry, TeamRow
@@ -37,9 +37,23 @@ def icon_key(name: str) -> str:
     return ICON_KEYS.get(name, re.sub(r"[^A-Za-z0-9]", "", name))
 
 
-# Slug collisions resolve to the most recently active team.
+# a name of digits only ("100") would make a key that reads like a GRID id: the leak scan stops it
+def _key(name: str) -> str:
+    made = slug(name)
+    return f"team-{made}" if made.isdigit() else made
+
+
+# slug -> team, unique by ID order: a second "Example" is "example-2"
 def team_ids(conn: Connection) -> dict[str, str]:
-    return {slug(name): team for team, name in team_names_by_activity(conn)}
+    out: dict[str, str] = {}
+    for team, name in sorted(active_team_names(conn).items()):
+        base = key = _key(name)
+        number = 1
+        while key in out:
+            number += 1
+            key = f"{base}-{number}"
+        out[key] = team
+    return out
 
 
 def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:

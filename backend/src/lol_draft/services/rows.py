@@ -29,7 +29,7 @@ class TeamGame:
     team: str
     opponent: str
     event: str
-    season: int
+    season: int | None
     number: int
     red: bool
     won: bool
