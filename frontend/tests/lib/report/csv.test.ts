@@ -61,3 +61,9 @@ test('own blocks export and cells are quoted and formula-safe', () => {
   expect(toCsv([['x', 1]])).toBe('x,1\r\n')
   expect(entryRows([])).toEqual([])
 })
+
+test('edited tile texts reach the file', () => {
+  const [row] = known.plan.rows
+  const d = { ...emptyDraft(), text: { [`plan/${row.keys?.at(-1)}:name`]: 'Their comfort ban' } }
+  expect(sheetCsv(d, ['plan'], known)).toContain('Their comfort ban')
+})

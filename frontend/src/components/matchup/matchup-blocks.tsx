@@ -1,4 +1,5 @@
 import type { MatchupOut, Option, Share as ShareValue } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
@@ -15,10 +16,23 @@ import { EmptyPoolRow } from './player-pools'
 
 type Pair = { m: MatchupOut; team: string; opponent: string }
 
-export function Options({ options, pending }: { options?: Option[]; pending: boolean }) {
+type OptionsProps = {
+  options?: Option[]
+  pending: boolean
+  res?: { status: number; data: unknown }
+}
+
+export function Options({ options, pending, res }: OptionsProps) {
   if (pending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
-  if (!options || options.length === 0)
-    return <p className="text-muted-foreground">No list for this matchup in this window.</p>
+  if (res?.status === 422)
+    return (
+      <p className="text-muted-foreground">
+        One of the teams has no recent drafts to read this from.
+      </p>
+    )
+  if (!options) return <FailedNote res={res} />
+  if (options.length === 0)
+    return <p className="text-muted-foreground">No list for this matchup.</p>
   return (
     <ul className="divide-y divide-border">
       {options.map((o) => (
@@ -88,7 +102,7 @@ export function ComfortPools({ m, team, opponent }: Pair) {
   return (
     <Block
       title={`Can bans empty ${opponent}'s comfort pools?`}
-      sub="A player's pool is their recent champions, weighted. Listed first: players with at most one of them still open. Then how often a ban hit the pool in the meetings: a record, not a forecast."
+      sub="A player's pool is their recent champions, weighted. Listed first: players with at most one of them still open. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
     >
       {m.empty_pools.length === 0 ? (
         <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>

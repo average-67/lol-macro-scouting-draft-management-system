@@ -14,7 +14,7 @@ export function usePlanExtras(team: string, opponent: string | undefined, window
   const flags = useFlags(team, params)
   const matchup = useMatchup(team, { opponent: opponent ?? '', window }, on)
   const accuracy = useAccuracyTable().data?.rows
-  const fed = useSeriesFeed((f) => f.body)
+  const fed = useSeriesFeed((f) => f.kept?.body)
   const board = useBoard()
   const mine = fed && opponent && fed.teams[0] === team && fed.teams[1] === opponent
   const body = JSON.stringify(mine ? fed : { teams: [team, opponent], games: [] })

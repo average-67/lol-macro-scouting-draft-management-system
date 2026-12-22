@@ -8965,7 +8965,7 @@
     },
     "/api/teams/{team}/lines": {
       "get": {
-        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
+        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it and without `gone` (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
         "operationId": "lines",
         "parameters": [
           {
@@ -8981,6 +8981,33 @@
               "maxLength": 40,
               "title": "Team",
               "type": "string"
+            }
+          },
+          {
+            "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
+            "in": "query",
+            "name": "gone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Champions locked by earlier games of the series (Fearless); repeat for several.",
+              "examples": [
+                [
+                  "Ahri",
+                  "Rumble"
+                ]
+              ],
+              "title": "Gone"
             }
           },
           {

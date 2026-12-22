@@ -57,6 +57,8 @@ def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Co
     assert mid.in_pool_of == counts.lineup(A)["mid"]  # his own pool: protect
     assert 0 < len(mid.instead) <= 3
     assert "Ahri" not in mid.instead
+    locked = mid.instead[0]
+    assert locked not in build_lines(counts, pair, A, B, frozenset({locked})).protect[0].instead
     jungle, zed = out.target
     assert jungle.in_pool_of == counts.lineup(B)["jungle"]  # their pool: target
     assert "Sejuani" not in jungle.instead

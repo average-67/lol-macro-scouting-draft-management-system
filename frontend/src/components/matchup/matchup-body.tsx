@@ -90,7 +90,7 @@ export function MatchupBody(props: BodyProps) {
   if (first)
     lines.push({
       lead: `Expect a first ban on ${first.champion} from ${team}.`,
-      rest: first.why[0] ? <WhyText w={first.why[0]} /> : undefined,
+      rest: <>{first.why[0] && <WhyText w={first.why[0]} />} From their latest drafts.</>,
     })
   return (
     <>
@@ -105,19 +105,19 @@ export function MatchupBody(props: BodyProps) {
         <Block
           title={`What will ${team} ban first?`}
           aside={<Holds kind="ban_in_list" />}
-          sub="Likeliest bans at the first step, from counted rates"
+          sub="Likeliest bans at the first step, from their latest drafts, not the chosen window"
         >
-          <Options options={pv?.bans} pending={preview.isPending} />
+          <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
         </Block>
         <Block
           title={`What will ${team} pick first?`}
           aside={<Holds kind="pick_first" />}
-          sub="Likeliest first picks over all five roles"
+          sub="Likeliest first picks over all five roles, from their latest drafts, not the chosen window"
         >
-          <Options options={pv?.first_picks} pending={preview.isPending} />
+          <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
         </Block>
         <BanImpact opponent={slugs.opponent} name={opponent} window={m.window.key} />
-        <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} />
+        <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} gone={gone} />
       </Grid2>
       <Grid2>
         <SideByGame m={m} opponent={opponent} />

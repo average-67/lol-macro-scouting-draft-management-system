@@ -129,7 +129,7 @@ export const BLOCKS: SheetBlock[] = [
         entryRows(r.entries).map((x) => ({
           ...x,
           keys: [`row:${r.title}`, ...(x.keys ?? [])],
-          detail: r.title,
+          detail: [{ k: `${r.title}:title`, text: r.title }],
         })),
       ),
   },

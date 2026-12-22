@@ -61,12 +61,18 @@ export function LinesBlock({
   slugs,
   names,
   window,
+  gone,
 }: {
   slugs: Slugs
   names: Slugs
   window: string
+  gone: string[]
 }) {
-  const q = useLines(slugs.team, { opponent: slugs.opponent, window })
+  const q = useLines(slugs.team, {
+    opponent: slugs.opponent,
+    window,
+    gone: gone.length ? gone : undefined,
+  })
   const l = ok(q.data)
   return (
     <Block

@@ -2,10 +2,11 @@ import type { Draft } from '@/lib/report/report-store'
 import { type Entry, shareText } from '@/lib/report/adapters'
 
 /** The spreadsheet form of a block: one row per line, the number split into count and total with its sample text. */
+type Part = { k?: string; text?: string }
 export type BlockRow = {
   keys?: string[]
   item: string
-  detail?: string
+  detail?: string | Part[]
   share?: Entry['share']
   unit?: string
 }
@@ -15,7 +16,11 @@ export const entryRows = (entries: Entry[]): BlockRow[] =>
   entries.map((e) => ({
     keys: [e.key],
     item: e.name,
-    detail: [e.label, e.detail, e.value].filter(Boolean).join(' - ') || undefined,
+    detail: [
+      { k: `${e.key}:label`, text: e.label },
+      { k: e.value ? undefined : `${e.key}:sub`, text: e.detail },
+      { k: e.mean ? undefined : `${e.key}:sub`, text: e.value },
+    ],
     share: e.share,
     unit: e.unit,
   }))
@@ -47,7 +52,7 @@ export function ownRows(b: NonNullable<Draft['own'][string]>): BlockRow[] {
 }
 
 /**
- * The sheet as a table, from the same blocks, in the coach's order: hidden blocks and kept-off items stay out, edited titles are used, own blocks come as they are.
+ * The sheet as a table, from the same blocks, in the coach's order: hidden blocks and kept-off items stay out, the coach's edited texts are used, own blocks come as they are.
  * `order` is the ids on the sheet; `known` the data blocks by id.
  */
 export function sheetCsv(
@@ -64,13 +69,16 @@ export function sheetCsv(
     const own = draft.own[id]
     const src = own ? { title: own.title, rows: ownRows(own) } : known[id]
     if (!src) continue
+    const said = ({ k, text }: Part) => (text && k && draft.text[`${id}/${k}`]) || text
     const title = draft.text[`${id}/title`] ?? src.title
     for (const r of src.rows) {
       if (r.keys?.some((k) => draft.off[id]?.includes(k))) continue
       lines.push([
         title,
-        r.item,
-        r.detail,
+        said({ k: `${r.keys?.at(-1)}:name`, text: r.item }),
+        typeof r.detail === 'object'
+          ? r.detail.map(said).filter(Boolean).join(' - ') || undefined
+          : r.detail,
         r.share?.count,
         r.share?.total,
         r.share ? shareText(r.share, r.unit) : undefined,

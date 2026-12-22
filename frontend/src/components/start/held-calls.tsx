@@ -28,8 +28,10 @@ function Measure({ flag }: { flag: Flag }) {
   )
 }
 
+type HeldCallsProps = { team: string; window: string; cut?: boolean }
+
 /** Only the calls whose test held up on unseen games, one per player; Players lists every one. */
-export function HeldCalls({ team, window }: { team: string; window: string }) {
+export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   const flags = useFlags(team, { window })
   const table = useAccuracyTable().data
   const held = heldFlags(ok(flags.data)?.flags, table?.rows)
@@ -40,7 +42,7 @@ export function HeldCalls({ team, window }: { team: string; window: string }) {
   return (
     <Block
       title="Plan against these first"
-      lead="Where they differ from the league, and it kept coming back in later games."
+      lead={`Where they differ from the league, and it kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
     >
       {counted.length > 0 && (
         <BarList

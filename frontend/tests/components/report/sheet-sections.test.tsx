@@ -74,14 +74,18 @@ test('new blocks give rows with x of n', () => {
     share: { count: 9, total: 12 },
   })
   expect(rowsOf('economy')[0]).toMatchObject({
-    detail: '+320 gold on average, ahead in',
+    detail: [{ text: undefined }, { text: undefined }, { text: '+320 gold on average, ahead in' }],
     share: { count: 8, total: 12 },
   })
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
   expect(rowsOf('head-to-head')[1]).toMatchObject({ item: 'Series won', unit: 'series' })
   expect(rowsOf('held')).toMatchObject([
     { item: 'Plays red after a win', share: { count: 6, total: 10 } },
-    { item: 'Gold lead at 15:00', detail: '300 gold, league 0', share: { count: 5, total: 10 } },
+    {
+      item: 'Gold lead at 15:00',
+      detail: [{}, {}, { text: '300 gold, league 0' }],
+      share: { count: 5, total: 10 },
+    },
   ])
 })
 

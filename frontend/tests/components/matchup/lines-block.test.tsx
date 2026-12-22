@@ -33,6 +33,7 @@ describe('LinesBlock', () => {
         slugs={{ team: 'a', opponent: 'b' }}
         names={{ team: 'Alpha', opponent: 'Beta' }}
         window="2026"
+        gone={[]}
       />,
     )
     expect(screen.getByText('Azir')).toBeTruthy()
