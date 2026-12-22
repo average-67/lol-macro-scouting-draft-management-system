@@ -18,8 +18,8 @@ META_GAMES = 10
 ALL = "all"
 PATCHES = "patches-"
 # Exact patch ranges are stored only inside a season or event of the team, from MIN_RANGE_GAMES
-# games and over at most MAX_SPAN of the team's played patches: the export size cap
-# (docs/decisions.md, "Exact windows").
+# games and over at most MAX_SPAN of the team's played patches: the export size cap. A range that is
+# exactly neighbouring events or seasons has no cap (docs/decisions.md, "Exact windows").
 MIN_RANGE_GAMES = 10
 MAX_SPAN = 3
 

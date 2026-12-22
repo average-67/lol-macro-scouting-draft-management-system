@@ -234,6 +234,24 @@ def _members(mine: list[Row], key: str, keys: dict[str, str]) -> frozenset[str]:
     )
 
 
+# the games of neighbouring seasons, and of neighbouring events of one season, that a coach can pick
+# together: a patch range serves them only when it holds no other game
+def _joined(mine: list[Row]) -> set[frozenset[str]]:
+    groups: dict[tuple[str, str], dict[str, list[Row]]] = {}
+    for r in mine:
+        if r.patch and r.season is not None:
+            groups.setdefault(("season", ""), {}).setdefault(str(r.season), []).append(r)
+            if r.event:
+                groups.setdefault(("event", str(r.season)), {}).setdefault(r.event, []).append(r)
+    out = set()
+    for parts in groups.values():
+        runs = sorted(parts.values(), key=lambda rows: min(patch_version(r.patch) for r in rows))
+        for i in range(len(runs)):
+            for j in range(i + 2, len(runs) + 1):
+                out.add(frozenset(r.game for rows in runs[i:j] for r in rows))
+    return out
+
+
 # the patch ranges served for a team: see docs/decisions.md, "Exact windows"
 class _Ranges:
     def __init__(
@@ -247,6 +265,7 @@ class _Ranges:
         self.league = league(conn)
         self.seen: dict[frozenset[str], RangeEntry | str] = {}
         self.aliases: dict[str, set[str]] = {}  # a window's key -> the other keys for its games
+        self.joined = _joined(mine)
 
     def entries(self, served: Served) -> list[RangeEntry]:
         for key in served:
@@ -302,9 +321,8 @@ class _Ranges:
         self.seen[counted] = entry
         return entry
 
-    @staticmethod
-    def _reason(span: int, whole: frozenset[str]) -> RangeReason | None:
-        if span > MAX_SPAN:
+    def _reason(self, span: int, whole: frozenset[str]) -> RangeReason | None:
+        if span > MAX_SPAN and whole not in self.joined:
             return RangeReason.too_long
         if len(whole) < MIN_RANGE_GAMES:
             return RangeReason.too_few_games
