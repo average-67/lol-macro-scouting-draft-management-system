@@ -42,10 +42,9 @@ if TYPE_CHECKING:
 
 type Row = dict[str, Any]
 
-# 11 M2-M4, 14-wards: pseudo-games of the league x split mean
+# pseudo-games of the league x split mean
 # bought: a per-minute count of the same support habit as vision, so its constant
 K = {"dragon": 20, "gd15": 12, "vision": 22, "wards": 19, "plates": 20, "bought": 22}
-# 2026-12-04 macro test, all 745 feeds, team x tournament cells of 10+ games
 LANES = ("top", "mid", "bot")
 TURRETS = tuple(f"{lane}{tier}" for lane in LANES for tier in (1, 2, 3))
 FIRSTS = {
@@ -249,8 +248,7 @@ def for_sides(
     )
 
 
-# 21-audit D4: only the first turret keeps a clock; epic first-take clocks do not repeat
-# (11 M5), and the lane shares of the first turret cut with D5
+# only the first turret keeps a clock: the clocks of first epic takes do not repeat
 def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     took = took_first(mine)
     own = [clock for won, clock in took if won]

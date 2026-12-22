@@ -1,5 +1,3 @@
-# The same text in both apps but the imports and the action values: change both together.
-
 from pydantic import Field
 
 from lol_draft.core.evidence import Share

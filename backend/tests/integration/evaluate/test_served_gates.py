@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
@@ -6,7 +7,7 @@ from lol_draft.evaluate.maps_wards import departure, maps_wards_test, pearson
 from lol_draft.evaluate.side_after_win import after_win_red_test
 from lol_draft.evaluate.strength import strength_test
 from lol_draft.schemas.enums import CheckKey
-from support.build_db import BuildDb, Side
+from support.build_db import START, BuildDb, Side
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,6 +42,15 @@ def test_strength_test_with_too_few_games_is_untested(tmp_path: Path) -> None:
     db = BuildDb()
     db.game(Side("a", A5), Side("b", B5))
     assert strength_test(db.write(tmp_path / "b.duckdb")).evidence == Evidence.untested
+
+
+def test_a_game_that_started_at_the_same_time_does_not_name_the_favourite(tmp_path: Path) -> None:
+    db = BuildDb()
+    for i in range(9):  # one game short of a call
+        db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=i))
+    for _ in range(8):
+        db.game(Side("a", A5), Side("b", B5), when=START + timedelta(days=9))
+    assert strength_test(db.write(tmp_path / "t.duckdb")).evidence == Evidence.untested
 
 
 def _sides_db(*, own_red_after_win: bool) -> BuildDb:
@@ -111,6 +121,25 @@ def test_maps_wards_test_reads_the_repeat_of_the_departure(tmp_path: Path) -> No
     assert note.value is not None
     assert note.value > 0.5
     assert note.evidence == Evidence.estimated
+
+
+# the wards of the first event are all from after the second one began
+def test_wards_placed_after_the_next_event_began_are_no_history_for_it(tmp_path: Path) -> None:
+    db = BuildDb()
+    for pair in range(3):
+        for event, day, wards in (("E1", 0, []), ("E2", 5, None), ("E1", 9, None)):
+            own, other = (
+                {"ward_spots": [_ward(0.3 + 0.1 * pair, y)] if wards is None else wards}
+                for y in (0.5, 0.8)
+            )
+            when = START + timedelta(days=day)
+            db.game(
+                Side(f"t{pair}a", A5, extra=own),
+                Side(f"t{pair}b", B5, extra=other),
+                event=event,
+                when=when,
+            )
+    assert maps_wards_test(db.write(tmp_path / "o.duckdb")).pairs is None
 
 
 def test_pearson_and_departure_follow_their_definitions() -> None:

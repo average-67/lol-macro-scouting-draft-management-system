@@ -1,4 +1,5 @@
 from collections import defaultdict
+from functools import cache
 from statistics import fmean
 from typing import TYPE_CHECKING
 
@@ -83,6 +84,7 @@ class Table:
 
 
 @per_run
+@cache
 def table(conn: Connection, window: str) -> Table:
     return Table(detail_player_rows(conn, window))
 

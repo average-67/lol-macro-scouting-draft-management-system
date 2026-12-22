@@ -1,30 +1,20 @@
-# Reads of the build database kept for one export run, keyed by their arguments (the connection
-# first). Each one is registered with `per_run`, so `clear` empties all of them and no list is
-# kept by hand.
+# `per_run` registers each cache, so `clear` empties all of them.
 
-from functools import wraps
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-_STORES: list[dict[tuple[Any, ...], Any]] = []
+from typing import Protocol
 
 
-def per_run[**P, R](read: Callable[P, R]) -> Callable[P, R]:
-    store: dict[tuple[Any, ...], Any] = {}
-    _STORES.append(store)
+class Clearable(Protocol):
+    def cache_clear(self) -> None: ...
 
-    @wraps(read)
-    def cached(*args: P.args, **kwargs: P.kwargs) -> R:
-        key = (*args, *kwargs.items())
-        if key not in store:
-            store[key] = read(*args, **kwargs)
-        return store[key]
 
-    return cached
+_READS: list[Clearable] = []
+
+
+def per_run[C: Clearable](read: C) -> C:
+    _READS.append(read)
+    return read
 
 
 def clear() -> None:
-    for store in _STORES:
-        store.clear()
+    for read in _READS:
+        read.cache_clear()

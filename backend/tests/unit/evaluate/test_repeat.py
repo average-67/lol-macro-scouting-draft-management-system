@@ -1,4 +1,5 @@
 from lol_draft.core.evidence import Evidence
+from lol_draft.evaluate.markdown import repeats
 from lol_draft.evaluate.repeat import (
     MIN_EARLIER,
     MIN_SHOWN,
@@ -9,7 +10,6 @@ from lol_draft.evaluate.repeat import (
     number,
     repeat_rows,
     served_tests,
-    to_markdown,
 )
 from lol_draft.schemas.enums import CheckKey, Unit
 
@@ -74,7 +74,7 @@ def test_a_habit_below_the_league_counts_in_its_own_direction() -> None:
 
 
 def test_markdown_gives_every_count() -> None:
-    text = to_markdown([repeat_rows(_league(0.5, 0.5) + _rows("d", 0.9, 0.9), DRAGON)])
+    text = repeats([repeat_rows(_league(0.5, 0.5) + _rows("d", 0.9, 0.9), DRAGON)])
     assert "dragon_share" in text
     assert "1/13 teams" in text
     assert f"{MIN_EARLIER} teamgames" in text

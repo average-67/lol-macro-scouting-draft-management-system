@@ -1,6 +1,6 @@
 # lol-macro-scouting-draft-management-system
 
-League of Legends draft preparation for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Category 2): what the opponent picks and bans, how they play the map, and what each side has left in a Fearless series. Every number shows the games behind it.
+League of Legends draft preparation for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Category 2): what the opponent picks and bans, how they play the map, and what each side has left in a Fearless series. Every number shows the games behind it. The app is called Lookout.
 
 ## Run it
 

@@ -1,14 +1,26 @@
 # Findings never contain leaked values because the CLI logs them (docs/decisions.md, "Data rules").
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field as dc_field
+from typing import TYPE_CHECKING
 
 from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 # payload keys that carry an ID, beyond the forbidden columns
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
+# the build tables' position columns: no answer holds one. An object under such a name is not a
+# coordinate (answers key some objects by player handle)
+AXES = ("x", "y")
+POSITION_KEYS = frozenset(
+    {*AXES, *(f"{who}_{axis}" for who in ("spot", "killer", "victim") for axis in AXES)}
+)
+# the only places an answer may hold: cells of a map layer's grid, and their centres
+PLACE_KEYS = frozenset({"cell", "u", "v"})
+LAYER_KEYS = PLACE_KEYS | {"grid", "columns"}
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 NUMBER = re.compile(r"^\d{3,}$")
 SEASON = re.compile(r"^20\d\d$")  # a season is a year, not an ID
@@ -71,7 +83,9 @@ def _walk(table: str, at: str, value: dict | list, known: Known, out: list[Findi
     out += [Finding(table, at, rule) for rule in _groups(value)]
     for key, v in value.items():
         name = key.split(":")[0] if ":" in key else key
-        if name in FORBIDDEN_KEYS:
+        if name in FORBIDDEN_KEYS or (
+            name in POSITION_KEYS and v is not None and type(v) is not dict
+        ):
             out.append(Finding(table, at, "forbidden_column"))
         named = text_verdict(name, known)
         if named:
@@ -83,19 +97,31 @@ def _walk(table: str, at: str, value: dict | list, known: Known, out: list[Findi
             out.append(Finding(table, at if named else f"{at}.{key}", rule))
 
 
-MAP_LAYER = frozenset({"rows", "grid"})
-
-
-def _fine_grid(v: dict) -> bool:
-    return v.keys() >= MAP_LAYER and v["grid"] > GRID
-
-
 # The scan reads the stored JSON by shape, not through the schemas, so it stays an independent
-# check; tests/unit/export/test_scan_shapes.py fails when a schema renames a key read here. Each
-# row is (name, test, rule) and the rows run in this order.
-type Group = tuple[str, Callable[[dict], bool], str]
-GROUPS: tuple[Group, ...] = (("map_grid", _fine_grid, "fine_grid"),)
-
-
+# check; tests/unit/export/test_scan_shapes.py fails when a schema renames a key read here.
 def _groups(v: dict) -> list[str]:
-    return [rule for _, test, rule in GROUPS if test(v)]
+    if LAYER_KEYS.isdisjoint(v):
+        return []
+    columns = v.get("columns") or []
+    out = [] if POSITION_KEYS.isdisjoint(columns) else ["forbidden_column"]
+    places = [k for k in PLACE_KEYS & v.keys() if type(v[k]) is not dict]
+    if ("grid" in v or "cell" in columns or places) and not _on_grid(v, columns):
+        out.append("fine_grid")
+    return out
+
+
+# a layer's cells and centres all sit on its own grid, which is no finer than the limit
+def _on_grid(v: dict, columns: list) -> bool:
+    grid = v.get("grid")
+    if type(grid) is not int or not 0 < grid <= GRID or "cell" in v:
+        return False
+    if "cell" in columns:
+        at = columns.index("cell")
+        if not _within(range(grid * grid), [row[at] for row in v.get("rows", ())]):
+            return False
+    centres = [(i + 0.5) / grid for i in range(grid)]
+    return all(_within(centres, v[k]) for k in ("u", "v") if k in v)
+
+
+def _within(allowed: Iterable[float], found: object) -> bool:
+    return isinstance(found, list) and frozenset(allowed).issuperset(found)

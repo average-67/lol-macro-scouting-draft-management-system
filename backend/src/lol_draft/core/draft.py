@@ -1,4 +1,4 @@
-# Settings chosen on 2025 H2, scored on 2026 games (doc 24).
+# Settings chosen on 2025 H2, scored on 2026 games.
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass

@@ -1,7 +1,6 @@
 import io
 import json
 import urllib.error
-import urllib.request
 from email.message import Message
 from typing import TYPE_CHECKING, Any
 
@@ -10,7 +9,18 @@ from lol_draft.mcp.server import ApiClient, Server
 from lol_draft.mcp.tools import BY_NAME, TOOLS
 
 if TYPE_CHECKING:
+    from typing import Self
+
     import pytest
+
+
+class Reply(io.BytesIO):
+    def __init__(self, status: int, body: bytes) -> None:
+        super().__init__(body)
+        self.status = status
+
+    def __enter__(self) -> Self:
+        return self
 
 
 class FakeApi(ApiClient):
@@ -24,7 +34,7 @@ class FakeApi(ApiClient):
         return self.answer
 
 
-def _call(server: Server, name: str, args: dict[str, Any]) -> dict[str, Any]:
+def _call(server: Server, name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     reply = server.handle(
         {
             "jsonrpc": "2.0",
@@ -53,10 +63,16 @@ def test_initialize_lists_tools_and_ignores_notifications() -> None:
 
 def test_a_call_is_one_get_with_the_team_in_the_path() -> None:
     api = FakeApi()
-    reply = _call(Server(api), "get_history", {"team": "c9", "opponent": "tl", "patch": None})
-    assert api.seen == [("/api/teams/c9/history", {"opponent": "tl"})]
+    reply = _call(Server(api), "get_history", {"team": "alpha", "opponent": "beta", "patch": None})
+    assert api.seen == [("/api/teams/alpha/history", {"opponent": "beta"})]
     assert reply["result"]["isError"] is False
     assert json.loads(reply["result"]["content"][0]["text"])["record"]["total"] == 2
+
+
+def test_a_series_call_quotes_every_path_argument() -> None:
+    api = FakeApi()
+    _call(Server(api), "get_replay", {"team": "alpha/beta", "series": "2025-01-02-alpha/beta"})
+    assert api.seen == [("/api/teams/alpha%2Fbeta/replay/2025-01-02-alpha%2Fbeta", {})]
 
 
 def test_an_api_error_is_a_tool_error_with_its_code() -> None:
@@ -69,7 +85,7 @@ def test_an_api_error_is_a_tool_error_with_its_code() -> None:
 
 def test_a_missing_required_argument_and_an_unknown_tool() -> None:
     server = Server(FakeApi())
-    missing = _call(server, "get_matchup", {"team": "c9"})
+    missing = _call(server, "get_matchup", {"team": "alpha"})
     assert json.loads(missing["result"]["content"][0]["text"])["params"] == {
         "missing": ["opponent"]
     }
@@ -85,13 +101,56 @@ def test_the_stdio_loop_answers_one_line_per_request() -> None:
     assert replies[1]["error"]["code"] == -32700
 
 
+def test_the_stdio_loop_reports_invalid_requests_and_keeps_serving() -> None:
+    valid = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+    invalid_requests = (
+        ([], -32600, "invalid request"),
+        ("x", -32600, "invalid request"),
+        (3, -32600, "invalid request"),
+        (
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": []},
+            -32602,
+            "invalid params",
+        ),
+        (
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "get_history", "arguments": []},
+            },
+            -32602,
+            "invalid params",
+        ),
+    )
+    for invalid, code, message in invalid_requests:
+        out = io.StringIO()
+        lines = f"{json.dumps(invalid)}\n{json.dumps(valid)}\n"
+        Server(FakeApi()).serve(io.StringIO(lines), out)
+        replies = [json.loads(line) for line in out.getvalue().splitlines()]
+        assert replies[0]["error"] == {"code": code, "message": message}
+        assert replies[1]["result"]["tools"]
+
+
+def test_null_params_and_arguments_count_as_none_given() -> None:
+    server = Server(FakeApi())
+    started = server.handle({"id": 1, "method": "initialize", "params": None})
+    assert started is not None
+    assert started["result"]
+    assert _call(server, "list_teams", None)["result"]["isError"] is False
+
+
 # every tool is an endpoint of the contract and every property one of its query parameters
 def test_every_tool_matches_the_contract() -> None:
     paths = json.loads(CONTRACT.read_text())["paths"]
     for tool in TOOLS:
         get = paths[tool.path]["get"]
-        declared = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
-        assert set(tool.properties) - {"team", "series"} <= declared, tool.name
+        declared = {p["name"] for p in get.get("parameters", []) if p["in"] in {"query", "path"}}
+        query = {p["name"] for p in get.get("parameters", []) if p["in"] == "query"}
+        required = {p["name"] for p in get.get("parameters", []) if p.get("required")}
+        assert set(tool.properties) - {"team"} <= declared, tool.name
+        assert query <= set(tool.properties), tool.name
+        assert required <= set(tool.required), tool.name
     assert len(BY_NAME) == len(TOOLS)
 
 
@@ -104,33 +163,36 @@ def test_get_presence_description_uses_plain_counts() -> None:
     assert "thin" not in description
 
 
-class Page(io.BytesIO):
-    status = 200
-
-
-def _answer(monkeypatch: pytest.MonkeyPatch, status: int, body: bytes) -> None:
-    def urlopen(*_: object, **__: object) -> Page:
-        if status == 200:
-            return Page(body)
-        error = urllib.error.HTTPError("http://x", status, "bad", Message(), io.BytesIO(body))
-        raise error
-
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
-
-
-def test_a_non_json_error_body_is_the_status_and_a_short_text(
+def test_a_body_that_is_not_json_answers_the_status_and_a_short_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _answer(monkeypatch, 502, b"<html>\n<body>Bad   gateway</body></html>" + b"x" * 500)
-    body, ok = ApiClient("http://x").get("/api/teams", {})
+    def refuse(request: Any, **_: object) -> Reply:
+        raise urllib.error.HTTPError(
+            request.full_url, 502, "Bad Gateway", Message(), io.BytesIO(b"<html>" + b"x" * 500)
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+    body, ok = ApiClient("http://x").get("/p", {})
     assert ok is False
-    assert body["code"] == "api_error"
+    assert body["code"] == "not_json"
     assert body["params"]["status"] == 502
-    assert body["params"]["text"].startswith("<html> <body>Bad gateway")
     assert len(body["params"]["text"]) == 200
 
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: Reply(200, b"<html>ok"))
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert ok is False
+    assert body["params"] == {"status": 200, "text": "<html>ok"}
 
-def test_a_non_json_success_body_is_a_tool_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    _answer(monkeypatch, 200, b"<html>login</html>")
-    body, ok = ApiClient("http://x").get("/api/teams", {})
-    assert (ok, body["params"]["status"]) == (False, 200)
+
+def test_a_read_timeout_is_an_unreachable_api_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def time_out(_request: Any, **_: object) -> Reply:
+        error = TimeoutError("read timed out")
+        raise error
+
+    monkeypatch.setattr("urllib.request.urlopen", time_out)
+    body, ok = ApiClient("http://x").get("/p", {})
+    assert ok is False
+    assert body == {
+        "code": "api_unreachable",
+        "params": {"url": "http://x", "reason": "read timed out"},
+    }

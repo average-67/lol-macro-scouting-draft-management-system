@@ -10,9 +10,11 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.stats import cluster_gain, shrink_mean
+from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import results
+from lol_draft.evaluate.bootstrap import cluster_gain
+from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
@@ -93,7 +95,7 @@ def after_win_red_test(build: Engine) -> TestNote:
     base, score = sum(c[0] for c in cells.values()) / n, sum(c[2] for c in cells.values()) / n
     return TestNote(
         key=CheckKey.after_win_red,
-        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        evidence=evidence_of(span),
         statistic=TestStatistic.brier_gain,
         value=round(base - score, 5),
         low=round(span[0], 5),

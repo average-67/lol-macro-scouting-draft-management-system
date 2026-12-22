@@ -1,5 +1,3 @@
-# Map constants the build reads and the services share.
-
 from typing import TYPE_CHECKING
 
 from lol_draft.schemas.enums import MapKind, MapPhase
@@ -7,7 +5,7 @@ from lol_draft.schemas.enums import MapKind, MapPhase
 if TYPE_CHECKING:
     from datetime import datetime
 
-MIN_MINUTES = 10  # 14-wards: map play counts games of 10:00 or longer
+MIN_MINUTES = 10  # map play counts games of 10:00 or longer
 # Cells per side of each layer: a constant of the layer, never a setting. Tested on the next
 # event's spots, event-forward: wards repeat best at 10, kills and deaths
 # at 5; the 20 grid the image was first cut in is finer than any of them needs.
@@ -21,7 +19,7 @@ IMAGE_Y = (506 / 15100, 13930 / 15100)
 EDGE = 1 - 1e-9
 
 
-# laning 0:00-14:00, mid 14:00-25:00, late 25:00 on, in game seconds (doc audit 2026-12-12, 10)
+# laning 0:00-14:00, mid 14:00-25:00, late 25:00 on, in game seconds
 PHASES: dict[MapPhase, tuple[int, int | None]] = {
     MapPhase.laning: (0, 840),
     MapPhase.mid: (840, 1500),

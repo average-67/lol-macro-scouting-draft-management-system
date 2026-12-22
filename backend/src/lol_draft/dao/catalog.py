@@ -122,7 +122,7 @@ class Catalog:
         return self._windows.get(team, [])
 
     # the window whose answers a key reads: the key itself, or the window it is another name for
-    def resolve(self, team: str, window: str) -> str:
+    def canonical(self, team: str, window: str) -> str:
         return self._aliases.get((team, window), window)
 
     def games(self, team: str, window: str) -> int:
@@ -170,7 +170,8 @@ class Catalog:
         )
 
     def shares_window(self, team: str, opponent: str, window: str) -> bool:
-        return self.games(team, window) > 0 and self.games(opponent, window) > 0
+        theirs = self.canonical(opponent, window)
+        return self.games(team, window) > 0 and self.games(opponent, theirs) > 0
 
     def champions(self) -> list[ChampionEntry]:
         query = select(catalog_champions).order_by(catalog_champions.c.name)

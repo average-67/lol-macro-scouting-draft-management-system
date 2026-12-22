@@ -196,7 +196,7 @@ class StrengthReason(StrEnum):
     no_shared_league = "no_shared_league"
 
 
-# the tests a `test` field names, in /api/reference `tests`
+# the tests of `lol-draft evaluate`, as docs/evaluation.md names them
 class CheckKey(StrEnum):
     win_gate = "win_gate"
     macro_cs15 = "macro_cs15"

@@ -7,13 +7,15 @@
 
 import logging
 from collections import Counter, defaultdict
-from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.rules import SHRINK_K
-from lol_draft.core.stats import cluster_gain, shrink_mean
+from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
+from lol_draft.evaluate.bootstrap import cluster_gain
+from lol_draft.evaluate.notes import evidence_of
+from lol_draft.evaluate.walk import by_start
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
@@ -41,9 +43,8 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
     league_n = 0
     league_c: Counter[str] = Counter()
     cells: Cells = defaultdict(lambda: [[0.0, 0.0] for _ in ks])
-    for _, grouped_rows in groupby(rows, key=lambda row: row.game):
-        game_rows = list(grouped_rows)
-        for r in game_rows:
+    for together in by_start(rows):
+        for r in together:
             n, others = team_n[r.team], league_n - team_n[r.team]
             if n >= MIN_GAMES and others > 0:
                 mine = team_c[r.team]
@@ -58,7 +59,7 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
                         p = shrink_mean(mine[c] / n, n, base, k)
                         cells[r.series][i][0] += (p - y) ** 2
                         cells[r.series][i][1] += 1
-        for r in game_rows:
+        for r in together:
             team_n[r.team] += 1
             league_n = sum(team_n.values())
             for c in _picked(r):
@@ -90,12 +91,9 @@ def shrink_test(build: Engine) -> TestNote:
     clusters = [(v[raw][0], int(v[raw][1]), v[i][0], int(v[i][1])) for v in cells.values()]
     span = cluster_gain(clusters)
     base, score = _mean(cells, raw), _mean(cells, i)
-    evidence = Evidence.untested if span is None else Evidence.history
-    if span is not None and span[0] > 0:
-        evidence = Evidence.estimated
     return TestNote(
         key=CheckKey.champion_shrink,
-        evidence=evidence,
+        evidence=evidence_of(span, Evidence.estimated),
         statistic=TestStatistic.brier_gain,
         value=round(base - score, 5),
         low=None if span is None else round(span[0], 5),

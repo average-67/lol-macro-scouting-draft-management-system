@@ -34,7 +34,7 @@ def unpack(frame: bytes) -> str:
 
 
 # An answer is JSON stored as one zstd frame per row. DuckDB's own zstd compresses a vector of
-# rows together, so reading one answer decompressed thousands of them (measured 2026-12-13).
+# rows together, so reading one answer decompressed thousands of them.
 class Packed(TypeDecorator[Any]):
     impl = LargeBinary
     cache_ok = True
