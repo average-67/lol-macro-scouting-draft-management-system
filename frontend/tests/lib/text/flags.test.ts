@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flagLabel, flagMeasure, repeatLabel } from '@/lib/text/flags'
+import { flagLabel, flagMeasure } from '@/lib/text/flags'
 
 const base = {
   count: 9,
@@ -26,8 +26,5 @@ describe('flags text', () => {
   it('never writes a league of -0', () => {
     const m = flagMeasure({ ...base, kind: 'trait_xp_diff_15', value: 150, league_value: -0.011 })
     expect(m?.league).toBe('0')
-  })
-  it('names a repeat', () => {
-    expect(repeatLabel({ kind: 'first_pick', champion: 'Ahri' })).toBe('First-picks Ahri')
   })
 })

@@ -104,25 +104,22 @@ export function TargetBans({ h }: { h: HabitsOut }) {
   const bans = h.champions
     .filter((c) => c.banned_against.count > 0)
     .sort((a, b) => b.banned_against.count - a.banned_against.count)
-    .slice(0, 5)
+    .slice(0, 10)
   if (bans.length === 0) return null
   return (
-    <Section
+    <Block
       title="What do their opponents ban against them?"
-      sub="Games an opponent banned it against them, out of all their games"
+      sub="Games an opponent banned it against them, out of all their games against anyone"
     >
-      <Block title="Bans aimed at them">
-        <IconTiles
-          label="Bans aimed at them"
-          tone="bg-chart-3"
-          items={bans.map((c) => ({
-            champion: c.champion,
-            share: c.banned_against,
-            how: 'banned_against',
-          }))}
-        />
-        <p className="mt-3 text-label text-faint">From their past games, against every opponent.</p>
-      </Block>
-    </Section>
+      <IconTiles
+        label="Bans aimed at them"
+        tone="bg-chart-3"
+        items={bans.map((c) => ({
+          champion: c.champion,
+          share: c.banned_against,
+          how: 'banned_against',
+        }))}
+      />
+    </Block>
   )
 }

@@ -1,4 +1,4 @@
-import type { AccuracyKind, AccuracyRow, Flag, Repeat } from '@/api/generated'
+import type { AccuracyKind, AccuracyRow, Flag } from '@/api/generated'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
@@ -43,12 +43,3 @@ export function flagMeasure(f: Flag) {
     digits: m.digits ?? 1,
   }
 }
-
-const REPEAT_VERB: Record<Repeat['kind'], string> = {
-  pick: 'Picks',
-  ban: 'Bans',
-  first_pick: 'First-picks',
-}
-
-export const repeatLabel = (r: Pick<Repeat, 'kind' | 'champion'>) =>
-  `${REPEAT_VERB[r.kind]} ${r.champion}`

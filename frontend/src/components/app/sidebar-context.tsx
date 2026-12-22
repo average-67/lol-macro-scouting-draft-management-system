@@ -102,7 +102,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
-  const f = ok(useFilters(team, { window: search.window }).data)
+  const f = ok(useFilters(team, { window: search.window ?? 'all' }).data)
   const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === carried.vs)
   const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0
@@ -137,7 +137,9 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
               <span className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
-                  {met ? `${gamesLabel(met)} met` : f && 'Not met in this window'}
+                  {met
+                    ? `${gamesLabel(met)} met`
+                    : f && `Not met ${search.window ? 'in this window' : 'yet'}`}
                 </span>
               </span>
             ) : (

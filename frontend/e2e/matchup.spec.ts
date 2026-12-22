@@ -16,5 +16,8 @@ test('picking a team opens the comparison and the URL', async ({ page }) => {
   await page.getByRole('button', { name: /Team Liquid/ }).click()
   await expect(page).toHaveURL(/vs=team-liquid/)
   await expect(page.getByText('Past meetings').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Change the opponent: Team Liquid' })).toContainText(
+    /\d+ games met/,
+  )
   expect(errors).toEqual([])
 })
