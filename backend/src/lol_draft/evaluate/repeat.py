@@ -1,4 +1,4 @@
-# The repeat tests behind the macro claims (docs/evaluation.md; method in docs/backend-guide.md).
+# The repeat tests behind the macro claims (docs/evaluation.md).
 
 from bisect import bisect
 from collections import defaultdict

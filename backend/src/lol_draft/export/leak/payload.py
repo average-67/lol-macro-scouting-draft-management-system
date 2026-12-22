@@ -1,4 +1,4 @@
-# Findings never contain leaked values because the CLI logs them (docs/decisions.md, section 2).
+# Findings never contain leaked values because the CLI logs them (docs/decisions.md, "Data rules").
 
 import re
 from collections.abc import Callable

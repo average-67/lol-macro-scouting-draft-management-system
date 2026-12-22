@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 MIN_MINUTES = 10  # 14-wards: map play counts games of 10:00 or longer
 # Cells per side of each layer: a constant of the layer, never a setting. Tested on the next
-# event's spots, event-forward (docs/backend-guide.md): wards repeat best at 10, kills and deaths
+# event's spots, event-forward: wards repeat best at 10, kills and deaths
 # at 5; the 20 grid the image was first cut in is finer than any of them needs.
 GRIDS = {MapKind.wards: 10, MapKind.kills: 5, MapKind.deaths: 5}
 BASE = 0.2  # x + y below this: the own base corner of the map view

@@ -48,13 +48,6 @@ What the API serves, what it dropped and what it never built. Numbers are held o
 | `/teams/{team}/history` | What did this team play, and what happened when two teams met? | history | no number: a record, not a forecast; `?opponent=` is the head-to-head, and its `record` equals `/matchup` `head_to_head.games` | - |
 | `/teams/{team}/replay/{series}` | Would the board have named what this team took, step by step? | repeats | the draft lists' test: every step is the evaluation's own walk-forward step, and the replay's scored steps sum to `by_step` and to the `draft_lists` rows (`tests/integration/evaluate/test_replay.py`) | `draft_lists` |
 
-## Not built
-
-- Series replay for games before July 2025: the settings were chosen on 2025 H2, so earlier games are not scored.
-- One recency-weighting setting (C7, plain or decay20): it would double the stored habits answers; not built. Tested 2026-12-17 (weights tuned on 2025, scored on 2026, 95% bootstrap over series, Benjamini-Hochberg over the habits): exponential decay beat the best served window with the interval above 0 on 1 of 4 habits (phase-1 bans in the list, +1.4 points [+0.1, +2.8], 2562 bans in 199 series, p 0.037) and none survives the correction; phase-2 bans -0.2 [-1.9, +1.6], role pick in the list -0.6 [-1.2, -0.0], role pick top 1 -0.4 [-1.2, +0.4]; last-5/10/20 lost to the event window on every habit (-1.9 to -1.0 points). The event window already holds the recency that matters.
-- Player pool as a forecast (`Player` marker `repeats`): tested 2026-12-17 on all events (1449 games, 608 series; rolling by event, at least 3 earlier games, last-20 top champion): 1287/13243 = 9.7% against 1282/13243 = 9.7% for the most-played-ever champion (gain +0.000 [-0.004, +0.005]); the league's top champion for the role beat it, 1518/13242 = 11.5% (pool minus role -0.017 [-0.023, -0.012]). The marker stays `history`.
-- Checkpoint forecasts for players: not built; trait lines and gd15 are context only.
-
 ## Removed
 
 | Feature | When | Why | Numbers | Test |
@@ -96,3 +89,10 @@ Earlier ideas:
 | Comfort-left predictor | Worse than rating alone. | - | research archive, not recomputed |
 | Ban impact per champion as a forecast | The league line now shows a small drop (-0.7 points [-1.0, -0.4]), too small to forecast one champion. Served as the league line plus a history count per champion (`champions[].ban_impact`). | the `ban_impact` test: -0.7 points [-1.0, -0.4] | `ban_impact` |
 | Jungle paths (first visit, first gank lane) | Nothing repeats in any unit once the camp boxes are fixed. | - | research archive, not recomputed |
+
+Smaller ones:
+
+- Series replay for games before July 2025: the settings were chosen on 2025 H2, so earlier games are not scored.
+- One recency-weighting setting (C7, plain or decay20): it would double the stored habits answers; not built. Tested 2026-12-17 (weights tuned on 2025, scored on 2026, 95% bootstrap over series, Benjamini-Hochberg over the habits): exponential decay beat the best served window with the interval above 0 on 1 of 4 habits (phase-1 bans in the list, +1.4 points [+0.1, +2.8], 2562 bans in 199 series, p 0.037) and none survives the correction; phase-2 bans -0.2 [-1.9, +1.6], role pick in the list -0.6 [-1.2, -0.0], role pick top 1 -0.4 [-1.2, +0.4]; last-5/10/20 lost to the event window on every habit (-1.9 to -1.0 points). The event window already holds the recency that matters.
+- Player pool as a forecast (`Player` marker `repeats`): tested 2026-12-17 on all events (1449 games, 608 series; rolling by event, at least 3 earlier games, last-20 top champion): 1287/13243 = 9.7% against 1282/13243 = 9.7% for the most-played-ever champion (gain +0.000 [-0.004, +0.005]); the league's top champion for the role beat it, 1518/13242 = 11.5% (pool minus role -0.017 [-0.023, -0.012]). The marker stays `history`.
+- Checkpoint forecasts for players: not built; trait lines and gd15 are context only.
