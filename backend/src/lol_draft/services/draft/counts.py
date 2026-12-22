@@ -19,7 +19,7 @@ from lol_draft.core.evidence import Share
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from lol_draft.dao.build_reads import Seen
+    from lol_draft.dao.build_reads.drafts import Seen
 
 
 class DraftCounts(Protocol):

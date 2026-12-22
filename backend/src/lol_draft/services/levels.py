@@ -1,10 +1,9 @@
 from functools import cache
-from statistics import median
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
-from lol_draft.core.stats import MIN_MEAN
+from lol_draft.core.samples import median_of
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.common import LevelClock
 from lol_draft.services.builds import LEVELS, build_rows, league_builds
@@ -17,7 +16,7 @@ type Row = dict[str, Any]
 
 def _clock(rows: list[Row], level: int) -> float | None:
     clocks = [c for r in rows if (c := r[f"level_{level}"]) is not None]
-    return median(clocks) if len(clocks) >= MIN_MEAN else None
+    return median_of(clocks)
 
 
 # (role, level) -> the league's clock; the sides and games of a team's answers share it

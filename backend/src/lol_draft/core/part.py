@@ -47,12 +47,6 @@ def slice_of(part: Part = WHOLE, phase: str | None = None, series: str | None = 
     return f"side:{part.side}" if part.side else ""
 
 
-# a slice as (kind, value): ("", "") for the whole window; the kinds are not checked
-def parse_slice(slice_: str) -> tuple[str, str]:
-    kind, _, value = slice_.partition(":")
-    return kind, value
-
-
 # the cut a slice names, as the params of a 404, in their order: side, game_number, phase
 def slice_params(slice_: str) -> dict[str, str | int]:
     if not slice_:

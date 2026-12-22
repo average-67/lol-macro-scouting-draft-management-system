@@ -6,7 +6,7 @@ from lol_draft.schemas.drafter import After
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from lol_draft.dao.build_reads import Seen
+    from lol_draft.dao.build_reads.drafts import Seen
     from lol_draft.dao.counters import CounterDao
 
 # the two tested pick lists: `pick` = the champion of the enemy's last pick, `action` = the champion

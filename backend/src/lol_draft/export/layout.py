@@ -1,9 +1,8 @@
-# Where each feature is written: the cuts of a team's answers (window, opponent, slice) and what a
-# worker process receives to write them. Keys come from AnswerKey.of, so the slice grammar stays in
-# core/part.py.
+# Where each feature is written: the cuts of a team's answers (window, opponent, slice). Keys come
+# from AnswerKey.of, so the slice grammar stays in core/part.py.
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from lol_draft.core.part import PARTS, SIDE_PARTS, WHOLE, Part
 from lol_draft.dao.answers import AnswerKey
@@ -11,9 +10,6 @@ from lol_draft.schemas.enums import Feature, MapKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from datetime import date
-
-    from lol_draft.schemas.catalog import Filters
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,18 +52,3 @@ def keys(
 def count(shape: Shape, teams: int) -> int:
     parts = 1 + len(SIDE_PARTS if shape.macro else PARTS) if shape.parts else 1
     return parts + (teams - 1 if shape.opponents else 0)
-
-
-# what a worker needs of the catalog rows written before the teams (read-only, shared with the
-# parent's exporter when it runs in one process)
-@dataclass(frozen=True, slots=True)
-class Plan:
-    ids: dict[str, str]
-    windows: dict[str, list[str]]
-    filters: dict[str, Filters]
-    lineups: list[dict[str, Any]]
-    champions: list[dict[str, Any]]
-    series: dict[str, str]
-    replayed: frozenset[str]
-    sources: tuple[str, ...]
-    since: date | None

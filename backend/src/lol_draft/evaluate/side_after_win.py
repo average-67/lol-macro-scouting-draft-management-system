@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.stats import shrink_mean
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import results
+from lol_draft.dao.build_reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_gain
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, TestStatistic

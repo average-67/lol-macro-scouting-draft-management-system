@@ -1,17 +1,8 @@
-# Only aggregates may ship: no GRID files, IDs or fine map cells (docs/decisions.md).
-
 import json
 import logging
-import math
-import os
-import resource
-import tempfile
 import time
-from collections.abc import Callable, Generator
-from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
+from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import GRID
@@ -20,14 +11,11 @@ from lol_draft.core.rules import EXPORT_VERSION, SERVED
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.app_schema import pack
-from lol_draft.dao.build_reads import Sources, seasons, team_rows
-from lol_draft.dao.build_store import known_ids, write
-from lol_draft.dao.engine import BUILD_LIMIT, connect
-from lol_draft.export import answers as catalog
-from lol_draft.export import counters
-from lol_draft.export.leak.payload import Finding, Known
-from lol_draft.export.leak.scan import scan
-from lol_draft.export.plan import SHAPES, Plan, Shape, count, keys
+from lol_draft.dao.build_reads.kept import seasons
+from lol_draft.dao.build_reads.units import team_rows
+from lol_draft.export import answer_rows, catalog_rows, window_jobs
+from lol_draft.export.layout import SHAPES, Shape, keys
+from lol_draft.export.phase import phase
 from lol_draft.schemas.enums import CheckKey, Feature, MapKind
 from lol_draft.schemas.evaluation import Evaluation, TestNote
 from lol_draft.services import (
@@ -48,23 +36,13 @@ from lol_draft.services.draft import counter_rows
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
-    from sqlalchemy import Connection, Engine
+    from sqlalchemy import Connection
 
+    from lol_draft.export.window_jobs import Plan, TeamRows
     from lol_draft.schemas.catalog import Filters, TeamRow
 
 
 log = logging.getLogger("lol_draft.export")
-
-
-# one INFO line per export phase with its wall seconds and the process's peak memory so far
-@contextmanager
-def phase(name: str) -> Generator[None]:
-    start = time.perf_counter()
-    try:
-        yield
-    finally:
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
-        log.info("phase %s %.1f s, peak %d MB", name, time.perf_counter() - start, peak)
 
 
 def _dump(model: BaseModel | None) -> object:
@@ -81,27 +59,6 @@ type Builder = Callable[[str, str, str, Part], object]
 class FeatureBuild:
     build: Builder
     shape: Shape
-
-
-# feature -> the answers of one team
-type TeamRows = dict[str, list[dict[str, Any]]]
-
-
-@dataclass(frozen=True, slots=True)
-class Manifest:
-    answers: int
-    rows: dict[str, int]  # count per app table
-    issues: tuple[Finding, ...]
-
-    @property
-    def findings(self) -> int:
-        return len(self.issues)
-
-
-def same_output(build: Path, out: Path) -> bool:
-    return build.resolve() == out.resolve() or (
-        build.exists() and out.exists() and build.samefile(out)
-    )
 
 
 class Exporter:
@@ -150,8 +107,8 @@ class Exporter:
 
     def rows_of(self, workers: int = 1) -> dict[str, list[dict[str, Any]]]:
         with phase("catalog"):
-            ids = counters.team_ids(self.conn)
-            entries = counters.team_entries(self.conn, ids)
+            ids = catalog_rows.team_ids(self.conn)
+            entries = catalog_rows.team_entries(self.conn, ids)
             self.ids = {e.slug: ids[e.slug] for e in entries}
             teams = [e.slug for e in entries]
             self.windows = windows = {team: self._windows(team) for team in teams}
@@ -163,7 +120,7 @@ class Exporter:
         with phase("draft counters"):
             self._draft(self.ids)
         with phase("teams"):
-            by_team = self._by_team(teams, workers)
+            by_team = window_jobs.by_team(self, teams, workers)
         for feature in self.features:  # feature by feature, as one process would write them
             for team in teams:
                 self.rows["answers"] += by_team[team][feature]
@@ -171,82 +128,17 @@ class Exporter:
         self._manifest(windows)
         return self.rows
 
-    # Each answer needs only the catalog rows written before it, so the work runs in worker
-    # processes, each with its own build connection; one worker, or a database without a file,
-    # runs here. A task is one window for a group of teams: its reads are made once, kept for
-    # the group and dropped after it, so a worker holds one window at a time and the peak memory
-    # does not grow with the windows. Tasks start largest first; a big window is split by team.
-    def _by_team(self, teams: list[str], workers: int) -> dict[str, TeamRows]:
-        path = self.conn.engine.url.database
-        if workers < 2 or not path or len(teams) < 2:  # noqa: PLR2004
-            return {team: self._timed(team) for team in teams}
-        tables = self.rows
-        plan = Plan(
-            self.ids,
-            self.windows,
-            self.filters,
-            tables["lineups"],
-            tables["team_champions"],
-            self.series,
-            self.replayed,
-            Sources.chosen,
-            Sources.since,
-        )
-        found: dict[str, TeamRows] = {team: {f: [] for f in self.features} for team in teams}
-        order: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = {}
-        tasks = self._tasks(teams, workers)
-        with ProcessPoolExecutor(workers, initializer=_open_worker, initargs=(path, plan)) as pool:
-            for (window, _), (rows_, seconds) in zip(
-                tasks, pool.map(_window_rows, tasks), strict=True
-            ):
-                log.info("job window %s: %.1f s", window, seconds)
-                for team, by_feature in rows_.items():
-                    for feature, tagged in by_feature.items():
-                        order[team, feature] = [*order.get((team, feature), []), *tagged]
-        for (team, feature), tagged in order.items():
-            found[team][feature] = [row for _, row in sorted(tagged, key=lambda t: t[0])]
-        return found
-
-    # (window, teams) tasks, heaviest first. A (team, window) weighs its answers times its games:
-    # the reads of a window grow with its games and every answer asks for them again.
-    def _tasks(self, teams: list[str], workers: int) -> list[tuple[str, tuple[str, ...]]]:
-        games = {(r["team"], r["window"]): r["games"] for r in self.rows["catalog_windows"]}
-        everyone = list(self.windows)
-        weight: dict[str, dict[str, int]] = {}
-        answers = sum(
-            count(f.shape, len(everyone)) for f in self.features.values() if f.shape.windows
-        )
-        for team in teams:
-            for window in self.windows[team]:
-                size = games.get((team, window), 0) + 1
-                weight.setdefault(window, {})[team] = answers * size
-        cap = sum(sum(w.values()) for w in weight.values()) / (4 * workers)
-        tasks: list[tuple[int, str, tuple[str, ...]]] = []
-        for window, by_team in weight.items():
-            chunks = max(1, math.ceil(sum(by_team.values()) / cap))
-            groups: list[list[str]] = [[] for _ in range(chunks)]
-            load = [0] * chunks
-            for team in sorted(by_team, key=lambda t: (-by_team[t], t)):
-                k = load.index(min(load))
-                groups[k].append(team)
-                load[k] += by_team[team]
-            tasks += [(w, window, tuple(sorted(g))) for w, g in zip(load, groups, strict=True) if g]
-        tasks.sort(key=lambda t: (-t[0], t[1], t[2]))
-        return [("", tuple(teams)), *((window, group) for _, window, group in tasks)]
-
-    def _log_job(self, team: str, seconds: float) -> None:
-        log.info("job %s cost %d: %.1f s", team, len(self.windows[team]), seconds)
-
     # a task's reads are dropped when it is done; the next one reads another window
     def drop_reads(self) -> None:
         run_cache.clear()
         self.part_games.clear()
         self.team_window_rows.clear()
 
-    def _timed(self, team: str) -> TeamRows:
+    def timed(self, team: str) -> TeamRows:
         start = time.perf_counter()
         out = {f: [row for _, row in tagged] for f, tagged in self.team_rows(team).items()}
-        self._log_job(team, time.perf_counter() - start)
+        seconds = time.perf_counter() - start
+        log.info("job %s cost %d: %.1f s", team, len(self.windows[team]), seconds)
         return out
 
     # every feature's answers of one team (of the given windows only), each with its place in
@@ -284,15 +176,15 @@ class Exporter:
     def _league(self, entries: list[TeamRow]) -> None:
         # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
-        champions = counters.champions(self.conn)
+        champions = catalog_rows.champions(self.conn)
         self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
-        self.rows["champion_presence"] = counters.presence(self.conn)
+        self.rows["champion_presence"] = catalog_rows.presence(self.conn)
         self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and
     # each patch range the filters serve
     def _windows(self, team: str) -> list[str]:
-        self.filters[team], served = catalog.windows_of(self.conn, self.ids[team])
+        self.filters[team], served = answer_rows.windows_of(self.conn, self.ids[team])
         self.rows["catalog_windows"] += [
             {"team": team, "window": key, "games": len(games)} for key, games in served.items()
         ]
@@ -405,14 +297,14 @@ class Exporter:
         by_id = {team: key for key, team in teams.items()}
         win_draft = next(t for t in self.evaluation.tests if t.key == CheckKey.win_draft)
         self.rows |= counter_rows.draft_rows(self.conn, by_id, win_draft=win_draft)
-        self.rows["team_goals"] = counters.goal_rows(self.conn, by_id)
+        self.rows["team_goals"] = catalog_rows.goal_rows(self.conn, by_id)
 
     def _manifest(self, windows: dict[str, list[str]]) -> None:
         reports = [a for a in self.rows["answers"] if a["feature"] == Feature.habits]
         stored = {(a["team"], a["window"]) for a in reports}
         values = {
             "version": EXPORT_VERSION,
-            **catalog.health_facts(self.conn),
+            **answer_rows.health_facts(self.conn),
             "teams": len(self.rows["catalog_teams"]),
             "seasons": seasons(self.conn),
             "windows": {t: [w for w in ws if (t, w) in stored] for t, ws in windows.items()},
@@ -421,64 +313,3 @@ class Exporter:
             "answers": len(self.rows["answers"]),
         }
         self.rows["manifest"] = [{"key": k, "value": v} for k, v in values.items()]
-
-
-# worker process state: an exporter over the worker's own read-only build connection
-_WORKER: dict[str, Exporter] = {}
-
-
-def _open_worker(path: str, plan: Plan) -> None:
-    Sources.use(plan.sources, plan.since)
-    _WORKER["exporter"] = Exporter.with_plan(
-        connect(Path(path), read_only=True, limit=BUILD_LIMIT).connect(), plan
-    )
-
-
-def _window_rows(
-    task: tuple[str, tuple[str, ...]],
-) -> tuple[dict[str, dict[str, list[tuple[int, dict[str, Any]]]]], float]:
-    window, teams = task
-    start = time.perf_counter()
-    exporter = _WORKER["exporter"]
-    try:
-        out = {team: exporter.team_rows(team, frozenset({window})) for team in teams}
-    finally:
-        exporter.drop_reads()
-    return out, time.perf_counter() - start
-
-
-# written beside `out` and moved into place only when the leak scan finds nothing, so a leaking
-# database never sits where a deploy would pick it up
-def run(
-    build: Engine, out: Path, evaluation: Evaluation | None = None, workers: int = 1
-) -> Manifest:
-    if build.url.database and same_output(Path(build.url.database), out):
-        msg = "export output must not replace the build database"
-        raise ValueError(msg)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
-    tmp = Path(name)
-    os.close(fd)
-    try:
-        tmp.unlink()  # DuckDB creates its own database file.
-        known = Known(*known_ids(build))
-        with phase("rows"), build.connect() as conn:
-            try:
-                found = Exporter(conn, evaluation)
-                answers = found.rows_of(workers)
-            finally:
-                run_cache.clear()
-        with phase("write"):
-            counts = write(answers, tmp, app_schema.metadata)
-        answers.clear()  # the scan reads the written file; the rows would stay held beside it
-        app = connect(tmp, read_only=True)
-        try:
-            with phase("scan"):
-                issues = scan(app, known, workers)
-        finally:
-            app.dispose()
-        if not issues:
-            tmp.replace(out)
-        return Manifest(answers=counts["answers"], rows=counts, issues=tuple(issues))
-    finally:
-        tmp.unlink(missing_ok=True)

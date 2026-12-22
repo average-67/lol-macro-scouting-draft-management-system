@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.samples import x_of_n
 from lol_draft.core.settings import BACKEND, Settings
-from lol_draft.core.stats import x_of_n
-from lol_draft.dao.build_reads import Sources
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION
 from lol_draft.evaluate.evaluation import run as run_suite
 from lol_draft.evaluate.markdown import to_markdown
-from lol_draft.export import writer as export_writer
+from lol_draft.export import build as export_build
 from lol_draft.ingest.build import ingest
 from lol_draft.schemas.evaluation import Evaluation
 
@@ -37,13 +37,18 @@ def run_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+# the build database, read through the sources and the first day of the settings
+def _open(build_db: Path) -> Engine:
+    scope = Settings.from_env()
+    Sources.use(scope.sources, scope.since, scope.pages)
+    return connect(build_db, read_only=True, limit=BUILD_LIMIT)
+
+
 def run_evaluate(args: argparse.Namespace) -> int:
-    if export_writer.same_output(args.build, args.markdown):
+    if export_build.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
-    scope = Settings.from_env()
-    Sources.use(scope.sources, scope.since, scope.page_leagues)
-    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
+    build = _open(args.build)
     try:
         suite = run_suite(build, args.workers, roles=True)
     finally:
@@ -88,15 +93,13 @@ def cached_evaluation(build_db: Path, build: Engine, workers: int = 1) -> Evalua
 
 
 def run_export(args: argparse.Namespace) -> int:
-    if export_writer.same_output(args.build, args.out):
+    if export_build.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
-    scope = Settings.from_env()
-    Sources.use(scope.sources, scope.since, scope.page_leagues)
-    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
+    build = _open(args.build)
     try:
         evaluation = cached_evaluation(args.build, build, args.workers)
-        manifest = export_writer.run(build, args.out, evaluation, args.workers)
+        manifest = export_build.run(build, args.out, evaluation, args.workers)
     finally:
         build.dispose()
     for f in manifest.issues[:50]:

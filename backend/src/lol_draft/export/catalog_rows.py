@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import GOAL_GAMES, GOALS
 from lol_draft.core.windows import ALL, slug
-from lol_draft.dao.build_reads import (
+from lol_draft.dao.build_reads.kept import (
     active_team_names,
     champion_names,
     champion_presence,
-    detail_team_rows,
     team_names,
     team_seasons,
 )
+from lol_draft.dao.build_reads.units import detail_team_rows
 from lol_draft.schemas.catalog import ChampionEntry, TeamRow
 
 if TYPE_CHECKING:

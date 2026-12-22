@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.rating import BAND_KEYS, band_of, walk
-from lol_draft.dao.build_reads import results
+from lol_draft.dao.build_reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestBand, TestNote

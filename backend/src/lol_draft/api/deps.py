@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Annotated, NamedTuple
 from fastapi import Depends, Request
 
 from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotations at runtime
-    ChampionName,
+    ChampionQuery,
     GameNumber,
     HistoryChampion,
     HistoryHowCut,
@@ -12,11 +12,11 @@ from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     HistoryPatch,
     HistoryResult,
     Opponent,
-    PlayerName,
-    RoleCut,
+    PlayerQuery,
+    RoleQuery,
     SideFilter,
-    SideOnly,
-    TeamPath,
+    SideQuery,
+    Team,
     WindowKey,
 )
 from lol_draft.api.policy import Filters, Matchup, RequestPolicy
@@ -86,18 +86,19 @@ Answers = Annotated[AnswerDao, Depends(get_answers)]
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 
 
-def team_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+def team_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
     return policy.filters(team, window, None, meta=True)
 
 
 # the detail routes (objectives, economy, maps) default to every game in scope, not the meta
-# window: recent patches are mostly result-only games, which have no in-game detail
-def detail_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
+# window: recent patches are mostly result-only games, which have no in-game detail. The history
+# does too: the meetings a coach looks for are not in the meta window
+def detail_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
     return policy.filters(team, window or ALL, None)
 
 
 def matchup_filters(
-    team: TeamPath, opponent: Opponent, policy: Policy, window: WindowKey = None
+    team: Team, opponent: Opponent, policy: Policy, window: WindowKey = None
 ) -> Matchup:
     return policy.matchup(team, opponent, window, meta=True)
 
@@ -113,11 +114,6 @@ class HistoryCut(NamedTuple):
     game_number: int | None = None
 
 
-# the window defaults to every game: the meetings a coach looks for are not in the meta window
-def history_filters(team: TeamPath, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window or ALL, None)
-
-
 class HistoryWho(NamedTuple):
     champion: str | None
     how: HistoryHow | None
@@ -127,7 +123,7 @@ class HistoryWho(NamedTuple):
 def history_who(
     champion: HistoryChampion = None,
     how: HistoryHowCut = None,
-    player: PlayerName = None,
+    player: PlayerQuery = None,
 ) -> HistoryWho:
     if how and not champion:
         raise InvalidInput(ErrorCode.invalid_request, field="how", reason="champion_required")
@@ -143,7 +139,7 @@ class HistoryWhich(NamedTuple):
 
 def history_which(
     patch: HistoryPatch = None,
-    side: SideOnly = None,
+    side: SideQuery = None,
     game_number: HistoryNumber = None,
     result: HistoryResult = None,
 ) -> HistoryWhich:
@@ -151,7 +147,7 @@ def history_which(
 
 
 def history_cut(
-    team: TeamPath,
+    team: Team,
     policy: Policy,
     who: Annotated[HistoryWho, Depends(history_who)],
     which: Annotated[HistoryWhich, Depends(history_which)],
@@ -184,16 +180,16 @@ class RowCut(NamedTuple):
 
 
 def row_cut(
-    player: PlayerName = None, role: RoleCut = None, champion: ChampionName = None
+    player: PlayerQuery = None, role: RoleQuery = None, champion: ChampionQuery = None
 ) -> RowCut:
     return RowCut(player, role, champion)
 
 
-def role_cut(player: PlayerName = None, role: RoleCut = None) -> RowCut:
+def role_cut(player: PlayerQuery = None, role: RoleQuery = None) -> RowCut:
     return RowCut(player, role, None)
 
 
-def side_part(side: SideOnly = None) -> Part:
+def side_part(side: SideQuery = None) -> Part:
     return Part(side=side)
 
 
@@ -203,7 +199,7 @@ Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 DetailFilters = Annotated[Filters, Depends(detail_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
-HistoryFilters = Annotated[Filters, Depends(history_filters)]
+HistoryFilters = DetailFilters
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]

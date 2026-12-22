@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Share
-from lol_draft.core.stats import lift
+from lol_draft.core.samples import lift
 from lol_draft.core.windows import patch_version
 from lol_draft.evaluate.bootstrap import cluster_bootstrap, cluster_gain
 from lol_draft.evaluate.lane_flag import LaneHits

@@ -3,7 +3,7 @@ from sqlalchemy import create_engine, literal, select
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.maps import IMAGE_X, IMAGE_Y
-from lol_draft.dao.build_reads import cell_index
+from lol_draft.dao.build_reads.positions import cell_index
 from lol_draft.schemas.maps import Frame, MapLayer
 
 

@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import detail_team_rows
+from lol_draft.dao.build_reads.units import detail_team_rows
 from lol_draft.schemas.enums import Side
 from lol_draft.schemas.jungle import BySide, Jungle
 from lol_draft.services.rows import latest_home, league_rows

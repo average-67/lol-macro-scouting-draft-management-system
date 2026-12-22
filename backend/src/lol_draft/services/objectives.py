@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from statistics import fmean, median
+from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
@@ -11,13 +11,14 @@ from lol_draft.core.maps import (
     in_zone,
 )
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.stats import MIN_MEAN, shrink_mean
-from lol_draft.dao.build_reads import (
-    detail_team_rows,
+from lol_draft.core.samples import mean_of, median_of
+from lol_draft.core.stats import shrink_mean
+from lol_draft.dao.build_reads.objectives import (
     first_take_clocks,
     jungle_first_clears,
     vision_events,
 )
+from lol_draft.dao.build_reads.units import detail_team_rows
 from lol_draft.schemas.enums import FirstThing, Side
 from lol_draft.schemas.objectives import (
     DragonShare,
@@ -149,14 +150,10 @@ class Mean:
     games: Share
 
 
-def _mean(values: list[float]) -> float | None:
-    return fmean(values) if len(values) >= MIN_MEAN else None
-
-
 def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: int) -> Mean:
     values = [r[column] for r in mine if r[column] is not None]
     base = [r[column] for r in league if r[column] is not None]
-    own, theirs = _mean(values), _mean(base)
+    own, theirs = mean_of(values), mean_of(base)
     prior = fmean(base) if base else 0.0
     shrunk = shrink_mean(prior if own is None else own, len(values), prior, k)
     return Mean(
@@ -204,10 +201,6 @@ def took_first(games: list[Row]) -> list[tuple[bool, int]]:
     return out
 
 
-def _median(values: list[int]) -> float | None:
-    return median(values) if len(values) >= MIN_MEAN else None
-
-
 def _clocks(games: list[Row], column: str, name: str) -> list[int]:
     return [int(c) for g in games for e in g[column] or [] for n, c in [e.split(":")] if n == name]
 
@@ -221,11 +214,11 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
             Turret(
                 turret=name,
                 took=Share(count=len(took), total=len(mine)),
-                clock=_median(took),
+                clock=median_of(took),
                 league=Share(count=len(everyone), total=len(league)),
-                league_clock=_median(everyone),
+                league_clock=median_of(everyone),
                 lost=Share(count=len(lost), total=len(mine)),
-                lost_clock=_median(lost),
+                lost_clock=median_of(lost),
             )
         )
     return out
@@ -260,8 +253,8 @@ def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     own = [clock for won, clock in took if won]
     return FirstTake(
         took=Share(count=len(own), total=len(took)),
-        clock=_median(own),
-        league_clock=_median([clock for won, clock in took_first(league) if won]),
+        clock=median_of(own),
+        league_clock=median_of([clock for won, clock in took_first(league) if won]),
         league=for_sides(mine, league, took_first),
     )
 
@@ -281,8 +274,8 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
             FirstSide(
                 first=first,
                 took=Share(count=len(outcomes([r for r in mine if r[column]])), total=len(mine)),
-                clock=_median([r[clock] for r in mine if r[clock] is not None]),
-                league_clock=_median([r[clock] for r in league if r[clock] is not None]),
+                clock=median_of([r[clock] for r in mine if r[clock] is not None]),
+                league_clock=median_of([r[clock] for r in league if r[clock] is not None]),
                 league=for_sides(mine, league, outcomes),
             )
         )
@@ -321,7 +314,7 @@ def first_clears(
         if found := clears.get((r["game"], r["team"])):
             by_champion.setdefault(found[0], []).append(found[1])
     return [
-        FirstClear(champion=c, games=len(ts), median_s=_median(ts))
+        FirstClear(champion=c, games=len(ts), median_s=median_of(ts))
         for c, ts in sorted(by_champion.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     ]
 

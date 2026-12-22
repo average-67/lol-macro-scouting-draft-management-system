@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.dao.app import AppDao
 from lol_draft.dao.engine import connect
-from lol_draft.export.writer import run
+from lol_draft.export.build import run
 from support.grid import build_of, two_team_league
 
 if TYPE_CHECKING:

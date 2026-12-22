@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import decayed_pool
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import player_rows
+from lol_draft.dao.build_reads.units import player_rows
 from lol_draft.dao.run_cache import per_run
 from lol_draft.services.rows import TeamGame, team_games
 

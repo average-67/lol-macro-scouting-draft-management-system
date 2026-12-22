@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.dao.build_reads import Sources
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.ban_impact import ban_impact_test
 from lol_draft.evaluate.builds import builds_tests

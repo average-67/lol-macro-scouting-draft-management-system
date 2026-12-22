@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core import settings
+from lol_draft.core.game import C9_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -53,12 +54,12 @@ def test_the_scope_has_defaults_and_the_quick_preset(monkeypatch: pytest.MonkeyP
         monkeypatch.delenv(name, raising=False)
     found = settings.Settings.from_env()
     assert found.since == settings.SINCE
-    assert "LCK" in found.page_leagues
+    assert "LCK" in found.pages
     monkeypatch.setenv("LOL_DRAFT_SINCE", "")
     monkeypatch.setenv("LOL_DRAFT_PAGE_LEAGUES", "")
     found = settings.Settings.from_env()
-    assert (found.since, found.page_leagues) == (None, ())
+    assert (found.since, found.pages) == (None, ())
     monkeypatch.setenv("LOL_DRAFT_QUICK", "1")
     found = settings.Settings.from_env()
     assert found.since is not None
-    assert found.page_leagues == settings.C9_LEAGUES
+    assert found.pages == C9_PAGES

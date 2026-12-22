@@ -20,11 +20,11 @@ def build_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return grid.root / "build.duckdb"
 
 
-# exported in its own process by the export writer without an evaluation: the real command would
+# exported in its own process by the export without an evaluation: the real command would
 # score the tiny synthetic league, and nine games prove no list, so the export would refuse it
 EXPORT = (
     "import sys; from pathlib import Path; from lol_draft.dao.engine import connect;"
-    "from lol_draft.export.writer import run; b = connect(Path(sys.argv[1]), read_only=True);"
+    "from lol_draft.export.build import run; b = connect(Path(sys.argv[1]), read_only=True);"
     "raise SystemExit(1 if run(b, Path(sys.argv[2])).findings else 0)"
 )
 

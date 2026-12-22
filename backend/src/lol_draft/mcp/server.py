@@ -7,10 +7,10 @@ import urllib.parse
 import urllib.request
 from typing import IO, Any
 
+from lol_draft.core.game import NAME
 from lol_draft.mcp.tools import BY_NAME, TOOLS
 
 PROTOCOL = "2025-06-18"
-NAME = "lol-draft"
 TIMEOUT = 30
 
 type Message = dict[str, Any]

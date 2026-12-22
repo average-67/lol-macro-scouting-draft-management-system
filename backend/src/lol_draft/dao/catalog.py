@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
+from lol_draft.core.game import NAME
 from lol_draft.core.rules import EXPORT_VERSION
-from lol_draft.core.windows import ALL, PATCHES, is_range, patch_range, window_scope
+from lol_draft.core.windows import ALL, PATCHES, is_patch_window, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
 from lol_draft.dao.app_schema import (
     catalog_champions,
@@ -53,7 +54,7 @@ class Catalog:
             return
         msg = (
             f"the app database was exported as version {got}, this code reads version "
-            f"{EXPORT_VERSION}: re-run `uv run lol-draft export`"
+            f"{EXPORT_VERSION}: re-run `uv run {NAME} export`"
         )
         raise RuntimeError(msg)
 
@@ -149,7 +150,7 @@ class Catalog:
             kind = WindowKind.all
         elif stored and stored.meta and stored.meta.value == key:
             kind = WindowKind.meta
-        elif is_range(key):
+        elif is_patch_window(key):
             kind = (
                 WindowKind.range
                 if scope == ALL
@@ -228,7 +229,9 @@ class Catalog:
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
             leagues=stored.leagues,
             markers=stored.markers,
-            ranges=sorted({k for w in stored.windows for k in (w.value, *w.also) if is_range(k)}),
+            ranges=sorted(
+                {k for w in stored.windows for k in (w.value, *w.also) if is_patch_window(k)}
+            ),
             opponents=self._opponents(team, window),
         )
 

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.ingest import metrics, timeline
 from lol_draft.ingest.align import align
 from lol_draft.ingest.rows import DraftStep, GameRows, PlayerFeed, Spot, TeamFeed
-from lol_draft.ingest.stream import merge_into, read_events
+from lol_draft.ingest.stream import merge, read_events
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,7 +99,7 @@ class GameState:
         clock = (state.get("clock") or {}).get("currentSeconds")
         if clock is not None:
             self.clock = int(clock)
-        merge_into(self.state, state)
+        merge(self.state, state)
         players = {
             player["id"]: player
             for team in self.state.get("teams") or []

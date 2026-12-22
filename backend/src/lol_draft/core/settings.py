@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from lol_draft.core.game import C9_PAGES, PAGES, PAGES_VAR, PORT, TITLE
+
 RATE = 1200  # requests per client a minute
 # The package is installed editable (uv sync), here and in the image: parents[3] is backend/.
 BACKEND = Path(__file__).resolve().parents[3]
@@ -11,26 +13,13 @@ REPO = BACKEND.parent
 APP_DB = BACKEND / "data/app.duckdb"
 CONTRACT = REPO / "contract/openapi.json"
 BUILD_DB = REPO / ".cache/build.duckdb"
+MCP_API = f"http://127.0.0.1:{PORT}"
 OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
-TITLE = "lol"  # GRID's short name of this app's game: the only title it downloads
 # your own GRID Open Access key; only ever read from the environment
 OPEN_ACCESS_KEY_VARS = {TITLE: "LOL_DRAFT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
 GRID = "grid"
 SINCE = date(2025, 1, 1)
-# Cloud9's league and the international events: the quick preset's page leagues
-INTERNATIONAL = ("Worlds", "MSI", "First Stand", "Americas Cup")
-C9_LEAGUES = ("LCS", "LTA North", "LTA Cross-Conference", *INTERNATIONAL)
-# the big regions' leagues and the internationals: teams of these get pages by default
-PAGE_LEAGUES = (
-    *C9_LEAGUES,
-    "LTA South",
-    "LCK",
-    "LPL",
-    "LEC",
-    "LCP",
-    "CBLOL",
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,21 +36,21 @@ class Settings:
     # the header the host's proxy sets to the client's address (Railway: x-real-ip); None: the
     # socket peer. Only a proxy that overwrites it may be trusted, or a client picks its own key.
     client_ip_header: str | None
-    mcp_api: str = "http://127.0.0.1:8100"  # the API `lol-draft mcp` reads
+    mcp_api: str = MCP_API  # the API the `mcp` command reads
     open_access_root: Path = OPEN_ACCESS_ROOT  # where `open-access sync` downloads
     open_access_keys: dict[str, str | None] = field(default_factory=dict, repr=False)
     # the sources `evaluate` and `export` read from the build database
     sources: tuple[str, ...] = (GRID,)
-    # games before this day are not read (None: all); the leagues whose teams get team pages, and
-    # every team that played Cloud9 (empty: every team); `quick` presets both for daily work
+    # games before this day are not read (None: all); the leagues or events whose teams get team
+    # pages, and every team that played Cloud9 (empty: every team); `quick` presets both
     since: date | None = None
-    page_leagues: tuple[str, ...] = ()
+    pages: tuple[str, ...] = ()
     quick: bool = False
 
     def __post_init__(self) -> None:
         if self.quick:
             object.__setattr__(self, "since", date(date.today().year, 1, 1))  # noqa: DTZ011
-            object.__setattr__(self, "page_leagues", C9_LEAGUES)
+            object.__setattr__(self, "pages", C9_PAGES)
 
     @property
     def open_access_dir(self) -> Path:  # this game's folder under the root
@@ -83,14 +72,14 @@ class Settings:
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             rate_limit=int(env.get("LOL_DRAFT_RATE_LIMIT") or RATE),
             client_ip_header=(env.get("LOL_DRAFT_CLIENT_IP_HEADER") or "").lower() or None,
-            mcp_api=env.get("LOL_DRAFT_API") or "http://127.0.0.1:8100",
+            mcp_api=env.get("LOL_DRAFT_API") or MCP_API,
             open_access_root=Path(env.get("GRID_OA_DIR") or OPEN_ACCESS_ROOT),
             open_access_keys={t: env.get(v) or None for t, v in OPEN_ACCESS_KEY_VARS.items()},
             sources=tuple(
                 s.strip() for s in (env.get("LOL_DRAFT_SOURCES") or GRID).split(",") if s.strip()
             ),
             since=_since(env.get("LOL_DRAFT_SINCE")),
-            page_leagues=_leagues(env.get("LOL_DRAFT_PAGE_LEAGUES")),
+            pages=_pages(env.get(PAGES_VAR)),
             quick=env.get("LOL_DRAFT_QUICK") == "1",
         )
 
@@ -100,5 +89,5 @@ def _since(raw: str | None) -> date | None:
     return SINCE if raw is None else date.fromisoformat(raw) if raw.strip() else None
 
 
-def _leagues(raw: str | None) -> tuple[str, ...]:
-    return PAGE_LEAGUES if raw is None else tuple(n.strip() for n in raw.split(",") if n.strip())
+def _pages(raw: str | None) -> tuple[str, ...]:
+    return PAGES if raw is None else tuple(n.strip() for n in raw.split(",") if n.strip())

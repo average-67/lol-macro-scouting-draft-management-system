@@ -1,10 +1,20 @@
 import random
+import statistics
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 MIN_CLUSTERS = 5  # fewer series cannot show how much a rate moves from one series to the next
+
+
+def spearman(pairs: Sequence[tuple[float, float]]) -> float | None:
+    if len(pairs) < 3:  # noqa: PLR2004 - two points always rank +1 or -1
+        return None
+    try:
+        return statistics.correlation(*map(list, zip(*pairs, strict=True)), method="ranked")
+    except statistics.StatisticsError:  # every value the same on one side
+        return None
 
 
 # 95% span of a pooled rate, resampling whole series (games of one series are not independent)

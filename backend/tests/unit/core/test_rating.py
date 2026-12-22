@@ -2,15 +2,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from lol_draft.core.draft_strength import K_CHAMPION, draft_chance, draft_strength
 from lol_draft.core.rating import (
     FIT_FROM,
-    K_CHAMPION,
     READY,
     START,
     Ratings,
     band_of,
-    draft_chance,
-    draft_strength,
     walk,
 )
 

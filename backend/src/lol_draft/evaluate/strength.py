@@ -7,7 +7,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.dao.build_reads import results
+from lol_draft.dao.build_reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_gain
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic
