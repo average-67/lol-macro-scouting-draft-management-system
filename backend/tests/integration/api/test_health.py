@@ -87,7 +87,7 @@ def test_health_counts_only_scoutable_teams(tmp_path: Path) -> None:
     assert client.get("/api/health").json()["teams"] == 2
 
 
-def test_health_counts_duplicate_team_slugs_once(tmp_path: Path) -> None:
+def test_two_teams_with_the_same_slug_are_both_listed(tmp_path: Path) -> None:
     db = BuildDb(names={"101": "Alpha", "102": "Beta", "103": "Alpha!"})
     alpha = Side("101", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"])
     beta = Side("102", ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"])
@@ -96,8 +96,12 @@ def test_health_counts_duplicate_team_slugs_once(tmp_path: Path) -> None:
         db.game(team, beta)
         db.game(beta, team)
     client = synthetic_client(db, tmp_path)
-    assert {team["slug"] for team in client.get("/api/teams").json()} == {"alpha", "beta"}
-    assert client.get("/api/health").json()["teams"] == 2
+    assert {team["slug"] for team in client.get("/api/teams").json()} == {
+        "alpha",
+        "alpha-2",
+        "beta",
+    }
+    assert client.get("/api/health").json()["teams"] == 3
 
 
 def test_health_counts_no_teams_when_only_inactive_names_exist(tmp_path: Path) -> None:
