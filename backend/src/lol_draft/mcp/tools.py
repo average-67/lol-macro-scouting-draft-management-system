@@ -121,6 +121,22 @@ TOOLS = (
         },
     ),
     _team(
+        "get_champions",
+        "How a team plays each champion: games, wins, players, side, items, ultimates per game.",
+        "champions",
+        {
+            "player": PLAYER,
+            "role": ROLE,
+            "champion": {"type": "string", "description": "Only the rows on this champion."},
+        },
+    ),
+    _team(
+        "get_items",
+        "When each player finishes his first item and what he builds, beside the league.",
+        "items",
+        {"player": PLAYER, "role": ROLE},
+    ),
+    _team(
         "get_habits",
         "How a team drafts: champions, first bans and picks, side choices.",
         "habits",
@@ -129,7 +145,7 @@ TOOLS = (
     _team("get_flags", "Calls about a team that held up: bans, side, traits.", "flags"),
     _team(
         "get_objectives",
-        "A team's turrets, dragons, vision and jungle start.",
+        "A team's turrets, first inhibitor, dragons, vision and jungle start.",
         "objectives",
         {"side": SIDE},
     ),

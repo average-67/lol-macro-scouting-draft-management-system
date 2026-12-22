@@ -4,9 +4,11 @@ from pydantic import BaseModel
 
 from lol_draft.schemas.accuracy import AccuracyOut
 from lol_draft.schemas.board import Board, Forecast
+from lol_draft.schemas.champions import ChampionsOut
 from lol_draft.schemas.counters import LaneCounters
 from lol_draft.schemas.draft_habits import HabitsOut
 from lol_draft.schemas.economy import EconomyOut
+from lol_draft.schemas.items import ItemsOut
 from lol_draft.schemas.ledger import Ledger
 from lol_draft.schemas.maps import MapOut
 from lol_draft.schemas.matchup import MatchupOut
@@ -40,6 +42,8 @@ def walk_field_names(model: type[BaseModel], seen: set[type] | None = None) -> s
 def test_no_prose_fields() -> None:
     for model in (
         PlayersOut,
+        ChampionsOut,
+        ItemsOut,
         HabitsOut,
         ObjectivesOut,
         EconomyOut,

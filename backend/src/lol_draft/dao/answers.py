@@ -55,6 +55,7 @@ DETAIL_FEATURES = frozenset(
     {
         Feature.objectives,
         Feature.economy,
+        Feature.items,
         Feature.maps_wards,
         Feature.maps_kills,
         Feature.maps_deaths,

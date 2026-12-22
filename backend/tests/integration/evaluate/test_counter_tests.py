@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.traits import SPECS
 from lol_draft.core.windows import ALL
+from lol_draft.evaluate.builds import ultimates_over_champion
 from lol_draft.evaluate.events import dragon_cells
 from lol_draft.evaluate.flags import flag_cells, flags_test
 from lol_draft.evaluate.protect import protect_cells, protect_test
@@ -175,8 +176,18 @@ def _trait_rows(second: datetime) -> list[dict[str, Any]]:
 
 # E1 lasts eight days: only an E2 that opens after it leaves its eight games as history
 def test_a_players_games_after_his_next_event_began_are_not_the_value_before_it() -> None:
-    spec = SPECS[0]
     for second, expected in ((START + timedelta(days=30), 3), (START + timedelta(days=4), 0)):
         rows = _trait_rows(second)
-        found = {(r["game"], r["player"]): {spec.key: r["v"]} for r in rows}
-        assert len(pairs(rows, spec, found)) == expected
+        found = {(r["game"], r["player"]): {"v": r["v"]} for r in rows}
+        assert len(pairs(rows, "v", found)) == expected
+
+
+def test_an_ultimate_count_is_read_against_the_champions_other_players() -> None:
+    def rows(player: str, used: int, games: int) -> list[dict[str, Any]]:
+        return [
+            {"game": f"{player}{i}", "player": player, "champion": "Ahri", "ultimates": used}
+            for i in range(games)
+        ]
+
+    over = ultimates_over_champion([*rows("a", 9, 2), *rows("b", 6, 8)])
+    assert over == {("a0", "a"): 3.0, ("a1", "a"): 3.0}  # b has only a's two games beside him

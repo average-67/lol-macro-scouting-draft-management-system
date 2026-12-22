@@ -28,6 +28,8 @@ class Shape:
 SHAPES: dict[Feature, Shape] = {
     Feature.filters: Shape(),
     Feature.players: Shape(windows=True, parts=True),
+    Feature.champions: Shape(windows=True),
+    Feature.items: Shape(windows=True),
     Feature.habits: Shape(windows=True, parts=True),
     Feature.objectives: Shape(windows=True, parts=True, macro=True),
     Feature.economy: Shape(windows=True, parts=True, macro=True),

@@ -51,6 +51,11 @@ class BuildDb:
     checkpoints: list[dict[str, Any]] = field(default_factory=list)
     takes: list[dict[str, Any]] = field(default_factory=list)
     wards: list[dict[str, Any]] = field(default_factory=list)
+    trades: list[dict[str, Any]] = field(default_factory=list)
+    held: list[dict[str, Any]] = field(default_factory=list)
+    ultimates: list[dict[str, Any]] = field(default_factory=list)
+    levels: list[dict[str, Any]] = field(default_factory=list)
+    inhibitors: list[dict[str, Any]] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)
 
     def game(
@@ -213,6 +218,34 @@ class BuildDb:
                 | s.extra
             )
 
+    # one player's build in the last game: finished items, boots, runes, ultimates, levels
+    def built(
+        self,
+        team: str,
+        role: str,
+        items: Sequence[tuple[int, str]] = (),
+        *,
+        boots: tuple[int, str] | None = None,
+        runes: Sequence[str] = (),
+        ultimates: Sequence[int] = (),
+        levels: dict[int, int] | None = None,
+    ) -> None:
+        who = {
+            "game": f"g{len(self.games) - 1}",
+            "team": team,
+            "player": f"{team}-{role}",
+            "source": "grid",
+        }
+        bought = [(t, item, "finished") for t, item in items]
+        bought += [(*boots, "boots")] if boots else []
+        self.trades += [
+            who | {"t": t, "kind": "bought", "item": item, "item_id": "3078", "item_kind": kind}
+            for t, item, kind in bought
+        ]
+        self.held += [who | {"item": r, "rune": r} for r in runes]
+        self.ultimates += [who | {"t": t} for t in ultimates]
+        self.levels += [who | {"level": n, "t": t} for n, t in (levels or {}).items()]
+
     def _draft(
         self,
         *,
@@ -249,6 +282,11 @@ class BuildDb:
             "team_checkpoints": self.checkpoints,
             "objective_takes": self.takes,
             "control_wards": self.wards,
+            "item_trades": self.trades,
+            "items_held": self.held,
+            "ultimates": self.ultimates,
+            "level_ups": self.levels,
+            "inhibitors": self.inhibitors,
             "names": names,
         }
         write(tables, path)

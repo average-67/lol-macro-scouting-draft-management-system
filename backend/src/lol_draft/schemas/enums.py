@@ -68,6 +68,8 @@ class Unit(StrEnum):
 
 class Feature(StrEnum):
     players = "players"
+    champions = "champions"
+    items = "items"
     habits = "habits"
     objectives = "objectives"
     economy = "economy"
@@ -221,6 +223,12 @@ class CheckKey(StrEnum):
     maps_wards = "maps_wards"
     protect = "protect"
     ban_flags = "ban_flags"
+    first_item_clock = "first_item_clock"
+    first_item_by_12 = "first_item_by_12"
+    level_6 = "level_6"
+    level_11 = "level_11"
+    level_16 = "level_16"
+    ultimates_per_game = "ultimates_per_game"
     trait_vision_per_min = "trait_vision_per_min"
     trait_wards_cleared_per_min = "trait_wards_cleared_per_min"
     trait_damage_share = "trait_damage_share"

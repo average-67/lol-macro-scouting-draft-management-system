@@ -71,7 +71,7 @@ allowed by CORS; each client is limited to a number of requests a minute (429).
 **Team features** (`/api/teams/{team}/...`): a window is "all", one season or one event, and
 nothing stored for the request (a window or slice with no games) answers 404
 `no_games_in_window`, or `no_round_detail` when the team has games there but none with in-game
-detail (result-only data) and the feature needs it: objectives, economy and the maps.
+detail (result-only data) and the feature needs it: objectives, economy, items and the maps.
 The draft board, ledger, forecast and lane answers read the app
 database's counters, counted at the data cut. Aggregates only: no dates, no single game.
 

@@ -2,7 +2,7 @@ from lol_draft.core.evidence import Evidence
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 89
+EXPORT_VERSION = 90
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
@@ -26,6 +26,13 @@ SERVED = {
     CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
     CheckKey.protect: Evidence.history,  # failed on the main leagues (-13.1 pts); a record
     CheckKey.ban_flags: Evidence.history,  # failed with protect on the main leagues; a record
+    # a player's first item, levels and ultimates (against the champion's other players)
+    CheckKey.first_item_clock: Evidence.repeats,
+    CheckKey.first_item_by_12: Evidence.repeats,
+    CheckKey.level_6: Evidence.repeats,
+    CheckKey.level_11: Evidence.repeats,
+    CheckKey.level_16: Evidence.repeats,
+    CheckKey.ultimates_per_game: Evidence.repeats,
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
 

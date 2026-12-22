@@ -3,6 +3,7 @@
 
 import re
 
+from lol_draft.core.ultimates import NO_ULTIMATE_COUNT
 from lol_draft.ingest import metrics
 from lol_draft.ingest.rows import (
     Checkpoint,
@@ -25,28 +26,6 @@ INHIBITOR_BACK_S = 240
 # A press of R this soon after the last one is the same ultimate (second cast, dash, shot, pet
 # order). Gaps are a few seconds or a cooldown: of 43,038, 34 were between 20 and 30 s.
 RECAST_S = 20
-# R changes form, is a stance or a charge, or is ready again within seconds: more than one in
-# eight of their ultimates came within 45 s of the last (145 series; the next champion has 10%).
-# shortcut: only champions seen in those series, check again when a new one is picked.
-NO_ULTIMATE_COUNT = frozenset(
-    {
-        "Anivia",
-        "Corki",
-        "Elise",
-        "Ivern",
-        "Jayce",
-        "Karma",
-        "Kassadin",
-        "Kog'Maw",
-        "LeBlanc",
-        "Nidalee",
-        "Quinn",
-        "Sylas",
-        "Udyr",
-        "Zoe",
-    }
-)
-
 type Frames = dict[str, metrics.Frame | None]  # team -> its map view
 # clock, killer team, killer, victim team, victim, killer's spot, victim's spot, assisting players
 type KillEvent = tuple[

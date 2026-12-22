@@ -84,6 +84,38 @@ class FirstTake(Out):
     )
 
 
+class InhibitorLane(Out):
+    """The lane of the game's first inhibitor."""
+
+    lane: str = Field(description="top, mid or bot.")
+    took: Share = Field(
+        description="count = in this lane; total = games they took the first inhibitor."
+    )
+    lost: Share = Field(
+        description="count = in this lane; total = games they lost the first inhibitor."
+    )
+
+
+class FirstInhibitor(Out):
+    """Who took the game's first inhibitor, when and where: a record."""
+
+    took: Share = Field(
+        description="count = games they took the game's first inhibitor; total = games where one "
+        "fell."
+    )
+    clock: float | None = Field(
+        description="Median game clock (seconds) when they took it; null under 2 takes."
+    )
+    lost_clock: float | None = Field(
+        description="Median game clock when the opponent took it; null under 2 losses."
+    )
+    league_clock: float | None = Field(
+        description="Median game clock of the first inhibitor, whoever took it, over the "
+        "comparison set's games the team did not play; null under 2."
+    )
+    lanes: list[InhibitorLane] = Field(description="top, mid and bot.")
+
+
 class FirstSide(Out):
     """How often the team took one first, against the league's rate for the team's side mix."""
 
@@ -169,6 +201,7 @@ class ObjectivesOut(Windowed):
         description="Herald, dragon and grubs: their first-take rate beside the league's for "
         "their side mix."
     )
+    first_inhibitor: FirstInhibitor = Field(description="The game's first inhibitor.")
     first_epic_by_9: EpicByNine = Field(description="A herald, grubs or dragon by 9:00.")
     first_clears: list[FirstClear] = Field(
         description="Per jungle champion of the team, most games first (ties by name): the time "

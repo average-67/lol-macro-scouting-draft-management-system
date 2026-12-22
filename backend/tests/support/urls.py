@@ -6,6 +6,8 @@ GETS = [
     "/api/champions",
     "/api/teams/alpha-esports/filters",
     "/api/teams/alpha-esports/players?side=blue",
+    "/api/teams/alpha-esports/champions",
+    "/api/teams/alpha-esports/items",
     "/api/teams/alpha-esports/habits",
     "/api/teams/alpha-esports/flags",
     "/api/teams/alpha-esports/objectives",
