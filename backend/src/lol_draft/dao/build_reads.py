@@ -4,6 +4,7 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
+from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from sqlalchemy import Date, Integer, and_, case, cast, func, not_, or_, select, true, tuple_
@@ -114,6 +115,7 @@ def in_window(conn: Connection, window: str) -> ColumnElement[bool]:
 
 # event name -> window key, over every event of the build
 @per_run
+@cache
 def event_window_keys(conn: Connection) -> dict[str, str]:
     # fetched at once: DuckDB gives one open result per connection
     events = conn.execute(select(games.c.event).distinct().where(Sources.of(games))).scalars().all()
@@ -151,6 +153,7 @@ def window_games(conn: Connection, window: str) -> WindowGames:
 
 # Maps read the omitted spot lists in SQL.
 @per_run
+@cache
 def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in teams.c if c.name not in SPOTS]
     query = (
@@ -168,12 +171,14 @@ def team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 # the team rows of games with in-game detail: what every detail feature reads
 @per_run
+@cache
 def detail_team_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [r for r in team_rows(conn, window) if r["detail"]]
 
 
 # the team's own earliest take of each epic monster, by (game, team, kind): the time of its first
 @per_run
+@cache
 def first_take_clocks(conn: Connection, window: str) -> dict[tuple[str, str, str], int]:
     takes = bs.objective_takes
     query = (
@@ -195,6 +200,7 @@ def first_take_clocks(conn: Connection, window: str) -> dict[tuple[str, str, str
 # the team's first scuttle or grub kill of each game with the champion its jungler played:
 # (champion, seconds) by (game, team)
 @per_run
+@cache
 def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], tuple[str, int]]:
     takes = bs.objective_takes
     first = (
@@ -227,6 +233,7 @@ def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], 
 # a team's takes of the kinds `vision_before` counts and its Control Ward placements, both by
 # (game, team): takes as (kind, seconds), placements as (seconds, x, y) in its own view
 @per_run
+@cache
 def vision_events(
     conn: Connection, window: str
 ) -> tuple[
@@ -264,6 +271,7 @@ def vision_events(
 
 # a team's gold lead over the other team at each checkpoint minute (5 to 30), by (game, team)
 @per_run
+@cache
 def gold_leads(conn: Connection, window: str) -> dict[tuple[str, str], dict[int, float]]:
     points = bs.team_checkpoints
     query = (
@@ -285,6 +293,7 @@ def gold_leads(conn: Connection, window: str) -> dict[tuple[str, str], dict[int,
 
 
 @per_run
+@cache
 def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     columns = [c for c in players.c if c.name != "source"]
     red = (games.c.red == players.c.team).label("red")
@@ -305,11 +314,13 @@ def player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
 
 
 @per_run
+@cache
 def detail_player_rows(conn: Connection, window: str) -> list[dict[str, Any]]:
     return [r for r in player_rows(conn, window) if r["detail"]]
 
 
 @per_run
+@cache
 def results(conn: Connection) -> list[dict[str, Any]]:
     columns = ("started_at", "game", "series", "season", "league", "blue", "red", "winner")
     query = (
@@ -321,6 +332,7 @@ def results(conn: Connection) -> list[dict[str, Any]]:
 
 
 @per_run
+@cache
 def picks(conn: Connection) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     query = select(draft.c.game, draft.c.team, draft.c.champion).where(

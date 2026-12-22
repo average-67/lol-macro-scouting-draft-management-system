@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from fractions import Fraction
+from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Share
@@ -83,6 +84,7 @@ class SeasonRecords:
 
 # Cached per connection like services/rows.py, and cleared with it.
 @per_run
+@cache
 def records(conn: Connection) -> SeasonRecords:
     out = SeasonRecords()
     for g in results(conn):
@@ -114,6 +116,7 @@ def strength(conn: Connection, window: str, slugs: dict[str, str]) -> SeasonStre
 
 
 @per_run
+@cache
 def ratings(conn: Connection, season: int) -> Ratings:
     return rated(results(conn), season)
 

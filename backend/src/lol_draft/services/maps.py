@@ -1,4 +1,5 @@
 from collections import Counter
+from functools import cache
 from typing import TYPE_CHECKING
 
 from lol_draft.core.maps import GRIDS, PHASES, in_ward_gap
@@ -54,6 +55,7 @@ def layers(counts: SpotCounts, kind: MapKind) -> dict[MapPhase | None, MapLayer]
 
 # every team of the same leagues shares this league view of the window
 @per_run
+@cache
 def league_layers(
     conn: Connection, window: str, kind: MapKind, leagues: frozenset[str]
 ) -> dict[MapPhase | None, MapLayer]:
