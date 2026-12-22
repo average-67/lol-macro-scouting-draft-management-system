@@ -2,7 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from lol_draft.api.deps import CatalogDep, Counters, problem
+from lol_draft.api.deps import CatalogDep, Counters
+from lol_draft.api.responses import problem
 from lol_draft.schemas.counters import LaneCounters
 from lol_draft.schemas.enums import ErrorCode, Role
 from lol_draft.schemas.presence import ChampionPresenceOut

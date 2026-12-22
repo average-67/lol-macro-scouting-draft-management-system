@@ -1,0 +1,86 @@
+from typing import Annotated
+
+from fastapi import Path, Query
+
+from lol_draft.schemas.enums import GameResult, Role, Side
+
+TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
+# Free text is bounded: a bad value gives 422, never a long echo or a database error.
+TeamPath = Annotated[str, Path(max_length=40, description=TEAM, examples=["example-esports"])]
+Opponent = Annotated[
+    str,
+    Query(
+        max_length=40,
+        description="The other team's name slug from /api/teams. Unknown: 404; the team itself: "
+        "422 (`same_team`); a team without games in the window: 422 (`invalid_opponent`). The "
+        "teams that answer are `opponents` in /api/teams/{team}/filters.",
+        examples=["sample-gaming"],
+    ),
+]
+WindowKey = Annotated[
+    str | None,
+    Query(
+        max_length=100,
+        description='One window: "all", a season year, an event slug or a patch range, bare '
+        '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
+        "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every "
+        "team route but objectives, economy and the maps the `meta` window of "
+        "/api/teams/{team}/filters when the team (and the opponent) has it, else the team's "
+        "latest season; those three, which need in-game detail, default to `all`. The answer's "
+        "`window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
+        examples=["2026"],
+    ),
+]
+GameNumber = Annotated[
+    int | None,
+    Query(
+        ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
+    ),
+]
+PlayerName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only this player's rows, a `players` value of /filters; one not played: "
+        "empty lists, not an error.",
+    ),
+]
+RoleCut = Annotated[
+    Role | None,
+    Query(description="Only this role's rows, a `roles` value of /filters."),
+]
+ChampionName = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only the pool rows on this champion; players without it are left out.",
+    ),
+]
+SideOnly = Annotated[Side | None, Query(description="Only the team's games on this side.")]
+SideFilter = Annotated[
+    Side | None, Query(description="Only the team's games on this side; not with game_number.")
+]
+HistoryPatch = Annotated[
+    str | None,
+    Query(max_length=20, description='Only games on this patch, e.g. "16.14".', examples=["16.14"]),
+]
+HistoryChampion = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only games where this champion was picked or banned by either team.",
+        examples=["Ahri"],
+    ),
+]
+HistoryOpponent = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        description="Only series against this team, a slug from /api/teams. Unknown: 404; the "
+        "team itself: 422 (`same_team`). With no games against it: an empty list.",
+        examples=["sample-gaming"],
+    ),
+]
+HistoryResult = Annotated[
+    GameResult | None, Query(description="Only the team's games it won or lost.")
+]

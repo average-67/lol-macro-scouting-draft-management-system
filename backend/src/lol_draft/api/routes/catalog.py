@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
-from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy, TeamPath, WindowKey, problem
+from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy
+from lol_draft.api.params import TeamPath, WindowKey
+from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
 from lol_draft.schemas.accuracy import AccuracyOut
