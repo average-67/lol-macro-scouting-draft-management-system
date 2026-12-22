@@ -4,7 +4,16 @@ import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
 import { usePlaces } from '@/hooks/use-player-places'
 import { ok } from '@/lib/query/api'
-import { AUTHORS, CREDIT, dataCut, LICENCE, placesCredit, riotNotice } from '@/lib/text/notices'
+import {
+  AUTHORS,
+  CREDIT,
+  dataCut,
+  GRID_LINE,
+  gridNotice,
+  LICENCE,
+  placesCredit,
+  riotNotice,
+} from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
@@ -18,6 +27,9 @@ function Terms() {
         <p>{riotNotice('Draftbook')}</p>
         <p>
           {CREDIT} {LICENCE}
+        </p>
+        <p>
+          {GRID_LINE}. {gridNotice('Draftbook')}
         </p>
         <p>
           {AUTHORS} {places && placesCredit(places)} {cut && dataCut(cut)}

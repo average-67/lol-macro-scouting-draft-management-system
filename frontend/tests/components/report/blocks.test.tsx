@@ -1,4 +1,5 @@
-import { dataLine, GRID_LINE, planData } from '@/lib/report/adapters'
+import { dataLine, planData } from '@/lib/report/adapters'
+import { GRID_LINE } from '@/lib/text/notices'
 import { sheetCsv } from '@/lib/report/csv'
 import { expect, test } from 'vitest'
 import { BLOCKS } from '@/components/report/blocks'
