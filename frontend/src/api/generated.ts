@@ -103,6 +103,12 @@ export const AccuracyKind = {
   champion_habits: 'champion_habits',
   head_to_head: 'head_to_head',
   replay_next_action: 'replay_next_action',
+  first_item_clock: 'first_item_clock',
+  first_item_by_12: 'first_item_by_12',
+  level_6: 'level_6',
+  level_11: 'level_11',
+  level_16: 'level_16',
+  ultimates_per_game: 'ultimates_per_game',
   trait_vision_per_min: 'trait_vision_per_min',
   trait_wards_cleared_per_min: 'trait_wards_cleared_per_min',
   trait_damage_share: 'trait_damage_share',
@@ -671,7 +677,7 @@ export interface ChampionEntry {
 export interface ChampionPlayer {
   /** Player name as the data gives it. */
   name: string;
-  /** count = games he played it in the role; total = its games. */
+  /** count = games they played it in the role; total = its games. */
   rate: Share;
 }
 
@@ -921,12 +927,12 @@ export interface OuterPlates {
 }
 
 /**
- * When a player reached one level, beside the league in his role.
+ * When a player reached one level, beside the league in the role.
  */
 export interface LevelClock {
-  /** Median game clock (seconds) when he reached it, over the games he did; null under 2. */
+  /** Median game clock (seconds) when they reached it, over the games they did; null under 2. */
   clock: number | null;
-  /** count = games he reached it; total = his games in scope with in-game detail. */
+  /** count = games they reached it; total = their games in scope with in-game detail. */
   games: Share;
   /** The same over the players in the role in the same leagues' games the team did not play; null under 2. */
   league_clock: number | null;
@@ -944,7 +950,7 @@ export interface PlayerLine {
   games: number;
   /** The players in the role over the comparison set's games the team did not play; null under 2 games. */
   league_cs_per_min_15: number | null;
-  /** When he reached level 6, 11 and 16; empty without a game with in-game detail. */
+  /** When they reached level 6, 11 and 16; empty without a game with in-game detail. */
   levels?: LevelClock[];
   /** The player with most games in the role in scope. */
   name: string;
@@ -2230,7 +2236,7 @@ export const TraitKey = {
 } as const;
 
 /**
- * One measure of the player over his games in scope, beside the league in his role.
+ * One measure of the player over their games in scope, beside the league in the role.
  */
 export interface Trait {
   /** trait_<trait>: the row of this `kind` in /api/accuracy says whether the player's value repeats. */
@@ -2259,7 +2265,7 @@ export interface Player {
   champions: PoolChampion[];
   /** The games the pool counts: the player's games in scope. */
   games: number;
-  /** When he reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup. */
+  /** When they reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup. */
   levels?: LevelClock[];
   /** Player name as the data gives it. */
   name: string;
@@ -6373,7 +6379,7 @@ export const getPlayersUrl = (team: string,
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export const players = async (team: string,
@@ -6434,7 +6440,7 @@ export type PlayersQueryError = ErrorOut
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -6451,7 +6457,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -6468,7 +6474,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(
@@ -6479,7 +6485,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
- * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
+ * Per role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.
  * @summary Show one team's lineup and champion pools
  */
 export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError = ErrorOut>(

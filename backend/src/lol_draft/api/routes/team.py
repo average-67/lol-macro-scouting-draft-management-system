@@ -108,7 +108,7 @@ def router() -> APIRouter:
         summary="Show one team's lineup and champion pools",
         description="Decision: which players' comfort picks to ban or play around.\n\n"
         "Per role the player of the team's latest game in the window, with each champion's "
-        "games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; "
+        "games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; "
         "players of the last five games outside the lineup. With game_number "
         "or side the pools count only those games. With `player`, `role` or `champion` only those "
         "rows come back (`champion`: the pool rows on it); `event` "

@@ -25,7 +25,7 @@ class PoolChampion(Out):
 
 
 class Trait(Out):
-    """One measure of the player over his games in scope, beside the league in his role."""
+    """One measure of the player over their games in scope, beside the league in the role."""
 
     trait: TraitKey = Field(
         description="vision_per_min: vision score per minute; wards_cleared_per_min: wards "
@@ -81,7 +81,7 @@ class Player(Out):
     )
     levels: list[LevelClock] = Field(
         default=[],
-        description="When he reached level 6, 11 and 16; empty without a game with in-game "
+        description="When they reached level 6, 11 and 16; empty without a game with in-game "
         "detail and for players outside the lineup.",
     )
     before: list[PoolChampion] = Field(

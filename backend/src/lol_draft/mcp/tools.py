@@ -132,7 +132,7 @@ TOOLS = (
     ),
     _team(
         "get_items",
-        "When each player finishes his first item and what he builds, beside the league.",
+        "When each player finishes a first item and what they build, beside the league.",
         "items",
         {"player": PLAYER, "role": ROLE},
     ),

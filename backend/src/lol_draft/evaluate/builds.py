@@ -1,4 +1,4 @@
-# Do a player's first item, level times and ultimates repeat at his next event? The test of the
+# Do a player's first item, level times and ultimates repeat at their next event? The test of the
 # traits (evaluate/traits.py) on the numbers of /items, /champions and the levels.
 
 from collections import defaultdict
@@ -26,7 +26,7 @@ KEYS = (
 
 
 # how many more ultimates than the champion's other players use: champions differ, and a player
-# who keeps his champions would repeat their number, not his own
+# who keeps the same champions would repeat their number, not the player's own
 def ultimates_over_champion(rows: list[Row]) -> dict[tuple[str, str], float]:
     total: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     own: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
@@ -37,9 +37,9 @@ def ultimates_over_champion(rows: list[Row]) -> dict[tuple[str, str], float]:
             cell[1] += 1
     out = {}
     for r in counted:
-        (used, games), (his, played) = total[r["champion"]], own[r["champion"], r["player"]]
+        (used, games), (mine, played) = total[r["champion"]], own[r["champion"], r["player"]]
         if games - played >= THIN:
-            out[r["game"], r["player"]] = r["ultimates"] - (used - his) / (games - played)
+            out[r["game"], r["player"]] = r["ultimates"] - (used - mine) / (games - played)
     return out
 
 

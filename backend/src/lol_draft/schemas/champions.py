@@ -12,7 +12,7 @@ class ChampionPlayer(Out):
     """One player of the team on the champion."""
 
     name: str = Field(description="Player name as the data gives it.")
-    rate: Share = Field(description="count = games he played it in the role; total = its games.")
+    rate: Share = Field(description="count = games they played it in the role; total = its games.")
 
 
 class TeamChampion(Out):

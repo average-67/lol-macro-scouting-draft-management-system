@@ -1,4 +1,4 @@
-# What each player built, when he levelled and how often he used his ultimate, per player-game.
+# What each player built, when they levelled and how often they used the ultimate, per player-game.
 
 from functools import cache
 from typing import TYPE_CHECKING, Any
@@ -52,7 +52,7 @@ def build_rows(conn: Connection, window: str) -> dict[PlayerGame, Row]:
 
 
 # The league beside the team's builds: the same leagues' games it did not play. As `league_rows`,
-# which needs the two teams of a game; `red` of a player row is only his side.
+# which needs the two teams of a game; `red` of a player row is only the player's side.
 @per_run
 @cache
 def league_builds(conn: Connection, window: str, team: str) -> list[Row]:

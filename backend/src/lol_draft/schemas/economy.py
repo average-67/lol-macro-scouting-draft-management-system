@@ -109,7 +109,8 @@ class PlayerLine(Out):
     )
     levels: list[LevelClock] = Field(
         default=[],
-        description="When he reached level 6, 11 and 16; empty without a game with in-game detail.",
+        description="When they reached level 6, 11 and 16; empty without a game with in-game "
+        "detail.",
     )
 
 

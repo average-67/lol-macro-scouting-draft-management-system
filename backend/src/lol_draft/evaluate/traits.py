@@ -1,4 +1,4 @@
-# Does a player's trait repeat at his next event beyond his win share? For each trait, the player's
+# Does a trait repeat at the player's next event beyond win share? For each trait, the player's
 # mean over an event (8+ games of the measure) is taken from the mean of his role in that event;
 # each pair of consecutive events of one player gives (earlier, later) values with the win share
 # of each event taken out; the test is the Spearman correlation of the pairs whose later event is

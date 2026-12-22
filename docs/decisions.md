@@ -65,7 +65,7 @@ An Elo rating over results plus the side. It shows only when both teams have 10 
 - Presses of R within 20 seconds are one ultimate. Fourteen champions have no count, because their R changes form, is a stance or a charge, or is ready again within seconds (`NO_ULTIMATE_COUNT`).
 - The app database gets counts and medians of items, never a purchase.
 - "First item by 12:00" was set on 2025: a third to two thirds of the games of every role but support had their first item by then.
-- Ultimates are tested against the champion's other players, because a player who keeps his champions would repeat their number and not his own.
+- Ultimates are tested against the champion's other players, because a player who keeps the same champions would repeat their number and not the player's own.
 
 ## GRID Open Access as a second source
 

@@ -254,7 +254,7 @@ def _of_players(
     return out
 
 
-# the finished items and boots a player bought, in the order he bought them
+# the finished items and boots a player bought, in order
 def purchases(conn: Connection, window: str) -> dict[PlayerGame, list[Purchase]]:
     trades = bs.item_trades
     where = (trades.c.kind == "bought", trades.c.item_kind.is_not(None), trades.c.t.is_not(None))

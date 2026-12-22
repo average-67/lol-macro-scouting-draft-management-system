@@ -33,6 +33,12 @@
           "champion_habits",
           "head_to_head",
           "replay_next_action",
+          "first_item_clock",
+          "first_item_by_12",
+          "level_6",
+          "level_11",
+          "level_16",
+          "ultimates_per_game",
           "trait_vision_per_min",
           "trait_wards_cleared_per_min",
           "trait_damage_share",
@@ -608,7 +614,7 @@
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games he played it in the role; total = its games."
+            "description": "count = games they played it in the role; total = its games."
           }
         },
         "required": [
@@ -2906,7 +2912,7 @@
         "type": "object"
       },
       "LevelClock": {
-        "description": "When a player reached one level, beside the league in his role.",
+        "description": "When a player reached one level, beside the league in the role.",
         "properties": {
           "clock": {
             "anyOf": [
@@ -2917,12 +2923,12 @@
                 "type": "null"
               }
             ],
-            "description": "Median game clock (seconds) when he reached it, over the games he did; null under 2.",
+            "description": "Median game clock (seconds) when they reached it, over the games they did; null under 2.",
             "title": "Clock"
           },
           "games": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games he reached it; total = his games in scope with in-game detail."
+            "description": "count = games they reached it; total = their games in scope with in-game detail."
           },
           "league_clock": {
             "anyOf": [
@@ -3756,7 +3762,7 @@
           },
           "levels": {
             "default": [],
-            "description": "When he reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup.",
+            "description": "When they reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup.",
             "items": {
               "$ref": "#/components/schemas/LevelClock"
             },
@@ -3972,7 +3978,7 @@
           },
           "levels": {
             "default": [],
-            "description": "When he reached level 6, 11 and 16; empty without a game with in-game detail.",
+            "description": "When they reached level 6, 11 and 16; empty without a game with in-game detail.",
             "items": {
               "$ref": "#/components/schemas/LevelClock"
             },
@@ -5413,7 +5419,7 @@
         "type": "object"
       },
       "Trait": {
-        "description": "One measure of the player over his games in scope, beside the league in his role.",
+        "description": "One measure of the player over their games in scope, beside the league in the role.",
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
@@ -9802,7 +9808,7 @@
     },
     "/api/teams/{team}/players": {
       "get": {
-        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, his traits and when he reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
+        "description": "Decision: which players' comfort picks to ban or play around.\n\nPer role the player of the team's latest game in the window, with each champion's games and wins, the rookie flag, their traits and when they reached level 6, 11 and 16; players of the last five games outside the lineup. With game_number or side the pools count only those games. With `player`, `role` or `champion` only those rows come back (`champion`: the pool rows on it); `event` is then null.",
         "operationId": "players",
         "parameters": [
           {
