@@ -18,6 +18,10 @@ def test_a_listed_substitute_who_did_not_play_has_no_checkpoints() -> None:
         level_ups=[],
         takes=[],
         wards=[],
+        trades=[],
+        held=[],
+        ultimates=[],
+        inhibitors=[],
     )
     rows = event_rows([game], {"g"})  # ty: ignore[invalid-argument-type]
     assert [r["player"] for r in rows["player_checkpoints"]] == ["p1"]

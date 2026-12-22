@@ -140,6 +140,10 @@ def test_build_database_mirrors_the_tables(tmp_path: Path) -> None:
         "rows:level_ups": 20,
         "rows:objective_takes": 0,
         "rows:control_wards": 6,
+        "rows:item_trades": 3,
+        "rows:items_held": 1,
+        "rows:ultimates": 0,
+        "rows:inhibitors": 0,
     }
     assert report.counts["games:without_feed"] == 0
     assert report.counts["check:draft_agree"] == 1
