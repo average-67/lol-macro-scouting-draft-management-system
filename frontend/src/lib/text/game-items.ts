@@ -1,5 +1,4 @@
-import type { EarlyGoal, HistoryOut } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
+import type { HistoryOut } from '@/api/generated'
 
 export type GameItem = { id: string; label: string; date?: string; divider?: boolean }
 
@@ -36,19 +35,13 @@ export function withMarkers(items: GameItem[], markers: Marker[]): GameItem[] {
   return items.flatMap((g, k) => [...(at.get(k) ?? []), g]).concat(at.get(items.length) ?? [])
 }
 
-/** "herald first in 3 of 9 games before, taken here": the team's record before the game and this game. */
-export const earlyText = (e: EarlyGoal) =>
-  e.before.total === 0
-    ? `${e.first} no games before, ${e.happened ? 'taken here' : 'not here'}`
-    : `${e.first} first in ${xOfN(e.before)} before, ${e.happened ? 'taken here' : 'not here'}`
-
 /** One line per listed game of /history: "2026-03-05 vs lyon, game 2, won". */
 export function gameItems(h: HistoryOut, name: (slug: string) => string = (s) => s): GameItem[] {
   return h.matches.flatMap((s) =>
     s.games.map((g) => ({
       id: `${s.key}:${g.number}`,
       date: g.date,
-      label: `${g.date} vs ${name(s.opponent)}, game ${g.number}, ${g.won ? 'won' : 'lost'}${g.early.length ? `; early plan: ${g.early.map(earlyText).join('; ')}` : ''}`,
+      label: `${g.date} vs ${name(s.opponent)}, game ${g.number}, ${g.won ? 'won' : 'lost'}`,
     })),
   )
 }

@@ -1,34 +1,19 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
-import { gamesLabel } from '@/lib/text/format'
 import { percent } from '@/lib/stats/count'
 import { solid, isSmall, rankOf } from '@/lib/stats/shapes'
 
-/**
- * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
- * in that column (a lower bound: each row leaves out games where its champion was locked); under 8 there is no verdict.
- */
+/** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
 export function fearlessSentence(rows: BucketRow[]) {
-  const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.total ?? 0))
-  const top = (g: number) =>
-    rows.filter((r) => solid(r.team[g])).sort((a, b) => rankOf(b.team[g]) - rankOf(a.team[g]))[0]
   const said = [0, 2, 3, 4].flatMap((g) => {
-    const r = top(g)
-    return r
-      ? [
-          `${r.champion} in game ${g + 1} (${percent(r.team[g])}%, ${r.team[g].count}/${r.team[g].total} games)`,
-        ]
-      : []
+    const top = rows
+      .filter((r) => solid(r.team[g]))
+      .sort((a, b) => rankOf(b.team[g]) - rankOf(a.team[g]))[0]
+    if (!top) return []
+    const { count, total } = top.team[g]
+    return [`${top.champion} in game ${g + 1} (${count} of ${total} games where it was open)`]
   })
-  const few = [2, 3, 4]
-    .filter((g) => games(g) > 0 && games(g) < 8)
-    .map((g) => `${gamesLabel(games(g))} in game ${g + 1}`)
-  return [
-    said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : '',
-    few.length ? `Only ${few.join(' and ')}: too few for a verdict.` : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  return said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : ''
 }
 
 /** Game 1 to 5 as five small cells per champion: shade is the share, the text is x/n; hover for the sentence. */
