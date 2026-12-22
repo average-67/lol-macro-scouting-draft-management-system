@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.rules import ActionIn, BoardIn, GameIn
 from lol_draft.services.draft.board import build_board, fill_roles, forecast
@@ -217,7 +218,7 @@ def test_the_board_lists_the_teams_picks_after_the_enemy_pick_and_the_previous_a
         assert 0 < len(after) <= 5
         assert "Aatrox" not in [a.champion for a in after]
         gnar = next(a for a in after if a.champion == "Gnar")
-        assert (gnar.count, gnar.total) == (6, 6)
+        assert gnar.rate == Share(count=6, total=6)
 
 
 def test_the_board_has_no_pick_list_before_an_enemy_pick_and_none_on_a_ban(

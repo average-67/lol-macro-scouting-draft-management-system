@@ -102,7 +102,7 @@ def check_step(board: dict[str, Any], done: list[dict], current: dict, i: int) -
         else next(t for t in (current["blue"], current["red"]) if t != current["first_pick"])
     )
     state, options = board["state"], board["options"]
-    if (state["next"]["seq"], state["next"]["kind"], state["next_team"]) != (
+    if (state["next"]["step"], state["next"]["kind"], state["next_team"]) != (
         step.seq,
         step.kind,
         team,
@@ -115,7 +115,7 @@ def check_step(board: dict[str, Any], done: list[dict], current: dict, i: int) -
     shown = [o["champion"] for o in options["options"]]
     if set(shown) & gone:
         problems.append(f"step {step.seq}: a gone champion is shown")
-    if (options["team"], options["kind"], options["seq"]) != (team, step.kind, step.seq):
+    if (options["team"], options["kind"], options["step"]) != (team, step.kind, step.seq):
         problems.append(f"step {step.seq}: lists for the wrong step")
     filled = Counter(
         ROLE_OF[x["champion"]] for x in actions if x["kind"] == "pick" and x["team"] == team

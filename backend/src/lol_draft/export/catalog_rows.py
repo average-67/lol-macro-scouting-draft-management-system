@@ -56,6 +56,22 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return out
 
 
+INTERNATIONAL = frozenset({"Worlds", "MSI", "First Stand", "Americas Cup", "LTA Cross-Conference"})
+
+
+# A team's league is its latest home league; international events count only when it has none.
+def home_league(leagues: list[str]) -> str:
+    return next((x for x in leagues if x not in INTERNATIONAL), leagues[0] if leagues else "")
+
+
+# (series won, series played): a series is won with more games won than lost
+def _series(rows: list[Row]) -> tuple[int, int]:
+    lead: dict[str, int] = defaultdict(int)
+    for r in rows:
+        lead[r.series] += 1 if r.win else -1
+    return sum(v > 0 for v in lead.values()), len(lead)
+
+
 def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
     shown = team_names(conn)
     played: dict[str, list[Row]] = defaultdict(list)
@@ -65,6 +81,7 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
     for key, team in ids.items():
         season = played[team][-1].season
         now = [r.event for r in played[team] if r.season == season]
+        won, series = _series(played[team])
         out.append(
             TeamRow(
                 slug=key,
@@ -72,6 +89,10 @@ def team_entries(conn: Connection, ids: dict[str, str]) -> list[TeamRow]:
                 season=season,
                 events=list(dict.fromkeys(now)),
                 played=len(now),
+                competition=home_league([r.league for r in reversed(played[team]) if r.league]),
+                all_games=len(played[team]),
+                series=series,
+                series_won=won,
             )
         )
     return sorted(out, key=lambda e: e.name.lower())

@@ -62,7 +62,7 @@ const extra = {
     ],
   },
 }
-const sheet = { first_bans: [], first_picks: [], our_bans: [], players: [] } as never
+const sheet = { first_bans: [], first_picks: [], team_bans: [], players: [] } as never
 const data = planData(sheet, 'T1', true, extra as never, { team: 'c9', opponent: 't1' })
 const rowsOf = (id: string) => BLOCKS.find((b) => b.id === id)!.rows(data)
 
@@ -102,7 +102,7 @@ test('a saved two-page draft draws in its order, with its edits and without what
     {
       first_bans: [cell('Olaf'), cell('Lucian')],
       first_picks: [cell('Ahri')],
-      our_bans: [{ subject: 'Nocturne', rate: rate(6, 10) }],
+      team_bans: [{ subject: 'Nocturne', rate: rate(6, 10) }],
       players: [],
     } as never,
     'LYON',

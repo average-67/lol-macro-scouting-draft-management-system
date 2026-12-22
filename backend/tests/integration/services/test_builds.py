@@ -54,7 +54,7 @@ def test_items_are_counted_over_the_games_with_a_finished_item(conn: Connection)
     assert out is not None
     top = out.players[0]
     assert (top.role, top.name) == (Role.top, "c9top")
-    assert (top.first_item_clock, top.first_item_games) == (700, Share(count=2, total=3))
+    assert (top.first_item_clock_s, top.first_item_games) == (700, Share(count=2, total=3))
     assert top.first_item_by_12 == Share(count=1, total=3)
     assert [(i.item, i.rate) for i in top.first_items] == [
         (SKY, Share(count=1, total=2)),
@@ -72,7 +72,7 @@ def test_the_league_beside_the_items_is_the_games_the_team_did_not_play(conn: Co
     out = items.build(conn, "c9", "2026")
     assert out is not None
     top = out.players[0]
-    assert top.league_first_item_clock == 720
+    assert top.league_first_item_clock_s == 720
     assert top.league_first_item_by_12 == Share(count=1, total=4)
 
 
@@ -88,9 +88,9 @@ def test_a_clock_over_one_game_is_null_and_never_the_leagues(connect: Connect) -
     assert out is not None
     assert stats is not None
     top = out.players[0]
-    assert (top.first_item_clock, top.league_first_item_clock) == (None, 700)
+    assert (top.first_item_clock_s, top.league_first_item_clock_s) == (None, 700)
     ambessa = next(c for c in stats.champions if c.champion == "Ambessa")
-    assert (ambessa.first_item_clock, ambessa.ultimates_per_game) == (None, None)
+    assert (ambessa.first_item_clock_s, ambessa.ultimates_per_game) == (None, None)
 
 
 def test_a_champion_row_counts_its_own_games(conn: Connection) -> None:
@@ -109,7 +109,7 @@ def test_a_champion_row_counts_its_own_games(conn: Connection) -> None:
     ]
     assert [(p.name, p.rate) for p in ambessa.players] == [("c9top", Share(count=2, total=2))]
     assert [c.champion for c in ambessa.played_with] == ["Ahri", "Jinx", "Nami"]
-    assert (ambessa.detail_games, ambessa.first_item_clock) == (2, 700)
+    assert (ambessa.detail_games, ambessa.first_item_clock_s) == (2, 700)
     assert [(i.item, i.rate) for i in ambessa.items] == [
         (SKY, Share(count=2, total=2)),
         (FORCE, Share(count=2, total=2)),
@@ -134,9 +134,9 @@ def test_the_players_and_the_economy_answer_state_the_same_levels(conn: Connecti
     top = players.build(conn, "c9", "2026", WHOLE).players[0]
     assert gold.players[0].levels == top.levels
     six, eleven, sixteen = top.levels
-    assert (six.clock, six.league_clock, six.games) == (410, 380, Share(count=3, total=3))
-    assert (eleven.clock, eleven.games) == (930, Share(count=2, total=3))
-    assert (sixteen.clock, sixteen.league_clock) == (None, None)
+    assert (six.clock_s, six.league_clock_s, six.games) == (410, 380, Share(count=3, total=3))
+    assert (eleven.clock_s, eleven.games) == (930, Share(count=2, total=3))
+    assert (sixteen.clock_s, sixteen.league_clock_s) == (None, None)
     assert sixteen.games == Share(count=0, total=3)
 
 
@@ -162,7 +162,7 @@ def test_only_the_first_inhibitor_of_a_game_counts(connect: Connect) -> None:
     assert found is not None
     first = found.first_inhibitor
     assert first.took == Share(count=1, total=2)
-    assert (first.clock, first.lost_clock, first.league_clock) == (None, None, None)
+    assert (first.clock_s, first.lost_clock_s, first.league_clock_s) == (None, None, None)
     assert [(x.lane, x.took.count, x.lost.count) for x in first.lanes] == [
         ("top", 0, 0),
         ("mid", 1, 0),

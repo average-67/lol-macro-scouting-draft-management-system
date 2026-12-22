@@ -1,4 +1,4 @@
-import { useDraftHabits } from '@/api/generated'
+import { useHabits } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
@@ -17,7 +17,7 @@ export function BanImpact({
   name: string
   window: string
 }) {
-  const q = useDraftHabits(opponent, { window })
+  const q = useHabits(opponent, { window })
   const rows: PairedRow[] = banRows(ok(q.data)?.champions ?? [])
     .slice(0, 6)
     .map(({ champion, impact }) => ({

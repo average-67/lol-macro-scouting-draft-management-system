@@ -33,7 +33,7 @@ const FILTERS = {
 }
 
 vi.mock('@/api/generated', () => ({
-  useFilters: (...args: unknown[]) => {
+  useFilterValues: (...args: unknown[]) => {
     state.calls.push(args)
     return { data: { status: 200, data: FILTERS }, isLoading: false }
   },

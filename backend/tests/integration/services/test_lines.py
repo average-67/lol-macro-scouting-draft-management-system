@@ -47,8 +47,8 @@ def test_each_line_names_the_player_it_hits_and_what_he_picks_instead(counts: Co
     pair = MatchupOut.model_construct(
         window=ALL,
         games=6,
-        our_bans=[_ban("Sejuani", 4), _ban("Zed", 2)],
-        their_bans=[_ban("Ahri", 3)],
+        team_bans=[_ban("Sejuani", 4), _ban("Zed", 2)],
+        opponent_bans=[_ban("Ahri", 3)],
     )
     out = build_lines(counts, pair, A, B)
     assert (out.window, out.games) == (ALL, 6)

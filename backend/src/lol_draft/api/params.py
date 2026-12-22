@@ -48,7 +48,7 @@ PlayerQuery = Annotated[
 ]
 RoleQuery = Annotated[
     Role | None,
-    Query(description="Only this role's rows, a `roles` value of /filters."),
+    Query(description="Only this role's rows."),
 ]
 ChampionQuery = Annotated[
     str | None,

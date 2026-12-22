@@ -9,10 +9,26 @@ const team = (more: Partial<TeamEntry>): TeamEntry => ({
   games: 40,
   season: 2026,
   region: 'North America',
+  country: 'us',
+  tag: 'C9K',
+  competition: 'LCS',
+  all_games: 90,
+  series: { count: 20, total: 38 },
   ...more,
 })
 
-const TEAMS = [team({}), team({ slug: 'lyon', name: 'LYON', games: 6, season: null, region: null })]
+const TEAMS = [
+  team({}),
+  team({
+    slug: 'lyon',
+    name: 'LYON',
+    tag: '',
+    all_games: 1,
+    series: { count: 0, total: 0 },
+    region: null,
+    country: null,
+  }),
+]
 
 const state = vi.hoisted(() => ({
   slug: undefined as string | undefined,
@@ -28,7 +44,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/api/generated', () => ({
   useTeams: () => ({ data: { status: 200, data: TEAMS } }),
-  useFilters: () => ({
+  useFilterValues: () => ({
     data: { status: 200, data: { window: { key: state.meta ?? 'all', kind: 'meta' } } },
   }),
 }))
@@ -41,26 +57,28 @@ beforeEach(() => {
 })
 
 describe('useTeamList', () => {
-  it('builds a picker option from each team, with its region', () => {
+  it('builds a picker option from each team, with its league and series', () => {
     const { result } = renderHook(() => useTeamList())
     expect(result.current.options).toEqual([
       {
         slug: 'cloud9-kia',
         name: 'Cloud9 Kia',
         tag: 'C9K',
-        sub: '40 games, Season 2026',
-        group: 'North America',
+        sub: '90 games · 38 series',
+        group: 'LCS',
+        country: 'us',
         region: 'North America',
-        tags: ['North America'],
+        tags: ['LCS', '20 of 38 series won'],
       },
       {
         slug: 'lyon',
         name: 'LYON',
         tag: 'LYO',
-        sub: '6 games',
-        group: 'Other',
-        region: undefined,
-        tags: ['Other'],
+        sub: '1 game · 0 series',
+        group: 'LCS',
+        country: null,
+        region: null,
+        tags: ['LCS'],
       },
     ])
   })

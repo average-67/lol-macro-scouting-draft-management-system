@@ -124,9 +124,9 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
               <Part
                 title="First finished item"
                 note={
-                  c.first_item_clock === null
+                  c.first_item_clock_s === null
                     ? undefined
-                    : `usually at ${clock(c.first_item_clock)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
+                    : `usually at ${clock(c.first_item_clock_s)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
                 }
               >
                 <ItemRow label={`First items on ${c.champion}`} items={c.first_items} />

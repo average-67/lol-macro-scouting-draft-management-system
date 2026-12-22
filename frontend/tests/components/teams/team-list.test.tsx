@@ -8,16 +8,20 @@ vi.mock('@/hooks/use-stagger', () => ({ useStagger: () => undefined }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
 vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
 
-const team = (slug: string, region: string, country: string): TeamOption => ({
+const team = (slug: string, group: string, region: string, country: string): TeamOption => ({
   slug,
   name: slug,
   tag: slug,
   sub: '10 games',
-  group: region,
+  group,
   region,
   country,
 })
-const teams = [team('t1', 'Korea', 'kr'), team('t2', 'Brazil', 'br'), team('t3', 'Korea', 'kr')]
+const teams = [
+  team('t1', 'LCK', 'Korea', 'kr'),
+  team('t2', 'CBLOL', 'Brazil', 'br'),
+  team('t3', 'LCK', 'Korea', 'kr'),
+]
 
 class Observer {
   observe() {}
@@ -28,15 +32,16 @@ vi.stubGlobal('ResizeObserver', Observer)
 Element.prototype.scrollIntoView = () => {}
 
 describe('TeamList filters', () => {
-  it('shows region and country as chips and narrows the list', () => {
+  it('shows region, league and country as chips and narrows the list', () => {
     render(<TeamList teams={teams} onPick={() => {}} />)
     expect(screen.getByRole('button', { name: /Edit region: Region: All regions/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit league: League: All leagues/ })).toBeTruthy()
     expect(
       screen.getByRole('button', { name: /Edit country: Country: All countries/ }),
     ).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: /Edit region/ }))
-    fireEvent.click(screen.getByRole('option', { name: /Brazil/ }))
+    fireEvent.click(screen.getByRole('option', { name: /Americas/ }))
     expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(1)
   })
 })

@@ -1,6 +1,7 @@
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.drafter import After
 
 if TYPE_CHECKING:
@@ -120,4 +121,4 @@ def after_list(
     names = [*_ranked(mine), *league(trig), *_ranked(counts.replies(event, team, rule, PLAIN)[0])]
     names += league(PLAIN)
     shown = list(dict.fromkeys(c for c in names if c not in gone))[:SHOWN]
-    return [After(champion=c, count=mine.get(c, 0), total=games) for c in shown]
+    return [After(champion=c, rate=Share(count=mine.get(c, 0), total=games)) for c in shown]

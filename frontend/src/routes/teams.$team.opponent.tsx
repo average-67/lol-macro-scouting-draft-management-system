@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useFilters } from '@/api/generated'
+import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/use-teams'
@@ -19,7 +19,7 @@ function ChooseOpponent() {
   const navigate = useNavigate()
   const { from, ...filters } = Route.useSearch()
   const { options, name } = useTeamList()
-  const answer = ok(useFilters(team, { window: filters.window ?? 'all' }).data)
+  const answer = ok(useFilterValues(team, { window: filters.window ?? 'all' }).data)
   const met = new Map(answer?.opponents.map((o) => [o.value, o.games]))
   const pick = (vs?: string) => {
     rememberMyTeam(vs ?? '')

@@ -81,3 +81,10 @@ def test_a_place_without_a_grid_is_found() -> None:
 
 def test_a_player_named_like_an_axis_passes() -> None:
     assert rules({"players": {"x": {"played": 3}, "v": {"played": 1}}}) == []
+
+
+def test_a_count_of_series_is_allowed_and_a_series_id_is_not() -> None:
+    assert rules({"series": {"count": 38, "total": 53}}) == []
+    assert rules({"series": "s1"}) == ["forbidden_column"]
+    assert rules({"series": 7}) == ["forbidden_column"]
+    assert rules({"series": {"key": "2812345"}}) == ["grid_id"]

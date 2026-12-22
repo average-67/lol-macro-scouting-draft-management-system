@@ -15,7 +15,7 @@ function List({ title, rows, kind }: { title: string; rows: After[]; kind: Accur
           <li key={r.champion} className="flex items-center gap-2.5 py-1.5">
             <ChampionIcon name={r.champion} size={28} />
             <span className="min-w-0 flex-1 truncate font-medium">{r.champion}</span>
-            <Share share={r} className="text-label" unit="games" percent />
+            <Share share={r.rate} className="text-label" unit="games" percent />
           </li>
         ))}
       </ul>

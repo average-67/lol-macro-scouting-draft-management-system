@@ -54,7 +54,7 @@ def _champion(
         players=[ChampionPlayer(name=p, rate=Share(count=c, total=n)) for p, c in ranked(players)],
         played_with=counted(games, lambda r: r.named("pick") - {champion}, PARTNERS),
         detail_games=len(built),
-        first_item_clock=first_item_clock(built),
+        first_item_clock_s=first_item_clock(built),
         first_items=first_of(built, "items"),
         items=item_counts((i for r in built for i in r["items"]), len(built), ITEMS),
         ultimates_per_game=_ultimates(built),

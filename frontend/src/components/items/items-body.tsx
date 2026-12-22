@@ -18,7 +18,7 @@ const rolePlayer = (p: PlayerItems) => `${p.role}-${p.name}`
 function verdict(players: PlayerItems[]): Line[] {
   return players
     .flatMap((p) => {
-      const { first_item_clock: own, league_first_item_clock: league } = p
+      const { first_item_clock_s: own, league_first_item_clock_s: league } = p
       if (own === null || league === null || !solid(p.first_item_games)) return []
       const gap = Math.round(own - league)
       return Math.abs(gap) < CLEAR_GAP ? [] : [{ p, own, league, gap }]

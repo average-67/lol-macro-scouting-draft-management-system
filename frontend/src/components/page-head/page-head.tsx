@@ -72,7 +72,7 @@ export function PageHead({
               className={`${teamIn}mb-2.5 font-label text-[length:calc(13px*var(--fs,1))] font-medium text-muted-foreground [--hd:120ms]`}
             >
               <span className="text-brand">{'{'}</span> {name}
-              {team?.region && `, ${team.region}`}
+              {team?.competition && `, ${team.competition}`}
               {uses?.vs && vs && ` · vs ${vsName(vs)}`} <span className="text-brand">{'}'}</span>
             </p>
           )}

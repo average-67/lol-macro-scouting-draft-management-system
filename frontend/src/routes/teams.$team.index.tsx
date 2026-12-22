@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useDraftHabits } from '@/api/generated'
+import { useHabits } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { HistoryList } from '@/components/history/history-list'
 import { PickChip } from '@/components/shared/pick-chip'
@@ -21,7 +21,7 @@ export const Route = createFileRoute('/teams/$team/')({
 function Start() {
   const team = useRouteTeam() ?? ''
   const { window, side, game } = useStartSearch()
-  const habits = useDraftHabits(team, { window, side, game_number: game })
+  const habits = useHabits(team, { window, side, game_number: game })
   const h = ok(habits.data)
   const name = useTeamList().name(team)
   return (

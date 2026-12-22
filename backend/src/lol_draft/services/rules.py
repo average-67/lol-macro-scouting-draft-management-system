@@ -1,6 +1,6 @@
 from lol_draft.core.draft import ORDER, Step
 from lol_draft.core.errors import InvalidInput
-from lol_draft.schemas.enums import ErrorCode
+from lol_draft.schemas.enums import ErrorCode, StepKind
 from lol_draft.schemas.rules import GameIn, SeriesIn, SeriesState, StepOut
 
 
@@ -30,7 +30,7 @@ def _check_game(game: GameIn, teams: set[str], locked: set[str]) -> None:
 
 
 def _step(step: Step) -> StepOut:
-    return StepOut(seq=step.seq, kind=step.kind, phase=step.phase)
+    return StepOut(step=step.seq, kind=StepKind(step.kind), phase=step.phase)
 
 
 def _complete(game: GameIn) -> bool:

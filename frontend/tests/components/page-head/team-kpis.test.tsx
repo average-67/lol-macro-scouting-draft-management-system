@@ -7,7 +7,7 @@ const rate = (count: number, total: number): Share => ({ count, total })
 
 const habits = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/generated', () => ({ useDraftHabits: habits }))
+vi.mock('@/api/generated', () => ({ useHabits: habits }))
 
 it('reads the record of the window it is given as x/n, with no side or game cut', () => {
   habits.mockReturnValue({

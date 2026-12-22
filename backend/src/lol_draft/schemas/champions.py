@@ -42,7 +42,7 @@ class TeamChampion(Out):
         description="Its games with in-game detail: what the item and ultimate counts read. "
         "Recent patches can have results only."
     )
-    first_item_clock: float | None = Field(
+    first_item_clock_s: float | None = Field(
         description="Median game clock (seconds) of the first finished item bought, over the games "
         "with one (`total` of `first_items`); null under 2."
     )

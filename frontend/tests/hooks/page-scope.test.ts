@@ -29,7 +29,7 @@ vi.mock('@/api/generated', () => ({
   useTeams: () => ({
     data: { status: 200, data: [{ slug: 'g2-esports', name: 'G2 Esports' }] },
   }),
-  useFilters: (
+  useFilterValues: (
     _team: string,
     params: { window?: string },
     opts: { query: { enabled: boolean } },

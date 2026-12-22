@@ -2,16 +2,17 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import FirstThing, Side, StepKind
+from lol_draft.schemas.enums import FirstThing, Side, StepKind, StepWho
 from lol_draft.schemas.window import Windowed
 
 
 class HistoryStep(Out):
     """One step of a game's draft, both teams in draft order."""
 
-    seq: int = Field(description="Step of the draft order, 1-20.")
+    step: int = Field(description="Step of the draft order, 1-20.")
     kind: StepKind = Field(description="ban or pick.")
-    team: Side = Field(description="The side that took the step.")
+    who: StepWho = Field(description="The team that acted.")
+    side: Side = Field(description="The side that took the step.")
     champion: str | None = Field(description="What was taken; null for a ban left empty.")
     role: str | None = Field(description="The seat of a pick (top to support); null for a ban.")
 
@@ -30,7 +31,7 @@ class EarlyGoal(Out):
 class HistoryGame(Out):
     """One game of a series: how it went and what each team picked and banned."""
 
-    number: int = Field(description="Place in the series, 1-5.")
+    game_number: int = Field(description="Place in the series, 1-5.")
     date: str = Field(description="Date of the game, YYYY-MM-DD.")
     patch: str | None = Field(description='Patch of the game, e.g. "16.14"; null when unknown.')
     side: Side = Field(description="The side the team played.")

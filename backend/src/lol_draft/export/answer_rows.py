@@ -3,6 +3,7 @@ from enum import StrEnum
 from functools import cache
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from lol_draft.core.order import ranked
 from lol_draft.core.windows import (
     ALL,
     MAX_SPAN,
@@ -116,6 +117,8 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     named = _also(meta, lister.aliases) if meta else None
     patches = Counter(r.patch for r in mine if r.patch)
     leagues = Counter(r.league for r in mine if r.league).most_common()
+    played = team_players(conn, team)
+    players = Counter(name for _, name in {(r.game, r.name) for r in played})
     patch_seasons, patch_events = _patch_scopes(
         mine, season_entries, {v: keys[v] for v, _ in events}
     )
@@ -133,7 +136,8 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
                 for p, n in sorted(patches.items(), key=lambda x: patch_version(x[0]))
             ],
             leagues=[ValueGames(value=v, games=n) for v, n in leagues],
-            markers=_markers(mine, team_players(conn, team)),
+            players=[ValueGames(value=v, games=n) for v, n in ranked(players)],
+            markers=_markers(mine, played),
             windows=[named, *windows] if named else windows,
             meta=named,
             unavailable=unavailable,

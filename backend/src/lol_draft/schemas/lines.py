@@ -32,12 +32,12 @@ class LinesOut(Windowed):
     """The bans two teams aim at each other, side by side: a record, never a forecast."""
 
     protect: list[Line] = Field(
-        description="`opponent`'s most frequent bans against `team` (as `their_bans` of "
+        description="`opponent`'s most frequent bans against `team` (as `opponent_bans` of "
         "/matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 "
         "meetings. A record: its accuracy row `protect` is record_only."
     )
     target: list[Line] = Field(
-        description="`team`'s most frequent bans against `opponent` (as `our_bans` of /matchup): "
+        description="`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): "
         "the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. "
-        "A record: `our_bans` is history_only in /api/accuracy."
+        "A record: `team_bans` is history_only in /api/accuracy."
     )

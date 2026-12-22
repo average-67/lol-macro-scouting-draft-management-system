@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useFilters, usePresence } from '@/api/generated'
+import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { RankedList } from '../viz/ranked-list'
 import { ChampionIcon } from '../shared/champion-icon'
@@ -21,7 +21,7 @@ export function LeaguePresence({ team }: { team: string }) {
   const { pick, toggle } = usePick()
   const [league, setLeague] = useState<string | null>(null)
   const [patch, setPatch] = useState('')
-  const f = ok(useFilters(team).data)
+  const f = ok(useFilterValues(team).data)
   const leagues = leaguesOf(f?.leagues ?? [], f?.events ?? [])
   const chosen = league ?? leagues[0] ?? ''
   const q = usePresence({ league: chosen || undefined, patch: patch || undefined })

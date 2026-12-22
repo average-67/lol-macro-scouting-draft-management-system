@@ -1,5 +1,5 @@
 import type { Share as ShareValue } from '@/api/generated'
-import { useDraftHabits } from '@/api/generated'
+import { useHabits } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { ok } from '@/lib/query/api'
 
@@ -23,7 +23,7 @@ type TeamKpisProps = {
 
 export function TeamKpis({ team, window, side, game, still }: TeamKpisProps) {
   const cut = side || game ? { side, game_number: game } : {}
-  const q = useDraftHabits(team, { window, ...cut })
+  const q = useHabits(team, { window, ...cut })
   const record = ok(q.data)?.record
   const stale = q.isPlaceholderData
   if (!record) return null

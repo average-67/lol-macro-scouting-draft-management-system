@@ -40,15 +40,15 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
                 <TableCell className="text-right">
                   <Share share={t.took} compact unit="games" percent />
                 </TableCell>
-                <TableCell className="xn text-right">{clock(t.clock)}</TableCell>
+                <TableCell className="xn text-right">{clock(t.clock_s)}</TableCell>
                 <TableCell className="text-right text-muted-foreground">
                   <Share share={t.league} compact unit="games" percent />
                 </TableCell>
-                <TableCell className="xn text-right">{clock(t.league_clock)}</TableCell>
+                <TableCell className="xn text-right">{clock(t.league_clock_s)}</TableCell>
                 <TableCell className="text-right">
                   <Share share={t.lost} compact unit="games" percent />
                 </TableCell>
-                <TableCell className="xn text-right">{clock(t.lost_clock)}</TableCell>
+                <TableCell className="xn text-right">{clock(t.lost_clock_s)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

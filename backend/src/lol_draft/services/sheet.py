@@ -16,7 +16,7 @@ def compose(
         players=players.players,
         first_bans=habits.first_bans,
         first_picks=habits.first_picks,
-        our_bans=matchup.our_bans,
-        their_bans=matchup.their_bans,
+        team_bans=matchup.team_bans,
+        opponent_bans=matchup.opponent_bans,
         flags=flags.flags,
     )

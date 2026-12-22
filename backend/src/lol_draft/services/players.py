@@ -50,7 +50,7 @@ def _player(
         role=Role(role) if role else None,
         played=Share(count=len(mine), total=team_games),
         source=PoolSource.pro_games,
-        games=len(mine),
+        pool_games=len(mine),
         champions=[
             PoolChampion(
                 champion=c,

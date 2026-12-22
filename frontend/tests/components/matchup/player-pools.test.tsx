@@ -35,7 +35,7 @@ describe('player pools', () => {
   it('lists the meetings with a ban on the pool as x of n', () => {
     const m = {
       empty_pools: [],
-      bans_on_player: [{ player: 'Faker', count: 9, total: 12 }],
+      bans_on_player: [{ player: 'Faker', rate: { count: 9, total: 12 } }],
     } as unknown as MatchupOut
     render(<ComfortPools m={m} team="Alpha" opponent="Beta" />)
     expect(screen.getByText(/9 of 12 meetings/)).toBeTruthy()

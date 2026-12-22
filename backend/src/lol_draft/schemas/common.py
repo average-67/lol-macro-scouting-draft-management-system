@@ -9,11 +9,11 @@ class LevelClock(Out):
     """When a player reached one level, beside the league in the role."""
 
     level: int = Field(description="6, 11 or 16.")
-    clock: float | None = Field(
+    clock_s: float | None = Field(
         description="Median game clock (seconds) when they reached it, over the games they did; "
         "null under 2."
     )
-    league_clock: float | None = Field(
+    league_clock_s: float | None = Field(
         description="The same over the players in the role in the same leagues' games the team did "
         "not play; null under 2."
     )

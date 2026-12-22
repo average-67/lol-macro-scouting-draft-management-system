@@ -1,41 +1,98 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useHealth } from '@/api/generated'
-import { PageHead } from '@/components/page-head/page-head'
-import { Card } from '@/components/ui/card'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useDataCut } from '@/hooks/use-data-cut'
 import { usePlaces } from '@/hooks/use-place'
+import { Ext, LegalPage } from '@/components/legal/legal-page'
 import { APP } from '@/lib/game/app'
-import { ok } from '@/lib/query/api'
-import {
-  AUTHORS,
-  CREDIT,
-  dataCut,
-  GRID_LINE,
-  gridNotice,
-  LICENCE,
-  placesCredit,
-  riotNotice,
-} from '@/lib/text/notices'
+import { GRID_LINE, gridNotice, placesCredit, REPO, riotNotice } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
 function Terms() {
-  const cut = ok(useHealth({ query: { staleTime: Infinity } }).data)
+  const cut = useDataCut()
   const places = usePlaces()
   return (
-    <>
-      <PageHead title="Terms of service" />
-      <Card className="mt-6 max-w-[70ch] space-y-3 p-6 text-body text-muted-foreground shadow-1">
-        <p>{riotNotice(APP.name)}</p>
-        <p>
-          {CREDIT} {LICENCE}
-        </p>
-        <p>
-          {GRID_LINE}. {gridNotice(APP.name)}
-        </p>
-        <p>
-          {AUTHORS} {places && placesCredit(places)} {cut && dataCut(cut)}
-        </p>
-      </Card>
-    </>
+    <LegalPage
+      title="Terms"
+      updated="22 December 2026"
+      sections={[
+        {
+          title: `What ${APP.name} is`,
+          body: (
+            <p>
+              A free League of Legends draft tool made by average-67 for the Cloud9 × JetBrains
+              hackathon. No accounts, no payments, no ads. {cut} We may change or switch it off at
+              any time.
+            </p>
+          ),
+        },
+        {
+          title: 'Open source',
+          body: (
+            <p>
+              Our code is free to use, change and share under the{' '}
+              <Ext href={`${REPO}/blob/main/LICENSE`}>MIT licence</Ext>; it lives on{' '}
+              <Ext href={REPO}>GitHub</Ext>. The licence covers the code only, not the data or
+              images below.
+            </p>
+          ),
+        },
+        {
+          title: 'Data and images',
+          body: (
+            <ul className="space-y-1.5">
+              <li>
+                <strong>Match data</strong> comes from GRID (© GRID eSports GmbH, Riot Games; © 2026
+                Cloud9 Esports) under a licence for this hackathon. We show results and statistics
+                only, never the raw data. {GRID_LINE}.
+              </li>
+              <li>
+                <strong>Champion, item and map images</strong> come from Riot's Data Dragon and
+                belong to Riot Games.
+              </li>
+              {places && <li>{placesCredit(places)}</li>}
+              <li>
+                <strong>Team names and logos</strong> belong to their teams and are shown only to
+                identify them. A team can ask us to remove its logo.
+              </li>
+            </ul>
+          ),
+        },
+        {
+          title: 'Using it',
+          body: (
+            <p>
+              Read and share what you find; please don't scrape the site or copy the data out in
+              bulk. Numbers come from recorded matches and can be wrong, so each one shows the games
+              behind it, and the{' '}
+              <Link to="/accuracy" className="text-accent-text hover:underline">
+                Accuracy
+              </Link>{' '}
+              page shows how often our lists held. Use it to prepare, not to bet. It comes as is,
+              with no guarantees.
+            </p>
+          ),
+        },
+        {
+          title: 'Not official',
+          body: (
+            <>
+              <p>
+                {APP.name} is not made or endorsed by Riot Games, Cloud9, JetBrains or GRID.{' '}
+                {gridNotice(APP.name)}
+              </p>
+              <p className="text-label text-faint">{riotNotice(APP.name)}</p>
+            </>
+          ),
+        },
+        {
+          title: 'Contact',
+          body: (
+            <p>
+              Questions go to <Ext href={`${REPO}/issues`}>our GitHub issues</Ext>.
+            </p>
+          ),
+        },
+      ]}
+    />
   )
 }

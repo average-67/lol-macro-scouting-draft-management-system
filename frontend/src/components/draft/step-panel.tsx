@@ -112,7 +112,7 @@ function NextStep(p: Props & { b: Board }) {
         className={cn('rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[side])}
       >
         <div className="text-caption text-faint">
-          Step {next.seq} of 20, phase {next.phase}
+          Step {next.step} of 20, phase {next.phase}
         </div>
         <div className={cn('text-lg leading-6 font-semibold', TEXT[side])}>
           {name(team)} {next.kind === 'ban' ? 'bans' : 'picks'} next

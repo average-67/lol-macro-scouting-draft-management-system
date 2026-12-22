@@ -72,8 +72,8 @@ def test_a_game_lists_its_draft_steps_and_who_played(connect: Connect) -> None:
     out = history.build(conn, "a", "all", names)
     assert out is not None
     game = out.matches[0].games[0]
-    assert [s.seq for s in game.steps] == sorted(s.seq for s in game.steps)
-    assert {s.team for s in game.steps} == {"blue", "red"}
+    assert [s.step for s in game.steps] == sorted(s.step for s in game.steps)
+    assert {(s.who, s.side) for s in game.steps} == {("team", "blue"), ("opponent", "red")}
     assert len([s for s in game.steps if s.kind == "pick"]) == 10
     assert all((s.role is None) == (s.kind == "ban") for s in game.steps)
     assert len(game.players) == len(game.picks)

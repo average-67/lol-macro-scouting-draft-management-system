@@ -55,11 +55,10 @@ class PlayerBans(Out):
     """How often `team`'s bans against `opponent` hit one player's comfort pool."""
 
     player: str = Field(description="`opponent`'s current player, as the data names him.")
-    count: int = Field(
-        description="Meetings where `team` banned a champion of his comfort pool (decayed score "
-        "of his games, half-life 20, at least 1.5)."
+    rate: Share = Field(
+        description="count = meetings where `team` banned a champion of his comfort pool (decayed "
+        "score of his games, half-life 20, at least 1.5); total = meetings in the window."
     )
-    total: int = Field(description="Meetings of `team` and `opponent` in the window.")
 
 
 class GameSide(Out):
@@ -95,11 +94,11 @@ class HeadToHead(Out):
     first_pick: Share = Field(
         description="count = games `team` picked first; total = games against them."
     )
-    our_picks: list[ChampionCount] = Field(
+    team_picks: list[ChampionCount] = Field(
         description="`team`'s 6 most frequent picks against `opponent`: count = games; total = "
         "meetings."
     )
-    their_picks: list[ChampionCount] = Field(description="The same for `opponent`'s picks.")
+    opponent_picks: list[ChampionCount] = Field(description="The same for `opponent`'s picks.")
 
 
 class MatchupOut(Windowed):
@@ -111,12 +110,12 @@ class MatchupOut(Windowed):
         description="Win chance from rating and side; null when either team has under 10 rated "
         "games or the estimate is not calibrated (see /api/accuracy test win_estimate).",
     )
-    our_bans: list[Suggestion] = Field(
+    team_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent` in the window, most "
         f"first (ties by name); empty under 2 meetings. `rate`: meetings where `team` banned it; "
         f"`league`: the same over `team`'s other opponents. {HISTORY_NOTE}"
     )
-    their_bans: list[Suggestion] = Field(
+    opponent_bans: list[Suggestion] = Field(
         description="`opponent`'s 5 most frequent bans against `team` in the window, the same."
     )
     head_to_head: HeadToHead | None = Field(

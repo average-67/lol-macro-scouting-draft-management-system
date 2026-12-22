@@ -4,10 +4,15 @@ import { levelPos, LevelTimes } from '@/components/shared/level-times'
 
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 
-const at = (level: number, clock: number | null, league_clock: number | null, count: number) => ({
+const at = (
+  level: number,
+  clock_s: number | null,
+  league_clock_s: number | null,
+  count: number,
+) => ({
   level,
-  clock,
-  league_clock,
+  clock_s,
+  league_clock_s,
   games: { count, total: 22 },
 })
 

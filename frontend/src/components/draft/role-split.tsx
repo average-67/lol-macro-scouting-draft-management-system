@@ -12,7 +12,7 @@ export function RoleSplit({ x }: { x: Option }) {
       {roles.map((r, i) => (
         <span key={r.role}>
           {i > 0 && ', '}
-          {ROLES[r.role]} <Share share={r} unit="picks" compact percent />
+          {ROLES[r.role]} <Share share={r.rate} unit="picks" compact percent />
         </span>
       ))}
     </span>

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Flag } from '@/components/shared/player-flag'
 import { teamPlace } from '@/lib/teams/team-info'
 import { searchTeams } from '@/lib/teams/team-search'
+import { REGIONS, regionOf } from '@/lib/teams/team-region'
 import { type Field, FilterPanel } from '@/components/filters/filter-panel'
 import { TeamBadge } from './team-badge'
 import { cloud9First, type TeamOption } from '@/lib/teams/team-option'
@@ -12,14 +13,15 @@ import { Card } from '@/components/ui/card'
 
 const STEP = 16
 
+const teamRegion = (t: TeamOption) => regionOf(t.group, t) ?? ''
+
 const placeOf = (t: TeamOption) => teamPlace(t)?.label ?? ''
 const teamCount = (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`
 
-function useTeamFilters(teams: TeamOption[]) {
+function useLeagueFilter(teams: TeamOption[]) {
   const [regions, setRegions] = useState<string[]>([])
+  const [leagues, setLeagues] = useState<string[]>([])
   const [places, setPlaces] = useState<string[]>([])
-  const perRegion = new Map<string, number>()
-  teams.forEach((t) => perRegion.set(t.group, (perRegion.get(t.group) ?? 0) + 1))
   const region: Field = {
     key: 'region',
     pin: true,
@@ -27,15 +29,38 @@ function useTeamFilters(teams: TeamOption[]) {
     any: 'All regions',
     multi: true,
     values: regions,
-    choices: [...perRegion]
+    choices: REGIONS.filter((r) => teams.some((t) => teamRegion(t) === r)).map((r) => ({
+      value: r,
+      label: r,
+    })),
+    onChange: (v) => {
+      setRegions(v)
+      setLeagues((picked) =>
+        picked.filter(
+          (l) => v.length === 0 || teams.some((t) => t.group === l && v.includes(teamRegion(t))),
+        ),
+      )
+    },
+  }
+  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(teamRegion(t)))
+  const perLeague = new Map<string, number>()
+  inRegion.forEach((t) => perLeague.set(t.group, (perLeague.get(t.group) ?? 0) + 1))
+  const league: Field = {
+    key: 'league',
+    pin: true,
+    label: 'League',
+    any: 'All leagues',
+    multi: true,
+    values: leagues,
+    choices: [...perLeague]
       .sort((a, b) => b[1] - a[1])
       .map(([value, n]) => ({ value, label: value, note: teamCount(n) })),
-    onChange: setRegions,
+    onChange: setLeagues,
   }
-  const inRegion = teams.filter((t) => regions.length === 0 || regions.includes(t.group))
+  const inLeague = inRegion.filter((t) => leagues.length === 0 || leagues.includes(t.group))
   const perPlace = new Map<string, { n: number; flag?: string }>()
-  for (const t of inRegion) {
-    const place = t.country ? teamPlace(t) : undefined
+  for (const t of inLeague) {
+    const place = teamPlace(t)
     if (place)
       perPlace.set(place.label, { n: (perPlace.get(place.label)?.n ?? 0) + 1, flag: place.flag })
   }
@@ -59,8 +84,8 @@ function useTeamFilters(teams: TeamOption[]) {
     onChange: setPlaces,
   }
   return {
-    fields: [region, from],
-    kept: inRegion.filter((t) => listed.length === 0 || listed.includes(placeOf(t))),
+    fields: [region, league, from],
+    kept: inLeague.filter((t) => listed.length === 0 || listed.includes(placeOf(t))),
   }
 }
 
@@ -70,7 +95,7 @@ type TeamListProps = {
 }
 
 export function TeamList({ teams, onPick }: TeamListProps) {
-  const { fields, kept } = useTeamFilters(teams)
+  const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(STEP)
   const input = useRef<HTMLInputElement>(null)

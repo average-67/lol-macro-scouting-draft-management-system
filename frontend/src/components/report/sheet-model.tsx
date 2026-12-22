@@ -24,7 +24,7 @@ export const championPool = (s: SheetOut): Entity[] =>
     ...new Set(
       [...s.first_bans, ...s.first_picks, ...s.players.flatMap((p) => p.champions)]
         .map((c) => c.champion)
-        .concat(s.our_bans.map((b) => b.subject)),
+        .concat(s.team_bans.map((b) => b.subject)),
     ),
   ]
     .sort()

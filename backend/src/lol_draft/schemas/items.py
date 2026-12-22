@@ -48,11 +48,11 @@ class PlayerItems(Out):
 
     role: Role = Field(description="The role.")
     name: str = Field(description="Player name as the data gives it.")
-    first_item_clock: float | None = Field(
+    first_item_clock_s: float | None = Field(
         description="Median game clock (seconds) of the first finished item bought (1,500 gold or "
         "more, builds into nothing), over the games with one; null under 2 such games."
     )
-    league_first_item_clock: float | None = Field(
+    league_first_item_clock_s: float | None = Field(
         description="The same over the players in the role in the same leagues' games the team did "
         "not play; null under 2 such games."
     )

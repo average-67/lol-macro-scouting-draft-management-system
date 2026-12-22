@@ -91,7 +91,10 @@ def test_a_champion_played_in_two_roles_is_marked_flex() -> None:
     d = Drafter(c)
     roles, flex = d.roles("Gnar")
     assert flex
-    assert [(r.role, r.count, r.total) for r in roles][:2] == [("top", 9, 12), ("mid", 3, 12)]
+    assert [(r.role, r.rate.count, r.rate.total) for r in roles][:2] == [
+        ("top", 9, 12),
+        ("mid", 3, 12),
+    ]
     assert not d.roles("Aatrox")[1]
 
 
@@ -134,9 +137,9 @@ def test_an_option_reads_as_x_of_n_from_its_first_counted_reason() -> None:
     options = Drafter(counts()).options(situation("pick"))
     top = next(o for o in options if o.role == "top")
     assert top.why[0].rate is not None
-    assert (top.count, top.total) == (top.why[0].rate.count, top.why[0].rate.total)
+    assert top.rate == top.why[0].rate
     bans = Drafter(counts()).options(situation("ban"))
-    assert all(o.total > 0 for o in bans)
+    assert all(o.rate.total > 0 for o in bans)
 
 
 def test_first_picks_take_each_champion_once_over_all_roles() -> None:

@@ -248,6 +248,10 @@ catalog_teams = Table(
     Column("season", Integer),
     Column("events", ARRAY(String)),
     Column("played", BigInteger),
+    Column("competition", String),
+    Column("all_games", BigInteger),
+    Column("series", BigInteger),
+    Column("series_won", BigInteger),
 )
 catalog_windows = Table(
     "catalog_windows",

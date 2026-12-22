@@ -6,15 +6,15 @@ import { smoke, desktopDark } from './smoke'
 desktopDark()
 
 test('loads', async ({ page }) => {
-  const errors = await smoke(page, '/accuracy', 'How sure are we?')
-  for (const name of ['Holds up', 'History only', 'Too few games', 'Check a claim'])
+  const errors = await smoke(page, '/accuracy', 'Accuracy')
+  for (const name of ['Draft', 'Head to head', 'Shown as a record', 'Check a claim'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
-  await expect(page.getByRole('main')).toContainText(/\d+ of \d+/)
+  await expect(page.getByText(/\d+ of \d+ calls did better than a guess/).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('a claim can be checked', async ({ page }) => {
-  const errors = await smoke(page, '/accuracy', 'How sure are we?')
+  const errors = await smoke(page, '/accuracy', 'Accuracy')
   const claim = page.getByRole('heading', { level: 2, name: 'Check a claim' }).locator('..')
   const check = claim.getByRole('button', { name: 'Check', exact: true })
   await expect(check).toBeDisabled()

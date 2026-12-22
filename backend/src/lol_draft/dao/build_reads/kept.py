@@ -107,7 +107,14 @@ def active_team_names(conn: Connection) -> dict[str, str]:
 
 def team_seasons(conn: Connection, ids: list[str]) -> list[Row]:
     query = (
-        select(bs.teams.c.team, bs.games.c.season, bs.games.c.event)
+        select(
+            bs.teams.c.team,
+            bs.games.c.season,
+            bs.games.c.event,
+            bs.games.c.league,
+            bs.games.c.series,
+            bs.teams.c.win,
+        )
         .join_from(bs.teams, bs.games, bs.teams.c.game == bs.games.c.game)
         .where(bs.teams.c.team.in_(ids), Sources.of(bs.teams))
         .order_by(bs.teams.c.started_at, bs.teams.c.game)

@@ -38,7 +38,7 @@ def test_the_history_lists_series_newest_first_with_both_drafts(client: TestClie
         "2026-03-12",
     )
     game = first["games"][0]
-    assert game["number"] == 1
+    assert game["game_number"] == 1
     assert len(game["picks"]) == len(game["their_picks"]) == 5
     assert [m["date"] for m in body["matches"]] == sorted(
         (m["date"] for m in body["matches"]), reverse=True
@@ -113,14 +113,16 @@ def test_the_player_cut_and_the_steps(client: TestClient) -> None:
     assert 0 < mine["record"]["total"] <= len(every)
     assert _get(client, player="nobody")["matches"] == []
     step = every[0]["steps"][0]
-    assert set(step) == {"seq", "kind", "team", "champion", "role"}
+    assert set(step) == {"step", "kind", "who", "side", "champion", "role"}
     assert client.get(URL, params={"result": "draw"}).status_code == 422
 
 
 def test_how_needs_a_champion_and_narrows_it(client: TestClient) -> None:
     every = [g for m in _get(client)["matches"] for g in m["games"]]
     first = _get(client, champion="Ahri", how="picked", side="red", game_number=2)
-    red = [g for g in every if g["side"] == "red" and g["number"] == 2 and "Ahri" in g["picks"]]
+    red = [
+        g for g in every if g["side"] == "red" and g["game_number"] == 2 and "Ahri" in g["picks"]
+    ]
     assert first["record"]["total"] == len(red) > 0
     assert _get(client, champion="Ahri", how="banned_against")["record"]["total"] == sum(
         "Ahri" in g["their_bans"] for g in every

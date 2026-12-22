@@ -185,7 +185,7 @@
             "title": "Champion"
           },
           "kind": {
-            "$ref": "#/components/schemas/Kind",
+            "$ref": "#/components/schemas/StepKind",
             "description": "pick or ban; must match the draft order."
           },
           "team": {
@@ -203,28 +203,21 @@
         "type": "object"
       },
       "After": {
-        "description": "One champion of a list the team's own habit gives: it picked it `count` of `total` games.",
+        "description": "One champion of a list the team's own habit gives.",
         "properties": {
           "champion": {
             "description": "Champion name.",
             "title": "Champion",
             "type": "string"
           },
-          "count": {
-            "description": "Games of the team's current event it picked it in that spot.",
-            "title": "Count",
-            "type": "integer"
-          },
-          "total": {
-            "description": "Games of the team's current event the spot came up in.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = games of the team's current event it picked it in that spot; total = games of the event the spot came up in."
           }
         },
         "required": [
           "champion",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "After",
         "type": "object"
@@ -465,6 +458,11 @@
             "title": "Blue",
             "type": "integer"
           },
+          "chance": {
+            "description": "`team`'s chance of winning a game, percent: midway between blue and red, for a game whose sides are not set.",
+            "title": "Chance",
+            "type": "integer"
+          },
           "draft_change": {
             "$ref": "#/components/schemas/DraftChange"
           },
@@ -496,6 +494,7 @@
           }
         },
         "required": [
+          "chance",
           "blue",
           "red",
           "records",
@@ -1290,6 +1289,14 @@
             "title": "Patches",
             "type": "array"
           },
+          "players": {
+            "description": "Who played for the team (`player`: a row filter), most games first.",
+            "items": {
+              "$ref": "#/components/schemas/ValueGames"
+            },
+            "title": "Players",
+            "type": "array"
+          },
           "ranges": {
             "description": "Every patch-range `window` the routes answer for this team, bare (\"patches-16.12-16.15\") or inside a season or event (\"2026~patches-16.12-16.15\"), with the other keys of the same games: a range not listed here is 404 `window_not_found`.",
             "items": {
@@ -1316,6 +1323,7 @@
           "events",
           "patches",
           "leagues",
+          "players",
           "markers",
           "ranges",
           "opponents",
@@ -1362,7 +1370,7 @@
       "FirstInhibitor": {
         "description": "Who took the game's first inhibitor, when and where: a record.",
         "properties": {
-          "clock": {
+          "clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1372,7 +1380,7 @@
               }
             ],
             "description": "Median game clock (seconds) when they took it; null under 2 takes.",
-            "title": "Clock"
+            "title": "Clock S"
           },
           "lanes": {
             "description": "top, mid and bot. Two lanes in the same second count for neither lane.",
@@ -1382,7 +1390,7 @@
             "title": "Lanes",
             "type": "array"
           },
-          "league_clock": {
+          "league_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1392,9 +1400,9 @@
               }
             ],
             "description": "Median game clock of the first inhibitor, whoever took it, over the same leagues' games the team did not play; null under 2.",
-            "title": "League Clock"
+            "title": "League Clock S"
           },
-          "lost_clock": {
+          "lost_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1404,7 +1412,7 @@
               }
             ],
             "description": "Median game clock when the opponent took it; null under 2 losses.",
-            "title": "Lost Clock"
+            "title": "Lost Clock S"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
@@ -1413,9 +1421,9 @@
         },
         "required": [
           "took",
-          "clock",
-          "lost_clock",
-          "league_clock",
+          "clock_s",
+          "lost_clock_s",
+          "league_clock_s",
           "lanes"
         ],
         "title": "FirstInhibitor",
@@ -1424,7 +1432,7 @@
       "FirstSide": {
         "description": "How often the team took one first, against the league's rate for the team's side mix.",
         "properties": {
-          "clock": {
+          "clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1434,7 +1442,7 @@
               }
             ],
             "description": "Median game clock (seconds) when they took it, over the games they took it first; null under 2 takes.",
-            "title": "Clock"
+            "title": "Clock S"
           },
           "first": {
             "$ref": "#/components/schemas/FirstThing",
@@ -1451,7 +1459,7 @@
             ],
             "description": "The league's rate weighted by their blue and red games; null with no games."
           },
-          "league_clock": {
+          "league_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1461,7 +1469,7 @@
               }
             ],
             "description": "The same over the same leagues' games the team did not play; null under 2.",
-            "title": "League Clock"
+            "title": "League Clock S"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
@@ -1471,8 +1479,8 @@
         "required": [
           "first",
           "took",
-          "clock",
-          "league_clock",
+          "clock_s",
+          "league_clock_s",
           "league"
         ],
         "title": "FirstSide",
@@ -1481,7 +1489,7 @@
       "FirstTake": {
         "description": "Who took the game's first turret, and when.",
         "properties": {
-          "clock": {
+          "clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1491,7 +1499,7 @@
               }
             ],
             "description": "Median game clock (seconds) when they took it; null under 2 takes.",
-            "title": "Clock"
+            "title": "Clock S"
           },
           "league": {
             "anyOf": [
@@ -1504,7 +1512,7 @@
             ],
             "description": "The league's rate weighted by the team's side mix; null with no games."
           },
-          "league_clock": {
+          "league_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -1514,7 +1522,7 @@
               }
             ],
             "description": "The same over the same leagues' games the team did not play; null under 2.",
-            "title": "League Clock"
+            "title": "League Clock S"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
@@ -1523,8 +1531,8 @@
         },
         "required": [
           "took",
-          "clock",
-          "league_clock",
+          "clock_s",
+          "league_clock_s",
           "league"
         ],
         "title": "FirstTake",
@@ -2058,12 +2066,12 @@
             "default": "head_to_head",
             "description": "The call: its row of this `kind` in /api/accuracy says whether it held up."
           },
-          "our_picks": {
-            "description": "`team`'s 6 most frequent picks against `opponent`: count = games; total = meetings.",
+          "opponent_picks": {
+            "description": "The same for `opponent`'s picks.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
-            "title": "Our Picks",
+            "title": "Opponent Picks",
             "type": "array"
           },
           "red": {
@@ -2074,12 +2082,12 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = series `team` won (more games won than lost); total = series met."
           },
-          "their_picks": {
-            "description": "The same for `opponent`'s picks.",
+          "team_picks": {
+            "description": "`team`'s 6 most frequent picks against `opponent`: count = games; total = meetings.",
             "items": {
               "$ref": "#/components/schemas/ChampionCount"
             },
-            "title": "Their Picks",
+            "title": "Team Picks",
             "type": "array"
           }
         },
@@ -2089,8 +2097,8 @@
           "blue",
           "red",
           "first_pick",
-          "our_picks",
-          "their_picks"
+          "team_picks",
+          "opponent_picks"
         ],
         "title": "HeadToHead",
         "type": "object"
@@ -2182,9 +2190,9 @@
             "title": "First Pick",
             "type": "boolean"
           },
-          "number": {
+          "game_number": {
             "description": "Place in the series, 1-5.",
-            "title": "Number",
+            "title": "Game Number",
             "type": "integer"
           },
           "patch": {
@@ -2250,7 +2258,7 @@
           }
         },
         "required": [
-          "number",
+          "game_number",
           "date",
           "patch",
           "side",
@@ -2282,8 +2290,8 @@
       "HistoryKind": {
         "enum": [
           "side_by_game",
-          "our_bans",
-          "their_bans",
+          "team_bans",
+          "opponent_bans",
           "jungle_start",
           "kill_maps",
           "death_maps",
@@ -2424,20 +2432,25 @@
             "description": "The seat of a pick (top to support); null for a ban.",
             "title": "Role"
           },
-          "seq": {
-            "description": "Step of the draft order, 1-20.",
-            "title": "Seq",
-            "type": "integer"
-          },
-          "team": {
+          "side": {
             "$ref": "#/components/schemas/Side",
             "description": "The side that took the step."
+          },
+          "step": {
+            "description": "Step of the draft order, 1-20.",
+            "title": "Step",
+            "type": "integer"
+          },
+          "who": {
+            "$ref": "#/components/schemas/StepWho",
+            "description": "The team that acted."
           }
         },
         "required": [
-          "seq",
+          "step",
           "kind",
-          "team",
+          "who",
+          "side",
           "champion",
           "role"
         ],
@@ -2592,13 +2605,6 @@
         ],
         "title": "Jungle",
         "type": "object"
-      },
-      "Kind": {
-        "enum": [
-          "pick",
-          "ban"
-        ],
-        "type": "string"
       },
       "LadderStep": {
         "description": "The team's gold lead at one checkpoint minute, beside the league's.",
@@ -2914,7 +2920,7 @@
       "LevelClock": {
         "description": "When a player reached one level, beside the league in the role.",
         "properties": {
-          "clock": {
+          "clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -2924,13 +2930,13 @@
               }
             ],
             "description": "Median game clock (seconds) when they reached it, over the games they did; null under 2.",
-            "title": "Clock"
+            "title": "Clock S"
           },
           "games": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they reached it; total = their games in scope with in-game detail."
           },
-          "league_clock": {
+          "league_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -2940,7 +2946,7 @@
               }
             ],
             "description": "The same over the players in the role in the same leagues' games the team did not play; null under 2.",
-            "title": "League Clock"
+            "title": "League Clock S"
           },
           "level": {
             "description": "6, 11 or 16.",
@@ -2950,8 +2956,8 @@
         },
         "required": [
           "level",
-          "clock",
-          "league_clock",
+          "clock_s",
+          "league_clock_s",
           "games"
         ],
         "title": "LevelClock",
@@ -3020,7 +3026,7 @@
             "type": "integer"
           },
           "protect": {
-            "description": "`opponent`'s most frequent bans against `team` (as `their_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only.",
+            "description": "`opponent`'s most frequent bans against `team` (as `opponent_bans` of /matchup): the champions to protect; `in_pool_of` is a player of `team`. Empty under 2 meetings. A record: its accuracy row `protect` is record_only.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -3028,7 +3034,7 @@
             "type": "array"
           },
           "target": {
-            "description": "`team`'s most frequent bans against `opponent` (as `our_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `our_bans` is history_only in /api/accuracy.",
+            "description": "`team`'s most frequent bans against `opponent` (as `team_bans` of /matchup): the champions to target; `in_pool_of` is a player of `opponent`. Empty under 2 meetings. A record: `team_bans` is history_only in /api/accuracy.",
             "items": {
               "$ref": "#/components/schemas/Line"
             },
@@ -3277,12 +3283,12 @@
             ],
             "description": "Past meetings of `team` and `opponent` in the window; null under 2 games."
           },
-          "our_bans": {
-            "description": "`team`'s 5 most frequent bans against `opponent` in the window, most first (ties by name); empty under 2 meetings. `rate`: meetings where `team` banned it; `league`: the same over `team`'s other opponents. History, never a forecast.",
+          "opponent_bans": {
+            "description": "`opponent`'s 5 most frequent bans against `team` in the window, the same.",
             "items": {
               "$ref": "#/components/schemas/Suggestion"
             },
-            "title": "Our Bans",
+            "title": "Opponent Bans",
             "type": "array"
           },
           "side_by_game": {
@@ -3297,12 +3303,12 @@
             "$ref": "#/components/schemas/SeasonStrength",
             "description": "Both season records and the word."
           },
-          "their_bans": {
-            "description": "`opponent`'s 5 most frequent bans against `team` in the window, the same.",
+          "team_bans": {
+            "description": "`team`'s 5 most frequent bans against `opponent` in the window, most first (ties by name); empty under 2 meetings. `rate`: meetings where `team` banned it; `league`: the same over `team`'s other opponents. History, never a forecast.",
             "items": {
               "$ref": "#/components/schemas/Suggestion"
             },
-            "title": "Their Bans",
+            "title": "Team Bans",
             "type": "array"
           },
           "win": {
@@ -3323,8 +3329,8 @@
         },
         "required": [
           "strength",
-          "our_bans",
-          "their_bans",
+          "team_bans",
+          "opponent_bans",
           "bans_on_player",
           "side_by_game",
           "empty_pools",
@@ -3510,11 +3516,6 @@
             "title": "Champion",
             "type": "string"
           },
-          "count": {
-            "description": "The headline count: `count` of `total` is the rate of the first reason that has one (games or times), so a list row reads as x of n.",
-            "title": "Count",
-            "type": "integer"
-          },
           "flex": {
             "default": false,
             "description": "More than one role holds over 10% of the champion's league picks.",
@@ -3532,6 +3533,10 @@
             ],
             "description": "Pick: the player of the option's role if the champion is in his pool (decayed score of his games, half-life 20, at least 1.5: the pool `instead_in_list` in /api/accuracy tests). Ban: the enemy player whose pool it is in, the option's role first. Null when it is in no pool.",
             "title": "In Pool Of"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "The headline count: the `rate` of the first reason that has one (games or times); 0 of 0 when none has."
           },
           "role": {
             "anyOf": [
@@ -3553,11 +3558,6 @@
             "title": "Roles",
             "type": "array"
           },
-          "total": {
-            "description": "The sample of the headline count; see `count`.",
-            "title": "Total",
-            "type": "integer"
-          },
           "why": {
             "description": "The reasons behind it (player, lane answer, teammate pair, team habit, league), each with its count; no ordering by strength.",
             "items": {
@@ -3571,8 +3571,7 @@
           "champion",
           "role",
           "why",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "Option",
         "type": "object"
@@ -3755,11 +3754,6 @@
             "title": "Champions",
             "type": "array"
           },
-          "games": {
-            "description": "The games the pool counts: `count` of `played`.",
-            "title": "Games",
-            "type": "integer"
-          },
           "levels": {
             "default": [],
             "description": "When they reached level 6, 11 and 16, over their games in every role (/economy counts one role); empty without a game with in-game detail and for players outside the lineup.",
@@ -3777,6 +3771,11 @@
           "played": {
             "$ref": "#/components/schemas/Share",
             "description": "count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games."
+          },
+          "pool_games": {
+            "description": "The games the pool counts: `count` of `played`.",
+            "title": "Pool Games",
+            "type": "integer"
           },
           "role": {
             "anyOf": [
@@ -3813,7 +3812,7 @@
           "role",
           "played",
           "source",
-          "games",
+          "pool_games",
           "champions",
           "rookie"
         ],
@@ -3823,26 +3822,19 @@
       "PlayerBans": {
         "description": "How often `team`'s bans against `opponent` hit one player's comfort pool.",
         "properties": {
-          "count": {
-            "description": "Meetings where `team` banned a champion of his comfort pool (decayed score of his games, half-life 20, at least 1.5).",
-            "title": "Count",
-            "type": "integer"
-          },
           "player": {
             "description": "`opponent`'s current player, as the data names him.",
             "title": "Player",
             "type": "string"
           },
-          "total": {
-            "description": "Meetings of `team` and `opponent` in the window.",
-            "title": "Total",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = meetings where `team` banned a champion of his comfort pool (decayed score of his games, half-life 20, at least 1.5); total = meetings in the window."
           }
         },
         "required": [
           "player",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "PlayerBans",
         "type": "object"
@@ -3862,7 +3854,7 @@
             "$ref": "#/components/schemas/Share",
             "description": "count = games with the first finished item bought by 12:00; total = the player's games in the role with in-game detail, also those with no finished item."
           },
-          "first_item_clock": {
+          "first_item_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -3872,7 +3864,7 @@
               }
             ],
             "description": "Median game clock (seconds) of the first finished item bought (1,500 gold or more, builds into nothing), over the games with one; null under 2 such games.",
-            "title": "First Item Clock"
+            "title": "First Item Clock S"
           },
           "first_item_games": {
             "$ref": "#/components/schemas/Share",
@@ -3898,7 +3890,7 @@
             "$ref": "#/components/schemas/Share",
             "description": "The same over the players in the role in the same leagues' games the team did not play, also games with no finished item."
           },
-          "league_first_item_clock": {
+          "league_first_item_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -3908,7 +3900,7 @@
               }
             ],
             "description": "The same over the players in the role in the same leagues' games the team did not play; null under 2 such games.",
-            "title": "League First Item Clock"
+            "title": "League First Item Clock S"
           },
           "name": {
             "description": "Player name as the data gives it.",
@@ -3931,8 +3923,8 @@
         "required": [
           "role",
           "name",
-          "first_item_clock",
-          "league_first_item_clock",
+          "first_item_clock_s",
+          "league_first_item_clock_s",
           "first_item_games",
           "first_item_by_12",
           "league_first_item_by_12",
@@ -4339,9 +4331,9 @@
             "title": "First Pick",
             "type": "boolean"
           },
-          "number": {
+          "game_number": {
             "description": "Place in the series, 1-5.",
-            "title": "Number",
+            "title": "Game Number",
             "type": "integer"
           },
           "steps": {
@@ -4354,7 +4346,7 @@
           }
         },
         "required": [
-          "number",
+          "game_number",
           "first_pick",
           "steps"
         ],
@@ -4405,18 +4397,6 @@
       "ReplayStep": {
         "description": "One step of the draft the team acted at: the board's call against what it did.",
         "properties": {
-          "champion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the team took; null for a ban left empty.",
-            "title": "Champion"
-          },
           "hit": {
             "anyOf": [
               {
@@ -4426,12 +4406,20 @@
                 "type": "null"
               }
             ],
-            "description": "True when `champion` was in `shown`; null when the step was not scored.",
+            "description": "True when `shown` holds the champion in `played`; null when the step was not scored.",
             "title": "Hit"
           },
           "kind": {
             "$ref": "#/components/schemas/StepKind",
             "description": "ban or pick."
+          },
+          "played": {
+            "description": "The champion the team took, one name; empty for a ban left empty.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Played",
+            "type": "array"
           },
           "running": {
             "$ref": "#/components/schemas/Share",
@@ -4454,8 +4442,8 @@
         "required": [
           "step",
           "kind",
-          "champion",
           "shown",
+          "played",
           "hit",
           "running"
         ],
@@ -4474,27 +4462,20 @@
         "type": "string"
       },
       "RoleCount": {
-        "description": "How often the league plays a champion in one role: `count` of `total` role-known picks.",
+        "description": "How often the league plays a champion in one role.",
         "properties": {
-          "count": {
-            "description": "Picks of the champion in this role in the league window.",
-            "title": "Count",
-            "type": "integer"
+          "rate": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = picks of the champion in this role in the league window; total = its picks in any role."
           },
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "Role."
-          },
-          "total": {
-            "description": "Picks of the champion in any role in the league window.",
-            "title": "Total",
-            "type": "integer"
           }
         },
         "required": [
           "role",
-          "count",
-          "total"
+          "rate"
         ],
         "title": "RoleCount",
         "type": "object"
@@ -4555,6 +4536,8 @@
       "SampleUnit": {
         "enum": [
           "games",
+          "teams",
+          "series",
           "tries",
           "pairs"
         ],
@@ -4809,12 +4792,12 @@
             "title": "Games",
             "type": "integer"
           },
-          "our_bans": {
-            "description": "`team`'s 5 most frequent bans against `opponent`, as in /matchup.",
+          "opponent_bans": {
+            "description": "`opponent`'s 5 most frequent bans against `team`, as in /matchup.",
             "items": {
               "$ref": "#/components/schemas/Suggestion"
             },
-            "title": "Our Bans",
+            "title": "Opponent Bans",
             "type": "array"
           },
           "players": {
@@ -4825,12 +4808,12 @@
             "title": "Players",
             "type": "array"
           },
-          "their_bans": {
-            "description": "`opponent`'s 5 most frequent bans against `team`, as in /matchup.",
+          "team_bans": {
+            "description": "`team`'s 5 most frequent bans against `opponent`, as in /matchup.",
             "items": {
               "$ref": "#/components/schemas/Suggestion"
             },
-            "title": "Their Bans",
+            "title": "Team Bans",
             "type": "array"
           },
           "window": {
@@ -4842,8 +4825,8 @@
           "players",
           "first_bans",
           "first_picks",
-          "our_bans",
-          "their_bans",
+          "team_bans",
+          "opponent_bans",
           "flags",
           "window",
           "games"
@@ -5006,7 +4989,7 @@
             "type": "array"
           },
           "kind": {
-            "$ref": "#/components/schemas/Kind",
+            "$ref": "#/components/schemas/StepKind",
             "description": "pick or ban."
           },
           "options": {
@@ -5031,9 +5014,9 @@
             "title": "Role Order",
             "type": "array"
           },
-          "seq": {
+          "step": {
             "description": "Step of the 20-step draft order, 1 to 20.",
-            "title": "Seq",
+            "title": "Step",
             "type": "integer"
           },
           "team": {
@@ -5046,7 +5029,7 @@
           "team",
           "kind",
           "phase",
-          "seq",
+          "step",
           "options"
         ],
         "title": "StepOptions",
@@ -5056,7 +5039,7 @@
         "description": "One step of the 20-step draft order.",
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/Kind",
+            "$ref": "#/components/schemas/StepKind",
             "description": "pick or ban."
           },
           "phase": {
@@ -5064,19 +5047,27 @@
             "title": "Phase",
             "type": "integer"
           },
-          "seq": {
+          "step": {
             "description": "Step, 1 to 20.",
-            "title": "Seq",
+            "title": "Step",
             "type": "integer"
           }
         },
         "required": [
-          "seq",
+          "step",
           "kind",
           "phase"
         ],
         "title": "StepOut",
         "type": "object"
+      },
+      "StepWho": {
+        "enum": [
+          "team",
+          "opponent"
+        ],
+        "title": "StepWho",
+        "type": "string"
       },
       "StrengthReason": {
         "enum": [
@@ -5231,7 +5222,7 @@
             "title": "Detail Games",
             "type": "integer"
           },
-          "first_item_clock": {
+          "first_item_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -5241,7 +5232,7 @@
               }
             ],
             "description": "Median game clock (seconds) of the first finished item bought, over the games with one (`total` of `first_items`); null under 2.",
-            "title": "First Item Clock"
+            "title": "First Item Clock S"
           },
           "first_items": {
             "description": "First finished items, most games first (ties by name), top 3; total = games with a finished item.",
@@ -5322,7 +5313,7 @@
           "players",
           "played_with",
           "detail_games",
-          "first_item_clock",
+          "first_item_clock_s",
           "first_items",
           "items",
           "ultimates_per_game"
@@ -5333,6 +5324,11 @@
       "TeamEntry": {
         "description": "One team with games before the data cut: the slug every other route takes.",
         "properties": {
+          "all_games": {
+            "description": "The team's games over all seasons.",
+            "title": "All Games",
+            "type": "integer"
+          },
           "colour": {
             "anyOf": [
               {
@@ -5344,6 +5340,11 @@
             ],
             "description": "Badge colour, #rrggbb.",
             "title": "Colour"
+          },
+          "competition": {
+            "description": "Home league of its latest games, e.g. \"LCS\".",
+            "title": "Competition",
+            "type": "string"
           },
           "country": {
             "anyOf": [
@@ -5362,6 +5363,18 @@
             "title": "Games",
             "type": "integer"
           },
+          "ink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text colour on the badge, #rrggbb.",
+            "title": "Ink"
+          },
           "logo": {
             "anyOf": [
               {
@@ -5373,6 +5386,18 @@
             ],
             "description": "Path of the team's logo on this host; null: show the badge.",
             "title": "Logo"
+          },
+          "logo_dark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Path of the logo for a dark background, when it has one.",
+            "title": "Logo Dark"
           },
           "name": {
             "description": "Display name.",
@@ -5403,17 +5428,30 @@
             "description": "That latest season (year) with games, null if none.",
             "title": "Season"
           },
+          "series": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = series won (more games won than lost); total = series played, over all seasons."
+          },
           "slug": {
             "description": "Name slug, lower case with hyphens, e.g. \"example-esports\": the team key in every path, query and body.",
             "title": "Slug",
+            "type": "string"
+          },
+          "tag": {
+            "description": "Team tag for the badge, e.g. \"C9\"; empty when no source has one.",
+            "title": "Tag",
             "type": "string"
           }
         },
         "required": [
           "slug",
           "name",
+          "tag",
+          "competition",
           "games",
-          "season"
+          "season",
+          "all_games",
+          "series"
         ],
         "title": "TeamEntry",
         "type": "object"
@@ -5488,7 +5526,7 @@
       "Turret": {
         "description": "One lane turret: how often and when they took it, and lost their own.",
         "properties": {
-          "clock": {
+          "clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -5498,13 +5536,13 @@
               }
             ],
             "description": "Median clock (seconds) when they did; null under 2.",
-            "title": "Clock"
+            "title": "Clock S"
           },
           "league": {
             "$ref": "#/components/schemas/Share",
             "description": "count = teamgames that destroyed it; total = teamgames, both over the same leagues' games the team did not play."
           },
-          "league_clock": {
+          "league_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -5514,13 +5552,13 @@
               }
             ],
             "description": "Median clock over those; null under 2.",
-            "title": "League Clock"
+            "title": "League Clock S"
           },
           "lost": {
             "$ref": "#/components/schemas/Share",
             "description": "count = games they lost their own; total = their games."
           },
-          "lost_clock": {
+          "lost_clock_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -5530,7 +5568,7 @@
               }
             ],
             "description": "Median clock when they lost it; null under 2.",
-            "title": "Lost Clock"
+            "title": "Lost Clock S"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
@@ -5545,11 +5583,11 @@
         "required": [
           "turret",
           "took",
-          "clock",
+          "clock_s",
           "league",
-          "league_clock",
+          "league_clock_s",
           "lost",
-          "lost_clock"
+          "lost_clock_s"
         ],
         "title": "Turret",
         "type": "object"
@@ -5563,7 +5601,7 @@
             "type": "integer"
           },
           "value": {
-            "description": "Send it back as `window`, `patch` or `opponent`.",
+            "description": "Send it back as `window`, `patch`, `player` or `opponent`.",
             "title": "Value",
             "type": "string"
           }
@@ -5763,6 +5801,11 @@
             "title": "Blue",
             "type": "integer"
           },
+          "chance": {
+            "description": "`team`'s chance of winning a game, percent: midway between blue and red, for a game whose sides are not set.",
+            "title": "Chance",
+            "type": "integer"
+          },
           "kind": {
             "$ref": "#/components/schemas/AccuracyKind",
             "default": "win_estimate",
@@ -5783,6 +5826,7 @@
           }
         },
         "required": [
+          "chance",
           "blue",
           "red",
           "records"
@@ -6889,7 +6933,7 @@
     },
     "/api/teams": {
       "get": {
-        "description": "Decision: which team to scout or prepare against.\n\nEvery team with a game before the data cut, by display name. `slug` is the team key in every other route; `season`, `events` and `games` describe the team's latest season.",
+        "description": "Decision: which team to scout or prepare against.\n\nEvery team with a game before the data cut, by display name. `slug` is the team key in every other route; `games` counts the latest `season`, `all_games` and `series` every game in the data; `competition` is the team's latest home league.",
         "operationId": "teams",
         "responses": {
           "200": {
@@ -7051,7 +7095,7 @@
             }
           },
           {
-            "description": "Only this role's rows, a `roles` value of /filters.",
+            "description": "Only this role's rows.",
             "in": "query",
             "name": "role",
             "required": false,
@@ -7064,7 +7108,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this role's rows, a `roles` value of /filters.",
+              "description": "Only this role's rows.",
               "title": "Role"
             }
           },
@@ -7329,7 +7373,7 @@
             }
           },
           {
-            "description": "Only this role's rows, a `roles` value of /filters.",
+            "description": "Only this role's rows.",
             "in": "query",
             "name": "role",
             "required": false,
@@ -7342,7 +7386,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this role's rows, a `roles` value of /filters.",
+              "description": "Only this role's rows.",
               "title": "Role"
             }
           }
@@ -7510,8 +7554,8 @@
     },
     "/api/teams/{team}/filters": {
       "get": {
-        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
-        "operationId": "filters",
+        "description": "Decision: which season, event, patch or opponent to cut this team's answers to.\n\nThe `seasons` and `events` (the `window` to send) and the `patches` the team has games in before the data cut, with their game counts, never day counts; and, for one window (`window`, else the default of the team routes, echoed in `window`), the `opponents` the opponent routes answer for. `players` lists who played for the team. A patch range is `window` \"patches-<first>-<last>\" over two patches listed here. Game filters (`window`, `opponent`, `game_number`, `side`, `patch`, `phase`) narrow the games an answer counts, row filters (`player`, `role`, `champion`) its rows; a filter the route cannot apply gives 422 `invalid_request`.",
+        "operationId": "filter_values",
         "parameters": [
           {
             "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
@@ -8068,7 +8112,7 @@
     "/api/teams/{team}/habits": {
       "get": {
         "description": "Decision: which champions to ban and which picks to expect from this team.\n\nRecord, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.",
-        "operationId": "draft_habits",
+        "operationId": "habits",
         "parameters": [
           {
             "description": "Team name slug from /api/teams, e.g. example-esports. Unknown: 404.",
@@ -8735,7 +8779,7 @@
             }
           },
           {
-            "description": "Only this role's rows, a `roles` value of /filters.",
+            "description": "Only this role's rows.",
             "in": "query",
             "name": "role",
             "required": false,
@@ -8748,7 +8792,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this role's rows, a `roles` value of /filters.",
+              "description": "Only this role's rows.",
               "title": "Role"
             }
           }
@@ -8916,7 +8960,7 @@
     },
     "/api/teams/{team}/lines": {
       "get": {
-        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `their_bans` and `our_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
+        "description": "Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.\n\n`protect`: the opponent's most frequent bans against the team; `target`: the team's most frequent bans against the opponent (the `opponent_bans` and `team_bans` of /matchup). Each champion has the player of the current lineup whose pool holds it and his 3 likeliest open picks without it (`instead`). A record of past bans, never a forecast; the accuracy row `protect` is record_only.",
         "operationId": "lines",
         "parameters": [
           {
@@ -9367,7 +9411,7 @@
     },
     "/api/teams/{team}/matchup": {
       "get": {
-        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`our_bans`, `their_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.",
+        "description": "Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.\n\nBoth teams' records in the latest season of the window with one word (`edge` at 15 points or more, `close` under it, `none` under 10 games each or without a shared league), the bans each team aimed at the other in the window (`team_bans`, `opponent_bans`: history, never a forecast), their meetings, the opponent's side and pick order by game number, and the opponent's players with at most one comfort champion. `win` is the rating-and-side chance before the draft, `blue` and `red` in percent. The opponent's first picks are `first_picks` of its /habits.",
         "operationId": "matchup",
         "parameters": [
           {
@@ -9909,7 +9953,7 @@
             }
           },
           {
-            "description": "Only this role's rows, a `roles` value of /filters.",
+            "description": "Only this role's rows.",
             "in": "query",
             "name": "role",
             "required": false,
@@ -9922,7 +9966,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this role's rows, a `roles` value of /filters.",
+              "description": "Only this role's rows.",
               "title": "Role"
             }
           },
@@ -10306,7 +10350,7 @@
     },
     "/api/teams/{team}/sheet": {
       "get": {
-        "description": "Decision: what to keep on the desk during the draft.\n\nThe source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`our_bans`, `their_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.",
+        "description": "Decision: what to keep on the desk during the draft.\n\nThe source of the planner page: the lineup with pools, the first bans and first picks, the bans of each team against the other (`team_bans`, `opponent_bans`) and the team's `flags`. Rows of the players, habits, matchup and flags answers of the window, nothing counted anew; the other answers carry the rest.",
         "operationId": "sheet",
         "parameters": [
           {

@@ -29,7 +29,7 @@ type GameLineProps = { g: HistoryGame; team: string; opponent: string }
 function GameLine({ g, team, opponent }: GameLineProps) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
-      <span className="w-16 font-medium">Game {g.number}</span>
+      <span className="w-16 font-medium">Game {g.game_number}</span>
       <span className={cn('w-10 font-medium', g.won ? 'text-positive' : 'text-negative')}>
         {g.won ? 'Won' : 'Lost'}
       </span>
@@ -86,7 +86,7 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
         <CollapsibleContent className="px-3 pb-3">
           <ul className="divide-y divide-border">
             {s.games.map((g) => (
-              <GameLine key={g.number} g={g} team={us} opponent={them} />
+              <GameLine key={g.game_number} g={g} team={us} opponent={them} />
             ))}
           </ul>
         </CollapsibleContent>

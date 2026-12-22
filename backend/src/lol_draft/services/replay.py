@@ -53,15 +53,15 @@ class Replays:
                     ReplayStep(
                         step=r.seq,
                         kind=r.kind,
-                        champion=r.champion,
                         shown=r.shown,
+                        played=[r.champion] if r.champion else [],
                         hit=r.hit,
                         running=Share(count=hits, total=scored),
                     )
                 )
             games.append(
                 ReplayGame(
-                    number=number,
+                    game_number=number,
                     first_pick=steps[0].seq == FIRST_STEP,
                     steps=out,
                 )

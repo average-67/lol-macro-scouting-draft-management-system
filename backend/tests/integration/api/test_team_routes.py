@@ -69,7 +69,7 @@ def test_the_bans_between_two_teams_are_the_matchup_s_alone(client: TestClient) 
     habits = client.get(f"/api/teams/{A}/habits", params={"opponent": B}).json()
     assert not {"target_bans", "bans_aimed", "slots", "phases", "blind"} & habits.keys()
     out = client.get(f"/api/teams/{A}/matchup", params={"opponent": B}).json()
-    assert out["our_bans"]
+    assert out["team_bans"]
     assert not {"forecast", "mirror_bans", "bans_aimed"} & out.keys()
 
 
@@ -97,9 +97,9 @@ def test_matchup_is_stored_per_pair_and_window(client: TestClient) -> None:
         records = out["strength"]["records"]
         assert {k: r["total"] for k, r in records.items()} == {A: 24, B: 24}
         assert out["strength"]["word"] in {"close", "edge"}
-        assert all(b["rate"]["total"] == 24 for b in out["our_bans"])
+        assert all(b["rate"]["total"] == 24 for b in out["team_bans"])
     other = client.get(f"/api/teams/{B}/matchup", params={"opponent": A}).json()
-    assert other["our_bans"] == out["their_bans"]
+    assert other["team_bans"] == out["opponent_bans"]
 
 
 # the sheet is the stored players, habits, matchup and flags answers put together
@@ -124,11 +124,11 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
         "players",
         "first_bans",
         "first_picks",
-        "our_bans",
-        "their_bans",
+        "team_bans",
+        "opponent_bans",
         "flags",
     }
-    assert sheet["our_bans"] == matchup["our_bans"]
+    assert sheet["team_bans"] == matchup["team_bans"]
     assert sheet["first_bans"] == habits["first_bans"]
     assert sheet["first_picks"] == habits["first_picks"]
 
@@ -163,8 +163,8 @@ def test_lines_put_the_two_ban_lists_of_the_matchup_side_by_side(client: TestCli
     params = {"opponent": B, "window": "all"}
     out = client.get(f"/api/teams/{A}/lines", params=params).json()
     pair = client.get(f"/api/teams/{A}/matchup", params=params).json()
-    assert [x["champion"] for x in out["target"]] == [x["subject"] for x in pair["our_bans"]]
-    assert [x["champion"] for x in out["protect"]] == [x["subject"] for x in pair["their_bans"]]
+    assert [x["champion"] for x in out["target"]] == [x["subject"] for x in pair["team_bans"]]
+    assert [x["champion"] for x in out["protect"]] == [x["subject"] for x in pair["opponent_bans"]]
     assert out["target"]
     assert all(
         set(x) == {"champion", "rate", "elsewhere", "in_pool_of", "instead"} for x in out["target"]

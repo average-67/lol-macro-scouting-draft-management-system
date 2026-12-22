@@ -17,6 +17,10 @@ class WinEstimate(Out):
         description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
     )
 
+    chance: int = Field(
+        description="`team`'s chance of winning a game, percent: midway between blue and red, for "
+        "a game whose sides are not set."
+    )
     blue: int = Field(description="`team`'s chance of winning a game on blue, percent.")
     red: int = Field(description="`team`'s chance of winning a game on red, percent.")
     records: dict[str, Share] = Field(

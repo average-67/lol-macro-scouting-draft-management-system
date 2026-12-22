@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { FiltersOut, TeamEntry } from '@/api/generated'
 import type { Answer } from '@/hooks/page-scope'
-import { useFilters } from '@/api/generated'
+import { useFilterValues } from '@/api/generated'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
@@ -116,10 +116,10 @@ function usePanel({ keys, answer, defaultWindow: pageDefault }: FilterProps): Pa
   const search = usePageSearch()
   const navigate = useNavigate()
   const { list: teams } = useTeamList()
-  const base = ok(useFilters(team, undefined, { query: { enabled: !!team } }).data)
+  const base = ok(useFilterValues(team, undefined, { query: { enabled: !!team } }).data)
   const asked = search.window ?? pageDefault
   const fell = fellBack(asked, answer, base?.window.key)
-  const q = useFilters(team, { window: asked ?? fell }, { query: { enabled: !!team } })
+  const q = useFilterValues(team, { window: asked ?? fell }, { query: { enabled: !!team } })
   const f = ok(q.data)
   const defaultWindow = pageDefault ?? fell ?? base?.window.key ?? 'all'
   const current = search.window ?? defaultWindow
