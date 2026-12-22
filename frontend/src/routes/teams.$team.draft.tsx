@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { HabitsOut } from '@/api/generated'
 import { useChampions, useHabits, useTeams } from '@/api/generated'
+import { DraftReplay } from '@/components/draft/draft-replay'
 import { EarlyGame } from '@/components/draft/early-game'
 import { FearlessPool } from '@/components/draft/fearless-pool'
 import { ComfortLeft, Plan } from '@/components/draft/ledger'
@@ -121,6 +122,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
       {l && <SeriesPlan l={l} name={name} />}
       {l && <ComfortLeft l={l} name={name} />}
       <EarlyGame team={them} name={name(them)} window={span} />
+      <DraftReplay key={them} team={them} name={name(them)} />
     </>
   )
 }

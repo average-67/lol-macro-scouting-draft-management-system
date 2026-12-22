@@ -45,6 +45,19 @@ test('our ban step shows what happened with a champion banned and open', async (
   expect(errors).toEqual([])
 })
 
+test('replays a past series against our lists', async ({ page }) => {
+  const errors = await smoke(page, path, 'Draft')
+  const block = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
+  await expect(block.getByText(/In our list: \d+ of \d+ bans and picks/)).toBeVisible()
+  const miss = block.getByRole('button', { name: /, not in our list/ }).first()
+  await miss.click()
+  await expect(miss).toHaveAttribute('aria-pressed', 'true')
+  await expect(block.getByText(/They took .+, not in our list/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test.describe('phone', () => {
   phoneDark()
 
