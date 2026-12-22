@@ -1,13 +1,16 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RepeatsList } from '@/components/start/repeats'
-import { windowLabel } from '@/lib/nav/window'
+import { GamesOf } from '@/hooks/use-history-games'
+import { windowKey, windowLabel } from '@/lib/nav/window'
 import { xOfN } from '@/lib/stats/count'
 import { gamesLabel } from '@/lib/text/format'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameGrid, markFresh } from './game-grid'
 
-export function ReadDraft({ h, name }: { h: HabitsOut; name: string }) {
+type ReadDraftProps = { h: HabitsOut; team: string; name: string }
+
+export function ReadDraft({ h, team, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   const rows = h.fearless?.champions ?? []
   return (
@@ -20,7 +23,9 @@ export function ReadDraft({ h, name }: { h: HabitsOut; name: string }) {
           {windowLabel(h.window)}, {gamesLabel(h.games)}
         </p>
       </div>
-      <RepeatsList h={h} limit={4} />
+      <GamesOf value={{ team, window: windowKey(h.window) }}>
+        <RepeatsList h={h} limit={4} />
+      </GamesOf>
       {games.length > 0 && (
         <Block
           title="How does it change from game 1 to 5?"

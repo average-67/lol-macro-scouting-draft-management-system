@@ -77,7 +77,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
   return (
     <>
       <PageHead answer={habits} filters={['window']} />
-      {theirs && <ReadDraft h={theirs} name={name(them)} />}
+      {theirs && <ReadDraft h={theirs} team={them} name={name(them)} />}
       <Section title={`Draft the series against ${name(them)}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
           <SeriesControls s={s} sides={sides} />
