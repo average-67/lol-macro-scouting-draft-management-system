@@ -37,7 +37,7 @@ export function EarlyLanes({ marks }: { marks: EarlyMark[] }) {
             <span className="relative h-3 rounded-full bg-track" aria-hidden>
               {m.league != null && (
                 <span
-                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-chart-3 bg-card"
+                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-chart-2 bg-card"
                   style={{ left: left(m.league) }}
                 />
               )}

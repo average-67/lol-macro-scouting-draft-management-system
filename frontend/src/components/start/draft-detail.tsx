@@ -80,7 +80,7 @@ function BanBars({ h }: { h: HabitsOut }) {
   return (
     <IconTiles
       label="Champions they ban"
-      tone="bg-chart-3"
+      tone="bg-chart-2"
       items={h.champions
         .filter((c) => c.banned.count > 0)
         .sort((a, b) => b.banned.count - a.banned.count)

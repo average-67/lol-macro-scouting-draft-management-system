@@ -22,7 +22,7 @@ export function CompareBars({ name, them, league, fmt, n, note, themText }: Comp
       {(
         [
           ['Them', them, themShown, 'var(--chart-1)'],
-          ['League', league, fmt(league), 'var(--chart-3)'],
+          ['League', league, fmt(league), 'var(--chart-2)'],
         ] as const
       ).map(([who, v, text, colour]) => (
         <div

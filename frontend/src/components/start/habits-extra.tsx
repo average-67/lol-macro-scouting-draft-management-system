@@ -113,7 +113,7 @@ export function TargetBans({ h }: { h: HabitsOut }) {
     >
       <IconTiles
         label="Bans aimed at them"
-        tone="bg-chart-3"
+        tone="bg-chart-2"
         items={bans.map((c) => ({
           champion: c.champion,
           share: c.banned_against,

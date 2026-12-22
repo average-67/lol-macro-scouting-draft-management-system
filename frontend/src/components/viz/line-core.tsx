@@ -34,14 +34,14 @@ export function LineCore({
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label={title}>
         {lo < 0 && hi > 0 && (
-          <line x1={PAD.l} x2={W - PAD.r} y1={py(0)} y2={py(0)} stroke="var(--chart-3)" />
+          <line x1={PAD.l} x2={W - PAD.r} y1={py(0)} y2={py(0)} stroke="var(--chart-2)" />
         )}
         {series.map((s) => (
           <polyline
             key={s.name}
             fill="none"
             strokeWidth={2}
-            stroke={s.kind === 'team' ? 'var(--chart-1)' : 'var(--chart-3)'}
+            stroke={s.kind === 'team' ? 'var(--chart-1)' : 'var(--chart-2)'}
             strokeDasharray={s.kind === 'base' ? '4 3' : undefined}
             points={s.points.map((p, i) => `${px(i)},${py(p.value)}`).join(' ')}
           />
@@ -59,7 +59,7 @@ export function LineCore({
                 cx={px(i)}
                 cy={py(p.value)}
                 r={4}
-                fill={s.kind === 'team' ? 'var(--chart-1)' : 'var(--chart-3)'}
+                fill={s.kind === 'team' ? 'var(--chart-1)' : 'var(--chart-2)'}
                 opacity={small ? 0.4 : 1}
               >
                 <title>{text}</title>

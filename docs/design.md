@@ -26,8 +26,8 @@ A near-black base, teal as the accent and champagne gold as the second colour. T
 | `side-1` | `#0397ab` | `#005a82` | blue side |
 | `side-2` | `#0be0cf` | `#007c8a` | red side |
 | `chart-1` | `#0be0cf` | `#0397ab` | first series |
-| `chart-2` | `#2ee6c5` | `#086456` | second series |
-| `chart-3` | `#dfc590` | `#b08d4a` | third series |
+| `chart-2` | `#dfc590` | `#b08d4a` | second series |
+| `chart-3` | `#2ee6c5` | `#086456` | third series |
 | `positive` | `#5bd68a` | `#11683b` | win |
 | `negative` | `#f59896` | `#a8301f` | loss |
 | `track` | `#151518` | `#e4ebf2` | the empty part of a bar |

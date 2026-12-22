@@ -171,8 +171,8 @@
   --side-2: #0be0cf;
   --gold: #dfc590;
   --chart-1: #0be0cf;
-  --chart-2: #2ee6c5;
-  --chart-3: #dfc590;
+  --chart-2: #dfc590;
+  --chart-3: #2ee6c5;
   --positive: #5bd68a;
   --ring: #dfc590;
   --track: var(--ink-3);
@@ -205,8 +205,8 @@ html[data-game="lol"][data-theme="light"] {
   --side-2: #007c8a;
   --gold: #6e5220;
   --chart-1: #0397ab;
-  --chart-2: #086456;
-  --chart-3: #b08d4a;
+  --chart-2: #b08d4a;
+  --chart-3: #086456;
   --ring: #8a6a2e;
   --positive: #11683b;
   --negative: #a8301f;
