@@ -1,25 +1,23 @@
 import type { Trait, TraitKey } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
-import { greyClass, measureText } from '@/lib/stats/count'
+import { greyClass, xOfN } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
-const LOOK: Record<TraitKey, Look> = {
+const LEADS = [
+  { of: 'cs', name: 'Creeps', digits: 1 },
+  { of: 'xp', name: 'Experience', digits: 0 },
+  { of: 'gold', name: 'Gold', digits: 0 },
+] as const
+const MINUTES = [10, 15, 20] as const
+
+const RATES: Partial<Record<TraitKey, Look>> = {
+  cs_per_min_15: { label: 'Creeps at 15:00', unit: 'per min', digits: 1 },
+  damage_share: { label: 'Share of team damage', unit: '%', digits: 0, scale: 100 },
   vision_per_min: { label: 'Vision score', unit: 'per min', digits: 2 },
   wards_cleared_per_min: { label: 'Wards cleared', unit: 'per min', digits: 2 },
-  damage_share: { label: 'Share of team damage', unit: '%', digits: 0, scale: 100 },
-  cs_per_min_15: { label: 'Creeps at 15:00', unit: 'per min', digits: 1 },
-  cs_diff_10: { label: 'Creeps vs lane opponent, 10:00', unit: '', digits: 1, signed: true },
-  cs_diff_15: { label: 'Creeps vs lane opponent, 15:00', unit: '', digits: 1, signed: true },
-  cs_diff_20: { label: 'Creeps vs lane opponent, 20:00', unit: '', digits: 1, signed: true },
-  xp_diff_10: { label: 'Experience vs lane opponent, 10:00', unit: '', digits: 0, signed: true },
-  xp_diff_15: { label: 'Experience vs lane opponent, 15:00', unit: '', digits: 0, signed: true },
-  xp_diff_20: { label: 'Experience vs lane opponent, 20:00', unit: '', digits: 0, signed: true },
-  gold_diff_10: { label: 'Gold vs lane opponent, 10:00', unit: '', digits: 0, signed: true },
-  gold_diff_15: { label: 'Gold vs lane opponent, 15:00', unit: '', digits: 0, signed: true },
-  gold_diff_20: { label: 'Gold vs lane opponent, 20:00', unit: '', digits: 0, signed: true },
 }
 
 const shown = (v: number, l: Look) => {
@@ -31,68 +29,97 @@ const shown = (v: number, l: Look) => {
 /** Top or bottom three of the role: the only ranks the traits test covers. */
 const atEdge = (t: Trait) => t.rank <= 3 || t.rank > t.ranked - 3
 
-const GROUPS: { name: string; keys: (t: TraitKey) => boolean }[] = [
-  { name: 'Lane', keys: (k) => /^(cs|xp|gold)_/.test(k) },
-  { name: 'Vision', keys: (k) => k.startsWith('vision') || k.startsWith('wards') },
-  { name: 'Damage', keys: (k) => k === 'damage_share' },
-]
-
 /** Place on the role line, 0 = lowest in the role, 100 = highest. */
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
   t.ranked > 1 ? (100 * (t.ranked - t.rank)) / (t.ranked - 1) : 50
 
-function Strip({ t }: { t: Trait }) {
-  const l = LOOK[t.trait]
-  const small = isSmall(t.played)
+function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
   return (
-    <li className={cn('grid gap-1', greyClass(t.played))}>
-      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span>{l.label}</span>
-        {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
-      </span>
+    <div className={cn('min-w-0', greyClass(t.played))}>
+      {label && <span>{label}</span>}
       <span
         role="img"
-        aria-label={`Rank ${t.rank} of ${t.ranked} in the role`}
-        className="relative my-1 block h-0.5 rounded-full bg-track"
+        aria-label={`${look.label}: rank ${t.rank} of ${t.ranked} in the role`}
+        className="relative mx-1.5 my-2.5 block h-0.5 rounded-full bg-track"
       >
-        <span aria-hidden className="absolute -inset-y-1 left-1/2 w-0.5 bg-foreground" />
+        <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
         <span
-          aria-hidden
           className={cn(
             'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full',
-            small ? 'bg-faint' : 'bg-primary',
+            isSmall(t.played) ? 'bg-faint' : 'bg-primary',
           )}
           style={{ left: `${rankPos(t)}%` }}
         />
       </span>
-      <span>{measureText(t.value * (l.scale ?? 1), l.unit, t.played, l.digits)}</span>
-      <span className="text-caption text-muted-foreground">
-        Role mean {shown(t.league, l)}
-        {l.unit && ` ${l.unit}`}; rank {t.rank} of {t.ranked} in the role
-      </span>
-    </li>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-medium tabular-nums">
+          {shown(t.value, look)}
+          {look.unit && (look.unit === '%' ? '%' : ` ${look.unit}`)}
+        </span>
+        {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
+      </div>
+      <div className="text-caption text-muted-foreground tabular-nums">
+        {!look.signed && (
+          <span className="block">
+            role {shown(t.league, look)}
+            {look.unit === '%' && '%'}
+          </span>
+        )}
+        <span className="block">
+          rank {t.rank} of {t.ranked}
+        </span>
+        <span className="block">{xOfN(t.played)}</span>
+      </div>
+    </div>
   )
 }
 
-/** One player's measures as rank strips by group: a dot on the role's line (left lowest, right highest), the tick marks the middle of the role; `Holds` where the test applies. */
-export function TraitList({ traits }: { traits: Trait[] }) {
+function Leads({ traits }: { traits: Trait[] }) {
+  const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
-    <div aria-label="Traits" className="grid gap-4">
-      {GROUPS.map((g) => {
-        const rows = traits.filter((t) => g.keys(t.trait))
-        return (
-          rows.length > 0 && (
-            <section key={g.name} aria-label={g.name} className="grid gap-2">
-              <h4 className="text-label text-faint">{g.name}</h4>
-              <ul className="grid gap-3">
-                {rows.map((t) => (
-                  <Strip key={t.trait} t={t} />
-                ))}
-              </ul>
-            </section>
-          )
-        )
-      })}
+    <section aria-label="Against the lane opponent" className="grid content-start gap-3">
+      <h4 className="text-label text-faint">Lead over the lane opponent</h4>
+      <div className={cn(grid, 'font-medium')}>
+        {MINUTES.map((m, i) => (
+          <span key={m} className={i === 0 ? 'sm:col-start-2' : undefined}>
+            {m}:00
+          </span>
+        ))}
+      </div>
+      {LEADS.map(({ of, name, digits }) => (
+        <div key={of} className={grid}>
+          <span className="font-medium max-sm:col-span-full">{name}</span>
+          {MINUTES.map((m) => {
+            const t = traits.find((x) => x.trait === `${of}_diff_${m}`)
+            const label = `${name} lead at ${m}:00`
+            return t ? (
+              <Strip key={m} t={t} look={{ label, unit: '', digits, signed: true }} />
+            ) : (
+              <span key={m}>—</span>
+            )
+          })}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export function TraitList({ traits }: { traits: Trait[] }) {
+  const rates = traits.flatMap((t) => {
+    const look = RATES[t.trait]
+    return look ? [{ t, look }] : []
+  })
+  return (
+    <div aria-label="Traits" className="grid gap-x-12 gap-y-6 lg:grid-cols-[3fr_2fr]">
+      <Leads traits={traits} />
+      <section aria-label="Over the game" className="grid content-start gap-3">
+        <h4 className="text-label text-faint">Over the game</h4>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+          {rates.map(({ t, look }) => (
+            <Strip key={t.trait} t={t} look={look} label={look.label} />
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

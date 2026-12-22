@@ -2,23 +2,10 @@ import { useState } from 'react'
 import type { PlayersOut } from '@/api/generated'
 import { PlayerCard } from '@/components/players/player-card'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { LaneLeaders } from '@/components/shared/lane-leaders'
 import type { Line } from '@/components/shared/layout'
 import { PickChip } from '@/components/shared/pick-chip'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { PlayerFlag } from '@/components/shared/player-flag'
-import { Section } from '@/components/shared/section'
-import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { TableWrap } from '@/components/shared/viz'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { xOfN } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
@@ -63,60 +50,11 @@ export function Body({ players: p }: { players: PlayersOut }) {
         <PickChip />
         {open && <PlayerCard key={open.name} p={open} />}
       </div>
-      <Lineup p={p} />
-    </>
-  )
-}
-
-function Lineup({ p }: { p: PlayersOut }) {
-  return (
-    <Section title="Lineup" sub="Role of each player in their latest game in this window">
-      <TableWrap>
-        <Table className="min-w-[560px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Role</TableHead>
-              <TableHead>Player</TableHead>
-              <TableHead>Flags</TableHead>
-              <TableHead className="text-right">Played for the team</TableHead>
-              <TableHead className="text-right">Top champion lane</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {p.players.map((pl) => (
-              <TableRow key={pl.name} className="h-9 row-live">
-                <TableCell className="text-muted-foreground capitalize">{pl.role ?? '—'}</TableCell>
-                <TableCell className="font-medium whitespace-nowrap">
-                  <PlayerFlag handle={pl.name} />
-                  {pl.name}
-                </TableCell>
-                <TableCell className="text-label text-muted-foreground">
-                  {pl.rookie ? 'New to pro' : '—'}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Share share={pl.played} unit="games" percent />
-                </TableCell>
-                <TableCell className="text-right">
-                  {pl.champions[0] ? (
-                    <LaneLeaders
-                      champion={pl.champions[0].champion}
-                      role={pl.role}
-                      label={`${pl.champions[0].champion} answers`}
-                    />
-                  ) : (
-                    '—'
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrap>
       {p.also_played.length > 0 && (
         <p className="mt-3 text-label text-faint">
           Also played in their last five games: {p.also_played.map((a) => a.name).join(', ')}
         </p>
       )}
-    </Section>
+    </>
   )
 }

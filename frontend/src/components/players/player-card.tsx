@@ -90,7 +90,7 @@ export function PlayerCard({ p }: { p: Player }) {
     <Card asChild className="min-w-0 p-(--g)">
       <section
         aria-label={p.name}
-        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)_17rem]"
+        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)]"
       >
         {main && (
           <LoadingArt name={main} className="h-80 w-44 rounded-md object-cover max-lg:hidden" />
@@ -134,8 +134,10 @@ export function PlayerCard({ p }: { p: Player }) {
           )}
         </div>
         {!!p.traits?.length && (
-          <div className="min-w-0">
-            <h3 className={HEADING}>How they play, beside the role in their league</h3>
+          <div className="min-w-0 border-t border-border pt-4 lg:col-span-full">
+            <h3 className={HEADING}>
+              How they play, beside the role in their league: further right is higher
+            </h3>
             <TraitList traits={p.traits} />
           </div>
         )}

@@ -27,6 +27,7 @@ type PageHeadProps = {
   title?: string
   sub?: ReactNode
   defaultWindow?: string
+  kpis?: boolean
   scrim?: boolean
 }
 
@@ -39,6 +40,7 @@ export function PageHead({
   title,
   sub,
   defaultWindow,
+  kpis,
   scrim,
 }: PageHeadProps) {
   const { slug, team, search } = useScouting()
@@ -78,7 +80,7 @@ export function PageHead({
             <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">
               <Heading key={title ?? tab?.label} text={title ?? tab?.label} />
             </h1>
-            {scouted && answer && (
+            {kpis && scouted && answer && (
               <TeamKpis
                 team={slug}
                 window={windowKey(answer.window)}

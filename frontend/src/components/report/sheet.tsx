@@ -1,6 +1,5 @@
 import type { SheetOut } from '@/api/generated'
 import { useChampions } from '@/api/generated'
-import { ScopeMark } from '@/components/app/scope-mark'
 import { usePlanExtras } from '@/hooks/use-plan-extras'
 import { useTeamOption } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
@@ -57,10 +56,6 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
       <SheetColours>
         <CsvButton known={known} team={team} opponent={opponent} />
         <Paper meta={meta} credit={CREDIT} app={APP.name} line={dataLine()}>
-          <p className="rp-sign">
-            <ScopeMark size={28} />
-            {APP.name}
-          </p>
           <Cover
             team={meta.team}
             forTeam={meta.opponent}

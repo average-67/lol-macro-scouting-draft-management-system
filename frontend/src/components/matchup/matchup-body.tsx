@@ -37,7 +37,7 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Li
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
   const won = (slug: string) =>
-    s.records[slug] && `${s.records[slug]!.count}/${s.records[slug]!.total}`
+    s.records[slug] && `${s.records[slug]!.count} of ${s.records[slug]!.total}`
   const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
   return {
     lead:
@@ -58,21 +58,14 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Li
   }
 }
 
-function MatchupKpis({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>) {
-  const s = m.strength
+function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
   const h = m.head_to_head
   return (
     <KpiStrip>
-      {s.records[slugs.team] && (
-        <Kpi label={`${team}, ${s.season} season`} rate={s.records[slugs.team]!} />
-      )}
-      {s.records[slugs.opponent] && (
-        <Kpi label={`${opponent}, ${s.season} season`} rate={s.records[slugs.opponent]!} />
-      )}
       {h ? (
         <>
           <Kpi label={`${team} won their meetings`} rate={h.games} />
-          <Kpi label={`${team} won a series`} rate={h.series_won} />
+          <Kpi label={`${team} won a series`} rate={h.series_won} unit="series" />
           <Kpi label={`${team} picked first`} rate={h.first_pick} />
         </>
       ) : (
@@ -103,7 +96,7 @@ export function MatchupBody(props: BodyProps) {
     <>
       <VerdictLines lines={lines} />
       {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
-      <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
+      <MatchupKpis m={m} team={team} />
       <GonePicker gone={gone} />
       <div className="mt-3 empty:hidden">
         <PickChip />

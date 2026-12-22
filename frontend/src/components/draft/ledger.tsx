@@ -42,7 +42,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
               <span className="xn">
                 {gamesLabel(o.lane_games)} in the role
                 {o.met.total > 0
-                  ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
+                  ? `, ${a.champion} behind in ${o.met.count} of ${o.met.total} meetings`
                   : ', never met'}
               </span>
             </li>
@@ -146,7 +146,7 @@ export function SeriesDetail({ l, name }: LedgerProps) {
                           {o.champion} <span className="text-gold">+{o.edge_gold}</span>
                           <span className="xn">
                             {o.met.total > 0
-                              ? `${o.met.count}/${o.met.total} meetings`
+                              ? `${o.met.count} of ${o.met.total} meetings`
                               : 'never met'}
                           </span>
                         </li>

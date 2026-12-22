@@ -4,7 +4,7 @@ import { solid } from '@/lib/stats/shapes'
 import { heldLine } from '@/lib/text/verdict'
 
 it('reads a share as percent and x of n, never 0% for none', () => {
-  expect(shareText({ count: 12, total: 20 })).toBe('60% (12 of 20 games)')
+  expect(shareText({ count: 12, total: 20 })).toBe('12 of 20 games (60%)')
   expect(shareText({ count: 0, total: 0 })).toBe('none in this window')
   expect(measureText(1.94, 'per minute', { count: 18, total: 20 })).toBe(
     '1.9 per minute (18 of 20 games)',

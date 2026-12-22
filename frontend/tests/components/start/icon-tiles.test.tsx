@@ -33,7 +33,7 @@ describe('IconTiles', () => {
     expect(screen.getByLabelText('Filter by Ahri')).toBeTruthy()
     expect(screen.getByText('12 of 20')).toBeTruthy()
     expect(
-      screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 10% \(100 of 1000 games\)/),
+      screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 100 of 1000 games \(10%\)/),
     ).toBeTruthy()
     expect(asked).toEqual([
       { champion: 'Ahri', how: 'picked' },

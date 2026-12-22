@@ -30,8 +30,8 @@ describe('RankedList', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/60% \(12 of 20 games\)/)).toBeTruthy()
-    expect(screen.getByText(/League 30%/)).toBeTruthy()
+    expect(screen.getByText(/12 of 20 games \(60%\)/)).toBeTruthy()
+    expect(screen.getByText(/League .*\(30%\)/)).toBeTruthy()
     expect(screen.getByText('mid · flex')).toBeTruthy()
     const items = screen.getAllByRole('listitem')
     expect(items[0].hasAttribute('data-small')).toBe(false)
@@ -48,7 +48,7 @@ describe('Dumbbell', () => {
         rows={[{ key: 'a', label: 'Ahri', team: s(5, 10), league: s(20, 100) }]}
       />,
     )
-    expect(screen.getByText(/C9 50% \(5 of 10 games\)/)).toBeTruthy()
+    expect(screen.getByText(/C9 5 of 10 games \(50%\)/)).toBeTruthy()
   })
 })
 
@@ -61,7 +61,7 @@ describe('PairedBars', () => {
       />,
     )
     expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
-    expect(screen.getByText(/63% \(10 of 16 games\)/)).toBeTruthy()
+    expect(screen.getByText(/10 of 16 games \(63%\)/)).toBeTruthy()
   })
 })
 

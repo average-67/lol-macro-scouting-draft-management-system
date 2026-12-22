@@ -39,6 +39,10 @@ uv run lol-draft evaluate      # rewrites docs/evaluation.md
 | [docs/evaluation.md](docs/evaluation.md) | test results (generated) |
 | [docs/jetbrains.md](docs/jetbrains.md) | the log of tool sessions |
 
+## Problems and ideas
+
+Open a [GitHub issue](https://github.com/average-67/lol-macro-scouting-draft-management-system/issues/new/choose) and pick a form. Players can ask there to correct or remove their data. The page is public, so leave out private details.
+
 ## Data and credits
 
 The MIT licence covers our code only.
