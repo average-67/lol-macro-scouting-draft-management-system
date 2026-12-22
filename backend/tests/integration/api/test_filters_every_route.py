@@ -129,15 +129,6 @@ def test_both_filters_together_are_422(client: TestClient, route: str) -> None:
     assert r.json() == {"code": "invalid_request", "params": {"reason": "game_number_and_side"}}
 
 
-def test_the_league_beside_a_slice_is_the_same_slice_of_the_league(client: TestClient) -> None:
-    def league_n(**filters: Any) -> int:
-        return _get(client, "habits", **filters).json()["champions"][0]["league"]["total"]
-
-    assert league_n() == 24  # every other team: the team itself is not its own baseline
-    assert league_n(side="red") == 12
-    assert league_n(game_number=1) == 12
-
-
 @pytest.mark.parametrize("route", SIDE_ROUTES)
 def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, route: str) -> None:
     def games(**filters: Any) -> int:

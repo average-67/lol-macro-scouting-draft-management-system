@@ -14,7 +14,9 @@ class BucketRow(Out):
         description="Game 1..5 of a series (index 0 = game 1): count = games they picked or banned "
         "it; total = their games of that number where it was not Fearless-locked."
     )
-    league: list[Share] = Field(description="The same over every other team-game in scope.")
+    league: list[Share] = Field(
+        description="The same over the games in scope the team did not play, both sides."
+    )
 
 
 class ProvenBans(Out):
@@ -29,7 +31,9 @@ class ProvenBans(Out):
         description="count = bans on a champion in the decayed pool (half-life 20 games) of the "
         "opponent's lineup that game, from the games before it; total = the team's bans in scope."
     )
-    league: Share = Field(description="The same over every other team's bans in scope.")
+    league: Share = Field(
+        description="The same over both teams' bans in the games in scope the team did not play."
+    )
 
 
 class Fearless(Out):

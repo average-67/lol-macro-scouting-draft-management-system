@@ -42,9 +42,8 @@ def lines(column: str, k: float, gate: float = 0.0) -> Flag:
         out = {}
         for entity, rows in earlier.items():
             made = line(rows, peers[_peer_key(rows)], column, k, total=len(rows))
-            diff = made.shrunk - made.league
-            out[entity] = int(diff > 0) - int(diff < 0) if len(rows) >= MIN_EARLIER else 0
-            if abs(diff) < gate:
+            out[entity] = int(made.gap > 0) - int(made.gap < 0) if len(rows) >= MIN_EARLIER else 0
+            if abs(made.gap) < gate:
                 out[entity] = 0
         return out
 
@@ -53,7 +52,7 @@ def lines(column: str, k: float, gate: float = 0.0) -> Flag:
 
 def gd15_trend(earlier: Mapping[Entity, list[Row]]) -> dict[Entity, int]:
     word = {Trend.ahead: 1, Trend.behind: -1, Trend.even: 0}
-    return {e: word.get(economy.gd15_trend(rows, []), 0) for e, rows in earlier.items()}
+    return {e: word.get(economy.gd15_trend(rows), 0) for e, rows in earlier.items()}
 
 
 def _peer_key(rows: list[Row]) -> Peer:

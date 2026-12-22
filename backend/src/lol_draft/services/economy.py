@@ -1,5 +1,4 @@
 from collections import Counter
-from dataclasses import replace
 from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
@@ -31,28 +30,28 @@ K_CS = 17
 CS_OFF = 0.5  # macro test: a player's CS line is shown 0.5+ off the role's league
 
 
-def gd15_mean(mine: list[Row], league: list[Row]) -> Mean:
-    base = line(mine, league, "gd15", K["gd15"], total=len(mine))
-    # a gold lead is zero-sum: the league mean is 0
-    shrunk = round(shrink_mean(base.team, base.games.count, 0.0, K["gd15"]), 4)
-    return replace(base, league=0.0, shrunk=shrunk)
+# a gold lead is zero-sum: the league mean is 0
+def gd15_mean(mine: list[Row]) -> Mean:
+    return line(mine, [], "gd15", K["gd15"], total=len(mine))
 
 
 # ahead or behind: 10+ games and over 500 gold shrunk toward 0, else even (the gd15 flag)
-def trend_of(gold_at_15: float, games: int) -> Trend:
+def trend_of(gold_at_15: float | None, games: int) -> Trend:
+    if gold_at_15 is None:
+        return Trend.even
     shrunk = shrink_mean(gold_at_15, games, 0.0, K["gd15"])
     if games >= GD15_WORD_GAMES and abs(round(shrunk, 4)) > GD15_WORD_GOLD:
         return Trend.ahead if shrunk > 0 else Trend.behind
     return Trend.even
 
 
-def gd15_trend(mine: list[Row], league: list[Row]) -> Trend:
-    base = gd15_mean(mine, league)
+def gd15_trend(mine: list[Row]) -> Trend:
+    base = gd15_mean(mine)
     return trend_of(base.team, base.games.count)
 
 
-def gd15(mine: list[Row], league: list[Row]) -> Gd15:
-    base = gd15_mean(mine, league)
+def gd15(mine: list[Row]) -> Gd15:
+    base = gd15_mean(mine)
     known = [r["gd15"] for r in mine if r["gd15"] is not None]
     return Gd15(
         gold_at_15=base.team,
@@ -166,7 +165,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         return None
     seats = detail_player_rows(conn, window)
     return EconomyOut(
-        gd15=gd15(s.mine, s.league),
+        gd15=gd15(s.mine),
         ladder=ladder(s.mine, s.league, gold_leads(conn, window)),
         control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),

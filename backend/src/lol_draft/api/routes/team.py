@@ -127,8 +127,8 @@ def router() -> APIRouter:
         "Record, champions picked, banned and banned against them, first bans and picks, side and "
         "pick order choices, and how the main champions "
         "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
-        f"every other team in the window. {HISTORY_NOTE} With game_number or side, the answer is "
-        "over those games only. The bans against one opponent are in `/matchup`.",
+        f"the window's games the team did not play. {HISTORY_NOTE} With game_number or side, the "
+        "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
     def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:

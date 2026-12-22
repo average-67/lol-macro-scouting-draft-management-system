@@ -137,27 +137,32 @@ class Scope:
 class Mean:
     """One team average beside the league's, pulled toward the league by its sample size.
 
-    Not served: the answers carry `team`, `league` and `games`; `shrunk` and `trend` feed the
-    evaluation and the gd15 flag.
+    The answers carry `team` and `league` (null under MIN_MEAN values) and `games`; `gap`, the
+    pulled average minus the league's, is for the evaluation only.
     """
 
-    team: float
-    league: float
+    team: float | None
+    league: float | None
     league_games: int
-    shrunk: float
+    gap: float
     games: Share
+
+
+def _mean(values: list[float]) -> float | None:
+    return fmean(values) if len(values) >= MIN_MEAN else None
 
 
 def line(mine: list[Row], league: list[Row], column: str, k: float, *, total: int) -> Mean:
     values = [r[column] for r in mine if r[column] is not None]
     base = [r[column] for r in league if r[column] is not None]
+    own, theirs = _mean(values), _mean(base)
     prior = fmean(base) if base else 0.0
-    mean = fmean(values) if len(values) >= MIN_MEAN else prior
+    shrunk = shrink_mean(prior if own is None else own, len(values), prior, k)
     return Mean(
-        team=round(mean, 4),
-        league=round(prior, 4),
+        team=None if own is None else round(own, 4),
+        league=None if theirs is None else round(theirs, 4),
         league_games=len(base),
-        shrunk=round(shrink_mean(mean, len(values), prior, k), 4),
+        gap=round(shrunk, 4) - round(prior, 4),
         games=Share(count=len(values), total=total),
     )
 
@@ -365,7 +370,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
     if s.last is None or not s.mine:
         return None
     total = len(s.mine)
-    event = [r for r in s.rows if r["event"] == s.last["event"]]
+    event = league_rows([r for r in s.rows if r["event"] == s.last["event"]], team)
     mine, league = with_opponent(s.mine, s.rows), with_opponent(s.league, s.rows)
     return ObjectivesOut(
         turrets=turrets(mine, league),

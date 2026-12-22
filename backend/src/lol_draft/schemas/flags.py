@@ -27,7 +27,7 @@ class Flag(Out):
         "games after a win; trait_*: the player's games)."
     )
     league: Share | None = Field(
-        description="The same count over every other team's games in the window; null for a "
+        description="The same count over the window's games the team did not play; null for a "
         "measure."
     )
     value: float | None = Field(
@@ -35,8 +35,8 @@ class Flag(Out):
         "share 0..1); null for a count."
     )
     league_value: float | None = Field(
-        description="The league's mean of the same measure (the player's role for trait_*); null "
-        "for a count."
+        description="The mean of the same measure (the player's role for trait_*) over the games "
+        "the team did not play; null for a count, and under 2 such games."
     )
 
 

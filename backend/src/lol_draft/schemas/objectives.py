@@ -15,15 +15,19 @@ class DragonShare(Out):
         "games in scope."
     )
     league: Share = Field(
-        description="The same over every other team's games in the comparison set."
+        description="The same over the comparison set's games the team did not play, both sides."
     )
 
 
 class Vision(Out):
     """Vision score per minute, the team's mean beside the league's."""
 
-    vision_per_min: float = Field(description="The team's mean over its games with a value.")
-    league_vision_per_min: float = Field(description="Mean over the comparison set.")
+    vision_per_min: float | None = Field(
+        description="The team's mean over its games with a value; null under 2 games."
+    )
+    league_vision_per_min: float | None = Field(
+        description="Mean over the comparison set's games the team did not play; null under 2."
+    )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
         "longer)."
@@ -33,9 +37,11 @@ class Vision(Out):
 class WardsCleared(Out):
     """Wards cleared per minute, the team's mean beside the league's latest event."""
 
-    wards_cleared_per_min: float = Field(description="The team's mean over its games with a value.")
-    league_wards_cleared_per_min: float = Field(
-        description="Mean over the team's latest event, other teams."
+    wards_cleared_per_min: float | None = Field(
+        description="The team's mean over its games with a value; null under 2 games."
+    )
+    league_wards_cleared_per_min: float | None = Field(
+        description="Mean over the games of the team's latest event it did not play; null under 2."
     )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
@@ -47,7 +53,10 @@ class WardsCleared(Out):
 class SidesBaseline(Out):
     """The league's rate for one first take, weighted by the team's own blue and red games."""
 
-    share: float = Field(description="League rate weighted by the team's side mix, 0..1.")
+    share: float = Field(
+        description="League rate weighted by the team's side mix, 0..1. The league: the "
+        "comparison set's games the team did not play, both sides."
+    )
     blue: Share = Field(
         description="count = league teamgames on blue that took it first; total = league teamgames "
         "on blue where someone did."
@@ -68,7 +77,7 @@ class FirstTake(Out):
         description="Median game clock (seconds) when they took it; null under 2 takes."
     )
     league_clock: float | None = Field(
-        description="The same for every other team in the comparison set; null under 2."
+        description="The same over the comparison set's games the team did not play; null under 2."
     )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by the team's side mix; null with no games."
@@ -87,7 +96,7 @@ class FirstSide(Out):
         "first; null under 2 takes."
     )
     league_clock: float | None = Field(
-        description="The same for every other team in the comparison set; null under 2."
+        description="The same over the comparison set's games the team did not play; null under 2."
     )
     league: SidesBaseline | None = Field(
         description="The league's rate weighted by their blue and red games; null with no games."
@@ -101,7 +110,8 @@ class Turret(Out):
     took: Share = Field(description="count = games they destroyed it; total = their games.")
     clock: float | None = Field(description="Median clock (seconds) when they did; null under 2.")
     league: Share = Field(
-        description="count = league teamgames that destroyed it; total = league teamgames."
+        description="count = teamgames that destroyed it; total = teamgames, both over the "
+        "comparison set's games the team did not play."
     )
     league_clock: float | None = Field(description="Median clock over those; null under 2.")
     lost: Share = Field(description="count = games they lost their own; total = their games.")
@@ -115,7 +125,9 @@ class EpicByNine(Out):
         description="count = games they took one of the three by 9:00; total = their games in "
         "scope with objective times."
     )
-    league: Share = Field(description="The same over every other team's games in the set.")
+    league: Share = Field(
+        description="The same over the set's games the team did not play, both sides."
+    )
 
 
 class FirstClear(Out):

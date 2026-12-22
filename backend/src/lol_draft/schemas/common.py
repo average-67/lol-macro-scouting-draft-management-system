@@ -20,7 +20,7 @@ class Suggestion(Out):
     )
     league: Share | None = Field(
         default=None,
-        description="The same count over every other team's games in the window, in the same "
+        description="The same count over the window's games the team did not play, in the same "
         "unit; null where the row has no league count.",
     )
     side: Side | None = Field(

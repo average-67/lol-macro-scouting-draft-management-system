@@ -17,7 +17,7 @@ def test_a_champion_row_counts_picks_against_the_league(build_db: Connection) ->
     assert out.record.games.total == 16
     vi = next(c for c in out.champions if c.champion == "Vi")
     assert (vi.picked.count, vi.picked.total) == (16, 16)
-    assert (vi.league.count, vi.league.total) == (0, 24)  # every other team
+    assert (vi.league.count, vi.league.total) == (0, 8)  # the games c9 did not play
 
 
 def test_a_part_cuts_the_games_and_keeps_the_rival(build_db: Connection) -> None:
@@ -74,9 +74,9 @@ def test_each_start_carries_its_won_record_and_the_league_one(build_db: Connecti
 
     assert won(out.starts) == {
         (Side.blue, True): (8, 8, 4, 4),
-        (Side.blue, False): (0, 0, 0, 8),
+        (Side.blue, False): (0, 0, 0, 0),
         (Side.red, True): (8, 8, 0, 0),
-        (Side.red, False): (0, 0, 0, 12),
+        (Side.red, False): (0, 0, 0, 4),
     }
     assert out.after_win is not None
     assert won(out.after_win.combos)[Side.red, True] == (8, 8, 0, 0)

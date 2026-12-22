@@ -17,8 +17,10 @@ if TYPE_CHECKING:
 HELD = {ACCURACY_OF[k] for k, e in SERVED.items() if k in ACCURACY_OF and e == Evidence.repeats}
 
 
-def _measure(kind: AccuracyKind, value: float, league: float, games: Share) -> Flag | None:
-    if games.count < THIN:
+def _measure(
+    kind: AccuracyKind, value: float | None, league: float | None, games: Share
+) -> Flag | None:
+    if value is None or games.count < THIN:
         return None
     return Flag(
         kind=kind,

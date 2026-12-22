@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 DETAIL_SOURCES = (GRID_SOURCE,)
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 CLOUD9 = "Cloud9"
-GAME_COLUMNS = ("series", "league", "split", "event", "season")
+GAME_COLUMNS = ("series", "league", "split", "event", "season", "blue", "red")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
 
