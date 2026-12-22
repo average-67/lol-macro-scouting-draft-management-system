@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import FLAG_MIN_GAMES, FLAG_SHARE
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.stats import cluster_gain
 from lol_draft.core.windows import ALL
+from lol_draft.evaluate.bootstrap import cluster_gain
 from lol_draft.evaluate.walk import by_event
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote

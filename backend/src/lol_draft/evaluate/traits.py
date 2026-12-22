@@ -12,10 +12,10 @@ from statistics import fmean
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.stats import cluster_statistic
 from lol_draft.core.traits import MIN_GAMES, SPECS, TraitSpec, residuals, spearman
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import detail_player_rows
+from lol_draft.evaluate.bootstrap import benjamini_hochberg, cluster_statistic
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.traits import measures
@@ -119,20 +119,18 @@ def traits_tests(build: Engine) -> list[TestNote]:
     for spec in SPECS:
         mine = [p for p in pairs(rows, spec, found) if p.season == latest]
         scored.append((spec, mine, resampled(mine) if mine else None))
-    # Benjamini-Hochberg: the largest rank i with p(i) <= q i / m passes, and every smaller p
-    ps = sorted(s[3] for _, _, s in scored if s)
-    cut = max((p for i, p in enumerate(ps, 1) if p <= Q * i / len(ps)), default=0.0)
+    passed = benjamini_hochberg([s[3] if s else None for _, _, s in scored], Q)
     out = []
-    for spec, mine, stats in scored:
+    for (spec, mine, stats), ok in zip(scored, passed, strict=True):
         key = CheckKey(f"trait_{spec.key}")
         if stats is None:
             out.append(TestNote(key=key, evidence=Evidence.untested, season=latest))
             continue
-        rho, low, high, p = stats
+        rho, low, high, _ = stats
         out.append(
             TestNote(
                 key=key,
-                evidence=Evidence.repeats if p <= cut and low > 0 else Evidence.history,
+                evidence=Evidence.repeats if ok and low > 0 else Evidence.history,
                 statistic=TestStatistic.correlation,
                 value=round(rho, 4),
                 low=round(low, 4),

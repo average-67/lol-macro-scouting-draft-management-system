@@ -8,9 +8,9 @@ from math import isnan
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import detail_player_rows, team_rows
+from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.schemas.enums import CheckKey, TestStatistic, Trend, Unit
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services import economy
@@ -342,67 +342,3 @@ def served_tests(rows: list[RepeatRow]) -> list[TestNote]:
             )
         )
     return out
-
-
-def _points(value: float | None, scale: float) -> str:
-    return "-" if value is None else f"{value * scale + 0.0:+.2f}"  # + 0.0: no "-0.00"
-
-
-def _verdict(r: RepeatRow) -> str:
-    if r.span is None or r.games < MIN_SHOWN:
-        return "too few games to say"
-    if r.span[0] <= 0:
-        return "no repeat shown"
-    if r.adjusted_span is None:
-        return "repeats, win share not tested"
-    if r.adjusted_span[0] > 0:
-        return "repeats beyond win share"
-    return "repeats, follows win share"
-
-
-def _interval(span: tuple[float, float] | None, scale: float) -> str:
-    return "-" if span is None else f"{_points(span[0], scale)} to {_points(span[1], scale)}"
-
-
-INTRO = " ".join(
-    [
-        "Each team's games (a player's, for CS) are put in time order: the first half is earlier,",
-        "the rest later. The claim is read on the earlier half with the rule the app uses (the",
-        "same service code: shrunk value against the league, the 500 gold and 0.5 CS gates),",
-        "then checked on the later half. The effect is the",
-        "mean of later value minus the league's later mean (same league, split and side, or role;",
-        "the team's own games left out), signed by the claim's direction, so above 0 means the",
-        "claim held. The adjusted column uses a league baseline from teams with the same earlier",
-        "win share (five bands: under 30%, to 45%, to 55%, to 70%, over 70%), which holds out team",
-        "strength only coarsely, because win share is itself a noisy measure of it: a claim that",
-        "survives the adjustment may still carry some strength (a game in a band cell with no",
-        "other team is left out of the adjusted column). The interval is 95%, from 2000",
-        "draws that resample whole series (seed 0). A claim repeats when its interval is above 0;",
-        f"under {MIN_SHOWN} later games of the flagged the table does not judge. Share rows are in",
-        "points of share; the jungle share is read per team and season. Rows without a gate in",
-        "their name flag every team that is above or below its league, so they test the number",
-        "itself; the gated rows test the verdict the app words.",
-    ]
-)
-
-
-def to_markdown(rows: list[RepeatRow]) -> str:
-    head = [
-        "## What repeats: the macro claims",
-        "",
-        INTRO,
-        "",
-        (
-            "| Claim | The API states | Flagged | Later games | Series | Effect | 95% interval "
-            "| Adjusted | 95% interval | Result |"
-        ),
-        "| -- | -- | -- | -- | -: | -: | -- | -: | -- | -- |",
-    ]
-    body = [
-        f"| {r.name} | {r.says} | {r.teams[0]}/{r.teams[1]} {r.who} | {r.games} {r.game_unit} "
-        f"| {r.series} | {_points(r.effect, r.scale)} {r.unit} "
-        f"| {_interval(r.span, r.scale)} | {_points(r.adjusted, r.scale)} "
-        f"| {_interval(r.adjusted_span, r.scale)} | {_verdict(r)} |"
-        for r in rows
-    ]
-    return "\n".join([*head, *body]) + "\n"

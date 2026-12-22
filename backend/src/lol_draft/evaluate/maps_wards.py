@@ -9,9 +9,10 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.stats import cluster_bootstrap
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads import game_spot_counts
+from lol_draft.evaluate.bootstrap import cluster_bootstrap
+from lol_draft.evaluate.notes import evidence_of
 from lol_draft.evaluate.side_after_win import team_events
 from lol_draft.schemas.enums import CheckKey, MapKind, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
@@ -96,7 +97,7 @@ def maps_wards_test(build: Engine) -> TestNote:
         return TestNote(key=CheckKey.maps_wards, evidence=Evidence.untested)
     return TestNote(
         key=CheckKey.maps_wards,
-        evidence=Evidence.estimated if span[0] > 0 else Evidence.history,
+        evidence=evidence_of(span, Evidence.estimated),
         statistic=TestStatistic.correlation,
         value=round(sum(sum(v) for v in by_team.values()) / transitions, 4),
         low=round(span[0], 4),

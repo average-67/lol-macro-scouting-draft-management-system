@@ -10,8 +10,8 @@ from lol_draft.cli import main
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import connect
-from lol_draft.evaluate.evaluation import Report
-from lol_draft.evaluate.suite import Suite
+from lol_draft.evaluate.draft_score import Report
+from lol_draft.evaluate.evaluation import Suite
 from lol_draft.export.writer import run
 from lol_draft.schemas.enums import CheckKey, EvalKind, Scope
 from lol_draft.schemas.evaluation import EvalRow, Evaluation

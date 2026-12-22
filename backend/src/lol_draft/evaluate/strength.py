@@ -7,8 +7,9 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.stats import cluster_gain
 from lol_draft.dao.build_reads import results
+from lol_draft.evaluate.bootstrap import cluster_gain
+from lol_draft.evaluate.notes import evidence_of
 from lol_draft.schemas.enums import CheckKey, StrengthWord, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.matchup import SeasonRecords
@@ -48,7 +49,7 @@ def strength_test(build: Engine) -> TestNote:
     won, blue = (sum(c[i] for c in clusters.values()) for i in (0, 2))
     return TestNote(
         key=CheckKey.win_gate,
-        evidence=Evidence.repeats if span[0] > 0 else Evidence.history,
+        evidence=evidence_of(span),
         statistic=TestStatistic.gain,
         value=round(won / n - blue / n, 4),
         low=round(span[0], 4),

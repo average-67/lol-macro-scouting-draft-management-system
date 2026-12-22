@@ -11,10 +11,9 @@ from lol_draft.core.settings import BACKEND, Settings
 from lol_draft.core.stats import x_of_n
 from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
-from lol_draft.evaluate.evaluation import EVALUATION_VERSION, HEADER, served_markdown, to_markdown
-from lol_draft.evaluate.repeat import to_markdown as repeat_markdown
-from lol_draft.evaluate.role_accuracy import to_markdown as roles_markdown
-from lol_draft.evaluate.suite import run as run_suite
+from lol_draft.evaluate.evaluation import EVALUATION_VERSION
+from lol_draft.evaluate.evaluation import run as run_suite
+from lol_draft.evaluate.markdown import to_markdown
 from lol_draft.export import writer as export_writer
 from lol_draft.ingest.build import ingest
 from lol_draft.schemas.evaluation import Evaluation
@@ -52,17 +51,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     evaluation_path(args.build).write_text(
         suite.evaluation.model_dump_json(context={"samples": True}), encoding="utf-8"
     )
-    args.markdown.write_text(
-        HEADER
-        + to_markdown(suite.evaluation.rows, suite.report)
-        + "\n"
-        + repeat_markdown(suite.repeats)
-        + "\n"
-        + served_markdown(suite.evaluation.tests)
-        + "\n"
-        + (roles_markdown(suite.roles) if suite.roles else ""),
-        encoding="utf-8",
-    )
+    args.markdown.write_text(to_markdown(suite), encoding="utf-8")
     for r in suite.evaluation.rows:
         log.info(
             "%s %s phase %s, %s lists: %s (league %s)",
