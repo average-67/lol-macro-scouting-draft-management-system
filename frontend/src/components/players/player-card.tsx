@@ -2,6 +2,7 @@ import type { Player, PoolChampion } from '@/api/generated'
 import { LoadingArt } from '@/components/shared/champion-icon'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { LevelTimes } from '@/components/shared/level-times'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
@@ -116,6 +117,15 @@ export function PlayerCard({ p }: { p: Player }) {
               </div>
             )}
           </div>
+          {!!p.levels?.length && (
+            <div className="mt-4 border-t border-border pt-3">
+              <h3 className={HEADING}>Level times, beside the role in their league</h3>
+              <LevelTimes
+                label={`Level times of ${p.name}`}
+                rows={[{ key: p.name, levels: p.levels }]}
+              />
+            </div>
+          )}
           {!!p.before?.length && (
             <div className="mt-4 border-t border-border pt-3">
               <h3 className={HEADING}>With other teams before this lineup, history only</h3>
@@ -125,7 +135,7 @@ export function PlayerCard({ p }: { p: Player }) {
         </div>
         {!!p.traits?.length && (
           <div className="min-w-0">
-            <h3 className={HEADING}>How he plays, beside the role in his league</h3>
+            <h3 className={HEADING}>How they play, beside the role in their league</h3>
             <TraitList traits={p.traits} />
           </div>
         )}

@@ -11,6 +11,7 @@ import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
 import { TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
 import { EarlyLanes } from './early-lanes'
+import { FirstInhibitor } from './first-inhibitor'
 import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
 
@@ -74,6 +75,12 @@ export function Body({ o }: { o: ObjectivesOut }) {
           sub="Median time they take each first objective (filled), beside the league's (hollow), over the games they took it first"
         >
           <EarlyLanes marks={earlyMarks(o)} />
+        </Block>
+        <Block
+          title="First inhibitor"
+          sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. Bigger dots mean more games; their base is drawn bottom left on both sides. A record, not a forecast."
+        >
+          <FirstInhibitor first={o.first_inhibitor} />
         </Block>
       </Grid2>
       <p className="mt-2 text-label text-faint">

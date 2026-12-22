@@ -2,6 +2,7 @@ import type { EconomyOut } from '@/api/generated'
 import { CompareBars } from '@/components/shared/compare-bars'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { Kpi, KpiStat, TableWrap, KpiStrip } from '@/components/shared/viz'
@@ -111,6 +112,28 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           )}
         </ul>
       </Block>
+      {e.players.some((p) => p.levels?.length) && (
+        <Block
+          title="Who levels early?"
+          sub="Median time each role's main player reaches the level, over the games they did. The white line is the league in the role: left of it is earlier, right is later"
+        >
+          <LevelTimes
+            label="Level times by player"
+            rows={e.players.map((p) => ({
+              key: p.role,
+              name: (
+                <>
+                  <span className="font-medium">{p.name}</span>{' '}
+                  <span className="text-caption text-muted-foreground capitalize sm:block">
+                    {p.role}
+                  </span>
+                </>
+              ),
+              levels: p.levels ?? [],
+            }))}
+          />
+        </Block>
+      )}
       {e.ladder.length > 0 && (
         <Block
           title="How does their gold lead grow?"
