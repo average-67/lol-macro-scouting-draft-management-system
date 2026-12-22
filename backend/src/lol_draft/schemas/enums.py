@@ -180,6 +180,12 @@ class StepKind(StrEnum):
     pick = "pick"
 
 
+# the team that took a draft step, `team` being the one asked for
+class StepWho(StrEnum):
+    team = "team"
+    opponent = "opponent"
+
+
 # the league line behind a champion's ban impact: whether banning a pool champion lowered results
 class BanImpactCode(StrEnum):
     no_clear_drop = "no_clear_drop"
@@ -342,6 +348,8 @@ class AccuracyResult(StrEnum):
 # what an accuracy row's `sample` counts
 class SampleUnit(StrEnum):
     games = "games"
+    teams = "teams"
+    series = "series"
     tries = "tries"
     pairs = "pairs"
 
@@ -349,8 +357,8 @@ class SampleUnit(StrEnum):
 # served numbers shown as a record, with no test and no claim
 class HistoryKind(StrEnum):
     side_by_game = "side_by_game"
-    our_bans = "our_bans"
-    their_bans = "their_bans"
+    team_bans = "team_bans"
+    opponent_bans = "opponent_bans"
     jungle_start = "jungle_start"
     kill_maps = "kill_maps"
     death_maps = "death_maps"

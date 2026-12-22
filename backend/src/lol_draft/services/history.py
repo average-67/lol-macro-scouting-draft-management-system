@@ -7,7 +7,7 @@ from lol_draft.core.evidence import Share
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads.objectives import jungle_first_clears
 from lol_draft.dao.build_reads.units import detail_team_rows
-from lol_draft.schemas.enums import FirstThing, GameResult, HistoryHow, Side, StepKind
+from lol_draft.schemas.enums import FirstThing, GameResult, HistoryHow, Side, StepKind, StepWho
 from lol_draft.schemas.history import EarlyGoal, HistoryGame, HistoryOut, HistorySeries, HistoryStep
 from lol_draft.services.rows import TeamGame, team_games
 
@@ -36,7 +36,7 @@ def _game(
 ) -> HistoryGame:
     red = r.team if r.red else r.opponent
     return HistoryGame(
-        number=r.number,
+        game_number=r.number,
         date=r.day,
         patch=r.patch,
         side=Side.red if r.red else Side.blue,
@@ -49,13 +49,14 @@ def _game(
         their_bans=[c for c in theirs.order.get("ban", []) if c],
         steps=[
             HistoryStep(
-                seq=seq,
+                step=step,
                 kind=StepKind(kind),
-                team=Side.red if team == red else Side.blue,
+                who=StepWho.team if team == r.team else StepWho.opponent,
+                side=Side.red if team == red else Side.blue,
                 champion=champion,
                 role=role if kind == "pick" else None,
             )
-            for seq, kind, team, champion, role in r.steps
+            for step, kind, team, champion, role in r.steps
         ],
         first_clear=first_clear,
         early=early,
@@ -157,7 +158,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
 
 # the champions of a game a `how` counts, the way /habits and `first_clears` count them
 def _named(g: HistoryGame, how: HistoryHow | None) -> set[str | None]:
-    picks = [s.champion for s in g.steps if s.kind == StepKind.pick and s.team == g.side]
+    picks = [s.champion for s in g.steps if s.kind == StepKind.pick and s.who == StepWho.team]
     match how:
         case HistoryHow.picked:
             return set(picks)
@@ -177,7 +178,7 @@ def _of_the_cut(g: HistoryGame, cut: Cut) -> bool:
     return (
         cut.patch in (None, g.patch)
         and cut.side in (None, g.side)
-        and cut.game_number in (None, g.number)
+        and cut.game_number in (None, g.game_number)
         and cut.result in (None, GameResult.won if g.won else GameResult.lost)
     )
 

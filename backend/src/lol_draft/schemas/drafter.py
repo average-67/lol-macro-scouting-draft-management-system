@@ -1,9 +1,8 @@
 from pydantic import Field
 
-from lol_draft.core.draft import Kind
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import Role, WhyCode
+from lol_draft.schemas.enums import Role, StepKind, WhyCode
 
 
 class Why(Out):
@@ -39,19 +38,23 @@ class Why(Out):
 
 
 class RoleCount(Out):
-    """How often the league plays a champion in one role: `count` of `total` role-known picks."""
+    """How often the league plays a champion in one role."""
 
     role: Role = Field(description="Role.")
-    count: int = Field(description="Picks of the champion in this role in the league window.")
-    total: int = Field(description="Picks of the champion in any role in the league window.")
+    rate: Share = Field(
+        description="count = picks of the champion in this role in the league window; total = its "
+        "picks in any role."
+    )
 
 
 class After(Out):
-    """One champion of a list the team's own habit gives: it picked it `count` of `total` games."""
+    """One champion of a list the team's own habit gives."""
 
     champion: str = Field(description="Champion name.")
-    count: int = Field(description="Games of the team's current event it picked it in that spot.")
-    total: int = Field(description="Games of the team's current event the spot came up in.")
+    rate: Share = Field(
+        description="count = games of the team's current event it picked it in that spot; total = "
+        "games of the event the spot came up in."
+    )
 
 
 class Option(Out):
@@ -70,11 +73,10 @@ class Option(Out):
         description="The reasons behind it (player, lane answer, teammate pair, team habit, "
         "league), each with its count; no ordering by strength."
     )
-    count: int = Field(
-        description="The headline count: `count` of `total` is the rate of the first reason "
-        "that has one (games or times), so a list row reads as x of n."
+    rate: Share = Field(
+        description="The headline count: the `rate` of the first reason that has one (games or "
+        "times); 0 of 0 when none has."
     )
-    total: int = Field(description="The sample of the headline count; see `count`.")
     roles: list[RoleCount] = Field(
         default=[],
         description="The roles the league plays it in, most picks first. Picks: only the roles "
@@ -98,9 +100,9 @@ class StepOptions(Out):
     """The lists for one draft step: up to 5 per open role for a pick, 5 for a ban."""
 
     team: str = Field(description="Slug of the team acting at this step.")
-    kind: Kind = Field(description="pick or ban.")
+    kind: StepKind = Field(description="pick or ban.")
     phase: int = Field(description="Draft phase, 1 (steps 1-12) or 2 (steps 13-20).")
-    seq: int = Field(description="Step of the 20-step draft order, 1 to 20.")
+    step: int = Field(description="Step of the 20-step draft order, 1 to 20.")
     options: list[Option] = Field(
         description="Pick: per open role in `role_order`, up to 5 options, best first. Ban: up "
         "to 5 options, best first."

@@ -56,7 +56,7 @@ def test_banned_champion_open_next_game() -> None:
     state = series_state(SeriesIn(teams=("A", "B"), best_of=3, games=[g1, g2]))
     assert state.banned_now == ["xa0"]
     assert state.next is not None
-    assert state.next.seq == 2
+    assert state.next.step == 2
     assert state.next_team == "A"
 
 

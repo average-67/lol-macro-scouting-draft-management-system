@@ -28,6 +28,6 @@ def build_lines(counts: CounterDao, pair: MatchupOut, team: str, opponent: str) 
     return LinesOut(
         window=pair.window,
         games=pair.games,
-        protect=[_line(counts, team, s) for s in pair.their_bans],
-        target=[_line(counts, opponent, s) for s in pair.our_bans],
+        protect=[_line(counts, team, s) for s in pair.opponent_bans],
+        target=[_line(counts, opponent, s) for s in pair.team_bans],
     )

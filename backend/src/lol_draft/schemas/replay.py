@@ -12,13 +12,16 @@ class ReplayStep(Out):
         description="Step of the draft order, 1-20 (6 bans, 6 picks, 4 bans, 4 picks)."
     )
     kind: StepKind = Field(description="ban or pick.")
-    champion: str | None = Field(description="What the team took; null for a ban left empty.")
     shown: list[str] = Field(
         description="The board's call before the step: the five most likely bans, or the five "
         "most likely picks for the role the team then filled; empty when the step was not scored."
     )
+    played: list[str] = Field(
+        description="The champion the team took, one name; empty for a ban left empty."
+    )
     hit: bool | None = Field(
-        description="True when `champion` was in `shown`; null when the step was not scored."
+        description="True when `shown` holds the champion in `played`; null when the step was "
+        "not scored."
     )
     running: Share = Field(
         description="count = scored steps hit so far in the series, this step included; total = "
@@ -30,7 +33,7 @@ class ReplayStep(Out):
 class ReplayGame(Out):
     """One game of the series: the team's steps in draft order."""
 
-    number: int = Field(description="Place in the series, 1-5.")
+    game_number: int = Field(description="Place in the series, 1-5.")
     first_pick: bool = Field(description="True when the team had first selection.")
     steps: list[ReplayStep] = Field(description="The team's steps, in draft order.")
 

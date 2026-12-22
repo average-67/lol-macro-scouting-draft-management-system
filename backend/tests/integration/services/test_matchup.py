@@ -63,10 +63,10 @@ def test_no_shared_league(connect: Connect) -> None:
 def test_the_bans_between_the_two_teams(build_db: Connection) -> None:
     comfort = {"tltop": ["Gnar", "Jax", "Ornn"], "tljungle": ["Sejuani"], "tlmid": []}
     out = matchup.build(build_db, "all", {"c9": "c9", "tl": "tl"}, comfort)
-    zed = next(b for b in out.our_bans if b.subject == "Zed")
+    zed = next(b for b in out.team_bans if b.subject == "Zed")
     assert (zed.rate.count, zed.rate.total) == (4, 8)
     assert (zed.action, zed.why) == ("ban", "banned_against_opponent")
-    assert [(b.subject, b.rate.count, b.rate.total) for b in out.their_bans] == [("Zeri", 8, 8)]
+    assert [(b.subject, b.rate.count, b.rate.total) for b in out.opponent_bans] == [("Zeri", 8, 8)]
     assert [(p.player, p.left) for p in out.empty_pools] == [("tljungle", 1), ("tlmid", 0)]
     jungle = out.empty_pools[0]
     assert [(c.champion, c.games.count, c.games.total) for c in jungle.pool] == [
@@ -79,8 +79,8 @@ def test_one_meeting_has_its_bans(connect: Connect) -> None:
     db = BuildDb()
     db.game(Side("a", P1, bans=["Zed"]), Side("b", P2, bans=["Zeri"]))
     out = matchup.build(connect(db), "all", SLUGS, {})
-    assert [b.subject for b in out.our_bans] == ["Zed"]
-    assert [b.subject for b in out.their_bans] == ["Zeri"]
+    assert [b.subject for b in out.team_bans] == ["Zed"]
+    assert [b.subject for b in out.opponent_bans] == ["Zeri"]
 
 
 def test_side_by_game_counts_the_rival_by_game_number(build_db: Connection) -> None:
@@ -123,8 +123,8 @@ def test_head_to_head_record_sides_and_game_numbers(build_db: Connection) -> Non
         (4, 4),
     ]
     assert (h2h.first_pick.count, h2h.first_pick.total) == (8, 8)
-    assert {c.champion for c in h2h.our_picks} >= {"Jinx"}
-    assert all(c.rate.total == 8 for c in h2h.our_picks + h2h.their_picks)
+    assert {c.champion for c in h2h.team_picks} >= {"Jinx"}
+    assert all(c.rate.total == 8 for c in h2h.team_picks + h2h.opponent_picks)
 
 
 def test_one_meeting_has_a_head_to_head(connect: Connect) -> None:
@@ -196,7 +196,7 @@ def test_bans_on_player_counts_meetings_that_hit_his_comfort_pool(connect: Conne
         db.game(Side("a", P1, bans=bans), Side("b", P2))
     comfort = {"tljungle": ["Sejuani"], "tlmid": ["Syndra"]}
     out = matchup.build(connect(db), "all", SLUGS, comfort)
-    assert [(p.player, p.count, p.total) for p in out.bans_on_player] == [
+    assert [(p.player, p.rate.count, p.rate.total) for p in out.bans_on_player] == [
         ("tljungle", 2, 3),
         ("tlmid", 0, 3),
     ]

@@ -15,5 +15,5 @@ def test_sheet_uses_only_answers(build_db: Connection) -> None:
     out = sheet.compose(p, h, m, FlagsOut(flags=[]))
     assert out.players == p.players
     assert (out.first_bans, out.first_picks) == (h.first_bans, h.first_picks)
-    assert (out.our_bans, out.their_bans) == (m.our_bans, m.their_bans)
+    assert (out.team_bans, out.opponent_bans) == (m.team_bans, m.opponent_bans)
     assert out.flags == []

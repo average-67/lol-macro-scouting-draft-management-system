@@ -135,7 +135,7 @@ def router() -> APIRouter:
         "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
-    def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
+    def habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
         return served(answers, Feature.habits, HabitsOut, f, part)
 
     @r.get(
@@ -261,8 +261,8 @@ def _pair_routes(r: APIRouter) -> None:
         "ban can empty.\n\n"
         "Both teams' records in the latest season of the window with one word (`edge` "
         "at 15 points or more, `close` under it, `none` under 10 games each or without a "
-        "shared league), the bans each team aimed at the other in the window (`our_bans`, "
-        "`their_bans`: history, never a forecast), their meetings, the opponent's side and pick "
+        "shared league), the bans each team aimed at the other in the window (`team_bans`, "
+        "`opponent_bans`: history, never a forecast), their meetings, the opponent's side and pick "
         "order by game number, and the opponent's players with at most one comfort champion. "
         "`win` is the rating-and-side chance before the draft, `blue` and `red` in percent. "
         "The opponent's first picks are `first_picks` of its /habits.",
@@ -277,10 +277,10 @@ def _pair_routes(r: APIRouter) -> None:
         description="Decision: which champions to protect and which to target against this "
         "opponent, and what the player hit would pick instead.\n\n"
         "`protect`: the opponent's most frequent bans against the team; `target`: the team's "
-        "most frequent bans against the opponent (the `their_bans` and `our_bans` of /matchup). "
-        "Each champion has the player of the current lineup whose pool holds it and his 3 "
-        "likeliest open picks without it (`instead`). A record of past bans, never a forecast; "
-        "the accuracy row `protect` is record_only.",
+        "most frequent bans against the opponent (the `opponent_bans` and `team_bans` of "
+        "/matchup). Each champion has the player of the current lineup whose pool holds it and "
+        "his 3 likeliest open picks without it (`instead`). A record of past bans, never a "
+        "forecast; the accuracy row `protect` is record_only.",
         response_description="The two ban lists with their replacements.",
     )
     def lines(f: MatchupFilters, answers: Answers, counters: Counters) -> LinesOut:
@@ -292,7 +292,7 @@ def _pair_routes(r: APIRouter) -> None:
         summary="Give the rows of the one-page draft sheet against one opponent",
         description="Decision: what to keep on the desk during the draft.\n\n"
         "The source of the planner page: the lineup with pools, the first bans and first picks, "
-        "the bans of each team against the other (`our_bans`, `their_bans`) and the team's "
+        "the bans of each team against the other (`team_bans`, `opponent_bans`) and the team's "
         "`flags`. Rows of the players, habits, matchup and flags answers of the window, nothing "
         "counted anew; the other answers carry the rest.",
         response_description="The draft sheet.",

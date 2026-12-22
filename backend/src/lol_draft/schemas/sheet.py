@@ -17,10 +17,10 @@ class SheetOut(Windowed):
     first_picks: list[ChampionCount] = Field(
         description="Their first pick of the game: count = games; total = their games; top 6."
     )
-    our_bans: list[Suggestion] = Field(
+    team_bans: list[Suggestion] = Field(
         description="`team`'s 5 most frequent bans against `opponent`, as in /matchup."
     )
-    their_bans: list[Suggestion] = Field(
+    opponent_bans: list[Suggestion] = Field(
         description="`opponent`'s 5 most frequent bans against `team`, as in /matchup."
     )
     flags: list[Flag] = Field(description="The team's held-up calls of the window, as in /flags.")

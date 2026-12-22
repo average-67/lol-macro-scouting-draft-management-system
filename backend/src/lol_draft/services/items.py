@@ -62,8 +62,8 @@ def _player(role: str, mine: list[Row], league: list[Row]) -> PlayerItems:
     return PlayerItems(
         role=Role(role),
         name=mine[-1]["name"],
-        first_item_clock=first_item_clock(mine),
-        league_first_item_clock=first_item_clock(league),
+        first_item_clock_s=first_item_clock(mine),
+        league_first_item_clock_s=first_item_clock(league),
         first_item_games=Share(
             count=sum(r["first_item"] is not None for r in mine), total=len(mine)
         ),

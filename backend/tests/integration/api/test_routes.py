@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from lol_draft.core.settings import Settings
 
-FORBIDDEN_KEYS = {"game", "series", "game_id", "series_id"}
+FORBIDDEN_KEYS = {"game", "game_id", "series_id"}
 GATE = "sky"
 
 
@@ -205,6 +205,7 @@ def test_listed_windows_are_answered_and_unavailable_ones_are_not(
         "markers",
         "ranges",
         "opponents",
+        "players",
     }
     assert all(v.keys() == {"value", "games"} for k in ("seasons", "events") for v in filters[k])
     stored = _stored(client, "beta")

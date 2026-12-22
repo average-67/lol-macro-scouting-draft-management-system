@@ -215,11 +215,11 @@ def turrets(mine: list[Row], league: list[Row]) -> list[Turret]:
             Turret(
                 turret=name,
                 took=Share(count=len(took), total=len(mine)),
-                clock=median_of(took),
+                clock_s=median_of(took),
                 league=Share(count=len(everyone), total=len(league)),
-                league_clock=median_of(everyone),
+                league_clock_s=median_of(everyone),
                 lost=Share(count=len(lost), total=len(mine)),
-                lost_clock=median_of(lost),
+                lost_clock_s=median_of(lost),
             )
         )
     return out
@@ -254,8 +254,8 @@ def first_turret(mine: list[Row], league: list[Row]) -> FirstTake:
     own = [clock for won, clock in took if won]
     return FirstTake(
         took=Share(count=len(own), total=len(took)),
-        clock=median_of(own),
-        league_clock=median_of([clock for won, clock in took_first(league) if won]),
+        clock_s=median_of(own),
+        league_clock_s=median_of([clock for won, clock in took_first(league) if won]),
         league=for_sides(mine, league, took_first),
     )
 
@@ -275,8 +275,8 @@ def first_takes(mine: list[Row], league: list[Row]) -> list[FirstSide]:
             FirstSide(
                 first=first,
                 took=Share(count=sum(bool(r[column]) for r in mine), total=len(outcomes(mine))),
-                clock=median_of([r[clock] for r in mine if r[clock] is not None]),
-                league_clock=median_of([r[clock] for r in league if r[clock] is not None]),
+                clock_s=median_of([r[clock] for r in mine if r[clock] is not None]),
+                league_clock_s=median_of([r[clock] for r in league if r[clock] is not None]),
                 league=for_sides(mine, league, outcomes),
             )
         )

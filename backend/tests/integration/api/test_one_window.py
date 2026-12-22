@@ -76,7 +76,7 @@ def test_every_listed_opponent_answers(client: TestClient, window: str) -> None:
             r = _get(client, route, window=window, opponent=o["value"])
             assert r.status_code == 200, (route, r.text)
         bans = _get(client, "matchup", window=window, opponent=o["value"]).json()
-        assert bans["our_bans"]
+        assert bans["team_bans"]
 
 
 def test_the_team_itself_is_refused(client: TestClient) -> None:

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
+from lol_draft.core.evidence import Share
 from lol_draft.core.game import NAME
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import ALL, PATCHES, is_patch_window, patch_range, window_scope
@@ -85,13 +86,16 @@ class Catalog:
 
     def _entry(self, row: TeamRow) -> TeamEntry:
         profile = self.profiles.team(row.slug)
-        keep = ("country", "region", "colour", "logo")
         return TeamEntry(
             slug=row.slug,
             name=row.name,
+            tag=profile.pop("tag") or "",
+            competition=row.competition,
             games=row.played,
             season=row.season,
-            **{k: profile[k] for k in keep},
+            all_games=row.all_games,
+            series=Share(count=row.series_won, total=row.series),
+            **profile,
         )
 
     @cached_property
@@ -228,6 +232,7 @@ class Catalog:
             ],
             patches=[ValueGames(value=p.patch, games=p.played) for p in stored.patches],
             leagues=stored.leagues,
+            players=stored.players,
             markers=stored.markers,
             ranges=sorted(
                 {k for w in stored.windows for k in (w.value, *w.also) if is_patch_window(k)}

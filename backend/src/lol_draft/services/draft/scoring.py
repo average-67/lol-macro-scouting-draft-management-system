@@ -146,7 +146,7 @@ class Drafter:
         )
         flex = sum(k / total > FLEX_SHARE for k, _ in found) > 1
         open_ = None if s is None or s.kind == "ban" else self.open_roles(s, s.team)
-        rows = [RoleCount(role=Role(r), count=k, total=total) for k, r in found]
+        rows = [RoleCount(role=Role(r), rate=Share(count=k, total=total)) for k, r in found]
         return [x for x in rows if open_ is None or x.role in open_], flex
 
     # k/n is this champion's share of picks in the role beside that teammate.
@@ -272,8 +272,7 @@ def _option(
         champion=champion,
         role=role,
         why=why,
-        count=head.count,
-        total=head.total,
+        rate=head,
         roles=roles[0],
         flex=roles[1],
     )

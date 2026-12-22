@@ -1,5 +1,6 @@
 from pydantic import Field
 
+from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import HealthStatus, MarkerKind, WindowKind
 from lol_draft.schemas.window import Windowed
@@ -34,6 +35,10 @@ class TeamRow(Out):
         description="Events (tournaments) the team played in that season, in date order."
     )
     played: int = Field(description="The team's games in that season.")
+    competition: str = Field(description="As in `TeamEntry`.")
+    all_games: int = Field(description="As in `TeamEntry`.")
+    series: int = Field(description="Series the team played, over all seasons.")
+    series_won: int = Field(description="Of those, series it won.")
 
 
 class TeamEntry(Out):
@@ -44,15 +49,26 @@ class TeamEntry(Out):
         "in every path, query and body."
     )
     name: str = Field(description="Display name.")
+    tag: str = Field(description='Team tag for the badge, e.g. "C9"; empty when no source has one.')
+    competition: str = Field(description='Home league of its latest games, e.g. "LCS".')
     games: int = Field(description="The team's games in its latest season.")
     season: int | None = Field(description="That latest season (year) with games, null if none.")
+    all_games: int = Field(description="The team's games over all seasons.")
+    series: Share = Field(
+        description="count = series won (more games won than lost); total = series played, over "
+        "all seasons."
+    )
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
         default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'
     )
     colour: str | None = Field(default=None, description="Badge colour, #rrggbb.")
+    ink: str | None = Field(default=None, description="Text colour on the badge, #rrggbb.")
     logo: str | None = Field(
         default=None, description="Path of the team's logo on this host; null: show the badge."
+    )
+    logo_dark: str | None = Field(
+        default=None, description="Path of the logo for a dark background, when it has one."
     )
 
 
@@ -142,6 +158,9 @@ class Filters(Windowed):
     leagues: list[ValueGames] = Field(
         default=[], description="Leagues of the team's games, most games first, as `games.league`."
     )
+    players: list[ValueGames] = Field(
+        default=[], description="Who played for the team, most games first (ties by name)."
+    )
     markers: list[Marker] = Field(default=[], description="Patch and roster changes, oldest first.")
     windows: list[WindowEntry] = Field(
         description="Every valid `window` value, the same in the VALORANT app: the meta window "
@@ -166,7 +185,7 @@ class Filters(Windowed):
 class ValueGames(Out):
     """One value a filter takes, with the team's games it keeps."""
 
-    value: str = Field(description="Send it back as `window`, `patch` or `opponent`.")
+    value: str = Field(description="Send it back as `window`, `patch`, `player` or `opponent`.")
     games: int = Field(description="The team's games with it, before the data cut.")
 
 
@@ -200,6 +219,9 @@ class FiltersOut(Windowed):
     leagues: list[ValueGames] = Field(
         description="Leagues of the team's games, most games first: the `league` of "
         "/champions/presence."
+    )
+    players: list[ValueGames] = Field(
+        description="Who played for the team (`player`: a row filter), most games first."
     )
     markers: list[Marker] = Field(
         description="Patch changes (`value` the new patch) and roster changes (`value` the new "

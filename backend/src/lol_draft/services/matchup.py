@@ -164,8 +164,7 @@ def bans_on_player(
     return [
         PlayerBans(
             player=player,
-            count=sum(bool(bans_of(r) & set(pool)) for r in met),
-            total=len(met),
+            rate=Share(count=sum(bool(bans_of(r) & set(pool)) for r in met), total=len(met)),
         )
         for player, pool in comfort.items()
     ]
@@ -214,8 +213,8 @@ def head_to_head(rows: list[TeamGame], team: str, opponent: str) -> HeadToHead |
         blue=blue,
         red=red,
         first_pick=Share(count=sum(r.first_pick for r in met), total=len(met)),
-        our_picks=counted(met, lambda r: set(r.picks.values()), TARGET_BANS + 1),
-        their_picks=counted(theirs, lambda r: set(r.picks.values()), TARGET_BANS + 1),
+        team_picks=counted(met, lambda r: set(r.picks.values()), TARGET_BANS + 1),
+        opponent_picks=counted(theirs, lambda r: set(r.picks.values()), TARGET_BANS + 1),
     )
 
 
@@ -253,8 +252,8 @@ def build(
     return MatchupOut(
         strength=strength(conn, window, slugs),
         win=win_estimate(conn, window, slugs),
-        our_bans=bans_against(rows, team, opponent) if met else [],
-        their_bans=bans_against(rows, opponent, team) if met else [],
+        team_bans=bans_against(rows, team, opponent) if met else [],
+        opponent_bans=bans_against(rows, opponent, team) if met else [],
         head_to_head=head_to_head(rows, team, opponent),
         bans_on_player=bans_on_player(rows, team, opponent, comfort),
         side_by_game=side_by_game(rows, opponent),

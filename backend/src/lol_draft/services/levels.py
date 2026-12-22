@@ -45,8 +45,8 @@ class Levels:
         return [
             LevelClock(
                 level=n,
-                clock=_clock(mine, n),
-                league_clock=self.league[role, n],
+                clock_s=_clock(mine, n),
+                league_clock_s=self.league[role, n],
                 games=Share(count=sum(r[f"level_{n}"] is not None for r in mine), total=len(mine)),
             )
             for n in LEVELS

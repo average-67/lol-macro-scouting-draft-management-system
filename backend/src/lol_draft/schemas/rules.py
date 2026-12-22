@@ -2,8 +2,8 @@ from typing import Literal
 
 from pydantic import Field, ValidationInfo, field_validator
 
-from lol_draft.core.draft import Kind
 from lol_draft.schemas.base import In, Out
+from lol_draft.schemas.enums import StepKind
 
 type BestOf = Literal[1, 3, 5]
 
@@ -11,7 +11,7 @@ type BestOf = Literal[1, 3, 5]
 class ActionIn(In):
     """One draft step as it happened."""
 
-    kind: Kind = Field(description="pick or ban; must match the draft order.")
+    kind: StepKind = Field(description="pick or ban; must match the draft order.")
     team: str = Field(
         max_length=64, description="Slug of the acting team; must match the draft order."
     )
@@ -83,8 +83,8 @@ class LedgerIn(SeriesIn):
 class StepOut(Out):
     """One step of the 20-step draft order."""
 
-    seq: int = Field(description="Step, 1 to 20.")
-    kind: Kind = Field(description="pick or ban.")
+    step: int = Field(description="Step, 1 to 20.")
+    kind: StepKind = Field(description="pick or ban.")
     phase: int = Field(description="Draft phase, 1 (steps 1-12) or 2 (steps 13-20).")
 
 

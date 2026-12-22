@@ -70,7 +70,7 @@ class Player(Out):
         description="Where the pool comes from: pro_games, the player's games in the data "
         "(scrims are not in it)."
     )
-    games: int = Field(description="The games the pool counts: `count` of `played`.")
+    pool_games: int = Field(description="The games the pool counts: `count` of `played`.")
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     rookie: bool = Field(
         description="True in their first 15 pro games, and not only cut off by the data start."

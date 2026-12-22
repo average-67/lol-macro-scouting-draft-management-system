@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
+from lol_draft.core.draft import ORDER, PLAYER_GAMES, ROLES, TEAM_GAMES
 from lol_draft.core.draft_strength import draft_strength
 from lol_draft.core.evidence import Share
 from lol_draft.core.windows import patch_key, patch_version
@@ -119,7 +119,7 @@ def board_win(counts: CounterDao, s: SeriesIn, state: SeriesState) -> BoardWin |
     now = at(len(actions))
     if now is None:
         return None
-    last = state.next.seq if state.next else len(actions)
+    last = state.next.step if state.next else len(actions)
     steps = [step for i in range(1, last + 1) if (step := at(i)) is not None]
     return BoardWin(
         **now.model_dump(),
@@ -162,9 +162,9 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     situation = Situation(
         team=team,
         opponent=opponent,
-        kind=step.kind,
+        kind=ORDER[step.step - 1].kind,
         phase=step.phase,
-        seq=step.seq,
+        seq=step.step,
         gone=frozenset(gone),
         picked=picked,
         lineups={x: seats(counts, x) for x in s.teams},
@@ -186,7 +186,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         team=team,
         kind=step.kind,
         phase=step.phase,
-        seq=step.seq,
+        step=step.step,
         options=options,
         role_order=[Role(r) for r in roles] if step.kind == "pick" else [],
         **replies,

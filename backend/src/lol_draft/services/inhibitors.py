@@ -25,8 +25,8 @@ def first_inhibitor(
 
     return FirstInhibitor(
         took=Share(count=len(took), total=len(ours)),
-        clock=median_of([t for t, _ in took]),
-        lost_clock=median_of([t for t, _ in lost]),
-        league_clock=median_of([falls[g][0] for g in {r["game"] for r in league} if g in falls]),
+        clock_s=median_of([t for t, _ in took]),
+        lost_clock_s=median_of([t for t, _ in lost]),
+        league_clock_s=median_of([falls[g][0] for g in {r["game"] for r in league} if g in falls]),
         lanes=[InhibitorLane(lane=x, took=lanes(took, x), lost=lanes(lost, x)) for x in LANES],
     )

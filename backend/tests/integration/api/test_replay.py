@@ -64,7 +64,7 @@ def test_a_series_replays_the_teams_steps_with_a_running_hit(world: World) -> No
     )
     assert steps[-1]["running"] == {**body["hit"]}
     assert all(s["running"]["total"] <= body["hit"]["total"] for s in steps)
-    assert all(s["champion"] in s["shown"] for s in scored if s["hit"])
+    assert all(s["played"][0] in s["shown"] for s in scored if s["hit"])
 
 
 # both teams' replays of the league together are the evaluation's step counts

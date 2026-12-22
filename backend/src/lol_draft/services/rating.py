@@ -27,6 +27,7 @@ def estimate(
     as_blue = draft_chance(ratings.p_blue(team, opponent), weight, gap)
     as_red = 1 - draft_chance(ratings.p_blue(opponent, team), weight, -gap)
     return WinEstimate(
+        chance=round((as_blue + as_red) * 50),
         blue=round(as_blue * 100),
         red=round(as_red * 100),
         records={

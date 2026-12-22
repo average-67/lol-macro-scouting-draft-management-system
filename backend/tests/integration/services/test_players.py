@@ -117,7 +117,7 @@ def test_before_leaves_out_games_after_the_player_joined(connect: Connect) -> No
 
 def test_pool_names_its_source_and_games(build_db: Connection) -> None:
     top = players.build(build_db, "c9", "2026").players[0]
-    assert (top.source, top.games) == ("pro_games", 16)
+    assert (top.source, top.pool_games) == ("pro_games", 16)
 
 
 def test_open_picked_counts_picks_when_the_champion_was_open(connect: Connect) -> None:

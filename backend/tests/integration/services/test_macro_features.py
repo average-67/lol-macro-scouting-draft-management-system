@@ -27,7 +27,7 @@ def test_objectives_first_turret_and_first_takes(connect: Connect) -> None:
     out = objectives.build(connect(db), "c9", "2026")
     assert out is not None
     assert (out.first_turret.took.count, out.first_turret.took.total) == (6, 6)
-    assert out.first_turret.clock == 600
+    assert out.first_turret.clock_s == 600
     top1 = out.turrets[0]
     assert (top1.turret, top1.took.count, top1.league.count, top1.league.total) == ("top1", 6, 0, 2)
     assert out.vision.games.total == 6
@@ -188,10 +188,10 @@ def test_first_takes_carry_the_median_clock_of_the_team_taking_it_first(connect:
     assert out is not None
     dragon = next(t for t in out.first_takes if t.first == FirstThing.dragon)
     assert (dragon.took.count, dragon.took.total) == (3, 3)
-    assert dragon.clock == 500  # the earliest of each game: 400, 500, 600
-    assert dragon.league_clock is None  # tl never took it first
+    assert dragon.clock_s == 500  # the earliest of each game: 400, 500, 600
+    assert dragon.league_clock_s is None  # tl never took it first
     herald = next(t for t in out.first_takes if t.first == FirstThing.herald)
-    assert (herald.took.count, herald.clock) == (0, None)
+    assert (herald.took.count, herald.clock_s) == (0, None)
 
 
 def test_a_first_take_counts_the_games_where_someone_took_it(connect: Connect) -> None:
