@@ -96,7 +96,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 
 ## Pages and the sidebar
 
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. A block is worth its place or it goes. `Fold` is for one case only: the long list behind an answer that is already on the page (Draft and Start). The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
