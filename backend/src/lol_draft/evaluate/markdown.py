@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from lol_draft.core.stats import x_of_n
+from lol_draft.core.samples import x_of_n
 from lol_draft.evaluate.draft_score import Report
 from lol_draft.evaluate.repeat import MIN_SHOWN
 from lol_draft.evaluate.role_accuracy import MIN_OTHER_GAMES

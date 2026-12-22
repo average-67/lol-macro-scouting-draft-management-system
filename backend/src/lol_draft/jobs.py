@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from lol_draft.core.rules import EXPORT_VERSION
+from lol_draft.core.samples import x_of_n
 from lol_draft.core.settings import BACKEND, Settings
-from lol_draft.core.stats import x_of_n
 from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION

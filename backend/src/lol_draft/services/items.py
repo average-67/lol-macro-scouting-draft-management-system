@@ -1,11 +1,10 @@
 from collections import Counter, defaultdict
-from statistics import median
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
-from lol_draft.core.stats import MIN_MEAN
+from lol_draft.core.samples import median_of
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.items import Item, ItemCount, ItemPair, ItemsOut, PlayerItems, RuneSeen
 from lol_draft.services.builds import build_rows, league_builds
@@ -26,7 +25,7 @@ TOP = 3
 
 def first_item_clock(rows: list[Row]) -> float | None:
     clocks = [r["first_item"] for r in rows if r["first_item"] is not None]
-    return median(clocks) if len(clocks) >= MIN_MEAN else None
+    return median_of(clocks)
 
 
 def first_item_by_12(rows: list[Row]) -> Share:

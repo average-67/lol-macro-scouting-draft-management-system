@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lol_draft.core.draft import ORDER
-from lol_draft.core.stats import x_of_n
+from lol_draft.core.samples import x_of_n
 from lol_draft.schemas.rules import ActionIn, GameIn, LedgerIn
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.ledger import build_ledger, cover

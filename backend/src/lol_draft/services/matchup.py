@@ -26,9 +26,9 @@ from lol_draft.schemas.matchup import (
     WinEstimate,
 )
 from lol_draft.schemas.players import PoolChampion
-from lol_draft.services.counters import ban_rate
 from lol_draft.services.draft.ledger import comfort_left
 from lol_draft.services.draft_habits import TARGET_BANS, counted
+from lol_draft.services.pools import bans_of
 from lol_draft.services.rating import estimate
 from lol_draft.services.rows import player_rows_by, team_games
 
@@ -133,10 +133,6 @@ def win_estimate(conn: Connection, window: str, slugs: dict[str, str]) -> WinEst
     return None if season is None else estimate(ratings(conn, season), team, opponent, slugs)
 
 
-def _bans(r: TeamGame) -> set[str]:
-    return {c for (kind, _), cs in r.own.items() if kind == "ban" for c in cs}
-
-
 # `team`'s most frequent bans against `opponent`, beside its bans against every other team
 def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggestion]:
     mine = [r for r in rows if r.team == team]
@@ -144,15 +140,15 @@ def bans_against(rows: list[TeamGame], team: str, opponent: str) -> list[Suggest
     others = [r for r in mine if r.opponent != opponent]
     taken: dict[str, list[TeamGame]] = defaultdict(list)
     for r in met:
-        for c in _bans(r):
+        for c in bans_of(r):
             taken[c].append(r)
     return [
         Suggestion(
             subject=c,
             action=SuggestionAction.ban,
             why=WhyCode.banned_against_opponent,
-            rate=ban_rate(taken[c], len(met)),
-            elsewhere=Share(count=sum(c in _bans(r) for r in others), total=len(others)),
+            rate=Share(count=len(taken[c]), total=len(met)),
+            elsewhere=Share(count=sum(c in bans_of(r) for r in others), total=len(others)),
         )
         for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), TARGET_BANS)
     ]
@@ -168,7 +164,7 @@ def bans_on_player(
     return [
         PlayerBans(
             player=player,
-            count=sum(bool(_bans(r) & set(pool)) for r in met),
+            count=sum(bool(bans_of(r) & set(pool)) for r in met),
             total=len(met),
         )
         for player, pool in comfort.items()

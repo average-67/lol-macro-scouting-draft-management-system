@@ -1,11 +1,11 @@
 from collections import Counter
-from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.stats import MIN_MEAN, shrink_mean
+from lol_draft.core.samples import mean_of
+from lol_draft.core.stats import shrink_mean
 from lol_draft.dao.build_reads.objectives import gold_leads
 from lol_draft.dao.build_reads.units import detail_player_rows
 from lol_draft.schemas.economy import (
@@ -87,14 +87,14 @@ def lanes(seats: list[Row], mine: list[Row], team: str) -> list[RoleLane]:
             and p["gold_15"] is not None
             and o["gold_15"] is not None
         ]
-        gd = round(fmean(diffs), 1) if len(diffs) >= MIN_MEAN else None
+        gd = mean_of(diffs, 1)
         out.append(RoleLane(role=Role(role), gold_diff_15=gd, games=len(diffs)))
     return out
 
 
 def _cs(rows: list[Row]) -> float | None:
     values = [r["cs_15"] for r in rows if r["cs_15"] is not None and r["cs_15"] == r["cs_15"]]
-    return round(fmean(values), 2) if len(values) >= MIN_MEAN else None
+    return mean_of(values, 2)
 
 
 def players(mine: list[Row], league: list[Row], team: str, levels: Levels) -> list[PlayerLine]:
@@ -143,7 +143,7 @@ def _lead_mean(rows: list[Row], leads: Leads, minute: int) -> tuple[list[float],
     values = [
         v for r in rows if (v := leads.get((r["game"], r["team"]), {}).get(minute)) is not None
     ]
-    return values, round(fmean(values), 1) if len(values) >= MIN_MEAN else None
+    return values, mean_of(values, 1)
 
 
 def ladder(mine: list[Row], league: list[Row], leads: Leads) -> list[LadderStep]:

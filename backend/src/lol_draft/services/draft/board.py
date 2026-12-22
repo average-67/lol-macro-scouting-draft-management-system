@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import PLAYER_GAMES, ROLES, TEAM_GAMES
+from lol_draft.core.draft_strength import draft_strength
 from lol_draft.core.evidence import Share
-from lol_draft.core.rating import draft_strength
 from lol_draft.core.windows import patch_key, patch_version
 from lol_draft.schemas.board import Board, CountsWindow, Forecast, LaneMatch
 from lol_draft.schemas.drafter import Option, StepOptions

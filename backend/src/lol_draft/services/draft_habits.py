@@ -18,7 +18,6 @@ from lol_draft.schemas.draft_habits import (
 )
 from lol_draft.schemas.enums import BanImpactCode, CheckKey, RepeatKind, Side
 from lol_draft.services import fearless
-from lol_draft.services.counters import ban_rate, pick_rate
 from lol_draft.services.pools import BANNED, OPEN, ban_states
 from lol_draft.services.rows import TeamGame, league_rows, team_games
 
@@ -144,8 +143,8 @@ def champions(
                 league=base,
                 won=Share(count=sum(r.won for r in picked), total=len(picked)),
                 ban_impact=_impact(mine, states or {}, c),
-                banned=ban_rate(banned[c], len(mine)),
-                banned_against=ban_rate(banned_against[c], len(mine)),
+                banned=Share(count=len(banned[c]), total=len(mine)),
+                banned_against=Share(count=len(banned_against[c]), total=len(mine)),
             )
         )
     return out
@@ -155,18 +154,11 @@ def counted(
     mine: list[TeamGame],
     choose: Callable[[TeamGame], set[str]],
     k: int = OPENING,
-    *,
-    bans: bool = False,
 ) -> list[ChampionCount]:
-    taken: dict[str, list[TeamGame]] = defaultdict(list)
-    for r in mine:
-        for c in choose(r):
-            taken[c].append(r)
-    out = []
-    for c, _ in ranked(Counter({c: len(g) for c, g in taken.items()}), k):
-        rate = (ban_rate if bans else pick_rate)(taken[c], len(mine))
-        out.append(ChampionCount(champion=c, rate=rate))
-    return out
+    taken = Counter(c for r in mine for c in choose(r))
+    return [
+        ChampionCount(champion=c, rate=Share(count=n, total=len(mine))) for c, n in ranked(taken, k)
+    ]
 
 
 def first_pick(r: TeamGame) -> set[str]:
@@ -221,7 +213,7 @@ def by_game_number(mine: list[TeamGame]) -> list[GameNumberRow]:
                 game_number=n,
                 games=len(xs),
                 top_picks=counted(xs, lambda r: r.named("pick")),
-                top_bans=counted(xs, lambda r: r.named("ban"), bans=True),
+                top_bans=counted(xs, lambda r: r.named("ban")),
                 new_picks=Share(count=fresh[n], total=picks[n]),
             )
         )
@@ -237,7 +229,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Habit
     return HabitsOut(
         record=record(rows, team),
         champions=stats,
-        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set()), bans=True),
+        first_bans=counted(mine, lambda r: r.own.get(("ban", 1), set())),
         first_picks=counted(mine, first_pick),
         starts=starts(mine, league_rows(rows, team)),
         after_loss=side_choice(rows, team, won=False),

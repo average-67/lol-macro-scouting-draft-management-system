@@ -1,11 +1,10 @@
 from collections import Counter, defaultdict
-from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS
-from lol_draft.core.stats import MIN_MEAN
+from lol_draft.core.samples import mean_of
 from lol_draft.schemas.champions import ChampionPlayer, ChampionsOut, TeamChampion
 from lol_draft.schemas.enums import Role
 from lol_draft.services.builds import build_rows
@@ -34,7 +33,7 @@ def _slots(mine: list[TeamGame]) -> dict[Slot, list[TeamGame]]:
 
 def _ultimates(built: list[Row]) -> float | None:
     used = [r["ultimates"] for r in built if r["ultimates"] is not None]
-    return round(fmean(used), 1) if len(used) >= MIN_MEAN else None
+    return mean_of(used, 1)
 
 
 def _champion(

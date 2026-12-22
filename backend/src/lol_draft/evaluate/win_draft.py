@@ -6,8 +6,9 @@ from collections import defaultdict
 from itertools import groupby
 from typing import TYPE_CHECKING
 
+from lol_draft.core.draft_strength import draft_chance, draft_strength
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.rating import Called, draft_chance, draft_strength, walk
+from lol_draft.core.rating import Called, walk
 from lol_draft.dao.build_reads.drafts import picks
 from lol_draft.dao.build_reads.results import results
 from lol_draft.evaluate.bootstrap import cluster_bootstrap

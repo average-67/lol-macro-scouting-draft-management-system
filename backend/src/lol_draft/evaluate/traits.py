@@ -12,10 +12,10 @@ from statistics import fmean
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
-from lol_draft.core.traits import MIN_GAMES, SPECS, residuals, spearman
+from lol_draft.core.traits import MIN_GAMES, SPECS
 from lol_draft.core.windows import ALL
 from lol_draft.dao.build_reads.units import detail_player_rows
-from lol_draft.evaluate.bootstrap import benjamini_hochberg, cluster_statistic
+from lol_draft.evaluate.bootstrap import benjamini_hochberg, cluster_statistic, spearman
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.traits import measures
@@ -93,12 +93,22 @@ def pairs(rows: list[dict], measure: str, found: dict) -> list[Pair]:
     ]
 
 
+# the values with the least-squares line on `control` taken out
+def residuals(values: list[float], control: list[float]) -> list[float]:
+    mv, mc = fmean(values), fmean(control)
+    var = sum((c - mc) ** 2 for c in control)
+    slope = (
+        sum((c - mc) * (v - mv) for c, v in zip(control, values, strict=True)) / var if var else 0.0
+    )
+    return [v - mv - slope * (c - mc) for c, v in zip(control, values, strict=True)]
+
+
 def correlation(found: list[Pair]) -> float | None:
     if len(found) < MIN_PAIRS:
         return None
     before = residuals([p.before[0] for p in found], [p.before[1] for p in found])
     after = residuals([p.after[0] for p in found], [p.after[1] for p in found])
-    return spearman(before, after)
+    return spearman(list(zip(before, after, strict=True)))
 
 
 def resampled(found: list[Pair]) -> tuple[float, float, float, float] | None:

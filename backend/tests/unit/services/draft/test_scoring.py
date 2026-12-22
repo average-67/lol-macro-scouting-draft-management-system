@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
-from lol_draft.core.stats import x_of_n
+from lol_draft.core.samples import x_of_n
 from lol_draft.schemas.enums import WhyCode
 from lol_draft.services.draft.scoring import Drafter, Sureness, sureness
 from lol_draft.services.draft.situation import Seat, Situation

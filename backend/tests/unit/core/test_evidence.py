@@ -2,7 +2,7 @@ from collections import Counter
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.order import ranked
-from lol_draft.core.stats import share_of, x_of_n
+from lol_draft.core.samples import share_of, x_of_n
 
 
 def test_x_of_n_text() -> None:

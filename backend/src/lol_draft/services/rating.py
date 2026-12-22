@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.draft_strength import draft_chance
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rating import draft_chance
 from lol_draft.core.rules import SERVED
 from lol_draft.schemas.enums import CheckKey
 from lol_draft.schemas.rating import WinEstimate

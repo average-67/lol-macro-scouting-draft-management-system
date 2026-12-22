@@ -74,6 +74,3 @@ REPEATS_MIN_COUNT = 2  # a champion taken once is no repeat
 
 POOL_HALF_LIFE = 20.0  # games of the player
 POOL_SCORE = 1.5
-
-Z999 = 3.29  # 99.9%: the z of a pick's lift test
-LIFT_GATE = 0.15  # a share this far above the league's (15 points) is a lift

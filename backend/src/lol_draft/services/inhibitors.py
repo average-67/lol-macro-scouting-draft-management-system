@@ -1,8 +1,7 @@
-from statistics import median
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
-from lol_draft.core.stats import MIN_MEAN
+from lol_draft.core.samples import median_of
 from lol_draft.dao.build_reads.objectives import first_inhibitors
 from lol_draft.schemas.objectives import FirstInhibitor, InhibitorLane
 
@@ -10,10 +9,6 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 LANES = ("top", "mid", "bot")
-
-
-def _median(clocks: list[int]) -> float | None:
-    return median(clocks) if len(clocks) >= MIN_MEAN else None
 
 
 # `mine`: the team's rows, one per game; `league`: both sides of the games it did not play
@@ -30,8 +25,8 @@ def first_inhibitor(
 
     return FirstInhibitor(
         took=Share(count=len(took), total=len(ours)),
-        clock=_median([t for t, _ in took]),
-        lost_clock=_median([t for t, _ in lost]),
-        league_clock=_median([falls[g][0] for g in {r["game"] for r in league} if g in falls]),
+        clock=median_of([t for t, _ in took]),
+        lost_clock=median_of([t for t, _ in lost]),
+        league_clock=median_of([falls[g][0] for g in {r["game"] for r in league} if g in falls]),
         lanes=[InhibitorLane(lane=x, took=lanes(took, x), lost=lanes(lost, x)) for x in LANES],
     )
