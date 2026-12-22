@@ -46,6 +46,13 @@ Our win chance is tested only on games the model has not seen. Junie read that t
 
 This is why a finding is checked before it is fixed, and a fix is read before it is merged.
 
+## Limits we hit, and what we did
+
+- **Tokens.** Real work uses a lot of them: one day of planning with Junie took [7.8 million](docs/img/2026-12-01-junie-docs-stats.png). On our heaviest backend day we used up our credits. Junie Lite, the lighter model, kept us going and proved good enough for focused reviews and small fixes. For full-time production work we would want a larger allowance.
+- **Long sessions.** Two of Air's big reviews stalled before the end. The problems they had already found were still useful, and a second run with Junie Lite found 14 more. Short, narrow tasks finished far more reliably.
+
+None of this stopped us. It changed how we work: small tasks, a clear question, and the big model only where it pays off.
+
 ## Check it yourself
 
 Every session is a row in the [log](docs/jetbrains.md#log): the task, what the tool did, and what we kept. No GRID files, raw events or IDs appear here.
