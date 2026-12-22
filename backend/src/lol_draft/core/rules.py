@@ -136,7 +136,7 @@ from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKe
 # 86: a player trait's league mean leaves out every game of the team (a lead is zero-sum, so the
 # opponents' rows had read as the team's own lead flipped); an accuracy row of a rate test carries
 # `sample` and `sample_unit`
-EXPORT_VERSION = 86
+EXPORT_VERSION = 87
 
 # `fresh_picks` and `champion_shrink` are reference-only: no served block carries them as `test`;
 # they appear in `/api/reference` and in the text of `ChampionStat.shrunk`.

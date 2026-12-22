@@ -92,6 +92,28 @@ def test_a_mover_shows_his_champions_with_the_other_team(connect: Connect) -> No
     assert [(c.champion, c.games.count, c.games.total) for c in mover.before] == [("Syndra", 3, 3)]
 
 
+def test_before_leaves_out_games_after_the_player_joined(connect: Connect) -> None:
+    db = BuildDb()
+    lanes = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+    for event in ("LCS 2026 Spring", "LCS 2026 Summer", "LCS 2026 Fall"):
+        mid = {"LCS 2026 Spring": "Syndra", "LCS 2026 Fall": "Orianna"}.get(event, "Azir")
+        for _ in range(3):
+            db.game(
+                Side("c9", ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]),
+                Side("tl", [*lanes[:2], mid, *lanes[3:]]),
+                event=event,
+            )
+    with_tl, with_c9 = {"g0", "g1", "g2", "g6", "g7", "g8"}, {"g3", "g4", "g5"}
+    for p in db.players:
+        if (p["game"] in with_tl and p["player"] == "tl-mid") or (
+            p["game"] in with_c9 and p["player"] == "c9-mid"
+        ):
+            p["player"], p["name"] = "mover", "mover"
+    out = players.build(connect(db), "c9", "lcs-2026-summer")
+    mover = next(p for p in out.players if p.name == "mover")
+    assert [(c.champion, c.games.count) for c in mover.before] == [("Syndra", 3)]
+
+
 def test_pool_names_its_source_and_games(build_db: Connection) -> None:
     top = players.build(build_db, "c9", "2026").players[0]
     assert (top.source, top.games) == ("pro_games", 16)
