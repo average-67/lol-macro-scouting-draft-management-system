@@ -25,7 +25,7 @@ function Economy() {
         sub={
           <>
             Where their gold comes from, and which lanes lead.{' '}
-            {e?.gd15 && detailNote(e.gd15.games.total, e.games)}
+            {!side && e?.gd15 && detailNote(e.gd15.games.total, e.games)}
           </>
         }
       />

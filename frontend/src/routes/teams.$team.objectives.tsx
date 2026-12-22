@@ -22,7 +22,7 @@ function Objectives() {
         answer={o}
         filters={['window', 'side']}
         defaultWindow="all"
-        sub={o && detailNote(o.first_turret.took.total, o.games)}
+        sub={!side && o?.turrets[0] ? detailNote(o.turrets[0].took.total, o.games) : undefined}
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}

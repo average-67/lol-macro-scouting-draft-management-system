@@ -17,7 +17,7 @@ from lol_draft.api.deps import (
     SidePartFilter,
     TeamFilters,
 )
-from lol_draft.api.params import Team
+from lol_draft.api.params import Gone, Team
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
@@ -279,13 +279,15 @@ def _pair_routes(r: APIRouter) -> None:
         "`protect`: the opponent's most frequent bans against the team; `target`: the team's "
         "most frequent bans against the opponent (the `opponent_bans` and `team_bans` of "
         "/matchup). Each champion has the player of the current lineup whose pool holds it and "
-        "his 3 likeliest open picks without it (`instead`). A record of past bans, never a "
-        "forecast; the accuracy row `protect` is record_only.",
+        "his 3 likeliest open picks without it and without `gone` (`instead`). A record of past "
+        "bans, never a forecast; the accuracy row `protect` is record_only.",
         response_description="The two ban lists with their replacements.",
     )
-    def lines(f: MatchupFilters, answers: Answers, counters: Counters) -> LinesOut:
+    def lines(
+        f: MatchupFilters, answers: Answers, counters: Counters, gone: Gone = None
+    ) -> LinesOut:
         pair = served(answers, Feature.matchup, MatchupOut, f)
-        return lines_service.build_lines(counters, pair, f.team, f.opponent)
+        return lines_service.build_lines(counters, pair, f.team, f.opponent, frozenset(gone or []))
 
     @r.get(
         "/sheet",

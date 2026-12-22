@@ -69,10 +69,9 @@ function Fact({ name, tone, share, seconds, league }: FactProps) {
 }
 
 export function FirstInhibitor({ first }: { first: Inhibitor }) {
-  const { took, lanes } = first
+  const { took, lost, lanes } = first
   if (took.total === 0)
     return <p className="text-muted-foreground">No inhibitor fell in this window.</p>
-  const lost = { count: took.total - took.count, total: took.total }
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
       <div className="relative aspect-square w-full max-w-72 overflow-hidden rounded-md">

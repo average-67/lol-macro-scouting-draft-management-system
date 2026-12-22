@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { ActionIn, BoardIn, Role } from '@/api/generated'
 import { useBoard, useFearless } from '@/api/generated'
 import { errorOf, ok } from '@/lib/query/api'
-import { useSeriesFeed } from '@/lib/report/series-feed'
+import { keptSeries, useSeriesFeed } from '@/lib/report/series-feed'
 import {
   addAction,
   type BestOf,
@@ -27,9 +27,6 @@ function useBoardFor(body: BoardIn) {
   }
   const post = useEffectEvent(send)
   const key = JSON.stringify(body)
-  const feed = useSeriesFeed((f) => f.set)
-  const publish = useEffectEvent(() => feed(body))
-  useEffect(() => publish(), [key])
   useEffect(() => post(), [key])
   return {
     board: ok(board.data),
@@ -41,10 +38,12 @@ function useBoardFor(body: BoardIn) {
 
 export function useSeries(us: string, them: string) {
   const [pair, setPair] = useState(`${us}|${them}`)
-  const [bestOf, setBestOf] = useState<BestOf>(3)
-  const [games, setGames] = useState<Game[]>(() => newSeries(us, them))
+  const [bestOf, setBestOf] = useState<BestOf>(() => keptSeries(us, them)?.bestOf ?? 3)
+  const [games, setGames] = useState<Game[]>(
+    () => keptSeries(us, them)?.games ?? newSeries(us, them),
+  )
   const [view, setView] = useState<number | null>(null)
-  const [roles, setRoles] = useState<Roles>({})
+  const [roles, setRoles] = useState<Roles>(() => keptSeries(us, them)?.roles ?? {})
   const reset = () => {
     setGames(newSeries(us, them))
     setView(null)
@@ -54,12 +53,15 @@ export function useSeries(us: string, them: string) {
     setPair(`${us}|${them}`)
     reset()
   }
-  const { board, ledger, err, retry } = useBoardFor({
+  const body: BoardIn = {
     teams: [us, them],
     best_of: bestOf,
     game1_holder: games[0].first_pick,
     games,
-  })
+  }
+  const { board, ledger, err, retry } = useBoardFor(body)
+  const keep = useSeriesFeed((f) => f.set)
+  useEffect(() => keep({ body, games, bestOf, roles }), [keep, us, them, games, bestOf, roles])
   const current = games[games.length - 1]
   const shown = Math.min(view ?? games.length - 1, games.length - 1)
   return {

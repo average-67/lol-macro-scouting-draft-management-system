@@ -6,6 +6,7 @@ import pytest
 from lol_draft.core.draft import ORDER
 from lol_draft.core.samples import x_of_n
 from lol_draft.schemas.rules import ActionIn, GameIn, LedgerIn
+from lol_draft.services.draft import ledger as ledger_service
 from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.ledger import build_ledger, cover
 from lol_draft.services.draft.plan import pressure
@@ -211,6 +212,34 @@ def test_plan_has_one_card_per_remaining_game(counts: CounterDao) -> None:
     assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
     assert all(r.top not in r.cover for r in card.stress)
     assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
+
+
+def test_the_plan_counts_a_champion_picked_now_as_gone(
+    counts: CounterDao, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[dict] = []
+    monkeypatch.setattr(ledger_service, "build_plan", lambda *args: seen.append(args[-1]) or {})
+    g1 = full_game(A, B, 1, "Zed", winner=B)
+    bans = ["Zed", "Lux", "Kayn", "Zoe", "Yone", "Jayce"]
+    start = build_ledger(counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1]))
+    own = {c.player: c for c in start.comfort_left[A]}["Alpmid"].champions[0]
+    seen.clear()
+    for champion in ("Teemo", own):
+        live = GameIn(
+            blue=A,
+            red=B,
+            first_pick=A,
+            actions=[
+                *[
+                    ActionIn(kind="ban", team=x, champion=c)
+                    for x, c in zip([A, B] * 3, bans, strict=True)
+                ],
+                ActionIn(kind="pick", team=A, champion=champion),
+            ],
+        )
+        build_ledger(counts, LedgerIn(teams=(A, B), best_of=3, game1_holder=A, games=[g1, live]))
+    before, after = (s[A]["Alpmid"][0] for s in seen)
+    assert after == before - 1
 
 
 def test_pressure_names_the_alone_fewest_open_pool() -> None:

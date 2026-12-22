@@ -34,7 +34,7 @@ test('csv carries x of n for every number', () => {
   const csv = sheetCsv(emptyDraft(), order, known)
   expect(csv.split('\r\n')[0]).toBe('Block,Item,Detail,Count,Total,Sample')
   expect(csv).toContain('Main calls,Azir,Their first ban,12,20,12 of 20 games')
-  expect(csv).toContain('Bans and picks,Olaf,Banned against them by T1,6,10,6 of 10 games')
+  expect(csv).toContain('Bans and picks,Olaf,They banned against T1,6,10,6 of 10 games')
 })
 
 test('hidden block, kept-off item, edited title and order are honoured', () => {
@@ -60,4 +60,10 @@ test('own blocks export and cells are quoted and formula-safe', () => {
   expect(cell('a"b')).toBe('"a""b"')
   expect(toCsv([['x', 1]])).toBe('x,1\r\n')
   expect(entryRows([])).toEqual([])
+})
+
+test('edited tile texts reach the file', () => {
+  const [row] = known.plan.rows
+  const d = { ...emptyDraft(), text: { [`plan/${row.keys?.at(-1)}:name`]: 'Their comfort ban' } }
+  expect(sheetCsv(d, ['plan'], known)).toContain('Their comfort ban')
 })

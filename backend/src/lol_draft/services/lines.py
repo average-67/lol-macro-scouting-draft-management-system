@@ -11,9 +11,10 @@ if TYPE_CHECKING:
 
 
 # the player of `team` whose pool holds the champion, and what he picks with it gone
-def _line(counts: CounterDao, team: str, s: Suggestion) -> Line:
+def _line(counts: CounterDao, team: str, s: Suggestion, gone: frozenset[str]) -> Line:
     owner = pool_owner(counts, team, s.subject)
-    instead = open_picks(counts, owner[1], owner[0], {s.subject}, INSTEAD) if owner else []
+    out = {s.subject, *gone}
+    instead = open_picks(counts, owner[1], owner[0], out, INSTEAD) if owner else []
     return Line(
         champion=s.subject,
         rate=s.rate,
@@ -24,10 +25,16 @@ def _line(counts: CounterDao, team: str, s: Suggestion) -> Line:
 
 
 # the two ban lists of /matchup, each champion with the player it hits and his replacements
-def build_lines(counts: CounterDao, pair: MatchupOut, team: str, opponent: str) -> LinesOut:
+def build_lines(
+    counts: CounterDao,
+    pair: MatchupOut,
+    team: str,
+    opponent: str,
+    gone: frozenset[str] = frozenset(),
+) -> LinesOut:
     return LinesOut(
         window=pair.window,
         games=pair.games,
-        protect=[_line(counts, team, s) for s in pair.opponent_bans],
-        target=[_line(counts, opponent, s) for s in pair.team_bans],
+        protect=[_line(counts, team, s, gone) for s in pair.opponent_bans],
+        target=[_line(counts, opponent, s, gone) for s in pair.team_bans],
     )

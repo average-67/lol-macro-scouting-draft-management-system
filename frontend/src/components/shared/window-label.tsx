@@ -14,11 +14,13 @@ export function WindowLabel({
   games: number
   part?: string
 }) {
-  const { load } = useHistoryGames({ window: windowKey(window) })
+  const { key, load } = useHistoryGames({ window: windowKey(window) })
   return (
     <span>
       {windowLabel(window)}, {part && `${part}, `}
-      <GamesLink load={load}>{gamesLabel(games)}</GamesLink>
+      <GamesLink key={key} load={load}>
+        {gamesLabel(games)}
+      </GamesLink>
     </span>
   )
 }

@@ -1,15 +1,7 @@
 import type { Board, HabitsOut, Role } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
-import {
-  ERRORS,
-  goneOf,
-  isFinished,
-  loserOf,
-  picksOf,
-  poolEffect,
-  sideOf,
-} from '@/lib/draft/series'
+import { ERRORS, goneOf, isFinished, loserOf, poolEffect, sideOf } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import { BanEffect } from './ban-effect'
 import { ChampionPicker } from './champion-picker'
@@ -50,8 +42,8 @@ function NextGame({ s, b, name }: Props & { b: Board }) {
     <div className="mt-3">
       <p className="text-label text-muted-foreground">
         Sides swap: {name(current.red)} on blue, {name(current.blue)} on red.{' '}
-        {name(loserOf(current) as string)} lost, so it picks first.{' '}
-        {b.state.locked.length + picksOf(current).length} champions are locked.
+        {name(loserOf(current) as string)} lost, so it picks first. {b.state.locked.length}{' '}
+        champions are locked.
       </p>
       <Button className="mt-2" onClick={s.nextGame}>
         Start game {s.games.length + 1}

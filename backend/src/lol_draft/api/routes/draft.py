@@ -1,9 +1,7 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 
 from lol_draft.api.deps import Applicable, Counters, Policy
-from lol_draft.api.params import Opponent, Team
+from lol_draft.api.params import Gone, Opponent, Team
 from lol_draft.api.responses import problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
@@ -49,14 +47,7 @@ def router() -> APIRouter:
         opponent: Opponent,
         policy: Policy,
         counters: Counters,
-        gone: Annotated[
-            list[str] | None,
-            Query(
-                description="Champions locked by earlier games of the series (Fearless); "
-                "repeat for several.",
-                examples=[["Ahri", "Rumble"]],
-            ),
-        ] = None,
+        gone: Gone = None,
     ) -> Forecast:
         f = policy.matchup(team, opponent, meta=True)
         return forecast(counters, f.team, f.opponent, gone=frozenset(gone or []))

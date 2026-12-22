@@ -18,6 +18,14 @@ Opponent = Annotated[
         examples=["sample-gaming"],
     ),
 ]
+Gone = Annotated[
+    list[str] | None,
+    Query(
+        description="Champions locked by earlier games of the series (Fearless); repeat for "
+        "several.",
+        examples=[["Ahri", "Rumble"]],
+    ),
+]
 WindowKey = Annotated[
     str | None,
     Query(

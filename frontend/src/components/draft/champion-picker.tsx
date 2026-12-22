@@ -30,6 +30,12 @@ export function ChampionPicker({
       )
       .slice(0, 8)
   }, [q, all])
+  const free = hits.flatMap((c, i) => (gone.has(c.name) ? [] : i))
+  const at = free.includes(hi) ? hi : free[0]
+  const move = (by: 1 | -1) => {
+    const next = by > 0 ? free.find((i) => i > (at ?? -1)) : free.findLast((i) => i < (at ?? 0))
+    if (next !== undefined) setHi(next)
+  }
   const choose = (n: string) => {
     if (gone.has(n)) return
     onChoose(n)
@@ -42,6 +48,7 @@ export function ChampionPicker({
         role="combobox"
         aria-expanded={hits.length > 0}
         aria-controls="champion-hits"
+        aria-activedescendant={at === undefined ? undefined : `champion-hit-${at}`}
         aria-label={`Find a champion to ${kind}`}
         value={q}
         placeholder={`Find a champion to ${kind}`}
@@ -50,10 +57,9 @@ export function ChampionPicker({
           setHi(0)
         }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown')
-            (e.preventDefault(), setHi((h) => Math.min(h + 1, hits.length - 1)))
-          else if (e.key === 'ArrowUp') (e.preventDefault(), setHi((h) => Math.max(h - 1, 0)))
-          else if (e.key === 'Enter' && hits[hi]) choose(hits[hi].name)
+          if (e.key === 'ArrowDown') (e.preventDefault(), move(1))
+          else if (e.key === 'ArrowUp') (e.preventDefault(), move(-1))
+          else if (e.key === 'Enter' && at !== undefined) choose(hits[at].name)
           else if (e.key === 'Escape') setQ('')
         }}
         className="w-full rounded-md border border-input bg-background px-3 py-2"
@@ -67,7 +73,13 @@ export function ChampionPicker({
           {hits.map((c, i) => {
             const why = gone.get(c.name)
             return (
-              <li key={c.name} role="option" aria-selected={i === hi} aria-disabled={!!why}>
+              <li
+                key={c.name}
+                id={`champion-hit-${i}`}
+                role="option"
+                aria-selected={i === at}
+                aria-disabled={!!why}
+              >
                 <button
                   type="button"
                   disabled={!!why}
@@ -75,7 +87,7 @@ export function ChampionPicker({
                   onClick={() => choose(c.name)}
                   className={cn(
                     'flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-left',
-                    i === hi && 'bg-accent',
+                    i === at && 'bg-accent',
                     why && 'cursor-not-allowed opacity-50',
                   )}
                 >

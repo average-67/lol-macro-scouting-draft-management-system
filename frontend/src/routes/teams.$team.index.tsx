@@ -31,7 +31,7 @@ function Start() {
         title={`Scouting ${name}`}
         answer={h}
         games={side || game ? h?.record.games.total : undefined}
-        filters={['window', 'vs', 'side', 'game']}
+        filters={['window', 'side', 'game']}
         defaultWindow="all"
         sub="Start here: what they pick, ban and repeat, and which calls held up."
       />
@@ -40,15 +40,22 @@ function Start() {
         <div className="mt-(--g) grid gap-(--g)">
           <PickChip />
           <RepeatsList h={h} />
-          <HeldCalls team={team} window={h.window.key} />
+          <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">
             <TargetBans h={h} />
-            <LeaguePresence team={team} />
+            <LeaguePresence key={team} team={team} />
           </div>
           <TheirDraft h={h} />
         </div>
       )}
-      <HistoryList team={team} window={window} title="Recent matches" />
+      <HistoryList
+        key={`${team} ${window} ${side} ${game}`}
+        team={team}
+        window={window}
+        side={side}
+        game={game}
+        title="Recent matches"
+      />
     </>
   )
 }
