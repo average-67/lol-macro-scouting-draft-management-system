@@ -56,7 +56,9 @@ def main() -> None:
         items = {
             key: item
             for key, item in _get(f"cdn/{version}/data/en_US/item.json")["data"].items()
-            if item["maps"].get(RIFT) and len(key) == RIFT_ID_LENGTH and item["gold"]["total"]
+            if item["maps"].get(RIFT)
+            and len(key) == RIFT_ID_LENGTH
+            and (item["gold"]["total"] or item["gold"]["purchasable"])
         }
         of = kinds(items)
         for key in sorted(items, reverse=True):

@@ -295,6 +295,10 @@
   "id": "1004",
   "kind": null
  },
+ "Farsight Alteration": {
+  "id": "3363",
+  "kind": null
+ },
  "Fated Ashes": {
   "id": "2508",
   "kind": null
@@ -459,6 +463,10 @@
   "id": "2504",
   "kind": "finished"
  },
+ "Kalista's Black Spear": {
+  "id": "3599",
+  "kind": null
+ },
  "Kindlegem": {
   "id": "3067",
   "kind": null
@@ -599,6 +607,10 @@
   "id": "6701",
   "kind": "finished"
  },
+ "Oracle Lens": {
+  "id": "3364",
+  "kind": null
+ },
  "Overlord's Bloodmail": {
   "id": "2501",
   "kind": "finished"
@@ -703,6 +715,10 @@
   "id": "1027",
   "kind": null
  },
+ "Scarecrow Effigy": {
+  "id": "3330",
+  "kind": null
+ },
  "Scorchclaw Pup": {
   "id": "1101",
   "kind": null
@@ -782,6 +798,10 @@
  "Statikk Shiv": {
   "id": "3087",
   "kind": "finished"
+ },
+ "Stealth Ward": {
+  "id": "3340",
+  "kind": null
  },
  "Steel Sigil": {
   "id": "2019",
