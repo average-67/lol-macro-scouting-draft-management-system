@@ -1,4 +1,4 @@
-import type { ObjectivesOut, Turret, VisionBefore } from '@/api/generated'
+import type { Turret, VisionBefore } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { clock, gamesLabel } from '@/lib/text/format'
-import { type MacroLine, macroLines, TURRET } from './objective-data'
+import { TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
   return (
@@ -80,46 +80,5 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
         ))}
       </ul>
     </Section>
-  )
-}
-
-export function VisionTable({ o }: { o: ObjectivesOut }) {
-  return (
-    <Section title="Dragons and vision" sub="Their average per game beside the league's">
-      <TableWrap>
-        <Table className="min-w-[560px] [&_td]:py-1.5">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Measure</TableHead>
-              <TableHead className="text-right">Them</TableHead>
-              <TableHead className="text-right">League</TableHead>
-              <TableHead className="text-right">Counted</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {macroLines(o).map((l) => (
-              <Line key={l.name} line={l} />
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrap>
-    </Section>
-  )
-}
-
-function Line({ line }: { line: MacroLine }) {
-  return (
-    <TableRow className="h-9 row-live">
-      <TableCell>{line.name}</TableCell>
-      <TableCell className="text-right font-medium">
-        {line.team === null ? 'under 2 games' : (line.teamText ?? line.fmt(line.team))}
-      </TableCell>
-      <TableCell className="text-right text-muted-foreground">
-        {line.league === null ? '—' : line.fmt(line.league)}
-      </TableCell>
-      <TableCell className="text-right">
-        <Share share={line.games} unit={line.unit ?? 'games'} percent />
-      </TableCell>
-    </TableRow>
   )
 }

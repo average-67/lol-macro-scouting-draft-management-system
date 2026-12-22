@@ -4,13 +4,11 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
-import { Section } from '@/components/shared/section'
-import { Kpi, KpiStat, TableWrap, KpiStrip } from '@/components/shared/viz'
+import { Kpi, KpiStat, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { cn } from '@/lib/utils'
 import { percent, xOfN } from '@/lib/stats/count'
-import { solid, isSmall } from '@/lib/stats/shapes'
+import { solid } from '@/lib/stats/shapes'
 import { LaneBars } from './economy-charts'
 import { gold } from './gold'
 import { gamesLabel } from '@/lib/text/format'
@@ -66,15 +64,6 @@ function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
         }))}
         league={rows.map((l) => ({ minute: l.minute, value: l.league_gold_diff! }))}
       />
-      <ul className="mt-2 grid gap-0.5 text-sm">
-        {ladder.map((l) => (
-          <li key={l.minute} className={cn(isSmall(l.games) && 'text-faint')}>
-            {l.minute} min{' '}
-            <span className="num">{l.gold_diff === null ? '—' : gold(l.gold_diff)}</span>{' '}
-            <span className="xn">{xOfN(l.games)}</span>
-          </li>
-        ))}
-      </ul>
     </>
   )
 }
@@ -181,76 +170,6 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
   )
 }
 
-function LaneTable({ roles }: { roles: EconomyOut['roles'] }) {
-  return (
-    <Section
-      title="Lane gold at 15:00"
-      sub="Mean gold against the opposing laner; the games are those with a value"
-    >
-      <TableWrap>
-        <table className="w-full min-w-[420px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Role</th>
-              <th className="py-1.5 text-right font-medium">Gold lead</th>
-              <th className="py-1.5 text-right font-medium">Games</th>
-            </tr>
-          </thead>
-          <tbody>
-            {roles.map((r) => (
-              <tr key={r.role} className="h-9 border-b border-border row-live">
-                <td className="capitalize">{r.role}</td>
-                <td className="text-right font-medium text-gold">
-                  {r.gold_diff_15 === null ? '—' : gold(r.gold_diff_15)}
-                </td>
-                <td className="xn text-right">{gamesLabel(r.games)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
-    </Section>
-  )
-}
-
-function CsTable({ players }: { players: EconomyOut['players'] }) {
-  return (
-    <Section
-      title="Creep score per minute at 15:00"
-      sub="Each role's main player against the league's players in that role"
-    >
-      <TableWrap>
-        <table className="w-full min-w-[560px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Role</th>
-              <th className="py-1.5 font-medium">Player</th>
-              <th className="py-1.5 text-right font-medium">Them</th>
-              <th className="py-1.5 text-right font-medium">League in role</th>
-              <th className="py-1.5 text-right font-medium">Games</th>
-            </tr>
-          </thead>
-          <tbody>
-            {players.map((p) => (
-              <tr key={p.role} className="h-9 border-b border-border row-live">
-                <td className="capitalize">{p.role}</td>
-                <td>{p.name}</td>
-                <td className="text-right font-medium">
-                  {p.cs_per_min_15 === null ? 'under 2 games' : p.cs_per_min_15.toFixed(1)}
-                </td>
-                <td className="text-right text-muted-foreground">
-                  {p.league_cs_per_min_15 === null ? '—' : p.league_cs_per_min_15.toFixed(1)}
-                </td>
-                <td className="xn text-right">{gamesLabel(p.games)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
-    </Section>
-  )
-}
-
 export function EconomyBody({ e }: { e: EconomyOut }) {
   return (
     <>
@@ -260,8 +179,6 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
       />
       <EconomyKpis e={e} />
       <EconomyBlocks e={e} />
-      <LaneTable roles={e.roles} />
-      <CsTable players={e.players} />
     </>
   )
 }
