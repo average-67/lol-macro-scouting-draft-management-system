@@ -37,13 +37,18 @@ def run_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+# the build database, read through the sources and the first day of the settings
+def _open(build_db: Path) -> Engine:
+    scope = Settings.from_env()
+    Sources.use(scope.sources, scope.since, scope.pages)
+    return connect(build_db, read_only=True, limit=BUILD_LIMIT)
+
+
 def run_evaluate(args: argparse.Namespace) -> int:
     if export_build.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
-    scope = Settings.from_env()
-    Sources.use(scope.sources, scope.since, scope.page_leagues)
-    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
+    build = _open(args.build)
     try:
         suite = run_suite(build, args.workers, roles=True)
     finally:
@@ -91,9 +96,7 @@ def run_export(args: argparse.Namespace) -> int:
     if export_build.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
-    scope = Settings.from_env()
-    Sources.use(scope.sources, scope.since, scope.page_leagues)
-    build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
+    build = _open(args.build)
     try:
         evaluation = cached_evaluation(args.build, build, args.workers)
         manifest = export_build.run(build, args.out, evaluation, args.workers)

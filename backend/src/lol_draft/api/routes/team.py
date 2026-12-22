@@ -17,7 +17,7 @@ from lol_draft.api.deps import (
     SidePartFilter,
     TeamFilters,
 )
-from lol_draft.api.params import TeamPath
+from lol_draft.api.params import Team
 from lol_draft.api.policy import Filters, Matchup
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
@@ -341,7 +341,7 @@ def _record_routes(r: APIRouter) -> None:
         response_description="The replay.",
     )
     def replay(
-        team: TeamPath,
+        team: Team,
         policy: Policy,
         answers: Answers,
         series: Annotated[

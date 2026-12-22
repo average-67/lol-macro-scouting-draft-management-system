@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from lol_draft.api.deps import Applicable, Counters, Policy
-from lol_draft.api.params import Opponent, TeamPath
+from lol_draft.api.params import Opponent, Team
 from lol_draft.api.responses import problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
@@ -45,7 +45,7 @@ def router() -> APIRouter:
         | problem(422, "the opponent is the team itself", ErrorCode.same_team),
     )
     def forecast_route(
-        team: TeamPath,
+        team: Team,
         opponent: Opponent,
         policy: Policy,
         counters: Counters,

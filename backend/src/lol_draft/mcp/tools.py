@@ -1,8 +1,5 @@
-from dataclasses import dataclass, field
-
+from lol_draft.mcp.tool import Prop, Tool
 from lol_draft.schemas.enums import HistoryHow
-
-type Prop = dict[str, object]
 
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
@@ -18,30 +15,6 @@ ROLE: Prop = {
     "enum": ["top", "jungle", "mid", "bot", "support"],
     "description": "Only this role.",
 }
-
-
-@dataclass(frozen=True)
-class Tool:
-    name: str
-    description: str
-    path: str
-    properties: dict[str, Prop] = field(default_factory=dict)
-    required: tuple[str, ...] = ()
-    count_note: str | None = "Every share comes as count of total; the client greys a small total."
-
-    def schema(self) -> dict[str, object]:
-        return {
-            "name": self.name,
-            "description": f"{self.description} {self.count_note}"
-            if self.count_note
-            else self.description,
-            "inputSchema": {
-                "type": "object",
-                "properties": self.properties,
-                "required": list(self.required),
-                "additionalProperties": False,
-            },
-        }
 
 
 def _team(

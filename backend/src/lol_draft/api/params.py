@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import Path, Query
+from fastapi import Path as PathParam
+from fastapi import Query
 
 from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
-TeamPath = Annotated[str, Path(max_length=40, description=TEAM, examples=["example-esports"])]
+Team = Annotated[str, PathParam(max_length=40, description=TEAM, examples=["example-esports"])]
 Opponent = Annotated[
     str,
     Query(
@@ -37,7 +38,7 @@ GameNumber = Annotated[
         ge=1, le=5, description="Only this game of the series, 1-5; not with side.", examples=[1]
     ),
 ]
-PlayerName = Annotated[
+PlayerQuery = Annotated[
     str | None,
     Query(
         max_length=40,
@@ -45,18 +46,18 @@ PlayerName = Annotated[
         "empty lists, not an error.",
     ),
 ]
-RoleCut = Annotated[
+RoleQuery = Annotated[
     Role | None,
     Query(description="Only this role's rows, a `roles` value of /filters."),
 ]
-ChampionName = Annotated[
+ChampionQuery = Annotated[
     str | None,
     Query(
         max_length=40,
         description="Only the pool rows on this champion; players without it are left out.",
     ),
 ]
-SideOnly = Annotated[Side | None, Query(description="Only the team's games on this side.")]
+SideQuery = Annotated[Side | None, Query(description="Only the team's games on this side.")]
 SideFilter = Annotated[
     Side | None, Query(description="Only the team's games on this side; not with game_number.")
 ]

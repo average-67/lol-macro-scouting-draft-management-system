@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from lol_draft.api.app import contract, create_app, warm
-from lol_draft.core.settings import CONTRACT, EVALUATION_MD, TITLE, Settings
+from lol_draft.core.game import EVALUATES, GAME, NAME, PORT, TITLE
+from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
 
@@ -33,7 +34,7 @@ def run_openapi(args: argparse.Namespace) -> int:
         args.out.write_text(text, encoding="utf-8")
         return 0
     if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
-        log.error("%s is out of date: run `uv run lol-draft openapi`", args.out)
+        log.error("%s is out of date: run `uv run %s openapi`", args.out, NAME)
         return 1
     return 0
 
@@ -43,7 +44,7 @@ def run_serve(args: argparse.Namespace) -> int:
     if args.data:
         settings = dataclasses.replace(settings, app_db=args.data)
     if not settings.app_db.is_file():
-        sys.stderr.write(f"{settings.app_db} not found: run `lol-draft export` first\n")
+        sys.stderr.write(f"{settings.app_db} not found: run `{NAME} export` first\n")
         return 1
     engine = connect(settings.app_db, read_only=True)
     try:
@@ -88,15 +89,14 @@ def run_open_access(args: argparse.Namespace) -> int:
     return 0
 
 
-# worker processes by default: more than 4 run the main process no faster and, at about 1.5 GB
-# each, swap on a 16 GB machine
+# default worker processes, from peak memory under a 6 GB cap
 WORKERS = 6
 WORKERS_HELP = f"worker processes (default {WORKERS}; 1 runs in one process)"
 
 
 def parser() -> argparse.ArgumentParser:
     settings = Settings.from_env()
-    root = argparse.ArgumentParser(prog="lol-draft")
+    root = argparse.ArgumentParser(prog=NAME)
     sub = root.add_subparsers(dest="command", required=True)
     p = sub.add_parser("ingest", help="read the GRID data into the build database")
     p.add_argument("--data", type=Path, default=settings.data_dir)
@@ -109,9 +109,7 @@ def parser() -> argparse.ArgumentParser:
         help="the Open Access series states, a second source (skipped when the folder is missing)",
     )
     p.set_defaults(run=_job("run_ingest"))
-    f = sub.add_parser(
-        "evaluate", help="score the draft lists for the export's reference and docs/evaluation.md"
-    )
+    f = sub.add_parser("evaluate", help=EVALUATES)
     f.add_argument("--build", type=Path, default=settings.build_db)
     f.add_argument("--markdown", type=Path, default=EVALUATION_MD)
     f.add_argument("--workers", type=int, default=WORKERS, help=WORKERS_HELP)
@@ -133,25 +131,26 @@ def parser() -> argparse.ArgumentParser:
         help="the app database (default: LOL_DRAFT_APP_DB, else backend/data/app.duckdb)",
     )
     v.add_argument("--host", default="127.0.0.1")
-    v.add_argument("--port", type=int, default=8100)
+    v.add_argument("--port", type=int, default=PORT)
     v.set_defaults(run=run_serve)
     m = sub.add_parser(
         "mcp", help="serve the read endpoints as MCP tools over stdio, for a running `serve`"
     )
     m.add_argument(
-        "--api", default=None, help="the API address (default: LOL_DRAFT_API, else :8100)"
+        "--api", default=None, help=f"the API address (default: LOL_DRAFT_API, else :{PORT})"
     )
     m.set_defaults(run=run_mcp)
     a = sub.add_parser(
         "open-access",
-        help="download League of Legends GRID Open Access data outside the repo (sync), or show it",
+        help=f"download {GAME} GRID Open Access data outside the repo (sync), or show it",
     )
     a.add_argument("action", choices=("sync", "status"))
     a.add_argument(
         "--dir",
         type=Path,
         default=None,
-        help="where the data goes (default: GRID_OA_DIR/lol, else ../grid-open-access/lol)",
+        help=f"where the data goes (default: GRID_OA_DIR/{TITLE}, "
+        f"else ../grid-open-access/{TITLE})",
     )
     a.add_argument(
         "--since",
@@ -166,7 +165,6 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
     args = parser().parse_args(argv)
     command: Command = args.run
     return command(args)

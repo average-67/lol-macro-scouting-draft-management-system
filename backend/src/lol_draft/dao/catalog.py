@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from lol_draft.core.errors import NotFound
+from lol_draft.core.game import NAME
 from lol_draft.core.rules import EXPORT_VERSION
 from lol_draft.core.windows import ALL, PATCHES, is_range, patch_range, window_scope
 from lol_draft.dao.answers import AnswerDao, team_key
@@ -53,7 +54,7 @@ class Catalog:
             return
         msg = (
             f"the app database was exported as version {got}, this code reads version "
-            f"{EXPORT_VERSION}: re-run `uv run lol-draft export`"
+            f"{EXPORT_VERSION}: re-run `uv run {NAME} export`"
         )
         raise RuntimeError(msg)
 

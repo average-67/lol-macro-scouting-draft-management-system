@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from lol_draft.api.deps import Answers, Applicable, CatalogDep, Policy
-from lol_draft.api.params import TeamPath, WindowKey
+from lol_draft.api.params import Team, WindowKey
 from lol_draft.api.responses import problem
 from lol_draft.core.errors import NotFound
 from lol_draft.dao.answers import WHOLE_KEY
@@ -119,7 +119,7 @@ def scoped() -> APIRouter:
         | problem(422, "a value over its length limit", ErrorCode.invalid_request),
     )
     def filters(
-        team: TeamPath, catalog: CatalogDep, policy: Policy, window: WindowKey = None
+        team: Team, catalog: CatalogDep, policy: Policy, window: WindowKey = None
     ) -> FiltersOut:
         f = policy.filters(team, window, None, meta=True)
         return catalog.filter_values(team, f.window, f.games, f.named)

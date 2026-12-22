@@ -12,7 +12,7 @@ THIN = 8  # fewer chances than this is a thin sample: the client greys it, the A
 HISTORY_NOTE = "History, never a forecast."
 
 
-# what a held-out test found, inside `lol-draft evaluate` and the export; never on the API
+# what a held-out test found, inside `evaluate` and the export; never on the API
 class Evidence(StrEnum):
     repeats = "repeats"
     history = "history"
