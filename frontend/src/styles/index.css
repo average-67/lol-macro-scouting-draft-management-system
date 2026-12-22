@@ -10,11 +10,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --shadow-1: 0 0 #0000;
-  --shadow-2: 0 1px 1px rgb(var(--shadow-ink) / 0.05), 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05);
-  --shadow-3: 0 2px 2px rgb(var(--shadow-ink) / 0.05), 0 4px 4px rgb(var(--shadow-ink) / 0.05), 0 8px 8px rgb(var(--shadow-ink) / 0.05), 0 16px 16px rgb(var(--shadow-ink) / 0.05), 0 32px 32px rgb(var(--shadow-ink) / 0.05);
+  --shadow-1: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25), 0 10px 24px -12px rgb(var(--shadow-ink) / 0.45);
+  --shadow-2: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 2px 4px rgb(var(--shadow-ink) / 0.25), 0 18px 36px -14px rgb(var(--shadow-ink) / 0.55);
+  --shadow-3: inset 0 1px 0 var(--rim), inset 0 -2px 0 var(--bevel), 0 4px 8px rgb(var(--shadow-ink) / 0.25), 0 28px 56px -18px rgb(var(--shadow-ink) / 0.65);
 }
-:root:not([data-theme="light"]) { --shadow-float: black 5px 7px 10px -10px; --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --shadow-3: 0 0 #0000; --lift-bg: var(--raised); }
+:root { --g: 16px; --dur-fast: 120ms; --dur: 200ms; --dur-slow: 400ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hard: #000000; --rim: rgb(255 255 255 / 0.07); --bevel: rgb(0 0 0 / 0.35); --shadow-ink: 0 0 0; --shadow-hard: var(--shadow-1); --shadow-float: var(--shadow-2); }
+:root:not([data-theme="light"]) { --lift-bg: var(--raised); }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -44,6 +45,7 @@
   --color-scroll-hover: var(--scroll-hover);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
+  --color-bar: var(--bar);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
@@ -64,30 +66,34 @@
   --color-negative: var(--negative);
   --color-track: var(--track);
 
-  --radius-chip: 999px;
-  --radius-sm: 8px;
+  --radius-chip: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 20px;
-  --radius-xl: 20px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
-  --text-body: 14px;
+  --text-xs: calc(12px * var(--fs, 1));
+  --text-sm: calc(14px * var(--fs, 1));
+  --text-base: calc(16px * var(--fs, 1));
+  --text-lg: calc(18px * var(--fs, 1));
+  --text-caption: calc(12px * var(--fs, 1));
+  --text-caption--line-height: calc(16px * var(--fs, 1));
+  --text-label: calc(12px * var(--fs, 1));
+  --text-label--line-height: calc(16px * var(--fs, 1));
+  --text-body: calc(14px * var(--fs, 1));
   --text-body--line-height: 1.45;
-  --text-section: 15px;
-  --text-section--line-height: 22px;
-  --text-kpi: 20px;
-  --text-kpi--line-height: 24px;
-  --text-page: 28px;
-  --text-page--line-height: 34px;
-  --text-answer: 32px;
-  --text-answer--line-height: 38px;
+  --text-section: calc(16px * var(--fs, 1));
+  --text-section--line-height: calc(22px * var(--fs, 1));
+  --text-kpi: calc(28px * var(--fs, 1));
+  --text-kpi--line-height: calc(32px * var(--fs, 1));
+  --text-page: calc(40px * var(--fs, 1));
+  --text-page--line-height: calc(44px * var(--fs, 1));
+  --text-answer: calc(28px * var(--fs, 1));
+  --text-answer--line-height: calc(32px * var(--fs, 1));
 }
 
-:root,
-html[data-game="lol"][data-theme="light"] .dark-panel {
+:root {
   --snow: var(--ink-12);
 
   --badge-1: #e0558f;
@@ -123,14 +129,8 @@ html[data-game="lol"][data-theme="light"] .dark-panel {
   --border: var(--ink-6);
   --line-strong: var(--ink-7);
   --input: var(--ink-8);
-  --scroll: var(--ink-6);
-  --scroll-hover: var(--ink-7);
-  --scroll-firefox: var(--ink-7);
-  --ring: #6aa8ff;
   --track: var(--ink-5);
 
-  --positive: #56c68c;
-  --negative: #f59896;
   --destructive: var(--negative);
 
   --chart-1: var(--ink-11);
@@ -139,206 +139,146 @@ html[data-game="lol"][data-theme="light"] .dark-panel {
   --chart-4: var(--ink-7);
   --chart-5: var(--ink-5);
 
-  --radius: 0.5rem;
+  --radius: 8px;
   --lift-bg: var(--card);
-  --card-shadow: 0 0 #0000;
   color-scheme: dark;
 }
 
+/* Colours (docs/design.md): teal = accent, blue = blue side, soft red = red side */
 [data-game="lol"] {
-  --ink-1: #0a1428;
-  --ink-2: #111c2e;
-  --ink-3: #1a2636;
-  --ink-4: #0a323c;
-  --ink-5: #1e2d40;
-  --ink-6: #2c3548;
-  --ink-7: #3c4a60;
-  --ink-8: #5b6a80;
-  --ink-9: #785a28;
-  --ink-10: #96a0b0;
-  --ink-11: #c3cbd7;
-  --ink-12: #f0e6d2;
-  --primary: #0ac8b9;
-  --primary-foreground: #010a13;
-  --accent-text: #0ac8b9;
-  --accent-tint: rgb(10 200 185 / 0.12);
-  --brand: #0ac8b9;
-  --brand-2: #0ac8b9;
-  --brand-3: #0397ab;
-  --side-1: #0ac8b9;
-  --side-2: #e84057;
-  --gold: #c8aa6e;
-  --chart-1: #0ac8b9;
-  --chart-2: #c8aa6e;
-  --chart-3: #0397ab;
-}
-
-html[data-game="lol"]:not([data-theme="light"]),
-html[data-game="lol"][data-theme="light"] .dark-panel {
-  --ink-1: #000000;
-  --ink-2: #0b0b0d;
-  --ink-3: #151518;
-  --ink-4: #0a323c;
-  --stripe: #1c1c1f;
-  --ink-5: #2a3644;
-  --ink-6: #1f1f23;
-  --ink-7: #445466;
-  --ink-8: #607186;
-  --ink-9: #7a8a9e;
-  --ink-10: #868e99;
-  --ink-11: #b4bac2;
-  --ink-12: #eef0f3;
-  --scroll: #2e2e30;
-  --scroll-hover: #4b4b4c;
-  --scroll-firefox: #3d3d3f;
+  --ink-1: #04070d;
+  --ink-2: #0a1019;
+  --ink-3: #121a26;
+  --ink-4: #1c2838;
+  --ink-5: #202d3e;
+  --ink-6: #263549;
+  --ink-7: #3a4d66;
+  --ink-8: #566a84;
+  --ink-9: #8495ab;
+  --ink-10: #8495ab;
+  --ink-11: #aab7c8;
+  --ink-12: #ecf1f7;
+  --stripe: #0d1520;
+  --hard: #000000;
+  --scroll: var(--ink-6);
+  --scroll-hover: var(--ink-7);
+  --scroll-firefox: var(--ink-7);
   --primary: #0be0cf;
-  --primary-foreground: #05080c;
+  --primary-foreground: #04070d;
   --accent-text: #0be0cf;
-  --accent-tint: rgb(11 224 207 / 0.12);
+  --accent-tint: rgb(11 224 207 / 0.1);
   --brand: #0be0cf;
-  --brand-2: #eef0f3;
-  --brand-3: #0397ab;
-  --side-1: #0397ab;
-  --side-2: #0be0cf;
+  --brand-2: #ecf1f7;
+  --side-1: #5aa9ff;
+  --side-2: #ff7a85;
   --gold: #dfc590;
   --chart-1: #0be0cf;
-  --chart-2: #2ee6c5;
+  --chart-2: #5aa9ff;
   --chart-3: #dfc590;
+  --chart-4: #3f7fae;
+  --chart-5: var(--ink-9);
   --positive: #5bd68a;
+  --negative: #f59896;
   --ring: #dfc590;
-  --track: var(--ink-3);
+  --track: #202d3e;
+}
+html[data-game="lol"][data-theme="light"] {
+  --shadow-ink: 12 20 32;
+  --ink-1: #eef2f6;
+  --ink-2: #ffffff;
+  --ink-3: #e4eaf1;
+  --ink-4: #d8e0ea;
+  --ink-5: #cfd9e4;
+  --ink-6: #c0ccd9;
+  --ink-7: #a7b6c6;
+  --ink-8: #6f8196;
+  --ink-9: #4a596b;
+  --ink-10: #4a596b;
+  --ink-11: #2c3a4b;
+  --ink-12: #070d16;
+  --stripe: #e9eef4;
+  --hard: #c0ccd9;
+  --rim: rgb(255 255 255 / 0.8);
+  --bevel: rgb(12 20 32 / 0.1);
+  --snow: #93a4b6;
+  --scroll: var(--input);
+  --scroll-hover: var(--faint);
+  --scroll-firefox: var(--input);
+  --primary: #006b64;
+  --primary-foreground: #ffffff;
+  --accent-text: #005a54;
+  --accent-tint: rgb(0 107 100 / 0.08);
+  --brand: #006b64;
+  --brand-2: #070d16;
+  --side-1: #1a5fb4;
+  --side-2: #ad2338;
+  --gold: #6b5219;
+  --chart-1: #006b64;
+  --chart-2: #1a5fb4;
+  --chart-3: #6b5219;
+  --chart-4: #7fa6cf;
+  --chart-5: var(--ink-9);
+  --positive: #17583a;
+  --negative: #8f2819;
+  --ring: #6b5219;
+  --track: #cfd9e4;
 }
 
 [data-theme="light"] {
   --grain-strength: 0.1;
-  --card-shadow: rgb(var(--shadow-ink) / 100%) 5px 5px 20px -5px;
-  --snow: #9fb4c8;
-  --ring: #2f6fd6;
-  --positive: #1f8a55;
-  --negative: #c0392b;
   color-scheme: light;
 }
-
-[data-game="lol"][data-theme="light"] {
-  --scroll: var(--input);
-  --scroll-hover: var(--faint);
-  --scroll-firefox: var(--input);
-  --shadow-ink: 10 20 40;
-  --shadow-float: rgb(var(--shadow-ink) / 100%) 5px 7px 10px -10px;
-  --ink-1: #f3f6f9;
-  --ink-2: #ffffff;
-  --ink-3: #eaf0f4;
-  --ink-4: #e1f3f2;
-  --ink-5: #dfe5eb;
-  --ink-6: #d9e0e7;
-  --ink-7: #bfc9d3;
-  --ink-8: #8593a3;
-  --ink-9: #785a28;
-  --ink-10: #5c6878;
-  --ink-11: #3a4656;
-  --ink-12: #0a1428;
-  --primary: #007c8a;
-  --primary-foreground: #ffffff;
-  --accent-text: #007c8a;
-  --accent-tint: rgb(3 151 171 / 0.1);
-  --brand: #007c8a;
-  --brand-2: #007c8a;
-  --brand-3: #0ac8b9;
-  --side-1: #0397ab;
-  --side-2: #d13650;
-  --gold: #8a6a2e;
-  --chart-1: #0397ab;
-  --chart-2: #b08d4a;
-  --chart-3: #6fc7c9;
-}
-
-html[data-game="lol"][data-theme="light"] {
-  --shadow-ink: 15 25 35;
-  --snow: #ffffff;
-  --ink-1: #c9d6e3;
-  --ink-2: #f4f7fa;
-  --ink-3: #e4ebf2;
-  --ink-4: #e1f3f2;
-  --ink-5: #d3dde7;
-  --ink-6: #b4c4d4;
-  --ink-7: #a9bbcd;
-  --ink-8: #647282;
-  --ink-9: #5f7186;
-  --ink-10: #4d5b6a;
-  --ink-11: #3f4c59;
-  --ink-12: #0f1923;
-  --primary: #007c8a;
-  --primary-foreground: #ffffff;
-  --accent-text: #005f6a;
-  --accent-tint: rgb(0 124 138 / 0.08);
-  --brand: #007c8a;
-  --brand-2: #0f1923;
-  --brand-3: #0397ab;
-  --side-1: #005a82;
-  --side-2: #007c8a;
-  --gold: #6e5220;
-  --chart-1: #0397ab;
-  --chart-2: #086456;
-  --chart-3: #b08d4a;
-  --ring: #8a6a2e;
-  --positive: #11683b;
-  --negative: #a8301f;
-  --font-weight-medium: 550;
-  --font-weight-semibold: 650;
-  font-weight: 450;
-}
-
-html[data-game="lol"][data-theme="light"] .dark-panel { color: var(--foreground); --lift-bg: var(--raised); }
-html[data-game="lol"][data-theme="light"] :is(.dark-panel, .paper) { --font-weight-medium: 500; --font-weight-semibold: 600; font-weight: 400; }
-html[data-game="lol"][data-theme="light"] .bg-card.rounded-lg { border-width: 1px; box-shadow: none; }
-html[data-game="lol"][data-theme="light"] .dark-panel .logo-dark { display: inline; }
-html[data-game="lol"][data-theme="light"] .dark-panel .logo-light { display: none; }
 
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }
-[data-theme="light"] .logo-light { display: inline; }
 .pin { position: sticky; top: calc(var(--pin-top, 0px) + 12px); z-index: 30; }
 .pin::before { content: ""; position: absolute; inset: -12px 0; z-index: -1; pointer-events: none; opacity: 0; translate: 0 -10px; scale: 0.98; transform-origin: top; transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); box-shadow: var(--shadow-float); }
-@media (min-width: 1024px) { .pin { padding-inline: 12px; } }
+@media (min-width: 1024px) { .pin::before { inset-inline: -12px; } }
 @media (max-width: 1023px) { .pin { --pin-top: 57px; } .pin::before { inset-inline: -24px; } }
+@media (max-width: 639px) { .pin::before { inset-inline: -16px; } }  /* the page padding on a phone: the panel meets the screen edges, no sideways scroll */
 .pin[data-stuck]::before { opacity: 1; translate: none; scale: none; }
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media print { .pin { position: static; } }
+[data-theme="light"] .logo-light { display: inline; }
 
 @layer base {
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
-  *, ::before, ::after { corner-shape: squircle; }
-  :is(.rounded-full, .rounded-chip) { corner-shape: round; }
   @supports (-moz-appearance: none) { * { scrollbar-color: var(--scroll-firefox) transparent; } }
   @media (pointer: fine) { html { scrollbar-width: none; } }
-  html, body { overflow-x: clip; }
   :where(table.border-collapse) :where(th, td) + :where(th, td) { padding-inline-start: 1rem; }
   body { @apply bg-background text-foreground font-sans text-body antialiased; font-variant-numeric: tabular-nums; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -5; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
-  h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -20; pointer-events: none; background-image: var(--grain); opacity: var(--grain-strength); }
+  h1, h2, h3 { font-family: var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
+  h2, h3 { letter-spacing: -0.02em; }
   .paper :is(h1, h2, h3) { font-family: var(--font-sans); letter-spacing: normal; }
   .xn { font-size: var(--text-label); color: var(--muted-foreground); }
 }
 
 @layer components {
-  .bar-fill { transition: width 300ms ease-out; }
-  .row-live { transition: background-color 120ms; }
+  .bar-fill { transition: width var(--dur-slow) var(--ease); }
+  .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
+  .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
+  .row-live { transition: background-color var(--dur-fast); }
   .row-live:hover { background: var(--accent-tint); }
-  .lift { transition: translate 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease; }
-  @media (hover: hover) and (pointer: fine) { .lift:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } }
+  .lift { transition: translate var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .lift:hover { translate: 0 -2px; box-shadow: var(--shadow-2); border-color: var(--line-strong); background-color: var(--lift-bg); } .lift:active { translate: 0 1px; box-shadow: inset 0 1px 0 var(--rim), inset 0 -1px 0 var(--bevel), 0 1px 2px rgb(var(--shadow-ink) / 0.25); } }
 }
 
-.bg-card.rounded-lg:not([data-card="off"]) { 
-  border-width: 1px 0 0;
-  box-shadow: var(--card-shadow);
-}
-.bg-card.rounded-lg[data-border="full"] { border-width: revert-layer; }
-.bg-card.rounded-lg:is(.ring-1, .ring-2) { box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), var(--card-shadow); }
+.bg-card.rounded-lg { border-width: 1px; box-shadow: var(--shadow-hard); }
+.press { border: 1px solid var(--border); }
+.press:hover { border-color: var(--brand); }
+.press[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background-color: var(--accent-tint); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
+@media (width >= 64rem) { :root { --g: 24px; } }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+html[data-size="large"] { --fs: 1.125; }
+html[data-size="larger"] { --fs: 1.25; }
+/* links inside running text are underlined so colour is not the only cue */
+main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media print {
   @page {
@@ -354,4 +294,43 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   main { max-width: none !important; padding: 0 !important; }
   main > :not(.paper, .page-in), main > .page-in > :not(.paper) { display: none !important; }
   h2, h3 { break-after: avoid; }
+}
+
+[data-game="lol"] h1 {
+  text-shadow: 3px 3px 0 var(--hard);
+}
+
+html[data-game="lol"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+@media (prefers-contrast: more) { html[data-game="lol"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
+html[data-game="lol"][data-palette="safe"] { --side-2: #ff9e3d; --chart-1: #ff9e3d; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="lol"][data-theme="light"][data-palette="safe"] { --side-2: #9a4a00; --chart-1: #9a4a00; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
+
+/* last in the file so they win over the theme blocks */
+.nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
+.nav-item[aria-current="page"] > svg, .nav-item:hover > svg { color: var(--brand-2); }
+.nav-item[aria-current="page"] .nav-tile { background: var(--brand); border-color: var(--brand); color: var(--primary-foreground); }
+.nav-item:not([aria-current="page"]):hover .nav-tile { border-color: var(--brand); color: var(--foreground); }
+.nav-item:not([aria-current="page"]):hover { background: var(--accent-tint); }
+
+/* colour-blind colours: grey to white, so the orange and blue side marks never blend into the heat */
+:root {
+  --heat-1: color-mix(in oklab, var(--chart-1) 45%, var(--card));
+  --heat-2: var(--chart-1);
+  --heat-3: color-mix(in oklab, var(--brand-2) 30%, var(--chart-1));
+  --heat-4: color-mix(in oklab, var(--foreground) 40%, var(--chart-1));
+}
+html[data-palette="safe"] { --heat-1: var(--ink-5); --heat-2: var(--ink-8); --heat-3: var(--ink-10); --heat-4: var(--ink-11); }
+
+:root { --rail-dur: 420ms; --rail-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+.rail-fade { transition: opacity 260ms var(--rail-ease) 180ms; }
+[data-rail] .rail-fade { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.rail-line { opacity: 0; transition: opacity 120ms ease-out; }
+[data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
+
+:root { --bar: var(--primary); }
+
+@media (width < 96rem) {
+  html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }
+  html:is([data-size="large"], [data-size="larger"]) main .xl\:grid-cols-12 > * { grid-column: auto; }
+  html[data-size="larger"] main :is(.lg\:grid-cols-4, .lg\:grid-cols-3) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
