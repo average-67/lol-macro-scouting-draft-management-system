@@ -1,15 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { usePlaces } from '@/hooks/use-place'
 import { Ext, LegalPage } from '@/components/legal/legal-page'
 import { APP } from '@/lib/game/app'
-import { GRID_LINE, gridNotice, placesCredit, REPO, riotNotice } from '@/lib/text/notices'
+import { GRID_LINE, gridNotice, REPO, riotNotice } from '@/lib/text/notices'
 
 export const Route = createFileRoute('/terms')({ component: Terms })
 
 function Terms() {
   const cut = useDataCut()
-  const places = usePlaces()
   return (
     <LegalPage
       title="Terms"
@@ -49,7 +47,6 @@ function Terms() {
                 <strong>Champion, item and map images</strong> come from Riot's Data Dragon and
                 belong to Riot Games.
               </li>
-              {places && <li>{placesCredit(places)}</li>}
               <li>
                 <strong>Team names and logos</strong> belong to their teams and are shown only to
                 identify them. A team can ask us to remove its logo.

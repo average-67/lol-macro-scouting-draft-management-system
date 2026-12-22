@@ -1,4 +1,4 @@
-import type { HealthOut, PlayerPlacesOut } from '@/api/generated'
+import type { HealthOut } from '@/api/generated'
 
 export const GRID_LINE = 'Official Riot Esports Data powered by GRID'
 export const gridNotice = (app: string) =>
@@ -11,8 +11,6 @@ export const LICENCE =
   'Match data by GRID (© GRID eSports GmbH, Riot Games; © 2026 Cloud9 Esports), for this hackathon only, results and statistics only.'
 export const REPO = 'https://github.com/average-67/lol-macro-scouting-draft-management-system'
 export const CREDIT = 'League of Legends and its images (Data Dragon) belong to Riot Games.'
-export const placesCredit = (places: PlayerPlacesOut) =>
-  `Player countries: ${places.source}, as of ${places.fetched}.`
 
 export const dataCut = (cut: HealthOut) =>
   cut.status === 'ok'

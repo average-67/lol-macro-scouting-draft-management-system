@@ -2,9 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDataCut } from '@/hooks/use-data-cut'
-import { usePlaces } from '@/hooks/use-place'
 import { APP } from '@/lib/game/app'
-import { placesCredit, REPO } from '@/lib/text/notices'
+import { REPO } from '@/lib/text/notices'
 
 const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
   <Link to={to} className="text-accent-text hover:underline">
@@ -14,16 +13,10 @@ const link = (to: '/accuracy' | '/privacy' | '/terms', text: string) => (
 
 function useQuestions(): { q: string; a: ReactNode }[] {
   const cut = useDataCut()
-  const places = usePlaces()
   return [
     {
       q: 'Where does the data come from?',
-      a: (
-        <>
-          Official pro matches recorded by GRID for the Cloud9 × JetBrains hackathon. {cut}{' '}
-          {places && placesCredit(places)}
-        </>
-      ),
+      a: <>Official pro matches recorded by GRID for the Cloud9 × JetBrains hackathon. {cut}</>,
     },
     {
       q: 'What does “12 of 21” mean?',

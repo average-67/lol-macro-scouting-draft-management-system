@@ -1,14 +1,8 @@
 import { expect, it } from 'vitest'
-import { dataCut, placesCredit, riotNotice } from '@/lib/text/notices'
+import { dataCut, riotNotice } from '@/lib/text/notices'
 
 it('names the app in the Riot notice', () => {
   expect(riotNotice('Lookout')).toMatch(/^Lookout isn't endorsed by Riot Games/)
-})
-
-it('credits the player places with the source and the date the API gives', () => {
-  expect(
-    placesCredit({ source: 'Leaguepedia, CC BY-SA 3.0', fetched: '2026-12-01', players: {} }),
-  ).toBe('Player countries: Leaguepedia, CC BY-SA 3.0, as of 2026-12-01.')
 })
 
 it('states the data cut with its game and team counts, or that no data is loaded', () => {
