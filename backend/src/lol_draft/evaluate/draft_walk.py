@@ -8,7 +8,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.draft import ORDER
-from lol_draft.dao.build_reads import seen
+from lol_draft.dao.build_reads.drafts import seen
 from lol_draft.dao.counters import CounterDao
 from lol_draft.evaluate.draft_lists import score_game
 from lol_draft.evaluate.draft_score import Report, Score

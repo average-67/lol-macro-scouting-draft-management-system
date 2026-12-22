@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import THIN, Share
 from lol_draft.core.traits import SPECS, Row
-from lol_draft.dao.build_reads import detail_player_rows
+from lol_draft.dao.build_reads.units import detail_player_rows
 from lol_draft.dao.run_cache import per_run
 from lol_draft.schemas.enums import AccuracyKind
 from lol_draft.schemas.players import Trait

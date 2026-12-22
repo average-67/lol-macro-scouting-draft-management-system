@@ -4,13 +4,14 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.ultimates import NO_ULTIMATE_COUNT
-from lol_draft.dao import build_reads as reads
+from lol_draft.dao.build_reads import builds as reads
+from lol_draft.dao.build_reads.units import detail_player_rows
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
 
-    from lol_draft.dao.build_reads import PlayerGame, Purchase
+    from lol_draft.dao.build_reads.builds import PlayerGame, Purchase
 
 type Row = dict[str, Any]
 type Item = tuple[str, int]  # name, Data Dragon id
@@ -33,7 +34,7 @@ def build_rows(conn: Connection, window: str) -> dict[PlayerGame, Row]:
     used = reads.ultimates_used(conn, window)
     levels = reads.level_clocks(conn, window, LEVELS)
     out = {}
-    for r in reads.detail_player_rows(conn, window):
+    for r in detail_player_rows(conn, window):
         key = (r["game"], r["player"])
         if r["placeholder"] or r["champion"] is None:
             continue

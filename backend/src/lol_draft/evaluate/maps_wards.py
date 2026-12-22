@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.windows import ALL
-from lol_draft.dao.build_reads import game_spot_counts
+from lol_draft.dao.build_reads.positions import game_spot_counts
 from lol_draft.evaluate.bootstrap import cluster_bootstrap
 from lol_draft.evaluate.notes import evidence_of
 from lol_draft.evaluate.side_after_win import team_events

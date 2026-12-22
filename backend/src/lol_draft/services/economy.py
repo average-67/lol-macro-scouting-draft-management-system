@@ -6,7 +6,8 @@ from lol_draft.core.draft import ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
-from lol_draft.dao.build_reads import detail_player_rows, gold_leads
+from lol_draft.dao.build_reads.objectives import gold_leads
+from lol_draft.dao.build_reads.units import detail_player_rows
 from lol_draft.schemas.economy import (
     ControlWards,
     EconomyOut,

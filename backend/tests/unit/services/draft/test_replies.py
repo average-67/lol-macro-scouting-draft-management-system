@@ -1,4 +1,4 @@
-from lol_draft.dao.build_reads import Seen
+from lol_draft.dao.build_reads.drafts import Seen
 from lol_draft.services.draft.replies import ALL, PLAIN, reply_rows, trigger
 from support.drafts import OURS, THEIRS, THEM, US, draft
 

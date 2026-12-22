@@ -6,7 +6,7 @@ import pytest
 
 from lol_draft.core.draft import ROLES
 from lol_draft.dao import app_schema
-from lol_draft.dao.build_reads import Seen
+from lol_draft.dao.build_reads.drafts import Seen
 from lol_draft.dao.build_store import write
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect

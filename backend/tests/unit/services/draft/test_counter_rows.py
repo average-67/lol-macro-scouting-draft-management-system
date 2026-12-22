@@ -1,4 +1,4 @@
-from lol_draft.dao.build_reads import Seen
+from lol_draft.dao.build_reads.drafts import Seen
 from lol_draft.services.draft.counter_rows import rating_rows
 
 

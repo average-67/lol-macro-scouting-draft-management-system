@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
-from lol_draft.dao.build_reads import seen
+from lol_draft.dao.build_reads.drafts import seen
 from lol_draft.schemas.enums import Unit
 
 if TYPE_CHECKING:

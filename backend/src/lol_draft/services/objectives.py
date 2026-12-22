@@ -12,12 +12,12 @@ from lol_draft.core.maps import (
 )
 from lol_draft.core.part import WHOLE, Part
 from lol_draft.core.stats import MIN_MEAN, shrink_mean
-from lol_draft.dao.build_reads import (
-    detail_team_rows,
+from lol_draft.dao.build_reads.objectives import (
     first_take_clocks,
     jungle_first_clears,
     vision_events,
 )
+from lol_draft.dao.build_reads.units import detail_team_rows
 from lol_draft.schemas.enums import FirstThing, Side
 from lol_draft.schemas.objectives import (
     DragonShare,

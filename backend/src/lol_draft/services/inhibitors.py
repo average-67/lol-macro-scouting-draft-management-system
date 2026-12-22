@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.evidence import Share
 from lol_draft.core.stats import MIN_MEAN
-from lol_draft.dao.build_reads import first_inhibitors
+from lol_draft.dao.build_reads.objectives import first_inhibitors
 from lol_draft.schemas.objectives import FirstInhibitor, InhibitorLane
 
 if TYPE_CHECKING:

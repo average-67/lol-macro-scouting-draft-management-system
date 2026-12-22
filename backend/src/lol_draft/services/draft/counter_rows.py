@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.core.draft import DRAFT_LEAGUE_GAMES, ROLES, bucket_counts, comfort_pools
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.rating import READY, rated
-from lol_draft.dao.build_reads import Seen, seen
+from lol_draft.dao.build_reads.drafts import Seen, seen
 from lol_draft.schemas.enums import CheckKey
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.draft.counts import Counts
