@@ -63,13 +63,14 @@ class Player(Out):
     name: str = Field(description="Player name as the data gives it.")
     role: Role | None = Field(description="The player's role; null when none could be voted.")
     played: Share = Field(
-        description="count = the player's games for the team; total = the team's games."
+        description="count = the games he played for the team, in any role (one he was listed for "
+        "and sat out is left out); total = the team's games."
     )
     source: PoolSource = Field(
         description="Where the pool comes from: pro_games, the player's games in the data "
         "(scrims are not in it)."
     )
-    games: int = Field(description="The games the pool counts: the player's games in scope.")
+    games: int = Field(description="The games the pool counts: `count` of `played`.")
     champions: list[PoolChampion] = Field(description="Most games first (ties by name).")
     rookie: bool = Field(
         description="True in their first 15 pro games, and not only cut off by the data start."
@@ -81,7 +82,8 @@ class Player(Out):
     )
     levels: list[LevelClock] = Field(
         default=[],
-        description="When they reached level 6, 11 and 16; empty without a game with in-game "
+        description="When they reached level 6, 11 and 16, over their games in every role "
+        "(/economy counts one role); empty without a game with in-game "
         "detail and for players outside the lineup.",
     )
     before: list[PoolChampion] = Field(

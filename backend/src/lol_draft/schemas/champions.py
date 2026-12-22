@@ -56,8 +56,8 @@ class TeamChampion(Out):
     )
     ultimates_per_game: float | None = Field(
         description="Mean times its ultimate was used per game, over `detail_games`; null under 2 "
-        "games, and for a champion whose R changes form, is a stance or a charge, or is ready "
-        "again within seconds."
+        "games, and for a champion whose R changes form, is a stance or a charge, is "
+        "copied from an enemy (Sylas), or is ready again within seconds."
     )
 
 

@@ -161,7 +161,7 @@ def router() -> APIRouter:
         "Turrets taken and lost, the first turret against the league for the team's side mix, "
         "the first inhibitor, dragon share, vision and wards cleared, where the jungler starts "
         "(`jungle`, the whole window only). "
-        "Games of 10:00 or longer in the window, against the same leagues. With "
+        "Games of 10:00 or longer in the window, against its own leagues. With "
         "side the team's rows count only its games on that side; the leagues stay whole.",
         response_description="The objectives.",
     )
@@ -175,7 +175,7 @@ def router() -> APIRouter:
         "Gold lead at 15:00 and the games ahead, lane gold at 15:00 per "
         "role, each role's main player's creep score and level 6, 11 and 16 clocks against the "
         "league. "
-        "Games of 10:00 or longer in the window, against the same leagues. With side the team's "
+        "Games of 10:00 or longer in the window, against its own leagues. With side the team's "
         "rows count only its games on that side; the leagues stay whole. With `player` or `role` "
         "only those rows of `roles` and `players` come back; `gd15` "
         "and `outer_plates` are then null.",
@@ -196,7 +196,7 @@ def router() -> APIRouter:
         description="Decision: where to ward, contest and pressure on the map against this "
         "team.\n\n"
         "Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside "
-        "every team-game of the same leagues in the window. "
+        "every team-game of its own leagues in the window. "
         "With `phase` the cells count only the spots of that part of the game; `phases` and "
         "`minutes` are the same in every phase. A ward map counts only the games outside 2026-01 "
         "to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
@@ -244,7 +244,7 @@ def _build_routes(r: APIRouter) -> None:
         "Per role and player the clock of the first finished item and how often it came by 12:00, "
         "beside the league in the role; the usual first item, first two items and boots; and the "
         "small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games "
-        "with in-game detail in the window, against the same leagues. `player` and `role` keep "
+        "with in-game detail in the window, against its own leagues. `player` and `role` keep "
         "only those rows.",
         response_description="The items per role and player.",
     )

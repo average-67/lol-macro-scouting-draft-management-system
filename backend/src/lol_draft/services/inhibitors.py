@@ -18,9 +18,9 @@ def first_inhibitor(
     falls = first_inhibitors(conn, window)
     ours = [(falls[r["game"]], r["team"]) for r in mine if r["game"] in falls]
     took = [(t, lane) for (t, lane, taker), team in ours if taker == team]
-    lost = [(t, lane) for (t, lane, taker), team in ours if taker != team]
+    lost = [(t, lane) for (t, lane, taker), team in ours if taker not in (team, None)]
 
-    def lanes(found: list[tuple[int, str]], lane: str) -> Share:
+    def lanes(found: list[tuple[int, str | None]], lane: str) -> Share:
         return Share(count=sum(at == lane for _, at in found), total=len(found))
 
     return FirstInhibitor(

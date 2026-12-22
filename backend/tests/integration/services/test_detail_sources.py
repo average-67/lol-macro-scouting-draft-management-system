@@ -52,7 +52,13 @@ def world() -> BuildDb:
     db = BuildDb()
     for _ in range(GRID_GAMES):
         db.game(
-            Side("c9", list("ABCDE"), towers=["top1:600"], kills=[(0.5, 0.5)]),
+            Side(
+                "c9",
+                list("ABCDE"),
+                towers=["top1:600"],
+                kills=[(0.5, 0.5)],
+                extra={"first_herald": True, "first_grubs": True},
+            ),
             Side("tl", list("FGHIJ")),
         )
     for _ in range(OA_GAMES):

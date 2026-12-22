@@ -6,8 +6,8 @@ from sqlalchemy import and_, func, or_, select
 
 from lol_draft.dao import build_schema as bs
 from lol_draft.dao.build_reads.sources import Sources
-from lol_draft.dao.build_reads.units import dicts
-from lol_draft.dao.build_schema import draft, games, players
+from lol_draft.dao.build_reads.units import dicts, played
+from lol_draft.dao.build_schema import draft, games
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -58,15 +58,15 @@ def team_game_rows(conn: Connection, team: str) -> list[Row]:
 
 # who played for the team in each of its games, oldest game first
 def team_players(conn: Connection, team: str) -> list[Row]:
+    seats = played()
     query = (
-        select(players.c.game, players.c.started_at, players.c.name)
+        select(seats.c.game, seats.c.started_at, seats.c.name)
         .where(
-            players.c.team == team,
-            players.c.placeholder.is_not(True),
-            players.c.name.is_not(None),
-            Sources.of(players),
+            seats.c.team == team,
+            seats.c.placeholder.is_not(True),
+            seats.c.name.is_not(None),
         )
-        .order_by(players.c.started_at, players.c.game, players.c.name)
+        .order_by(seats.c.started_at, seats.c.game, seats.c.name)
     )
     return list(conn.execute(query))
 

@@ -40,8 +40,8 @@ def _player(
     career: tuple[int, bool] | None,
     states: dict[tuple[str, str], dict[str, str]] | None = None,
 ) -> Player:
-    played = Counter(r["champion"] for r in mine if r["champion"] is not None)
-    wins = Counter(r["champion"] for r in mine if r["champion"] is not None and r["win"])
+    played = Counter(r["champion"] for r in mine)
+    wins = Counter(r["champion"] for r in mine if r["win"])
     name, role = who
     games, seen_start = career or (None, False)
     rookie = seen_start and games is not None and games < ROOKIE_GAMES

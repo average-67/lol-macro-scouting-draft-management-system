@@ -719,7 +719,7 @@ export interface ChampionStat {
   banned_against: Share;
   /** Champion name. */
   champion: string;
-  /** count = teamgames in scope that picked it; total = teamgames in scope, both over the games the team did not play. */
+  /** count = teamgames in scope that picked it; total = teamgames in scope, both over the games of every league the team did not play. */
   league: Share;
   /** count = games they picked it; total = their games. */
   picked: Share;
@@ -767,7 +767,7 @@ export interface TeamChampion {
   players: ChampionPlayer[];
   /** The role; null when none could be voted. */
   role: Role | null;
-  /** Mean times its ultimate was used per game, over `detail_games`; null under 2 games, and for a champion whose R changes form, is a stance or a charge, or is ready again within seconds. */
+  /** Mean times its ultimate was used per game, over `detail_games`; null under 2 games, and for a champion whose R changes form, is a stance or a charge, is copied from an enemy (Sylas), or is ready again within seconds. */
   ultimates_per_game: number | null;
   /** count = games won with it; total = its games. */
   won: Share;
@@ -799,7 +799,7 @@ export const Side = {
 export interface Combo {
   /** True when the team picked first. */
   first_pick: boolean;
-  /** The same over the set's games the team did not play, both sides. */
+  /** The same over the games in scope of every league the team did not play, both sides. */
   league: Share;
   /** The same as won over the games the team did not play that started this way. */
   league_won: Share;
@@ -837,7 +837,7 @@ export interface ControlWards {
   games: Share;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
-  /** Mean over the comparison set's games the team did not play; null under 2. */
+  /** Mean over the same leagues' games the team did not play; null under 2. */
   league_buys_per_min: number | null;
 }
 
@@ -857,7 +857,7 @@ export interface Coverage {
 export interface DragonShare {
   /** count = dragons they took; total = dragons taken by either team, in their games in scope. */
   dragons: Share;
-  /** The same over the comparison set's games the team did not play, both sides. */
+  /** The same over the same leagues' games the team did not play, both sides. */
   league: Share;
 }
 
@@ -906,7 +906,7 @@ export interface LadderStep {
   games: Share;
   /** Mean own-minus-enemy team gold at this minute over the games that reached it; null under 2 games. */
   gold_diff: number | null;
-  /** The same over the comparison set's games the team did not play, both sides (0: a lead is zero-sum); null under 2 games. */
+  /** The same over the same leagues' games the team did not play, both sides (0: a lead is zero-sum); null under 2 games. */
   league_gold_diff: number | null;
   /** Game minute of the checkpoint: 5, 10, 15, 20, 25 or 30. */
   minute: number;
@@ -920,7 +920,7 @@ export interface OuterPlates {
   games: Share;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
-  /** The same over the comparison set's games the team did not play; null under 2. */
+  /** The same over the same leagues' games the team did not play; null under 2. */
   league_plates_per_game: number | null;
   /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; null under 2 games. */
   plates_per_game: number | null;
@@ -946,11 +946,11 @@ export interface LevelClock {
 export interface PlayerLine {
   /** Their CS per minute at 15:00; null under 2 games. */
   cs_per_min_15: number | null;
-  /** That player's games in the role in scope. */
+  /** That player's games in the role in scope; a game he sat out is not one. */
   games: number;
-  /** The players in the role over the comparison set's games the team did not play; null under 2 games. */
+  /** The players in the role over the same leagues' games the team did not play; null under 2 games. */
   league_cs_per_min_15: number | null;
-  /** When they reached level 6, 11 and 16; empty without a game with in-game detail. */
+  /** When they reached level 6, 11 and 16, over their games in this role only (/players counts every role); empty without a game with in-game detail. */
   levels?: LevelClock[];
   /** The player with most games in the role in scope. */
   name: string;
@@ -971,7 +971,7 @@ export interface RoleLane {
 }
 
 /**
- * Gold at 15, lane gold, creep score.
+ * Gold at 15, lane gold, creep score. The same leagues: those of the team's own games.
  */
 export interface EconomyOut {
   /** Control Wards bought per minute. Null with `player` or `role`: the cut cannot narrow it. */
@@ -1024,7 +1024,7 @@ export interface EmptyPool {
  * Games in which the team took a herald, grubs or dragon by 9:00, beside the league's.
  */
 export interface EpicByNine {
-  /** The same over the set's games the team did not play, both sides. */
+  /** The same over the same leagues' games the team did not play, both sides. */
   league: Share;
   /** count = games they took one of the three by 9:00; total = their games in scope with objective times. */
   took: Share;
@@ -1179,13 +1179,13 @@ export interface InhibitorLane {
 export interface FirstInhibitor {
   /** Median game clock (seconds) when they took it; null under 2 takes. */
   clock: number | null;
-  /** top, mid and bot. */
+  /** top, mid and bot. Two lanes in the same second count for neither lane. */
   lanes: InhibitorLane[];
-  /** Median game clock of the first inhibitor, whoever took it, over the comparison set's games the team did not play; null under 2. */
+  /** Median game clock of the first inhibitor, whoever took it, over the same leagues' games the team did not play; null under 2. */
   league_clock: number | null;
   /** Median game clock when the opponent took it; null under 2 losses. */
   lost_clock: number | null;
-  /** count = games they took the game's first inhibitor; total = games where one fell. */
+  /** count = games they took the game's first inhibitor; total = games where one fell. A tie in the same second counts for neither team. */
   took: Share;
 }
 
@@ -1197,7 +1197,7 @@ export interface SidesBaseline {
   blue: Share;
   /** The same on red. */
   red: Share;
-  /** League rate weighted by the team's side mix, 0..1. The league: the comparison set's games the team did not play, both sides. */
+  /** League rate weighted by the team's side mix, 0..1. The league: the same leagues' games the team did not play, both sides. */
   share: number;
   /** The team's counted games on blue. */
   their_blue: number;
@@ -1215,9 +1215,9 @@ export interface FirstSide {
   first: FirstThing;
   /** The league's rate weighted by their blue and red games; null with no games. */
   league: SidesBaseline | null;
-  /** The same over the comparison set's games the team did not play; null under 2. */
+  /** The same over the same leagues' games the team did not play; null under 2. */
   league_clock: number | null;
-  /** count = games they took it first; total = their games in scope. */
+  /** count = games they took it first; total = their games in scope where someone did, as in `league`. */
   took: Share;
 }
 
@@ -1229,9 +1229,9 @@ export interface FirstTake {
   clock: number | null;
   /** The league's rate weighted by the team's side mix; null with no games. */
   league: SidesBaseline | null;
-  /** The same over the comparison set's games the team did not play; null under 2. */
+  /** The same over the same leagues' games the team did not play; null under 2. */
   league_clock: number | null;
-  /** count = games they took the game's first turret; total = games where someone did. */
+  /** count = games they took the game's first turret; total = games where someone did. A tie in the same second counts for neither team. */
   took: Share;
 }
 
@@ -1367,7 +1367,7 @@ export interface TeamRecord {
   blue: Share;
   /** count = wins; total = games. */
   games: Share;
-  /** count = blue-side wins; total = the games in scope the team did not play. */
+  /** count = blue-side wins; total = the games in scope of every league the team did not play. */
   league_blue: Share;
   /** count = wins on red; total = games on red. */
   red: Share;
@@ -1390,7 +1390,7 @@ export interface Repeat {
   champion: string;
   /** pick, ban or first_pick (their first pick of a game). */
   kind: RepeatKind;
-  /** The same over the games in scope the team did not play, both sides. */
+  /** The same over the games in scope of every league the team did not play, both sides. */
   league: Share;
   /** count = their games they did it; total = their games. */
   rate: Share;
@@ -1398,6 +1398,8 @@ export interface Repeat {
 
 /**
  * How a team drafts: champions, opening and side choice.
+ *
+ * The league here is every league in the window, not only the team's own.
  */
 export interface HabitsOut {
   /** Games after losing the previous game of the series; null when none. */
@@ -1571,7 +1573,7 @@ export interface HistoryOut {
   games: number;
   /** Newest series first (ties by key); empty when the cuts leave none. */
   matches: HistorySeries[];
-  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave. */
+  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave. A series against a team without a page here is not listed, so the total can be under the window's `games`. */
   record: Share;
   /** count = listed series the team won; total = listed series (those with a game left). */
   series_record: Share;
@@ -1615,7 +1617,7 @@ export interface RuneSeen {
 export interface PlayerItems {
   /** The first upgraded boots bought, most games first (ties by name), top 3; total = games with such boots. */
   boots: ItemCount[];
-  /** count = games with the first finished item bought by 12:00; total = as `first_item_games`. */
+  /** count = games with the first finished item bought by 12:00; total = the player's games in the role with in-game detail, also those with no finished item. */
   first_item_by_12: Share;
   /** Median game clock (seconds) of the first finished item bought (1,500 gold or more, builds into nothing), over the games with one; null under 2 such games. */
   first_item_clock: number | null;
@@ -1625,7 +1627,7 @@ export interface PlayerItems {
   first_items: ItemCount[];
   /** First two finished items, most games first (ties by name), top 3. */
   first_two: ItemPair[];
-  /** The same over the league's games of `league_first_item_clock`. */
+  /** The same over the players in the role in the same leagues' games the team did not play, also games with no finished item. */
   league_first_item_by_12: Share;
   /** The same over the players in the role in the same leagues' games the team did not play; null under 2 such games. */
   league_first_item_clock: number | null;
@@ -1974,9 +1976,9 @@ export interface PhaseEntry {
 export interface MapOut {
   /** The team's games in the window, all of them: side, game_number and opponent do not cut it. Print it as the header count. */
   games: number;
-  /** The same over every team-game in the comparison set. */
+  /** The same over every team-game of the leagues the team played in. */
   league: MapLayer;
-  /** Team-games in the comparison set. */
+  /** Team-games of the leagues the team played in. */
   league_games: number;
   /** The team's spots per minute of the game, minutes in order. The same in every phase's answer. */
   minutes?: MinuteCount[];
@@ -2125,7 +2127,7 @@ export interface MatchupOut {
 export interface Turret {
   /** Median clock (seconds) when they did; null under 2. */
   clock: number | null;
-  /** count = teamgames that destroyed it; total = teamgames, both over the comparison set's games the team did not play. */
+  /** count = teamgames that destroyed it; total = teamgames, both over the same leagues' games the team did not play. */
   league: Share;
   /** Median clock over those; null under 2. */
   league_clock: number | null;
@@ -2145,7 +2147,7 @@ export interface Turret {
 export interface Vision {
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
-  /** Mean over the comparison set's games the team did not play; null under 2. */
+  /** Mean over the same leagues' games the team did not play; null under 2. */
   league_vision_per_min: number | null;
   /** The team's mean over its games with a value; null under 2 games. */
   vision_per_min: number | null;
@@ -2179,6 +2181,8 @@ export interface WardsCleared {
 
 /**
  * Turrets, the first turret, first takes, dragons and vision.
+ *
+ * The same leagues: those of the team's own games.
  */
 export interface ObjectivesOut {
   /** The dragons they took of all dragons. */
@@ -2263,13 +2267,13 @@ export interface Player {
   before?: PoolChampion[];
   /** Most games first (ties by name). */
   champions: PoolChampion[];
-  /** The games the pool counts: the player's games in scope. */
+  /** The games the pool counts: `count` of `played`. */
   games: number;
-  /** When they reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup. */
+  /** When they reached level 6, 11 and 16, over their games in every role (/economy counts one role); empty without a game with in-game detail and for players outside the lineup. */
   levels?: LevelClock[];
   /** Player name as the data gives it. */
   name: string;
-  /** count = the player's games for the team; total = the team's games. */
+  /** count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games. */
   played: Share;
   /** The player's role; null when none could be voted. */
   role: Role | null;
@@ -4317,7 +4321,7 @@ export const getEconomyUrl = (team: string,
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export const economy = async (team: string,
@@ -4378,7 +4382,7 @@ export type EconomyQueryError = ErrorOut
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -4395,7 +4399,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -4412,7 +4416,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -4423,7 +4427,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
- * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
+ * Gold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.
  * @summary Show one team's gold and lanes
  */
 export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError = ErrorOut>(
@@ -5441,7 +5445,7 @@ export const getItemsUrl = (team: string,
 /**
  * Decision: when each player's first item lands and what it will be.
  *
- * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.
+ * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.
  * @summary Show what one team's players build, and when
  */
 export const items = async (team: string,
@@ -5502,7 +5506,7 @@ export type ItemsQueryError = ErrorOut
 /**
  * Decision: when each player's first item lands and what it will be.
  *
- * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.
+ * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.
  * @summary Show what one team's players build, and when
  */
 export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = ErrorOut>(
@@ -5519,7 +5523,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
 /**
  * Decision: when each player's first item lands and what it will be.
  *
- * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.
+ * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.
  * @summary Show what one team's players build, and when
  */
 export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = ErrorOut>(
@@ -5536,7 +5540,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
 /**
  * Decision: when each player's first item lands and what it will be.
  *
- * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.
+ * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.
  * @summary Show what one team's players build, and when
  */
 export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = ErrorOut>(
@@ -5547,7 +5551,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
 /**
  * Decision: when each player's first item lands and what it will be.
  *
- * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.
+ * Per role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.
  * @summary Show what one team's players build, and when
  */
 export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = ErrorOut>(
@@ -5814,7 +5818,7 @@ export const getMapsUrl = (team: string,
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export const maps = async (team: string,
@@ -5878,7 +5882,7 @@ export type MapsQueryError = ErrorOut
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5896,7 +5900,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5914,7 +5918,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -5926,7 +5930,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
- * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
+ * Spots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.
  * @summary Show where one team's wards, kills or deaths fall
  */
 export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = ErrorOut>(
@@ -6193,7 +6197,7 @@ export const getObjectivesUrl = (team: string,
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export const objectives = async (team: string,
@@ -6254,7 +6258,7 @@ export type ObjectivesQueryError = ErrorOut
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -6271,7 +6275,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -6288,7 +6292,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(
@@ -6299,7 +6303,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
 /**
  * Decision: which objectives to contest or trade against this team.
  *
- * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.
+ * Turrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.
  * @summary Show one team's turrets, dragons and vision
  */
 export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TError = ErrorOut>(

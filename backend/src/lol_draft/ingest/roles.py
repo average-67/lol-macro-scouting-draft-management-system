@@ -18,9 +18,9 @@ TEAM_SIZE = 5
 
 # Maymin's per-game role rule (JQAS 17(1), appendix 2).
 def game_roles(team: list[PlayerFeed], positions: dict[str, list[Sample]]) -> dict[str, str]:
-    if len({p.player for p in team}) != TEAM_SIZE:
+    left = [p for p in team if p.champion]  # a sixth listed player sat the game out
+    if len({p.player for p in left}) != TEAM_SIZE:
         return {}
-    left = list(team)
     jungler = max(left, key=lambda p: p.neutral_early)
     left.remove(jungler)
     support = min(left, key=lambda p: p.minions_early + p.neutral_early)

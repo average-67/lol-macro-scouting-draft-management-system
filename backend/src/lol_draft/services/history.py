@@ -119,7 +119,7 @@ def build(conn: Connection, team: str, window: str, names: Names) -> HistoryOut 
     clears = jungle_first_clears(conn, window)
     matches = []
     for series, played in by_series.items():
-        if series not in keys:  # an opponent outside the exported teams
+        if series not in keys:  # an opponent without a page has no slug
             continue
         won = sum(r.won for r in played)
         matches.append(

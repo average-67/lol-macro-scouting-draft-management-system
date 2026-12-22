@@ -29,6 +29,10 @@ A league line beside a team's figure counts the games the team did not play, bot
 
 A count opens exactly the games it counts. `/history` takes `how` (what the team did with the champion) beside the window, side and game of the page; the VALORANT app has the same filter for agents.
 
+- A day is a UTC day, set where a DuckDB connection opens, so dates and series keys are the same on every machine.
+- A player listed without a champion sat out: the game is not his. A player spelled two ways has his latest name everywhere. Both are decided in one read, `played()` in `dao/build_reads/units.py`.
+- A first take is counted over the games where someone took it, for the team as for the league. Two in the same second count for neither team.
+
 ## Default window
 
 Picks and bans follow the patch. On 874 team-games of 2026, a team's latest patches (back to 10 games) predicted its next picks and bans better than its season, its event or its whole history. Draft answers therefore open on that window.

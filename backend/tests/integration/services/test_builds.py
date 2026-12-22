@@ -168,3 +168,25 @@ def test_only_the_first_inhibitor_of_a_game_counts(connect: Connect) -> None:
         ("mid", 1, 0),
         ("bot", 0, 1),
     ]
+
+
+def test_a_first_inhibitor_or_turret_in_the_same_second_is_neither_teams(connect: Connect) -> None:
+    db = BuildDb()
+    for falls in (
+        [(1500, "mid", "c9"), (1500, "bot", "tl")],
+        [(1600, "bot", "c9"), (1600, "top", "c9")],
+    ):
+        db.game(Side("c9", C9, towers=["top1:600"]), Side("tl", TL, towers=["bot1:600"]))
+        db.inhibitors += [
+            {"game": f"g{len(db.games) - 1}", "t": t, "lane": lane, "team": team, "source": "grid"}
+            for t, lane, team in falls
+        ]
+    conn = connect(db)
+    for team, took in (("c9", 1), ("tl", 0)):
+        found = objectives.build(conn, team, "2026")
+        assert found is not None
+        first = found.first_inhibitor
+        assert first.took == Share(count=took, total=2)
+        assert all(x.took.count == x.lost.count == 0 for x in first.lanes)
+        assert first.lanes[0].lost.total == 1 - took
+        assert found.first_turret.took == Share(count=0, total=2)

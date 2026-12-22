@@ -1,8 +1,9 @@
 from typing import TYPE_CHECKING
 
+from lol_draft.core.evidence import Share
 from lol_draft.core.part import Part
 from lol_draft.schemas.enums import Role, TraitKey
-from lol_draft.services import players
+from lol_draft.services import champions, economy, history, items, players
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -131,3 +132,45 @@ def test_open_picked_counts_picks_when_the_champion_was_open(connect: Connect) -
     aatrox = next(c for c in top.champions if c.champion == "Aatrox")
     assert aatrox.open_picked is not None
     assert (aatrox.open_picked.count, aatrox.open_picked.total) == (1, 2)
+
+
+C9 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
+TL = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
+
+
+def test_a_game_a_listed_player_sat_out_is_not_his(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(Side("c9", C9), Side("tl", TL))
+    top = next(p for p in db.players if p["player"] == "c9-top" and p["game"] == "g2")
+    db.players.append(top | {"player": "c9-sub", "name": "sub", "position": 99})
+    top["champion"] = None  # listed sixth, and the sub played
+    conn = connect(db)
+    out = players.build(conn, "c9", "all")
+    assert out.players[0].name == "sub"
+    assert [(p.name, p.played) for p in out.also_played] == [("c9top", Share(count=2, total=3))]
+    lines = economy.build(conn, "c9", "all")
+    assert lines is not None
+    assert (lines.players[0].name, lines.players[0].games) == ("c9top", 2)
+
+
+def test_a_player_spelled_two_ways_has_his_latest_name_everywhere(connect: Connect) -> None:
+    db = BuildDb()
+    for _ in range(3):
+        db.game(Side("c9", C9), Side("tl", TL))
+    for p in db.players:
+        if p["player"] == "c9-support":
+            p["name"] = "Ignar" if p["game"] == "g2" else "IgNar"
+    conn = connect(db)
+    slugs = {"c9": "c9", "tl": "tl"}
+    games = history.build(conn, "c9", "all", history.Names(slugs, history.series_keys(conn, slugs)))
+    built = items.build(conn, "c9", "all")
+    shown = champions.build(conn, "c9", "all")
+    assert games is not None
+    assert built is not None
+    assert shown is not None
+    assert players.build(conn, "c9", "all").players[-1].name == "Ignar"
+    assert built.players[-1].name == "Ignar"
+    nami = next(c for c in shown.champions if c.champion == "Nami")
+    assert [(p.name, p.rate) for p in nami.players] == [("Ignar", Share(count=3, total=3))]
+    assert history.cut(games, history.Cut(player="Ignar")).record.total == 3

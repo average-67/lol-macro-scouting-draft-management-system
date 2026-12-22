@@ -61,11 +61,12 @@ class PlayerItems(Out):
         "with in-game detail."
     )
     first_item_by_12: Share = Field(
-        description="count = games with the first finished item bought by 12:00; total = as "
-        "`first_item_games`."
+        description="count = games with the first finished item bought by 12:00; total = the "
+        "player's games in the role with in-game detail, also those with no finished item."
     )
     league_first_item_by_12: Share = Field(
-        description="The same over the league's games of `league_first_item_clock`."
+        description="The same over the players in the role in the same leagues' games the team did "
+        "not play, also games with no finished item."
     )
     first_items: list[ItemCount] = Field(
         description="First finished items, most games first (ties by name), top 3; total = games "

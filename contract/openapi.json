@@ -703,7 +703,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = teamgames in scope that picked it; total = teamgames in scope, both over the games the team did not play."
+            "description": "count = teamgames in scope that picked it; total = teamgames in scope, both over the games of every league the team did not play."
           },
           "picked": {
             "$ref": "#/components/schemas/Share",
@@ -764,7 +764,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over the set's games the team did not play, both sides."
+            "description": "The same over the games in scope of every league the team did not play, both sides."
           },
           "league_won": {
             "$ref": "#/components/schemas/Share",
@@ -875,7 +875,7 @@
                 "type": "null"
               }
             ],
-            "description": "Mean over the comparison set's games the team did not play; null under 2.",
+            "description": "Mean over the same leagues' games the team did not play; null under 2.",
             "title": "League Buys Per Min"
           }
         },
@@ -985,7 +985,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over the comparison set's games the team did not play, both sides."
+            "description": "The same over the same leagues' games the team did not play, both sides."
           }
         },
         "required": [
@@ -1021,7 +1021,7 @@
         "type": "object"
       },
       "EconomyOut": {
-        "description": "Gold at 15, lane gold, creep score.",
+        "description": "Gold at 15, lane gold, creep score. The same leagues: those of the team's own games.",
         "properties": {
           "control_wards": {
             "anyOf": [
@@ -1147,7 +1147,7 @@
         "properties": {
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over the set's games the team did not play, both sides."
+            "description": "The same over the same leagues' games the team did not play, both sides."
           },
           "took": {
             "$ref": "#/components/schemas/Share",
@@ -1375,7 +1375,7 @@
             "title": "Clock"
           },
           "lanes": {
-            "description": "top, mid and bot.",
+            "description": "top, mid and bot. Two lanes in the same second count for neither lane.",
             "items": {
               "$ref": "#/components/schemas/InhibitorLane"
             },
@@ -1391,7 +1391,7 @@
                 "type": "null"
               }
             ],
-            "description": "Median game clock of the first inhibitor, whoever took it, over the comparison set's games the team did not play; null under 2.",
+            "description": "Median game clock of the first inhibitor, whoever took it, over the same leagues' games the team did not play; null under 2.",
             "title": "League Clock"
           },
           "lost_clock": {
@@ -1408,7 +1408,7 @@
           },
           "took": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games they took the game's first inhibitor; total = games where one fell."
+            "description": "count = games they took the game's first inhibitor; total = games where one fell. A tie in the same second counts for neither team."
           }
         },
         "required": [
@@ -1460,12 +1460,12 @@
                 "type": "null"
               }
             ],
-            "description": "The same over the comparison set's games the team did not play; null under 2.",
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
             "title": "League Clock"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games they took it first; total = their games in scope."
+            "description": "count = games they took it first; total = their games in scope where someone did, as in `league`."
           }
         },
         "required": [
@@ -1513,12 +1513,12 @@
                 "type": "null"
               }
             ],
-            "description": "The same over the comparison set's games the team did not play; null under 2.",
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
             "title": "League Clock"
           },
           "took": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games they took the game's first turret; total = games where someone did."
+            "description": "count = games they took the game's first turret; total = games where someone did. A tie in the same second counts for neither team."
           }
         },
         "required": [
@@ -1919,7 +1919,7 @@
         "type": "object"
       },
       "HabitsOut": {
-        "description": "How a team drafts: champions, opening and side choice.",
+        "description": "How a team drafts: champions, opening and side choice.\n\nThe league here is every league in the window, not only the team's own.",
         "properties": {
           "after_loss": {
             "anyOf": [
@@ -2313,7 +2313,7 @@
           },
           "record": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave."
+            "description": "count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave. A series against a team without a page here is not listed, so the total can be under the window's `games`."
           },
           "series_record": {
             "$ref": "#/components/schemas/Share",
@@ -2628,7 +2628,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same over the comparison set's games the team did not play, both sides (0: a lead is zero-sum); null under 2 games.",
+            "description": "The same over the same leagues' games the team did not play, both sides (0: a lead is zero-sum); null under 2 games.",
             "title": "League Gold Diff"
           },
           "minute": {
@@ -3137,10 +3137,10 @@
           },
           "league": {
             "$ref": "#/components/schemas/MapLayer",
-            "description": "The same over every team-game in the comparison set."
+            "description": "The same over every team-game of the leagues the team played in."
           },
           "league_games": {
-            "description": "Team-games in the comparison set.",
+            "description": "Team-games of the leagues the team played in.",
             "title": "League Games",
             "type": "integer"
           },
@@ -3406,7 +3406,7 @@
         "type": "object"
       },
       "ObjectivesOut": {
-        "description": "Turrets, the first turret, first takes, dragons and vision.",
+        "description": "Turrets, the first turret, first takes, dragons and vision.\n\nThe same leagues: those of the team's own games.",
         "properties": {
           "dragon_share": {
             "$ref": "#/components/schemas/DragonShare",
@@ -3598,7 +3598,7 @@
                 "type": "null"
               }
             ],
-            "description": "The same over the comparison set's games the team did not play; null under 2.",
+            "description": "The same over the same leagues' games the team did not play; null under 2.",
             "title": "League Plates Per Game"
           },
           "plates_per_game": {
@@ -3756,13 +3756,13 @@
             "type": "array"
           },
           "games": {
-            "description": "The games the pool counts: the player's games in scope.",
+            "description": "The games the pool counts: `count` of `played`.",
             "title": "Games",
             "type": "integer"
           },
           "levels": {
             "default": [],
-            "description": "When they reached level 6, 11 and 16; empty without a game with in-game detail and for players outside the lineup.",
+            "description": "When they reached level 6, 11 and 16, over their games in every role (/economy counts one role); empty without a game with in-game detail and for players outside the lineup.",
             "items": {
               "$ref": "#/components/schemas/LevelClock"
             },
@@ -3776,7 +3776,7 @@
           },
           "played": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = the player's games for the team; total = the team's games."
+            "description": "count = the games he played for the team, in any role (one he was listed for and sat out is left out); total = the team's games."
           },
           "role": {
             "anyOf": [
@@ -3860,7 +3860,7 @@
           },
           "first_item_by_12": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = games with the first finished item bought by 12:00; total = as `first_item_games`."
+            "description": "count = games with the first finished item bought by 12:00; total = the player's games in the role with in-game detail, also those with no finished item."
           },
           "first_item_clock": {
             "anyOf": [
@@ -3896,7 +3896,7 @@
           },
           "league_first_item_by_12": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over the league's games of `league_first_item_clock`."
+            "description": "The same over the players in the role in the same leagues' games the team did not play, also games with no finished item."
           },
           "league_first_item_clock": {
             "anyOf": [
@@ -3960,7 +3960,7 @@
             "title": "Cs Per Min 15"
           },
           "games": {
-            "description": "That player's games in the role in scope.",
+            "description": "That player's games in the role in scope; a game he sat out is not one.",
             "title": "Games",
             "type": "integer"
           },
@@ -3973,12 +3973,12 @@
                 "type": "null"
               }
             ],
-            "description": "The players in the role over the comparison set's games the team did not play; null under 2 games.",
+            "description": "The players in the role over the same leagues' games the team did not play; null under 2 games.",
             "title": "League Cs Per Min 15"
           },
           "levels": {
             "default": [],
-            "description": "When they reached level 6, 11 and 16; empty without a game with in-game detail.",
+            "description": "When they reached level 6, 11 and 16, over their games in this role only (/players counts every role); empty without a game with in-game detail.",
             "items": {
               "$ref": "#/components/schemas/LevelClock"
             },
@@ -4276,7 +4276,7 @@
           },
           "league_blue": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = blue-side wins; total = the games in scope the team did not play."
+            "description": "count = blue-side wins; total = the games in scope of every league the team did not play."
           },
           "red": {
             "$ref": "#/components/schemas/Share",
@@ -4306,7 +4306,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "The same over the games in scope the team did not play, both sides."
+            "description": "The same over the games in scope of every league the team did not play, both sides."
           },
           "rate": {
             "$ref": "#/components/schemas/Share",
@@ -4909,7 +4909,7 @@
             "description": "The same on red."
           },
           "share": {
-            "description": "League rate weighted by the team's side mix, 0..1. The league: the comparison set's games the team did not play, both sides.",
+            "description": "League rate weighted by the team's side mix, 0..1. The league: the same leagues' games the team did not play, both sides.",
             "title": "Share",
             "type": "number"
           },
@@ -5303,7 +5303,7 @@
                 "type": "null"
               }
             ],
-            "description": "Mean times its ultimate was used per game, over `detail_games`; null under 2 games, and for a champion whose R changes form, is a stance or a charge, or is ready again within seconds.",
+            "description": "Mean times its ultimate was used per game, over `detail_games`; null under 2 games, and for a champion whose R changes form, is a stance or a charge, is copied from an enemy (Sylas), or is ready again within seconds.",
             "title": "Ultimates Per Game"
           },
           "won": {
@@ -5502,7 +5502,7 @@
           },
           "league": {
             "$ref": "#/components/schemas/Share",
-            "description": "count = teamgames that destroyed it; total = teamgames, both over the comparison set's games the team did not play."
+            "description": "count = teamgames that destroyed it; total = teamgames, both over the same leagues' games the team did not play."
           },
           "league_clock": {
             "anyOf": [
@@ -5591,7 +5591,7 @@
                 "type": "null"
               }
             ],
-            "description": "Mean over the comparison set's games the team did not play; null under 2.",
+            "description": "Mean over the same leagues' games the team did not play; null under 2.",
             "title": "League Vision Per Min"
           },
           "vision_per_min": {
@@ -7251,7 +7251,7 @@
     },
     "/api/teams/{team}/economy": {
       "get": {
-        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.",
+        "description": "Decision: which lanes to play for and when this team gets ahead.\n\nGold lead at 15:00 and the games ahead, lane gold at 15:00 per role, each role's main player's creep score and level 6, 11 and 16 clocks against the league. Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole. With `player` or `role` only those rows of `roles` and `players` come back; `gd15` and `outer_plates` are then null.",
         "operationId": "economy",
         "parameters": [
           {
@@ -8675,7 +8675,7 @@
     },
     "/api/teams/{team}/items": {
       "get": {
-        "description": "Decision: when each player's first item lands and what it will be.\n\nPer role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against the same leagues. `player` and `role` keep only those rows.",
+        "description": "Decision: when each player's first item lands and what it will be.\n\nPer role and player the clock of the first finished item and how often it came by 12:00, beside the league in the role; the usual first item, first two items and boots; and the small runes that leave an item (Magical Footwear, Biscuit Delivery, Triple Tonic). Games with in-game detail in the window, against its own leagues. `player` and `role` keep only those rows.",
         "operationId": "items",
         "parameters": [
           {
@@ -9135,7 +9135,7 @@
     },
     "/api/teams/{team}/maps/{kind}": {
       "get": {
-        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of the same leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
+        "description": "Decision: where to ward, contest and pressure on the map against this team.\n\nSpots per map cell on a 20 x 20 grid of the map image, every cell with a spot, beside every team-game of its own leagues in the window. With `phase` the cells count only the spots of that part of the game; `phases` and `minutes` are the same in every phase. A ward map counts only the games outside 2026-01 to 2026-06 (undercounted placements): `team_games` counts them, `no_data_games` the rest.",
         "operationId": "maps",
         "parameters": [
           {
@@ -9586,7 +9586,7 @@
     },
     "/api/teams/{team}/objectives": {
       "get": {
-        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against the same leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
+        "description": "Decision: which objectives to contest or trade against this team.\n\nTurrets taken and lost, the first turret against the league for the team's side mix, the first inhibitor, dragon share, vision and wards cleared, where the jungler starts (`jungle`, the whole window only). Games of 10:00 or longer in the window, against its own leagues. With side the team's rows count only its games on that side; the leagues stay whole.",
         "operationId": "objectives",
         "parameters": [
           {
