@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 
-# a cross-conference event puts two conferences in one cell: never a team's home league (11 S5)
+# a cross-conference event puts two conferences in one cell: never a team's home league
 def latest_home(rows: list[dict[str, Any]]) -> dict[str, Any]:
     home = [r for r in rows if "Cross-Conference" not in (r["league"] or "")]
     return (home or rows)[-1]

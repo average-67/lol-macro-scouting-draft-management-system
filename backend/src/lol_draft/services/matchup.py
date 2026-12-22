@@ -44,7 +44,7 @@ THIN_POOL = 1  # comfort champions: one ban, or two, empties the pool
 
 
 def _own_league(league: str) -> bool:
-    # a cross-conference event does not put two conferences in one league (11 S5)
+    # a cross-conference event does not put two conferences in one league
     return "Cross-Conference" not in league
 
 

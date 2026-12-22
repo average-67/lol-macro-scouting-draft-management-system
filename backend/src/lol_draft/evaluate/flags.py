@@ -71,7 +71,7 @@ def flags_test(build: Engine) -> TestNote:
         return TestNote(key=CheckKey.ban_flags, evidence=Evidence.untested, season=season)
     return TestNote(
         key=CheckKey.ban_flags,
-        evidence=Evidence.history,  # failed on the 6 main leagues (E30): a record
+        evidence=Evidence.history,  # failed on the 6 main leagues: a record
         statistic=TestStatistic.gain,
         value=round((again - expected) / lines, 4),
         low=round(span[0], 4),

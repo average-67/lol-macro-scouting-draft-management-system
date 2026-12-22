@@ -147,7 +147,6 @@ def snapshot() -> list[AccuracyRow]:
     ]
 
 
-# what `lol-draft evaluate` computes stays computed; the snapshot adds the rows only research made
 def build(evaluation: Evaluation) -> AccuracyOut:
     for key in DRAFT_LISTS:
         served_lists(key, evaluation)

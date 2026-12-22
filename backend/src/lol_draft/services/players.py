@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 type Row = dict[str, Any]
 
 ALSO_PLAYED_GAMES = 5
-# 17-D2 E1: players in their first 15 pro games won 338/869 (38.9%), 7.2 points below their
+# players in their first 15 pro games won 338/869 (38.9%), 7.2 points below their
 # teams' records; a new champion made no difference once experience was held equal
 ROOKIE_GAMES = 15
 
