@@ -8,6 +8,7 @@ import json
 import logging
 import math
 import re
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from compression import zstd
 from dataclasses import dataclass
@@ -224,6 +225,18 @@ class OpenRows:
             )
 
 
+# Older states carry no patch: a game takes the patch of the nearest earlier game that has one.
+def _fill_patches(added: list[Row], held: list[Row]) -> None:
+    known = sorted(
+        (g["started_at"], g["patch"]) for g in (*held, *added) if g["started_at"] and g["patch"]
+    )
+    starts = [at for at, _ in known]
+    for g in added:
+        if g["patch"] is None and g["started_at"] is not None:
+            before = bisect_right(starts, g["started_at"])
+            g["patch"] = known[before - 1][1] if before else None
+
+
 # The games both sources hold, compared field by field: how many of the starter data's games the
 # state gives the same value for.
 class Overlap:
@@ -290,6 +303,7 @@ class OpenAccess:
                 prior.add(p["player"], p["champion"], p["role"])
         tables = OpenRows(prior).build(fresh)
         seen = {n["team"] for n in grid["names"]}
+        _fill_patches(tables["games"], grid["games"])
         added = []
         for n in tables["names"]:
             if n["team"] not in seen:
