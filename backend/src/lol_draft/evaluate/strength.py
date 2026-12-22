@@ -3,6 +3,7 @@
 # favourite winning, the baseline the blue side winning, on the same games, whole series resampled.
 
 from collections import defaultdict
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
@@ -21,13 +22,16 @@ def strength_test(build: Engine) -> TestNote:
         rows = results(conn)
     records = SeasonRecords()
     called: list[tuple[int, str, bool, bool]] = []  # season, series, favourite won, blue won
-    for g in rows:
-        word, favourite, _ = records.call(g["season"], g["blue"], g["red"])
-        if word == StrengthWord.edge and favourite is not None:
-            called.append(
-                (g["season"], g["series"], favourite == g["winner"], g["blue"] == g["winner"])
-            )
-        records.add(g["season"], g["league"], g["blue"], g["red"], g["winner"])
+    for _, batch in groupby(rows, key=lambda g: g["started_at"]):
+        together = list(batch)  # none is history for another
+        for g in together:
+            word, favourite, _ = records.call(g["season"], g["blue"], g["red"])
+            if word == StrengthWord.edge and favourite is not None:
+                called.append(
+                    (g["season"], g["series"], favourite == g["winner"], g["blue"] == g["winner"])
+                )
+        for g in together:
+            records.add(g["season"], g["league"], g["blue"], g["red"], g["winner"])
     latest = max((c[0] for c in called), default=None)
     clusters: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     for season, series, favourite_won, blue_won in called:

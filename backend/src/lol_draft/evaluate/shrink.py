@@ -7,13 +7,13 @@
 
 import logging
 from collections import Counter, defaultdict
-from itertools import groupby
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence
 from lol_draft.core.rules import SHRINK_K
 from lol_draft.core.stats import cluster_gain, shrink_mean
 from lol_draft.core.windows import ALL
+from lol_draft.evaluate.walk import by_start
 from lol_draft.schemas.enums import CheckKey, TestStatistic
 from lol_draft.schemas.evaluation import TestNote
 from lol_draft.services.rows import TeamGame, team_games
@@ -41,9 +41,8 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
     league_n = 0
     league_c: Counter[str] = Counter()
     cells: Cells = defaultdict(lambda: [[0.0, 0.0] for _ in ks])
-    for _, grouped_rows in groupby(rows, key=lambda row: row.game):
-        game_rows = list(grouped_rows)
-        for r in game_rows:
+    for together in by_start(rows):
+        for r in together:
             n, others = team_n[r.team], league_n - team_n[r.team]
             if n >= MIN_GAMES and others > 0:
                 mine = team_c[r.team]
@@ -58,7 +57,7 @@ def _season(rows: list[TeamGame], ks: tuple[float, ...]) -> Cells:
                         p = shrink_mean(mine[c] / n, n, base, k)
                         cells[r.series][i][0] += (p - y) ** 2
                         cells[r.series][i][1] += 1
-        for r in game_rows:
+        for r in together:
             team_n[r.team] += 1
             league_n = sum(team_n.values())
             for c in _picked(r):

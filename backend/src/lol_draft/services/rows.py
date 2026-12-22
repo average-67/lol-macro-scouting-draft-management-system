@@ -11,6 +11,8 @@ from lol_draft.dao.build_reads import event_window_keys, player_rows, window_gam
 from lol_draft.dao.run_cache import per_run
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from sqlalchemy import Connection
 
 
@@ -45,6 +47,7 @@ class TeamGame:
         default_factory=list
     )  # the whole draft in order: (seq, kind, team, champion, role), both teams
     day: str = ""  # the game's start date, YYYY-MM-DD
+    at: datetime | None = None  # the game's start
     patch: str | None = None
     kept: dict[str, set[str]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
@@ -95,6 +98,7 @@ def team_games(conn: Connection, window: str) -> list[TeamGame]:
                 series=g["series"],
                 player_of=names.get((g["game"], team), {}),
                 day=g["started_at"].date().isoformat() if g["started_at"] else "",
+                at=g["started_at"],
                 patch=g["patch"],
             )
             tg.steps = [(r["seq"], r["kind"], r["team"], r["champion"], r["role"]) for r in actions]
