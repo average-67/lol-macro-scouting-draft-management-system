@@ -1,9 +1,12 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
-import { BarList, CompareBars } from '@/components/shared/bars'
-import { Block, Grid2, KpiStrip, Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
-import { Kpi } from '@/components/shared/viz'
-import { enough, percent, xOfN } from '@/lib/stats/count'
+import { BarList } from '@/components/shared/bars'
+import { CompareBars } from '@/components/shared/compare-bars'
+import { Block, Grid2 } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
+import { Kpi, KpiStrip } from '@/components/shared/viz'
+import { VerdictLines } from '@/components/shared/verdict-lines'
+import { percent, xOfN } from '@/lib/stats/count'
+import { solid } from '@/lib/stats/shapes'
 import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
 import { TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
@@ -15,7 +18,7 @@ const THRESHOLD = 10
 
 function verdict(name: string, s: Pick<FirstSide, 'took' | 'league'>) {
   const lg = s.league
-  if (!enough(s.took) || !lg) return null
+  if (!solid(s.took) || !lg) return null
   const diff = percent(s.took) - Math.round(lg.share * 100)
   if (Math.abs(diff) < THRESHOLD) return null
   return {
@@ -42,8 +45,10 @@ export function Body({ o }: { o: ObjectivesOut }) {
   const verdicts = firsts.flatMap(({ name, side }) => verdict(name, side) ?? [])
   return (
     <>
-      <Verdict
-        lines={verdicts.slice(0, 3).map((v) => ({ lead: v.lead, rest: <Share value={v.rate} /> }))}
+      <VerdictLines
+        lines={verdicts
+          .slice(0, 3)
+          .map((v) => ({ lead: v.lead, rest: <Share share={v.rate} unit="games" percent /> }))}
         empty="They take the first objectives about as often as the league does."
       />
       <KpiStrip>

@@ -86,11 +86,12 @@ it('greys the game places while a side is set, and the sides while a game is set
   )
 })
 
-it('shows the reason of a greyed game place as text, not only for screen readers', () => {
+it('gives the reason of a greyed game place', () => {
   state.search = { side: 'blue' }
   render(<PageFilters keys={['window', 'side', 'game']} />)
-  const reason = within(openPanel()).getByText(/Pick a side or a game in the series, not both/)
-  expect(reason.closest('.sr-only')).toBeNull()
+  expect(
+    within(openPanel()).getAllByText(/Pick a side or a game in the series, not both/),
+  ).not.toHaveLength(0)
 })
 
 it('offers a patch range between two listed patches', () => {

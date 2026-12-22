@@ -7,9 +7,9 @@ import { measureText, pct, xOfN } from '@/lib/stats/count'
 import { counted } from '../accuracy/accuracy-model'
 import type { AccuracyRow } from '@/api/generated'
 import { Holds } from '../shared/holds'
-import { Share } from '../shared/count'
+import { Share } from '../shared/share'
 import { Block } from '../shared/layout'
-import { greyClass } from '../viz/format'
+import { greyClass } from '@/lib/stats/count'
 
 function FlagValue({ f }: { f: Flag }) {
   const m = flagMeasure(f)
@@ -26,11 +26,11 @@ function FlagValue({ f }: { f: Flag }) {
 function CountLine({ f }: { f: Flag }) {
   return (
     <>
-      <Share value={{ count: f.count, total: f.total }} />
+      <Share share={{ count: f.count, total: f.total }} unit="games" percent />
       {f.league && (
         <span className="text-label text-muted-foreground">
           {' '}
-          league <Share value={f.league} />
+          league <Share share={f.league} unit="games" percent />
         </span>
       )}
     </>
@@ -74,11 +74,7 @@ export function HeldCalls({ team, window }: { team: string; window: string }) {
   const held = heldFlags(ok(flags.data)?.flags, table?.rows)
   if (held.length === 0) return null
   return (
-    <Block
-      attn="held-calls"
-      title="Calls that held up"
-      sub="Each was tested on games it had not seen"
-    >
+    <Block title="Calls that held up" sub="Each was tested on games it had not seen">
       <ul className="divide-y divide-border">
         {held.map((f) => (
           <li

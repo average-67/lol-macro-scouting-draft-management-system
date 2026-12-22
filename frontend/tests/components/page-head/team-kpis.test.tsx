@@ -21,8 +21,8 @@ it('reads the record of the window it is given as x/n, with no side or game cut'
   render(<TeamKpis team="cloud9-kia" window="2026" />)
   expect(habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
   const won = screen.getByText('Games won').parentElement!
-  expect(won.querySelector('dd')?.textContent).toBe('12/20')
-  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
+  expect(won.querySelector('dd')?.textContent).toBe('12 of 20')
+  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
   expect(screen.getByText('Won on red').parentElement?.textContent).toContain('none in this window')
 })
 
@@ -39,7 +39,7 @@ it('follows a side cut: asks for it and shows only the tiles with games', () => 
     side: 'blue',
     game_number: undefined,
   })
-  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
+  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
   expect(screen.queryByText('Won on red')).toBeNull()
 })
 

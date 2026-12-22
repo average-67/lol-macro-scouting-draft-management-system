@@ -1,4 +1,15 @@
-import { Swords } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Castle,
+  Coins,
+  Eye,
+  FileText,
+  House,
+  Search,
+  Swords,
+  Trees,
+  Users,
+} from 'lucide-react'
 import { searchFor, type PageSearch } from './page-search'
 
 const START = '/teams/$team'
@@ -14,54 +25,88 @@ const PAGES = [
 ] as const
 export type PageName = (typeof PAGES)[number]
 
-export const FALLBACK_TEAM = 'cloud9'
-
 export const isPage = (v: unknown): v is PageName =>
   typeof v === 'string' && (PAGES as readonly string[]).includes(v)
 
-export const FEATURED = [
+export type Use = 'needs' | 'uses'
+export const USES: Partial<Record<PageName | 'start', { vs: Use }>> = {
+  draft: { vs: 'needs' },
+  matchup: { vs: 'needs' },
+  report: { vs: 'needs' },
+}
+
+export const tabOf = (to: string): PageName | 'start' | undefined =>
+  /^\/teams\/[^/]+\/?$/.test(to) ? 'start' : pageOf(to)
+
+const DRAFT = {
+  to: '/teams/$team/draft',
+  label: 'Draft',
+  sub: 'Bans, picks and what is locked in a Fearless series',
+  brief: 'Bans and picks to expect',
+  icon: Swords,
+} as const
+const REPORT = {
+  to: '/teams/$team/report',
+  label: 'Match report',
+  sub: 'One to three printable pages for the desk',
+  brief: 'Pages for the desk',
+  icon: FileText,
+} as const
+
+export const FEATURED = [DRAFT, REPORT] as const
+
+export const NAV = [
+  { group: 'Highlighted', items: [DRAFT, REPORT] },
   {
-    to: '/teams/$team/draft',
-    label: 'Draft board',
-    sub: 'Fearless draft organizer',
-    icon: Swords,
+    group: 'Team',
+    items: [
+      { to: START, label: 'Start', brief: 'The team at a glance', icon: House },
+      { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
+      { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
+    ],
+  },
+  {
+    group: 'On the map',
+    items: [
+      {
+        to: '/teams/$team/objectives',
+        label: 'Objectives',
+        brief: 'What they take first',
+        icon: Castle,
+      },
+      {
+        to: '/teams/$team/maps',
+        label: 'Vision and fights',
+        brief: 'Wards, kills and deaths',
+        icon: Eye,
+      },
+      {
+        to: '/teams/$team/jungle',
+        label: 'Jungle',
+        brief: 'Where the jungler starts',
+        icon: Trees,
+      },
+    ],
+  },
+  {
+    group: 'Next opponent',
+    items: [
+      {
+        to: '/teams/$team/matchup',
+        label: 'Head to head',
+        brief: 'Both teams side by side',
+        icon: ArrowLeftRight,
+      },
+      REPORT,
+    ],
   },
 ] as const
-export const NAV = [
+export const TABS: readonly { to: string; label: string }[] = NAV.flatMap((g) => [...g.items])
+export const UNSCOUTED = [
   {
     group: 'Scout',
-    items: [
-      { to: START, label: 'Start' },
-      { to: '/teams/$team/players', label: 'Players' },
-      { to: '/teams/$team/jungle', label: 'Jungle' },
-      { to: '/teams/$team/objectives', label: 'Objectives' },
-      { to: '/teams/$team/maps', label: 'Vision and fights' },
-      { to: '/teams/$team/economy', label: 'Economy' },
-    ],
+    items: [{ to: '/teams', label: 'Choose team', brief: 'Pick who to scout', icon: Search }],
   },
-  {
-    group: 'Prepare',
-    items: [
-      { to: '/teams/$team/matchup', label: 'Head to head' },
-      { to: '/teams/$team/report', label: 'Match report' },
-    ],
-  },
-  {
-    group: 'Help',
-    items: [
-      { to: '/accuracy', label: 'Accuracy' },
-      { to: '/about', label: 'About' },
-    ],
-  },
-] as const
-export const TABS: readonly { to: string; label: string }[] = [
-  ...FEATURED,
-  ...NAV.flatMap((g) => [...g.items]),
-]
-
-export const UNSCOUTED = [
-  { group: 'Scout', items: [{ to: '/teams', label: 'Choose team' }] },
-  NAV[2],
 ] as const
 
 export const teamFromPath = (path: string) => path.match(/^(?:\/api)?\/teams\/([^/]+)/)?.[1]

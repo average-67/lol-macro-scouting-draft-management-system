@@ -20,34 +20,37 @@ const count = (c: Choice) =>
   ) : c.count === undefined ? null : (
     <span className="xn">{c.count}</span>
   )
-export type ChipStyle = (on: boolean, off?: boolean) => string
-export type PickProps = {
+type ChipStyle = (on: boolean, off?: boolean) => string
+type PickProps = {
   c: Choice
   on: boolean
   onPick: () => void
   describedBy?: string
   solo?: boolean
 }
+type SelectOption = { value: string; label: string }
+
 export type SelectProps = {
   label: string
   value: string
-  options: { value: string; label: string }[]
+  options: SelectOption[]
   onChange: (v: string) => void
   any?: string
   required?: boolean
   disabled?: boolean
-  describedBy?: string
   className?: string
 }
 
-function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
+type ReasonsProps = { id: string; choices: Choice[] }
+
+function Reasons({ id, choices }: ReasonsProps) {
   const why = new Map<string, string[]>()
   choices
     .filter((c) => c.off)
     .forEach((c) => why.set(c.off!, [...(why.get(c.off!) ?? []), c.label]))
   if (why.size === 0) return null
   return (
-    <p id={id} className="basis-full text-caption text-faint">
+    <p id={id} className="sr-only">
       {[...why]
         .map(([text, labels]) =>
           why.size === 1 && labels.length === choices.length
@@ -59,7 +62,7 @@ function Reasons({ id, choices }: { id: string; choices: Choice[] }) {
   )
 }
 
-export function Pick({
+function Pick({
   c,
   on,
   onPick,
@@ -87,17 +90,14 @@ export function Pick({
   )
 }
 
-export function Segmented({
-  f,
-  id,
-  labelledBy,
-  chipStyle,
-}: {
+type SegmentedProps = {
   f: Field
   id: string
   labelledBy?: string
   chipStyle: ChipStyle
-}) {
+}
+
+export function Segmented({ f, id, labelledBy, chipStyle }: SegmentedProps) {
   return (
     <ToggleGroup
       value={f.values.length === 0 ? [''] : f.values}
@@ -128,7 +128,9 @@ export function Segmented({
   )
 }
 
-export function Options({ f, done }: { f: Field; done: () => void }) {
+type OptionsProps = { f: Field; done: () => void }
+
+export function Options({ f, done }: OptionsProps) {
   const [q, setQ] = useState('')
   const shown = f.choices.filter((c) => c.label.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (c: Choice) => {
@@ -147,7 +149,13 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
   const search = `Search ${f.label.toLowerCase()}`
   return (
     <Command shouldFilter={false} label={search}>
-      <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={search} />
+      <CommandInput
+        autoFocus
+        spellCheck={false}
+        value={q}
+        onValueChange={setQ}
+        placeholder={search}
+      />
       <CommandList label={f.label} aria-multiselectable={f.multi} className="mt-2 pr-2">
         {!f.required && !q.trim() && (
           <CommandItem
@@ -187,17 +195,14 @@ export function Options({ f, done }: { f: Field; done: () => void }) {
 const menu =
   'pop-in z-50 w-[min(18rem,90vw)] rounded-lg border border-border bg-popover p-2 text-foreground shadow-3'
 
-export function Dropdown({
-  f,
-  className,
-  chipStyle,
-  container,
-}: {
+type DropdownProps = {
   f: Field
   className?: string
   chipStyle: ChipStyle
   container?: HTMLElement
-}) {
+}
+
+export function Dropdown({ f, className, chipStyle, container }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const names = f.values.map((v) => f.choices.find((c) => c.value === v)?.label ?? v)
   return (
@@ -228,7 +233,6 @@ export function Select({
   any,
   required,
   disabled,
-  describedBy,
   className,
   chipStyle,
   container,
@@ -245,10 +249,7 @@ export function Select({
   if (disabled)
     return (
       <span
-        role="button"
-        tabIndex={0}
         aria-disabled
-        aria-describedby={describedBy}
         className={cn(chipStyle(false, true), 'max-w-[16rem]', className)}
         aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? f.any}`}
       >

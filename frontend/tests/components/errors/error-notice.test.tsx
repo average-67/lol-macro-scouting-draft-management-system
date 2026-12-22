@@ -42,12 +42,12 @@ it('names the game in the series that emptied the answer and removes it', () => 
   expect(navigate.mock.calls[0][0].search).toEqual({ game: undefined })
 })
 
-it('reads the opponent from vs and calls it your team on Head to head', () => {
+it('reads the opponent from vs and calls it the opponent on Head to head', () => {
   search = { vs: 'b' }
   matched = '/teams/$team/matchup'
   show('invalid_opponent', { team: 'b', reason: 'no_games_in_window' })
   expect(screen.getByText('Beta: It has no games in this window.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Your team: Beta' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Opponent: Beta' }))
   expect(navigate.mock.calls[0][0].search).toEqual({ vs: undefined })
 })
 
@@ -66,6 +66,5 @@ it('says the window has no in-game detail, whatever cut came with it', () => {
       'No in-game detail yet for this window: these games come from result-only data. Pick another window.',
     ),
   ).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Show all games' })).toBeTruthy()
 })

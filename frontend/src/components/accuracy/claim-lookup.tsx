@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { history, type HistoryOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { useTeamList } from '@/hooks/use-teams'
 import { gameItems } from '@/lib/text/game-items'
 
@@ -85,8 +85,9 @@ export function ClaimLookup() {
               <span className="text-muted-foreground">No games found for that claim.</span>
             ) : (
               <>
-                Played in <Share value={{ count: out.record.total, total: out.games }} /> (won{' '}
-                <Share value={out.record} />)
+                Played in{' '}
+                <Share share={{ count: out.record.total, total: out.games }} unit="games" percent />{' '}
+                (won <Share share={out.record} unit="games" percent />)
               </>
             )}
           </p>

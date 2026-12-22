@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Role } from '@/api/generated'
 import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
-import { Share as ShareText } from './count'
+import { Share as ShareText } from './share'
 import { Holds } from './holds'
 import { gamesLabel } from '@/lib/text/format'
 
@@ -24,7 +24,6 @@ export function LaneLeaders({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          data-card="off"
           align="end"
           sideOffset={4}
           collisionPadding={12}
@@ -75,7 +74,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
               <span className="flex-1">{l.champion}</span>
               <span className="text-gold">+{l.edge_gold}</span>
               <span className="xn" title="Meetings where the asked champion was behind at 15:00">
-                {l.met.total > 0 ? <ShareText value={l.met} compact /> : 'never met'}
+                {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}
               </span>
             </li>
           ))}

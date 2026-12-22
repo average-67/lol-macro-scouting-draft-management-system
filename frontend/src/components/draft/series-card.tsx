@@ -1,17 +1,17 @@
 import type { Board, Ledger, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Card } from '@/components/ui/card'
+import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { SmallMultiples } from '@/components/viz/small-multiples'
-import { xOfN } from '@/components/viz/format'
+import { xOfN } from '@/lib/stats/count'
 import { optionItems, ROLES, seriesLine } from '@/lib/draft/series'
 
 export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string }) {
   const { state: s } = b
   const slugs = Object.keys(b.lineups)
   return (
-    <Block>
+    <Card className="p-(--g)">
       <h3 className="text-base font-bold">What is locked in the series?</h3>
       <p className="mt-0.5 mb-3.5 text-label text-faint">
         Fearless: champions picked in a finished game are gone for both teams for the rest of the
@@ -50,7 +50,7 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
                     {ln.edge_gold}
                   </td>
                   <td className="text-right">
-                    <Share value={ln.met} />
+                    <Share share={ln.met} unit="games" percent />
                   </td>
                 </tr>
               ))}
@@ -75,7 +75,7 @@ export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string 
           </div>
         ))}
       </div>
-    </Block>
+    </Card>
   )
 }
 

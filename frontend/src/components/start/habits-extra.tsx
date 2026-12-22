@@ -3,7 +3,7 @@ import { IconTiles } from './icon-tiles'
 import { Waffle } from '../viz/waffle'
 import { pct, xOfN } from '@/lib/stats/count'
 import { Grid2, Block } from '../shared/layout'
-import { Share } from '../shared/count'
+import { Share } from '../shared/share'
 import { Section } from '../shared/section'
 
 const sideRow = (label: string, s: HabitsOut['after_win']) =>
@@ -44,7 +44,7 @@ function StartsBlock({ h }: { h: HabitsOut }) {
             <LeagueLine share={s.league} />
             {s.won.total > 0 && (
               <span className="text-caption text-faint">
-                won <Share value={s.won} compact />
+                won <Share share={s.won} compact unit="games" percent />
               </span>
             )}
           </div>

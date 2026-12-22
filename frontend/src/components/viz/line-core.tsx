@@ -1,4 +1,6 @@
-import { isSmall, xOfN, type Share } from './format'
+import type { Share } from '@/api/generated'
+import { xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 
 export type LinePoint = { label: string; value: number; sample?: Share }
 export type LineSeries = { name: string; points: LinePoint[]; kind: 'team' | 'base' }

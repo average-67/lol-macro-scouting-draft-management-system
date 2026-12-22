@@ -1,9 +1,9 @@
 import { useDraftHabits } from '@/api/generated'
-import { Block } from '@/components/shared/layout'
+import { Card } from '@/components/ui/card'
 import { Section } from '@/components/shared/section'
 import { SmallMultiples } from '@/components/viz/small-multiples'
 import { RankedList } from '@/components/viz/ranked-list'
-import { xOfN } from '@/components/viz/format'
+import { xOfN } from '@/lib/stats/count'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 
 const KIND = { pick: 'picked', ban: 'banned', first_pick: 'first pick' } as const
@@ -79,10 +79,10 @@ export function FearlessHistory({
           title="How does their draft shift in Fearless game 1 to 5?"
           sub={`${name}'s past series: picked or banned in that game of a series, out of their games where it was still open`}
         >
-          <Block>
+          <Card className="p-(--g)">
             <p className="mb-3 text-muted-foreground">{fearlessSentence(rows)}</p>
             <FearlessStrip rows={rows.slice(0, 5)} />
-          </Block>
+          </Card>
         </Section>
       )}
     </>

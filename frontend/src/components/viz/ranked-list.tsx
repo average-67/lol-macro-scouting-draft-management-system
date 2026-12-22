@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { greyClass, isSmall, pct, type Share, xOfN } from './format'
+import type { Share } from '@/api/generated'
+import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 
 export type RankedItem = {
   key: string

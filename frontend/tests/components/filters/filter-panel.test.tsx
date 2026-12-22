@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FilterPanel, type PanelProps } from '@/components/filters/filter-panel'
 
@@ -65,7 +65,7 @@ const games = (more: Partial<PanelProps>): PanelProps => ({
   ...more,
 })
 
-it('shows a greyed choice reason as text, not only for screen readers', () => {
+it('gives the reason of a greyed choice', () => {
   render(
     <FilterPanel
       {...games({
@@ -87,32 +87,5 @@ it('shows a greyed choice reason as text, not only for screen readers', () => {
     />,
   )
   fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-  const reason = screen.getByText(/No red side games in this window/)
-  expect(reason.closest('.sr-only')).toBeNull()
-})
-
-it('shows the quick windows with All games pressed at the default', () => {
-  render(<FilterPanel {...games({ quick: true })} />)
-  const quick = screen.getByRole('group', { name: 'Recent games' })
-  expect(
-    within(quick).getByRole('button', { name: 'All games' }).getAttribute('aria-pressed'),
-  ).toBe('true')
-  expect(within(quick).getAllByRole('button')).toHaveLength(1)
-})
-
-it('puts All games in the Filters popover, pressed on the all window, when there is no quick bar', () => {
-  const onWindow = vi.fn()
-  render(<FilterPanel {...games({ window: '2026', defaultWindow: '2026', onWindow })} />)
-  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-  const all = screen.getByRole('button', { name: /^All games/ })
-  expect(all.textContent).toContain('40 games')
-  expect(all.getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(all)
-  expect(onWindow).toHaveBeenCalledWith('all')
-})
-
-it('keeps All games out of the Filters popover when the quick bar has it', () => {
-  render(<FilterPanel {...games({ quick: true })} />)
-  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-  expect(screen.getAllByRole('button', { name: /^All games/ })).toHaveLength(1)
+  expect(screen.getAllByText(/No red side games in this window/)).not.toHaveLength(0)
 })

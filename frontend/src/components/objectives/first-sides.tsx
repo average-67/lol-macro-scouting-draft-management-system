@@ -1,7 +1,7 @@
 import type { FirstSide } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
 import { Section } from '@/components/shared/section'
-import { greyClass, pct, xOfN } from '@/components/viz/format'
+import { greyClass, pct, xOfN } from '@/lib/stats/count'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
 

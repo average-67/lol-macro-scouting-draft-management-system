@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils'
 const variants = {
   default: 'bg-primary text-primary-foreground hover:opacity-90',
   outline: 'border border-border bg-card hover:border-brand',
-  secondary: 'bg-raised hover:bg-accent',
-  ghost: 'hover:bg-accent',
+  secondary: 'bg-raised hover:bg-accent-tint',
+  ghost: 'hover:bg-accent-tint',
   link: 'text-accent-text hover:underline',
 }
 
@@ -42,4 +42,4 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, buttonVariants }

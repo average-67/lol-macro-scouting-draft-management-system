@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccuracyRouteImport } from './routes/accuracy'
+import { Route as DesignRouteImport } from './routes/design'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
@@ -24,6 +25,7 @@ import { Route as TeamsTeamJungleRouteImport } from './routes/teams.$team.jungle
 import { Route as TeamsTeamMapsRouteImport } from './routes/teams.$team.maps'
 import { Route as TeamsTeamMatchupRouteImport } from './routes/teams.$team.matchup'
 import { Route as TeamsTeamObjectivesRouteImport } from './routes/teams.$team.objectives'
+import { Route as TeamsTeamOpponentRouteImport } from './routes/teams.$team.opponent'
 import { Route as TeamsTeamPlayersRouteImport } from './routes/teams.$team.players'
 import { Route as TeamsTeamReportRouteImport } from './routes/teams.$team.report'
 
@@ -45,6 +47,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccuracyRoute = AccuracyRouteImport.update({
   id: '/accuracy',
   path: '/accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -102,6 +109,11 @@ const TeamsTeamObjectivesRoute = TeamsTeamObjectivesRouteImport.update({
   path: '/objectives',
   getParentRoute: () => TeamsTeamRoute,
 } as any)
+const TeamsTeamOpponentRoute = TeamsTeamOpponentRouteImport.update({
+  id: '/opponent',
+  path: '/opponent',
+  getParentRoute: () => TeamsTeamRoute,
+} as any)
 const TeamsTeamPlayersRoute = TeamsTeamPlayersRouteImport.update({
   id: '/players',
   path: '/players',
@@ -118,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
@@ -128,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/opponent': typeof TeamsTeamOpponentRoute
   '/teams/$team/players': typeof TeamsTeamPlayersRoute
   '/teams/$team/report': typeof TeamsTeamReportRoute
   '/teams/$team/': typeof TeamsTeamIndexRoute
@@ -137,6 +151,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams': typeof TeamsIndexRoute
@@ -146,6 +161,7 @@ export interface FileRoutesByTo {
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/opponent': typeof TeamsTeamOpponentRoute
   '/teams/$team/players': typeof TeamsTeamPlayersRoute
   '/teams/$team/report': typeof TeamsTeamReportRoute
   '/teams/$team': typeof TeamsTeamIndexRoute
@@ -156,6 +172,7 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/accuracy': typeof AccuracyRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/teams/$team': typeof TeamsTeamRouteWithChildren
@@ -166,6 +183,7 @@ export interface FileRoutesById {
   '/teams/$team/maps': typeof TeamsTeamMapsRoute
   '/teams/$team/matchup': typeof TeamsTeamMatchupRoute
   '/teams/$team/objectives': typeof TeamsTeamObjectivesRoute
+  '/teams/$team/opponent': typeof TeamsTeamOpponentRoute
   '/teams/$team/players': typeof TeamsTeamPlayersRoute
   '/teams/$team/report': typeof TeamsTeamReportRoute
   '/teams/$team/': typeof TeamsTeamIndexRoute
@@ -177,6 +195,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams/$team'
@@ -187,6 +206,7 @@ export interface FileRouteTypes {
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
     | '/teams/$team/objectives'
+    | '/teams/$team/opponent'
     | '/teams/$team/players'
     | '/teams/$team/report'
     | '/teams/$team/'
@@ -196,6 +216,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams'
@@ -205,6 +226,7 @@ export interface FileRouteTypes {
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
     | '/teams/$team/objectives'
+    | '/teams/$team/opponent'
     | '/teams/$team/players'
     | '/teams/$team/report'
     | '/teams/$team'
@@ -214,6 +236,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/about'
     | '/accuracy'
+    | '/design'
     | '/privacy'
     | '/terms'
     | '/teams/$team'
@@ -224,6 +247,7 @@ export interface FileRouteTypes {
     | '/teams/$team/maps'
     | '/teams/$team/matchup'
     | '/teams/$team/objectives'
+    | '/teams/$team/opponent'
     | '/teams/$team/players'
     | '/teams/$team/report'
     | '/teams/$team/'
@@ -234,6 +258,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AccuracyRoute: typeof AccuracyRoute
+  DesignRoute: typeof DesignRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   TeamsTeamRoute: typeof TeamsTeamRouteWithChildren
@@ -268,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/accuracy'
       fullPath: '/accuracy'
       preLoaderRoute: typeof AccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -347,6 +379,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsTeamObjectivesRouteImport
       parentRoute: typeof TeamsTeamRoute
     }
+    '/teams/$team/opponent': {
+      id: '/teams/$team/opponent'
+      path: '/opponent'
+      fullPath: '/teams/$team/opponent'
+      preLoaderRoute: typeof TeamsTeamOpponentRouteImport
+      parentRoute: typeof TeamsTeamRoute
+    }
     '/teams/$team/players': {
       id: '/teams/$team/players'
       path: '/players'
@@ -371,6 +410,7 @@ interface TeamsTeamRouteChildren {
   TeamsTeamMapsRoute: typeof TeamsTeamMapsRoute
   TeamsTeamMatchupRoute: typeof TeamsTeamMatchupRoute
   TeamsTeamObjectivesRoute: typeof TeamsTeamObjectivesRoute
+  TeamsTeamOpponentRoute: typeof TeamsTeamOpponentRoute
   TeamsTeamPlayersRoute: typeof TeamsTeamPlayersRoute
   TeamsTeamReportRoute: typeof TeamsTeamReportRoute
   TeamsTeamIndexRoute: typeof TeamsTeamIndexRoute
@@ -383,6 +423,7 @@ const TeamsTeamRouteChildren: TeamsTeamRouteChildren = {
   TeamsTeamMapsRoute: TeamsTeamMapsRoute,
   TeamsTeamMatchupRoute: TeamsTeamMatchupRoute,
   TeamsTeamObjectivesRoute: TeamsTeamObjectivesRoute,
+  TeamsTeamOpponentRoute: TeamsTeamOpponentRoute,
   TeamsTeamPlayersRoute: TeamsTeamPlayersRoute,
   TeamsTeamReportRoute: TeamsTeamReportRoute,
   TeamsTeamIndexRoute: TeamsTeamIndexRoute,
@@ -397,6 +438,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AccuracyRoute: AccuracyRoute,
+  DesignRoute: DesignRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   TeamsTeamRoute: TeamsTeamRouteWithChildren,

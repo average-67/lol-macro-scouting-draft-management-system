@@ -62,7 +62,6 @@ export function ChampionPicker({
         <ul
           id="champion-hits"
           role="listbox"
-          data-card="off"
           className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-3"
         >
           {hits.map((c, i) => {

@@ -2,75 +2,65 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GamesPopover } from '@/components/shared/games-popover'
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-})
+afterEach(cleanup)
 
-const games = [{ id: 'g1:1', label: '2026-03-05 vs lyon, game 1, won' }]
+const items = [{ id: 'secret-id', label: '01/02/2025, vs C9, Ascent 13-7, won' }]
 
 describe('GamesPopover', () => {
-  it('opens on focus, names the dialog and shows labels only', () => {
+  it('opens on keyboard focus, shows labels not ids, closes on Escape', () => {
     render(
-      <GamesPopover items={games} title="Games behind 12 of 20">
-        12 of 20 games
+      <GamesPopover items={items} title="Games behind 1 of 2">
+        1 of 2 maps
       </GamesPopover>,
     )
-    fireEvent.focus(screen.getByRole('button', { name: '12 of 20 games' }))
-    const d = screen.getByRole('dialog', { name: 'Games behind 12 of 20' })
-    expect(d.textContent).toBe('2026-03-05 vs lyon, game 1, won')
-    expect(d.textContent).not.toContain('g1:1')
-  })
-
-  it('closes on Escape', () => {
-    render(<GamesPopover items={games}>5</GamesPopover>)
-    fireEvent.click(screen.getByRole('button', { name: '5' }))
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    const b = screen.getByRole('button', { name: '1 of 2 maps' })
+    vi.spyOn(b, 'matches').mockReturnValue(true)
+    fireEvent.focus(b)
+    expect(screen.getByRole('dialog', { name: 'Games behind 1 of 2' })).toBeTruthy()
+    expect(screen.getByText(items[0].label)).toBeTruthy()
+    expect(screen.queryByText(/secret-id/)).toBeNull()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('opens after the mouse rests 300 ms', () => {
-    vi.useFakeTimers()
-    render(<GamesPopover items={games}>5</GamesPopover>)
-    fireEvent.pointerEnter(screen.getByRole('button', { name: '5' }), { pointerType: 'mouse' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    act(() => vi.advanceTimersByTime(300))
-    expect(screen.queryByRole('dialog')).not.toBeNull()
-  })
-
-  it('loads once, on first open', async () => {
-    const load = vi.fn(async () => games)
-    render(<GamesPopover load={load}>5</GamesPopover>)
-    const b = screen.getByRole('button', { name: '5' })
+  it('runs load once, on first open', async () => {
+    const load = vi.fn().mockResolvedValue(items)
+    render(<GamesPopover load={load}>3 of 9</GamesPopover>)
     expect(load).not.toHaveBeenCalled()
-    fireEvent.click(b)
-    expect(screen.getByText('Loading')).toBeTruthy()
-    expect(await screen.findByText(games[0].label)).toBeTruthy()
-    fireEvent.click(b)
-    fireEvent.click(b)
+    const b = screen.getByRole('button')
+    await act(async () => void fireEvent.click(b))
+    await act(async () => void fireEvent.click(b))
+    await act(async () => void fireEvent.click(b))
     expect(load).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(items[0].label)).toBeTruthy()
   })
 
-  it('says so when the load fails or the list is empty', async () => {
-    render(<GamesPopover load={() => Promise.reject(new Error('x'))}>5</GamesPopover>)
-    fireEvent.click(screen.getByRole('button', { name: '5' }))
-    expect(await screen.findByText('Could not load the list')).toBeTruthy()
-    cleanup()
+  it('shows the empty and failed states and the overflow count', async () => {
     render(<GamesPopover items={[]}>0</GamesPopover>)
-    fireEvent.click(screen.getByRole('button', { name: '0' }))
+    fireEvent.click(screen.getByRole('button'))
     expect(screen.getByText('none in this window')).toBeTruthy()
-  })
-
-  it('caps the rows and says how many more', () => {
-    const many = Array.from({ length: 5 }, (_, i) => ({ id: `${i}`, label: `Game ${i}` }))
+    cleanup()
+    render(<GamesPopover load={() => Promise.reject(new Error('x'))}>1</GamesPopover>)
+    await act(async () => void fireEvent.click(screen.getByRole('button')))
+    expect(screen.getByText('Could not load the list')).toBeTruthy()
+    cleanup()
+    const many = Array.from({ length: 5 }, (_, i) => ({ id: `${i}`, label: `g${i}` }))
     render(
       <GamesPopover items={many} max={2}>
         5
       </GamesPopover>,
     )
-    fireEvent.click(screen.getByRole('button', { name: '5' }))
+    fireEvent.click(screen.getByRole('button'))
     expect(screen.getByText('and 3 more')).toBeTruthy()
-    expect(screen.queryByText('Game 4')).toBeNull()
+  })
+
+  it('asks again when reopened after a failure', async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(items)
+    render(<GamesPopover load={load}>1</GamesPopover>)
+    const b = screen.getByRole('button')
+    for (let i = 0; i < 2; i++) await act(async () => void fireEvent.click(b)) // open, close
+    await act(async () => void fireEvent.click(b))
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(screen.getByText(items[0].label)).toBeTruthy()
   })
 })

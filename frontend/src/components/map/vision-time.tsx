@@ -96,7 +96,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
           Most at minute {peak.minute}: {peak.spots}/{total} {noun}
         </span>
       }
-      className="mt-[18px]"
+      className="mt-(--g)"
     >
       <div
         role="img"

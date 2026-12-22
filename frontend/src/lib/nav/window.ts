@@ -1,5 +1,12 @@
 import type { Window } from '@/api/generated'
 
+export const WindowKind = {
+  all: 'all',
+  season: 'season',
+  event: 'event',
+} as const
+export type WindowKind = (typeof WindowKind)[keyof typeof WindowKind]
+
 const LEAGUES =
   /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/
 

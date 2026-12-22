@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
+import { stillMotion } from '@/lib/app/motion'
 
-const FPS = 30
+const FPS = 15
 
 type Flake = { x: number; y: number; size: number; a: number; speed: number; sway: number }
 
@@ -29,12 +30,12 @@ export function Snow() {
 
     const paint = (t: number) => {
       ctx.clearRect(0, 0, cv.width, cv.height)
-      const moving = !still.matches
+      const moving = !still.matches && !stillMotion()
       const pace = useBackgroundEffects.getState().snowLevel / LEVEL.normal
       for (const f of snow) {
         if (moving) {
           f.y += (f.speed * pace) / FPS
-          f.x += Math.sin(t / 1800 + f.sway) * 0.15 * pace
+          f.x += (Math.sin(t / 1800 + f.sway) * 4.5 * pace) / FPS
           if (f.y > cv.height) {
             f.y = -f.size
             f.x = Math.random() * cv.width

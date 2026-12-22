@@ -1,0 +1,14 @@
+import { isPage, type PageName } from './nav'
+import { pageSearch } from './page-search'
+
+const everyFilter = pageSearch('window', 'vs', 'side', 'game', 'gone')
+
+export const chooseSearch = (raw: Record<string, unknown>) => {
+  const from = typeof raw.from === 'string' ? raw.from : undefined
+  return {
+    ...everyFilter(raw),
+    ...(from && isPage(from.slice(1)) ? { from: from as `/${PageName}` } : {}),
+  }
+}
+
+export const backPage = (from?: string) => (from ? (from.slice(1) as PageName) : undefined)

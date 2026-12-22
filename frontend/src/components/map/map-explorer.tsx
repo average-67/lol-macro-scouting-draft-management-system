@@ -146,7 +146,6 @@ export function MapPanel(p: MapProps) {
         zoom={zoom}
         label={`${p.alt}: ${typeof p.title === 'string' ? p.title : 'map'}`}
         ui={p.zoomUi}
-        data-card="off"
         className={cn(
           'aspect-square rounded-lg border border-border bg-card',
           smooth && 'cursor-crosshair',

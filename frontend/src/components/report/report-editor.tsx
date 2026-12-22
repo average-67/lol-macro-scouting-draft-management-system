@@ -1,3 +1,4 @@
+import './report-editor.css'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { Pencil, RotateCcw } from 'lucide-react'
 import {

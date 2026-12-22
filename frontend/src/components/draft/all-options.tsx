@@ -1,6 +1,6 @@
 import type { ActionIn, Board, Option, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Section } from '@/components/shared/section'
@@ -69,7 +69,7 @@ export function AllOptions({
                           .filter(Boolean)
                           .join(', ')}
                       </span>
-                      <Share value={x} className="block text-label" />
+                      <Share share={x} className="block text-label" unit="games" percent />
                       <RoleSplit x={x} />
                     </span>
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">

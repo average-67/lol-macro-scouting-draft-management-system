@@ -8,7 +8,8 @@ import {
   TooFewBlock,
 } from '@/components/accuracy/accuracy-sections'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Grid2, Verdict } from '@/components/shared/layout'
+import { Grid2 } from '@/components/shared/layout'
+import { VerdictLines } from '@/components/shared/verdict-lines'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 
 export const Route = createFileRoute('/accuracy')({ component: Accuracy })
@@ -20,7 +21,6 @@ function Accuracy() {
       <PageHead
         title="How sure are we?"
         sub="Each call is tested against real later games, across every team in the data."
-        plain
       />
       <Status pending={q.isPending} res={q.data} />
       {data && <Body r={data} />}
@@ -36,7 +36,7 @@ function Body({ r }: { r: AccuracyOut }) {
   const tested = r.rows.length - tooFew
   return (
     <>
-      <Verdict
+      <VerdictLines
         lines={[
           {
             lead: `${held.length} of ${tested} tested calls held up on games the rule never saw.`,

@@ -11,7 +11,7 @@ function CommandInput({ className, ...props }: ComponentProps<typeof CommandPrim
   return (
     <label
       data-slot="command-input-wrapper"
-      className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-ring"
+      className="flex items-center gap-2 rounded-md border border-input bg-background px-2 py-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
     >
       <Search className="size-3.5 text-faint" />
       <CommandPrimitive.Input

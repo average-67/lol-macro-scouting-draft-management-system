@@ -1,25 +1,27 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMatch, useNavigate } from '@tanstack/react-router'
 import { capitalise } from '@/lib/text/format'
-import { CODES, CUTS, type Fix, REASONS } from './error-copy'
-import { button, primary, StartLink } from './not-found'
+import { CODES, CUTS, ErrorFix, REASONS } from './error-copy'
+import { StartLink } from './not-found'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { WindowKind } from '@/lib/nav/window'
 
-export function ErrorNotice({
-  code,
-  params,
-}: {
+type ErrorNoticeProps = {
   code?: string
   params?: Record<string, string | number>
-}) {
+}
+
+export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? {
     text: 'Could not load this page. Try again.',
-    fix: 'retry' as Fix,
+    fix: ErrorFix.retry,
   }
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const search = usePageSearch() as Record<string, unknown>
+  const search: Record<string, unknown> = usePageSearch()
   const { name: teamName } = useTeamList()
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next })
   const named =
@@ -27,12 +29,11 @@ export function ErrorNotice({
       ? params?.team !== undefined
         ? [{ ...CUTS[0], value: String(params.team) }]
         : []
-      : CUTS.filter((c) => params?.[c.param] !== undefined).map((c) => ({
-          ...c,
-          value: String(params![c.param]),
-        }))
-  // the in-game detail message is about the window, not about a cut
-  const cuts = (code === 'no_round_detail' ? [] : named).flatMap((c) => {
+      : CUTS.flatMap((c) => {
+          const value = params?.[c.param]
+          return value === undefined ? [] : [{ ...c, value: String(value) }]
+        })
+  const cuts = named.flatMap((c) => {
     const key =
       c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
     return key ? [{ ...c, key }] : []
@@ -41,9 +42,9 @@ export function ErrorNotice({
   const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
   const versus = !!onMatchup || !!onReport
   const shown = (c: (typeof cuts)[number]) =>
-    `${c.param === 'opponent' && versus ? 'Your team' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
+    `${c.param === 'opponent' && versus ? 'Opponent' : c.label}: ${c.team ? teamName(c.value) : capitalise(c.value)}`
   const reason = typeof params?.reason === 'string' ? REASONS[params.reason] : undefined
-  const cutNamed = cuts.length > 0 && fix === 'wider'
+  const cutNamed = cuts.length > 0 && fix === ErrorFix.wider && code !== 'no_round_detail'
   const why =
     code === 'invalid_opponent' && reason
       ? `${cuts[0] ? teamName(cuts[0].value) : 'This team'}: ${reason}`
@@ -52,47 +53,35 @@ export function ErrorNotice({
         : undefined
   const generic = !(code === 'invalid_opponent' && cuts.length > 0) && !cutNamed
   return (
-    <div
-      role="alert"
-      className="mt-10 max-w-xl rounded-lg border border-border bg-card shadow-1 p-5"
-    >
+    <Card role="alert" className="mt-10 max-w-xl shadow-1 p-(--g)">
       <p className="text-foreground">{why ?? text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cuts.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className={primary}
-            onClick={() => go({ ...search, [c.key]: undefined })}
-          >
+          <Button key={c.key} size="touch" onClick={() => go({ ...search, [c.key]: undefined })}>
             Remove {shown(c)}
-          </button>
+          </Button>
         ))}
-        {fix === 'wider' && generic && (
-          <button
-            type="button"
-            className={primary}
-            onClick={() => go({ ...search, window: 'all' })}
-          >
+        {fix === ErrorFix.wider && generic && (
+          <Button size="touch" onClick={() => go({ ...search, window: WindowKind.all })}>
             Show all games
-          </button>
+          </Button>
         )}
-        {fix === 'reset' && (
-          <button type="button" className={primary} onClick={() => go({})}>
+        {fix === ErrorFix.reset && (
+          <Button size="touch" onClick={() => go({})}>
             Reset filters
-          </button>
+          </Button>
         )}
-        {fix === 'retry' && (
-          <button
-            type="button"
-            className={primary}
-            onClick={() => queryClient.refetchQueries({ type: 'active' })}
-          >
+        {fix === ErrorFix.retry && (
+          <Button size="touch" onClick={() => queryClient.refetchQueries({ type: 'active' })}>
             Try again
-          </button>
+          </Button>
         )}
-        {fix !== 'retry' && <StartLink className={button}>Go to Start</StartLink>}
+        {fix !== ErrorFix.retry && (
+          <StartLink className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+            Go to Start
+          </StartLink>
+        )}
       </div>
-    </div>
+    </Card>
   )
 }

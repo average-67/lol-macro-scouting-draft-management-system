@@ -1,7 +1,7 @@
 import type { Trait, TraitKey } from '@/api/generated'
-import { Measure } from '@/components/shared/count'
 import { Holds } from '@/components/shared/holds'
-import { greyClass, isSmall } from '@/lib/stats/count'
+import { greyClass, measureText } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
@@ -65,7 +65,7 @@ function Strip({ t }: { t: Trait }) {
           style={{ left: `${rankPos(t)}%` }}
         />
       </span>
-      <Measure value={t.value * (l.scale ?? 1)} unit={l.unit} games={t.played} digits={l.digits} />
+      <span>{measureText(t.value * (l.scale ?? 1), l.unit, t.played, l.digits)}</span>
       <span className="text-caption text-muted-foreground">
         Role mean {shown(t.league, l)}
         {l.unit && ` ${l.unit}`}; rank {t.rank} of {t.ranked} in the role

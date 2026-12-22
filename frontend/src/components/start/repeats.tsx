@@ -1,6 +1,6 @@
 import type { HabitsOut } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
-import { Share } from '../shared/count'
+import { Share } from '../shared/share'
 import { Block } from '../shared/layout'
 import { IconTiles } from './icon-tiles'
 import { repeatLabel } from '@/lib/text/flags'
@@ -11,13 +11,13 @@ export function KeyFindings({ h }: { h: HabitsOut }) {
   const top = h.repeats.slice(0, 3)
   if (top.length === 0) return null
   return (
-    <Block attn="key-findings" title="What they repeat" sub="Their top three, out of their games">
+    <Block title="What they repeat" sub="Their top three, out of their games">
       <ol className="grid gap-2.5">
         {top.map((r) => (
           <li key={`${r.kind}-${r.champion}`} className="flex flex-wrap items-center gap-x-2.5">
             <ChampionIcon name={r.champion} size={28} banned={r.kind === 'ban'} />
             <span className="font-medium">{repeatLabel(r)}</span>
-            <Share value={r.rate} />
+            <Share share={r.rate} unit="games" percent />
             <span className="text-label text-muted-foreground">
               {versusLeague(r.rate, r.league)}
             </span>
@@ -48,7 +48,6 @@ export function RepeatsList({ h }: { h: HabitsOut }) {
   ] as const
   return (
     <Block
-      attn="repeat"
       title="Which bans and picks repeat?"
       sub="Picks, bans and first picks in at least 2 games; the tick is the league"
     >

@@ -40,7 +40,6 @@ export function TeamFields({ sides, locked }: TeamFieldsProps) {
           value={us}
           options={options(them)}
           disabled={locked}
-          describedBy="draft-lock"
           onChange={sides.onUs}
         />
       </Pair>
@@ -52,7 +51,6 @@ export function TeamFields({ sides, locked }: TeamFieldsProps) {
           value={them}
           options={options(us)}
           disabled={locked}
-          describedBy="draft-lock"
           onChange={sides.onThem}
         />
       </Pair>
@@ -90,36 +88,30 @@ export function SeriesControls({ s, sides }: { s: Series; sides: Sides }) {
     <>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-label text-muted-foreground">
         <TeamFields sides={sides} locked={s.started} />
-        <Pair label="Series">
+        <fieldset disabled={s.games.length > 1} aria-describedby="draft-lock">
           <Seg
             label="Series"
             value={String(s.bestOf)}
-            disabled={s.games.length > 1}
-            describedBy="draft-lock"
             onChange={(v) => s.setBestOf(Number(v) as BestOf)}
             options={[1, 3, 5].map((n) => [String(n), `Best of ${n}`] as const)}
           />
-        </Pair>
-        <Pair label="Blue side">
+        </fieldset>
+        <fieldset disabled={sideLocked} aria-describedby="draft-lock">
           <Seg
             label="Blue side"
             value={s.current.blue}
-            disabled={sideLocked}
-            describedBy="draft-lock"
             onChange={(v) => s.setCurrent({ blue: v, red: v === us ? them : us })}
             options={teams}
           />
-        </Pair>
-        <Pair label="Picks first">
+        </fieldset>
+        <fieldset disabled={sideLocked} aria-describedby="draft-lock">
           <Seg
             label="Picks first"
             value={s.current.first_pick}
-            disabled={sideLocked}
-            describedBy="draft-lock"
             onChange={(v) => s.setCurrent({ first_pick: v })}
             options={teams}
           />
-        </Pair>
+        </fieldset>
       </div>
       <div className="flex gap-2 text-label">
         <button

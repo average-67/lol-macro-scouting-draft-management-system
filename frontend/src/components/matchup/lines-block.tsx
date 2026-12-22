@@ -1,6 +1,6 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
@@ -33,9 +33,9 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
                     style={{ width: `${pct(l.rate)}%` }}
                   />
                 </span>
-                <Share value={l.rate} compact />
+                <Share share={l.rate} compact unit="games" percent />
                 <span className="w-20 text-right text-muted-foreground">
-                  {l.elsewhere ? <Share value={l.elsewhere} compact /> : '—'}
+                  {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
                 </span>
               </div>
               {l.in_pool_of && (

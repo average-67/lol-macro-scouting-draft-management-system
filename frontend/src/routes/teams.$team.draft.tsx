@@ -25,7 +25,7 @@ import { isFinished } from '@/lib/draft/series'
 import { pickTarget } from '@/lib/nav/nav'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 
 export const Route = createFileRoute('/teams/$team/draft')({
   validateSearch: pageSearch(...PAGE_KEYS.draft),
@@ -56,16 +56,16 @@ function DraftHelper() {
   if (!us)
     return (
       <>
-        <PageHead answer={habits} filters={['window']}>
+        <PageHead
+          answer={habits}
+          filters={['window']}
+          sub={`Pick your team as Us to plan the series against ${teams.name(them)}: what is locked, and what to ban and pick next.`}
+        >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <TeamFields sides={sides} />
           </div>
         </PageHead>
-        {!pending && (
-          <NeedOpponent
-            what={`Pick your team as Us to plan the series against ${teams.name(them)}: what is locked, and what to ban and pick next.`}
-          />
-        )}
+        {!pending && <NeedOpponent />}
       </>
     )
   return <DraftSeries sides={{ ...sides, us }} answer={habits} window={search.window} />

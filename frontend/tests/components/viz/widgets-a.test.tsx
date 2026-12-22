@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Dumbbell } from '@/components/viz/dumbbell'
-import { isSmall, pct, SMALL_SAMPLE, xOfN } from '@/components/viz/format'
+import { pct, xOfN } from '@/lib/stats/count'
+import { isSmall, GREY_UNDER } from '@/lib/stats/shapes'
 import { PairedBars } from '@/components/viz/paired-bars'
 import { RankedList } from '@/components/viz/ranked-list'
 import { SmallMultiples } from '@/components/viz/small-multiples'
@@ -12,8 +13,8 @@ const s = (count: number, total: number) => ({ count, total })
 describe('format', () => {
   it('prints x of n and flags small samples', () => {
     expect(xOfN(s(12, 20))).toBe('12 of 20 games')
-    expect(isSmall(s(1, SMALL_SAMPLE - 1))).toBe(true)
-    expect(isSmall(s(1, SMALL_SAMPLE))).toBe(false)
+    expect(isSmall(s(1, GREY_UNDER - 1))).toBe(true)
+    expect(isSmall(s(1, GREY_UNDER))).toBe(false)
     expect(pct(s(1, 0))).toBe(0)
   })
 })
@@ -85,6 +86,6 @@ describe('Waffle', () => {
     const { container } = render(<Waffle label="Won" share={s(3, 5)} />)
     expect(container.querySelectorAll('[data-filled]')).toHaveLength(3)
     expect(screen.getByRole('img', { name: 'Won: 3 of 5 games' })).toBeTruthy()
-    expect(container.firstElementChild?.className).toContain('opacity-50')
+    expect(container.firstElementChild?.className).toContain('text-muted-foreground')
   })
 })

@@ -3,15 +3,15 @@ import { useDraftHabits } from '@/api/generated'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
-import { GamesPopover } from '@/components/shared/games-popover'
+import { Share } from '@/components/shared/share'
+import { HeatCell } from '@/components/shared/heat-cell'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { Waffle } from '@/components/viz/waffle'
-import { useHistoryGames } from '@/hooks/use-history-games'
 import { Section } from '@/components/shared/section'
-import { HeatCell, HeatCellLegend, TableWrap } from '@/components/shared/viz'
+import { TableWrap } from '@/components/shared/viz'
 import { WhyText } from '@/components/shared/why-text'
-import { primary } from '@/components/errors/not-found'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
 import { Counts } from './champion-lists'
@@ -27,9 +27,7 @@ function listState(q: HabitsQuery) {
   return (
     <div role="alert" className="space-y-2">
       <p className="text-muted-foreground">Could not load this list.</p>
-      <button type="button" className={primary} onClick={() => q.refetch()}>
-        Try again
-      </button>
+      <Button onClick={() => q.refetch()}>Try again</Button>
     </div>
   )
 }
@@ -103,7 +101,7 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
       title={`How do ${opponent}'s side and pick order shift by game?`}
       sub="Over every series of theirs in this window"
     >
-      <table className="w-full border-separate border-spacing-0">
+      <table className="w-full border-separate border-spacing-0.5">
         <thead>
           <tr className="text-left text-label text-muted-foreground">
             <th className="py-1.5 font-medium">Game</th>
@@ -115,13 +113,16 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
           {m.side_by_game.map((g) => (
             <tr key={g.game_number}>
               <td>Game {g.game_number}</td>
-              <HeatCell rate={g.side} />
-              <HeatCell rate={g.first_pick} />
+              <HeatCell share={g.side} top={100} tip={`Game ${g.game_number}, red side`} />
+              <HeatCell
+                share={g.first_pick}
+                top={100}
+                tip={`Game ${g.game_number}, picked first`}
+              />
             </tr>
           ))}
         </tbody>
       </table>
-      <HeatCellLegend />
     </Block>
   )
 }
@@ -165,12 +166,11 @@ export function BansOnPlayers({ m, team, opponent }: Pair) {
 }
 
 function RowCount({ rate, extra }: { rate: ShareValue; extra?: HistoryParams }) {
-  const load = useHistoryGames(extra)
-  const count = <Share value={rate} />
+  const count = <Share share={rate} unit="games" percent />
   return extra ? (
-    <GamesPopover load={load} title={`Games behind ${rate.count} of ${rate.total}`}>
+    <HistoryPopover title={`Games behind ${rate.count} of ${rate.total}`} extra={extra}>
       {count}
-    </GamesPopover>
+    </HistoryPopover>
   ) : (
     count
   )

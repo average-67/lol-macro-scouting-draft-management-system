@@ -19,7 +19,7 @@ beforeEach(() => {
   watched.clear()
   document.body.innerHTML = ''
   vi.stubGlobal('IntersectionObserver', FakeIO)
-  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -116,17 +116,8 @@ describe('startReveal', () => {
     expect(watched.has(a)).toBe(false)
   })
 
-  it('leaves a popover that is not a card alone', async () => {
-    startReveal({ isFetching: () => 0, subscribe: () => {} })
-    const pop = card()
-    pop.dataset.card = 'off'
-    document.body.append(pop)
-    await tick()
-    expect(watched.has(pop)).toBe(false)
-  })
-
   it('does nothing when the user asks for reduced motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
     expect(startReveal({ isFetching: () => 0, subscribe: () => {} })).toBeUndefined()
   })
 })

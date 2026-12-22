@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 
 const mine = () => renderHook(() => useMyTeam())
 const remember = (slug: string) => act(() => rememberMyTeam(slug))
@@ -16,7 +16,7 @@ describe('the remembered team', () => {
     remember('cloud9')
     expect(result.current).toBe('cloud9')
     remember('')
-    expect(result.current).toBeUndefined()
+    expect(result.current).toBe('')
   })
 
   it('keeps "not in the data" when storage is blocked', () => {
@@ -33,21 +33,6 @@ describe('the remembered team', () => {
     remember(NOT_IN_DATA)
     expect(result.current).toBe(NOT_IN_DATA)
     remember('')
-    expect(result.current).toBeUndefined()
-  })
-})
-
-describe('the older own-team key', () => {
-  it('moves to my-team once at import and never overwrites a team already set', async () => {
-    localStorage.setItem('draftbook-own-team', 'lyon')
-    vi.resetModules()
-    await import('@/lib/teams/my-team')
-    expect(localStorage.getItem('my-team')).toBe('lyon')
-    expect(localStorage.getItem('draftbook-own-team')).toBeNull()
-    localStorage.setItem('draftbook-own-team', 'g2')
-    vi.resetModules()
-    await import('@/lib/teams/my-team')
-    expect(localStorage.getItem('my-team')).toBe('lyon')
-    expect(localStorage.getItem('draftbook-own-team')).toBeNull()
+    expect(result.current).toBe('')
   })
 })

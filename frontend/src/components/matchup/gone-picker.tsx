@@ -16,7 +16,7 @@ export function GonePicker({ gone }: { gone: string[] }) {
       search: { ...search, gone: next.length ? next.join(',') : undefined },
     })
   return (
-    <Card className="mt-[18px] flex flex-wrap items-center gap-2 shadow-1 px-3 py-2 text-label text-muted-foreground">
+    <Card className="mt-(--g) flex flex-wrap items-center gap-2 shadow-1 px-3 py-2 text-label text-muted-foreground">
       <span>Fearless: already gone in this series</span>
       <input
         list="gone-champions"

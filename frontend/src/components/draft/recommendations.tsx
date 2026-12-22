@@ -1,7 +1,7 @@
 import type { Board, Option, Role } from '@/api/generated'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
 import { ChampionIcon, LoadingArt, Spells } from '../shared/champion-icon'
-import { Share } from '../shared/count'
+import { Share } from '../shared/share'
 import { RoleSplit } from './role-split'
 import { WhyText } from '../shared/why-text'
 
@@ -33,7 +33,6 @@ export function Recommendations({
         <button
           type="button"
           data-rec="top"
-          data-card="off"
           onClick={() => onPick(top.champion, top.role)}
           className="row-live flex w-full gap-3 overflow-hidden rounded-lg border border-border bg-card p-2.5 text-left"
         >
@@ -50,7 +49,7 @@ export function Recommendations({
                 </span>
               )}
             </span>
-            <Share value={top} className="mt-0.5 block text-label" />
+            <Share share={top} className="mt-0.5 block text-label" unit="games" percent />
             {top.in_pool_of && (
               <span className="block text-label text-muted-foreground">
                 In {top.in_pool_of}'s pool

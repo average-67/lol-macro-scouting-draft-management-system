@@ -36,7 +36,7 @@ describe('TeamList filters', () => {
     ).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: /Edit region/ }))
-    fireEvent.click(screen.getByText('Brazil'))
+    fireEvent.click(screen.getByRole('option', { name: /Brazil/ }))
     expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(1)
   })
 })
