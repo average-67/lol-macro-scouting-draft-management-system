@@ -5,7 +5,7 @@ import type { Answer } from '@/hooks/page-scope'
 import { useFilters } from '@/api/generated'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
-import { windowKey, windowLabel } from '@/lib/nav/window'
+import { windowKey, WindowKind, windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { type Field, FilterPanel, type PanelProps, type WindowChoice } from './filter-panel'
@@ -16,7 +16,7 @@ type FilterProps = {
   keys: FilterKey[]
   answer?: Answer | null
   defaultWindow?: string
-  quick?: boolean
+  actions?: ReactNode
 }
 
 type Patch = { [K in keyof PageSearch]?: PageSearch[K] }
@@ -90,30 +90,28 @@ const BUILD: Record<Exclude<FilterKey, 'window'>, (c: Ctx) => Field> = {
 }
 
 const windowsOf = (f?: FiltersOut): WindowChoice[] => [
-  { value: 'all', label: windowLabel('all'), kind: 'all' },
+  { value: 'all', label: windowLabel('all'), kind: WindowKind.all },
   ...(f?.seasons ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value),
     count: w.games,
-    kind: 'season' as const,
+    kind: WindowKind.season,
   })),
   ...(f?.events ?? []).map((w) => ({
     value: w.value,
     label: windowLabel(w.value),
     count: w.games,
-    kind: 'event' as const,
+    kind: WindowKind.event,
   })),
 ]
 
 const patchesOf = (f?: FiltersOut) =>
   (f?.patches ?? []).map((x) => ({ value: x.value, label: x.value, count: x.games }))
 
-// the answer's own window, when the API fell back from the team's meta window with none asked for
-// (a head to head or report the team's latest patches do not cover): it is then the default
 const fellBack = (asked?: string, answer?: Answer | null, meta?: string) =>
   !asked && answer && windowKey(answer.window) !== meta ? windowKey(answer.window) : undefined
 
-function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterProps): PanelProps {
+function usePanel({ keys, answer, defaultWindow: pageDefault }: FilterProps): PanelProps {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
@@ -142,8 +140,6 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
     windows: windowsOf(f),
     patches: patchesOf(f),
     ranges: f?.ranges,
-    labelOf: (v) => windowLabel(v),
-    quick,
     window: keys.includes('window') ? current : '',
     answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
     defaultWindow,
@@ -157,7 +153,7 @@ function usePanel({ keys, answer, defaultWindow: pageDefault, quick }: FilterPro
 }
 
 export function PageFilters(props: FilterProps) {
-  return <FilterPanel {...usePanel(props)} />
+  return <FilterPanel {...usePanel(props)} actions={props.actions} />
 }
 
 export function FilterBy({

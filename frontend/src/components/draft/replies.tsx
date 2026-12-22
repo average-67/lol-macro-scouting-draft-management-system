@@ -1,6 +1,6 @@
 import type { AccuracyKind, After, StepOptions } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 
 function List({ title, rows, kind }: { title: string; rows: After[]; kind: AccuracyKind }) {
@@ -15,7 +15,7 @@ function List({ title, rows, kind }: { title: string; rows: After[]; kind: Accur
           <li key={r.champion} className="flex items-center gap-2.5 py-1.5">
             <ChampionIcon name={r.champion} size={28} />
             <span className="min-w-0 flex-1 truncate font-medium">{r.champion}</span>
-            <Share value={r} className="text-label" />
+            <Share share={r} className="text-label" unit="games" percent />
           </li>
         ))}
       </ul>

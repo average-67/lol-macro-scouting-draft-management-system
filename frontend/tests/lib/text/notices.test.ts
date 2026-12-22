@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { dataCut, placesCredit, riotNotice } from '@/lib/text/notices'
 
 it('names the app in the Riot notice', () => {
-  expect(riotNotice('Draftbook')).toMatch(/^Draftbook isn't endorsed by Riot Games/)
+  expect(riotNotice('Lookout')).toMatch(/^Lookout isn't endorsed by Riot Games/)
 })
 
 it('credits the player places with the source and the date the API gives', () => {

@@ -11,7 +11,6 @@ const SHAPES = {
 const KINDS = Object.keys(SHAPES) as (keyof typeof SHAPES)[]
 const COLOURS = 10
 
-/** Dark ink on a light badge colour, white on a dark one (#rrggbb). */
 const inkOn = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? 'var(--badge-ink)' : '#ffffff'
@@ -19,15 +18,13 @@ const inkOn = (hex: string) => {
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-export function TeamBadge({
-  slug,
-  tag,
-  className,
-}: {
+type TeamBadgeProps = {
   slug: string
   tag: string
   className?: string
-}) {
+}
+
+export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
   const h = hash(slug)
   const own = useTeamList().list.find((t) => t.slug === slug)
   const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`

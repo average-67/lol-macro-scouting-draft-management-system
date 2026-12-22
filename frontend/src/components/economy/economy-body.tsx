@@ -1,27 +1,29 @@
 import type { EconomyOut } from '@/api/generated'
-import { CompareBars } from '@/components/shared/bars'
+import { CompareBars } from '@/components/shared/compare-bars'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
-import { Kpi, KpiStat, TableWrap } from '@/components/shared/viz'
+import { Kpi, KpiStat, TableWrap, KpiStrip } from '@/components/shared/viz'
+import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
 import { cn } from '@/lib/utils'
-import { enough, isSmall, percent, xOfN } from '@/lib/stats/count'
+import { percent, xOfN } from '@/lib/stats/count'
+import { solid, isSmall } from '@/lib/stats/shapes'
 import { LaneBars } from './economy-charts'
 import { gold } from './gold'
 import { gamesLabel } from '@/lib/text/format'
 
 function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
-  if (gd15 && enough(gd15.ahead_in))
+  if (gd15 && solid(gd15.ahead_in))
     items.push({
       lead: `They are ahead in gold at 15:00 in ${percent(gd15.ahead_in)}% of games.`,
       rest: (
         <>
           Mean gold lead at 15:00{' '}
           <span className="font-medium text-gold">{gold(gd15.gold_at_15)}</span>, against a league
-          mean of 0. <Share value={gd15.ahead_in} />
+          mean of 0. <Share share={gd15.ahead_in} unit="games" percent />
         </>
       ),
     })
@@ -225,7 +227,10 @@ function CsTable({ players }: { players: EconomyOut['players'] }) {
 export function EconomyBody({ e }: { e: EconomyOut }) {
   return (
     <>
-      <Verdict lines={verdictLines(e)} empty="Too few games for a verdict on their early gold." />
+      <VerdictLines
+        lines={verdictLines(e)}
+        empty="Too few games for a verdict on their early gold."
+      />
       <EconomyKpis e={e} />
       <EconomyBlocks e={e} />
       <LaneTable roles={e.roles} />

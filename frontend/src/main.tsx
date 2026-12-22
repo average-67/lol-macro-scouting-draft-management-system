@@ -8,7 +8,6 @@ import {
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
-import './components/report/report-editor.css'
 import './styles/motion.css'
 import { setApiDown } from './components/errors/api-down'
 import { NotFound, RouteError } from './components/errors/not-found'
@@ -17,12 +16,11 @@ import { PageScrollbar } from './components/app/page-scrollbar'
 import { ScrollCues } from './components/app/scroll-cues'
 import { startReveal } from './lib/app/reveal'
 import { hideFocusAfterPointer } from './lib/app/pointer-focus'
-import { isApi, ScoutClient } from './lib/query/query'
+import { isApi, ScoutClient, staleUnlessOk } from './lib/query/query'
 import { routeTree } from './routeTree.gen'
+import { readStored, writeStored } from './lib/app/storage'
 import { FEATURED } from './lib/nav/nav'
 
-// Keep the last answer on screen while a new filter loads (ScoutClient: not across teams), and don't refetch what was just read.
-// A thrown fetch to this app's API means the data server did not answer; the banner in the shell shows it until an answer arrives.
 const queryClient = new ScoutClient({
   queryCache: new QueryCache({
     onError: (_, q) => isApi(q.queryKey) && setApiDown(true),
@@ -33,9 +31,22 @@ const queryClient = new ScoutClient({
     onSuccess: () => setApiDown(false),
   }),
   defaultOptions: {
-    queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1, retryDelay: 400 },
+    queries: {
+      staleTime: staleUnlessOk(5 * 60_000),
+      refetchOnWindowFocus: false,
+      retry: 1,
+      retryDelay: 400,
+    },
   },
 })
+
+// a new build removes the old chunks: reload once, never in a loop
+window.addEventListener('vite:preloadError', () => {
+  const last = Number(readStored('chunk-reload', true))
+  if (Date.now() - last < 10_000 || !writeStored('chunk-reload', String(Date.now()), true)) return
+  window.location.reload()
+})
+
 hideFocusAfterPointer()
 
 startReveal({
@@ -48,6 +59,8 @@ let renderedPath = window.location.pathname
 const router = createRouter({
   routeTree,
   context: { queryClient },
+  defaultPreload: 'intent',
+  defaultPreloadStaleTime: 0,
   scrollRestoration: ({ location }) => {
     const newPage = location.pathname !== renderedPath
     renderedPath = location.pathname
@@ -55,9 +68,6 @@ const router = createRouter({
   },
   defaultNotFoundComponent: () => <NotFound tools={FEATURED} />,
   defaultErrorComponent: RouteError,
-  defaultPendingMs: 0,
-  defaultPendingMinMs: 0,
-  // plain text in the URL (?window=2026, not ?window=%222026%22); every page reads its search values as text
   stringifySearch: stringifySearchWith((v) => (typeof v === 'string' ? v : JSON.stringify(v))),
   parseSearch: parseSearchWith((v) => v),
 })

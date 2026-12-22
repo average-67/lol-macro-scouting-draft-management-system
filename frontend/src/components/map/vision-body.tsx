@@ -1,10 +1,12 @@
-import { isSmall, pct } from '@/lib/stats/count'
+import { pct } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
-import { Kpi } from '@/components/shared/viz'
+import { type Line } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
+import { Kpi, KpiStrip } from '@/components/shared/viz'
+import { VerdictLines } from '@/components/shared/verdict-lines'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import {
   allSpots,
@@ -38,7 +40,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
       lead: `${top.rate.count * 2 > top.rate.total ? `Most of their ${noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${noun}`}${same ? `, ${more} the league` : ''}.`,
       rest: (
         <>
-          <Share value={top.rate} unit={noun} />
+          <Share share={top.rate} unit={noun} percent />
           {league(top)}
         </>
       ),
@@ -48,7 +50,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
         lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
         rest: (
           <>
-            <Share value={gapHere.rate} unit={noun} />
+            <Share share={gapHere.rate} unit={noun} percent />
             {league(gapHere)}
           </>
         ),
@@ -58,7 +60,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
       lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} ${noun} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
       rest: (
         <>
-          <Share value={gapHere.rate} unit={noun} />
+          <Share share={gapHere.rate} unit={noun} percent />
           {league(gapHere)}
         </>
       ),
@@ -129,7 +131,7 @@ export function Body({
   }
   return (
     <>
-      <Verdict
+      <VerdictLines
         lines={areaLines(rows, kind.noun)}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
@@ -187,7 +189,7 @@ export function Body({
         />
       </div>
       <Minutes m={m} noun={kind.noun} phase={phase} />
-      <div className="mt-[18px] grid items-stretch gap-[18px] xl:grid-cols-2">
+      <div className="mt-(--g) grid items-stretch gap-(--g) xl:grid-cols-2">
         <AreaShares rows={rows} noun={kind.noun} area={area} onArea={setArea} />
         <BusiestCells
           cells={listed}

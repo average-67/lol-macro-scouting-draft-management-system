@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { enough, measureText, shareText } from '@/lib/stats/count'
+import { measureText, shareText } from '@/lib/stats/count'
+import { solid } from '@/lib/stats/shapes'
 import { heldLine, versusLeague } from '@/lib/text/verdict'
 
 it('reads a share as percent and x of n, never 0% for none', () => {
@@ -11,7 +12,7 @@ it('reads a share as percent and x of n, never 0% for none', () => {
 })
 
 it('gives no verdict for a small sample', () => {
-  expect(enough({ count: 3, total: 7 })).toBe(false)
+  expect(solid({ count: 3, total: 7 })).toBe(false)
   expect(versusLeague({ count: 3, total: 7 }, { count: 30, total: 100 })).toBeUndefined()
   expect(versusLeague({ count: 12, total: 20 }, { count: 30, total: 100 })).toContain('more often')
 })

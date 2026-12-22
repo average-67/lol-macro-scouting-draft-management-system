@@ -5,13 +5,13 @@ import {
   QueryClient,
   type QueryObserverOptions,
 } from '@tanstack/react-query'
+import { teamFromPath } from '@/lib/nav/nav'
 
-/** Same file in both apps. Who an answer is about: the team in the path and the opponent in the query; for any other answer (a champion, a map), its whole key but the filters. */
 export function teamsOf(key: QueryKey) {
   const [path, params] = key as [unknown, Record<string, unknown> | undefined]
-  const team = typeof path === 'string' ? path.match(/\/teams\/([^/]+)/)?.[1] : undefined
+  const team = typeof path === 'string' ? teamFromPath(path) : undefined
   if (team === undefined) return JSON.stringify(key.filter((k) => !k || typeof k !== 'object'))
-  return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}`
+  return `${team}|${params?.opponent ?? ''}|${params?.against ?? ''}|${params?.map ?? ''}`
 }
 
 function withoutUnset(key: QueryKey): QueryKey {
@@ -21,13 +21,8 @@ function withoutUnset(key: QueryKey): QueryKey {
   return Object.keys(set).length ? [path, set, ...rest] : [path, ...rest]
 }
 
-/** A request to this app's API, as opposed to Data Dragon or another outside host. */
 export const isApi = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/api/')
 
-/**
- * A page keeps its last answer while a filter changes, so it does not blink. A new team or opponent shows loading instead:
- * the old team's numbers never sit under the new name.
- */
 export class ScoutClient extends QueryClient {
   defaultQueryOptions<
     TQueryFnData = unknown,
@@ -46,7 +41,7 @@ export class ScoutClient extends QueryClient {
         ? { ...options, queryKey: withoutUnset(options.queryKey) as typeof options.queryKey }
         : options,
     )
-    if (o.placeholderData !== undefined || !o.queryKey) return o
+    if (o.placeholderData !== undefined || !String(o.queryKey?.[0]).endsWith('/filters')) return o
     const who = teamsOf(o.queryKey)
     return {
       ...o,
@@ -54,4 +49,9 @@ export class ScoutClient extends QueryClient {
         q && teamsOf(q.queryKey) === who ? prev : undefined,
     } as typeof o
   }
+}
+
+export const staleUnlessOk = (ms: number) => (q: { state: { data: unknown } }) => {
+  const status = (q.state.data as { status?: unknown } | undefined)?.status
+  return typeof status === 'number' && status !== 200 ? 0 : ms
 }

@@ -1,19 +1,15 @@
 import { cn } from '@/lib/utils'
 import { TeamBadge } from './team-badge'
 
-export function TeamTag({
-  tag,
-  slug,
-  name,
-  current,
-  className,
-}: {
+type TeamTagProps = {
   tag: string
   slug?: string
   name?: string
   current?: boolean
   className?: string
-}) {
+}
+
+export function TeamTag({ tag, slug, name, current, className }: TeamTagProps) {
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-2 align-middle', className)}>
       {slug ? (
@@ -34,22 +30,5 @@ export function TeamTag({
       )}
       {name && <span className="min-w-0 truncate">{name}</span>}
     </span>
-  )
-}
-
-export function TeamPair({
-  team,
-  opponent,
-}: {
-  team?: { slug: string; tag: string; name: string }
-  opponent?: { slug: string; tag: string; name: string }
-}) {
-  if (!team || !opponent) return null
-  return (
-    <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
-      <TeamTag tag={team.tag} slug={team.slug} name={team.name} current />
-      <span className="font-normal text-faint">against</span>
-      <TeamTag tag={opponent.tag} slug={opponent.slug} name={opponent.name} />
-    </p>
   )
 }

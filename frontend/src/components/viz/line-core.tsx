@@ -1,11 +1,13 @@
-import { isSmall, xOfN, type Share } from './format'
+import type { Share } from '@/api/generated'
+import { xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 
 export type LinePoint = { label: string; value: number; sample?: Share }
 export type LineSeries = { name: string; points: LinePoint[]; kind: 'team' | 'base' }
 
 const W = 320
 const H = 140
-const PAD = { l: 36, r: 16, t: 18, b: 24 }
+const PAD = { l: 36, r: 30, t: 18, b: 24 }
 
 /** Plain SVG line over labelled steps. Axis fits the data (a line need not start at zero); zero is drawn when in range. */
 export function LineCore({

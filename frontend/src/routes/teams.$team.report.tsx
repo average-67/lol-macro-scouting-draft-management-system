@@ -4,7 +4,7 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
 import { NeedOpponent } from '@/components/teams/need-opponent'
-import { NotInData, OpponentField, useVersus } from '@/components/teams/team-picker'
+import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { useOpponentOff } from '@/hooks/page-scope'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 
@@ -32,16 +32,20 @@ function Brief() {
   const meta = useReportMeta(team, opponent, window, fd, s?.window)
   return (
     <>
-      <PageHead title={title} answer={s} filters={['window']} defaultWindow="all">
-        <OpponentField off={off} />
+      <PageHead
+        title={title}
+        sub="One to three printable pages for the desk: how they draft, what they aim at you and the series ahead."
+        answer={s}
+        filters={['window']}
+        defaultWindow="all"
+      >
         {against && <ReportActions ready={!!s} />}
       </PageHead>
       {missing && <NotInData what="this report leaves out what they aim at you." />}
       {!against && !missing && (
         <NeedOpponent
           off={off}
-          missing="If your team is not in the list, the report still works and leaves out what they aim at you."
-          what="The match report is a plan of one to three printable pages for the desk: how they draft, what they aim at you and the series ahead, ready to edit and print."
+          missing="If the opponent is not in the list, the report still works and leaves out what they aim at you."
         />
       )}
       {against && <Status pending={q.isPending} res={q.data} />}

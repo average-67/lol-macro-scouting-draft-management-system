@@ -1,5 +1,6 @@
 import type { Share, Turret } from '@/api/generated'
-import { isSmall, xOfN } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { clock } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 
@@ -65,7 +66,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>
               {dot(t.league_clock, 'stroke-chart-3', 'league', t.league, true)}
-              {dot(t.lost_clock, 'fill-side-2', 'they lose theirs', t.lost)}
+              {dot(t.lost_clock, 'fill-negative', 'they lose theirs', t.lost)}
               {dot(t.clock, 'fill-chart-1', 'they take it', t.took)}
             </g>
           )
@@ -81,7 +82,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
           League
         </span>
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-side-2" />
+          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-negative" />
           They lose theirs
         </span>
       </p>

@@ -1,6 +1,6 @@
 import type { Board } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { StepLine } from '@/components/viz/step-line'
 import { gamesLabel } from '@/lib/text/format'
@@ -24,7 +24,7 @@ export function WinChance({ b, name, us }: { b: Board; name: (s: string) => stri
       <ul className="mt-2 text-label text-muted-foreground">
         {Object.entries(w.records).map(([t, r]) => (
           <li key={t}>
-            {name(t)} rating built from <Share value={r} unit="games won" />
+            {name(t)} rating built from <Share share={r} unit="games won" percent />
           </li>
         ))}
       </ul>

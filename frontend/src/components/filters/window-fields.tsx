@@ -1,8 +1,12 @@
-import { Control, FilterChip, type PanelProps, Pick } from './filter-panel'
+import { FilterChip } from './filter-chip'
+import { Control, type PanelProps } from './filter-panel'
+import { chip } from './filter-portal'
 import { Options } from './select'
 import { type WindowParts, windowChipSpecs, windowParts } from './window-parts'
 
-function PatchControls({ p, w }: { p: PanelProps; w: WindowParts }) {
+type WindowProps = { p: PanelProps }
+
+function PatchControls({ p, w }: WindowProps & { w: WindowParts }) {
   const isDefault = p.window === p.defaultWindow
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
@@ -24,74 +28,53 @@ function PatchControls({ p, w }: { p: PanelProps; w: WindowParts }) {
   )
 }
 
-export function WindowControls({ p }: { p: PanelProps }) {
+function AllGames({ p, w }: WindowProps & { w: WindowParts }) {
+  const { all } = w
+  if (!all) return null
+  const on = p.window === all.value
+  return (
+    <div>
+      <span className="wipe-in text-label text-muted-foreground">Window</span>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={() => p.onWindow(all.value)}
+        className={chip(on)}
+      >
+        All games
+      </button>
+    </div>
+  )
+}
+
+export function WindowControls({ p }: WindowProps) {
   const w = windowParts(p)
   const patched = w.patches.length > 0
   return (
     <>
+      <AllGames p={p} w={w} />
       {w.season.choices.length > 0 && <Control f={w.season} />}
+      {w.event.choices.length > 0 && <Control f={w.event} />}
       {patched && <Control f={w.from} />}
       {patched && w.cur.from && <Control f={w.to} />}
     </>
   )
 }
 
-export function WindowChips({ p }: { p: PanelProps }) {
+export function WindowChips({ p }: WindowProps) {
   const { w, chips } = windowChipSpecs(p)
   return chips.map((c) => (
     <FilterChip
       key={c.key}
+      rank={c.key}
       label={c.label.toLowerCase()}
       text={`${c.label}: ${c.text}`}
       idle={c.text === 'Any' && !c.changed}
-      wide={c.wide}
+      wide={!c.field}
       remove={c.changed ? c.reset : undefined}
       removeLabel={`Reset ${c.label.toLowerCase()}`}
     >
-      {c.key === 'season' ? (
-        <Options f={w.season} done={() => {}} />
-      ) : (
-        <PatchControls p={p} w={w} />
-      )}
+      {c.field ? <Options f={c.field} done={() => {}} /> : <PatchControls p={p} w={w} />}
     </FilterChip>
   ))
-}
-
-export function QuickWindows({ p }: { p: PanelProps }) {
-  const all = p.windows.find((w) => w.kind === 'all')
-  if (!all) return null
-  return (
-    <li className="shrink-0">
-      <div role="group" aria-label="Recent games" className="relative flex items-center gap-1">
-        {all && (
-          <Pick
-            solo
-            c={{ value: all.value, label: 'All games' }}
-            on={p.window === all.value || !!all.also?.includes(p.window)}
-            onPick={() => p.onWindow(all.value)}
-          />
-        )}
-      </div>
-    </li>
-  )
-}
-
-export function AllGames({ p }: { p: PanelProps }) {
-  const all = p.windows.find((w) => w.kind === 'all')
-  if (!all) return null
-  return (
-    <div>
-      <span className="wipe-in text-label text-muted-foreground">Window</span>
-      <Pick
-        solo
-        c={{
-          value: all.value,
-          label: 'All games',
-          note: all.count === undefined ? undefined : `${all.count} ${p.unit}`,
-        }}
-        on={p.window === all.value || !!all.also?.includes(p.window)}
-        onPick={() => p.onWindow(all.value)}
-      />
-    </div>
-  )
 }

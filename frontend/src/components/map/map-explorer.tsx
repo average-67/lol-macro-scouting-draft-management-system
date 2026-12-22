@@ -146,7 +146,6 @@ export function MapPanel(p: MapProps) {
         zoom={zoom}
         label={`${p.alt}: ${typeof p.title === 'string' ? p.title : 'map'}`}
         ui={p.zoomUi}
-        data-card="off"
         className={cn(
           'aspect-square rounded-lg border border-border bg-card',
           smooth && 'cursor-crosshair',
@@ -220,7 +219,7 @@ export function MapPanel(p: MapProps) {
               max={diffMax}
               radius={heatRadius(p.grid)}
               detail={zoom.detail}
-              ramp={['var(--side-2)', 'var(--side-2)', 'var(--foreground)']}
+              ramp={['var(--negative)', 'var(--negative)', 'var(--foreground)']}
               contours={false}
             />
           </>
@@ -230,11 +229,11 @@ export function MapPanel(p: MapProps) {
             <CellButton
               key={c.id}
               id={c.id}
-              label={`${c.count} ${p.noun}`}
+              label={`${c.count} ${p.noun}, mostly on ${c.bySide.blue >= c.bySide.red ? 'blue' : 'red'} side`}
               u={c.u}
               v={c.v}
               size={Math.max(cell * 0.35, cell * 1.6 * Math.sqrt(c.perGame / p.max))}
-              round
+              round={c.bySide.blue >= c.bySide.red}
               active={c.id === p.pinned}
               lit={c.id === p.hover}
               className={c.bySide.blue >= c.bySide.red ? 'bg-side-1' : 'bg-side-2'}
@@ -313,7 +312,7 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
           <span className="size-3 rounded-full bg-side-1" /> mostly on blue side
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-side-2" /> mostly on red side
+          <span className="size-3 bg-side-2" /> mostly on red side
         </span>
         <span>
           Dot area: {noun} per game, up to {per(max)}
@@ -327,7 +326,7 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
           <span className="size-3 rounded-full bg-chart-1" /> more than the league
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-side-2" /> fewer than the league
+          <span className="size-3 rounded-full bg-negative" /> fewer than the league
         </span>
         <span>
           Brighter is a bigger gap, up to {per(max / 2)} {noun} per game

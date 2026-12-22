@@ -27,7 +27,7 @@ export function CsvButton({
     URL.revokeObjectURL(a.href)
   }
   return (
-    <div className="no-print mb-2">
+    <div className="no-print">
       <button
         type="button"
         onClick={save}

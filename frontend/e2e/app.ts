@@ -5,7 +5,7 @@ const TEAM = '/teams/cloud9'
 
 /** What differs between the two apps; the specs next to this file are shared. */
 export const APP = {
-  name: 'Draftbook',
+  name: 'Lookout',
   team: 'cloud9',
   opponent: 'team-liquid',
   teamPath: TEAM,
@@ -34,8 +34,6 @@ export const APP = {
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'], // chart axis ticks
   // Endpoints no page calls on purpose, with the reason.
   unusedEndpoints: {
-    'GET /api/teams/{team}/flags': 'No LoL page reads it yet; this port adds no page for it.',
-    'GET /api/teams/{team}/history': 'No LoL page reads it yet; this port adds no page for it.',
     'GET /api/teams/{team}/protect': 'No LoL page reads it yet; this port adds no page for it.',
     'GET /api/teams/{team}/replay': 'No LoL page reads it yet; this port adds no page for it.',
   } as Record<string, string>,

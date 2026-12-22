@@ -1,5 +1,5 @@
 import type { Board, Role } from '@/api/generated'
-import { primary } from '@/components/errors/not-found'
+import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
 import {
   ERRORS,
@@ -29,13 +29,9 @@ function Finished({ s, name }: Props) {
       <p className="mt-0.5 text-label text-muted-foreground">
         You are looking at a finished draft. Its picks are locked for the games after it.
       </p>
-      <button
-        type="button"
-        className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
-        onClick={() => s.view(s.games.length - 1)}
-      >
+      <Button className="mt-2" onClick={() => s.view(s.games.length - 1)}>
         Back to game {s.games.length}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -49,13 +45,9 @@ function NextGame({ s, b, name }: Props & { b: Board }) {
         {name(loserOf(current) as string)} lost, so it picks first.{' '}
         {b.state.locked.length + picksOf(current).length} champions are locked.
       </p>
-      <button
-        type="button"
-        className="mt-2 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"
-        onClick={s.nextGame}
-      >
+      <Button className="mt-2" onClick={s.nextGame}>
         Start game {s.games.length + 1}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -152,11 +144,7 @@ function BoardError({ err, retry }: { err: string; retry: () => void }) {
   return (
     <div role="alert" className="space-y-2">
       <p className="text-negative">{ERRORS[err] ?? 'Could not read the draft.'}</p>
-      {!ERRORS[err] && (
-        <button type="button" className={primary} onClick={retry}>
-          Try again
-        </button>
-      )}
+      {!ERRORS[err] && <Button onClick={retry}>Try again</Button>}
     </div>
   )
 }

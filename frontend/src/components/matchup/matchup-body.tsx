@@ -1,10 +1,11 @@
 import type { MatchupOut, Share as ShareValue } from '@/api/generated'
 import { useForecastRoute } from '@/api/generated'
-import { Block, Grid2, KpiStrip, type Line, Verdict } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
 import { PickChip } from '@/components/shared/pick-chip'
-import { Kpi } from '@/components/shared/viz'
+import { Kpi, KpiStrip } from '@/components/shared/viz'
+import { VerdictLines } from '@/components/shared/verdict-lines'
 import { WhyText } from '@/components/shared/why-text'
 import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
@@ -36,7 +37,7 @@ const REASONS = {
 } as const
 
 function Rec({ r }: { r?: ShareValue }) {
-  return r ? <Share value={r} className="[&>span:first-child]:text-foreground" /> : null
+  return r ? <Share share={r} unit="games" percent /> : null
 }
 
 function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Line {
@@ -107,7 +108,7 @@ export function MatchupBody(props: BodyProps) {
     })
   return (
     <>
-      <Verdict lines={lines} />
+      <VerdictLines lines={lines} />
       {m.strength.word === 'edge' && <Holds kind="win_gate" className="mt-1 inline-block" />}
       <MatchupKpis m={m} team={team} opponent={opponent} slugs={slugs} />
       <GonePicker gone={gone} />

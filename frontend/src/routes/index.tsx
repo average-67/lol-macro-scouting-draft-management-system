@@ -1,7 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { chooseTarget, teamTarget } from '@/lib/nav/nav'
 import { dropTeam, renameOpponent, searchFor, teamOf } from '@/lib/nav/page-search'
-import { Status } from '@/components/page-head/page-head'
 
 export const Route = createFileRoute('/')({
   validateSearch: (raw: Record<string, unknown>) => raw,
@@ -14,5 +13,4 @@ export const Route = createFileRoute('/')({
       replace: true,
     })
   },
-  pendingComponent: () => <Status pending />,
 })

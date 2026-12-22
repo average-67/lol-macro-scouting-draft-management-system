@@ -16,17 +16,15 @@ export const CLOSE_DELAY_MS = 150
 export const bubbleClass =
   'z-50 max-w-[min(320px,calc(100vw-24px))] rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground shadow-3 animate-in fade-in-0'
 
-export const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
+const place = { align: 'center', sideOffset: 6, collisionPadding: 12 } as const
 
-export function Hint({
-  tip,
-  children,
-  side = 'top',
-}: {
+type HintProps = {
   tip: ReactNode
   children: ReactNode
   side?: 'top' | 'right'
-}) {
+}
+
+export function Hint({ tip, children, side = 'top' }: HintProps) {
   const narrow = !!globalThis.matchMedia?.('(max-width: 639px)').matches
   const [open, setOpen] = useState(false)
   const tipId = useId()
@@ -81,7 +79,9 @@ const nearText = (el: HTMLElement | null) => {
   return (near?.innerText ?? near?.textContent ?? '').toLowerCase()
 }
 
-export function Tip({ tip, children }: { tip?: ReactNode; children: ReactElement }) {
+type TipProps = { tip?: ReactNode; children: ReactElement }
+
+export function Tip({ tip, children }: TipProps) {
   const nested = useContext(InTip)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)

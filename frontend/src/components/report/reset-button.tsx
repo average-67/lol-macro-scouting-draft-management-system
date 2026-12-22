@@ -13,7 +13,7 @@ export function ResetButton() {
     ed.say('Sheet reset to the default.')
   }
   return (
-    <div className="no-print mb-2">
+    <div className="no-print">
       <button
         type="button"
         onClick={reset}

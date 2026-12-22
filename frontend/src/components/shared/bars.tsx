@@ -1,162 +1,207 @@
-import type { ReactNode } from 'react'
-import type { Share } from '@/api/generated'
-import { isSmall, pct, xOfN } from '@/lib/stats/count'
-import { capitalise } from '@/lib/text/format'
+import type { ComponentProps, ReactNode } from 'react'
+import type { Share as ShareValue } from '@/api/generated'
+import { isSmall, live, percentOf } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
 import { Tip } from './hint'
-import { Share as ShareText } from './count'
-import { HATCH } from './viz'
+import { Share } from './share'
 
-export type BarItem = {
+export const LineName = ({ at, children }: { at: number; children: ReactNode }) => (
+  <span
+    className="absolute bottom-full pb-0.5 text-caption leading-none whitespace-nowrap text-muted-foreground"
+    style={{ translate: `-${Math.min(100, at)}%` }}
+  >
+    {children}
+  </span>
+)
+
+export const LeagueLine = ({ at, ...props }: { at: number } & ComponentProps<'span'>) => (
+  <span {...props} className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at}%` }} />
+)
+
+type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  rate?: Share
-  /** Alias of `rate`, the name the VALORANT app uses. */
-  share?: Share
-  ref?: Share | number
+  share?: ShareValue
+  rate?: ShareValue
+  ref?: ShareValue | number
   refLabel?: string
   hint?: string
-  sub?: ReactNode
+  unit?: string
 }
 
-const tickOf = (ref: BarItem['ref']) =>
-  typeof ref === 'number' ? ref : ref && ref.total > 0 ? pct(ref) : undefined
-
-const labelOf = (it: BarItem) => (
-  <>
-    {it.icon}
-    <span
-      className="min-w-0 break-words"
-      title={typeof it.label === 'string' ? it.label : undefined}
-    >
-      {it.label}
-    </span>
-  </>
-)
+type BarListProps = {
+  items: BarItem[]
+  hl?: string
+  onHover?: (k?: string) => void
+  onPick?: (k: string) => void
+  refName?: string
+  unit?: string
+  wide?: boolean
+}
 
 export function BarList({
   items,
-  refName = 'league',
-  tone = 'chart-1',
   hl,
-  onPick,
   onHover,
-}: {
-  items: BarItem[]
-  refName?: string
-  tone?: 'chart-1' | 'chart-3'
-  /** Key of the row to mark as picked. */
-  hl?: string
-  /** Rows become buttons that call this with their key. */
-  onPick?: (key: string) => void
-  onHover?: (key?: string) => void
-}) {
+  onPick,
+  refName = 'league',
+  unit = 'rounds',
+  wide,
+}: BarListProps) {
+  const lineOf = (it: BarItem) =>
+    typeof it.ref === 'number'
+      ? it.ref
+      : it.ref && live(it.ref)
+        ? (100 * it.ref.count) / it.ref.total
+        : undefined
+  const named = items.find((it) => lineOf(it) !== undefined)?.key
   return (
-    <ul className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-x-3 gap-y-2.5 max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2">
+    <ul className={cn('space-y-1', named && 'pt-3')}>
       {items.map((it) => {
-        const r = (it.share ?? it.rate)!
-        const has = r.total > 0
-        const tick = tickOf(it.ref)
-        const tip = `${it.hint ?? ''}${has ? `${Math.round(pct(r))}%, ${xOfN(r)}${isSmall(r) ? ', few games' : ''}` : 'none in this window'}${
+        const r = (it.share ?? it.rate) as ShareValue
+        const has = live(r)
+        const w = has ? (100 * r.count) / r.total : 0
+        const tick = lineOf(it)
+        const counted = it.unit ?? unit
+        const tip = `${it.hint ?? ''}${has ? `${isSmall(r) ? '' : `${percentOf(r)}%, `}${r.count} of ${r.total} ${counted}${isSmall(r) ? ', few games' : ''}` : 'not enough games to show'}${
           tick !== undefined ? `, ${refName} ${Math.round(tick)}%` : ''
         }`
+        const row = cn(
+          'grid w-full grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 text-left max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+          wide && 'grid-cols-[minmax(0,17rem)_1fr_8.5rem]',
+          it.key === named && 'max-sm:gap-y-3.5',
+          hl === it.key && 'bg-accent-tint',
+        )
+        const inner = (
+          <>
+            <span className="flex min-w-0 items-center gap-2">
+              {onPick && <span className="sr-only">Filter by </span>}
+              {it.icon}
+              <span className="truncate">{it.label}</span>
+            </span>
+            <span className="relative h-2 rounded-full bg-track">
+              {has && (
+                <span
+                  className="bar-fill absolute inset-y-0 left-0 block rounded-full bg-bar"
+                  style={{
+                    width: `${w}%`,
+                    ...(isSmall(r)
+                      ? {
+                          background:
+                            'repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 6px)',
+                          opacity: 0.5,
+                        }
+                      : {}),
+                  }}
+                />
+              )}
+              {tick !== undefined && (
+                <LeagueLine at={tick} aria-hidden>
+                  {it.key === named && <LineName at={tick}>{refName}</LineName>}
+                </LeagueLine>
+              )}
+            </span>
+            <Share share={r} unit={counted} percent compact className="text-right" />
+          </>
+        )
         return (
           <Tip key={it.key} tip={tip}>
             <li
-              onPointerEnter={onHover && (() => onHover(it.key))}
-              onPointerLeave={onHover && (() => onHover(undefined))}
-              className={`col-span-3 grid grid-cols-subgrid items-center px-1.5 py-1 max-sm:px-0 ${hl === it.key ? 'bg-accent-tint' : ''}`}
+              onMouseEnter={() => onHover?.(it.key)}
+              onMouseLeave={() => onHover?.(undefined)}
+              className={onPick ? undefined : row}
             >
               {onPick ? (
                 <button
                   type="button"
                   aria-pressed={hl === it.key}
                   onClick={() => onPick(it.key)}
-                  className="flex min-w-0 items-center gap-2 rounded-sm text-left leading-tight focus-visible:outline-2 focus-visible:outline-ring"
+                  className={cn(
+                    row,
+                    'cursor-pointer hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
+                  )}
                 >
-                  {labelOf(it)}
+                  {inner}
                 </button>
               ) : (
-                <span className="flex min-w-0 items-center gap-2 leading-tight">{labelOf(it)}</span>
+                inner
               )}
-              <span className="relative h-2 rounded-full bg-track">
-                {has && (
-                  <span
-                    className="bar-fill absolute inset-y-0 left-0 block rounded-full"
-                    style={{
-                      width: `${pct(r)}%`,
-                      background: isSmall(r) ? HATCH : `var(--${tone})`,
-                    }}
-                  />
-                )}
-                {tick !== undefined && (
-                  <span
-                    aria-hidden
-                    className="absolute -inset-y-1 w-0.5 bg-foreground"
-                    style={{ left: `${tick}%` }}
-                  />
-                )}
-              </span>
-              <span className="text-right sm:min-w-[7.5rem] max-sm:[&_.xn]:inline-block">
-                <ShareText value={r} className="max-sm:whitespace-normal" />
-                {it.sub}
-              </span>
             </li>
           </Tip>
         )
       })}
-      {items.some((it) => tickOf(it.ref) !== undefined) && (
-        <li className="col-span-3 flex items-center gap-2 px-1.5 text-caption text-faint max-sm:px-0">
-          <span aria-hidden className="h-3 w-0.5 bg-foreground" /> {capitalise(refName)}
-        </li>
-      )}
     </ul>
   )
 }
 
-export function CompareBars({
-  name,
-  them,
-  league,
-  fmt,
-  n,
-  note,
-}: {
-  name: ReactNode
-  them: number
-  league: number
-  fmt: (v: number) => string
-  n: ReactNode
-  note?: ReactNode
-}) {
-  const max = Math.max(them, league, 1e-9)
+type PairItem = { key: string; label: ReactNode; icon?: ReactNode; a: ShareValue; b: ShareValue }
+
+type PairBarsProps = {
+  items: PairItem[]
+  names: [string, string]
+  unit?: string
+  hl?: string
+  onHover?: (k?: string) => void
+}
+
+export function PairBars({ items, names, unit = 'rounds', hl, onHover }: PairBarsProps) {
+  const bar = (r: ShareValue, cls: string) => {
+    const has = live(r)
+    return (
+      <span className="relative block h-2 rounded-full bg-track">
+        {has && (
+          <span
+            className={cn('bar-fill absolute inset-y-0 left-0 block rounded-full', cls)}
+            style={{
+              width: `${(100 * r.count) / r.total}%`,
+              ...(isSmall(r) ? { opacity: 0.5 } : {}),
+            }}
+          />
+        )}
+      </span>
+    )
+  }
+  const faded = items.some((it) => [it.a, it.b].some((s) => live(s) && isSmall(s)))
   return (
-    <li title={`Them ${fmt(them)}, league ${fmt(league)}`}>
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <span>{name}</span>
-        <span className="xn">{n}</span>
-      </div>
-      {(
-        [
-          ['Them', them, 'var(--chart-1)'],
-          ['League', league, 'var(--chart-3)'],
-        ] as const
-      ).map(([who, v, colour]) => (
-        <div
-          key={who}
-          className="mt-1 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-label"
-        >
-          <span className="text-muted-foreground">{who}</span>
-          <span className="block h-2 rounded-[2px] bg-track">
-            <span
-              className="bar-fill block h-full"
-              style={{ width: `${(100 * v) / max}%`, background: colour }}
-            />
-          </span>
-          <span className="text-right font-medium">{fmt(v)}</span>
-        </div>
-      ))}
-      {note && <div className="mt-1 text-label text-faint">{note}</div>}
-    </li>
+    <>
+      <p className="mb-3 flex flex-wrap items-center gap-4 text-label text-muted-foreground">
+        <span>
+          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-1" />
+          {names[0]}
+        </span>
+        <span>
+          <span aria-hidden className="mr-1 inline-block size-2.5 bg-chart-2" />
+          {names[1]}
+        </span>
+        {faded && <span className="text-faint">faded: fewer than 8</span>}
+      </p>
+      <ul className="space-y-2">
+        {items.map((it) => (
+          <li
+            key={it.key}
+            onMouseEnter={() => onHover?.(it.key)}
+            onMouseLeave={() => onHover?.(undefined)}
+            className={cn(
+              'grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
+              hl === it.key && 'bg-secondary',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              {it.icon}
+              <span className="truncate">{it.label}</span>
+            </span>
+            <span className="space-y-1">
+              {bar(it.a, 'bg-chart-1')}
+              {bar(it.b, 'bg-chart-2')}
+            </span>
+            <span className="space-y-0.5 text-right">
+              <Share share={it.a} unit={unit} percent compact className="block" />
+              <Share share={it.b} unit={unit} percent compact className="block" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

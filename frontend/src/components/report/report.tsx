@@ -5,9 +5,11 @@ import { useSheetTheme } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import type { Window } from '@/api/generated'
 import { windowLabel } from '@/lib/nav/window'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
+import { ScopeMark } from '@/components/app/scope-mark'
 import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
+import { APP } from '@/lib/game/app'
 import { LICENCE, riotNotice } from '@/lib/text/notices'
 
 /** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
@@ -171,6 +173,10 @@ export function Cover({
             {hero}
           </div>
         )}
+        <p className="rp-sign">
+          <ScopeMark size={28} />
+          {APP.name}
+        </p>
         <div className="rp-who">
           <div>
             {tag && <TeamTag tag={tag} current />}
@@ -228,7 +234,7 @@ export function Tile({
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <Share value={rate} unit={unit} />
+          <Share share={rate} unit={unit ?? 'games'} percent />
         </span>
       )}
     </KeptTile>

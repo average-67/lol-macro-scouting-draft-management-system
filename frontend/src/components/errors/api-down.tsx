@@ -2,27 +2,38 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useSyncExternalStore } from 'react'
+import { getTeamsQueryKey } from '@/api/generated'
 import { TeamListFailed } from '@/lib/query/load-teams'
 import { API_DOWN_TEXT, API_DOWN_TITLE } from './error-copy'
-import { primary, RouteError } from './not-found'
+import { RouteError } from './not-found'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 export function TeamLayoutError(props: ErrorComponentProps) {
-  return props.error instanceof TeamListFailed ? (
-    <TeamListDown error={props.error} />
-  ) : (
-    <RouteError {...props} />
-  )
+  return props.error instanceof TeamListFailed ? <TeamListDown /> : <RouteError {...props} />
 }
 
-const raised = new WeakSet<Error>()
-
-function TeamListDown({ error }: { error: Error }) {
-  useEffect(() => {
-    if (raised.has(error)) return
-    raised.add(error)
-    setApiDown(true)
-  }, [error])
-  return null
+function TeamListDown() {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  useEffect(() => setApiDown(false), [])
+  return (
+    <Card role="alert" className="mt-6 p-(--g)">
+      <h1 className="text-section font-semibold">{API_DOWN_TITLE}</h1>
+      <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
+      <Button
+        size="touch"
+        className="mt-3"
+        onClick={() =>
+          queryClient
+            .invalidateQueries({ queryKey: getTeamsQueryKey() })
+            .then(() => router.invalidate())
+        }
+      >
+        Try again
+      </Button>
+    </Card>
+  )
 }
 
 let down = false
@@ -39,21 +50,18 @@ export function ApiDownBanner() {
     () => down,
   )
   const queryClient = useQueryClient()
-  const router = useRouter()
   if (!isDown) return null
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-border bg-card shadow-1 p-5">
+    <Card role="alert" className="mt-6 shadow-1 p-(--g)">
       <h2 className="text-section font-semibold">{API_DOWN_TITLE}</h2>
       <p className="mt-1 text-muted-foreground">{API_DOWN_TEXT}</p>
-      <button
-        type="button"
-        className={`${primary} mt-3`}
-        onClick={() =>
-          queryClient.refetchQueries({ type: 'active' }).then(() => router.invalidate())
-        }
+      <Button
+        size="touch"
+        className="mt-3"
+        onClick={() => queryClient.refetchQueries({ type: 'active' })}
       >
         Try again
-      </button>
-    </div>
+      </Button>
+    </Card>
   )
 }

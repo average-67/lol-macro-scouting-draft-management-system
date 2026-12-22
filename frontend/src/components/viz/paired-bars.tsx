@@ -1,12 +1,13 @@
-import { greyClass, pct, type Share, xOfN } from './format'
+import type { Share } from '@/api/generated'
+import { greyClass, pct, xOfN } from '@/lib/stats/count'
 
 export type PairedRow = { key: string; label: string; with: Share; without: Share }
 
 function Bar({ name, s, unit, tone }: { name: string; s: Share; unit: string; tone: string }) {
   return (
-    <span className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-x-3">
+    <span className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[5.5rem_1fr_auto]">
       <span className="text-caption text-muted-foreground">{name}</span>
-      <span className="h-2 rounded-full bg-track">
+      <span className="h-2 rounded-full bg-track max-sm:order-1 max-sm:col-span-full">
         <span className={`block h-full rounded-full ${tone}`} style={{ width: `${pct(s)}%` }} />
       </span>
       <span className="text-right tabular-nums">

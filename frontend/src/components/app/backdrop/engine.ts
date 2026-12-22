@@ -1,6 +1,8 @@
+import { stillMotion } from '@/lib/app/motion'
 import type { Scene, SceneContext } from './scene'
 
 const FPS = 30
+const IDLE_FPS = 15
 const WAKE = 2000
 const MAX_PIXELS = 2.5e6
 const MAX_DPR = 1.5
@@ -63,14 +65,15 @@ export function createEngine(
   const draw = () => scene?.frame(c, performance.now(), 0)
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
-    if (document.hidden || now - last < 1000 / FPS) return
+    const fps = now - moved < WAKE ? FPS : IDLE_FPS
+    if (document.hidden || now - last < 1000 / fps) return
     c.speed = theme.speed?.() ?? 1
     if (now - moved >= WAKE) c.pointer.on = false
     const dt = Math.min(now - last, 250)
     last = now
     scene?.frame(c, now, dt)
   }
-  const moving = () => !still.matches && (theme.motion?.() ?? true)
+  const moving = () => !stillMotion() && (theme.motion?.() ?? true)
   const loop = () => {
     if (frame || !moving() || document.hidden) return
     last = performance.now()

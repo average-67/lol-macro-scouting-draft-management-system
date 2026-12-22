@@ -1,4 +1,5 @@
-import { greyClass, type Share, xOfN } from './format'
+import type { Share } from '@/api/generated'
+import { greyClass, xOfN } from '@/lib/stats/count'
 
 const DEFAULT_CAP = 100
 

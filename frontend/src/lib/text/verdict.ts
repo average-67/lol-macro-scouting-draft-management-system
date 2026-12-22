@@ -1,5 +1,6 @@
 import type { AccuracyResult, AccuracyRow, Share } from '@/api/generated'
-import { isSmall, pct, xOfN } from '@/lib/stats/count'
+import { pct, xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 
 export const RESULT_WORD: Record<AccuracyResult, string> = {
   holds_up: 'Holds up',

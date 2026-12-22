@@ -1,5 +1,5 @@
 import type { Why, WhyCode } from '@/api/generated'
-import { Share as ShareText } from './count'
+import { Share as ShareText } from './share'
 
 /** Each reason code in words, with its count. */
 export function WhyText({ w }: { w: Why }) {
@@ -21,7 +21,7 @@ export function WhyText({ w }: { w: Why }) {
   }
   return (
     <>
-      {text[w.code]} {w.rate && <ShareText value={w.rate} />}
+      {text[w.code]} {w.rate && <ShareText share={w.rate} unit="games" percent />}
     </>
   )
 }

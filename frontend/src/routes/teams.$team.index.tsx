@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useDraftHabits } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Share } from '@/components/shared/count'
+import { HistoryList } from '@/components/history/history-list'
 import { PickChip } from '@/components/shared/pick-chip'
 import { HeldCalls } from '@/components/start/held-calls'
 import { LeaguePresence } from '@/components/start/league-presence'
@@ -31,17 +31,11 @@ function Start() {
         games={side || game ? h?.record.games.total : undefined}
         filters={['window', 'vs', 'side', 'game']}
         defaultWindow="all"
-        quick
-      >
-        {h && (
-          <span className="text-label text-muted-foreground">
-            Won <Share value={h.record.games} />
-          </span>
-        )}
-      </PageHead>
+        sub="Start here: what they pick, ban and repeat, and which calls held up."
+      />
       <Status pending={habits.isPending} res={habits.data} />
       {h && (
-        <div className="mt-6 grid gap-[18px]">
+        <div className="mt-(--g) grid gap-(--g)">
           <PickChip />
           <KeyFindings h={h} />
           <RepeatsList h={h} />
@@ -50,6 +44,7 @@ function Start() {
           <TheirDraft h={h} />
         </div>
       )}
+      <HistoryList team={team} window={window} title="Recent matches" />
     </>
   )
 }

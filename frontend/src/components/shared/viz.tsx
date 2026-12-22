@@ -1,13 +1,19 @@
 import { useState, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
-import { isSmall, pct, xOfN } from '@/lib/stats/count'
+import { pct, xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { Tip } from './hint'
-import { Share as ShareText } from './count'
-import { TableCell } from '@/components/ui/table'
+import { Share as ShareText } from './share'
 import { Card } from '@/components/ui/card'
 
 export const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
+
+export const KpiStrip = ({ children }: { children: ReactNode }) => (
+  <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-flow-col lg:auto-cols-fr">
+    {children}
+  </div>
+)
 
 export function Kpi({
   label,
@@ -24,7 +30,6 @@ export function Kpi({
   leaguePct?: number
   note?: ReactNode
   baseline?: string
-  /** What the share counts, when it is not games. */
   unit?: string
 }) {
   const name = baseline ?? 'league'
@@ -37,7 +42,7 @@ export function Kpi({
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
-          <ShareText value={rate} />
+          <ShareText share={rate} unit="games" />
         ) : (
           <>
             <span className={cn('text-kpi leading-none font-semibold', small && 'text-faint')}>
@@ -101,66 +106,7 @@ export function KpiStat({
         <span className="text-kpi leading-none font-semibold">{value}</span>
         <span className="xn">{n}</span>
       </div>
-      <div className="mt-[18px] text-label text-faint">{delta ?? note}</div>
-    </div>
-  )
-}
-
-export function HeatCell({ rate }: { rate: Share }) {
-  if (rate.total === 0)
-    return (
-      <TableCell className="p-0.5">
-        <Tip tip="none in this window">
-          <div className="grid h-10 place-items-center rounded-sm text-label text-faint">—</div>
-        </Tip>
-      </TableCell>
-    )
-  const p = Math.round(pct(rate))
-  return (
-    <TableCell className="p-0.5">
-      <div
-        className="grid h-10 place-items-center rounded-sm text-label text-foreground"
-        style={
-          isSmall(rate)
-            ? {
-                background:
-                  'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)',
-              }
-            : {
-                background: `color-mix(in srgb, var(--chart-1) ${Math.max(8, Math.round(p * 0.45))}%, var(--card))`,
-              }
-        }
-        title={`${p}%, ${xOfN(rate)}${isSmall(rate) ? ', few games' : ''}`}
-      >
-        <span className="font-medium">{p}%</span>
-        <span className="text-caption">
-          {rate.count}/{rate.total}
-        </span>
-      </div>
-    </TableCell>
-  )
-}
-
-export function HeatCellLegend() {
-  return (
-    <div className="mt-2 flex items-center gap-3 text-caption text-faint">
-      <span>0%</span>
-      <span
-        className="h-2 w-28 rounded-[2px]"
-        style={{
-          background:
-            'linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 8%, var(--card)), color-mix(in srgb, var(--chart-1) 45%, var(--card)))',
-        }}
-      />
-      <span>100%</span>
-      <span
-        className="ml-3 h-2 w-4 rounded-[2px]"
-        style={{
-          background: 'repeating-linear-gradient(45deg, var(--track) 0 3px, transparent 3px 6px)',
-        }}
-      />
-      <span>fewer than 8 games</span>
-      <span className="ml-3">— none or hidden</span>
+      <div className="mt-(--g) text-label text-faint">{delta ?? note}</div>
     </div>
   )
 }

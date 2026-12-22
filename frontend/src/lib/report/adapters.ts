@@ -8,7 +8,8 @@ import type {
   Share,
   SheetOut,
 } from '@/api/generated'
-import { enough, xOfN } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/count'
+import { solid } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { GRID_LINE } from '@/lib/text/notices'
@@ -59,7 +60,7 @@ export const USES_OPEN_ACCESS = true
 export const dataLine = () => (USES_OPEN_ACCESS ? GRID_LINE : undefined)
 
 const asShare = (share: Share) => ({ share })
-const habit = (r: Share) => enough(r) && (100 * r.count) / r.total >= 20
+const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
 
 /** "12 of 20 games": every number with its sample. */
 export const shareText = xOfN
@@ -80,15 +81,15 @@ const cells = (rows: Counted, kind: string): Entry[] =>
 function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
   const pool = s.players
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
-    .filter((c) => enough(c.games))
+    .filter((c) => solid(c.games))
     .sort((a, b) => b.games.count / b.games.total - a.games.count / a.games.total)[0]
   const one = (label: string, champion: string, r: Share, banned?: boolean): Entry[] =>
     habit(r)
       ? [{ key: label + champion, label, name: champion, champion, banned, ...asShare(r) }]
       : []
-  const ban = s.first_bans.find((c) => enough(c.rate))
-  const pick = s.first_picks.find((c) => enough(c.rate))
-  const hit = aimed.find((c) => enough(c.rate))
+  const ban = s.first_bans.find((c) => solid(c.rate))
+  const pick = s.first_picks.find((c) => solid(c.rate))
+  const hit = aimed.find((c) => solid(c.rate))
   return [
     ...(ban ? one('Their first ban', ban.champion, ban.rate, true) : []),
     ...(pick ? one('Their first pick', pick.champion, pick.rate) : []),

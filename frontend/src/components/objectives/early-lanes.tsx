@@ -1,4 +1,6 @@
-import { clock, isSmall, xOfN } from '@/components/viz/format'
+import { clock } from '@/components/viz/format'
+import { xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { axisEnd, type EarlyMark } from './objective-data'
 

@@ -1,9 +1,8 @@
 import type { AccuracyRow } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { KpiStat } from '@/components/shared/viz'
-import { KpiStrip } from '@/components/shared/layout'
+import { KpiStat, KpiStrip } from '@/components/shared/viz'
 import type { Share as ShareValue } from '@/api/generated'
 import { greyClass, pct, xOfN } from '@/lib/stats/count'
 import { RESULT_WORD, sampleText } from '@/lib/text/verdict'
@@ -172,7 +171,7 @@ export function TooFewBlock({ rows }: RowsProps) {
               {CLAIMS[r.kind]}
               <span className="text-label text-muted-foreground">Too few games to test</span>
             </span>
-            {r.ours && <Share value={r.ours} unit="tries" className="text-label" />}
+            {r.ours && <Share share={r.ours} unit="tries" className="text-label" percent />}
           </li>
         ))}
       </ul>

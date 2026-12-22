@@ -36,7 +36,7 @@ describe('LinesBlock', () => {
       />,
     )
     expect(screen.getByText('Azir')).toBeTruthy()
-    expect(screen.getByText('3/4')).toBeTruthy()
+    expect(screen.getByText(/3 of 4/)).toBeTruthy()
     expect(screen.getByText(/In Faker's pool/)).toBeTruthy()
     expect(screen.getByText(/Likeliest instead: Ahri, Orianna, Syndra/)).toBeTruthy()
     expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()

@@ -1,4 +1,7 @@
-import { championImage, isSmall, xOfN, type Share } from './format'
+import { championImage } from './format'
+import type { Share } from '@/api/generated'
+import { xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export type PoolChampion = { name: string; icon: string; gone?: boolean }

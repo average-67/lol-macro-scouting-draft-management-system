@@ -16,7 +16,7 @@ export function WindowLabel({
   part?: string
 }) {
   const { side, game } = usePageSearch()
-  const load = useHistoryGames({ window: windowKey(window), opponent: undefined, side })
+  const { load } = useHistoryGames({ window: windowKey(window), opponent: undefined, side })
   return (
     <span>
       {windowLabel(window)}, {part && `${part}, `}

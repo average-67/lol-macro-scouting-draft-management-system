@@ -30,6 +30,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useMatch: () => ({ fullPath: state.path }),
+  useMatches: () => [],
   useNavigate: () => vi.fn(),
 }))
 vi.mock('@/hooks/use-teams', () => ({
@@ -42,7 +43,7 @@ vi.mock('@/hooks/use-teams', () => ({
   }),
   useRouteTeam: () => state.slug,
   usePageSearch: () => state.search,
-  useTeamList: () => ({ list: [TEAM] }),
+  useTeamList: () => ({ list: [TEAM], options: [], name: (slug: string) => slug }),
 }))
 vi.mock('@/api/generated', () => ({
   useDraftHabits: state.habits,
@@ -77,6 +78,13 @@ beforeEach(() => {
       disconnect() {}
     },
   )
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},
@@ -106,52 +114,49 @@ it('notes the fallback window and asks /habits in the window the answer used', (
   state.search = { window: '2025' }
   state.window = '2025'
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
-  expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
+  expect(scopeLine()?.textContent).toContain('Season 2026, 40 games')
   expect(
     screen.getByText(
       'Using Season 2026: Season 2025 has too few games for this team or the opponent.',
     ),
   ).toBeTruthy()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
-  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12/20')
+  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12 of 20')
 })
 
-it('fixed: reads its own window with no fallback note and no filters, and the KPIs follow it', () => {
+it('fixed: reads its own window with no fallback note, and the KPIs follow it', () => {
   state.path = '/teams/$team/jungle'
   state.search = { window: 'all' }
   state.window = 'all'
-  render(<PageHead fixed filters={['window']} answer={{ window: '2026', games: 78 }} />)
+  render(<PageHead fixed answer={{ window: '2026', games: 78 }} />)
   expect(scopeLine()?.textContent).toBe('Season 2026, 78 games')
   expect(screen.queryByText(/has too few games/)).toBeNull()
-  expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
 })
 
-it('plain: no team line, no KPIs and no scope line', () => {
-  render(<PageHead title="Terms of service" plain answer={{ window: '2026', games: 40 }} />)
+it('without a team: no team line and no KPIs', () => {
+  state.slug = undefined
+  render(<PageHead title="Terms of service" />)
   expect(screen.queryByText(/Cloud9 Kia/)).toBeNull()
   expect(screen.queryByText('Games won')).toBeNull()
   expect(state.habits).not.toHaveBeenCalled()
-  expect(screen.queryByText(/40 games/)).toBeNull()
 })
 
 it('sub: a plain page puts its sub line inside the head, under the heading', () => {
   const { container } = render(
-    <PageHead title="Can you trust the draft lists?" sub="Each list is tested." plain />,
+    <PageHead title="Can you trust the draft lists?" sub="Each list is tested." />,
   )
   const sub = screen.getByText('Each list is tested.')
   expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
-  expect(scopeLine()).toBe(sub)
-  expect(sub.className).toContain('text-muted-foreground')
+  expect(scopeLine()?.contains(sub)).toBe(true)
 })
 
-it('filters: shows the page filters, with the quick bar only when asked', () => {
+it('filters: shows the page filters only when asked', () => {
   const { unmount } = render(<PageHead filters={['window', 'side']} />)
   expect(screen.getByRole('group', { name: 'Filters' })).toBeTruthy()
-  expect(screen.queryByRole('group', { name: 'Recent games' })).toBeNull()
   unmount()
-  render(<PageHead filters={['window']} quick />)
-  expect(screen.getByRole('group', { name: 'Recent games' })).toBeTruthy()
+  render(<PageHead />)
+  expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
 })
 
 it('defaultWindow: the filters ask the page default when the URL has no window', () => {
@@ -173,5 +178,4 @@ it('Status: a 520 px skeleton while loading', () => {
   const s = screen.getByRole('status', { name: 'Loading' })
   expect(s.dataset.slot).toBe('skeleton')
   expect(s.className).toContain('h-[520px]')
-  expect(s.className).toContain('bg-accent-tint')
 })

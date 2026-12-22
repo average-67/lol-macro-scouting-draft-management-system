@@ -1,15 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
+import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import type { OffReason } from '@/hooks/page-scope'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
-import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/teams/my-team'
+import type { TeamOption } from '@/lib/teams/team-option'
 import { CLOUD9 } from '@/lib/teams/team-option'
-import { Button } from '@/components/ui/button'
 import { TeamList } from './team-list'
+import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
+import { Button } from '@/components/ui/button'
 
-type NeedOpponentProps = { what: string; off?: OffReason; missing?: string }
+type NeedOpponentProps = { off?: OffReason; missing?: string }
 
-export function NeedOpponent({ what, off, missing }: NeedOpponentProps) {
+export function NeedOpponent({ off, missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
@@ -31,21 +32,15 @@ export function NeedOpponent({ what, off, missing }: NeedOpponentProps) {
       main.focus({ preventScroll: true })
     }
   }
-  const group = teams.find((t) => t.slug === team)?.group
+  const scouted = teams.find((t) => t.slug === team)
+  const rank = (t: TeamOption) => 2 * Number(!t.off) + Number(t.group === scouted?.group)
   const shown = teams
     .filter((t) => t.slug !== team)
     .map((t) => ({ ...t, off: off?.(t.slug) }))
-    .sort((a, b) => Number(b.group === group) - Number(a.group === group))
+    .sort((a, b) => rank(b) - rank(a))
   return (
-    <section
-      aria-label="Pick your team"
-      className="mt-8 rounded-lg border border-border bg-card p-5 shadow-1"
-    >
-      <h2 className="text-section font-semibold">Pick your team</h2>
-      <p className="mt-1 max-w-[65ch] text-muted-foreground">{what}</p>
-      <div className="mt-4">
-        <TeamList teams={shown} onPick={set} inline />
-      </div>
+    <section aria-label="Choose the other team" className="mt-4">
+      <TeamList teams={shown} onPick={set} />
       {missing && (
         <p className="mt-4 text-muted-foreground">
           {missing}{' '}
@@ -54,7 +49,7 @@ export function NeedOpponent({ what, off, missing }: NeedOpponentProps) {
             variant="link"
             className="font-medium underline-offset-2"
           >
-            My team is not in the data
+            The other team is not in the data
           </Button>
         </p>
       )}

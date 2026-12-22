@@ -1,8 +1,7 @@
 import type { HistoryParams, Share } from '@/api/generated'
-import { GamesPopover } from '@/components/shared/games-popover'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { greyClass, pct, xOfN } from '@/lib/stats/count'
-import { useHistoryGames } from '@/hooks/use-history-games'
 import { cn } from '@/lib/utils'
 
 export type Tile = {
@@ -41,7 +40,6 @@ export function TileBar({
 }
 
 function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
-  const load = useHistoryGames(t.games ?? { champion: t.champion })
   const tip = `${t.champion}: ${pctOf(t.share)}%, ${xOfN(t.share)}${t.league && t.league.total > 0 ? `. League ${pctOf(t.league)}% (${xOfN(t.league)})` : ''}`
   return (
     <li
@@ -51,11 +49,14 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
     >
       <PickIcon kind="champion" name={t.champion} size={40} />
       <TileBar share={t.share} league={t.league} tone={tone} />
-      <GamesPopover load={load} title={`Games ${t.verb ?? 'with'} ${t.champion}`}>
+      <HistoryPopover
+        title={`Games ${t.verb ?? 'with'} ${t.champion}`}
+        extra={t.games ?? { champion: t.champion }}
+      >
         <span className="text-caption tabular-nums">
-          {t.share.count}/{t.share.total}
+          {t.share.count} of {t.share.total}
         </span>
-      </GamesPopover>
+      </HistoryPopover>
       <span className="max-w-full truncate text-caption text-muted-foreground">{t.champion}</span>
     </li>
   )

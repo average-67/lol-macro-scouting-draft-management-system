@@ -2,20 +2,21 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Block, KpiStrip, Verdict } from '@/components/shared/layout'
+import { Block } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { GamesPopover } from '@/components/shared/games-popover'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
-import { useHistoryGames } from '@/hooks/use-history-games'
 import { clearMarks } from '@/components/objectives/clear-marks'
 import { cn } from '@/lib/utils'
 import { clock, gamesLabel } from '@/lib/text/format'
-import { Kpi } from '@/components/shared/viz'
+import { Kpi, KpiStrip } from '@/components/shared/viz'
+import { VerdictLines } from '@/components/shared/verdict-lines'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { enough, percent } from '@/lib/stats/count'
+import { percent } from '@/lib/stats/count'
+import { solid } from '@/lib/stats/shapes'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
   validateSearch: pageSearch(...PAGE_KEYS.jungle),
@@ -56,7 +57,7 @@ function Jungle() {
 function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
   return (
     <Block
-      className="mt-[18px]"
+      className="mt-(--g)"
       title="How early does the jungler clear his first camp?"
       sub="Median game clock of the first scuttle or grub kill, per jungle champion"
     >
@@ -77,7 +78,6 @@ function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
 }
 
 function ClearRow({ c }: { c: FirstClear }) {
-  const load = useHistoryGames({ champion: c.champion })
   return (
     <li
       className={cn(
@@ -88,9 +88,9 @@ function ClearRow({ c }: { c: FirstClear }) {
       <ChampionIcon name={c.champion} size={22} />
       <span className="font-medium">{c.champion}</span>
       <span className="ml-auto">{c.median_s === null ? 'too few games' : clock(c.median_s)}</span>
-      <GamesPopover load={load} title={`Games with ${c.champion}`}>
+      <HistoryPopover title={`Games with ${c.champion}`} extra={{ champion: c.champion }}>
         <span className="xn">{gamesLabel(c.games)}</span>
-      </GamesPopover>
+      </HistoryPopover>
     </li>
   )
 }
@@ -103,16 +103,16 @@ function Body({ j }: { j: JungleOut }) {
   ]
   return (
     <>
-      <Verdict
+      <VerdictLines
         lines={
-          enough(j.team)
+          solid(j.team)
             ? [
                 {
                   lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
                   rest: (
                     <>
-                      Top-half starts: <Share value={j.team} />. Past games did not reliably predict
-                      later ones in our test, so treat it as history.
+                      Top-half starts: <Share share={j.team} unit="games" percent />. Past games did
+                      not reliably predict later ones in our test, so treat it as history.
                     </>
                   ),
                 },
@@ -129,11 +129,11 @@ function Body({ j }: { j: JungleOut }) {
       <p className="mt-2 text-label text-faint">Read against {j.split}, jungler position at 1:35</p>
 
       <Block
-        className="mt-[18px]"
+        className="mt-(--g)"
         title="Where does the jungler start?"
         sub="Games the jungler was on the top half at 1:35, out of games with a known start"
       >
-        <BarList items={rows} />
+        <BarList unit="games" items={rows} />
       </Block>
     </>
   )

@@ -1,4 +1,5 @@
-import { greyClass, pct, type Share, xOfN } from './format'
+import type { Share } from '@/api/generated'
+import { greyClass, pct, xOfN } from '@/lib/stats/count'
 
 export type DumbbellRow = { key: string; label: string; team: Share; league: Share }
 

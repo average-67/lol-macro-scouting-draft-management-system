@@ -22,7 +22,12 @@ function Economy() {
         answer={e}
         filters={['window', 'side']}
         defaultWindow="all"
-        sub={e?.gd15 && detailNote(e.gd15.games.total, e.games)}
+        sub={
+          <>
+            Where their gold comes from, and which lanes lead.{' '}
+            {e?.gd15 && detailNote(e.gd15.games.total, e.games)}
+          </>
+        }
       />
       <Status pending={q.isPending} res={q.data} />
       {e && <EconomyBody e={e} />}

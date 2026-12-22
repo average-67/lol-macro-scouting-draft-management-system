@@ -1,5 +1,5 @@
 import type { ObjectivesOut, Turret, VisionBefore } from '@/api/generated'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
 import { Waffle } from '@/components/viz/waffle'
@@ -38,15 +38,15 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
               <TableRow key={t.turret} className="h-9 row-live">
                 <TableCell>{TURRET(t.turret)}</TableCell>
                 <TableCell className="text-right">
-                  <Share value={t.took} compact />
+                  <Share share={t.took} compact unit="games" percent />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.clock)}</TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  <Share value={t.league} compact />
+                  <Share share={t.league} compact unit="games" percent />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.league_clock)}</TableCell>
                 <TableCell className="text-right">
-                  <Share value={t.lost} compact />
+                  <Share share={t.lost} compact unit="games" percent />
                 </TableCell>
                 <TableCell className="xn text-right">{clock(t.lost_clock)}</TableCell>
               </TableRow>
@@ -114,7 +114,7 @@ function Line({ line }: { line: MacroLine }) {
       <TableCell className="text-right font-medium">{line.fmt(line.team)}</TableCell>
       <TableCell className="text-right text-muted-foreground">{line.fmt(line.league)}</TableCell>
       <TableCell className="text-right">
-        <Share value={line.games} unit={line.unit} />
+        <Share share={line.games} unit={line.unit ?? 'games'} percent />
       </TableCell>
     </TableRow>
   )

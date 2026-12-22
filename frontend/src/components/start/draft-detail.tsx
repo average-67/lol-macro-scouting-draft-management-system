@@ -1,21 +1,22 @@
 import type { ChampionStat, HabitsOut } from '@/api/generated'
 import { FilterBy } from '../filters/page-filters'
 import { ChampionIcon } from '../shared/champion-icon'
-import { Block, Grid2, KpiStrip } from '../shared/layout'
+import { Block, Grid2 } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
-import { Share, ShareBar } from '../shared/count'
+import { Share } from '../shared/share'
 import { Section } from '../shared/section'
-import { Kpi, Limited, TableWrap } from '../shared/viz'
+import { Kpi, Limited, TableWrap, KpiStrip } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
-import { enough, percent } from '@/lib/stats/count'
+import { percent } from '@/lib/stats/count'
+import { solid } from '@/lib/stats/shapes'
 
 type RecordOut = HabitsOut['record']
 
 function winEdge(record: RecordOut) {
   if (
-    !enough(record.blue) ||
-    !enough(record.red) ||
+    !solid(record.blue) ||
+    !solid(record.red) ||
     Math.abs(percent(record.blue) - percent(record.red)) < 15
   )
     return undefined
@@ -31,8 +32,8 @@ function RecordStrip({ h }: { h: HabitsOut }) {
     <>
       {edge && (
         <p className="mt-4 font-semibold">
-          They win more on {edge} side: blue <Share value={record.blue} />, red{' '}
-          <Share value={record.red} />.
+          They win more on {edge} side: blue <Share share={record.blue} unit="games" percent />, red{' '}
+          <Share share={record.red} unit="games" percent />.
         </p>
       )}
       <KpiStrip>
@@ -152,14 +153,19 @@ function PoolRow({ c }: { c: ChampionStat }) {
         </span>
       </td>
       <td className="text-right">
-        <ShareBar value={c.picked} />
-        <Share value={c.picked} />
+        <span className="mr-3 inline-block h-2 w-32 overflow-hidden rounded-[2px] bg-track align-middle">
+          <span
+            className="bar-fill block h-full bg-chart-1"
+            style={{ width: `${percent(c.picked)}%` }}
+          />
+        </span>
+        <Share share={c.picked} unit="games" percent />
       </td>
       <td className="text-right">
-        <Share value={c.won} />
+        <Share share={c.won} unit="games" percent />
       </td>
       <td className="text-right">
-        <Share value={c.banned_against} />
+        <Share share={c.banned_against} unit="games" percent />
       </td>
       <td className="text-right">
         <LaneLeaders champion={c.champion} label="Answers" />

@@ -1,6 +1,6 @@
 import { type Ledger, useChampions } from '@/api/generated'
 import { Section } from '@/components/shared/section'
-import { greyClass } from '@/components/viz/format'
+import { greyClass } from '@/lib/stats/count'
 import { type Game, poolColumns, poolTables } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
 import { ChampionIcon } from '../shared/champion-icon'

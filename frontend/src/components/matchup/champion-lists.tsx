@@ -3,7 +3,7 @@ import type { ChampionCount } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { usePick } from '@/hooks/use-pick'
 import { BannedPick } from './banned-pick'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 
 export function Counts({
   title,
@@ -42,7 +42,7 @@ export function Counts({
                     </span>
                   </td>
                   <td className="text-right">
-                    <Share value={r.rate} />
+                    <Share share={r.rate} unit="games" percent compact />
                   </td>
                 </tr>
               ))}

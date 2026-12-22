@@ -5,7 +5,9 @@ import { IconTiles } from '@/components/start/icon-tiles'
 vi.mock('@/components/shared/pick-icon', () => ({
   PickIcon: ({ name }: { name: string }) => <button aria-label={`Filter by ${name}`} />,
 }))
-vi.mock('@/hooks/use-history-games', () => ({ useHistoryGames: () => async () => [] }))
+vi.mock('@/hooks/use-history-games', () => ({
+  useHistoryGames: () => ({ key: 'k', load: async () => [] }),
+}))
 
 describe('IconTiles', () => {
   it('shows a pick icon, x/n and the league line per champion; greys under 8 games', () => {
@@ -23,10 +25,10 @@ describe('IconTiles', () => {
       />,
     )
     expect(screen.getByLabelText('Filter by Ahri')).toBeTruthy()
-    expect(screen.getByText('12/20')).toBeTruthy()
+    expect(screen.getByText('12 of 20')).toBeTruthy()
     expect(
       screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 10% \(100 of 1000 games\)/),
     ).toBeTruthy()
-    expect(screen.getByTitle(/Jax: 40%/).className).toContain('opacity-50')
+    expect(screen.getByTitle(/Jax: 40%/).className).toContain('text-muted-foreground')
   })
 })

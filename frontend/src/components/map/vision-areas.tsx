@@ -1,6 +1,6 @@
 import { pct } from '@/lib/stats/count'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/count'
+import { Share } from '@/components/shared/share'
 import { Limited, TableWrap } from '@/components/shared/viz'
 import {
   Table,
@@ -55,9 +55,10 @@ export function AreaShares({
                 )}
               </span>
               <Share
-                value={r.rate}
+                share={r.rate}
                 unit={noun}
                 className="text-right max-sm:whitespace-normal max-sm:[&_.xn]:inline-block"
+                percent
               />
             </button>
           </li>

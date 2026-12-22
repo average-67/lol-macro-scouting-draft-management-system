@@ -38,6 +38,7 @@ Work
 - `docs/architecture.md`: how it works, the window keys, the errors, and what to know before reading a GRID feed.
 - `docs/features.md`: what the app answers, with its test numbers; what was removed or not built.
 - `docs/decisions.md`: why it is built this way. Keep each entry to a few lines and to what is true today.
+- `docs/design.md`: colours, type, layout, motion and writing rules for the app.
 - `docs/deploy.md`: environment variables, Railway (deployed by hand, never from CI), GRID Open Access and its terms.
 - `docs/jetbrains.md`: what each JetBrains tool did, with evidence and a session log.
 - `docs/img/`: screenshots and diagrams, named `YYYY-MM-DD-tool-topic`.

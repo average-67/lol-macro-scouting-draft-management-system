@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
-vi.mock('@/lib/teams/my-team', () => ({
+vi.mock('@/lib/nav/carry', () => ({
   NOT_IN_DATA: 'none',
   rememberMyTeam: vi.fn(),
   useMyTeam: () => state.mine,
@@ -37,7 +37,7 @@ beforeEach(() => {
 describe('NeedOpponent', () => {
   it('fills the remembered team in, replacing the history entry', () => {
     state.mine = 'g2'
-    render(<NeedOpponent what="Head to head compares two teams." />)
+    render(<NeedOpponent />)
     expect(state.navigate).toHaveBeenCalledWith({
       to: '.',
       search: { window: 'all', vs: 'g2' },
@@ -47,19 +47,19 @@ describe('NeedOpponent', () => {
 
   it('fills nothing in when the remembered team is greyed', () => {
     state.mine = 'g2'
-    render(<NeedOpponent what="x" off={(slug) => (slug === 'g2' ? 'No games' : undefined)} />)
+    render(<NeedOpponent off={(slug) => (slug === 'g2' ? 'No games' : undefined)} />)
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('fills nothing in when the remembered team is the scouted one', () => {
     state.mine = 'c9'
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('lists the other teams inline and sets the picked one as opponent', () => {
     state.mine = ''
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(screen.queryByRole('button', { name: /C9/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /G2/ }))
     expect(state.navigate).toHaveBeenCalledWith({ to: '.', search: { window: 'all', vs: 'g2' } })
@@ -67,7 +67,7 @@ describe('NeedOpponent', () => {
 
   it('preselects Cloud9 as your team when none is remembered', () => {
     state.mine = undefined
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(state.navigate).toHaveBeenCalledWith({
       to: '.',
       search: { window: 'all', vs: 'cloud9' },
@@ -78,7 +78,7 @@ describe('NeedOpponent', () => {
   it('preselects nothing when scouting Cloud9', () => {
     state.mine = undefined
     state.team = 'cloud9'
-    render(<NeedOpponent what="x" />)
+    render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
   })
 })
