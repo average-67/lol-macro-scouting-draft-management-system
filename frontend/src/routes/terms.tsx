@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useHealth } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
 import { Card } from '@/components/ui/card'
-import { usePlaces } from '@/hooks/use-player-places'
+import { usePlaces } from '@/hooks/use-place'
+import { APP } from '@/lib/game/app'
 import { ok } from '@/lib/query/api'
 import {
   AUTHORS,
@@ -22,14 +23,14 @@ function Terms() {
   const places = usePlaces()
   return (
     <>
-      <PageHead title="Terms of service" plain />
+      <PageHead title="Terms of service" />
       <Card className="mt-6 max-w-[70ch] space-y-3 p-6 text-body text-muted-foreground shadow-1">
-        <p>{riotNotice('Draftbook')}</p>
+        <p>{riotNotice(APP.name)}</p>
         <p>
           {CREDIT} {LICENCE}
         </p>
         <p>
-          {GRID_LINE}. {gridNotice('Draftbook')}
+          {GRID_LINE}. {gridNotice(APP.name)}
         </p>
         <p>
           {AUTHORS} {places && placesCredit(places)} {cut && dataCut(cut)}

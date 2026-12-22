@@ -1,6 +1,8 @@
 import { ArrowUpRight } from 'lucide-react'
+import { TeamMark } from '@/components/app/team-mark'
 import { Card } from '@/components/ui/card'
-import { usePlaces } from '@/hooks/use-player-places'
+import { usePlaces } from '@/hooks/use-place'
+import { APP } from '@/lib/game/app'
 import { placesCredit } from '@/lib/text/notices'
 
 const LINKS = [
@@ -34,26 +36,15 @@ const LINKS = [
   },
 ] as const
 
-type AboutTeamProps = { app: string; sibling: string }
-
-export function AboutTeam({ app, sibling }: AboutTeamProps) {
+export function AboutTeam() {
   const places = usePlaces()
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="mt-(--g) grid items-start gap-6 lg:grid-cols-[1fr_320px]">
       <div>
         <h2 className="mb-1.5 font-sans tracking-normal text-label text-faint">Team</h2>
         <Card className="shadow-1 p-6">
           <div className="flex items-center gap-4">
-            <img
-              src="/logo-lol.png"
-              alt="average-67 logo"
-              className="logo-dark size-16 object-contain"
-            />
-            <img
-              src="/logo-lol-light.png"
-              alt="average-67 logo"
-              className="logo-light size-16 object-contain"
-            />
+            <TeamMark className="w-20" />
             <div>
               <h3 className="text-page leading-tight font-semibold">average-67</h3>
               <p className="text-muted-foreground">
@@ -62,9 +53,9 @@ export function AboutTeam({ app, sibling }: AboutTeamProps) {
             </div>
           </div>
           <p className="mt-5 max-w-[62ch] text-muted-foreground">
-            We built {app} and its sibling, {sibling}, for the Cloud9 × JetBrains “Sky’s the Limit”
-            Hackathon 2026, with JetBrains IDEs, Junie and Air. Every number in the app comes with
-            the games behind it, so a coach can tell a habit from a coincidence.
+            We built {APP.name} and its sibling, a VALORANT scouting app, for the Cloud9 × JetBrains
+            “Sky’s the Limit” Hackathon 2026, with JetBrains IDEs, Junie and Air. Every number in
+            the app comes with the games behind it, so a coach can tell a habit from a coincidence.
           </p>
           {places && (
             <p className="mt-3 max-w-[62ch] text-label text-faint">{placesCredit(places)}</p>

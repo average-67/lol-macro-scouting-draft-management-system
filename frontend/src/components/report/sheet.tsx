@@ -3,9 +3,10 @@ import { useChampions } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { useTeamOption } from '@/hooks/use-teams'
 import { usePlanExtras } from '@/hooks/use-plan-extras'
+import { APP } from '@/lib/game/app'
 import { CREDIT } from '@/lib/text/notices'
 import { dataLine, planData, type PlanData } from '@/lib/report/adapters'
-import { NOT_IN_DATA } from '@/lib/teams/my-team'
+import { NOT_IN_DATA } from '@/lib/nav/carry'
 import { type Meta, Cover, Paper } from './report'
 import { BLOCKS } from './blocks'
 import { CsvButton } from './csv-button'
@@ -99,7 +100,7 @@ export function Sheet({
     >
       <CsvButton known={known} team={team} opponent={opponent} />
       <ResetButton />
-      <Paper meta={meta} credit={line ? `${CREDIT} ${line}.` : CREDIT} app="Draftbook">
+      <Paper meta={meta} credit={line ? `${CREDIT} ${line}.` : CREDIT} app={APP.name}>
         <Cover
           team={meta.team}
           forTeam={meta.opponent}
