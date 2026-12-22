@@ -12,7 +12,6 @@ import { xOfN } from '@/lib/stats/count'
 import { solid, rankOf } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
-import { GRID_LINE } from '@/lib/text/notices'
 
 /**
  * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
@@ -54,11 +53,6 @@ export type Extra = {
   /** The accuracy rows: a flag is held up only when its row says so. */
   accuracy?: AccuracyRow[]
 }
-
-// shortcut: the contract does not say which games are Open Access, so the line is always on. Upgrade: the contract switch replaces this constant.
-export const USES_OPEN_ACCESS = true
-/** The data line for the sheet and the CSV: only when the numbers include Open Access games. */
-export const dataLine = () => (USES_OPEN_ACCESS ? GRID_LINE : undefined)
 
 const asShare = (share: Share) => ({ share })
 const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
@@ -172,13 +166,13 @@ function headToHeadEntries(m?: MatchupOut): Entry[] {
   if (!h) return []
   return [
     { key: 'h2h:games', name: 'Games won against them', rate: h.games },
-    { key: 'h2h:series', name: 'Series won', rate: h.series_won },
+    { key: 'h2h:series', name: 'Series won', rate: h.series_won, unit: 'series' },
     { key: 'h2h:blue', name: 'Won on blue', rate: h.blue },
     { key: 'h2h:red', name: 'Won on red', rate: h.red },
     { key: 'h2h:first', name: 'Picked first', rate: h.first_pick },
   ]
     .filter((x) => live(x.rate))
-    .map((x) => ({ key: x.key, name: x.name, ...asShare(x.rate) }))
+    .map((x) => ({ key: x.key, name: x.name, unit: x.unit, ...asShare(x.rate) }))
 }
 
 /** The calls that held up: every `/flags` row whose test held up, worded as on Start (`flagLabel`, `flagMeasure`). */

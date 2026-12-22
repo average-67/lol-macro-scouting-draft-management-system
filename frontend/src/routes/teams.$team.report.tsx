@@ -3,10 +3,12 @@ import { useFilters, useSheet } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
+import { SheetThemePicker } from '@/components/report/sheet-theme'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 import { NotInData, useVersus } from '@/components/teams/team-picker'
 import { useOpponentOff } from '@/hooks/page-scope'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { windowLabel } from '@/lib/nav/window'
 
 export const Route = createFileRoute('/teams/$team/report')({
   validateSearch: pageSearch(...PAGE_KEYS.report),
@@ -29,7 +31,8 @@ function Brief() {
     { query: { enabled: !!against } },
   )
   const s = q.data?.status === 200 ? q.data.data : undefined
-  const meta = useReportMeta(team, opponent, window, fd, s?.window)
+  const named = useReportMeta(team, opponent, window, fd)
+  const meta = s ? { ...named, window: windowLabel(s.window) } : named
   return (
     <>
       <PageHead
@@ -39,7 +42,14 @@ function Brief() {
         filters={['window']}
         defaultWindow="all"
       >
-        {against && <ReportActions ready={!!s} />}
+        {against && (
+          <>
+            <ReportActions ready={!!s} />
+            <span className="no-print">
+              <SheetThemePicker />
+            </span>
+          </>
+        )}
       </PageHead>
       {missing && <NotInData what="this report leaves out what they aim at you." />}
       {!against && !missing && (

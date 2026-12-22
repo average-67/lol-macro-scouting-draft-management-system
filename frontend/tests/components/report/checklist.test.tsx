@@ -44,12 +44,12 @@ const type = (el: HTMLElement, text: string) => {
   act(() => vi.advanceTimersByTime(1000))
 }
 
-test('a checklist item renamed across a pause keeps its row and focus, and saves on blur', () => {
+test('a checklist item saves on a pause and keeps its row and focus', () => {
   commits = 0
   render(<Harness />)
   const el = items()[0]
   type(el, 'Ban Olaf first')
-  expect(commits).toBe(0)
+  expect(commits).toBe(1)
   expect(document.activeElement).toBe(el)
   fireEvent.blur(el)
   expect(commits).toBe(1)
@@ -65,6 +65,6 @@ test('Escape after a pause puts back the text from before the edit', () => {
   type(el, 'Pick Rumble')
   fireEvent.keyDown(el, { key: 'Escape' })
   fireEvent.blur(el)
-  expect(commits).toBe(0)
   expect(el.textContent).toBe('Pick Ezreal')
+  expect(screen.getByRole('checkbox', { name: 'Done: Pick Ezreal' })).toBeTruthy()
 })

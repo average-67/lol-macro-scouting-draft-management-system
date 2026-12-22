@@ -1,170 +1,114 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
-import { useTeams } from '@/api/generated'
-import { useSheetTheme } from '@/lib/report/report-store'
-import { cn } from '@/lib/utils'
-import type { Window } from '@/api/generated'
+import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
+import type { SlotKind } from '@/lib/report/report-store'
 import { windowLabel } from '@/lib/nav/window'
 import { Share } from '@/components/shared/share'
-import { ScopeMark } from '@/components/app/scope-mark'
-import { Ed, EditToggle, Kept, KeptTile, TileList } from './report-editor'
+import { useTeamList } from '@/hooks/use-teams'
+import { Ed, KeptTile, TileList } from './kept'
+import { EditToggle } from './report-editor'
 import { TeamTag } from '@/components/teams/team-tag'
-import { APP } from '@/lib/game/app'
-import { LICENCE, riotNotice } from '@/lib/text/notices'
+import { Button } from '@/components/ui/button'
 
-/** Same file in both apps: the match report's paper, cover, plan and topic pieces. Game parts live in the route. */
+type WindowList = { window?: { key: string } }
 
-/** `f`: the window list of the scouted team (/filters in LoL, filter values in VALORANT). */
-export type WindowList = { window?: string | Window }
-
-/**
- * Names for the cover and the running header; falls back to the slugs while the lists load. `used`: the window the answer counted (its echo), so the
- * sheet names the same window as the page head; without it the asked window, else the team's default. No opponent: "your team".
- */
 export function useReportMeta(
   team: string,
   opponent: string | undefined,
   window: string | undefined,
   f: WindowList | undefined,
-  used?: string | Window,
+  used?: string,
 ) {
-  const teams = useTeams()
-  const list = teams.data?.status === 200 ? teams.data.data : []
-  const name = (slug?: string) => list.find((t) => t.slug === slug)?.name ?? slug ?? ''
-  const win = used ?? window ?? f?.window ?? 'all'
-  // the local date, read when the sheet renders: a tab left open overnight prints today
+  const { name } = useTeamList()
+  const win = used ?? window ?? f?.window?.key
   const date = new Date().toLocaleDateString('en-CA')
   return {
     team: name(team),
-    opponent: opponent ? name(opponent) : 'your team',
-    window: windowLabel(win),
+    opponent: opponent ? name(opponent) : undefined,
+    window: win ? windowLabel(win) : '',
     date,
   }
 }
 
 export type Meta = ReturnType<typeof useReportMeta>
 
-/** Screen-only controls: print or save as PDF from the browser; the page printed is the page on screen. */
-export function ReportActions({ ready = true }: { ready?: boolean }) {
+type ReportActionsProps = { ready?: boolean }
+
+export function ReportActions({ ready = true }: ReportActionsProps) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        disabled={!ready}
-        onClick={() => globalThis.print()}
-        className="rounded-md disabled:opacity-50 bg-primary px-3 py-1 text-label font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        Print / Save as PDF
-      </button>
-      <SheetThemePicker />
+      <Button disabled={!ready} onClick={() => globalThis.print()} className="h-8 px-3 text-label">
+        Print
+      </Button>
       <EditToggle />
     </div>
   )
 }
 
-/** Light or dark paper, on screen and in print; dark prints its background too. */
-function SheetThemePicker() {
-  const theme = useSheetTheme((s) => s.theme)
-  const set = useSheetTheme((s) => s.set)
-  return (
-    <div
-      role="group"
-      aria-label="Sheet colours"
-      className="inline-flex rounded-md border border-input p-0.5"
-    >
-      {(['light', 'dark'] as const).map((t) => (
-        <button
-          key={t}
-          type="button"
-          aria-pressed={theme === t}
-          onClick={() => set(t)}
-          className={cn(
-            'rounded-[4px] px-2.5 py-0.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
-            theme === t
-              ? 'bg-secondary font-medium text-foreground'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {t === 'light' ? 'Light sheet' : 'Dark sheet'}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
-/** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
-const DARK_PAGE: Record<string, string> = { lol: '#0a1428' }
-
-/** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
-const boxStyle = (box: string, dark: boolean) =>
-  `color: ${dark ? '#a7b0bc' : '#586372'}; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid ${dark ? '#3c4a60' : '#d8dee5'};` +
+const boxStyle = (box: string) =>
+  `color: #586372; border-${box.startsWith('top') ? 'bottom' : 'top'}: 1px solid #d8dee5;` +
   (box.startsWith('top')
     ? ' font: 500 7.5pt "Inter Variable", sans-serif; vertical-align: bottom; padding-bottom: 3mm;'
     : '')
 
-/** On a dark sheet the whole page, margins included, takes the ink and the margin text turns light. */
-const pageBoxes = (
-  meta: Meta,
-  credit: string,
-  app: string,
-  dark: boolean,
-) => `@media print { @page {
-${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
-  @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
+const pageBoxes = (meta: Meta, credit: string, app: string) => `@media print { @page {
+  background-color: #fff;
+  @top-left { content: ${JSON.stringify(meta.opponent ? `${meta.team} vs ${meta.opponent}` : meta.team)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }
-${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box, dark)} }`).join('\n')}
-}${dark ? ' html, body { background: transparent !important; }' : ''} }`
+${['top-left', 'top-right', 'bottom-left', 'bottom-right'].map((box) => `  @${box} { ${boxStyle(box)} }`).join('\n')}
+} }`
 
-/** The sheet, light or dark as the coach picked, the same on screen and on paper; the running header and footer repeat on every printed page. */
-export function Paper({
-  meta,
-  credit,
-  app,
-  children,
-}: {
+type PaperProps = {
   meta: Meta
   credit: string
   app: string
+  line?: string
   children: ReactNode
-}) {
-  const theme = useSheetTheme((s) => s.theme)
+}
+
+export function Paper({ meta, credit, app, line, children }: PaperProps) {
   return (
-    <article className="paper" data-sheet={theme} aria-label="Match report">
-      <style>{pageBoxes(meta, credit, app, theme === 'dark')}</style>
+    <article className="paper" aria-label="Match report">
+      <style>{pageBoxes(meta, line ? `${credit} ${line}.` : credit, app)}</style>
       {children}
       <div className="rp-foot">
         <p>{riotNotice(app)}</p>
         <p>
-          {credit} {LICENCE} Every figure is a share with x/n: the count and the sample behind it.
+          {credit} {LICENCE} {line && `${line}. `}
+          {TEAM_MARKS} Figures are x of n.
         </p>
       </div>
     </article>
   )
 }
 
-export type Fact = { label: string; value: ReactNode }
+type Fact = { label: string; value: string }
 
-/** Page 1: who against whom, over what window; the hero sits at the right, dimmed. No kicker above the title: `kicker` is accepted and not shown. */
+type CoverProps = {
+  kicker?: string
+  team: string
+  forTeam?: string
+  tag?: string
+  forTag?: string
+  slug?: string
+  forSlug?: string
+  facts: Fact[]
+  hero?: ReactNode
+  children: ReactNode
+}
+
 export function Cover({
   team,
   forTeam,
   tag,
   forTag,
+  slug,
+  forSlug,
   facts,
   hero,
   children,
-}: {
-  kicker?: string
-  team: string
-  forTeam: string
-  tag?: string
-  forTag?: string
-  facts: Fact[]
-  hero?: ReactNode
-  children: ReactNode
-}) {
+}: CoverProps) {
   return (
     <section className="rp-cover">
       <header className="rp-head">
@@ -173,29 +117,27 @@ export function Cover({
             {hero}
           </div>
         )}
-        <p className="rp-sign">
-          <ScopeMark size={28} />
-          {APP.name}
-        </p>
         <div className="rp-who">
           <div>
-            {tag && <TeamTag tag={tag} current />}
+            {tag && <TeamTag tag={tag} slug={slug} current />}
             <Ed k="title" text={team} as="h1" className="rp-title" />
           </div>
-          <div>
-            <span className="rp-vs">vs</span>
-            {forTag ? (
-              <TeamTag tag={forTag} name={forTeam} className="rp-foe" />
-            ) : (
-              <strong className="rp-foe">{forTeam}</strong>
-            )}
-          </div>
+          {forTeam && (
+            <div>
+              <span className="rp-vs">vs</span>
+              {forTag ? (
+                <TeamTag tag={forTag} slug={forSlug} name={forTeam} className="rp-foe" />
+              ) : (
+                <strong className="rp-foe">{forTeam}</strong>
+              )}
+            </div>
+          )}
         </div>
         <dl className="rp-facts">
           {facts.map((f) => (
             <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
+              <Ed k={`fact:${f.label}`} text={f.label} as="dt" />
+              <Ed k={`value:${f.label}`} text={f.value} as="dd" />
             </div>
           ))}
         </dl>
@@ -205,75 +147,66 @@ export function Cover({
   )
 }
 
-/** One glance: a large icon, a short label, the name and one value with its x/n. `drag`: the champion, agent or map a coach may copy onto the planning board. */
-export function Tile({
-  k,
-  icon,
-  label,
-  name,
-  sub,
-  rate,
-  unit,
-  percent = true,
-  drag,
-}: {
+type TileProps = {
   k: string
   icon: ReactNode
   label?: string
   name: string
   sub?: ReactNode
   rate?: ShareValue
-  /** What the rate counts, when not games. */
   unit?: string
-  percent?: boolean
-  drag?: { name: string; kind?: 'entity' | 'map' }
-}) {
+  drag?: { name: string; kind?: SlotKind }
+}
+
+export function Tile({ k, icon, label, name, sub, rate, unit = 'rounds', drag }: TileProps) {
   return (
     <KeptTile k={k} label={name} drag={drag} rate={rate} unit={unit} className="rp-tile">
-      {label && <span className="rp-lab">{label}</span>}
+      {label && <Ed k={`${k}:label`} text={label} className="rp-lab" />}
       <span className="rp-ico">{icon}</span>
-      <strong className="rp-name">{name}</strong>
-      {sub && <span className="rp-note">{sub}</span>}
+      <Ed k={`${k}:name`} text={name} as="strong" className="rp-name" />
+      {typeof sub === 'string' ? (
+        <Ed k={`${k}:sub`} text={sub} className="rp-note" />
+      ) : (
+        sub && <span className="rp-note">{sub}</span>
+      )}
       {rate && (
         <span className="rp-val">
-          <Share share={rate} unit={unit ?? 'games'} percent={percent} />
+          <Share share={rate} unit={unit} percent />
         </span>
       )}
     </KeptTile>
   )
 }
 
-/** A grid of tiles, at most `cols` across; routes put `Tile`s inside. */
-export function Tiles({ cols = 5, children }: { cols?: number; children: ReactNode }) {
+type TilesProps = { children: ReactNode }
+
+export function Tiles({ children }: TilesProps) {
   return (
-    <ul className="rp-grid" style={{ '--cols': cols } as CSSProperties}>
+    <ul className="rp-grid">
       <TileList>{children}</TileList>
     </ul>
   )
 }
 
-/** The 3 to 5 calls of the report, each a tile. */
 export type Tendency = {
   icon: ReactNode
   label: string
   name: string
   sub?: ReactNode
   rate: ShareValue
-  drag?: { name: string; kind?: 'entity' | 'map' }
+  unit?: string
+  drag?: { name: string; kind?: SlotKind }
 }
 
-export function Tendencies({ items }: { items: Tendency[] }) {
+type TendenciesProps = { items: Tendency[] }
+
+export function Tendencies({ items }: TendenciesProps) {
   const shown = items.slice(0, 5)
   return (
     <div className="rp-block">
       <Ed k="title" text="Main calls" as="h2" className="rp-h2" />
       {items.length === 0 ? (
-        <Ed
-          k="none"
-          text="No habit stands out in this window."
-          as="p"
-          className="mt-3 text-muted-foreground"
-        />
+        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
       ) : (
         <Tiles>
           {shown.map((t) => (
@@ -285,43 +218,12 @@ export function Tendencies({ items }: { items: Tendency[] }) {
               name={t.name}
               sub={t.sub}
               rate={t.rate}
+              unit={t.unit}
               drag={t.drag}
             />
           ))}
         </Tiles>
       )}
     </div>
-  )
-}
-
-/** The plan: one short row per question; each row's tiles are the answer. */
-export function Plan({ rows }: { rows: { title: string; children: ReactNode }[] }) {
-  return (
-    <div className="rp-rows">
-      {rows.map((r) => (
-        <Kept as="div" corner key={r.title} k={`row:${r.title}`}>
-          <Ed k={`${r.title}:title`} text={r.title} as="h3" />
-          {r.children}
-        </Kept>
-      ))}
-    </div>
-  )
-}
-
-/** One topic after the cover; `page` starts it on a new printed page. */
-export function Topic({
-  title,
-  page,
-  children,
-}: {
-  title: string
-  page?: boolean
-  children: ReactNode
-}) {
-  return (
-    <section className={page ? 'rp-topic rp-page' : 'rp-topic'}>
-      <Ed k="title" text={title} as="h2" className="rp-h2" />
-      <div className="rp-body">{children}</div>
-    </section>
   )
 }

@@ -1,9 +1,14 @@
-import { dataLine, planData } from '@/lib/report/adapters'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import { planData } from '@/lib/report/adapters'
+import { dataLine } from '@/lib/report/lines'
 import { GRID_LINE } from '@/lib/text/notices'
 import { sheetCsv } from '@/lib/report/csv'
 import { expect, test } from 'vitest'
-import { BLOCKS } from '@/components/report/blocks'
-import { emptyDraft, reconcile, moveAcross, moveBy, resetDraft } from '@/lib/report/report-store'
+import { ReportEditor, Sections } from '@/components/report/report-editor'
+import { BLOCKS } from '@/components/report/sheet-sections'
+import { emptyDraft, reconcile } from '@/lib/report/report-store'
+import oldDrafts from '../../../e2e/fixtures/old-report-draft.json'
 
 test('stored order wins, new blocks follow in registry order, unknown ids drop', () => {
   const known = BLOCKS.map((b) => b.id)
@@ -12,20 +17,11 @@ test('stored order wins, new blocks follow in registry order, unknown ids drop',
     'tendencies',
     'lineup',
     'series',
-    'objectives',
     'economy',
+    'objectives',
     'head-to-head',
     'held',
   ])
-})
-
-test('reorder: blocks move by one and cross from cover to later pages', () => {
-  expect(moveBy(['a', 'b', 'c'], 'a', 1)).toEqual(['b', 'a', 'c'])
-  expect(moveBy(['a', 'b'], 'a', -1)).toEqual(['a', 'b'])
-  expect(moveAcross({ cover: ['a', 'b'], later: ['c'] }, 'b', 1)).toEqual({
-    cover: ['a'],
-    later: ['b', 'c'],
-  })
 })
 
 const rate = (count: number, total: number) => ({ count, total })
@@ -82,24 +78,56 @@ test('new blocks give rows with x of n', () => {
     share: { count: 8, total: 12 },
   })
   expect(rowsOf('head-to-head').map((r) => r.item)).not.toContain('Picked first')
+  expect(rowsOf('head-to-head')[1]).toMatchObject({ item: 'Series won', unit: 'series' })
   expect(rowsOf('held')).toMatchObject([
     { item: 'Plays red after a win', share: { count: 6, total: 10 } },
     { item: 'Gold lead at 15:00', detail: '300 gold, league 0', share: { count: 5, total: 10 } },
   ])
 })
 
-test('data line is in the csv, and reset gives the default sheet', () => {
+test('data line is in the csv', () => {
   const known = Object.fromEntries(
     BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]),
   )
   const csv = sheetCsv(emptyDraft(), ['economy'], known, dataLine())
   expect(csv).toContain('Gold at 15:00')
   expect(csv).toContain(`Source,${GRID_LINE}`)
-  const edited = {
-    ...emptyDraft(),
-    hidden: ['plan'],
-    text: { 'plan/title': 'x' },
-    cover: ['lineup'],
-  }
-  expect(resetDraft(edited)).toEqual(emptyDraft())
+})
+
+test('a saved two-page draft draws in its order, with its edits and without what was taken off', () => {
+  const key = 'report-draft:lol:cloud9-kia:lyon:default'
+  localStorage.setItem(key, JSON.stringify(oldDrafts[key]))
+  const cell = (champion: string) => ({ champion, rate: rate(12, 20) })
+  const plan = planData(
+    {
+      first_bans: [cell('Olaf'), cell('Lucian')],
+      first_picks: [cell('Ahri')],
+      our_bans: [{ subject: 'Nocturne', rate: rate(6, 10) }],
+      players: [],
+    } as never,
+    'LYON',
+    true,
+  )
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReportEditor
+        game="lol"
+        team="cloud9-kia"
+        opponent="lyon"
+        sections={BLOCKS.map((b) => ({ ...b, render: () => b.render(plan) }))}
+      >
+        <Sections />
+      </ReportEditor>
+    </QueryClientProvider>,
+  )
+  const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+  expect(titles.slice(0, 3)).toEqual(['Draft plan', 'Their calls', 'Bans and picks'])
+  expect(titles).not.toContain('The lineup')
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    'They ban first',
+    'Bans we expect from them',
+  ])
+  expect(screen.getAllByText('12 of 20 games').length).toBeGreaterThan(0)
 })

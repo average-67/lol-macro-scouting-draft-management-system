@@ -1,37 +1,20 @@
 import './report-editor.css'
-import { DndContext, DragOverlay } from '@dnd-kit/core'
-import { Pencil, RotateCcw } from 'lucide-react'
-import {
-  type ElementType,
-  type ReactNode,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core'
+import { SortableContext } from '@dnd-kit/sortable'
+import { Pencil } from 'lucide-react'
+import { type ReactNode, useContext } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import {
-  type Draft,
-  type Group,
-  draftKey as makeDraftKey,
-  loadDraft,
-  reconcile,
-  resetDraft,
-  saveDraft,
-  useEditMode,
-} from '@/lib/report/report-store'
-import { Tip } from '@/components/shared/hint'
+import { draftKey as makeDraftKey, COLS, useEditMode } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Board } from './board'
+import { MapDrop } from './map-drop'
 import {
   collide,
-  drop,
   EditorCtx,
   keyboardSlots,
   OrderCtx,
   SectionCtx,
   spot,
-  type Api,
   type BoardDef,
   type Entity,
   type MapChoice,
@@ -41,19 +24,18 @@ import {
   screenReaderInstructions,
   useDragSensors,
 } from './dnd'
-import { MapDrop } from './map-drop'
-import { OwnView, Editable } from './own-blocks'
+import { OwnView } from './own-blocks'
 import { Panel } from './panel'
-import { usePageOverflow } from './page-overflow'
-
-export { Kept, KeptTile, TileList } from './tiles'
+import { SectionFrame } from './section-frame'
+import { useEditor } from './use-editor'
+import { stillMotion } from '@/lib/app/motion'
 
 export function EditToggle() {
   const editing = useEditMode((s) => s.editing)
   const set = useEditMode((s) => s.set)
   const flip = () => set(!editing)
   const toggle = () =>
-    'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    'startViewTransition' in document && !stillMotion()
       ? document.startViewTransition(() => flushSync(flip))
       : flip()
   return (
@@ -62,7 +44,7 @@ export function EditToggle() {
       aria-pressed={editing}
       onClick={toggle}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1 text-label focus-visible:outline-2 focus-visible:outline-ring',
+        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-label border-input transition-colors hover:border-brand hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-ring',
         editing ? 'bg-secondary font-medium text-foreground' : 'text-foreground row-live',
       )}
     >
@@ -72,70 +54,52 @@ export function EditToggle() {
   )
 }
 
-export function Ed({
-  k,
-  text,
-  as = 'span',
-  className,
-}: {
-  k: string
-  text: string
-  as?: ElementType
-  className?: string
-}) {
-  const ed = useContext(EditorCtx)
-  const sec = useContext(SectionCtx)
-  const id = `${sec}/${k}`
-  const value = ed?.draft.text[id] ?? text
-  const Tag = as
-  if (!ed?.editing) return <Tag className={className}>{value}</Tag>
-  const edited = id in ed.draft.text
-  return (
-    <>
-      <Editable
-        as={Tag}
-        value={value}
-        className={cn(className, edited && 'ed-edited')}
-        label={`Edit text: ${text.slice(0, 40)}`}
-        onCommit={(v) => ed.setText(id, v, text)}
-      />
-      {edited && (
-        <Tip tip={`Data text: ${text}`}>
-          <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)}>
-            <RotateCcw className="size-3" aria-hidden /> reset to data
-          </button>
-        </Tip>
-      )}
-    </>
-  )
-}
+const still = () => null
 
-export function Sections({ group }: { group: Group }) {
+export function Sections() {
   const ed = useContext(EditorCtx)
   const { order, defs } = useContext(OrderCtx)
-  if (!ed) return null
-  return order(group).map((id) => {
-    const hidden = ed.draft.hidden.includes(id)
-    if (hidden && !ed.editing) return null
-    const own = ed.draft.own[id]
-    return (
-      <SectionCtx.Provider key={id} value={id}>
-        <div className={cn('ed-sec', ed.editing && 'ed-on', hidden && 'ed-off')}>
-          {own ? (
-            <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} />
-          ) : (
-            defs[id]?.render()
-          )}
-        </div>
-      </SectionCtx.Provider>
-    )
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'sheet',
+    data: { type: 'sheet', label: 'the sheet' } satisfies Spot,
+    disabled: !ed?.editing,
   })
+  if (!ed) return null
+  const { draft, editing } = ed
+  return (
+    <SortableContext items={order.map((id) => `section:${id}`)} strategy={still}>
+      <div ref={setNodeRef} className={cn('rp-sheet', editing && isOver && 'ed-target')}>
+        {order.map((id) => {
+          const own = draft.own[id]
+          const def = defs[id]
+          return (
+            <SectionCtx.Provider key={id} value={id}>
+              <SectionFrame
+                id={id}
+                title={(own?.title ?? def?.title) || 'Block'}
+                size={draft.size[id] ?? def?.size ?? COLS}
+              >
+                {own ? (
+                  <OwnView id={id} b={own} BoardView={Board} MapDropView={MapDrop} />
+                ) : (
+                  def?.render()
+                )}
+              </SectionFrame>
+            </SectionCtx.Provider>
+          )
+        })}
+        {editing && order.length === 0 && (
+          <p className="ed-empty no-print">An empty sheet. Drag a block here, or click one.</p>
+        )}
+      </div>
+    </SortableContext>
+  )
 }
 
 type Props = {
   game: string
   team: string
-  opponent: string
+  opponent: string | null
   window?: string
   sections: SectionDef[]
   pool?: Entity[]
@@ -160,60 +124,17 @@ function Inner({
   board,
   children,
 }: Props & { storeKey: string }) {
-  const editing = useEditMode((s) => s.editing)
-  const [draft, setDraft] = useState(() => loadDraft(storeKey))
-  const [said, say] = useState('')
-  const [saved, keep] = useState(true)
-  const [moving, setMoving] = useState<Spot | null>(null)
-  const [picked, pick] = useState('')
-  const latest = useRef(draft)
-  const layout = useRef<HTMLDivElement>(null)
-  const pages = usePageOverflow(layout, editing)
-  const sensors = useDragSensors(keyboardSlots)
-  useLayoutEffect(() => () => useEditMode.getState().set(false), [])
-
-  const update = (fn: (d: Draft) => Draft) => {
-    latest.current = fn(latest.current)
-    setDraft(latest.current)
-    keep(saveDraft(storeKey, latest.current))
-  }
-  const defs = Object.fromEntries(sections.map((s) => [s.id, s]))
-  const order = (g: Group) =>
-    reconcile(
-      draft[g],
-      sections.filter((s) => s.group === g).map((s) => s.id),
-      draft.own,
-    )
-  const icons = [...pool, ...(board?.entity ?? []), ...(board?.map ?? [])]
-
-  const api: Api = {
-    editing,
-    draft,
-    update,
-    say,
-    saved,
+  const { api, order, defs, said, moving, setMoving, add, onDragEnd } = useEditor({
+    storeKey,
+    sections,
     pool,
+    poolLabel,
     maps,
     board,
-    picked,
-    pick,
-    setText: (id, value, orig) =>
-      update((d) => {
-        const text = { ...d.text }
-        if (value === undefined || value === orig) delete text[id]
-        else text[id] = value
-        return { ...d, text }
-      }),
-    reset: () => update(resetDraft),
-    toggleItem: (section, k) =>
-      update((d) => {
-        const cur = d.off[section] ?? []
-        return {
-          ...d,
-          off: { ...d.off, [section]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] },
-        }
-      }),
-  }
+  })
+  const { editing } = api
+  const sensors = useDragSensors(keyboardSlots)
+  const icons = [...pool, ...(board?.entity ?? []), ...(board?.map ?? [])]
   const ghost = moving && 'name' in moving ? moving.name : undefined
   return (
     <EditorCtx.Provider value={api}>
@@ -223,13 +144,10 @@ function Inner({
           collisionDetection={collide}
           onDragStart={({ active }) => setMoving(spot(active) ?? null)}
           onDragCancel={() => setMoving(null)}
-          onDragEnd={(e) => {
-            setMoving(null)
-            drop({ draft: () => latest.current, update, say }, e)
-          }}
+          onDragEnd={onDragEnd}
           accessibility={{ announcements, screenReaderInstructions }}
         >
-          <div ref={layout} className="ed-layout" data-editing={editing || undefined}>
+          <div className="ed-layout" data-editing={editing || undefined}>
             {editing && (
               <Panel
                 game={game}
@@ -237,7 +155,7 @@ function Inner({
                 poolLabel={poolLabel}
                 hasMaps={!!maps?.length}
                 board={board}
-                pages={pages}
+                onAdd={add}
               />
             )}
             {children}
@@ -261,5 +179,3 @@ function Inner({
     </EditorCtx.Provider>
   )
 }
-
-export type { SectionDef, BoardDef } from './dnd'
