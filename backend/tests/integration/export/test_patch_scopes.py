@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.export.answers import filters
+from lol_draft.export.answer_rows import filters
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:

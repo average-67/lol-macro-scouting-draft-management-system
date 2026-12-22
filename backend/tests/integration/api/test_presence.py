@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from lol_draft.api.app import contract, create_app
 from lol_draft.core.settings import Settings
-from lol_draft.export.writer import run
+from lol_draft.export.build import run
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:

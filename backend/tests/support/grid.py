@@ -11,7 +11,7 @@ from lol_draft.core.settings import Settings
 from lol_draft.dao.app_schema import unpack
 from lol_draft.dao.counters import CounterDao
 from lol_draft.dao.engine import connect
-from lol_draft.export import writer as export
+from lol_draft.export import build as export
 from lol_draft.ingest.build import ingest
 
 if TYPE_CHECKING:

@@ -32,7 +32,7 @@ def test_a_malformed_slice_is_a_value_error_naming_it(bad: str) -> None:
     assert repr(bad) in str(raised.value)
 
 
-# the exporter (export/writer.py) and the routes both build keys with AnswerKey.of
+# the exporter (export/exporter.py) and the routes both build keys with AnswerKey.of
 @pytest.mark.parametrize(
     "cut",
     [

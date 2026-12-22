@@ -8,7 +8,7 @@ from lol_draft.api.app import create_app
 from lol_draft.core.rules import SERVED
 from lol_draft.core.settings import Settings
 from lol_draft.evaluate.draft_walk import evaluate
-from lol_draft.export import writer
+from lol_draft.export.build import run
 from lol_draft.schemas.evaluation import Evaluation, TestNote
 from support.grid import A5, B5, START, FakeGrid, FakeTeam, build_of, game
 
@@ -34,7 +34,7 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> World:
     notes = [TestNote(key=k, evidence=e) for k, e in SERVED.items()]
     evaluation = scored.model_copy(update={"rows": [], "tests": notes})
     out = root / "app.duckdb"
-    assert writer.run(build, out, evaluation).issues == ()
+    assert run(build, out, evaluation).issues == ()
     return TestClient(create_app(replace(Settings.from_env(), app_db=out))), evaluation
 
 

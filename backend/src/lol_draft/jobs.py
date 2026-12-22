@@ -14,7 +14,7 @@ from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.evaluation import EVALUATION_VERSION
 from lol_draft.evaluate.evaluation import run as run_suite
 from lol_draft.evaluate.markdown import to_markdown
-from lol_draft.export import writer as export_writer
+from lol_draft.export import build as export_build
 from lol_draft.ingest.build import ingest
 from lol_draft.schemas.evaluation import Evaluation
 
@@ -38,7 +38,7 @@ def run_ingest(args: argparse.Namespace) -> int:
 
 
 def run_evaluate(args: argparse.Namespace) -> int:
-    if export_writer.same_output(args.build, args.markdown):
+    if export_build.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
     scope = Settings.from_env()
@@ -88,7 +88,7 @@ def cached_evaluation(build_db: Path, build: Engine, workers: int = 1) -> Evalua
 
 
 def run_export(args: argparse.Namespace) -> int:
-    if export_writer.same_output(args.build, args.out):
+    if export_build.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
     scope = Settings.from_env()
@@ -96,7 +96,7 @@ def run_export(args: argparse.Namespace) -> int:
     build = connect(args.build, read_only=True, limit=BUILD_LIMIT)
     try:
         evaluation = cached_evaluation(args.build, build, args.workers)
-        manifest = export_writer.run(build, args.out, evaluation, args.workers)
+        manifest = export_build.run(build, args.out, evaluation, args.workers)
     finally:
         build.dispose()
     for f in manifest.issues[:50]:
