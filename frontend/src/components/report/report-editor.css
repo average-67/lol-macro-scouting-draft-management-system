@@ -12,6 +12,8 @@
 [data-game="lol"] .paper { --brand: #8a6a2e; --brand-2: #007c8a; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #8a6a2e; }
 .paper * { animation: none !important; }
 .paper strong { font-weight: 600; }
+.paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.paper :is(h1, h2, h3, h2 + p) { opacity: 1 !important; translate: none !important; text-shadow: none !important; }
 
 .rp-foot { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--border); font-size: 9pt; line-height: 1.35; color: var(--faint); }
 .rp-foot p + p { margin-top: 1mm; }
@@ -206,3 +208,4 @@ button.ed-pin { cursor: grab; touch-action: none; }
   main .page-in > .ed-layout.ed-layout { display: block !important; }
   .ed-icon { display: none; }
 }
+html[data-palette="safe"] .paper { --side-1: #1a5fb4; --side-2: #9a4a00; --chart-1: #9a4a00; --chart-2: #1a5fb4; --primary: #1a5fb4; }

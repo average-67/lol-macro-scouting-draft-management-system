@@ -33,7 +33,7 @@ export function RankedList({
         <li
           key={it.key}
           data-small={isSmall(it.share) || undefined}
-          className={`grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-x-3 ${greyClass(it.share)} ${hl === it.key ? 'bg-accent-tint' : ''}`}
+          className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,9rem)_1fr_auto] ${greyClass(it.share)} ${hl === it.key ? 'bg-accent-tint' : ''}`}
         >
           {onPick ? (
             <button
@@ -53,7 +53,7 @@ export function RankedList({
               <span className="min-w-0 break-words">{it.label}</span>
             </span>
           )}
-          <span className="relative h-2 rounded-full bg-track">
+          <span className="relative h-2 rounded-full bg-track max-sm:order-1 max-sm:col-span-full">
             <span
               className="absolute inset-y-0 left-0 rounded-full bg-primary"
               style={{ width: `${pct(it.share)}%` }}
@@ -70,12 +70,12 @@ export function RankedList({
             {Math.round(pct(it.share))}% ({xOfN(it.share, unit)})
           </span>
           {it.league && (
-            <span className="col-span-3 text-caption text-faint">
+            <span className="order-2 col-span-full sm:order-none text-caption text-faint">
               League {Math.round(pct(it.league))}% ({xOfN(it.league, unit)})
             </span>
           )}
           {it.tags?.length ? (
-            <span className="col-span-3 flex flex-wrap gap-1 text-caption text-muted-foreground">
+            <span className="order-2 col-span-full sm:order-none flex flex-wrap gap-1 text-caption text-muted-foreground">
               {it.tags.join(' · ')}
             </span>
           ) : null}

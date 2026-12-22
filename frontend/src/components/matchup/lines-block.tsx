@@ -1,5 +1,6 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
 import { Share } from '@/components/shared/share'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,7 +14,7 @@ type Slugs = { team: string; opponent: string }
 function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner: string }) {
   const { pick } = usePick()
   return (
-    <div>
+    <div className="min-w-0">
       <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
       {lines.length === 0 ? (
         <p className="text-muted-foreground">Under 2 meetings in this window: no list.</p>
@@ -24,17 +25,20 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
               key={l.champion}
               className={`py-2 first:pt-0 last:pb-0 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-2.5">
                 <BannedPick name={l.champion} />
-                <span className="w-20 shrink-0 font-medium">{l.champion}</span>
-                <span className="h-2 min-w-8 flex-1 rounded-full bg-track" aria-hidden>
+                <span className="w-20 shrink-0 font-medium max-sm:flex-1">{l.champion}</span>
+                <span
+                  className="h-2 min-w-8 flex-1 rounded-full bg-track max-sm:hidden"
+                  aria-hidden
+                >
                   <span
                     className={`block h-full rounded-full bg-primary ${l.rate.total < 8 ? 'opacity-45' : ''}`}
                     style={{ width: `${pct(l.rate)}%` }}
                   />
                 </span>
                 <Share share={l.rate} compact unit="games" percent />
-                <span className="w-20 text-right text-muted-foreground">
+                <span className="w-28 text-right max-sm:w-auto text-muted-foreground">
                   {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
                 </span>
               </div>
@@ -72,9 +76,9 @@ export function LinesBlock({
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
       ) : !l ? (
-        <p className="text-muted-foreground">Could not load this list.</p>
+        <FailedNote res={q.data} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6">
           <LineList
             title={`Protect: ${names.opponent} banned against ${names.team}`}
             lines={l.protect}

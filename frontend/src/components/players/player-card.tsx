@@ -30,8 +30,8 @@ function Pool({ player, list, open }: PoolProps) {
         <TableHeader>
           <TableRow>
             <TableHead>Champion</TableHead>
-            <TableHead className="text-right">Played</TableHead>
-            <TableHead className="text-right">Won</TableHead>
+            <TableHead className="text-right">Games on it</TableHead>
+            <TableHead className="text-right">Games won</TableHead>
             {open && <TableHead className="text-right">Picked when open</TableHead>}
           </TableRow>
         </TableHeader>
@@ -52,7 +52,7 @@ function Pool({ player, list, open }: PoolProps) {
                   title={`${player} on ${c.champion}`}
                   extra={{ player, champion: c.champion }}
                 >
-                  <Share share={c.games} unit="games" percent />
+                  <Share share={c.games} unit="games" percent compact />
                 </HistoryPopover>
               </TableCell>
               <TableCell className="text-right">
@@ -60,13 +60,13 @@ function Pool({ player, list, open }: PoolProps) {
                   title={`${player} won on ${c.champion}`}
                   extra={{ player, champion: c.champion, result: 'won' }}
                 >
-                  <Share share={c.won} unit="games" percent />
+                  <Share share={c.won} unit="games" percent compact />
                 </HistoryPopover>
               </TableCell>
               {open && (
                 <TableCell className="text-right">
                   {c.open_picked && c.open_picked.total > 0 ? (
-                    <Share share={c.open_picked} unit="games" percent />
+                    <Share share={c.open_picked} unit="games" percent compact />
                   ) : (
                     '—'
                   )}
@@ -89,7 +89,7 @@ export function PlayerCard({ p }: { p: Player }) {
     <Card asChild className="min-w-0 p-(--g)">
       <section
         aria-label={p.name}
-        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)]"
+        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)_17rem]"
       >
         {main && (
           <LoadingArt name={main} className="h-80 w-44 rounded-md object-cover max-lg:hidden" />
@@ -108,7 +108,7 @@ export function PlayerCard({ p }: { p: Player }) {
             </p>
           </header>
           <div className="mt-4 border-t border-border pt-3">
-            <h3 className={HEADING}>Champions, from pro games</h3>
+            <h3 className={HEADING}>Champions, in pro games</h3>
             <Pool player={p.name} list={pool} open />
             {main && (
               <div className="mt-3">

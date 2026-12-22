@@ -42,7 +42,7 @@ export function Counts({
                     </span>
                   </td>
                   <td className="text-right">
-                    <Share share={r.rate} unit="games" percent />
+                    <Share share={r.rate} unit="games" percent compact />
                   </td>
                 </tr>
               ))}

@@ -98,8 +98,10 @@ export function Sheet({
       poolLabel="champions"
       board={board}
     >
-      <CsvButton known={known} team={team} opponent={opponent} />
-      <ResetButton />
+      <div className="no-print mt-2 mb-4 flex flex-wrap gap-2">
+        <CsvButton known={known} team={team} opponent={opponent} />
+        <ResetButton />
+      </div>
       <Paper meta={meta} credit={line ? `${CREDIT} ${line}.` : CREDIT} app={APP.name}>
         <Cover
           team={meta.team}
