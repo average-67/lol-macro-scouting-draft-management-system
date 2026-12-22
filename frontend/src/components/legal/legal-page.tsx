@@ -18,7 +18,7 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
 export function LegalPage({ title, updated, sections }: LegalPageProps) {
   return (
     <>
-      <PageHead title={title} sub={`Last updated ${updated}`} />
+      <PageHead title={title} sub={`Last updated ${updated}`} plain />
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {sections.map((s, i) => (
           <Card
