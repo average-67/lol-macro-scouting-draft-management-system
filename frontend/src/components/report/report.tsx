@@ -214,6 +214,7 @@ export function Tile({
   sub,
   rate,
   unit,
+  percent = true,
   drag,
 }: {
   k: string
@@ -224,6 +225,7 @@ export function Tile({
   rate?: ShareValue
   /** What the rate counts, when not games. */
   unit?: string
+  percent?: boolean
   drag?: { name: string; kind?: 'entity' | 'map' }
 }) {
   return (
@@ -234,7 +236,7 @@ export function Tile({
       {sub && <span className="rp-note">{sub}</span>}
       {rate && (
         <span className="rp-val">
-          <Share share={rate} unit={unit ?? 'games'} percent />
+          <Share share={rate} unit={unit ?? 'games'} percent={percent} />
         </span>
       )}
     </KeptTile>

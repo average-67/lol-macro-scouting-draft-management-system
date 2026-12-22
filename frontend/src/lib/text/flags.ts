@@ -2,12 +2,12 @@ import type { AccuracyKind, AccuracyRow, Flag, Repeat } from '@/api/generated'
 
 const MEASURE: Partial<Record<AccuracyKind, { label: string; unit: string; digits?: number }>> = {
   gd15: { label: 'Gold lead at 15:00', unit: 'gold', digits: 0 },
-  vision: { label: 'Vision score per minute', unit: 'per minute' },
-  wards_cleared: { label: 'Wards cleared per minute', unit: 'per minute' },
-  trait_vision_per_min: { label: 'Vision score per minute', unit: 'per minute' },
-  trait_wards_cleared_per_min: { label: 'Wards cleared per minute', unit: 'per minute' },
+  vision: { label: 'Vision score per minute', unit: '' },
+  wards_cleared: { label: 'Wards cleared per minute', unit: '' },
+  trait_vision_per_min: { label: 'Vision score per minute', unit: '' },
+  trait_wards_cleared_per_min: { label: 'Wards cleared per minute', unit: '' },
   trait_damage_share: { label: 'Share of team damage', unit: '%', digits: 0 },
-  trait_cs_per_min_15: { label: 'Creep score per minute to 15:00', unit: 'per minute' },
+  trait_cs_per_min_15: { label: 'Creep score per minute to 15:00', unit: '' },
   trait_cs_diff_10: { label: 'Creep score lead at 10:00', unit: 'creeps', digits: 0 },
   trait_cs_diff_15: { label: 'Creep score lead at 15:00', unit: 'creeps', digits: 0 },
   trait_cs_diff_20: { label: 'Creep score lead at 20:00', unit: 'creeps', digits: 0 },
