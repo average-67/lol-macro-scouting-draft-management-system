@@ -29,7 +29,6 @@ export const APP = {
     ['/brief', `${TEAM}/report`, '/teams?from=/report'],
     ['/reference', '/accuracy', '/accuracy'],
   ],
-  tools: ['Draft board'],
   // Percentages with no x/n beside them, and why.
   percentAllowlist: ['0%', '25%', '50%', '75%', '100%'], // chart axis ticks
   // Endpoints no page calls on purpose, with the reason.

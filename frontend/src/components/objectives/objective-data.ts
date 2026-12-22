@@ -1,3 +1,4 @@
+import { isSmall } from '@/lib/stats/shapes'
 import type { ObjectivesOut, Share } from '@/api/generated'
 import type { TimelineMark } from '@/components/viz/timeline-strip'
 
@@ -20,6 +21,7 @@ export type MacroLine = {
   games: Share
   unit?: string
   fmt: (v: number) => string
+  teamText?: string
 }
 
 const share = (s: Share) => (s.total > 0 ? s.count / s.total : 0)
@@ -32,6 +34,9 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     games: o.dragon_share.dragons,
     unit: 'dragons',
     fmt: (v) => `${Math.round(v * 100)}%`,
+    teamText: isSmall(o.dragon_share.dragons)
+      ? `${o.dragon_share.dragons.count} of ${o.dragon_share.dragons.total}`
+      : undefined,
   },
   {
     name: 'Vision score per minute',

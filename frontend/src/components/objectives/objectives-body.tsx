@@ -128,6 +128,7 @@ function Compare({ line }: { line: MacroLine }) {
       them={line.team}
       league={line.league}
       fmt={line.fmt}
+      themText={line.teamText}
       n={xOfN(line.games, line.unit)}
     />
   )

@@ -1,7 +1,7 @@
 import type { HabitsOut, Share as ShareValue } from '@/api/generated'
 import { IconTiles } from './icon-tiles'
 import { Waffle } from '../viz/waffle'
-import { pct, xOfN } from '@/lib/stats/count'
+import { shareText } from '@/lib/stats/count'
 import { Grid2, Block } from '../shared/layout'
 import { Share } from '../shared/share'
 import { Section } from '../shared/section'
@@ -21,11 +21,7 @@ const sideRow = (label: string, s: HabitsOut['after_win']) =>
 /** The league's share under a waffle, as one plain line with its x of n. */
 function LeagueLine({ share }: { share?: ShareValue }) {
   if (!share || share.total === 0) return null
-  return (
-    <span className="block text-caption text-faint">
-      League {Math.round(pct(share))}% ({xOfN(share)})
-    </span>
-  )
+  return <span className="block text-caption text-faint">League {shareText(share)}</span>
 }
 
 function StartsBlock({ h }: { h: HabitsOut }) {

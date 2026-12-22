@@ -1,7 +1,8 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
+import { gamesLabel } from '@/lib/text/format'
 import { percent } from '@/lib/stats/count'
-import { solid, isSmall } from '@/lib/stats/shapes'
+import { solid, isSmall, rankOf } from '@/lib/stats/shapes'
 
 /**
  * One plain sentence on the shift from game 1 to games 3-5. The games that reached game g are read as the largest `n`
@@ -10,9 +11,7 @@ import { solid, isSmall } from '@/lib/stats/shapes'
 export function fearlessSentence(rows: BucketRow[]) {
   const games = (g: number) => Math.max(0, ...rows.map((r) => r.team[g]?.total ?? 0))
   const top = (g: number) =>
-    rows
-      .filter((r) => solid(r.team[g]))
-      .sort((a, b) => b.team[g].count / b.team[g].total - a.team[g].count / a.team[g].total)[0]
+    rows.filter((r) => solid(r.team[g])).sort((a, b) => rankOf(b.team[g]) - rankOf(a.team[g]))[0]
   const said = [0, 2, 3, 4].flatMap((g) => {
     const r = top(g)
     return r
@@ -22,12 +21,8 @@ export function fearlessSentence(rows: BucketRow[]) {
       : []
   })
   const few = [2, 3, 4]
-    .filter((g) => games(g) < 8)
-    .map((g) =>
-      games(g) === 0
-        ? `none went to game ${g + 1}`
-        : `${games(g)} ${games(g) === 1 ? 'game' : 'games'} went to game ${g + 1}`,
-    )
+    .filter((g) => games(g) > 0 && games(g) < 8)
+    .map((g) => `${gamesLabel(games(g))} in game ${g + 1}`)
   return [
     said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : '',
     few.length ? `Only ${few.join(' and ')}: too few for a verdict.` : '',
@@ -78,7 +73,11 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
                     '—'
                   ) : (
                     <>
-                      {percent(r)}%<br />
+                      {!isSmall(r) && (
+                        <>
+                          {percent(r)}%<br />
+                        </>
+                      )}
                       {r.count}/{r.total}
                     </>
                   )}

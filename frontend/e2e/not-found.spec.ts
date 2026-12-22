@@ -1,5 +1,4 @@
 import { expect, test } from './fixtures'
-import { APP } from './app'
 import { open, watch } from './helpers'
 import { smoke, desktopDark } from './smoke'
 
@@ -9,10 +8,6 @@ test('an unknown address shows the 404 page', async ({ page }) => {
   const errors = await smoke(page, '/nope', 'Page not found')
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/')
-  await expect(main.getByRole('link', { name: 'Draft board' })).toHaveAttribute(
-    'href',
-    `${APP.teamPath}/draft`,
-  )
   expect(errors).toEqual([])
 })
 

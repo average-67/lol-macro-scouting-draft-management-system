@@ -9,7 +9,7 @@ import type {
   SheetOut,
 } from '@/api/generated'
 import { xOfN } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { solid, rankOf } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 import { GRID_LINE } from '@/lib/text/notices'
@@ -29,6 +29,7 @@ export type Entry = {
   champion?: string
   banned?: boolean
   share?: Share
+  mean?: boolean
   /** What the share counts, when not games. */
   unit?: string
 }
@@ -82,7 +83,7 @@ function calls(s: SheetOut, aimed: Counted, opponent: string): Entry[] {
   const pool = s.players
     .flatMap((p) => p.champions.map((c) => ({ player: p.name, ...c })))
     .filter((c) => solid(c.games))
-    .sort((a, b) => b.games.count / b.games.total - a.games.count / a.games.total)[0]
+    .sort((a, b) => rankOf(b.games) - rankOf(a.games))[0]
   const one = (label: string, champion: string, r: Share, banned?: boolean): Entry[] =>
     habit(r)
       ? [{ key: label + champion, label, name: champion, champion, banned, ...asShare(r) }]
@@ -112,7 +113,7 @@ function seriesEntries(st: SeriesState | undefined, team: string, opponent: stri
       name: `${mine}-${theirs}`,
       label: 'Series score',
       detail: st.over ? `Over after game ${st.game_number}` : `Game ${st.game_number} next`,
-      share: { count: mine, total: played },
+      ...(played > 0 && asShare({ count: mine, total: played })),
     },
     ...st.locked.map((c) => ({
       key: `locked:${c}`,
@@ -183,11 +184,12 @@ function heldEntries(f?: FlagsOut, accuracy?: AccuracyRow[]): Entry[] {
     .filter((x) => x.total > 0)
     .map((x) => {
       const m = flagMeasure(x)
-      const unit = m?.unit === '%' ? '%' : ` ${m?.unit}`
+      const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
       return {
         key: `held:${x.kind}:${x.subject}`,
         name: flagLabel(x),
         ...(m && {
+          mean: true,
           value: `${m.value.toFixed(m.digits)}${unit}${m.league === undefined ? '' : `, league ${m.league}`}`,
         }),
         share: { count: x.count, total: x.total },

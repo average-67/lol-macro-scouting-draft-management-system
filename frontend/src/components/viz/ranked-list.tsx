@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, shareText } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
 
 export type RankedItem = {
@@ -66,12 +66,10 @@ export function RankedList({
               />
             )}
           </span>
-          <span className="text-right tabular-nums">
-            {Math.round(pct(it.share))}% ({xOfN(it.share, unit)})
-          </span>
+          <span className="text-right tabular-nums">{shareText(it.share, unit)}</span>
           {it.league && (
             <span className="order-2 col-span-full sm:order-none text-caption text-faint">
-              League {Math.round(pct(it.league))}% ({xOfN(it.league, unit)})
+              League {shareText(it.league, unit)}
             </span>
           )}
           {it.tags?.length ? (

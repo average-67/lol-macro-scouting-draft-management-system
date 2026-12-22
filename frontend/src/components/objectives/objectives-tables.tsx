@@ -111,7 +111,9 @@ function Line({ line }: { line: MacroLine }) {
   return (
     <TableRow className="h-9 row-live">
       <TableCell>{line.name}</TableCell>
-      <TableCell className="text-right font-medium">{line.fmt(line.team)}</TableCell>
+      <TableCell className="text-right font-medium">
+        {line.teamText ?? line.fmt(line.team)}
+      </TableCell>
       <TableCell className="text-right text-muted-foreground">{line.fmt(line.league)}</TableCell>
       <TableCell className="text-right">
         <Share share={line.games} unit={line.unit ?? 'games'} percent />

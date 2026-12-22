@@ -23,3 +23,7 @@ it('words a held line', () => {
   )
   expect(heldLine({ ours: null, guess: null })).toBe('')
 })
+
+it('a percentage has no space before its sign', () => {
+  expect(measureText(19, '%', { count: 78, total: 78 }, 0)).toBe('19% (78 of 78 games)')
+})

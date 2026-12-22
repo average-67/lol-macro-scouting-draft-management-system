@@ -16,7 +16,7 @@ test('loads', async ({ page }) => {
 test('a claim can be checked', async ({ page }) => {
   const errors = await smoke(page, '/accuracy', 'How sure are we?')
   const claim = page.getByRole('heading', { level: 2, name: 'Check a claim' }).locator('..')
-  const check = claim.getByRole('button', { name: 'Check' })
+  const check = claim.getByRole('button', { name: 'Check', exact: true })
   await expect(check).toBeDisabled()
   await claim.getByRole('combobox', { name: 'Team' }).fill('Cloud9')
   await claim.getByRole('textbox', { name: 'Player' }).fill('Blaber')

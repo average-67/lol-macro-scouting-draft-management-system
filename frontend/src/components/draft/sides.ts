@@ -8,3 +8,4 @@ export const TEXT = {
   red: 'text-[color-mix(in_srgb,var(--side-2)_65%,var(--foreground))]',
 }
 export const LINE = { blue: 'border-side-1', red: 'border-side-2' }
+export const FILL = { blue: 'bg-side-1', red: 'bg-side-2' } as const

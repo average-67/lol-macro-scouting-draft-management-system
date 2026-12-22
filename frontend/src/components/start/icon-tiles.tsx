@@ -1,7 +1,8 @@
 import type { HistoryParams, Share } from '@/api/generated'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
+import { greyClass, pct, percent, shareText, xOfN } from '@/lib/stats/count'
+import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export type Tile = {
@@ -15,7 +16,7 @@ export type Tile = {
   games?: HistoryParams
 }
 
-const pctOf = (s: Share) => Math.round(pct(s))
+const tipOf = (s: Share) => (isSmall(s) ? xOfN(s) : `${percent(s)}%, ${xOfN(s)}`)
 
 /** The share's own bar: team fill, league tick. Under 8 games it is greyed by the tile. */
 export function TileBar({
@@ -40,11 +41,11 @@ export function TileBar({
 }
 
 function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
-  const tip = `${t.champion}: ${pctOf(t.share)}%, ${xOfN(t.share)}${t.league && t.league.total > 0 ? `. League ${pctOf(t.league)}% (${xOfN(t.league)})` : ''}`
+  const tip = `${t.champion}: ${tipOf(t.share)}${t.league && t.league.total > 0 ? `. League ${shareText(t.league)}` : ''}`
   return (
     <li
       title={tip}
-      data-small={t.share.total < 8 || undefined}
+      data-small={isSmall(t.share) || undefined}
       className={cn('grid w-[4.5rem] justify-items-center gap-1', greyClass(t.share))}
     >
       <PickIcon kind="champion" name={t.champion} size={40} />

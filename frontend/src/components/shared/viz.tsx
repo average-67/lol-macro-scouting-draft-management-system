@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import { pct, xOfN } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
-import { cn } from '@/lib/utils'
 import { Tip } from './hint'
 import { Share as ShareText } from './share'
 import { Card } from '@/components/ui/card'
@@ -43,11 +42,11 @@ export function Kpi({
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         {empty ? (
           <ShareText share={rate} unit="games" />
+        ) : small ? (
+          <span className="text-kpi leading-none font-semibold text-faint">{xOfN(rate, unit)}</span>
         ) : (
           <>
-            <span className={cn('text-kpi leading-none font-semibold', small && 'text-faint')}>
-              {Math.round(pct(rate))}%
-            </span>
+            <span className="text-kpi leading-none font-semibold">{Math.round(pct(rate))}%</span>
             <span className="xn">{xOfN(rate, unit)}</span>
           </>
         )}

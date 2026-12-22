@@ -1,15 +1,10 @@
+import { stillMotion } from '@/lib/app/motion'
 import { useEffect, useRef } from 'react'
 
 /** One weighted spot on a map, u across and v down in 0..1. */
 export type HeatPoint = { u: number; v: number; w: number }
 
-/** Dark to bright: pale at the edge of a hot area, game colour in the middle, near-foreground at the peak. */
-const HEAT_RAMP = [
-  'var(--chart-3)',
-  'var(--chart-1)',
-  'color-mix(in oklab, var(--brand-2) 30%, var(--chart-1))',
-  'color-mix(in oklab, var(--foreground) 40%, var(--chart-1))',
-]
+const HEAT_RAMP = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 
 /** Nearest point to (u, v) within `within` (same 0..1 units), for hover and click on a smooth layer. */
 export function nearestPoint<T extends { u: number; v: number }>(
@@ -32,6 +27,8 @@ export function nearestPoint<T extends { u: number; v: number }>(
 
 /** Any CSS colour (including var() and color-mix()) to rgb, by letting the canvas element resolve it. */
 function resolve(canvas: HTMLCanvasElement, css: string): [number, number, number] {
+  // no transition, or the colour read back would be the old one mid-change
+  canvas.style.transition = 'none'
   canvas.style.color = css
   const c = document.createElement('canvas')
   c.width = c.height = 1
@@ -77,7 +74,8 @@ function paint(
   const H = Math.max(1, Math.round(box.clientHeight * SCALE * detail))
   canvas.width = W
   canvas.height = H
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
   const acc = new Float32Array(W * H)
   const r = radius * W
   for (const p of pts) {
@@ -168,8 +166,11 @@ export function HeatLayer({
     draw.current()
     const fresh = shown.current !== points
     shown.current = points
-    if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })
+    if (fresh && !stillMotion())
+      ref.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 240,
+        easing: 'ease-out',
+      })
   }, [points, max, radius, rampKey, contours, opacity, detail])
   useEffect(() => {
     const el = ref.current?.parentElement
@@ -177,10 +178,10 @@ export function HeatLayer({
     const redraw = () => draw.current()
     const ro = new ResizeObserver(redraw)
     ro.observe(el)
-    const mo = new MutationObserver(redraw) // theme switch changes the tokens
+    const mo = new MutationObserver(redraw)
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-game', 'class'],
+      attributeFilter: ['data-theme', 'data-game', 'data-palette', 'data-contrast', 'class'],
     })
     return () => {
       ro.disconnect()
