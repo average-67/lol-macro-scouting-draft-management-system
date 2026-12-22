@@ -1,7 +1,10 @@
 import type { AccuracyKind } from '@/api/generated'
 import type { AccuracyRow } from '@/lib/stats/shapes'
 
-export const isRateTest = (r: AccuracyRow) => !r.ours || !r.guess
+export type CallRow = AccuracyRow
+
+/** What a test counted, after its number. */
+export const unitOf = (r: CallRow, on?: string) => on ?? r.sample_unit ?? 'tries'
 
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games'
 
@@ -44,9 +47,15 @@ const TAB_OF: Partial<Record<AccuracyKind, TabKey>> = {
 export const tabOfKind = (kind: AccuracyKind): TabKey =>
   TAB_OF[kind] ?? (kind.startsWith('trait_') ? 'players' : 'draft')
 
+// a chance in percent is no call: it is neither right nor wrong
+const CHANCES: AccuracyKind[] = ['win_estimate']
+const isChance = (r: AccuracyRow) => CHANCES.includes(r.kind)
+
 export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
+  if (isChance(r)) return { text: 'A chance, not a call', good: false }
   if (r.better) return { text: 'Better than a guess', good: true }
-  const gap = r.ours && r.guess ? r.ours.count / r.ours.total - r.guess.count / r.guess.total : 0
+  if (!r.ours || !r.guess) return { text: 'Not proven', good: false }
+  const gap = r.ours.count / r.ours.total - r.guess.count / r.guess.total
   const text =
     gap < -0.03
       ? 'Worse than a guess'
@@ -56,7 +65,11 @@ export function verdictOf(r: AccuracyRow): { text: string; good: boolean } {
   return { text, good: false }
 }
 
-export const tally = (rows: AccuracyRow[]) => ({
-  good: rows.filter((r) => r.better).length,
-  total: rows.length,
-})
+/** The calls of a tab, the ones that beat the guess first. */
+export const callsOf = (rows: AccuracyRow[]) =>
+  rows.filter((r) => !isChance(r)).toSorted((a, b) => Number(b.better) - Number(a.better))
+
+export const tally = (rows: AccuracyRow[]) => {
+  const calls = callsOf(rows)
+  return { good: calls.filter((r) => r.better).length, total: calls.length }
+}
