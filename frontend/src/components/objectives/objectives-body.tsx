@@ -68,12 +68,14 @@ export function Body({ o }: { o: ObjectivesOut }) {
           note="League, same games"
         />
       </KpiStrip>
-      <Block
-        title="Early plan"
-        sub="Median time they take each first objective (filled), beside the league's (hollow), over the games they took it first"
-      >
-        <EarlyLanes marks={earlyMarks(o)} />
-      </Block>
+      <Grid2>
+        <Block
+          title="Early plan"
+          sub="Median time they take each first objective (filled), beside the league's (hollow), over the games they took it first"
+        >
+          <EarlyLanes marks={earlyMarks(o)} />
+        </Block>
+      </Grid2>
       <p className="mt-2 text-label text-faint">
         Games of 10:00 or longer, against the league's teams. Median first turret{' '}
         {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}

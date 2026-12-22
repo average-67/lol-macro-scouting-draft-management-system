@@ -1,0 +1,151 @@
+# Design system
+
+The app's look in one place: every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The hidden page `/design` shows them all in the current theme; switch the theme there to check the other one.
+
+The VALORANT sister app shares this system: the same components, sizes, spaces and motion. The colours, the letter in the sign and the art are this app's own.
+
+Direction: calm and analytical, cool and neutral, retro through pixel ornaments (dithered bands, pixel art), never through fonts. Dark and light are equal: every surface, including the header and the sidebar, follows the theme.
+
+## Colour
+
+A near-black base, teal as the accent and champagne gold as the second colour. The light theme has a pale blue page and near-white cards. Teal text there is `#005f6a` (`accent-text`). Components use the role names below, never a hex value; the values sit in the `[data-game="lol"]` blocks.
+
+| Role (token) | Dark | Light | Use |
+| -- | -- | -- | -- |
+| `background` | `#000000` | `#c9d6e3` | the page |
+| `card` | `#0b0b0d` | `#f4f7fa` | cards, the header |
+| `raised` | `#151518` | `#e4ebf2` | chips, popovers, inputs |
+| `secondary` | `#0a323c` | `#e1f3f2` | the chosen part of a segment |
+| `border` | `#1f1f23` | `#b4c4d4` | 1 px lines |
+| `line-strong` | `#445466` | `#a9bbcd` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#0f1923` | text |
+| `muted-foreground` | `#b4bac2` | `#3f4c59` | secondary text |
+| `faint` | `#868e99` | `#4d5b6a` | labels, hints |
+| `brand` | `#0be0cf` | `#007c8a` | accent, selected |
+| `gold` | `#dfc590` | `#6e5220` | the second colour: contacts in the sign |
+| `side-1` | `#0397ab` | `#005a82` | blue side |
+| `side-2` | `#0be0cf` | `#007c8a` | red side |
+| `chart-1` | `#0be0cf` | `#0397ab` | first series |
+| `chart-2` | `#2ee6c5` | `#086456` | second series |
+| `chart-3` | `#dfc590` | `#b08d4a` | third series |
+| `positive` | `#5bd68a` | `#11683b` | win |
+| `negative` | `#f59896` | `#a8301f` | loss |
+| `track` | `#151518` | `#e4ebf2` | the empty part of a bar |
+| `ring` | `#dfc590` | `#8a6a2e` | keyboard focus |
+| `hard` | `#000000` | `#b4c4d4` | the pixel shadow |
+
+Rules:
+
+- A side colour never stands alone: the word "Blue" or "Red", or the tag of the team, is always beside it. `side-2` is the accent too, so the colour by itself does not say which side it is.
+- Chart series go in order `chart-1` to `chart-5`, each with its name.
+- A team badge without a logo takes the team's own colour, else one of `badge-1` to `badge-10`.
+- Text aims at WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
+
+## Type
+
+Page titles carry a retro drop shadow: 3 px down and right in `hard`, no blur.
+
+Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `font-label`), Inter for sentences (`font-sans`). No Riot font.
+
+| Token | Size | Use |
+| -- | -- | -- |
+| `text-caption`, `text-label` | 12 px | labels, the `x of n` sample size |
+| `text-body` | 14 px | sentences |
+| `text-section` | 16 px | card titles |
+| `text-kpi`, `text-answer` | 28 px | one headline number |
+| `text-page` | 40 px | the page title |
+
+The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
+
+Numbers are tabular. Every number shown to coaches carries its sample (`12 of 20 games`).
+
+## Space, corners, borders
+
+- Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
+- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars and dots.
+- Borders 1 px, `border` colour.
+
+## Elevation
+
+Layers read as hardware tiles: a 1 px rim of light on top, a 2 px bevel at the bottom edge, a soft drop under.
+
+| Token | Drop | Use |
+| -- | -- | -- |
+| `shadow-1` (`--shadow-hard`) | small | cards |
+| `shadow-2` (`--shadow-float`) | medium | popovers, a lifted card |
+| `shadow-3` | large | dialogs |
+
+A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px in on click.
+
+Every button answers the press at once: it shrinks to 97% while held (a full-width row to 99%), and goes straight back. Nothing bounces; with reduced motion the change is instant.
+
+## Hover and chosen
+
+- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the opponent picker, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
+- Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
+- A tile one picks from (`.press`: champions, players) uses the same two states.
+- A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
+- Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`.
+- The filter bar reads broad to narrow: Filters, against whom (opponent), when (window), then cuts inside a series (side, game); Clear and the page's own buttons sit at the right end.
+
+## Champions and the map
+
+- A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
+- One splash per page head at most, dimmed under a scrim. Everything else stays at icon size.
+- The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it.
+
+## Pages and the sidebar
+
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
+- A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
+- One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
+- A row that reacts to the pointer must be clickable; otherwise it does not react.
+- The sidebar holds one match card with the opponent, which opens the chooser. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile, and the one-line brief shows as a tooltip.
+
+## Motion
+
+- Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (page and card entrances).
+- One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
+- Under `prefers-reduced-motion: reduce` everything is still.
+- Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
+- Motion starts from a tap, a key or new data, never from scrolling: no parallax, no reveal on scroll, no pinned sections. Content is visible as soon as the page loads.
+- Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
+
+## Logo
+
+The app is Lookout. The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark` in `frontend/src/components/app/scope-mark.tsx`): a thin ring broken by four gaps at the compass points, and inside it an L drawn as two parallel stripes. The ring and the inner stripe take the accent (`brand`), the outer stripe takes the text colour. Two contacts sit beside the letter, in `gold`. The name and the letter come from `frontend/src/lib/game/app.ts`.
+
+- Live (intro, sidebar hover): a sweep turns once every 3.2 s and each contact flares as the beam passes. Still under reduced motion.
+- The printed report carries the sign and the name in its head, in the colours of the paper.
+- The favicon (`public/favicon.svg`) follows the browser's theme; `favicon.png` is its 32 px copy, and `manifest.webmanifest` names both.
+- The sibling app for VALORANT uses the same scope with a V, red as its accent.
+- The 67 logo is the team credit, shown on the About page only.
+
+## Clear at first look
+
+- A block reads in one order: the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
+- A control shows its name: `Seg` prints its label ("Show", "Side", "When").
+- The league is one white line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
+- A headline names the team it speaks about. "They" is the scouted team, never the opponent.
+- A row says what its number counts: "First dragon in 12 of 20 games", not "They play slow".
+- One fact has one home. Two blocks that count the same thing become one.
+
+## Phones
+
+- Write the phone layout first, then widen it with `sm:`, `md:` and `lg:`. Check at 320, 375, 768 and 1440 px.
+- The page never scrolls sideways. A wide table scrolls inside its own box or turns into cards.
+- A tap target is at least 44 by 44 px. Anything shown on hover is also reachable by tap and by keyboard.
+- Inputs use text of 16 px or more, so iOS does not zoom in.
+
+## Decoration
+
+- One splash image per screen; the others stay at data size.
+- No gradients as decoration, no glass or blur, no neon glow, no purple accent, no sparkle icons.
+- An icon earns its place: it replaces a word or helps find one. An icon without text has a label for screen readers.
+
+## Words in the app
+
+- Plain and short: active voice, concrete nouns, no sales language.
+- Commas, colons or a new sentence instead of dashes.
+- Say the thing directly, not "not X, but Y". No summary line at the end.
+- An empty or failed state says what happened and what to do next.
