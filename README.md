@@ -46,7 +46,7 @@ The MIT licence covers our code only.
 - **Match data:** GRID, licensed for this hackathon only. It is never in this repository; the app shows results and statistics built from it.
 - **Champion images and the map:** Riot's Data Dragon.
 - **Team and player facts:** Liquipedia, Logopedia and Leaguepedia, CC BY-SA 3.0 (`backend/src/lol_draft/data/`).
-- **Team names and logos:** trademarks of their owners, shown only to identify teams. No team gave us a licence. Logos are not in git, teams whose terms forbid it get none, and a team that asks gets its logo removed.
+- **Team names and logos:** trademarks of their owners, shown only to identify teams. No team gave us a licence. Logos are not in git, and a team that asks gets its logo removed.
 
 A free, non-commercial hackathon project, not affiliated with or endorsed by any team, league, Riot Games, GRID, Cloud9 or JetBrains.
 
