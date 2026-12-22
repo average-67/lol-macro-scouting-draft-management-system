@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
 vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
+vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
 vi.mock('@/lib/nav/carry', () => ({
   NOT_IN_DATA: 'none',

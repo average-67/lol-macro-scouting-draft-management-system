@@ -27,9 +27,9 @@ test('region filter narrows the list', async ({ page }) => {
   await page.getByRole('button', { name: /^Edit region: / }).click()
   await page
     .getByRole('listbox', { name: 'Region' })
-    .getByRole('option', { name: 'North America' })
+    .getByRole('option', { name: 'Americas' })
     .click()
-  await expect(page.getByRole('button', { name: /^Edit region: / })).toContainText('North America')
+  await expect(page.getByRole('button', { name: /^Edit region: / })).toContainText('Americas')
   expect(errors).toEqual([])
 })
 

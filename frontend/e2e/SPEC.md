@@ -16,7 +16,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `economy.spec.ts`: Economy (Side filter).
 - `matchup.spec.ts`: Head to head (no-team prompt, picking and clearing the team).
 - `report.spec.ts`: Match report (opponent picker, print media renders without errors).
-- `accuracy.spec.ts`: Accuracy (lists with x of n, the claim checker).
+- `accuracy.spec.ts`: Accuracy (the calls by tab with x of n, the claim checker).
 - `info.spec.ts`: About, Privacy and Terms.
 - `not-found.spec.ts`: the 404 page and an unknown team.
 

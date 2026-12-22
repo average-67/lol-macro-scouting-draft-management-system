@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cloud9First } from '@/lib/teams/team-option'
+import { searchTeams } from '@/lib/teams/team-search'
 
 const team = (slug: string) => ({ slug, name: slug })
 const slugs = (teams: { slug: string }[]) => teams.map((t) => t.slug)
@@ -20,7 +21,7 @@ describe('cloud9First', () => {
 
   it('keeps Cloud9 only when the query matches it', () => {
     const all = ['g2', 'cloud9', 'fnc'].map(team)
-    const find = (q: string) => slugs(cloud9First(all.filter((t) => t.name.includes(q))))
+    const find = (q: string) => slugs(cloud9First(searchTeams(all, q, (t) => [t.name])))
     expect(find('')).toEqual(['cloud9', 'g2', 'fnc'])
     expect(find('cloud')).toEqual(['cloud9'])
     expect(find('fnc')).toEqual(['fnc'])

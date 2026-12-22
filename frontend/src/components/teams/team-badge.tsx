@@ -1,4 +1,5 @@
-import { useTeamList } from '@/hooks/use-teams'
+import { useTeams } from '@/api/generated'
+import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 
 const SHAPES = {
@@ -11,11 +12,6 @@ const SHAPES = {
 const KINDS = Object.keys(SHAPES) as (keyof typeof SHAPES)[]
 const COLOURS = 10
 
-const inkOn = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? 'var(--badge-ink)' : '#ffffff'
-}
-
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 type TeamBadgeProps = {
@@ -26,9 +22,9 @@ type TeamBadgeProps = {
 
 export function TeamBadge({ slug, tag, className }: TeamBadgeProps) {
   const h = hash(slug)
-  const own = useTeamList().list.find((t) => t.slug === slug)
+  const own = ok(useTeams().data)?.find((t) => t.slug === slug)
   const colour = own?.colour ?? `var(--badge-${(h % COLOURS) + 1})`
-  const ink = own?.colour ? inkOn(own.colour) : 'var(--badge-ink)'
+  const ink = own?.ink ?? 'var(--badge-ink)'
   return (
     <svg aria-hidden viewBox="0 0 48 48" className={cn('size-16 shrink-0', className)}>
       <g fill={colour} stroke={ink} strokeOpacity={0.25} strokeWidth={2.5}>
