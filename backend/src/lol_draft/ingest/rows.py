@@ -64,6 +64,40 @@ class LevelUp:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemTrade:
+    t: int
+    kind: str  # bought, sold
+    team: str
+    player: str
+    item: str
+
+
+# an item a player had at any time, bought or not
+@dataclass(frozen=True, slots=True)
+class ItemHeld:
+    player: str
+    item: str
+    first_t: int  # its purchase, else the first full state (or loss) that shows it: "by then"
+    at_end: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Ultimate:
+    t: int
+    team: str
+    player: str
+
+
+@dataclass(frozen=True, slots=True)
+class Inhibitor:
+    t: int
+    lane: str
+    team: str  # took it
+    player: str | None
+    back_t: int | None  # none when the game ended first
+
+
+@dataclass(frozen=True, slots=True)
 class DraftStep:
     seq: int
     kind: str
@@ -146,4 +180,8 @@ class GameRows:
     takes: list[Take] = field(default_factory=list)
     wards: list[WardEvent] = field(default_factory=list)
     level_ups: list[LevelUp] = field(default_factory=list)
+    trades: list[ItemTrade] = field(default_factory=list)
+    held: list[ItemHeld] = field(default_factory=list)
+    ultimates: list[Ultimate] = field(default_factory=list)
+    inhibitors: list[Inhibitor] = field(default_factory=list)
     draft_check: str = "none"  # agree, differ, actions_only, events_only, none

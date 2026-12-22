@@ -18,6 +18,11 @@ PLATE = "-completed-destroyTurretPlate"  # team-... or player-... event
 START_S = 20  # first positions: the players stand at their fountain
 CONTROL_WARD = "Control Ward"
 PURCHASE = "player-purchased-item"
+SALE = "player-sold-item"
+ABILITY = "player-used-ability"
+ULTIMATE = "-r"  # an ability is named "ahri-r"
+INHIBITOR_FALLS = {"team-destroyed-fortifier", "player-destroyed-fortifier"}
+INHIBITOR_BACK = "game-respawned-fortifier"
 DRAFT_EVENTS = {"team-picked-character": "pick", "team-banned-character": "ban"}
 DRAGON_SUFFIX = timeline.DRAGON_SUFFIX
 ELDER = "player-completed-slayElderDragon"
@@ -47,6 +52,13 @@ def _undo(rows: list[tuple], event: tuple, clock: int = 0) -> None:
             return
 
 
+def _record(rows: list[tuple], row: tuple, *, reversed_: bool, clock: int = 0) -> None:
+    if reversed_:
+        _undo(rows, row, clock)
+    else:
+        rows.append(row)
+
+
 @dataclass
 class GameState:
     game: str
@@ -61,10 +73,16 @@ class GameState:
     items: dict[str, str] = field(default_factory=dict)  # item id -> name, from named events
     xp: dict[str, list[Worth]] = field(default_factory=lambda: defaultdict(list))
     late: dict[str, dict[int, Point]] = field(default_factory=lambda: defaultdict(dict))
-    # item id, team, clock, player
-    bought: list[tuple[str, str, int, str]] = field(default_factory=list)
-    # item, team, spot, clock, player
-    lost: list[tuple[str, str, Point | None, int, str]] = field(default_factory=list)
+    bought: list[timeline.Trade] = field(default_factory=list)
+    sold: list[timeline.Trade] = field(default_factory=list)
+    lost: list[timeline.Loss] = field(default_factory=list)
+    # player and item -> clock of the first full state that shows it
+    shown: dict[tuple[str, str], int] = field(default_factory=dict)
+    inventory: dict[str, set[str]] = field(default_factory=dict)  # player -> last full state's
+    presses: list[tuple[int, str, str]] = field(default_factory=list)  # R: clock, team, player
+    # clock, structure, taker team, taker
+    fallen: list[tuple[int, str, str, str | None]] = field(default_factory=list)
+    returned: list[tuple[int, str]] = field(default_factory=list)  # clock, structure
     # clock, killer team, killer, victim team, victim, victim's spot, assisting players
     kill_spots: list[tuple[int, str, str, str, str, Point, list[str]]] = field(default_factory=list)
     plates: list[timeline.Plate] = field(default_factory=list)
@@ -91,6 +109,16 @@ class GameState:
         for team in state.get("teams") or []:
             for player in team.get("players") or []:
                 self._sample(players.get(player.get("id"), player), full=full)
+                if full and player.get("id") is not None:
+                    self._inventory(player)
+
+    def _inventory(self, player: Json) -> None:
+        items = (player.get("inventory") or {}).get("items") or []
+        self.items |= {i["id"]: i["name"] for i in items if i.get("name")}
+        names = {i["name"] for i in items if i.get("name")}
+        self.inventory[player["id"]] = names
+        for name in names:
+            self.shown.setdefault((player["id"], name), self.clock)
 
     def apply(self, event: Event) -> None:
         etype: str = event.get("type", "")
@@ -111,8 +139,29 @@ class GameState:
             self._action(etype, actor, reversed_=reversed_)
         if etype == KILL or etype in TOWER_EVENTS:
             self._spot(etype, event, reversed_=reversed_)
+        ability = ((event.get("target") or {}).get("state") or {}).get("name") or ""
+        if etype == ABILITY and ability.endswith(ULTIMATE):
+            press = (
+                self.clock,
+                str((actor.get("state") or {}).get("teamId", "")),
+                str(actor.get("id", "")),
+            )
+            _record(self.presses, press, reversed_=reversed_)
+        if etype in INHIBITOR_FALLS or etype == INHIBITOR_BACK:
+            self._inhibitor(etype, event, reversed_=reversed_)
         if PLATE in etype:
             self._plate(etype, actor, reversed_=reversed_)
+
+    def _inhibitor(self, etype: str, event: Event, *, reversed_: bool) -> None:
+        structure = str((event.get("target") or {}).get("id", ""))
+        if etype == INHIBITOR_BACK:
+            _record(self.returned, (self.clock, structure), reversed_=reversed_)
+            return
+        actor = event.get("actor") or {}
+        by_player = actor.get("type") == "player"
+        team = (actor.get("state") or {}).get("teamId", "") if by_player else actor.get("id", "")
+        fall = (self.clock, structure, str(team), str(actor.get("id", "")) if by_player else None)
+        _record(self.fallen, fall, reversed_=reversed_)
 
     def _plate(self, etype: str, actor: Json, *, reversed_: bool) -> None:
         lane = etype.split(PLATE, 1)[1].lower()
@@ -228,18 +277,16 @@ class GameState:
                     self.items.pop(target["id"])
             else:
                 self.items[target["id"]] = name
-        if etype == PURCHASE and target.get("id"):
+        if etype in {PURCHASE, SALE} and target.get("id"):
             team = str(((raw.get("actor") or {}).get("state") or {}).get("teamId", ""))
-            bought = (
+            trade = (
                 str(target["id"]),
                 team,
                 self.clock,
                 str((raw.get("actor") or {}).get("id", "")),
             )
-            if reversed_:
-                _undo(self.bought, bought, clock=2)
-            else:
-                self.bought.append(bought)
+            rows = self.bought if etype == PURCHASE else self.sold
+            _record(rows, trade, reversed_=reversed_, clock=2)
         if etype == "player-lost-item" and target.get("id"):
             actor = (raw.get("actor") or {}).get("state") or {}
             pos = (actor.get("game") or {}).get("position")
@@ -295,6 +342,18 @@ class GameState:
             ),
             wards=timeline.wards(self.lost, self.bought, ward_ids, frames),
             level_ups=timeline.level_ups(self.levels),
+            trades=timeline.trades(self.bought, self.sold, self.items),
+            held=timeline.held(
+                self.shown,
+                self.inventory,
+                [
+                    *((pid, item, t) for item, _, t, pid in [*self.bought, *self.sold]),
+                    *((pid, item, t) for item, _, _, t, pid in self.lost),
+                ],
+                self.items,
+            ),
+            ultimates=timeline.ultimates(self.presses, {p.player: p.champion for p in players}),
+            inhibitors=timeline.inhibitors(self.fallen, self.returned),
             game=self.game,
             duration_s=(self.state.get("clock") or {}).get("currentSeconds"),
             draft=self._draft(),

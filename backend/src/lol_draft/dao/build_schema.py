@@ -235,3 +235,60 @@ control_wards = Table(
     Column("spot_y", Double),
     _source(),
 )
+
+# `item_id` is Data Dragon's; `item_kind` is "finished", "boots" or null (data/items.json).
+item_trades = Table(
+    "item_trades",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("kind", String),
+    Column("team", String),
+    Column("player", String),
+    Column("item", String),
+    Column("item_id", String),
+    Column("item_kind", String),
+    _source(),
+)
+
+# Every item a player had, one row each. `first_t` is exact for a bought item, otherwise the item
+# was there by then. `quest_role` is the role a lane quest names, `rune` the rune behind the item.
+items_held = Table(
+    "items_held",
+    metadata,
+    Column("game", String),
+    Column("team", String),
+    Column("player", String),
+    Column("item", String),
+    Column("item_id", String),
+    Column("item_kind", String),
+    Column("first_t", Integer),
+    Column("at_end", Boolean),
+    Column("bought", Boolean),
+    Column("quest_role", String),
+    Column("rune", String),
+    _source(),
+)
+
+# Recasts are one row; champions whose R is not counted have none (ingest/timeline.py).
+ultimates = Table(
+    "ultimates",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("team", String),
+    Column("player", String),
+    _source(),
+)
+
+inhibitors = Table(
+    "inhibitors",
+    metadata,
+    Column("game", String),
+    Column("t", Integer),
+    Column("lane", String),
+    Column("team", String),
+    Column("player", String),
+    Column("back_t", Integer),
+    _source(),
+)

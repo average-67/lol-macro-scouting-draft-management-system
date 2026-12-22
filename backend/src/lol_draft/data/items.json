@@ -1,0 +1,958 @@
+{
+ "Abyssal Mask": {
+  "id": "8020",
+  "kind": "finished"
+ },
+ "Actualizer": {
+  "id": "2522",
+  "kind": "finished"
+ },
+ "Aegis of the Legion": {
+  "id": "3105",
+  "kind": null
+ },
+ "Aether Wisp": {
+  "id": "3113",
+  "kind": null
+ },
+ "Amplifying Tome": {
+  "id": "1052",
+  "kind": null
+ },
+ "Anathema's Chains": {
+  "id": "8001",
+  "kind": "finished"
+ },
+ "Archangel's Staff": {
+  "id": "3003",
+  "kind": "finished"
+ },
+ "Ardent Censer": {
+  "id": "3504",
+  "kind": "finished"
+ },
+ "Armored Advance": {
+  "id": "3174",
+  "kind": "boots"
+ },
+ "Axiom Arc": {
+  "id": "6696",
+  "kind": "finished"
+ },
+ "B. F. Sword": {
+  "id": "1038",
+  "kind": null
+ },
+ "Bami's Cinder": {
+  "id": "6660",
+  "kind": null
+ },
+ "Bandleglass Mirror": {
+  "id": "4642",
+  "kind": null
+ },
+ "Bandlepipes": {
+  "id": "2524",
+  "kind": "finished"
+ },
+ "Banshee's Veil": {
+  "id": "3102",
+  "kind": "finished"
+ },
+ "Bastionbreaker": {
+  "id": "2520",
+  "kind": "finished"
+ },
+ "Berserker's Greaves": {
+  "id": "3006",
+  "kind": "boots"
+ },
+ "Black Cleaver": {
+  "id": "3071",
+  "kind": "finished"
+ },
+ "Blackfire Torch": {
+  "id": "2503",
+  "kind": "finished"
+ },
+ "Blade of The Ruined King": {
+  "id": "3153",
+  "kind": "finished"
+ },
+ "Blasting Wand": {
+  "id": "1026",
+  "kind": null
+ },
+ "Blighting Jewel": {
+  "id": "4630",
+  "kind": null
+ },
+ "Bloodletter's Curse": {
+  "id": "8010",
+  "kind": "finished"
+ },
+ "Bloodsong": {
+  "id": "3877",
+  "kind": null
+ },
+ "Bloodthirster": {
+  "id": "3072",
+  "kind": "finished"
+ },
+ "Boots": {
+  "id": "1001",
+  "kind": null
+ },
+ "Boots of Swiftness": {
+  "id": "3009",
+  "kind": "boots"
+ },
+ "Bounty of Worlds": {
+  "id": "3867",
+  "kind": null
+ },
+ "Bramble Vest": {
+  "id": "3076",
+  "kind": null
+ },
+ "Cappa Juice": {
+  "id": "2141",
+  "kind": null
+ },
+ "Catalyst of Aeons": {
+  "id": "3803",
+  "kind": null
+ },
+ "Caulfield's Warhammer": {
+  "id": "3133",
+  "kind": null
+ },
+ "Celestial Opposition": {
+  "id": "3869",
+  "kind": null
+ },
+ "Chain Vest": {
+  "id": "1031",
+  "kind": null
+ },
+ "Chainlaced Crushers": {
+  "id": "3173",
+  "kind": "boots"
+ },
+ "Chempunk Chainsword": {
+  "id": "6609",
+  "kind": "finished"
+ },
+ "Chemtech Putrifier": {
+  "id": "3011",
+  "kind": "finished"
+ },
+ "Cloak of Agility": {
+  "id": "1018",
+  "kind": null
+ },
+ "Cloth Armor": {
+  "id": "1029",
+  "kind": null
+ },
+ "Control Ward": {
+  "id": "2055",
+  "kind": null
+ },
+ "Corrupting Potion": {
+  "id": "2033",
+  "kind": null
+ },
+ "Cosmic Drive": {
+  "id": "4629",
+  "kind": "finished"
+ },
+ "Crimson Lucidity": {
+  "id": "3171",
+  "kind": "boots"
+ },
+ "Cryptbloom": {
+  "id": "3137",
+  "kind": "finished"
+ },
+ "Crystalline Bracer": {
+  "id": "3801",
+  "kind": null
+ },
+ "Cull": {
+  "id": "1083",
+  "kind": null
+ },
+ "Dagger": {
+  "id": "1042",
+  "kind": null
+ },
+ "Dark Seal": {
+  "id": "1082",
+  "kind": null
+ },
+ "Dawncore": {
+  "id": "6621",
+  "kind": "finished"
+ },
+ "Dead Man's Plate": {
+  "id": "3742",
+  "kind": "finished"
+ },
+ "Death's Dance": {
+  "id": "6333",
+  "kind": "finished"
+ },
+ "Demonic Embrace": {
+  "id": "4637",
+  "kind": "finished"
+ },
+ "Diadem of Songs": {
+  "id": "2530",
+  "kind": "finished"
+ },
+ "Disabled Recall": {
+  "id": "2007",
+  "kind": null
+ },
+ "Doran's Blade": {
+  "id": "1055",
+  "kind": null
+ },
+ "Doran's Bow": {
+  "id": "1086",
+  "kind": null
+ },
+ "Doran's Helm": {
+  "id": "1120",
+  "kind": null
+ },
+ "Doran's Ring": {
+  "id": "1056",
+  "kind": null
+ },
+ "Doran's Shield": {
+  "id": "1054",
+  "kind": null
+ },
+ "Dream Maker": {
+  "id": "3870",
+  "kind": null
+ },
+ "Dusk and Dawn": {
+  "id": "2510",
+  "kind": "finished"
+ },
+ "Echoes of Helia": {
+  "id": "6620",
+  "kind": "finished"
+ },
+ "Eclipse": {
+  "id": "6692",
+  "kind": "finished"
+ },
+ "Edge of Night": {
+  "id": "3814",
+  "kind": "finished"
+ },
+ "Elixir of Avarice": {
+  "id": "2151",
+  "kind": null
+ },
+ "Elixir of Force": {
+  "id": "2152",
+  "kind": null
+ },
+ "Elixir of Iron": {
+  "id": "2138",
+  "kind": null
+ },
+ "Elixir of Sorcery": {
+  "id": "2139",
+  "kind": null
+ },
+ "Elixir of Wrath": {
+  "id": "2140",
+  "kind": null
+ },
+ "Endless Hunger": {
+  "id": "2517",
+  "kind": "finished"
+ },
+ "Essence Reaver": {
+  "id": "3508",
+  "kind": "finished"
+ },
+ "Executioner's Calling": {
+  "id": "3123",
+  "kind": null
+ },
+ "Experimental Hexplate": {
+  "id": "3073",
+  "kind": "finished"
+ },
+ "Faerie Charm": {
+  "id": "1004",
+  "kind": null
+ },
+ "Fated Ashes": {
+  "id": "2508",
+  "kind": null
+ },
+ "Fiendhunter Bolts": {
+  "id": "2512",
+  "kind": "finished"
+ },
+ "Fiendish Codex": {
+  "id": "3108",
+  "kind": null
+ },
+ "Fimbulwinter": {
+  "id": "3121",
+  "kind": "finished"
+ },
+ "Forbidden Idol": {
+  "id": "3114",
+  "kind": null
+ },
+ "Force of Nature": {
+  "id": "4401",
+  "kind": "finished"
+ },
+ "Forever Forward": {
+  "id": "3176",
+  "kind": "boots"
+ },
+ "Frozen Heart": {
+  "id": "3110",
+  "kind": "finished"
+ },
+ "Giant's Belt": {
+  "id": "1011",
+  "kind": null
+ },
+ "Glacial Buckler": {
+  "id": "3024",
+  "kind": null
+ },
+ "Glowing Mote": {
+  "id": "2022",
+  "kind": null
+ },
+ "Gluttonous Greaves": {
+  "id": "3008",
+  "kind": "boots"
+ },
+ "Guardian Angel": {
+  "id": "3026",
+  "kind": "finished"
+ },
+ "Guardian's Blade": {
+  "id": "3177",
+  "kind": null
+ },
+ "Guardian's Hammer": {
+  "id": "3184",
+  "kind": null
+ },
+ "Guardian's Horn": {
+  "id": "2051",
+  "kind": null
+ },
+ "Guardian's Orb": {
+  "id": "3112",
+  "kind": null
+ },
+ "Guinsoo's Rageblade": {
+  "id": "3124",
+  "kind": "finished"
+ },
+ "Gunmetal Greaves": {
+  "id": "3172",
+  "kind": "boots"
+ },
+ "Gustwalker Hatchling": {
+  "id": "1102",
+  "kind": null
+ },
+ "Haunting Guise": {
+  "id": "3147",
+  "kind": null
+ },
+ "Health Potion": {
+  "id": "2003",
+  "kind": null
+ },
+ "Hearthbound Axe": {
+  "id": "3051",
+  "kind": null
+ },
+ "Heartsteel": {
+  "id": "3084",
+  "kind": "finished"
+ },
+ "Hexdrinker": {
+  "id": "3155",
+  "kind": null
+ },
+ "Hexoptics C44": {
+  "id": "2523",
+  "kind": "finished"
+ },
+ "Hextech Alternator": {
+  "id": "3145",
+  "kind": null
+ },
+ "Hextech Gunblade": {
+  "id": "3146",
+  "kind": "finished"
+ },
+ "Hextech Rocketbelt": {
+  "id": "3152",
+  "kind": "finished"
+ },
+ "Hollow Radiance": {
+  "id": "6664",
+  "kind": "finished"
+ },
+ "Horizon Focus": {
+  "id": "4628",
+  "kind": "finished"
+ },
+ "Hubris": {
+  "id": "6697",
+  "kind": "finished"
+ },
+ "Hullbreaker": {
+  "id": "3181",
+  "kind": "finished"
+ },
+ "Iceborn Gauntlet": {
+  "id": "6662",
+  "kind": "finished"
+ },
+ "Immortal Path": {
+  "id": "3168",
+  "kind": "boots"
+ },
+ "Immortal Shieldbow": {
+  "id": "6673",
+  "kind": "finished"
+ },
+ "Imperial Mandate": {
+  "id": "4005",
+  "kind": "finished"
+ },
+ "Infinity Edge": {
+  "id": "3031",
+  "kind": "finished"
+ },
+ "Ionian Boots of Lucidity": {
+  "id": "3158",
+  "kind": "boots"
+ },
+ "Jak'Sho, The Protean": {
+  "id": "6665",
+  "kind": "finished"
+ },
+ "Kaenic Rookern": {
+  "id": "2504",
+  "kind": "finished"
+ },
+ "Kindlegem": {
+  "id": "3067",
+  "kind": null
+ },
+ "Knight's Vow": {
+  "id": "3109",
+  "kind": "finished"
+ },
+ "Kraken Slayer": {
+  "id": "6672",
+  "kind": "finished"
+ },
+ "Last Whisper": {
+  "id": "3035",
+  "kind": null
+ },
+ "Leeching Leer": {
+  "id": "4635",
+  "kind": null
+ },
+ "Liandry's Torment": {
+  "id": "6653",
+  "kind": "finished"
+ },
+ "Lich Bane": {
+  "id": "3100",
+  "kind": "finished"
+ },
+ "Locket of the Iron Solari": {
+  "id": "3190",
+  "kind": "finished"
+ },
+ "Long Sword": {
+  "id": "1036",
+  "kind": null
+ },
+ "Lord Dominik's Regards": {
+  "id": "3036",
+  "kind": "finished"
+ },
+ "Lost Chapter": {
+  "id": "3802",
+  "kind": null
+ },
+ "Luden's Companion": {
+  "id": "6655",
+  "kind": "finished"
+ },
+ "Luden's Echo": {
+  "id": "6655",
+  "kind": "finished"
+ },
+ "Malignance": {
+  "id": "3118",
+  "kind": "finished"
+ },
+ "Manamune": {
+  "id": "3004",
+  "kind": "finished"
+ },
+ "Maw of Malmortius": {
+  "id": "3156",
+  "kind": "finished"
+ },
+ "Mejai's Soulstealer": {
+  "id": "3041",
+  "kind": "finished"
+ },
+ "Mercurial Scimitar": {
+  "id": "3139",
+  "kind": "finished"
+ },
+ "Mercury's Treads": {
+  "id": "3111",
+  "kind": "boots"
+ },
+ "Mikael's Blessing": {
+  "id": "3222",
+  "kind": "finished"
+ },
+ "Mobility Boots": {
+  "id": "3117",
+  "kind": "boots"
+ },
+ "Moonstone Renewer": {
+  "id": "6617",
+  "kind": "finished"
+ },
+ "Morellonomicon": {
+  "id": "3165",
+  "kind": "finished"
+ },
+ "Mortal Reminder": {
+  "id": "3033",
+  "kind": "finished"
+ },
+ "Mosstomper Seedling": {
+  "id": "1103",
+  "kind": null
+ },
+ "Muramana": {
+  "id": "3042",
+  "kind": "finished"
+ },
+ "Nashor's Tooth": {
+  "id": "3115",
+  "kind": "finished"
+ },
+ "Navori Flickerblade": {
+  "id": "6675",
+  "kind": "finished"
+ },
+ "Needlessly Large Rod": {
+  "id": "1058",
+  "kind": null
+ },
+ "Negatron Cloak": {
+  "id": "1057",
+  "kind": null
+ },
+ "Night Harvester": {
+  "id": "4636",
+  "kind": "finished"
+ },
+ "Noonquiver": {
+  "id": "6670",
+  "kind": null
+ },
+ "Null-Magic Mantle": {
+  "id": "1033",
+  "kind": null
+ },
+ "Oblivion Orb": {
+  "id": "3916",
+  "kind": null
+ },
+ "Opportunity": {
+  "id": "6701",
+  "kind": "finished"
+ },
+ "Overlord's Bloodmail": {
+  "id": "2501",
+  "kind": "finished"
+ },
+ "Phage": {
+  "id": "3044",
+  "kind": null
+ },
+ "Phantom Dancer": {
+  "id": "3046",
+  "kind": "finished"
+ },
+ "Pickaxe": {
+  "id": "1037",
+  "kind": null
+ },
+ "Plated Steelcaps": {
+  "id": "3047",
+  "kind": "boots"
+ },
+ "Profane Hydra": {
+  "id": "6698",
+  "kind": "finished"
+ },
+ "Protoplasm Harness": {
+  "id": "2525",
+  "kind": "finished"
+ },
+ "Prowler's Claw": {
+  "id": "6693",
+  "kind": "finished"
+ },
+ "Quicksilver Sash": {
+  "id": "3140",
+  "kind": null
+ },
+ "Rabadon's Deathcap": {
+  "id": "3089",
+  "kind": "finished"
+ },
+ "Randuin's Omen": {
+  "id": "3143",
+  "kind": "finished"
+ },
+ "Rapid Firecannon": {
+  "id": "3094",
+  "kind": "finished"
+ },
+ "Ravenous Hydra": {
+  "id": "3074",
+  "kind": "finished"
+ },
+ "Recall": {
+  "id": "2001",
+  "kind": null
+ },
+ "Rectrix": {
+  "id": "6690",
+  "kind": null
+ },
+ "Recurve Bow": {
+  "id": "1043",
+  "kind": null
+ },
+ "Redemption": {
+  "id": "3107",
+  "kind": "finished"
+ },
+ "Refillable Potion": {
+  "id": "2031",
+  "kind": null
+ },
+ "Rejuvenation Bead": {
+  "id": "1006",
+  "kind": null
+ },
+ "Riftmaker": {
+  "id": "4633",
+  "kind": "finished"
+ },
+ "Rod of Ages": {
+  "id": "6657",
+  "kind": "finished"
+ },
+ "Ruby Crystal": {
+  "id": "1028",
+  "kind": null
+ },
+ "Runaan's Hurricane": {
+  "id": "3085",
+  "kind": "finished"
+ },
+ "Runic Compass": {
+  "id": "3866",
+  "kind": null
+ },
+ "Rylai's Crystal Scepter": {
+  "id": "3116",
+  "kind": "finished"
+ },
+ "Sapphire Crystal": {
+  "id": "1027",
+  "kind": null
+ },
+ "Scorchclaw Pup": {
+  "id": "1101",
+  "kind": null
+ },
+ "Scout's Slingshot": {
+  "id": "3144",
+  "kind": null
+ },
+ "Seeker's Armguard": {
+  "id": "2420",
+  "kind": null
+ },
+ "Seraph's Embrace": {
+  "id": "3040",
+  "kind": "finished"
+ },
+ "Serpent's Fang": {
+  "id": "6695",
+  "kind": "finished"
+ },
+ "Serrated Dirk": {
+  "id": "3134",
+  "kind": null
+ },
+ "Serylda's Grudge": {
+  "id": "6694",
+  "kind": "finished"
+ },
+ "Shadowflame": {
+  "id": "4645",
+  "kind": "finished"
+ },
+ "Shattered Armguard": {
+  "id": "2421",
+  "kind": null
+ },
+ "Sheen": {
+  "id": "3057",
+  "kind": null
+ },
+ "Shurelya's Battlesong": {
+  "id": "2065",
+  "kind": "finished"
+ },
+ "Slightly Magical Footwear": {
+  "id": "2422",
+  "kind": null
+ },
+ "Solstice Sleigh": {
+  "id": "3876",
+  "kind": null
+ },
+ "Sorcerer's Shoes": {
+  "id": "3020",
+  "kind": "boots"
+ },
+ "Spear of Shojin": {
+  "id": "3161",
+  "kind": "finished"
+ },
+ "Spectre's Cowl": {
+  "id": "3211",
+  "kind": null
+ },
+ "Spellslinger's Shoes": {
+  "id": "3175",
+  "kind": "boots"
+ },
+ "Spirit Visage": {
+  "id": "3065",
+  "kind": "finished"
+ },
+ "Staff of Flowing Water": {
+  "id": "6616",
+  "kind": "finished"
+ },
+ "Statikk Shiv": {
+  "id": "3087",
+  "kind": "finished"
+ },
+ "Steel Sigil": {
+  "id": "2019",
+  "kind": null
+ },
+ "Sterak's Gage": {
+  "id": "3053",
+  "kind": "finished"
+ },
+ "Stirring Wardstone": {
+  "id": "4641",
+  "kind": null
+ },
+ "Stormrazor": {
+  "id": "3095",
+  "kind": "finished"
+ },
+ "Stormsurge": {
+  "id": "4646",
+  "kind": "finished"
+ },
+ "Stridebreaker": {
+  "id": "6631",
+  "kind": "finished"
+ },
+ "Sundered Sky": {
+  "id": "6610",
+  "kind": "finished"
+ },
+ "Sunfire Aegis": {
+  "id": "3068",
+  "kind": "finished"
+ },
+ "Swiftmarch": {
+  "id": "3170",
+  "kind": "boots"
+ },
+ "Symbiotic Soles": {
+  "id": "3010",
+  "kind": "boots"
+ },
+ "Synchronized Souls": {
+  "id": "3013",
+  "kind": "boots"
+ },
+ "Tear of the Goddess": {
+  "id": "3070",
+  "kind": null
+ },
+ "Terminus": {
+  "id": "3302",
+  "kind": "finished"
+ },
+ "The Brutalizer": {
+  "id": "2020",
+  "kind": null
+ },
+ "The Collector": {
+  "id": "6676",
+  "kind": "finished"
+ },
+ "Thornmail": {
+  "id": "3075",
+  "kind": "finished"
+ },
+ "Tiamat": {
+  "id": "3077",
+  "kind": null
+ },
+ "Titanic Hydra": {
+  "id": "3748",
+  "kind": "finished"
+ },
+ "Total Biscuit of Everlasting Will": {
+  "id": "2010",
+  "kind": null
+ },
+ "Trailblazer": {
+  "id": "3002",
+  "kind": "finished"
+ },
+ "Trinity Force": {
+  "id": "3078",
+  "kind": "finished"
+ },
+ "Tunneler": {
+  "id": "2021",
+  "kind": null
+ },
+ "Umbral Glaive": {
+  "id": "3179",
+  "kind": "finished"
+ },
+ "Unending Despair": {
+  "id": "2502",
+  "kind": "finished"
+ },
+ "Vampiric Scepter": {
+  "id": "1053",
+  "kind": null
+ },
+ "Verdant Barrier": {
+  "id": "4632",
+  "kind": null
+ },
+ "Vigilant Wardstone": {
+  "id": "4643",
+  "kind": "finished"
+ },
+ "Void Staff": {
+  "id": "3135",
+  "kind": "finished"
+ },
+ "Voltaic Cyclosword": {
+  "id": "6699",
+  "kind": "finished"
+ },
+ "Warden's Mail": {
+  "id": "3082",
+  "kind": null
+ },
+ "Warmog's Armor": {
+  "id": "3083",
+  "kind": "finished"
+ },
+ "Watchful Wardstone": {
+  "id": "4638",
+  "kind": null
+ },
+ "Whispering Circlet": {
+  "id": "2526",
+  "kind": "finished"
+ },
+ "Winged Moonplate": {
+  "id": "3066",
+  "kind": null
+ },
+ "Winter's Approach": {
+  "id": "3119",
+  "kind": "finished"
+ },
+ "Wit's End": {
+  "id": "3091",
+  "kind": "finished"
+ },
+ "World Atlas": {
+  "id": "3865",
+  "kind": null
+ },
+ "Youmuu's Ghostblade": {
+  "id": "3142",
+  "kind": "finished"
+ },
+ "Yun Tal Wildarrows": {
+  "id": "3032",
+  "kind": "finished"
+ },
+ "Zaz'Zak's Realmspike": {
+  "id": "3871",
+  "kind": null
+ },
+ "Zeal": {
+  "id": "3086",
+  "kind": null
+ },
+ "Zeke's Convergence": {
+  "id": "3050",
+  "kind": "finished"
+ },
+ "Zhonya's Hourglass": {
+  "id": "3157",
+  "kind": "finished"
+ }
+}

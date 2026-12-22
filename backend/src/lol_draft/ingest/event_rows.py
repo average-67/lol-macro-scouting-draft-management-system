@@ -4,6 +4,8 @@ import math
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
+from lol_draft.ingest import items
+
 if TYPE_CHECKING:
     from lol_draft.ingest.rows import GameRows, PlayerFeed, TeamFeed
 
@@ -16,6 +18,10 @@ TABLES = (
     "level_ups",
     "objective_takes",
     "control_wards",
+    "item_trades",
+    "items_held",
+    "ultimates",
+    "inhibitors",
 )
 
 
@@ -45,8 +51,39 @@ def _at(spot: tuple[float, float] | None, name: str) -> Row:
     return {f"{name}_x": spot and spot[0], f"{name}_y": spot and spot[1]}
 
 
+def _item_rows(g: GameRows, team_of: dict[str, str], known: items.Catalog) -> dict[str, list[Row]]:
+    trades = [
+        {
+            "game": g.game,
+            "t": x.t,
+            "kind": x.kind,
+            "team": x.team,
+            "player": x.player,
+            **items.facts(known, x.item),
+        }
+        for x in g.trades
+    ]
+    bought = {(x.player, x.item) for x in g.trades if x.kind == "bought"}
+    held = [
+        {
+            "game": g.game,
+            "team": team_of.get(h.player),
+            "player": h.player,
+            **items.facts(known, h.item),
+            "first_t": h.first_t,
+            "at_end": h.at_end,
+            "bought": (h.player, h.item) in bought,
+            "quest_role": items.quest_role(h.item),
+            "rune": items.RUNES.get(h.item),
+        }
+        for h in g.held
+    ]
+    return {"item_trades": trades, "items_held": held}
+
+
 def event_rows(feeds: list[GameRows], valid: set[str]) -> dict[str, list[Row]]:
     out: dict[str, list[Row]] = {name: [] for name in TABLES}
+    known = items.catalog()
     for g in feeds:
         if g.game not in valid:
             continue
@@ -116,5 +153,21 @@ def event_rows(feeds: list[GameRows], valid: set[str]) -> dict[str, list[Row]]:
                 **_at(w.at, "spot"),
             }
             for w in g.wards
+        ]
+        for name, rows in _item_rows(g, team_of, known).items():
+            out[name] += rows
+        out["ultimates"] += [
+            {"game": g.game, "t": u.t, "team": u.team, "player": u.player} for u in g.ultimates
+        ]
+        out["inhibitors"] += [
+            {
+                "game": g.game,
+                "t": i.t,
+                "lane": i.lane,
+                "team": i.team,
+                "player": i.player,
+                "back_t": i.back_t,
+            }
+            for i in g.inhibitors
         ]
     return out
