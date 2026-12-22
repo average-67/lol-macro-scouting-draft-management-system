@@ -63,6 +63,9 @@ def test_export_reuses_the_evaluation_until_the_build_changes(
     cached()
     assert len(runs) == 2
     # under another scope the same database is evaluated again
+    os.utime(table, (0, 0))
+    cached()
+    assert len(runs) == 2
     monkeypatch.setattr(Sources, "since", date(2026, 1, 1))
     cached()
     assert len(runs) == 3
