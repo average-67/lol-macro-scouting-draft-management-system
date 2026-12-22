@@ -20,6 +20,8 @@
 .rp-hero { position: absolute; inset: 0 0 0 auto; width: 34%; overflow: hidden; pointer-events: none; }
 .rp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; opacity: .6; }
 .rp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--background), transparent 60%); }
+.rp-sign { --brand: #007c8a; --gold: #8a6a2e; position: relative; display: flex; align-items: center; gap: 2mm; font-weight: 600; }
+.paper[data-sheet="dark"] .rp-sign { --brand: #0be0cf; --gold: #dfc590; }
 .rp-who { position: relative; display: flex; flex-direction: column; gap: 2mm; max-width: 66%; margin-top: 2mm; }
 .rp-who > div { display: flex; align-items: center; gap: 3mm; }
 .rp-title { font-size: 22pt; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }

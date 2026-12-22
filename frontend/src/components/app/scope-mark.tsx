@@ -83,15 +83,26 @@ function scale2x(grid: string[]) {
 
 const N = 64
 
-function mark(small: string[], accent: string, at: { x: number; y: number }) {
+type Dot = { x: number; y: number; s: number; colour: string }
+
+function mark(small: string[], accent: string, dots: Dot[]) {
   const grid = scale2x(small)
-  const blip = { x: at.x * 2, y: at.y * 2 }
   const mid = N / 2 - 0.5
   return {
     accent,
     ink: runs(grid, '#'),
     lit: runs(grid, 'o') + runs(grid, 'r'),
-    blips: [{ ...blip, s: 4, rest: 1, a: Math.atan2(blip.y + 2 - N / 2, blip.x + 2 - N / 2) }],
+    blips: dots.map((dot) => {
+      const [x, y, s] = [dot.x * 2, dot.y * 2, dot.s * 2]
+      return {
+        x,
+        y,
+        s,
+        colour: dot.colour,
+        rest: 1,
+        a: Math.atan2(y + s / 2 - N / 2, x + s / 2 - N / 2),
+      }
+    }),
     field: grid.flatMap((row, y) =>
       [...row].flatMap((ch, x) =>
         ch === '.' && Math.hypot(x - mid, y - mid) < 24.8
@@ -103,8 +114,14 @@ function mark(small: string[], accent: string, at: { x: number; y: number }) {
 }
 
 const MARKS = {
-  v: mark(GRID, '--brand', { x: 15, y: 10 }),
-  l: mark(L_GRID, '--brand', { x: 19, y: 11 }),
+  v: mark(GRID, '--brand', [{ x: 15, y: 10, s: 2, colour: '--brand' }]),
+  l: mark(L_GRID, '--brand', [
+    { x: 19, y: 11, s: 2, colour: '--brand' },
+    { x: 24, y: 6, s: 1, colour: '--gold' },
+    { x: 22, y: 16, s: 2, colour: '--gold' },
+    { x: 5, y: 20, s: 1, colour: '--brand' },
+    { x: 16, y: 26, s: 1, colour: '--brand' },
+  ]),
 }
 const TURN = 3200
 
@@ -199,7 +216,7 @@ export function ScopeMark({
               y={b.y}
               width={b.s}
               height={b.s}
-              fill={`var(${m.accent})`}
+              fill={`var(${b.colour})`}
               opacity={b.rest}
             />
           ))}
