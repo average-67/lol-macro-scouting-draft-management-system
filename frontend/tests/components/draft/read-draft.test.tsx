@@ -1,0 +1,74 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import type { BucketRow, ChampionStat } from '@/api/generated'
+import { BanEffect } from '@/components/draft/ban-effect'
+import { fearlessSentence } from '@/components/draft/draft-calls'
+import { entries, GameGrid, markFresh } from '@/components/draft/game-grid'
+import { banRows } from '@/lib/draft/ban-impact'
+
+vi.mock('@/api/generated', () => ({ useChampions: () => ({ data: undefined }) }))
+vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+
+const rate = (count: number, total: number) => ({ count, total })
+const stat = (champion: string, banned: [number, number] | null) =>
+  ({
+    champion,
+    ban_impact: banned && { banned: rate(...banned), open: rate(6, 10), code: 'no_clear_drop' },
+  }) as unknown as ChampionStat
+
+describe('game grid', () => {
+  it('marks a champion only the first time it joins after game 1', () => {
+    const cell = (...names: string[]) =>
+      entries(names.map((c) => ({ champion: c, rate: rate(1, 9) })))
+    const marked = markFresh([cell('Azir'), cell('Azir', 'Jinx'), cell('Jinx', 'Vi')])
+    expect(marked.map((c) => c.filter((e) => e.fresh).map((e) => e.champion))).toEqual([
+      [],
+      ['Jinx'],
+      ['Vi'],
+    ])
+  })
+
+  it('shows the count behind every champion and a dash for a missing answer', () => {
+    render(
+      <GameGrid
+        label="By game"
+        games={[{ n: 1, note: '9 games' }, { n: 2 }]}
+        rows={[{ name: 'Picks', cells: [[{ champion: 'Azir', share: rate(5, 9) }], undefined] }]}
+      />,
+    )
+    const cells = within(screen.getByRole('table', { name: 'By game' })).getAllByRole('cell')
+    expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '–'])
+  })
+})
+
+describe('what if we ban it', () => {
+  it('leaves out champions that are gone or were never banned, most banned first', () => {
+    const rows = banRows(
+      [stat('Azir', [1, 3]), stat('Jinx', [2, 7]), stat('Vi', [1, 9]), stat('Gnar', null)],
+      new Set(['Vi']),
+    )
+    expect(rows.map((r) => r.champion)).toEqual(['Jinx', 'Azir'])
+  })
+
+  it('shows both records and bans on click', () => {
+    const onBan = vi.fn()
+    render(
+      <BanEffect champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
+    )
+    const row = screen.getByRole('button', { name: /Jinx/ })
+    expect(row.textContent).toContain('2 of 8')
+    expect(row.textContent).toContain('6 of 10')
+    row.click()
+    expect(onBan).toHaveBeenCalledWith('Jinx')
+  })
+})
+
+it('names the later games only when they were played', () => {
+  const row = {
+    champion: 'Azir',
+    team: [rate(9, 12), rate(5, 10), rate(2, 4), rate(0, 0), rate(0, 0)],
+  } as unknown as BucketRow
+  expect(fearlessSentence([row])).toBe(
+    'Their most picked or banned champion: Azir in game 1 (75%, 9/12 games). Only 4 games in game 3: too few for a verdict.',
+  )
+})

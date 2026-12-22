@@ -1,4 +1,4 @@
-import type { Board, Role } from '@/api/generated'
+import type { Board, HabitsOut, Role } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
 import {
@@ -11,12 +11,20 @@ import {
   sideOf,
 } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
+import { BanEffect } from './ban-effect'
 import { ChampionPicker } from './champion-picker'
 import { Recommendations } from './recommendations'
 import { Replies } from './replies'
 import { TEXT, TOP } from './sides'
 
-type Props = { s: Series; us: string; them: string; name: (slug: string) => string; total: number }
+type Props = {
+  s: Series
+  us: string
+  them: string
+  name: (slug: string) => string
+  total: number
+  habits?: HabitsOut
+}
 
 function Finished({ s, name }: Props) {
   const g = s.games[s.shown]
@@ -88,7 +96,7 @@ function WhoWon(p: Props) {
 }
 
 function NextStep(p: Props & { b: Board }) {
-  const { s, us, name, total, b } = p
+  const { s, us, them, name, total, b, habits } = p
   const next = b.state.next!
   const team = b.state.next_team!
   const side = sideOf(s.current, team)
@@ -135,6 +143,14 @@ function NextStep(p: Props & { b: Board }) {
         onPick={enter}
         effect={poolEffect(total, b.state.locked.length, s.games, s.bestOf)}
       />
+      {habits && next.kind === 'ban' && team === us && (
+        <BanEffect
+          champions={habits.champions}
+          gone={goneOf(b)}
+          name={name(them)}
+          onBan={(c) => enter(c)}
+        />
+      )}
       {b.options && <Replies o={b.options} />}
     </>
   )

@@ -4,7 +4,7 @@ import { Holds } from '@/components/shared/holds'
 import { Section } from '@/components/shared/section'
 import { ROLES } from '@/lib/draft/series'
 import { SeriesPools } from './fearless-pool'
-import { SeriesPlan, SeriesStart } from './series-card'
+import { SeriesStart } from './series-card'
 import { cn } from '@/lib/utils'
 import { gamesLabel } from '@/lib/text/format'
 
@@ -53,12 +53,55 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
   )
 }
 
-export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string }) {
-  const slugs = Object.keys(l.comfort_left)
+type LedgerProps = { l: Ledger; name: (s: string) => string }
+
+export function ComfortLeft({ l, name }: LedgerProps) {
+  return (
+    <Section
+      title="Which comfort picks are left?"
+      aside={<Holds kind="next_game_in_list" />}
+      sub="Each player's pool champions (recent games, weighted); grey ones are locked, banned or picked"
+    >
+      <div className="grid gap-8 sm:grid-cols-2">
+        {Object.entries(l.comfort_left).map(([team, players]) => (
+          <div key={team}>
+            <h3 className="mb-1 font-semibold">
+              {name(team)}
+              {l.coverage[team] && (
+                <span className="ml-2 xn">
+                  {l.coverage[team].filled} of {l.coverage[team].total} slots covered
+                </span>
+              )}
+            </h3>
+            <ul className="divide-y divide-border border-y border-border">
+              {players.map((p) => (
+                <li key={p.player} className="flex items-center gap-3 py-1.5">
+                  <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
+                  <span className={cn('w-12 shrink-0 text-label', p.left <= 1 && 'text-negative')}>
+                    {p.left} left
+                  </span>
+                  <span className="flex min-w-0 flex-wrap gap-1">
+                    {p.champions.map((c) => (
+                      <ChampionIcon key={c} name={c} size={26} />
+                    ))}
+                    {p.denied.map((c) => (
+                      <ChampionIcon key={c} name={c} size={26} quiet />
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
+  )
+}
+
+export function SeriesDetail({ l, name }: LedgerProps) {
   return (
     <>
       <SeriesStart l={l} name={name} />
-      <SeriesPlan l={l} name={name} />
       <SeriesPools l={l} name={name} />
       <Section
         title="Lane answers still open"
@@ -118,39 +161,6 @@ export function LedgerView({ l, name }: { l: Ledger; name: (s: string) => string
           </table>
         )}
       </Section>
-
-      <Section
-        title="Comfort picks left"
-        aside={<Holds kind="next_game_in_list" />}
-        sub="Each player's pool champions (recent games, weighted) that are still open in the series"
-      >
-        <div className="grid gap-8 sm:grid-cols-2">
-          {slugs.map((t) => (
-            <div key={t}>
-              <p className="mb-1 text-label text-muted-foreground">
-                {name(t)}
-                {l.coverage[t] && (
-                  <span className="ml-2 xn">
-                    {l.coverage[t].filled}/{l.coverage[t].total} slots covered
-                  </span>
-                )}
-              </p>
-              <table className="w-full border-collapse">
-                <tbody>
-                  {l.comfort_left[t].map((p) => (
-                    <tr key={p.player} className="h-9 border-b border-border">
-                      <td className="w-24 font-medium">{p.player}</td>
-                      <td className={cn('w-16', p.left <= 1 && 'text-negative')}>{p.left} left</td>
-                      <td className="text-label text-muted-foreground">{p.champions.join(', ')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
-        </div>
-      </Section>
-
       {l.new_on_stage.length > 0 && (
         <Section title="New picks on stage">
           {l.new_on_stage.map((n) => (

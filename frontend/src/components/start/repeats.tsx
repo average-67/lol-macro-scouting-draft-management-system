@@ -5,6 +5,7 @@ import { Block } from '../shared/layout'
 import { IconTiles } from './icon-tiles'
 import { repeatLabel } from '@/lib/text/flags'
 import { versusLeague } from '@/lib/text/verdict'
+import { cn } from '@/lib/utils'
 
 /** The first three repeats as plain lines: what they did, how often, and against the league. Records, no verdict. */
 export function KeyFindings({ h }: { h: HabitsOut }) {
@@ -29,12 +30,12 @@ export function KeyFindings({ h }: { h: HabitsOut }) {
 }
 
 /** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-export function RepeatsList({ h }: { h: HabitsOut }) {
+export function RepeatsList({ h, limit = 10 }: { h: HabitsOut; limit?: number }) {
   if (h.repeats.length === 0) return null
   const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
     h.repeats
       .filter((r) => r.kind === kind)
-      .slice(0, 10)
+      .slice(0, limit)
       .map((r) => ({
         champion: r.champion,
         share: r.rate,
@@ -51,7 +52,7 @@ export function RepeatsList({ h }: { h: HabitsOut }) {
       title="Which bans and picks repeat?"
       sub="Picks, bans and first picks in at least 2 games; the tick is the league"
     >
-      <div className="grid gap-4">
+      <div className={cn('grid gap-4', limit < 5 && 'lg:grid-cols-3')}>
         {groups
           .filter(([, items]) => items.length > 0)
           .map(([name, items, tone]) => (

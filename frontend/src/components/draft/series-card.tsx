@@ -1,88 +1,54 @@
-import type { Board, Ledger, Role } from '@/api/generated'
+import type { Board, Ledger, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { Card } from '@/components/ui/card'
 import { Share } from '@/components/shared/share'
 import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
-import { SmallMultiples } from '@/components/viz/small-multiples'
 import { xOfN } from '@/lib/stats/count'
-import { optionItems, ROLES, seriesLine } from '@/lib/draft/series'
+import { ROLES, seriesLine } from '@/lib/draft/series'
+import { GameGrid, optionEntries } from './game-grid'
 
-export function SeriesCard({ b, name }: { b: Board; name: (s: string) => string }) {
-  const { state: s } = b
-  const slugs = Object.keys(b.lineups)
-  return (
-    <Card className="p-(--g)">
-      <h3 className="text-base font-bold">What is locked in the series?</h3>
-      <p className="mt-0.5 mb-3.5 text-label text-faint">
-        Fearless: champions picked in a finished game are gone for both teams for the rest of the
-        series
-      </p>
-      <p className="mb-3 text-muted-foreground">
-        {slugs.map((t) => `${name(t)} ${s.wins[t] ?? 0}`).join(' – ')}
-      </p>
-      <p className="mb-1 text-label text-muted-foreground">Locked</p>
-      <div className="mb-4 flex flex-wrap gap-1">
-        {s.locked.length === 0 && <span className="text-label text-faint">None yet</span>}
-        {s.locked.map((c) => (
-          <ChampionIcon key={c} name={c} size={32} quiet />
-        ))}
-      </div>
-      {(b.lanes?.length ?? 0) > 0 && (
-        <>
-          <p className="mb-1 text-label text-muted-foreground">
-            Lanes picked so far: expected gold at 15:00 for the first team in the series
-          </p>
-          <TableWrap>
-            <table className="mb-4 w-full border-collapse">
-              <tbody>
-                {b.lanes?.map((ln) => (
-                  <tr key={ln.role} className="h-9 border-b border-border">
-                    <td className="w-24">{ROLES[ln.role]}</td>
-                    <td>
-                      {Object.values(ln.champions).join(' against ')}
-                      {ln.rank === 1 && (
-                        <span className="ml-2 text-label text-muted-foreground">
-                          biggest lane edge
-                        </span>
-                      )}
-                    </td>
-                    <td className="text-right font-medium text-gold">
-                      {ln.edge_gold > 0 ? '+' : ''}
-                      {ln.edge_gold}
-                    </td>
-                    <td className="text-right">
-                      <Share share={ln.met} unit="games" percent />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        </>
-      )}
-      <div className="grid gap-8 sm:grid-cols-2">
-        {slugs.map((t) => (
-          <div key={t}>
-            <p className="mb-1 text-label text-muted-foreground">{name(t)} lineup</p>
-            <table className="w-full border-collapse">
-              <tbody>
-                {(Object.entries(b.lineups[t]) as [Role, string][]).map(([role, player]) => (
-                  <tr key={role} className="h-9 border-b border-border">
-                    <td className="w-24 text-muted-foreground">{ROLES[role]}</td>
-                    <td>{player}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
-      </div>
-    </Card>
-  )
-}
+type LanesProps = { lanes: NonNullable<Board['lanes']> }
+
+export const Lanes = ({ lanes }: LanesProps) => (
+  <Section
+    title="Lanes picked so far"
+    sub="Expected gold at 15:00 for the first team in the series"
+  >
+    <TableWrap>
+      <table className="w-full border-collapse">
+        <tbody>
+          {lanes.map((ln) => (
+            <tr key={ln.role} className="h-11 border-b border-border">
+              <td className="w-24">{ROLES[ln.role]}</td>
+              <td>
+                <span className="flex items-center gap-2">
+                  {Object.values(ln.champions).map((c) => (
+                    <ChampionIcon key={c} name={c} size={28} />
+                  ))}
+                  {ln.rank === 1 && (
+                    <span className="text-label text-muted-foreground">biggest lane edge</span>
+                  )}
+                </span>
+              </td>
+              <td className="text-right font-medium text-gold">
+                {ln.edge_gold > 0 ? '+' : ''}
+                {ln.edge_gold}
+              </td>
+              <td className="text-right">
+                <Share share={ln.met} unit="games" percent />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableWrap>
+  </Section>
+)
 
 const GOALS = { herald: 'Herald', grubs: 'Grubs', dragon: 'Dragon' } as const
+
+const goalText = (g: PlanGoal) =>
+  `${GOALS[g.first as keyof typeof GOALS] ?? g.first} ${xOfN(g.rate)}`
 
 /** Series state, then side and first pick for each game played, from the ledger. */
 export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => string }) {
@@ -127,36 +93,35 @@ export function SeriesPlan({ l, name }: { l: Ledger; name: (s: string) => string
         {teams.map(([team, cards]) => (
           <div key={team}>
             <h3 className="mb-2 font-semibold">{name(team)}</h3>
-            <SmallMultiples
+            <GameGrid
               label={`${name(team)} plan`}
-              panels={cards.flatMap((c) => [
+              games={cards.map((c) => ({ n: c.game_number }))}
+              rows={[
                 {
-                  key: `${c.game_number}b`,
-                  title: `Game ${c.game_number}: bans`,
-                  items: optionItems(c.forecast.bans),
+                  name: 'Bans',
+                  banned: true,
+                  cells: cards.map((c) => optionEntries(c.forecast.bans)),
                 },
                 {
-                  key: `${c.game_number}p`,
-                  title: `Game ${c.game_number}: first picks`,
-                  items: optionItems(c.forecast.first_picks),
+                  name: 'First picks',
+                  cells: cards.map((c) => optionEntries(c.forecast.first_picks)),
                 },
-              ])}
+                {
+                  name: 'Takes first',
+                  cells: cards.map((c) => c.goals.map(goalText).join(', ') || undefined),
+                },
+                {
+                  name: 'Thinnest pool',
+                  cells: cards
+                    .map(
+                      (c) =>
+                        c.pressure &&
+                        `${c.pressure.player}, ${xOfN(c.pressure.open, 'picks')} open`,
+                    )
+                    .map((text) => text ?? undefined),
+                },
+              ]}
             />
-            <ul className="mt-3 space-y-1 text-label text-muted-foreground">
-              {cards.map((c) => (
-                <li key={c.game_number}>
-                  Game {c.game_number}
-                  {c.goals.length > 0 &&
-                    `: first ${c.goals
-                      .map(
-                        (g) => `${GOALS[g.first as keyof typeof GOALS] ?? g.first} ${xOfN(g.rate)}`,
-                      )
-                      .join(', ')}`}
-                  {c.pressure &&
-                    `; fewest open picks: ${c.pressure.player}, ${xOfN(c.pressure.open, 'picks')}`}
-                </li>
-              ))}
-            </ul>
           </div>
         ))}
       </div>

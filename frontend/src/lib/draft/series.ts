@@ -1,13 +1,4 @@
-import type {
-  ActionIn,
-  Board,
-  GameIn,
-  Option,
-  PoolGame,
-  Role,
-  SeriesStatus,
-  Share,
-} from '@/api/generated'
+import type { ActionIn, Board, GameIn, PoolGame, Role, SeriesStatus, Share } from '@/api/generated'
 
 export type Game = GameIn & { actions: ActionIn[] }
 export type Roles = Record<string, Role>
@@ -152,10 +143,3 @@ export function poolTables(rows: PoolGame[]): PoolTable[] {
     players: [...players].map(([player, games]) => ({ player, games })),
   }))
 }
-
-export const optionItems = (rows: Option[]) =>
-  rows.map((o) => ({
-    key: o.champion,
-    label: o.champion,
-    share: { count: o.count, total: o.total },
-  }))

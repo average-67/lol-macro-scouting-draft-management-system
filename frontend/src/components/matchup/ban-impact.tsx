@@ -4,6 +4,7 @@ import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PairedBars, type PairedRow } from '@/components/viz/paired-bars'
+import { banRows } from '@/lib/draft/ban-impact'
 import { ok } from '@/lib/query/api'
 
 /** Their results with a pool champion banned against them beside when it was open. */
@@ -17,15 +18,13 @@ export function BanImpact({
   window: string
 }) {
   const q = useDraftHabits(opponent, { window })
-  const rows: PairedRow[] = (ok(q.data)?.champions ?? [])
-    .filter((c) => c.ban_impact && c.ban_impact.banned.total > 0)
-    .sort((a, b) => b.ban_impact!.banned.total - a.ban_impact!.banned.total)
+  const rows: PairedRow[] = banRows(ok(q.data)?.champions ?? [])
     .slice(0, 6)
-    .map((c) => ({
-      key: c.champion,
-      label: c.ban_impact!.code === 'no_clear_drop' ? `${c.champion} (no clear drop)` : c.champion,
-      with: c.ban_impact!.banned,
-      without: c.ban_impact!.open,
+    .map(({ champion, impact }) => ({
+      key: champion,
+      label: impact.code === 'no_clear_drop' ? `${champion} (no clear drop)` : champion,
+      with: impact.banned,
+      without: impact.open,
     }))
   return (
     <Block

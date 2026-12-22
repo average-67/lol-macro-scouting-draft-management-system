@@ -1,5 +1,6 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
+import { gamesLabel } from '@/lib/text/format'
 import { percent } from '@/lib/stats/count'
 import { solid, isSmall } from '@/lib/stats/shapes'
 
@@ -22,12 +23,8 @@ export function fearlessSentence(rows: BucketRow[]) {
       : []
   })
   const few = [2, 3, 4]
-    .filter((g) => games(g) < 8)
-    .map((g) =>
-      games(g) === 0
-        ? `none went to game ${g + 1}`
-        : `${games(g)} ${games(g) === 1 ? 'game' : 'games'} went to game ${g + 1}`,
-    )
+    .filter((g) => games(g) > 0 && games(g) < 8)
+    .map((g) => `${gamesLabel(games(g))} in game ${g + 1}`)
   return [
     said.length ? `Their most picked or banned champion: ${said.join(', ')}.` : '',
     few.length ? `Only ${few.join(' and ')}: too few for a verdict.` : '',
