@@ -11,6 +11,7 @@ import type {
 import { enough, xOfN } from '@/lib/stats/count'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
+import { GRID_LINE } from '@/lib/text/notices'
 
 /**
  * The one place the planner reads the API. Blocks take `PlanData` only, so a change in the API's fields changes only this file.
@@ -52,7 +53,6 @@ export type Extra = {
   accuracy?: AccuracyRow[]
 }
 
-export const GRID_LINE = 'Official Riot Esports Data powered by GRID'
 // shortcut: the contract does not say which games are Open Access, so the line is always on. Upgrade: the contract switch replaces this constant.
 export const USES_OPEN_ACCESS = true
 /** The data line for the sheet and the CSV: only when the numbers include Open Access games. */
