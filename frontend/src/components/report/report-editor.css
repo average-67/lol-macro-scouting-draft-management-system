@@ -9,7 +9,7 @@
   border: 1px solid var(--border); border-radius: 6px;
   font-size: 10pt; line-height: 1.4;
 }
-[data-game="lol"] .paper { --brand: #006b64; --brand-2: #0e1624; --chart-1: #006b64; --chart-2: #1a5fb4; --chart-3: #8d98a5; --side-1: #1a5fb4; --side-2: #ad2338; --gold: #6b5219; --accent-text: #005a54; --primary: #006b64; --bar: #006b64; }
+[data-game="lol"] .paper { --brand: #8a6a2e; --brand-2: #007c8a; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #0397ab; --side-2: #d13650; --primary: #8a6a2e; }
 .paper * { animation: none !important; }
 .paper strong { font-weight: 600; }
 
@@ -184,11 +184,11 @@ button.ed-pin { cursor: grab; touch-action: none; }
 }
 
 [data-game="lol"] .paper[data-sheet="dark"] {
-  --background: #04070d; --card: #0a1019; --popover: #0a1019; --foreground: #ecf1f7; --card-foreground: #ecf1f7;
-  --muted-foreground: #aab7c8; --faint: #8495ab; --border: #263549; --line-strong: #3a4d66; --track: #202d3e;
-  --secondary: #121a26; --raised: #121a26; --accent: #1c2838; --accent-tint: rgb(11 224 207 / 0.1); --input: #566a84;
-  --primary: #0be0cf; --primary-foreground: #04070d; --brand: #0be0cf; --brand-2: #ecf1f7; --bar: #0be0cf; --accent-text: #0be0cf;
-  --chart-1: #0be0cf; --chart-2: #5aa9ff; --chart-3: #dfc590; --side-1: #5aa9ff; --side-2: #ff7a85; --gold: #dfc590;
+  --background: #0a1428; --card: #111c2e; --popover: #111c2e; --foreground: #f0e6d2; --card-foreground: #f0e6d2;
+  --muted-foreground: #cdbe91; --faint: #a09b8c; --border: #2c3548; --line-strong: #3c4a60; --track: #1e2d40;
+  --secondary: #1a2636; --raised: #111c2e; --accent: #0a323c; --accent-tint: rgb(10 200 185 / .12); --input: #5b6a80;
+  --primary: #c8aa6e; --primary-foreground: #010a13; --brand: #c8aa6e; --brand-2: #0ac8b9;
+  --chart-1: #0ac8b9; --chart-2: #c8aa6e; --chart-3: #5b6a80; --side-1: #0ac8b9; --side-2: #e84057;
 }
 .paper[data-sheet="dark"] { color-scheme: dark; }
 .paper[data-sheet="dark"] .rp-opimg { filter: invert(1) brightness(1.15); }

@@ -92,7 +92,7 @@ function SheetThemePicker() {
 
 /** Running header and footer of every printed page as @page margin boxes: the only place a repeating, dynamic text fits on paper. */
 /** The page colour of a dark sheet: each game's ink, the same as .paper[data-sheet="dark"] in report-editor.css. */
-const DARK_PAGE = '#04070d'
+const DARK_PAGE: Record<string, string> = { lol: '#0a1428' }
 
 /** Margin boxes take one rule each: a comma list of margin boxes is not valid CSS and is dropped. */
 const boxStyle = (box: string, dark: boolean) =>
@@ -108,7 +108,7 @@ const pageBoxes = (
   app: string,
   dark: boolean,
 ) => `@media print { @page {
-${dark ? `  background: ${DARK_PAGE};` : '  background-color: #fff;'}
+${dark ? `  background: ${DARK_PAGE[document.documentElement.dataset.game ?? ''] ?? '#0e1624'};` : '  background-color: #fff;'}
   @top-left { content: ${JSON.stringify(`${meta.team} vs ${meta.opponent}`)}; }
   @top-right { content: ${JSON.stringify(`${meta.window} · generated ${meta.date}`)}; }
   @bottom-left { content: ${JSON.stringify(`${riotNotice(app)} ${credit} ${LICENCE}`)}; }

@@ -144,84 +144,77 @@
   color-scheme: dark;
 }
 
-/* Colours (docs/design.md): teal = accent, blue = blue side, soft red = red side */
 [data-game="lol"] {
-  --ink-1: #04070d;
-  --ink-2: #0a1019;
-  --ink-3: #121a26;
-  --ink-4: #1c2838;
-  --ink-5: #202d3e;
-  --ink-6: #263549;
-  --ink-7: #3a4d66;
-  --ink-8: #566a84;
-  --ink-9: #8495ab;
-  --ink-10: #8495ab;
-  --ink-11: #aab7c8;
-  --ink-12: #ecf1f7;
-  --stripe: #0d1520;
-  --hard: #000000;
-  --scroll: var(--ink-6);
-  --scroll-hover: var(--ink-7);
-  --scroll-firefox: var(--ink-7);
+  --ink-1: #000000;
+  --ink-2: #0b0b0d;
+  --ink-3: #151518;
+  --ink-4: #0a323c;
+  --stripe: #1c1c1f;
+  --ink-5: #2a3644;
+  --ink-6: #1f1f23;
+  --ink-7: #445466;
+  --ink-8: #607186;
+  --ink-9: #7a8a9e;
+  --ink-10: #868e99;
+  --ink-11: #b4bac2;
+  --ink-12: #eef0f3;
+  --scroll: #2e2e30;
+  --scroll-hover: #4b4b4c;
+  --scroll-firefox: #3d3d3f;
   --primary: #0be0cf;
-  --primary-foreground: #04070d;
+  --primary-foreground: #05080c;
   --accent-text: #0be0cf;
-  --accent-tint: rgb(11 224 207 / 0.1);
+  --accent-tint: rgb(11 224 207 / 0.12);
   --brand: #0be0cf;
-  --brand-2: #ecf1f7;
-  --side-1: #5aa9ff;
-  --side-2: #ff7a85;
+  --brand-2: #eef0f3;
+  --side-1: #0397ab;
+  --side-2: #0be0cf;
   --gold: #dfc590;
   --chart-1: #0be0cf;
-  --chart-2: #5aa9ff;
+  --chart-2: #2ee6c5;
   --chart-3: #dfc590;
-  --chart-4: #3f7fae;
-  --chart-5: var(--ink-9);
   --positive: #5bd68a;
-  --negative: #f59896;
   --ring: #dfc590;
-  --track: #202d3e;
+  --track: var(--ink-3);
+  --negative: #f59896;
+  --hard: #000000;
 }
 html[data-game="lol"][data-theme="light"] {
-  --shadow-ink: 12 20 32;
-  --ink-1: #eef2f6;
-  --ink-2: #ffffff;
-  --ink-3: #e4eaf1;
-  --ink-4: #d8e0ea;
-  --ink-5: #cfd9e4;
-  --ink-6: #c0ccd9;
-  --ink-7: #a7b6c6;
-  --ink-8: #6f8196;
-  --ink-9: #4a596b;
-  --ink-10: #4a596b;
-  --ink-11: #2c3a4b;
-  --ink-12: #070d16;
-  --stripe: #e9eef4;
-  --hard: #c0ccd9;
-  --rim: rgb(255 255 255 / 0.8);
-  --bevel: rgb(12 20 32 / 0.1);
-  --snow: #93a4b6;
+  --shadow-ink: 15 25 35;
+  --snow: #ffffff;
+  --ink-1: #c9d6e3;
+  --ink-2: #f4f7fa;
+  --ink-3: #e4ebf2;
+  --ink-4: #e1f3f2;
+  --ink-5: #d3dde7;
+  --ink-6: #b4c4d4;
+  --ink-7: #a9bbcd;
+  --ink-8: #647282;
+  --ink-9: #5f7186;
+  --ink-10: #4d5b6a;
+  --ink-11: #3f4c59;
+  --ink-12: #0f1923;
+  --primary: #007c8a;
+  --primary-foreground: #ffffff;
+  --accent-text: #005f6a;
+  --accent-tint: rgb(0 124 138 / 0.08);
+  --brand: #007c8a;
+  --brand-2: #0f1923;
+  --side-1: #005a82;
+  --side-2: #007c8a;
+  --gold: #6e5220;
+  --chart-1: #0397ab;
+  --chart-2: #086456;
+  --chart-3: #b08d4a;
+  --ring: #8a6a2e;
+  --positive: #11683b;
+  --negative: #a8301f;
   --scroll: var(--input);
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
-  --primary: #006b64;
-  --primary-foreground: #ffffff;
-  --accent-text: #005a54;
-  --accent-tint: rgb(0 107 100 / 0.08);
-  --brand: #006b64;
-  --brand-2: #070d16;
-  --side-1: #1a5fb4;
-  --side-2: #ad2338;
-  --gold: #6b5219;
-  --chart-1: #006b64;
-  --chart-2: #1a5fb4;
-  --chart-3: #6b5219;
-  --chart-4: #7fa6cf;
-  --chart-5: var(--ink-9);
-  --positive: #17583a;
-  --negative: #8f2819;
-  --ring: #6b5219;
-  --track: #cfd9e4;
+  --hard: #b4c4d4;
+  --rim: rgb(255 255 255 / 0.8);
+  --bevel: rgb(15 25 35 / 0.1);
 }
 
 [data-theme="light"] {
@@ -302,8 +295,8 @@ main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
 
 html[data-game="lol"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
 @media (prefers-contrast: more) { html[data-game="lol"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
-html[data-game="lol"][data-palette="safe"] { --side-2: #ff9e3d; --chart-1: #ff9e3d; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
-html[data-game="lol"][data-theme="light"][data-palette="safe"] { --side-2: #9a4a00; --chart-1: #9a4a00; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
+html[data-game="lol"][data-palette="safe"] { --side-1: #5aa9ff; --side-2: #ff9e3d; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="lol"][data-theme="light"][data-palette="safe"] { --side-1: #1a5fb4; --side-2: #9a4a00; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
 /* last in the file so they win over the theme blocks */
 .nav-mark::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
