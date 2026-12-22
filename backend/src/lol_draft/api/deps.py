@@ -91,7 +91,8 @@ def team_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filter
 
 
 # the detail routes (objectives, economy, maps) default to every game in scope, not the meta
-# window: recent patches are mostly result-only games, which have no in-game detail
+# window: recent patches are mostly result-only games, which have no in-game detail. The history
+# does too: the meetings a coach looks for are not in the meta window
 def detail_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
     return policy.filters(team, window or ALL, None)
 
@@ -111,11 +112,6 @@ class HistoryCut(NamedTuple):
     result: GameResult | None = None
     how: HistoryHow | None = None
     game_number: int | None = None
-
-
-# the window defaults to every game: the meetings a coach looks for are not in the meta window
-def history_filters(team: Team, policy: Policy, window: WindowKey = None) -> Filters:
-    return policy.filters(team, window or ALL, None)
 
 
 class HistoryWho(NamedTuple):
@@ -203,7 +199,7 @@ Applicable = Depends(only_applicable)
 TeamFilters = Annotated[Filters, Depends(team_filters)]
 DetailFilters = Annotated[Filters, Depends(detail_filters)]
 MatchupFilters = Annotated[Matchup, Depends(matchup_filters)]
-HistoryFilters = Annotated[Filters, Depends(history_filters)]
+HistoryFilters = DetailFilters
 HistoryCutFilter = Annotated[HistoryCut, Depends(history_cut)]
 PartFilter = Annotated[Part, Depends(part)]
 SidePartFilter = Annotated[Part, Depends(side_part)]

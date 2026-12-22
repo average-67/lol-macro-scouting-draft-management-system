@@ -37,33 +37,33 @@ def patch_key(first: str, last: str) -> str:
 # a window key: "all", a season year, an event slug, or a patch range, bare ("patches-16.2-16.10",
 # every season) or inside a season or an event ("2026~patches-16.2-16.10"); "~" is URL-safe and
 # never in a slug
-SCOPE_SEP = "~"
+SEP = "~"
 
 
 def range_key(scope: str, first: str, last: str) -> str:
     key = patch_key(first, last)
-    return key if scope == "all" else f"{scope}{SCOPE_SEP}{key}"
+    return key if scope == "all" else f"{scope}{SEP}{key}"
 
 
 def window_scope(key: str) -> str:
-    return key.partition(SCOPE_SEP)[0] if SCOPE_SEP in key else "all" if is_range(key) else key
+    return key.partition(SEP)[0] if SEP in key else "all" if is_patch_window(key) else key
 
 
-def is_range(key: str) -> bool:
-    return key.rpartition(SCOPE_SEP)[2].startswith(PATCHES)
+def is_patch_window(key: str) -> bool:
+    return key.rpartition(SEP)[2].startswith(PATCHES)
 
 
 # the first and last patch of a window key such as "patches-16.2-16.10"; None for other keys
 def patch_range(key: str) -> tuple[Version, Version] | None:
-    if not is_range(key):
+    if not is_patch_window(key):
         return None
-    first, _, last = key.rpartition(SCOPE_SEP)[2].removeprefix(PATCHES).partition("-")
+    first, _, last = key.rpartition(SEP)[2].removeprefix(PATCHES).partition("-")
     return patch_version(first), patch_version(last)
 
 
 # "2026~patches-16.2-16.10" -> ("2026", "patches-16.2-16.10"); a key without a scope -> (key, "")
 def split_scope(key: str) -> tuple[str, str]:
-    scope, _, patches = key.partition(SCOPE_SEP)
+    scope, _, patches = key.partition(SEP)
     return scope, patches
 
 

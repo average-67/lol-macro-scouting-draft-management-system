@@ -1,5 +1,5 @@
 from lol_draft.core.windows import (
-    is_range,
+    is_patch_window,
     patch_range,
     range_key,
     slug,
@@ -32,9 +32,9 @@ def test_window_scope_is_all_for_a_bare_key() -> None:
 def test_range_key_joins_scope_and_patches() -> None:
     assert range_key("all", "16.1", "16.2") == "patches-16.1-16.2"
     assert range_key("2026", "16.1", "16.2") == "2026~patches-16.1-16.2"
-    assert is_range("2026~patches-16.1-16.2")
-    assert is_range("patches-16.1-16.2")
-    assert not is_range("2026")
+    assert is_patch_window("2026~patches-16.1-16.2")
+    assert is_patch_window("patches-16.1-16.2")
+    assert not is_patch_window("2026")
 
 
 def test_scope_keys_round_trip() -> None:
