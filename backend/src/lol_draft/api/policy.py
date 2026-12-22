@@ -47,7 +47,7 @@ class RequestPolicy:
             self._other(team, opponent)
         keys = [w.key for w in self.catalog.windows(team)]
         chosen = (
-            self.catalog.resolve(team, window)
+            self.catalog.canonical(team, window)
             if window
             else self._default(team, keys, opponent, meta=meta)
         )

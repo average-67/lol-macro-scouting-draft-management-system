@@ -360,8 +360,13 @@ class Exporter:
             return None
         return _dump(draft_habits.build(self.conn, self.ids[team], window, part))
 
+    # the team's own key, or another name for one: each team names a window's games its own way
+    def _has(self, team: str, window: str) -> bool:
+        also = (a for w in self.filters[team].windows for a in w.also)
+        return window in self.windows[team] or window in also
+
     def _matchup(self, team: str, window: str, opponent: str, _part: Part) -> object:
-        if not opponent or window not in self.windows[opponent]:
+        if not opponent or not self._has(opponent, window):
             return None
         lineup = [r["player"] for r in self.rows["lineups"] if r["team"] == opponent]
         comfort: dict[str, list[str]] = {p: [] for p in lineup}
