@@ -1,25 +1,18 @@
 import { Popover } from 'radix-ui'
 import { type PointerEvent, type ReactNode, useRef, useState } from 'react'
+import { GamesBoard } from '@/components/shared/games-board'
 import { bubbleClass, CLOSE_DELAY_MS, OPEN_DELAY_MS } from '@/components/shared/hint'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { GameItem } from '@/lib/text/game-items'
-
-export type { GameItem }
 
 type GamesPopoverProps = {
   children: ReactNode
   items?: GameItem[]
   load?: () => Promise<GameItem[]>
   title?: string
-  max?: number
 }
 
-export function GamesPopover({
-  children,
-  items,
-  load,
-  title = 'Games',
-  max = 12,
-}: GamesPopoverProps) {
+export function GamesPopover({ children, items, load, title = 'Games' }: GamesPopoverProps) {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const [loaded, setLoaded] = useState<GameItem[] | null>(null)
@@ -44,10 +37,6 @@ export function GamesPopover({
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => show(on), on ? OPEN_DELAY_MS : CLOSE_DELAY_MS)
   }
-  const rows = list?.filter((g) => !g.divider).length ?? 0
-  const shown = (list ?? []).filter(
-    (g, i, all) => g.divider || all.slice(0, i + 1).filter((x) => !x.divider).length <= max,
-  )
   return (
     <Popover.Root open={open} onOpenChange={show}>
       <Popover.Trigger asChild>
@@ -82,34 +71,17 @@ export function GamesPopover({
           onOpenAutoFocus={(e) => e.preventDefault()}
           onPointerEnter={hover(true)}
           onPointerLeave={hover(false)}
-          className={`${bubbleClass} max-h-72 overflow-y-auto`}
+          className={`${bubbleClass} max-h-[min(26rem,var(--radix-popover-content-available-height))] w-[min(30rem,calc(100vw-24px))] max-w-none overflow-y-auto`}
         >
           <p className="mb-1 text-label text-muted-foreground">{title}</p>
           {failed ? (
             <p>Could not load the list</p>
           ) : !list ? (
-            <p>Loading</p>
+            <Skeleton role="status" aria-label="Loading" className="h-40" />
           ) : list.length === 0 ? (
             <p>none in this window</p>
           ) : (
-            <ul className="space-y-0.5">
-              {shown.map((g) =>
-                g.divider ? (
-                  <li
-                    key={g.id}
-                    className="flex items-center gap-2 text-faint"
-                    aria-label={g.label}
-                  >
-                    <span className="h-px flex-1 bg-border" />
-                    <span>{g.label}</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </li>
-                ) : (
-                  <li key={g.id}>{g.label}</li>
-                ),
-              )}
-              {rows > max && <li className="text-muted-foreground">and {rows - max} more</li>}
-            </ul>
+            <GamesBoard items={list} />
           )}
         </Popover.Content>
       </Popover.Portal>

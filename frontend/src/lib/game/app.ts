@@ -1,6 +1,10 @@
 export const APP = {
   name: 'Lookout',
   letter: 'l',
+  /** Words of an event's name written in capitals. */
+  capitals: /^(lec|lck|lpl|lcs|lcp|cblol|ljl|vcs|pcs|lla|msi|ewc|ccs|lco|tcl|lcl|na|emea|ldl|gcs)$/,
+  /** What one played game is called. */
+  unit: 'games',
   tagline: 'League of Legends scouting for esports coaches.',
   sibling: {
     name: 'Vantage',

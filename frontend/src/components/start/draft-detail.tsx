@@ -1,10 +1,9 @@
 import type { ChampionStat, HabitsOut } from '@/api/generated'
 import { FilterBy } from '../filters/page-filters'
 import { ChampionIcon } from '../shared/champion-icon'
-import { Block, Grid2 } from '../shared/layout'
+import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share } from '../shared/share'
-import { Section } from '../shared/section'
 import { Kpi, Limited, TableWrap, KpiStrip } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
@@ -31,10 +30,18 @@ function RecordStrip({ h }: { h: HabitsOut }) {
   return (
     <>
       {edge && (
-        <p className="mt-4 font-semibold">
-          They win more on {edge} side: blue <Share share={record.blue} unit="games" percent />, red{' '}
-          <Share share={record.red} unit="games" percent />.
-        </p>
+        <Verdict
+          empty=""
+          line={{
+            lead: `They win more on ${edge} side.`,
+            rest: (
+              <>
+                Blue <Share share={record.blue} unit="games" percent />, red{' '}
+                <Share share={record.red} unit="games" percent />.
+              </>
+            ),
+          }}
+        />
       )}
       <KpiStrip>
         <Kpi label="Won" rate={record.games} />
@@ -92,7 +99,9 @@ function BanBars({ h }: { h: HabitsOut }) {
 
 function PoolTable({ pool }: { pool: ChampionStat[] }) {
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="crown"
       title="Champion pool"
       sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00"
     >
@@ -114,7 +123,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
           </tbody>
         </table>
       </TableWrap>
-    </Section>
+    </Block>
   )
 }
 
@@ -128,12 +137,17 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
       <RecordStrip h={h} />
       <Grid2>
         <Block
+          mark="crown"
           title="Which champions do they lean on?"
           sub="Games picked out of their games; the tick is the league's pick rate"
         >
           <LeanBars pool={pool} />
         </Block>
-        <Block title="Which champions do they ban?" sub="Games they banned it out of their games">
+        <Block
+          mark="ban"
+          title="Which champions do they ban?"
+          sub="Games they banned it out of their games"
+        >
           <BanBars h={h} />
         </Block>
       </Grid2>

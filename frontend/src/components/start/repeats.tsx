@@ -1,13 +1,15 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '../shared/layout'
 import { IconTiles } from './icon-tiles'
+import { windowLabel } from '@/lib/nav/window'
+import { gamesLabel } from '@/lib/text/format'
 
 const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
 
 /** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-type RepeatsListProps = { h: HabitsOut }
+type RepeatsListProps = { h: HabitsOut; title?: string }
 
-export function RepeatsList({ h }: RepeatsListProps) {
+export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: RepeatsListProps) {
   if (h.repeats.length === 0) return null
   const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
     h.repeats
@@ -26,7 +28,12 @@ export function RepeatsList({ h }: RepeatsListProps) {
   ] as const
   return (
     <Block
-      title="Which bans and picks repeat?"
+      title={title}
+      aside={
+        <span className="xn">
+          {windowLabel(h.window)}, {gamesLabel(h.games)}
+        </span>
+      }
       sub="Picks, bans and first picks in at least 2 games; the tick is the league"
     >
       <div className="grid gap-4 lg:grid-cols-3">

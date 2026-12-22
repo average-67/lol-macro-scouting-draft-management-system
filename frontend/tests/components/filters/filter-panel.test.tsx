@@ -25,7 +25,6 @@ it('draws the Filters button first, before the window chips that load with it', 
         ]
       : [],
     window: 'all',
-    defaultWindow: 'all',
     onWindow: vi.fn(),
     fields: [
       {
@@ -45,10 +44,9 @@ it('draws the Filters button first, before the window chips that load with it', 
   expect(screen.queryByRole('button', { name: 'Filters 0' })).toBeNull()
   now += 400
   rerender(<FilterPanel {...props(true)} />)
-  const d = (el: HTMLElement | null) => Number(el?.style.getPropertyValue('--d'))
-  const season = screen.getByText('Season: Any').closest<HTMLElement>('.dot-in')
+  const season = screen.getByText('Season: Any')
   const filters = screen.getByRole('button', { name: 'Filters 0' })
-  expect(d(filters)).toBeLessThan(d(season))
+  expect(filters.compareDocumentPosition(season) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 const games = (more: Partial<PanelProps>): PanelProps => ({
@@ -57,7 +55,6 @@ const games = (more: Partial<PanelProps>): PanelProps => ({
     { value: 'cup-2026', label: 'Cup 2026', kind: 'event', count: 20 },
   ],
   window: 'all',
-  defaultWindow: 'all',
   onWindow: vi.fn(),
   fields: [],
   unit: 'games',

@@ -22,11 +22,10 @@ test('answers the two questions about the opponent before the board', async ({ p
   const heads = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
   const asked = [
     'How does Team Liquid draft?',
-    'Which bans and picks repeat?',
     'How does it change from game 1 to 5?',
     'Draft the series against Team Liquid',
   ]
-  expect(heads.slice(0, 4).map((h, i) => h.startsWith(asked[i]))).toEqual(asked.map(() => true))
+  expect(heads.slice(0, 3).map((h, i) => h.startsWith(asked[i]))).toEqual(asked.map(() => true))
   const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
   await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
   await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()

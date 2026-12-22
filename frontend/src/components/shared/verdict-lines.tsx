@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react'
 import { type Line, Verdict } from './layout'
 
-type VerdictLinesProps = { lines: Line[]; empty?: string }
+type VerdictLinesProps = { lines: Line[]; empty?: string; children?: ReactNode }
 
 export function VerdictLines({
   lines,
   empty = 'No clear pattern in this window.',
+  children,
 }: VerdictLinesProps) {
   const [first, ...more] = lines
   return (
@@ -14,6 +16,7 @@ export function VerdictLines({
           <span className="font-semibold text-foreground">{l.lead}</span> {l.rest}
         </div>
       ))}
+      {children}
     </Verdict>
   )
 }

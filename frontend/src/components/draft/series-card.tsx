@@ -1,7 +1,7 @@
+import { Block } from '@/components/shared/layout'
 import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
-import { Section } from '@/components/shared/section'
 import { TableWrap } from '@/components/shared/viz'
 import { xOfN } from '@/lib/stats/count'
 import { ROLES, seriesLine } from '@/lib/draft/series'
@@ -10,7 +10,9 @@ import { GameGrid, optionEntries } from './game-grid'
 type LanesProps = { lanes: NonNullable<Board['lanes']> }
 
 export const Lanes = ({ lanes }: LanesProps) => (
-  <Section
+  <Block
+    className="mt-(--g)"
+    mark="sword"
     title="Lanes picked so far"
     sub="Expected gold at 15:00 for the first team in the series"
   >
@@ -42,7 +44,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
         </tbody>
       </table>
     </TableWrap>
-  </Section>
+  </Block>
 )
 
 const GOALS = { herald: 'Herald', grubs: 'Grubs', dragon: 'Dragon' } as const
@@ -53,7 +55,8 @@ const goalText = (g: PlanGoal) =>
 /** Series state, then side and first pick for each game played, from the ledger. */
 export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => string }) {
   return (
-    <Section title="Series so far" sub={seriesLine(l.state, name)}>
+    <>
+      <p className="mb-3">{seriesLine(l.state, name)}</p>
       {l.side_by_game.length > 0 && (
         <table className="w-full border-collapse">
           <thead>
@@ -76,7 +79,13 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
           </tbody>
         </table>
       )}
-    </Section>
+      {l.new_on_stage.map((n) => (
+        <p key={`${n.game_number}${n.team}`} className="mt-3 text-muted-foreground">
+          Game {n.game_number}, {name(n.team)}: {n.new.length} of {n.picks} picks new on stage
+          {n.new.length > 0 && ` (${n.new.join(', ')})`}.
+        </p>
+      ))}
+    </>
   )
 }
 
@@ -96,7 +105,9 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
   if (teams.length === 0) return null
   const next = teams.map(([, cards]) => cards[0])
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
+      mark="sword"
       title="Plan for the games left"
       sub="Likeliest bans and first picks without what is locked now; a record of past games, not a forecast"
     >
@@ -110,6 +121,6 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
           { name: 'Thinnest pool', cells: teams.map(([, cards]) => thinnest(cards)) },
         ]}
       />
-    </Section>
+    </Block>
   )
 }

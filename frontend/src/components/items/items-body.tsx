@@ -1,6 +1,7 @@
 import type { ItemsOut, PlayerItems } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
+import { Hint } from '@/components/shared/hint'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
@@ -71,7 +72,11 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
         </section>
         {p.runes.length > 0 && (
           <section>
-            <h3 className={HEADING}>Small runes seen</h3>
+            <h3 className={HEADING}>
+              <Hint tip="The data has no rune pages. These three leave an item behind, so their counts are a minimum.">
+                Small runes seen
+              </Hint>
+            </h3>
             <ul className="grid gap-1 text-label">
               {p.runes.map((r) => (
                 <li key={r.rune} className="flex justify-between gap-3">
@@ -96,6 +101,7 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
       />
       <div className="mt-(--g)">
         <Block
+          mark="potion"
           title="When is the first item finished?"
           aside={<Holds kind="first_item_clock" />}
           sub="Median game clock of the first finished item (1,500 gold or more), beside the league's players in the role"
@@ -108,10 +114,6 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           <PlayerBuild key={rolePlayer(p)} p={p} />
         ))}
       </Grid2>
-      <p className="mt-3 text-label text-faint">
-        The data has no rune pages. Three small runes show because they leave an item, so their
-        counts are a minimum.
-      </p>
     </>
   )
 }

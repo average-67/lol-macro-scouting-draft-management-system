@@ -8,7 +8,7 @@ import { LeaguePresence } from '@/components/start/league-presence'
 import { RepeatsList } from '@/components/start/repeats'
 import { useStartSearch } from '@/components/start/start-blocks'
 import { TargetBans } from '@/components/start/habits-extra'
-import { TheirDraft } from '@/components/start/their-draft'
+import { DraftDetail } from '@/components/start/draft-detail'
 import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -32,7 +32,6 @@ function Start() {
         answer={h}
         games={side || game ? h?.record.games.total : undefined}
         filters={['window', 'side', 'game']}
-        defaultWindow="all"
         sub="Start here: what they pick, ban and repeat, and which calls held up."
       />
       <Status pending={habits.isPending} res={habits.data} />
@@ -45,9 +44,9 @@ function Start() {
             <TargetBans h={h} />
             <LeaguePresence key={team} team={team} />
           </div>
-          <TheirDraft h={h} />
         </div>
       )}
+      {h && <DraftDetail h={h} />}
       <HistoryList
         key={`${team} ${window} ${side} ${game}`}
         team={team}

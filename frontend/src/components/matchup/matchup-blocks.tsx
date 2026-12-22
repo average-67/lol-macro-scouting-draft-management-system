@@ -8,7 +8,6 @@ import { HeatCell } from '@/components/shared/heat-cell'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { RankedList } from '@/components/viz/ranked-list'
-import { Section } from '@/components/shared/section'
 import { WhyText } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Counts } from './champion-lists'
@@ -64,6 +63,7 @@ export function Options({ options, pending, res }: OptionsProps) {
 export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
   return (
     <Block
+      mark="sword"
       title={`How do ${opponent}'s side and pick order shift by game?`}
       sub="Over every series of theirs in this window"
     >
@@ -101,6 +101,7 @@ export function ComfortPools({ m, team, opponent }: Pair) {
   }))
   return (
     <Block
+      mark="ban"
       title={`Can bans empty ${opponent}'s comfort pools?`}
       sub="A player's pool is their recent champions, weighted. Listed first: players with at most one of them still open. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
     >
@@ -152,7 +153,8 @@ export function Meetings({
     </HistoryPopover>
   )
   return (
-    <Section
+    <Block
+      className="mt-(--g)"
       title="Their meetings"
       aside={<Holds kind={h.kind ?? 'head_to_head'} />}
       sub="Games in this window, from the scouted team's side"
@@ -165,6 +167,6 @@ export function Meetings({
         <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />
         <Counts title={`${opponent} picks against ${team}`} rows={h.opponent_picks} />
       </div>
-    </Section>
+    </Block>
   )
 }

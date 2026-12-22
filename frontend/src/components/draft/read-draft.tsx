@@ -2,7 +2,7 @@ import type { HabitsOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RepeatsList } from '@/components/start/repeats'
 import { GamesOf } from '@/hooks/use-history-games'
-import { windowKey, windowLabel } from '@/lib/nav/window'
+import { windowKey } from '@/lib/nav/window'
 import { xOfN } from '@/lib/stats/count'
 import { gamesLabel } from '@/lib/text/format'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
@@ -14,20 +14,13 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   const rows = h.fearless?.champions ?? []
   return (
-    <section aria-labelledby="read-draft" className="mt-6 grid gap-(--g)">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="read-draft" className="text-section font-semibold">
-          How does {name} draft?
-        </h2>
-        <p className="text-label text-muted-foreground">
-          {windowLabel(h.window)}, {gamesLabel(h.games)}
-        </p>
-      </div>
+    <section aria-label={`How ${name} drafts`} className="mt-(--g) grid gap-(--g)">
       <GamesOf value={{ team, window: windowKey(h.window) }}>
-        <RepeatsList h={h} />
+        <RepeatsList h={h} title={`How does ${name} draft?`} />
       </GamesOf>
       {games.length > 0 && (
         <Block
+          mark="sword"
           title="How does it change from game 1 to 5?"
           sub="Most picked and banned in each game of their past series. A gold frame marks a champion missing from the earlier games. A record, not a forecast."
         >

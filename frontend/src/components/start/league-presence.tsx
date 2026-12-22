@@ -34,6 +34,7 @@ export function LeaguePresence({ team }: { team: string }) {
   const games = (n: number) => ({ count: n, total: p?.games ?? 0 })
   return (
     <Block
+      mark="crown"
       title="What the league picks and bans"
       sub={
         <span className="flex flex-wrap items-center gap-2">

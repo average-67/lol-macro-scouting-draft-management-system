@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   filters: vi.fn(),
 }))
 
+vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useMatch: () => ({ fullPath: state.path }),
   useMatches: () => [],
@@ -157,18 +158,13 @@ it('filters: shows the page filters only when asked', () => {
   expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
 })
 
-it('defaultWindow: the filters ask the page default when the URL has no window', () => {
-  render(<PageHead filters={['window']} defaultWindow="all" />)
+it('filters: open on all games when the URL has no window', () => {
+  render(<PageHead filters={['window']} />)
   expect(state.filters).toHaveBeenCalledWith(
     'cloud9-kia',
     { window: 'all' },
     { query: { enabled: true } },
   )
-})
-
-it('shows no picture in the head', () => {
-  const { container } = render(<PageHead />)
-  expect(container.querySelector('img')).toBeNull()
 })
 
 it('Status: a 520 px skeleton while loading', () => {

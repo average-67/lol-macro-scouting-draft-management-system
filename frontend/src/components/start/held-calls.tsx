@@ -3,7 +3,7 @@ import type { Flag } from '@/api/generated'
 import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
-import { greyClass, measureText } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/count'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { BarList } from '../shared/bars'
 import { Block } from '../shared/layout'
@@ -15,15 +15,16 @@ function Measure({ flag }: { flag: Flag }) {
   const games = { count: flag.count, total: flag.total }
   const label = flagLabel({ kind: flag.kind, subject: null })
   return (
-    <li className="rounded-md bg-raised p-3">
-      <p className="text-label text-muted-foreground">
-        {flag.subject ? <span className="font-medium text-foreground">{flag.subject}</span> : label}
-      </p>
-      {flag.subject && <p className="text-label text-muted-foreground">{label}</p>}
-      <p className={greyClass(games)}>
-        {measureText(m.value, m.unit, games, m.digits)}
+    <li className="grid content-start gap-0.5 rounded-md bg-raised p-3">
+      <span className="font-label text-xl leading-7 font-bold">
+        {m.value.toFixed(m.digits)}
+        <span className="text-label font-medium text-muted-foreground"> {m.unit}</span>
+      </span>
+      <span className="font-medium">{flag.subject ? `${flag.subject}: ${label}` : label}</span>
+      <span className="text-caption text-muted-foreground">
+        {xOfN(games)}
         {m.league !== undefined && Number(m.league) !== 0 && `, league ${m.league}`}
-      </p>
+      </span>
     </li>
   )
 }
@@ -41,6 +42,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   const latest = new Map(measured.map((f) => [f.subject ?? f.kind, f]))
   return (
     <Block
+      mark="sword"
       title="Plan against these first"
       lead={`Where they differ from the league, and it kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
     >

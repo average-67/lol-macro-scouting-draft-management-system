@@ -134,6 +134,16 @@ def test_a_range_longer_than_the_cap_is_unavailable(tmp_path: Path) -> None:
     assert f"2026~patches-16.1-16.{MAX_SPAN + 1}" in unavailable
 
 
+def test_neighbouring_events_are_served_together_over_the_cap(tmp_path: Path) -> None:
+    patches = [(f"16.{i}", "Spring", 6) for i in (1, 2, 3)]
+    patches += [(f"16.{i}", "Summer", 6) for i in (4, 5, 6)]
+    patches += [("16.7", "Autumn", 6), ("16.8", "Autumn", 6)]
+    windows, unavailable = _where(tmp_path, patches)
+
+    assert {"2026~patches-16.1-16.6", "2026~patches-16.4-16.8"} <= windows
+    assert "2026~patches-16.2-16.6" in unavailable  # Spring only in part
+
+
 def test_two_events_with_one_slug_keep_one_key_each_for_every_team_and_the_league(
     tmp_path: Path,
 ) -> None:

@@ -19,7 +19,11 @@ const r = (champion: string, count: number) => ({
 describe('Start', () => {
   it('shows the first four repeats of a kind with x of n', () => {
     const names = ['Ahri', 'Jax', 'Lux', 'Zed', 'Vi']
-    const h = { repeats: names.map((c, i) => r(c, 12 - i)) } as HabitsOut
+    const h = {
+      window: '2026',
+      games: 20,
+      repeats: names.map((c, i) => r(c, 12 - i)),
+    } as unknown as HabitsOut
     render(<RepeatsList h={h} />)
     const picks = screen.getByRole('list', { name: 'Picks that repeat' })
     expect(within(picks).getAllByRole('listitem')).toHaveLength(4)

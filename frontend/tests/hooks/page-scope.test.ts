@@ -72,9 +72,6 @@ describe('useScope', () => {
     expect(scope({ window: '2025', games: 6 })).toEqual({
       line: 'Season 2025, 6 games',
       note: undefined,
-      window: '2025',
-      games: 6,
-      part: undefined,
     })
     expect(scope({ window: '2025', games: 6 }, 4).line).toBe('Season 2025, 4 games')
     expect(scope().line).toBe('Season 2026')
@@ -95,5 +92,8 @@ describe('useScope', () => {
       'Using Season 2025: Season 2026 has too few games for this team or the opponent.',
     )
     expect(scope({ window: '2025', games: 6 }, undefined, true).note).toBeUndefined()
+    state.search = { window: 'patches-16.7-16.17' }
+    state.window = 'patches-16.7-16.17'
+    expect(scope({ window: '2026~patches-16.7-16.17', games: 6 }).note).toBeUndefined()
   })
 })

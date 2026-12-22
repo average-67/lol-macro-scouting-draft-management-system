@@ -58,6 +58,6 @@ it('splitFields pins required and map fields, rows hold required segmented ones'
   expect(s.clearable).toBe(true)
   expect(splitFields(props({ window: '', fields })).clearable).toBe(true)
   expect(splitFields(props({ loading: true, fields })).clearable).toBe(false)
-  expect(splitFields(props({ defaultWindow: 'all' })).clearable).toBe(false)
-  expect(splitFields(props({ defaultWindow: 'last-10' })).clearable).toBe(true)
+  expect(splitFields(props({ window: 'all' })).clearable).toBe(false)
+  expect(splitFields(props({ window: '2026' })).clearable).toBe(true)
 })

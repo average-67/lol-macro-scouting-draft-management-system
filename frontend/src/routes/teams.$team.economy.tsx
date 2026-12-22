@@ -21,7 +21,6 @@ function Economy() {
       <PageHead
         answer={e}
         filters={['window', 'side']}
-        defaultWindow="all"
         sub={
           <>
             Where their gold comes from, and which lanes lead.{' '}

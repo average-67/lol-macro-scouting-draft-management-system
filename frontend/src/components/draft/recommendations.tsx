@@ -34,7 +34,7 @@ export function Recommendations({
           type="button"
           data-rec="top"
           onClick={() => onPick(top.champion, top.role)}
-          className="row-live flex w-full gap-3 overflow-hidden rounded-lg border border-border bg-card p-2.5 text-left"
+          className="row-live flex w-full gap-3 overflow-hidden rounded-lg border border-border bg-background p-2.5 text-left"
         >
           <LoadingArt
             name={top.champion}

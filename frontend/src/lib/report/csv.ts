@@ -18,8 +18,8 @@ export const entryRows = (entries: Entry[]): BlockRow[] =>
     item: e.name,
     detail: [
       { k: `${e.key}:label`, text: e.label },
-      { k: e.value ? undefined : `${e.key}:sub`, text: e.detail },
-      { k: e.mean ? undefined : `${e.key}:sub`, text: e.value },
+      { k: `${e.key}:sub`, text: e.detail },
+      { text: e.value },
     ],
     share: e.share,
     unit: e.unit,

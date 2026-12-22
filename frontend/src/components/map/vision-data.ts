@@ -25,7 +25,6 @@ export type Side = (typeof SIDES)[number][0]
 
 export const MODES: readonly (readonly [MapMode, string])[] = [
   ['density', 'Heatmap'],
-  ['dots', 'Dots'],
   ['difference', 'Vs league'],
 ]
 

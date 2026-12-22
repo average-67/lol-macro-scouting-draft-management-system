@@ -3,7 +3,6 @@ import { clock } from './format'
 import type { Share } from '@/api/generated'
 import { xOfN } from '@/lib/stats/count'
 import { isSmall } from '@/lib/stats/shapes'
-import { cn } from '@/lib/utils'
 
 export type TimelineMark = { label: string; seconds: number; sample: Share; icon?: ReactNode }
 
@@ -93,18 +92,6 @@ export function TimelineStrip({
           )
         })}
       </svg>
-      <figcaption>
-        <ul className="grid gap-0.5 text-sm">
-          {[...marks]
-            .sort((a, b) => a.seconds - b.seconds)
-            .map((m) => (
-              <li key={m.label} className={cn(isSmall(m.sample) && 'text-faint')}>
-                {m.label} <span className="num">{clock(m.seconds)}</span>{' '}
-                <span className="xn">{xOfN(m.sample, unit)}</span>
-              </li>
-            ))}
-        </ul>
-      </figcaption>
     </figure>
   )
 }

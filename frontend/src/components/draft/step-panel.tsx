@@ -101,7 +101,7 @@ function NextStep(p: Props & { b: Board }) {
     <>
       <div
         data-border="full"
-        className={cn('rounded-lg border border-t-2 border-border bg-card shadow-1 p-3', TOP[side])}
+        className={cn('rounded-lg border border-t-2 border-border bg-background p-3', TOP[side])}
       >
         <div className="text-caption text-faint">
           Step {next.step} of 20, phase {next.phase}

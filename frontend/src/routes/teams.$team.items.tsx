@@ -20,7 +20,6 @@ function Items() {
       <PageHead
         answer={i}
         filters={['window']}
-        defaultWindow="all"
         sub="What each player builds first, and how early."
       />
       <Status pending={q.isPending} res={q.data} />

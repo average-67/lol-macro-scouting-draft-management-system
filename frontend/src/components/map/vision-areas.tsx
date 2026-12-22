@@ -28,6 +28,7 @@ export function AreaShares({
 }) {
   return (
     <Block
+      mark="ward"
       title="Which area do they favour?"
       sub={`Share of their ${noun} by area; the tick is the league's share. Click an area to filter the map and the list.`}
     >

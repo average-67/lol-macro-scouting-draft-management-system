@@ -51,12 +51,14 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
   return (
     <Grid2>
       <Block
+        mark="gold"
         title="Which lane wins gold?"
         sub="Mean gold against the opposing laner at 15:00; the games are those with a value"
       >
         <LaneBars roles={e.roles} />
       </Block>
       <Block
+        mark="sword"
         title="Who farms more than the league?"
         sub="Creep score per minute at 15:00, each role's main player; roles with under 2 games are left out"
       >
@@ -81,6 +83,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       </Block>
       {e.players.some((p) => p.levels?.length) && (
         <Block
+          mark="level"
           title="Who levels early?"
           sub="Median time each role's main player reaches the level, over the games they did. The white line is the league in the role: left of it is earlier, right is later"
         >
@@ -103,6 +106,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       )}
       {e.ladder.length > 0 && (
         <Block
+          mark="gold"
           title="How does their gold lead grow?"
           aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
           sub="Mean gold lead at each checkpoint beside the league's; checkpoints under 2 games are left out"
@@ -112,6 +116,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       )}
       {wards && wards.buys_per_min !== null && wards.league_buys_per_min !== null && (
         <Block
+          mark="ward"
           title="Do they buy control wards?"
           aside={<Holds kind={wards.kind ?? 'control_wards'} />}
           sub="Bought per minute, beside the league's"
@@ -129,6 +134,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       )}
       {plates && plates.plates_per_game !== null && plates.league_plates_per_game !== null && (
         <Block
+          mark="turret"
           title="How many plates do they take?"
           aside={<Holds kind={plates.kind ?? 'outer_plates'} />}
           sub="One number for all three lanes, beside the league's; the games are those with a value"

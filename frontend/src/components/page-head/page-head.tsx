@@ -26,7 +26,6 @@ type PageHeadProps = {
   filters?: FilterKey[]
   title?: string
   sub?: ReactNode
-  defaultWindow?: string
   kpis?: boolean
   scrim?: boolean
 }
@@ -39,7 +38,6 @@ export function PageHead({
   filters,
   title,
   sub,
-  defaultWindow,
   kpis,
   scrim,
 }: PageHeadProps) {
@@ -100,14 +98,7 @@ export function PageHead({
           {answer && <ScopeLines answer={answer} games={games} fixed={fixed} />}
         </div>
       </Card>
-      {filters && (
-        <PageFilters
-          keys={filters}
-          answer={answer}
-          defaultWindow={defaultWindow}
-          actions={children}
-        />
-      )}
+      {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
         <div className="no-print mt-(--g) flex flex-wrap items-center gap-2">{children}</div>
       )}

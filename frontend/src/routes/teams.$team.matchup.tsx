@@ -34,7 +34,6 @@ function Matchup() {
         sub="Both teams side by side: the bans aimed at each other and how they meet."
         answer={m}
         filters={opponent ? ['window'] : undefined}
-        defaultWindow="all"
       />
       {missing && (
         <NotInData what="there is nothing to set side by side here. The match report still works without it." />

@@ -19,8 +19,13 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
     URL.revokeObjectURL(a.href)
   }
   return (
-    <button type="button" onClick={save} className="ed-btn no-print mt-2">
-      <Download className="size-3.5" aria-hidden /> Download spreadsheet (CSV)
+    <button
+      type="button"
+      onClick={save}
+      className="ed-btn no-print mt-2 ml-auto w-fit"
+      style={{ display: 'flex' }}
+    >
+      <Download className="size-3.5" aria-hidden /> Spreadsheet
     </button>
   )
 }
