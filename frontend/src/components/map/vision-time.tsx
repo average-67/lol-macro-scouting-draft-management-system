@@ -106,7 +106,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
         {minutes.map((x) => (
           <span
             key={x.minute}
-            title={`Minute ${x.minute}: ${x.spots}/${total} ${noun}`}
+            title={`Minute ${x.minute}: ${x.spots} of ${total} ${noun}`}
             className={cn(
               'min-w-0 flex-1 rounded-t-[2px]',
               lit(x.minute) ? 'bg-chart-1' : 'bg-track',

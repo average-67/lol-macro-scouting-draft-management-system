@@ -4,7 +4,6 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
-import { Kpi, KpiStat, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
 import { percent, xOfN } from '@/lib/stats/count'
@@ -29,40 +28,19 @@ function verdictLines({ gd15 }: EconomyOut) {
   return items
 }
 
-function EconomyKpis({ e }: { e: EconomyOut }) {
-  const { gd15 } = e
-  return (
-    <KpiStrip>
-      {gd15 && (
-        <KpiStat
-          label="Gold lead at 15:00"
-          value={
-            <span className="text-gold">
-              {gd15.gold_at_15 === null ? '—' : gold(gd15.gold_at_15)}
-            </span>
-          }
-          n={xOfN(gd15.games)}
-          note="League: 0, gold is zero-sum"
-        />
-      )}
-      {gd15 && <Kpi label="Ahead in gold at 15:00" rate={gd15.ahead_in} />}
-    </KpiStrip>
-  )
-}
-
 function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
   const rows = ladder.filter((l) => l.gold_diff !== null && l.league_gold_diff !== null)
   return (
     <>
       <CheckpointLine
-        unit=" gold"
+        unit=""
         team={rows.map((l) => ({
           minute: l.minute,
           label: '',
-          value: l.gold_diff!,
+          value: Math.round(l.gold_diff!),
           sample: l.games,
         }))}
-        league={rows.map((l) => ({ minute: l.minute, value: l.league_gold_diff! }))}
+        league={rows.map((l) => ({ minute: l.minute, value: Math.round(l.league_gold_diff!) }))}
       />
     </>
   )
@@ -177,7 +155,6 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
         lines={verdictLines(e)}
         empty="Too few games for a verdict on their early gold."
       />
-      <EconomyKpis e={e} />
       <EconomyBlocks e={e} />
     </>
   )

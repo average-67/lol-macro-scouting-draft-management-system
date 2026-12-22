@@ -33,7 +33,7 @@ function Matchup() {
         title={title}
         sub="Both teams side by side: the bans aimed at each other and how they meet."
         answer={m}
-        filters={['window']}
+        filters={opponent ? ['window'] : undefined}
         defaultWindow="all"
       />
       {missing && (

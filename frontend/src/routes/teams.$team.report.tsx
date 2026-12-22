@@ -39,7 +39,7 @@ function Brief() {
         title={title}
         sub="One to three printable pages for the desk: how they draft, what they aim at you and the series ahead."
         answer={s}
-        filters={['window']}
+        filters={against ? ['window'] : undefined}
         defaultWindow="all"
       >
         {against && (

@@ -27,6 +27,7 @@ function Start() {
   return (
     <>
       <PageHead
+        kpis
         title={`Scouting ${name}`}
         answer={h}
         games={side || game ? h?.record.games.total : undefined}

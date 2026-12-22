@@ -5,6 +5,8 @@ export const APP = {
   sibling: {
     name: 'Vantage',
     label: 'Vantage, for VALORANT',
+    about:
+      'Vantage is our scouting tool for VALORANT coaches: Operator holds, utility, buys and map bans of a team, each with the games behind it.',
     letter: 'v',
     repo: 'https://github.com/average-67/val-tactical-scouting-utility-placement-operator-profiler',
   },

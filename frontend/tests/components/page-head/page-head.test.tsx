@@ -113,7 +113,7 @@ it('takes the title and the game count from its props', () => {
 it('notes the fallback window and asks /habits in the window the answer used', () => {
   state.search = { window: '2025' }
   state.window = '2025'
-  render(<PageHead answer={{ window: '2026', games: 40 }} />)
+  render(<PageHead kpis answer={{ window: '2026', games: 40 }} />)
   expect(scopeLine()?.textContent).toContain('Season 2026, 40 games')
   expect(
     screen.getByText(
@@ -128,7 +128,7 @@ it('fixed: reads its own window with no fallback note, and the KPIs follow it', 
   state.path = '/teams/$team/jungle'
   state.search = { window: 'all' }
   state.window = 'all'
-  render(<PageHead fixed answer={{ window: '2026', games: 78 }} />)
+  render(<PageHead fixed kpis answer={{ window: '2026', games: 78 }} />)
   expect(scopeLine()?.textContent).toBe('Season 2026, 78 games')
   expect(screen.queryByText(/has too few games/)).toBeNull()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })

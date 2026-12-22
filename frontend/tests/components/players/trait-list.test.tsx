@@ -23,9 +23,10 @@ describe('TraitList', () => {
     render(
       <TraitList traits={[trait({}), trait({ trait: 'damage_share', rank: 10, value: 0.25 })]} />,
     )
-    expect(screen.getByText('1.90 per min (18 of 20 games)')).toBeTruthy()
-    expect(screen.getByText('25% (18 of 20 games)')).toBeTruthy()
-    expect(screen.getAllByText(/rank \d+ of 20 in the role/)).toHaveLength(2)
+    expect(screen.getByText('1.90 per min')).toBeTruthy()
+    expect(screen.getByText('25%')).toBeTruthy()
+    expect(screen.getAllByText('18 of 20 games')).toHaveLength(2)
+    expect(screen.getByText('rank 2 of 20')).toBeTruthy()
     expect(screen.getAllByText(/^holds /)).toHaveLength(1)
     expect(screen.getByText('holds trait_vision_per_min')).toBeTruthy()
   })
@@ -37,21 +38,16 @@ describe('rankPos and groups', () => {
     expect(rankPos({ rank: 11, ranked: 11 })).toBe(0)
     expect(rankPos({ rank: 1, ranked: 1 })).toBe(50)
   })
-  it('groups traits as Lane, Vision, Damage and greys the small ones', () => {
+  it('puts a lead in its row and minute, and greys a small sample', () => {
     render(
       <TraitList
-        traits={[
-          trait({ trait: 'cs_diff_10', played: { count: 3, total: 5 } }),
-          trait({}),
-          trait({ trait: 'damage_share', rank: 10 }),
-        ]}
+        traits={[trait({ trait: 'xp_diff_10', value: 120, played: { count: 3, total: 5 } })]}
       />,
     )
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
-      'Lane',
-      'Vision',
-      'Damage',
-    ])
-    expect(screen.getAllByRole('img', { name: /Rank \d+ of 20 in the role/ })).toHaveLength(3)
+    const strip = screen.getByRole('img', {
+      name: 'Experience lead at 10:00: rank 2 of 20 in the role',
+    })
+    expect(strip.parentElement!.className).toContain('text-muted-foreground')
+    expect(strip.parentElement!.textContent).toContain('+120')
   })
 })

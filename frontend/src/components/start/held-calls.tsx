@@ -1,77 +1,76 @@
+import { Link } from '@tanstack/react-router'
 import type { Flag } from '@/api/generated'
 import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
+import { greyClass, measureText } from '@/lib/stats/count'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
-import { measureText } from '@/lib/stats/count'
-import { Holds } from '../shared/holds'
-import { Share } from '../shared/share'
+import { BarList } from '../shared/bars'
 import { Block } from '../shared/layout'
-import { greyClass } from '@/lib/stats/count'
 
-function FlagValue({ f }: { f: Flag }) {
-  const m = flagMeasure(f)
-  const games = { count: f.count, total: f.total }
-  if (!m) return f.league ? <CountLine f={f} /> : null
+/** A measure that sets the team, or one player, apart: the number, its games and the league's. */
+function Measure({ flag }: { flag: Flag }) {
+  const m = flagMeasure(flag)
+  if (!m) return null
+  const games = { count: flag.count, total: flag.total }
+  const label = flagLabel({ kind: flag.kind, subject: null })
   return (
-    <span className={greyClass(games)}>
-      {measureText(m.value, m.unit, games, m.digits)}
-      {m.league !== undefined && m.league !== '0' && `, league ${m.league}`}
-    </span>
-  )
-}
-
-function CountLine({ f }: { f: Flag }) {
-  return (
-    <>
-      <Share share={{ count: f.count, total: f.total }} unit="games" percent />
-      {f.league && (
-        <span className="text-label text-muted-foreground">
-          {' '}
-          league <Share share={f.league} unit="games" percent />
-        </span>
-      )}
-    </>
-  )
-}
-
-/** One call: its name and test once, then each player it is about. The test itself is on /accuracy. */
-function Call({ flags }: { flags: Flag[] }) {
-  const [first] = flags
-  return (
-    <li className="break-inside-avoid border-b border-border py-2">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <span className="font-medium">{flagLabel({ kind: first.kind, subject: null })}</span>
-        {!first.subject && <FlagValue f={first} />}
-        <Holds kind={first.kind} className="ml-auto" />
-      </div>
-      {first.subject && (
-        <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-          {flags.map((f) => (
-            <li key={f.subject}>
-              {f.subject} <FlagValue f={f} />
-            </li>
-          ))}
-        </ul>
-      )}
+    <li className="rounded-md bg-raised p-3">
+      <p className="text-label text-muted-foreground">
+        {flag.subject ? <span className="font-medium text-foreground">{flag.subject}</span> : label}
+      </p>
+      {flag.subject && <p className="text-label text-muted-foreground">{label}</p>}
+      <p className={greyClass(games)}>
+        {measureText(m.value, m.unit, games, m.digits)}
+        {m.league !== undefined && Number(m.league) !== 0 && `, league ${m.league}`}
+      </p>
     </li>
   )
 }
 
-/** Only the calls whose test held up on unseen games; the rest stay on /accuracy. */
+/** Only the calls whose test held up on unseen games, one per player; Players lists every one. */
 export function HeldCalls({ team, window }: { team: string; window: string }) {
   const flags = useFlags(team, { window })
   const table = useAccuracyTable().data
   const held = heldFlags(ok(flags.data)?.flags, table?.rows)
   if (held.length === 0) return null
-  const kinds = [...new Set(held.map((f) => f.kind))]
+  const counted = held.filter((f) => !flagMeasure(f))
+  const measured = held.filter((f) => flagMeasure(f))
+  const latest = new Map(measured.map((f) => [f.subject ?? f.kind, f]))
   return (
-    <Block title="Calls that held up" sub="Each was tested on games it had not seen">
-      <ul className="gap-x-10 lg:columns-2">
-        {kinds.map((kind) => (
-          <Call key={kind} flags={held.filter((f) => f.kind === kind)} />
-        ))}
-      </ul>
+    <Block
+      title="Plan against these first"
+      lead="Where they differ from the league, and it kept coming back in later games."
+    >
+      {counted.length > 0 && (
+        <BarList
+          wide
+          unit="games"
+          items={counted.map((f) => ({
+            key: flagLabel(f),
+            label: flagLabel(f),
+            share: { count: f.count, total: f.total },
+            ref: f.league ?? undefined,
+          }))}
+        />
+      )}
+      {latest.size > 0 && (
+        <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+          {[...latest].map(([key, f]) => (
+            <Measure key={key} flag={f} />
+          ))}
+        </ul>
+      )}
+      {measured.length > latest.size && (
+        <Link
+          to="/teams/$team/players"
+          params={{ team }}
+          search={{ window }}
+          className="mt-4 inline-block press rounded-md bg-raised px-3 py-1.5 text-label font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Every player&apos;s numbers
+        </Link>
+      )}
     </Block>
   )
 }

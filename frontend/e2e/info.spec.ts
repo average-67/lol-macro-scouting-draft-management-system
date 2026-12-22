@@ -11,7 +11,7 @@ for (const [path, heading] of [
   test(`${path} loads`, async ({ page }) => {
     const errors = await smoke(page, path, heading)
     if (path === '/about')
-      await expect(page.getByRole('link', { name: /average-67team/ })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'github.com/average-67' })).toBeVisible()
     if (path === '/terms')
       await expect(page.getByRole('main')).toContainText("isn't endorsed by Riot Games")
     expect(errors).toEqual([])
