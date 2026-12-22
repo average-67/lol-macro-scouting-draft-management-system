@@ -5,6 +5,7 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTeamList } from '@/hooks/use-teams'
+import { shortDate } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
 type PicksProps = { names: string[]; label: string }
@@ -55,7 +56,7 @@ export function SeriesRow({ s, team }: SeriesRowProps) {
       <li className="border-t border-border bg-stripe first:border-t-0 even:bg-transparent">
         <CollapsibleTrigger className="row-live grid w-full grid-cols-[1rem_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] sm:gap-x-3">
           <span className="col-span-full font-label text-caption text-faint sm:col-span-1">
-            {s.date}
+            {shortDate(s.date)}
           </span>
           <TeamTag
             tag={tagOf(team)}
