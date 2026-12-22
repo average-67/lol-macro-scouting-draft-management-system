@@ -1,6 +1,5 @@
-import type { EmptyPool, PlayerBans } from '@/api/generated'
+import type { EmptyPool } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { Waffle } from '@/components/viz/waffle'
 import { cn } from '@/lib/utils'
 
 /** The comfort champions that stay open; the others of the pool are dimmed. */
@@ -31,20 +30,6 @@ export function EmptyPoolRow({ p }: { p: EmptyPool }) {
           {p.left === 0 ? 'No comfort champion open' : `${p.left} of ${names.length} open`}
         </span>
       </div>
-    </li>
-  )
-}
-
-/** One player: the meetings where a ban hit his comfort pool, as a waffle. */
-export function BansOnPlayerRow({ p, team }: { p: PlayerBans; team: string }) {
-  return (
-    <li className="grid grid-cols-[7rem_1fr] items-center gap-3 py-2">
-      <span className="font-medium">{p.player}</span>
-      <Waffle
-        share={{ count: p.count, total: p.total }}
-        unit="meetings"
-        label={`${team} banned his pool`}
-      />
     </li>
   )
 }

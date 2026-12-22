@@ -30,7 +30,7 @@ export function LeaguePresence({ team }: { team: string }) {
     .sort(
       (a, b) => b.picked + b.banned - (a.picked + a.banned) || a.champion.localeCompare(b.champion),
     )
-    .slice(0, 10)
+    .slice(0, 6)
   const games = (n: number) => ({ count: n, total: p?.games ?? 0 })
   return (
     <Block
@@ -75,7 +75,7 @@ export function LeaguePresence({ team }: { team: string }) {
             }))}
           />
           <p className="mt-3 text-label text-faint">
-            Ten most present, out of {p.games} league {p.games === 1 ? 'game' : 'games'}.
+            Six most present, out of {p.games} league {p.games === 1 ? 'game' : 'games'}.
           </p>
         </>
       )}

@@ -12,14 +12,7 @@ import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
 import { BanImpact } from './ban-impact'
 import { LinesBlock } from './lines-block'
-import {
-  BansOnPlayers,
-  EmptyPools,
-  Meetings,
-  OpenWith,
-  Options,
-  SideByGame,
-} from './matchup-blocks'
+import { ComfortPools, Meetings, Options, SideByGame } from './matchup-blocks'
 
 type Slugs = { team: string; opponent: string }
 
@@ -132,11 +125,11 @@ export function MatchupBody(props: BodyProps) {
         </Block>
         <BanImpact opponent={slugs.opponent} name={opponent} window={m.window.key} />
         <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} />
-        <OpenWith m={m} team={team} opponent={opponent} slugs={slugs} />
-        <SideByGame m={m} opponent={opponent} />
       </Grid2>
-      <EmptyPools m={m} opponent={opponent} />
-      <BansOnPlayers m={m} team={team} opponent={opponent} />
+      <Grid2>
+        <SideByGame m={m} opponent={opponent} />
+        <ComfortPools m={m} team={team} opponent={opponent} />
+      </Grid2>
       {m.head_to_head && (
         <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} slugs={slugs} />
       )}

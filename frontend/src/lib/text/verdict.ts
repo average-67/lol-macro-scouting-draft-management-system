@@ -1,6 +1,4 @@
-import type { AccuracyResult, AccuracyRow, Share } from '@/api/generated'
-import { pct, xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import type { AccuracyResult, AccuracyRow } from '@/api/generated'
 
 export const RESULT_WORD: Record<AccuracyResult, string> = {
   holds_up: 'Holds up',
@@ -21,12 +19,4 @@ export function heldLine(
   if (!row.ours) return sampleText(row) && `tested on ${sampleText(row)}`
   const held = `held ${row.ours.count} of ${row.ours.total} on unseen games`
   return row.guess ? `${held}, guessing: ${row.guess.count}` : held
-}
-
-/** A team share against the league's, in words; nothing for a small sample. */
-export function versusLeague(team: Share, league: Share | null | undefined) {
-  if (!league || isSmall(team) || isSmall(league)) return undefined
-  const diff = Math.round(pct(team)) - Math.round(pct(league))
-  if (diff === 0) return `as often as the league (${xOfN(league)})`
-  return `${diff > 0 ? 'more' : 'less'} often than the league (${xOfN(league)})`
 }

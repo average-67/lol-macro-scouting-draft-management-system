@@ -39,7 +39,7 @@ function CountLine({ f }: { f: Flag }) {
 function Call({ flags }: { flags: Flag[] }) {
   const [first] = flags
   return (
-    <li className="py-2">
+    <li className="break-inside-avoid border-b border-border py-2">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="font-medium">{flagLabel({ kind: first.kind, subject: null })}</span>
         {!first.subject && <FlagValue f={first} />}
@@ -67,7 +67,7 @@ export function HeldCalls({ team, window }: { team: string; window: string }) {
   const kinds = [...new Set(held.map((f) => f.kind))]
   return (
     <Block title="Calls that held up" sub="Each was tested on games it had not seen">
-      <ul className="divide-y divide-border">
+      <ul className="gap-x-10 lg:columns-2">
         {kinds.map((kind) => (
           <Call key={kind} flags={held.filter((f) => f.kind === kind)} />
         ))}

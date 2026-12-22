@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BansOnPlayerRow, EmptyPoolRow } from '@/components/matchup/player-pools'
+import type { MatchupOut } from '@/api/generated'
+import { ComfortPools } from '@/components/matchup/matchup-blocks'
+import { EmptyPoolRow } from '@/components/matchup/player-pools'
 
 vi.mock('@/components/shared/pick-icon', () => ({
   PickIcon: ({ name, className }: { name: string; className?: string }) => (
@@ -30,12 +32,13 @@ describe('player pools', () => {
     expect(screen.getByText('1 of 2 open')).toBeTruthy()
   })
 
-  it('shows meetings as x of n', () => {
-    render(
-      <ul>
-        <BansOnPlayerRow p={{ player: 'Faker', count: 2, total: 5 }} team="Alpha" />
-      </ul>,
-    )
-    expect(screen.getByText(/2 of 5 meetings/)).toBeTruthy()
+  it('lists the meetings with a ban on the pool as x of n', () => {
+    const m = {
+      empty_pools: [],
+      bans_on_player: [{ player: 'Faker', count: 9, total: 12 }],
+    } as unknown as MatchupOut
+    render(<ComfortPools m={m} team="Alpha" opponent="Beta" />)
+    expect(screen.getByText(/9 of 12 meetings/)).toBeTruthy()
+    expect(screen.getByText('No player is down to one comfort champion or none.')).toBeTruthy()
   })
 })

@@ -5,8 +5,9 @@ import { HistoryList } from '@/components/history/history-list'
 import { PickChip } from '@/components/shared/pick-chip'
 import { HeldCalls } from '@/components/start/held-calls'
 import { LeaguePresence } from '@/components/start/league-presence'
-import { KeyFindings, RepeatsList } from '@/components/start/repeats'
+import { RepeatsList } from '@/components/start/repeats'
 import { useStartSearch } from '@/components/start/start-blocks'
+import { TargetBans } from '@/components/start/habits-extra'
 import { TheirDraft } from '@/components/start/their-draft'
 import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
@@ -37,10 +38,12 @@ function Start() {
       {h && (
         <div className="mt-(--g) grid gap-(--g)">
           <PickChip />
-          <KeyFindings h={h} />
           <RepeatsList h={h} />
           <HeldCalls team={team} window={h.window.key} />
-          <LeaguePresence team={team} />
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">
+            <TargetBans h={h} />
+            <LeaguePresence team={team} />
+          </div>
           <TheirDraft h={h} />
         </div>
       )}

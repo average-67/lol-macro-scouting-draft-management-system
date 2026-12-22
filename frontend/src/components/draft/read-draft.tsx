@@ -24,7 +24,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
         </p>
       </div>
       <GamesOf value={{ team, window: windowKey(h.window) }}>
-        <RepeatsList h={h} limit={4} />
+        <RepeatsList h={h} />
       </GamesOf>
       {games.length > 0 && (
         <Block
