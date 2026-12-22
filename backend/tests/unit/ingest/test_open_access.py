@@ -1,8 +1,16 @@
 import json
 from compression import zstd
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from lol_draft.ingest.open_access import OpenRows, OpenStates, Overlap, RolePrior, event_parts
+from lol_draft.ingest.open_access import (
+    OpenAccess,
+    OpenRows,
+    OpenStates,
+    Overlap,
+    RolePrior,
+    event_parts,
+)
 from support import open_access
 
 if TYPE_CHECKING:
@@ -98,3 +106,27 @@ def test_overlap_counts_what_differs(tmp_path: Path) -> None:
     assert (found_counts["winner"], found_counts["sides"], found_counts["event"]) == (1, 1, 1)
     assert (found_counts["draft_steps"], found_counts["draft_steps_same"]) == (16, 15)
     assert (found_counts["champions"], found_counts["champions_same"]) == (10, 10)
+
+
+def test_a_game_without_a_patch_takes_the_one_of_the_nearest_earlier_game(tmp_path: Path) -> None:
+    blue = open_access.team("1", "Alpha", CHAMPIONS, side="blue", won=True)
+    red = open_access.team("2", "Beta", CHAMPIONS, side="red", won=False)
+    held = [("2026-02-01", "16.3"), ("2026-02-20", "16.4"), ("2026-04-01", "16.7")]
+    games = [
+        {**open_access.game("g1", 1, blue, red), "titleVersion": None},
+        {**open_access.game("g2", 2, blue, red), "startedAt": "2026-01-01T10:00:00Z"},
+        {
+            **open_access.game("g3", 3, blue, red),
+            "titleVersion": None,
+            "startedAt": "2025-12-01T10:00:00Z",
+        },
+    ]
+    folder = tmp_path / "oa"
+    open_access.write(folder, {"s1": ("LEC - Spring 2026 (Regular: Week 1)", games)})
+    grid: dict[str, list[dict]] = {t: [] for t in ("names", "players", "draft", "games")}
+    grid["games"] = [
+        {"game": day, "series": day, "patch": p, "started_at": datetime.fromisoformat(f"{day}T00Z")}
+        for day, p in held
+    ]
+    added = OpenAccess(folder).rows(grid, set()).tables["games"]
+    assert {g["game"]: g["patch"] for g in added} == {"g1": "16.4", "g2": "16.1", "g3": None}

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Path, Query
 
-from lol_draft.schemas.enums import GameResult, Role, Side
+from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
 TEAM = "Team name slug from /api/teams, e.g. example-esports. Unknown: 404."
 # Free text is bounded: a bad value gives 422, never a long echo or a database error.
@@ -80,6 +80,17 @@ HistoryOpponent = Annotated[
         "team itself: 422 (`same_team`). With no games against it: an empty list.",
         examples=["sample-gaming"],
     ),
+]
+HistoryHowCut = Annotated[
+    HistoryHow | None,
+    Query(
+        description="With `champion`: only games where the team did this with it. `picked`, "
+        "`banned`, `first_picked` and `banned_against` (the opponent banned it) are the games "
+        "/habits counts; `first_clear` the games of `first_clears` in /objectives."
+    ),
+]
+HistoryNumber = Annotated[
+    int | None, Query(ge=1, le=5, description="Only this game of the series, 1-5.")
 ]
 HistoryResult = Annotated[
     GameResult | None, Query(description="Only the team's games it won or lost.")

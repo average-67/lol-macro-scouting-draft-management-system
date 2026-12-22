@@ -13,6 +13,7 @@ from lol_draft.export.leak.scan import scan
 from lol_draft.export.writer import Exporter, run
 from lol_draft.schemas.enums import Feature
 from support.build_db import BuildDb, Side
+from support.client import client_of
 from support.grid import build_of, two_team_league, unpacked
 
 if TYPE_CHECKING:
@@ -211,3 +212,28 @@ def test_workers_write_the_rows_one_process_writes(tmp_path: Path) -> None:
 
     assert unpacked(pooled) == unpacked(alone)
     assert alone["answers"]
+
+
+# two teams called "Example", one called "100", and an event without a year in its name
+def test_export_keeps_teams_with_the_same_or_a_numeric_name(tmp_path: Path) -> None:
+    db = BuildDb()
+    picks, others = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"], ["Gnar", "Lulu", "Zed", "Ashe", "Lux"]
+    for season in (None, 2026):
+        db.game(Side("t1", picks), Side("t2", others), season=season, event=f"Cup {season}")
+        db.game(Side("t3", picks), Side("t2", others), season=season, event=f"Cup {season}")
+    db.names.update({"t1": "Example", "t2": "Example", "t3": "100"})
+    build = db.write(tmp_path / "build.duckdb")
+    out = tmp_path / "app.duckdb"
+    try:
+        assert run(build, out).findings == 0
+    finally:
+        build.dispose()
+    client = client_of(out)
+    played = {t["slug"]: (t["name"], t["games"]) for t in client.get("/api/teams").json()}
+    assert played == {
+        "example": ("Example", 1),
+        "example-2": ("Example", 2),
+        "team-100": ("100", 1),
+    }
+    seasons = client.get("/api/teams/example/filters").json()["seasons"]
+    assert [s["value"] for s in seasons] == ["2026"]

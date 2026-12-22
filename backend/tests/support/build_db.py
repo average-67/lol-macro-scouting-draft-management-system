@@ -63,7 +63,7 @@ class BuildDb:
         series: str | None = None,
         event: str = "LCS 2026 Spring",
         league: str = "LCS",
-        season: int = 2026,
+        season: int | None = 2026,
         first_pick: str = "blue",
         minutes: float = 30.0,
         when: datetime | None = None,

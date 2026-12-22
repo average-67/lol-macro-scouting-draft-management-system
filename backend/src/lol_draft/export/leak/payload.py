@@ -36,7 +36,7 @@ class Finding:
 @dataclass(frozen=True)
 class Known:
     ids: set[str]  # every GRID ID in the build tables
-    handles: set[str]  # public player handles; some are all digits ("113")
+    handles: set[str]  # public player and team names; some are all digits ("113")
     verdicts: dict[str, str | None] = dc_field(default_factory=dict, repr=False, compare=False)
 
 

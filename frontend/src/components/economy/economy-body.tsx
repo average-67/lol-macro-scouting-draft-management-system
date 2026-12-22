@@ -16,7 +16,7 @@ import { gamesLabel } from '@/lib/text/format'
 
 function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
-  if (gd15 && solid(gd15.ahead_in))
+  if (gd15 && gd15.gold_at_15 !== null && solid(gd15.ahead_in))
     items.push({
       lead: `They are ahead in gold at 15:00 in ${percent(gd15.ahead_in)}% of games.`,
       rest: (
@@ -37,7 +37,11 @@ function EconomyKpis({ e }: { e: EconomyOut }) {
       {gd15 && (
         <KpiStat
           label="Gold lead at 15:00"
-          value={<span className="text-gold">{gold(gd15.gold_at_15)}</span>}
+          value={
+            <span className="text-gold">
+              {gd15.gold_at_15 === null ? '—' : gold(gd15.gold_at_15)}
+            </span>
+          }
           n={xOfN(gd15.games)}
           note="League: 0, gold is zero-sum"
         />
@@ -75,7 +79,7 @@ function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
 }
 
 function EconomyBlocks({ e }: { e: EconomyOut }) {
-  const plates = e.outer_plates
+  const { control_wards: wards, outer_plates: plates } = e
   return (
     <Grid2>
       <Block
@@ -116,24 +120,24 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           <Ladder ladder={e.ladder} />
         </Block>
       )}
-      {e.control_wards && (
+      {wards && wards.buys_per_min !== null && wards.league_buys_per_min !== null && (
         <Block
           title="Do they buy control wards?"
-          aside={<Holds kind={e.control_wards.kind ?? 'control_wards'} />}
+          aside={<Holds kind={wards.kind ?? 'control_wards'} />}
           sub="Bought per minute, beside the league's"
         >
           <ul className="space-y-4">
             <CompareBars
               name="Control wards bought per minute"
-              them={e.control_wards.buys_per_min}
-              league={e.control_wards.league_buys_per_min}
+              them={wards.buys_per_min}
+              league={wards.league_buys_per_min}
               fmt={(v) => v.toFixed(2)}
-              n={xOfN(e.control_wards.games)}
+              n={xOfN(wards.games)}
             />
           </ul>
         </Block>
       )}
-      {plates && (
+      {plates && plates.plates_per_game !== null && plates.league_plates_per_game !== null && (
         <Block
           title="How many plates do they take?"
           aside={<Holds kind={plates.kind ?? 'outer_plates'} />}

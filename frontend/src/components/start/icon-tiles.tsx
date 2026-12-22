@@ -1,4 +1,4 @@
-import type { HistoryParams, Share } from '@/api/generated'
+import type { HistoryHow, Share } from '@/api/generated'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { greyClass, pct, percent, shareText, xOfN } from '@/lib/stats/count'
@@ -10,10 +10,15 @@ export type Tile = {
   share: Share
   /** The league's share: a tick on the bar and a line in the tooltip. */
   league?: Share
-  /** Words for the games popover title, e.g. "banned". */
-  verb?: string
-  /** Extra history params for the popover (default: the champion). */
-  games?: HistoryParams
+  /** What the share counts: it names the games popover and picks its games. */
+  how: Exclude<HistoryHow, 'first_clear'>
+}
+
+const VERB: Record<Tile['how'], string> = {
+  picked: 'picked',
+  banned: 'banned',
+  first_picked: 'first picked',
+  banned_against: 'banned against them:',
 }
 
 const tipOf = (s: Share) => (isSmall(s) ? xOfN(s) : `${percent(s)}%, ${xOfN(s)}`)
@@ -51,8 +56,8 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
       <PickIcon kind="champion" name={t.champion} size={40} />
       <TileBar share={t.share} league={t.league} tone={tone} />
       <HistoryPopover
-        title={`Games ${t.verb ?? 'with'} ${t.champion}`}
-        extra={t.games ?? { champion: t.champion }}
+        title={`Games ${VERB[t.how]} ${t.champion}`}
+        extra={{ champion: t.champion, how: t.how }}
       >
         <span className="text-caption tabular-nums">
           {t.share.count} of {t.share.total}

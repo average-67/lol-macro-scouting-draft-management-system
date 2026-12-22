@@ -13,18 +13,18 @@ export const FIRST = {
 export const TURRET = (t: string) =>
   `${t.slice(0, -1) === 'bot' ? 'Bot' : t.startsWith('top') ? 'Top' : 'Mid'} lane, ${['outer', 'inner', 'inhibitor'][Number(t.slice(-1)) - 1]} turret`
 
-/** One measure of the objectives page beside the league's, in its own unit over the games it counts. */
+/** One measure of the objectives page beside the league's, in its own unit over the games it counts; null: too few games. */
 export type MacroLine = {
   name: string
-  team: number
-  league: number
+  team: number | null
+  league: number | null
   games: Share
   unit?: string
   fmt: (v: number) => string
   teamText?: string
 }
 
-const share = (s: Share) => (s.total > 0 ? s.count / s.total : 0)
+const share = (s: Share) => (s.total > 0 ? s.count / s.total : null)
 
 export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   {

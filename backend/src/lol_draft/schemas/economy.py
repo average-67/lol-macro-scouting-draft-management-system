@@ -14,9 +14,9 @@ class Gd15(Out):
         description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
     )
 
-    gold_at_15: float = Field(
-        description="Mean own-minus-enemy team gold at 15:00 over the games with a value; the "
-        "other teams' mean is 0 (a lead is zero-sum)."
+    gold_at_15: float | None = Field(
+        description="Mean own-minus-enemy team gold at 15:00 over the games with a value; null "
+        "under 2 games. The league's mean is 0 (a lead is zero-sum)."
     )
     ahead_in: Share = Field(
         description="count = games ahead in gold at 15:00; total = games with a value."
@@ -35,8 +35,8 @@ class LadderStep(Out):
         "it; null under 2 games."
     )
     league_gold_diff: float | None = Field(
-        description="The same over every other team's games in the comparison set (near 0: a "
-        "lead is zero-sum); null under 2 games."
+        description="The same over the comparison set's games the team did not play, both sides "
+        "(0: a lead is zero-sum); null under 2 games."
     )
     games: Share = Field(
         description="count = games with a value at this minute; total = the team's games in scope."
@@ -51,8 +51,12 @@ class ControlWards(Out):
         description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
     )
 
-    buys_per_min: float = Field(description="The team's mean over its games with a value.")
-    league_buys_per_min: float = Field(description="Mean over the comparison set.")
+    buys_per_min: float | None = Field(
+        description="The team's mean over its games with a value; null under 2 games."
+    )
+    league_buys_per_min: float | None = Field(
+        description="Mean over the comparison set's games the team did not play; null under 2."
+    )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope (10:00 or "
         "longer)."
@@ -77,11 +81,13 @@ class OuterPlates(Out):
         description="The call: its row of this `kind` in /api/accuracy says whether it held up.",
     )
 
-    plates_per_game: float = Field(
+    plates_per_game: float | None = Field(
         description="Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, "
-        "bot) taken before 14:00, when plates fall."
+        "bot) taken before 14:00, when plates fall; null under 2 games."
     )
-    league_plates_per_game: float = Field(description="The same over the comparison set.")
+    league_plates_per_game: float | None = Field(
+        description="The same over the comparison set's games the team did not play; null under 2."
+    )
     games: Share = Field(
         description="count = games with a value; total = the team's games in scope."
     )
@@ -97,7 +103,8 @@ class PlayerLine(Out):
         description="Their CS per minute at 15:00; null under 2 games."
     )
     league_cs_per_min_15: float | None = Field(
-        description="The league's players in the role, comparison set; null under 2 games."
+        description="The players in the role over the comparison set's games the team did not "
+        "play; null under 2 games."
     )
 
 

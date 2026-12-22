@@ -85,7 +85,7 @@ def windows_of(conn: Connection, team: str) -> tuple[Filters, Served]:
     mine = team_game_rows(conn, team)
 
     def counted(column: str) -> list[tuple[str, int]]:
-        counts = Counter(str(getattr(r, column)) for r in mine)
+        counts = Counter(str(v) for r in mine if (v := getattr(r, column)) is not None)
         return list(counts.items())
 
     season_entries = [(v, n) for v, n in counted("season")]

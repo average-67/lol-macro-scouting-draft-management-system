@@ -2,11 +2,16 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { IconTiles } from '@/components/start/icon-tiles'
 
+const asked: unknown[] = []
+
 vi.mock('@/components/shared/pick-icon', () => ({
   PickIcon: ({ name }: { name: string }) => <button aria-label={`Filter by ${name}`} />,
 }))
 vi.mock('@/hooks/use-history-games', () => ({
-  useHistoryGames: () => ({ key: 'k', load: async () => [] }),
+  useHistoryGames: (extra: unknown) => {
+    asked.push(extra)
+    return { key: 'k', load: async () => [] }
+  },
 }))
 
 describe('IconTiles', () => {
@@ -17,10 +22,11 @@ describe('IconTiles', () => {
         items={[
           {
             champion: 'Ahri',
+            how: 'picked',
             share: { count: 12, total: 20 },
             league: { count: 100, total: 1000 },
           },
-          { champion: 'Jax', share: { count: 2, total: 5 } },
+          { champion: 'Jax', how: 'banned_against', share: { count: 2, total: 5 } },
         ]}
       />,
     )
@@ -29,6 +35,10 @@ describe('IconTiles', () => {
     expect(
       screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 10% \(100 of 1000 games\)/),
     ).toBeTruthy()
+    expect(asked).toEqual([
+      { champion: 'Ahri', how: 'picked' },
+      { champion: 'Jax', how: 'banned_against' },
+    ])
     expect(screen.getByTitle(/Jax: 2 of 5 games/).className).toContain('text-muted-foreground')
   })
 })

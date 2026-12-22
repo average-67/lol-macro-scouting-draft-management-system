@@ -33,7 +33,7 @@ def strength_test(build: Engine) -> TestNote:
                 )
         for g in together:
             records.add(g["season"], g["league"], g["blue"], g["red"], g["winner"])
-    latest = max((c[0] for c in called), default=None)
+    latest = max((c[0] for c in called if c[0]), default=None)
     clusters: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     for season, series, favourite_won, blue_won in called:
         if season == latest:

@@ -156,7 +156,10 @@ function economyEntries(e?: EconomyOut): Entry[] {
           {
             key: 'eco:gd15',
             name: 'Gold at 15:00',
-            value: `${gold(e.gd15.gold_at_15)} on average, ahead in`,
+            value:
+              e.gd15.gold_at_15 === null
+                ? 'ahead in'
+                : `${gold(e.gd15.gold_at_15)} on average, ahead in`,
             ...asShare(e.gd15.ahead_in),
           },
         ]

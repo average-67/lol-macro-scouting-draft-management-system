@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 DETAIL_SOURCES = (GRID_SOURCE,)
 SPOTS = {"ward_spots", "kill_spots", "death_spots", "ward_grid", "early_grid", "source"}
 CLOUD9 = "Cloud9"
-GAME_COLUMNS = ("series", "league", "split", "event", "season")
+GAME_COLUMNS = ("series", "league", "split", "event", "season", "blue", "red")
 COLUMNS = {MapKind.wards: "ward_spots", MapKind.kills: "kill_spots", MapKind.deaths: "death_spots"}
 type SpotCounts = dict[tuple[MapPhase, int, int], int]  # (phase, cell, side) -> spots
 
@@ -328,7 +328,8 @@ def results(conn: Connection) -> list[dict[str, Any]]:
         .where(Sources.of(games), games.c.winner.is_not(None), games.c.league.is_not(None))
         .order_by(games.c.started_at, games.c.game_number, games.c.game)
     )
-    return _dicts(conn, query)
+    # an event without a year in its name has no season: before every other
+    return [{**r, "season": r["season"] or 0} for r in _dicts(conn, query)]
 
 
 @per_run
@@ -444,27 +445,19 @@ def page_teams(conn: Connection) -> set[str] | None:
     return found - {None}
 
 
-# (team, latest game start) pairs for slug collisions, oldest activity first
-def team_names_by_activity(conn: Connection) -> list[Row]:
-    page = page_teams(conn)
-    active = (
-        select(bs.teams.c.team, func.max(bs.teams.c.started_at).label("last"))
-        .where(Sources.of(bs.teams), true() if page is None else bs.teams.c.team.in_(page))
-        .group_by(bs.teams.c.team)
-    )
-    found = active.subquery()
-    query = (
-        select(bs.names.c.team, bs.names.c.name)
-        .join_from(bs.names, found, bs.names.c.team == found.c.team)
-        .where(Sources.of(bs.names))
-        .order_by(found.c.last, bs.names.c.team)
-    )
-    return list(conn.execute(query))
-
-
 def team_names(conn: Connection) -> dict[str, str]:
     query = select(bs.names.c.team, bs.names.c.name).where(Sources.of(bs.names))
     return dict(conn.execute(query).all())
+
+
+# the teams that played a counted game, with their names
+def active_team_names(conn: Connection) -> dict[str, str]:
+    page = page_teams(conn)
+    query = select(bs.teams.c.team).distinct().where(Sources.of(bs.teams))
+    active = set(conn.execute(query).scalars())
+    return {
+        t: n for t, n in team_names(conn).items() if t in active and (page is None or t in page)
+    }
 
 
 def team_seasons(conn: Connection, ids: list[str]) -> list[Row]:

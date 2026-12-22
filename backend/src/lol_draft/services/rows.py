@@ -29,7 +29,7 @@ class TeamGame:
     team: str
     opponent: str
     event: str
-    season: int
+    season: int | None
     number: int
     red: bool
     won: bool
@@ -62,9 +62,13 @@ class TeamGame:
         return any(champion in cs for cs in self.own.values())
 
 
-# the league baseline of every draft rate: every other team, never the team itself
+# The league beside a team's figure: the games the team did not play, both sides. Its opponents'
+# rows go too: a lead or a first turret of theirs is the team's own turned round.
 def league_rows[T: (TeamGame, dict[str, Any])](rows: list[T], team: str) -> list[T]:
-    return [r for r in rows if (r.team if isinstance(r, TeamGame) else r["team"]) != team]
+    def sides(r: T) -> tuple[str, str]:
+        return (r.team, r.opponent) if isinstance(r, TeamGame) else (r["blue"], r["red"])
+
+    return [r for r in rows if team not in sides(r)]
 
 
 @per_run

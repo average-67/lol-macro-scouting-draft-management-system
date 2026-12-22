@@ -627,7 +627,7 @@ export interface BoardIn {
 export interface BucketRow {
   /** Champion name. */
   champion: string;
-  /** The same over every other team-game in scope. */
+  /** The same over the games in scope the team did not play, both sides. */
   league: Share[];
   /** Game 1..5 of a series (index 0 = game 1): count = games they picked or banned it; total = their games of that number where it was not Fearless-locked. */
   team: Share[];
@@ -703,7 +703,7 @@ export interface ChampionStat {
   banned_against: Share;
   /** Champion name. */
   champion: string;
-  /** count = teamgames in scope that picked it; total = teamgames in scope, other teams. */
+  /** count = teamgames in scope that picked it; total = teamgames in scope, both over the games the team did not play. */
   league: Share;
   /** count = games they picked it; total = their games. */
   picked: Share;
@@ -725,9 +725,9 @@ export const Side = {
 export interface Combo {
   /** True when the team picked first. */
   first_pick: boolean;
-  /** The same over every other team-game in the same set. */
+  /** The same over the set's games the team did not play, both sides. */
   league: Share;
-  /** The same as won over every other team-game that started this way. */
+  /** The same as won over the games the team did not play that started this way. */
   league_won: Share;
   /** count = their games that started this way; total = their games. */
   rate: Share;
@@ -757,14 +757,14 @@ export interface ComfortLeft {
  * Control Wards bought per minute, read off the purchase events.
  */
 export interface ControlWards {
-  /** The team's mean over its games with a value. */
-  buys_per_min: number;
+  /** The team's mean over its games with a value; null under 2 games. */
+  buys_per_min: number | null;
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
-  /** Mean over the comparison set. */
-  league_buys_per_min: number;
+  /** Mean over the comparison set's games the team did not play; null under 2. */
+  league_buys_per_min: number | null;
 }
 
 /**
@@ -783,7 +783,7 @@ export interface Coverage {
 export interface DragonShare {
   /** count = dragons they took; total = dragons taken by either team, in their games in scope. */
   dragons: Share;
-  /** The same over every other team's games in the comparison set. */
+  /** The same over the comparison set's games the team did not play, both sides. */
   league: Share;
 }
 
@@ -818,8 +818,8 @@ export interface Gd15 {
   ahead_in: Share;
   /** count = games with a value; total = the team's games in scope. */
   games: Share;
-  /** Mean own-minus-enemy team gold at 15:00 over the games with a value; the other teams' mean is 0 (a lead is zero-sum). */
-  gold_at_15: number;
+  /** Mean own-minus-enemy team gold at 15:00 over the games with a value; null under 2 games. The league's mean is 0 (a lead is zero-sum). */
+  gold_at_15: number | null;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
 }
@@ -832,7 +832,7 @@ export interface LadderStep {
   games: Share;
   /** Mean own-minus-enemy team gold at this minute over the games that reached it; null under 2 games. */
   gold_diff: number | null;
-  /** The same over every other team's games in the comparison set (near 0: a lead is zero-sum); null under 2 games. */
+  /** The same over the comparison set's games the team did not play, both sides (0: a lead is zero-sum); null under 2 games. */
   league_gold_diff: number | null;
   /** Game minute of the checkpoint: 5, 10, 15, 20, 25 or 30. */
   minute: number;
@@ -846,10 +846,10 @@ export interface OuterPlates {
   games: Share;
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
-  /** The same over the comparison set. */
-  league_plates_per_game: number;
-  /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall. */
-  plates_per_game: number;
+  /** The same over the comparison set's games the team did not play; null under 2. */
+  league_plates_per_game: number | null;
+  /** Plates per game (top1, mid1, bot1 turrets; 2025 feeds name them top, mid, bot) taken before 14:00, when plates fall; null under 2 games. */
+  plates_per_game: number | null;
 }
 
 /**
@@ -860,7 +860,7 @@ export interface PlayerLine {
   cs_per_min_15: number | null;
   /** That player's games in the role in scope. */
   games: number;
-  /** The league's players in the role, comparison set; null under 2 games. */
+  /** The players in the role over the comparison set's games the team did not play; null under 2 games. */
   league_cs_per_min_15: number | null;
   /** The player with most games in the role in scope. */
   name: string;
@@ -934,7 +934,7 @@ export interface EmptyPool {
  * Games in which the team took a herald, grubs or dragon by 9:00, beside the league's.
  */
 export interface EpicByNine {
-  /** The same over every other team's games in the set. */
+  /** The same over the set's games the team did not play, both sides. */
   league: Share;
   /** count = games they took one of the three by 9:00; total = their games in scope with objective times. */
   took: Share;
@@ -989,7 +989,7 @@ export interface ErrorOut {
 export interface ProvenBans {
   /** The call: its row of this `kind` in /api/accuracy says whether it held up. */
   kind?: AccuracyKind;
-  /** The same over every other team's bans in scope. */
+  /** The same over both teams' bans in the games in scope the team did not play. */
   league: Share;
   /** count = bans on a champion in the decayed pool (half-life 20 games) of the opponent's lineup that game, from the games before it; total = the team's bans in scope. */
   team: Share;
@@ -1079,7 +1079,7 @@ export interface SidesBaseline {
   blue: Share;
   /** The same on red. */
   red: Share;
-  /** League rate weighted by the team's side mix, 0..1. */
+  /** League rate weighted by the team's side mix, 0..1. The league: the comparison set's games the team did not play, both sides. */
   share: number;
   /** The team's counted games on blue. */
   their_blue: number;
@@ -1097,7 +1097,7 @@ export interface FirstSide {
   first: FirstThing;
   /** The league's rate weighted by their blue and red games; null with no games. */
   league: SidesBaseline | null;
-  /** The same for every other team in the comparison set; null under 2. */
+  /** The same over the comparison set's games the team did not play; null under 2. */
   league_clock: number | null;
   /** count = games they took it first; total = their games in scope. */
   took: Share;
@@ -1111,7 +1111,7 @@ export interface FirstTake {
   clock: number | null;
   /** The league's rate weighted by the team's side mix; null with no games. */
   league: SidesBaseline | null;
-  /** The same for every other team in the comparison set; null under 2. */
+  /** The same over the comparison set's games the team did not play; null under 2. */
   league_clock: number | null;
   /** count = games they took the game's first turret; total = games where someone did. */
   took: Share;
@@ -1125,9 +1125,9 @@ export interface Flag {
   count: number;
   /** The call, and the `kind` of its row in /api/accuracy (how sure the app is): after_win_red: after a win the team plays red; gd15, vision, wards_cleared, trait_*: a measure of the team (or the player `subject`) set apart from the league's. */
   kind: AccuracyKind;
-  /** The same count over every other team's games in the window; null for a measure. */
+  /** The same count over the window's games the team did not play; null for a measure. */
   league: Share | null;
-  /** The league's mean of the same measure (the player's role for trait_*); null for a count. */
+  /** The mean of the same measure (the player's role for trait_*) over the games the team did not play; null for a count, and under 2 such games. */
   league_value: number | null;
   /** The side the call is on (after_win_red: red); null when it has none. */
   side: Side | null;
@@ -1233,9 +1233,9 @@ export interface SideChoice {
   combos: Combo[];
   /** count = such games they picked first; total = such games. */
   first_pick: Share;
-  /** The same as first_pick over every other team in scope. */
+  /** The same as first_pick over such games in scope the team did not play. */
   league_first_pick: Share;
-  /** The same as red over every other team in scope. */
+  /** The same as red over such games in scope the team did not play. */
   league_red: Share;
   /** count = such games they played on red; total = such games. */
   red: Share;
@@ -1249,7 +1249,7 @@ export interface TeamRecord {
   blue: Share;
   /** count = wins; total = games. */
   games: Share;
-  /** count = blue-side wins; total = every other team's blue-side games in scope. */
+  /** count = blue-side wins; total = the games in scope the team did not play. */
   league_blue: Share;
   /** count = wins on red; total = games on red. */
   red: Share;
@@ -1272,7 +1272,7 @@ export interface Repeat {
   champion: string;
   /** pick, ban or first_pick (their first pick of a game). */
   kind: RepeatKind;
-  /** The same over every other team-game in scope. */
+  /** The same over the games in scope the team did not play, both sides. */
   league: Share;
   /** count = their games they did it; total = their games. */
   rate: Share;
@@ -1388,6 +1388,8 @@ export interface HistoryGame {
   date: string;
   /** The early plan against the game: herald, dragon and grubs; empty when the game has no objective record. */
   early: EarlyGoal[];
+  /** The team's jungle champion when its first scuttle or grub kill has a time (the games of `first_clears` in /objectives); null when unknown. */
+  first_clear: string | null;
   /** True when the team had first selection. */
   first_pick: boolean;
   /** Place in the series, 1-5. */
@@ -1410,6 +1412,17 @@ export interface HistoryGame {
   won: boolean;
 }
 
+export type HistoryHow = typeof HistoryHow[keyof typeof HistoryHow];
+
+
+export const HistoryHow = {
+  picked: 'picked',
+  banned: 'banned',
+  first_picked: 'first_picked',
+  banned_against: 'banned_against',
+  first_clear: 'first_clear',
+} as const;
+
 /**
  * One series of the team in the window, its games in play order.
  */
@@ -1418,7 +1431,7 @@ export interface HistorySeries {
   date: string;
   /** The event the series belongs to. */
   event: string;
-  /** The games in play order; with a cut (`champion`, `patch`, `player`, `side`, `result`) only those that match. */
+  /** The games in play order; with a cut (`champion`, `how`, `patch`, `player`, `side`, `game_number`, `result`) only those that match. */
   games: HistoryGame[];
   /** The series, `date-team-team`: the date of its first game and both team slugs in alphabetical order, `-2` and so on when the same pair met again that day. The `series` of /replay. */
   key: string;
@@ -1440,7 +1453,7 @@ export interface HistoryOut {
   games: number;
   /** Newest series first (ties by key); empty when the cuts leave none. */
   matches: HistorySeries[];
-  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `patch`, `player`, `side` and `result` it counts the games they leave. */
+  /** count = listed games the team won; total = listed games. After `opponent`, `champion`, `how`, `patch`, `player`, `side`, `game_number` and `result` it counts the games they leave. */
   record: Share;
   /** count = listed series the team won; total = listed series (those with a game left). */
   series_record: Share;
@@ -1452,7 +1465,7 @@ export interface HistoryOut {
  * Where the team's jungler starts, read against the league: league context first.
  */
 export interface Jungle {
-  /** That split: count = teamgames whose jungler started on the top half (at 95 s); total = teamgames with a known start. */
+  /** That split: count = teamgames whose jungler started on the top half (at 95 s); total = teamgames with a known start, both over the games the team did not play. */
   league: BySide;
   /** The team's latest home league split in scope. */
   split: string;
@@ -1820,7 +1833,7 @@ export interface Suggestion {
   action: SuggestionAction;
   /** The same count over the team's games against every other opponent, in the same unit (not the league's); null where no baseline is stored for it. */
   elsewhere?: Share | null;
-  /** The same count over every other team's games in the window, in the same unit; null where the row has no league count. */
+  /** The same count over the window's games the team did not play, in the same unit; null where the row has no league count. */
   league?: Share | null;
   /** count/total of the unit given: the team's own count behind it. */
   rate: Share;
@@ -1924,7 +1937,7 @@ export interface MatchupOut {
 export interface Turret {
   /** Median clock (seconds) when they did; null under 2. */
   clock: number | null;
-  /** count = league teamgames that destroyed it; total = league teamgames. */
+  /** count = teamgames that destroyed it; total = teamgames, both over the comparison set's games the team did not play. */
   league: Share;
   /** Median clock over those; null under 2. */
   league_clock: number | null;
@@ -1944,10 +1957,10 @@ export interface Turret {
 export interface Vision {
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
-  /** Mean over the comparison set. */
-  league_vision_per_min: number;
-  /** The team's mean over its games with a value. */
-  vision_per_min: number;
+  /** Mean over the comparison set's games the team did not play; null under 2. */
+  league_vision_per_min: number | null;
+  /** The team's mean over its games with a value; null under 2 games. */
+  vision_per_min: number | null;
 }
 
 /**
@@ -1970,10 +1983,10 @@ export interface VisionBefore {
 export interface WardsCleared {
   /** count = games with a value; total = the team's games in scope (10:00 or longer). */
   games: Share;
-  /** Mean over the team's latest event, other teams. */
-  league_wards_cleared_per_min: number;
-  /** The team's mean over its games with a value. */
-  wards_cleared_per_min: number;
+  /** Mean over the games of the team's latest event it did not play; null under 2. */
+  league_wards_cleared_per_min: number | null;
+  /** The team's mean over its games with a value; null under 2 games. */
+  wards_cleared_per_min: number | null;
 }
 
 /**
@@ -2266,14 +2279,18 @@ export type HistoryParams = {
   window?: string | null;
   /** Only series against this team, a slug from /api/teams. Unknown: 404; the team itself: 422 (`same_team`). With no games against it: an empty list. */
   opponent?: string | null;
-  /** Only games on this patch, e.g. "16.14". */
-  patch?: string | null;
   /** Only games where this champion was picked or banned by either team. */
   champion?: string | null;
+  /** With `champion`: only games where the team did this with it. `picked`, `banned`, `first_picked` and `banned_against` (the opponent banned it) are the games /habits counts; `first_clear` the games of `first_clears` in /objectives. */
+  how?: HistoryHow | null;
   /** Only this player's rows, a `players` value of /filters; one not played: empty lists, not an error. */
   player?: string | null;
+  /** Only games on this patch, e.g. "16.14". */
+  patch?: string | null;
   /** Only the team's games on this side. */
   side?: Side | null;
+  /** Only this game of the series, 1-5. */
+  game_number?: number | null;
   /** Only the team's games it won or lost. */
   result?: GameResult | null;
 };
@@ -2449,9 +2466,10 @@ export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse
 
 
 export const getAccuracyQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/accuracy`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof accuracy>>, ErrorOut>;
     }
 
 
@@ -2470,7 +2488,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
 }
 
 export type AccuracyQueryResult = NonNullable<Awaited<ReturnType<typeof accuracy>>>
@@ -2492,7 +2510,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2508,7 +2526,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2518,7 +2536,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2528,11 +2546,11 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> } {
 
   const queryOptions = getAccuracyQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2619,9 +2637,10 @@ export const champions = async ( options?: RequestInit): Promise<championsRespon
 
 
 export const getChampionsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/champions`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof champions>>, ErrorOut>;
     }
 
 
@@ -2640,7 +2659,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
 }
 
 export type ChampionsQueryResult = NonNullable<Awaited<ReturnType<typeof champions>>>
@@ -2662,7 +2681,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2678,7 +2697,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2688,7 +2707,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
 export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2698,11 +2717,11 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
 export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> } {
 
   const queryOptions = getChampionsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2796,9 +2815,10 @@ export const presence = async (params?: PresenceParams, options?: RequestInit): 
 
 
 export const getPresenceQueryKey = (params?: PresenceParams,) => {
-    return [
+    const queryKey = [
     `/api/champions/presence`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof presence>>, ErrorOut>;
     }
 
 
@@ -2817,7 +2837,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
 }
 
 export type PresenceQueryResult = NonNullable<Awaited<ReturnType<typeof presence>>>
@@ -2839,7 +2859,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -2855,7 +2875,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -2865,7 +2885,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
  params?: PresenceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -2875,11 +2895,11 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
  params?: PresenceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> } {
 
   const queryOptions = getPresenceQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2976,9 +2996,10 @@ export const laneCounters = async (champion: string,
 
 export const getLaneCountersQueryKey = (champion: string,
     params?: LaneCountersParams,) => {
-    return [
+    const queryKey = [
     `/api/champions/${champion}/lane-counters`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof laneCounters>>, ErrorOut>;
     }
 
 
@@ -2998,7 +3019,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: champion !== null && champion !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: champion !== null && champion !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
 }
 
 export type LaneCountersQueryResult = NonNullable<Awaited<ReturnType<typeof laneCounters>>>
@@ -3021,7 +3042,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3038,7 +3059,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3049,7 +3070,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
  champion: string,
     params?: LaneCountersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3060,11 +3081,11 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
  champion: string,
     params?: LaneCountersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> } {
 
   const queryOptions = getLaneCountersQueryOptions(champion,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3403,9 +3424,10 @@ export const health = async ( options?: RequestInit): Promise<healthResponse> =>
 
 
 export const getHealthQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/health`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof health>>, ErrorOut>;
     }
 
 
@@ -3424,7 +3446,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
 }
 
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>
@@ -3446,7 +3468,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3462,7 +3484,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3472,7 +3494,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3482,11 +3504,11 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> } {
 
   const queryOptions = getHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3573,9 +3595,10 @@ export const playerPlaces = async ( options?: RequestInit): Promise<playerPlaces
 
 
 export const getPlayerPlacesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/players`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof playerPlaces>>, ErrorOut>;
     }
 
 
@@ -3594,7 +3617,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
 }
 
 export type PlayerPlacesQueryResult = NonNullable<Awaited<ReturnType<typeof playerPlaces>>>
@@ -3616,7 +3639,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3632,7 +3655,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3642,7 +3665,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
 export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3652,11 +3675,11 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
 export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> } {
 
   const queryOptions = getPlayerPlacesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3743,9 +3766,10 @@ export const teams = async ( options?: RequestInit): Promise<teamsResponse> => {
 
 
 export const getTeamsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/teams`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof teams>>, ErrorOut>;
     }
 
 
@@ -3764,7 +3788,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
 }
 
 export type TeamsQueryResult = NonNullable<Awaited<ReturnType<typeof teams>>>
@@ -3786,7 +3810,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -3802,7 +3826,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -3812,7 +3836,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -3822,11 +3846,11 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> } {
 
   const queryOptions = getTeamsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3923,9 +3947,10 @@ export const economy = async (team: string,
 
 export const getEconomyQueryKey = (team: string,
     params?: EconomyParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/economy`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof economy>>, ErrorOut>;
     }
 
 
@@ -3945,7 +3970,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
 }
 
 export type EconomyQueryResult = NonNullable<Awaited<ReturnType<typeof economy>>>
@@ -3968,7 +3993,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -3985,7 +4010,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -3996,7 +4021,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
  team: string,
     params?: EconomyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -4007,11 +4032,11 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
  team: string,
     params?: EconomyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> } {
 
   const queryOptions = getEconomyQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4108,9 +4133,10 @@ export const filters = async (team: string,
 
 export const getFiltersQueryKey = (team: string,
     params?: FiltersParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/filters`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof filters>>, ErrorOut>;
     }
 
 
@@ -4130,7 +4156,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> }
 }
 
 export type FiltersQueryResult = NonNullable<Awaited<ReturnType<typeof filters>>>
@@ -4153,7 +4179,7 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4170,7 +4196,7 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4181,7 +4207,7 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
  team: string,
     params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4192,11 +4218,11 @@ export function useFilters<TData = Awaited<ReturnType<typeof filters>>, TError =
  team: string,
     params?: FiltersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> } {
 
   const queryOptions = getFiltersQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filters>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4293,9 +4319,10 @@ export const flags = async (team: string,
 
 export const getFlagsQueryKey = (team: string,
     params?: FlagsParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/flags`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof flags>>, ErrorOut>;
     }
 
 
@@ -4315,7 +4342,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
 }
 
 export type FlagsQueryResult = NonNullable<Awaited<ReturnType<typeof flags>>>
@@ -4338,7 +4365,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4355,7 +4382,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4366,7 +4393,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
  team: string,
     params?: FlagsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4377,11 +4404,11 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
  team: string,
     params?: FlagsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> } {
 
   const queryOptions = getFlagsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4486,9 +4513,10 @@ export const forecastRoute = async (team: string,
 
 export const getForecastRouteQueryKey = (team: string,
     params?: ForecastRouteParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/forecast`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof forecastRoute>>, ErrorOut>;
     }
 
 
@@ -4508,7 +4536,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
 }
 
 export type ForecastRouteQueryResult = NonNullable<Awaited<ReturnType<typeof forecastRoute>>>
@@ -4531,7 +4559,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -4548,7 +4576,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -4559,7 +4587,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
  team: string,
     params: ForecastRouteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -4570,11 +4598,11 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
  team: string,
     params: ForecastRouteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> } {
 
   const queryOptions = getForecastRouteQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4643,7 +4671,7 @@ export const getDraftHabitsUrl = (team: string,
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export const draftHabits = async (team: string,
@@ -4671,9 +4699,10 @@ export const draftHabits = async (team: string,
 
 export const getDraftHabitsQueryKey = (team: string,
     params?: DraftHabitsParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/habits`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof draftHabits>>, ErrorOut>;
     }
 
 
@@ -4693,7 +4722,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof draftHabits>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof draftHabits>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> }
 }
 
 export type DraftHabitsQueryResult = NonNullable<Awaited<ReturnType<typeof draftHabits>>>
@@ -4703,7 +4732,7 @@ export type DraftHabitsQueryError = ErrorOut
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -4716,11 +4745,11 @@ export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, 
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
@@ -4733,33 +4762,33 @@ export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, 
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
  team: string,
     params?: DraftHabitsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftHabits>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
- * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside every other team in the window. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
+ * Record, champions picked, banned and banned against them, first bans and picks, side and pick order choices, and how the main champions hold up by game of a Fearless series (`fearless`, the whole window only), beside the window's games the team did not play. History, never a forecast. With game_number or side, the answer is over those games only. The bans against one opponent are in `/matchup`.
  * @summary Show how one team drafts
  */
 export function useDraftHabits<TData = Awaited<ReturnType<typeof draftHabits>>, TError = ErrorOut>(
  team: string,
     params?: DraftHabitsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftHabits>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> } {
 
   const queryOptions = getDraftHabitsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof draftHabits>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4828,7 +4857,7 @@ export const getHistoryUrl = (team: string,
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export const history = async (team: string,
@@ -4856,9 +4885,10 @@ export const history = async (team: string,
 
 export const getHistoryQueryKey = (team: string,
     params?: HistoryParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/history`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof history>>, ErrorOut>;
     }
 
 
@@ -4878,7 +4908,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
 }
 
 export type HistoryQueryResult = NonNullable<Awaited<ReturnType<typeof history>>>
@@ -4888,7 +4918,7 @@ export type HistoryQueryError = ErrorOut
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4901,11 +4931,11 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
@@ -4918,33 +4948,33 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
  team: string,
     params?: HistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
- * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side` and `result` (won or lost) keep only the games that match; `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
+ * Series newest first, each with its date, opponent, score and games: side, result, picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` (picked or banned by either team), `patch`, `player` (a `players` value of /filters), `side`, `game_number` and `result` (won or lost) keep only the games that match. `how` says what the team did with `champion`: with the same window, side and game the list holds exactly the games a count of /habits holds. `player` with `champion` keeps the games he played that champion. Each game lists its draft steps, both teams in order. `record` and `series_record` count what is listed. History, never a forecast.
  * @summary List one team's series and games with their drafts
  */
 export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError = ErrorOut>(
  team: string,
     params?: HistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> } {
 
   const queryOptions = getHistoryQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5041,9 +5071,10 @@ export const lines = async (team: string,
 
 export const getLinesQueryKey = (team: string,
     params?: LinesParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/lines`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof lines>>, ErrorOut>;
     }
 
 
@@ -5063,7 +5094,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
 }
 
 export type LinesQueryResult = NonNullable<Awaited<ReturnType<typeof lines>>>
@@ -5086,7 +5117,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5103,7 +5134,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5114,7 +5145,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
  team: string,
     params: LinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5125,11 +5156,11 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
  team: string,
     params: LinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> } {
 
   const queryOptions = getLinesQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5229,9 +5260,10 @@ export const maps = async (team: string,
 export const getMapsQueryKey = (team: string,
     kind: MapKind,
     params?: MapsParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/maps/${kind}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof maps>>, ErrorOut>;
     }
 
 
@@ -5252,7 +5284,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
 }
 
 export type MapsQueryResult = NonNullable<Awaited<ReturnType<typeof maps>>>
@@ -5276,7 +5308,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5294,7 +5326,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5306,7 +5338,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
     kind: MapKind,
     params?: MapsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5318,11 +5350,11 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
     kind: MapKind,
     params?: MapsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> } {
 
   const queryOptions = getMapsQueryOptions(team,kind,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5419,9 +5451,10 @@ export const matchup = async (team: string,
 
 export const getMatchupQueryKey = (team: string,
     params?: MatchupParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/matchup`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof matchup>>, ErrorOut>;
     }
 
 
@@ -5441,7 +5474,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
 }
 
 export type MatchupQueryResult = NonNullable<Awaited<ReturnType<typeof matchup>>>
@@ -5464,7 +5497,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -5481,7 +5514,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -5492,7 +5525,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
  team: string,
     params: MatchupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -5503,11 +5536,11 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
  team: string,
     params: MatchupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> } {
 
   const queryOptions = getMatchupQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5604,9 +5637,10 @@ export const objectives = async (team: string,
 
 export const getObjectivesQueryKey = (team: string,
     params?: ObjectivesParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/objectives`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof objectives>>, ErrorOut>;
     }
 
 
@@ -5626,7 +5660,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
 }
 
 export type ObjectivesQueryResult = NonNullable<Awaited<ReturnType<typeof objectives>>>
@@ -5649,7 +5683,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -5666,7 +5700,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -5677,7 +5711,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
  team: string,
     params?: ObjectivesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -5688,11 +5722,11 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
  team: string,
     params?: ObjectivesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> } {
 
   const queryOptions = getObjectivesQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5789,9 +5823,10 @@ export const players = async (team: string,
 
 export const getPlayersQueryKey = (team: string,
     params?: PlayersParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/players`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof players>>, ErrorOut>;
     }
 
 
@@ -5811,7 +5846,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
 }
 
 export type PlayersQueryResult = NonNullable<Awaited<ReturnType<typeof players>>>
@@ -5834,7 +5869,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -5851,7 +5886,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -5862,7 +5897,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
  team: string,
     params?: PlayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -5873,11 +5908,11 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
  team: string,
     params?: PlayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> } {
 
   const queryOptions = getPlayersQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5967,9 +6002,10 @@ export const replay = async (team: string,
 
 export const getReplayQueryKey = (team: string,
     series: string,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/replay/${series}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof replay>>, ErrorOut>;
     }
 
 
@@ -5989,7 +6025,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
 }
 
 export type ReplayQueryResult = NonNullable<Awaited<ReturnType<typeof replay>>>
@@ -6012,7 +6048,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6029,7 +6065,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6040,7 +6076,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  team: string,
     series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6051,11 +6087,11 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  team: string,
     series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> } {
 
   const queryOptions = getReplayQueryOptions(team,series,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6152,9 +6188,10 @@ export const sheet = async (team: string,
 
 export const getSheetQueryKey = (team: string,
     params?: SheetParams,) => {
-    return [
+    const queryKey = [
     `/api/teams/${team}/sheet`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof sheet>>, ErrorOut>;
     }
 
 
@@ -6174,7 +6211,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
 }
 
 export type SheetQueryResult = NonNullable<Awaited<ReturnType<typeof sheet>>>
@@ -6197,7 +6234,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6214,7 +6251,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6225,7 +6262,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
  team: string,
     params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6236,11 +6273,11 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
  team: string,
     params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> } {
 
   const queryOptions = getSheetQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

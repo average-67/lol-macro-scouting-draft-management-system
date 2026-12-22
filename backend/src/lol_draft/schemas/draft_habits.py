@@ -14,7 +14,7 @@ class Record(Out):
     blue: Share = Field(description="count = wins on blue; total = games on blue.")
     red: Share = Field(description="count = wins on red; total = games on red.")
     league_blue: Share = Field(
-        description="count = blue-side wins; total = every other team's blue-side games in scope."
+        description="count = blue-side wins; total = the games in scope the team did not play."
     )
 
 
@@ -49,8 +49,8 @@ class ChampionStat(Out):
     champion: str = Field(description="Champion name.")
     picked: Share = Field(description="count = games they picked it; total = their games.")
     league: Share = Field(
-        description="count = teamgames in scope that picked it; total = teamgames in scope, other "
-        "teams."
+        description="count = teamgames in scope that picked it; total = teamgames in scope, both "
+        "over the games the team did not play."
     )
     won: Share = Field(description="count = games they won with it; total = games they picked it.")
     ban_impact: BanImpact | None = Field(
@@ -81,14 +81,16 @@ class Combo(Out):
     rate: Share = Field(
         description="count = their games that started this way; total = their games."
     )
-    league: Share = Field(description="The same over every other team-game in the same set.")
+    league: Share = Field(
+        description="The same over the set's games the team did not play, both sides."
+    )
     won: Share = Field(
         description="count = their games that started this way and that they won; total = their "
         "games "
         "that started this way. A record: no test shows it repeats."
     )
     league_won: Share = Field(
-        description="The same as won over every other team-game that started this way."
+        description="The same as won over the games the team did not play that started this way."
     )
 
 
@@ -102,9 +104,11 @@ class SideChoice(Out):
     first_pick: Share = Field(
         description="count = such games they picked first; total = such games."
     )
-    league_red: Share = Field(description="The same as red over every other team in scope.")
+    league_red: Share = Field(
+        description="The same as red over such games in scope the team did not play."
+    )
     league_first_pick: Share = Field(
-        description="The same as first_pick over every other team in scope."
+        description="The same as first_pick over such games in scope the team did not play."
     )
     combos: list[Combo] = Field(description="Side and pick order together, the four starts.")
 
@@ -115,7 +119,9 @@ class Repeat(Out):
     kind: RepeatKind = Field(description="pick, ban or first_pick (their first pick of a game).")
     champion: str = Field(description="Champion name.")
     rate: Share = Field(description="count = their games they did it; total = their games.")
-    league: Share = Field(description="The same over every other team-game in scope.")
+    league: Share = Field(
+        description="The same over the games in scope the team did not play, both sides."
+    )
 
 
 class GameNumberRow(Out):

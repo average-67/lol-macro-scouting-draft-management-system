@@ -29,6 +29,8 @@ export function KeyFindings({ h }: { h: HabitsOut }) {
   )
 }
 
+const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
+
 /** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
 type RepeatsListProps = { h: HabitsOut; limit?: number }
 
@@ -42,7 +44,7 @@ export function RepeatsList({ h, limit = 10 }: RepeatsListProps) {
         champion: r.champion,
         share: r.rate,
         league: r.league,
-        verb: kind === 'ban' ? 'banned' : 'picked',
+        how: HOW[kind],
       }))
   const groups = [
     ['Picks', tiles('pick'), 'bg-primary'],

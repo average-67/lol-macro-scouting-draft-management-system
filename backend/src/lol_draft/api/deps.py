@@ -6,6 +6,8 @@ from lol_draft.api.params import (  # noqa: TC001 - FastAPI reads these annotati
     ChampionName,
     GameNumber,
     HistoryChampion,
+    HistoryHowCut,
+    HistoryNumber,
     HistoryOpponent,
     HistoryPatch,
     HistoryResult,
@@ -24,7 +26,7 @@ from lol_draft.core.windows import ALL
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
-from lol_draft.schemas.enums import ErrorCode, GameResult, Role, Side
+from lol_draft.schemas.enums import ErrorCode, GameResult, HistoryHow, Role, Side
 
 if TYPE_CHECKING:
     from fastapi.dependencies.models import Dependant
@@ -44,6 +46,7 @@ FILTER_NAMES = frozenset(
         "role",
         "champion",
         "result",
+        "how",
         "league",
         "gone",
     }
@@ -106,6 +109,8 @@ class HistoryCut(NamedTuple):
     player: str | None = None
     side: Side | None = None
     result: GameResult | None = None
+    how: HistoryHow | None = None
+    game_number: int | None = None
 
 
 # the window defaults to every game: the meetings a coach looks for are not in the meta window
@@ -115,30 +120,55 @@ def history_filters(team: TeamPath, policy: Policy, window: WindowKey = None) ->
 
 class HistoryWho(NamedTuple):
     champion: str | None
+    how: HistoryHow | None
     player: str | None
-    side: Side | None
-    result: GameResult | None
 
 
 def history_who(
     champion: HistoryChampion = None,
+    how: HistoryHowCut = None,
     player: PlayerName = None,
-    side: SideOnly = None,
-    result: HistoryResult = None,
 ) -> HistoryWho:
-    return HistoryWho(champion, player, side, result)
+    if how and not champion:
+        raise InvalidInput(ErrorCode.invalid_request, field="how", reason="champion_required")
+    return HistoryWho(champion, how, player)
+
+
+class HistoryWhich(NamedTuple):
+    patch: str | None
+    side: Side | None
+    game_number: int | None
+    result: GameResult | None
+
+
+def history_which(
+    patch: HistoryPatch = None,
+    side: SideOnly = None,
+    game_number: HistoryNumber = None,
+    result: HistoryResult = None,
+) -> HistoryWhich:
+    return HistoryWhich(patch, side, game_number, result)
 
 
 def history_cut(
     team: TeamPath,
     policy: Policy,
     who: Annotated[HistoryWho, Depends(history_who)],
+    which: Annotated[HistoryWhich, Depends(history_which)],
     opponent: HistoryOpponent = None,
-    patch: HistoryPatch = None,
 ) -> HistoryCut:
     if opponent is not None:
         policy.pair(team, opponent)
-    return HistoryCut(opponent, who.champion, patch, who.player, who.side, who.result)
+    return HistoryCut(
+        opponent,
+        who.champion,
+        which.patch,
+        who.player,
+        which.side,
+        which.result,
+        who.how,
+        which.game_number,
+    )
 
 
 def part(game_number: GameNumber = None, side: SideFilter = None) -> Part:

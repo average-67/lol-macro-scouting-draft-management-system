@@ -115,3 +115,19 @@ def test_the_player_cut_and_the_steps(client: TestClient) -> None:
     step = every[0]["steps"][0]
     assert set(step) == {"seq", "kind", "team", "champion", "role"}
     assert client.get(URL, params={"result": "draw"}).status_code == 422
+
+
+def test_how_needs_a_champion_and_narrows_it(client: TestClient) -> None:
+    every = [g for m in _get(client)["matches"] for g in m["games"]]
+    first = _get(client, champion="Ahri", how="picked", side="red", game_number=2)
+    red = [g for g in every if g["side"] == "red" and g["number"] == 2 and "Ahri" in g["picks"]]
+    assert first["record"]["total"] == len(red) > 0
+    assert _get(client, champion="Ahri", how="banned_against")["record"]["total"] == sum(
+        "Ahri" in g["their_bans"] for g in every
+    )
+    alone = client.get(URL, params={"how": "picked"})
+    assert (alone.status_code, alone.json()) == (
+        422,
+        {"code": "invalid_request", "params": {"field": "how", "reason": "champion_required"}},
+    )
+    assert client.get(URL, params={"champion": "Ahri", "how": "x"}).status_code == 422

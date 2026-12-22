@@ -118,7 +118,7 @@ export function TargetBans({ h }: { h: HabitsOut }) {
           items={bans.map((c) => ({
             champion: c.champion,
             share: c.banned_against,
-            verb: 'banned against them:',
+            how: 'banned_against',
           }))}
         />
         <p className="mt-3 text-label text-faint">From their past games, against every opponent.</p>

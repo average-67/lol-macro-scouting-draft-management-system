@@ -55,7 +55,7 @@ def _weight(fitted: list[tuple[Called, float]]) -> float:
 def win_draft_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         seen = _draft_gaps(results(conn), picks(conn))
-    latest = max((c.season for c, _ in seen if c.season is not None), default=None)
+    latest = max((c.season for c, _ in seen if c.season), default=None)
     fitted = [(c, d) for c, d in seen if c.season != latest]
     scored = [(c, d) for c, d in seen if c.season == latest]
     if not fitted or not scored:

@@ -1,8 +1,11 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.schemas.enums import GameResult
+import pytest
+
+from lol_draft.core.part import WHOLE, Part
+from lol_draft.schemas.enums import GameResult, HistoryHow
 from lol_draft.schemas.enums import Side as Side_
-from lol_draft.services import history
+from lol_draft.services import draft_habits, history, objectives
 from support.build_db import BuildDb, Side
 
 if TYPE_CHECKING:
@@ -114,3 +117,62 @@ def test_games_carry_the_early_plan_and_what_happened(connect: Connect) -> None:
     assert herald[0] == (0, 0, True)  # g0: no game before it
     assert herald[-1] in {(10, 5, False), (10, 5, True)}  # g10, g11: games g0-g9 / g1-g10
     assert [h[0] for h in herald] == [*range(11), 10]
+
+
+FOE = ["Gnar", "Vi", "Syndra", "Xayah", "Rakan"]
+
+
+# team a picks Ahri twice (first pick once), bans her once; the opponent bans her once
+def _around_ahri() -> BuildDb:
+    db = BuildDb()
+    db.game(Side("a", P1), Side("b", P2), series="s1", number=1)
+    db.game(Side("a", ["Ahri", *P1[:2], *P1[3:]]), Side("b", P2), series="s1", number=2)
+    db.game(Side("a", FOE, bans=["Ahri"]), Side("b", P2), series="s2", number=1)
+    db.game(Side("b", P2, bans=["Ahri"]), Side("a", FOE), series="s2", number=2)
+    db.game(Side("a", FOE), Side("b", P1), series="s3", number=1)
+    return db
+
+
+@pytest.mark.parametrize("part", [WHOLE, Part(side=Side_.blue), Part(game_number=2)])
+def test_the_games_behind_a_draft_count_are_the_games_it_counts(
+    connect: Connect, part: Part
+) -> None:
+    conn = connect(_around_ahri())
+    out = history.build(conn, "a", "all", history.Names(SLUGS, history.series_keys(conn, SLUGS)))
+    habits = draft_habits.build(conn, "a", "all", part)
+    assert out is not None
+
+    def listed(champion: str, how: HistoryHow) -> int:
+        by = history.Cut(champion=champion, how=how, side=part.side, game_number=part.game_number)
+        return history.cut(out, by).record.total
+
+    for c in habits.champions:
+        assert listed(c.champion, HistoryHow.picked) == c.picked.count
+        assert listed(c.champion, HistoryHow.banned) == c.banned.count
+        assert listed(c.champion, HistoryHow.banned_against) == c.banned_against.count
+    for first in habits.first_picks:
+        assert listed(first.champion, HistoryHow.first_picked) == first.rate.count
+
+
+def test_without_how_a_champion_keeps_every_game_he_was_in(connect: Connect) -> None:
+    conn = connect(_around_ahri())
+    out = history.build(conn, "a", "all", history.Names(SLUGS, history.series_keys(conn, SLUGS)))
+    assert out is not None
+    assert history.cut(out, history.Cut(champion="Ahri")).record.total == 5
+    picked = history.cut(out, history.Cut(champion="Ahri", how=HistoryHow.picked))
+    assert picked.record.total == 2
+
+
+def test_the_games_behind_a_first_clear_are_the_games_it_counts(connect: Connect) -> None:
+    db = BuildDb()
+    db.game(Side("a", P1, takes=[("scuttle", 200)]), Side("b", P2), series="s1")
+    db.game(Side("a", P1), Side("b", P2), series="s2")
+    db.game(Side("a", P1, takes=[("grubs", 400)]), Side("b", P2), series="s3")
+    conn = connect(db)
+    out = history.build(conn, "a", "all", history.Names(SLUGS, history.series_keys(conn, SLUGS)))
+    found = objectives.build(conn, "a", "all")
+    assert out is not None
+    assert found is not None
+    (clear,) = found.first_clears
+    by = history.Cut(champion=clear.champion, how=HistoryHow.first_clear)
+    assert history.cut(out, by).record.total == clear.games == 2

@@ -21,7 +21,7 @@ def win_estimate_test(build: Engine) -> TestNote:
     with build.connect() as conn:
         rows = results(conn)
     called = [c for c in walk(rows) if c.ready]
-    latest = max((c.season for c in called if c.season is not None), default=None)
+    latest = max((c.season for c in called if c.season), default=None)
     if latest is None:
         return TestNote(key=CheckKey.win_estimate, evidence=Evidence.untested)
     scored = [c for c in called if c.season == latest]

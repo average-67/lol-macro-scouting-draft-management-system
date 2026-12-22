@@ -60,6 +60,9 @@ def known_ids(build: Engine) -> tuple[set[str], set[str]]:
         select(names.c.team),
         select(players.c.player),
     )
-    handles = select(players.c.name).distinct().where(players.c.name.is_not(None))
+    handles = union(
+        select(players.c.name).where(players.c.name.is_not(None)),
+        select(names.c.name).where(names.c.name.is_not(None)),
+    )
     with build.connect() as db:
         return set(db.execute(ids).scalars()), set(db.execute(handles).scalars())

@@ -122,6 +122,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
 }
 
 function Compare({ line }: { line: MacroLine }) {
+  if (line.team === null || line.league === null) return null
   return (
     <CompareBars
       name={line.name}

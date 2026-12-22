@@ -346,6 +346,15 @@ class HistoryKind(StrEnum):
     turrets = "turrets"
 
 
+# what the team did with a champion in a listed game; the same `how` filter as the VALORANT app
+class HistoryHow(StrEnum):
+    picked = "picked"
+    banned = "banned"
+    first_picked = "first_picked"
+    banned_against = "banned_against"
+    first_clear = "first_clear"
+
+
 class RepeatKind(StrEnum):
     pick = "pick"
     ban = "ban"

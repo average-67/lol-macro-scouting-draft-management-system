@@ -46,7 +46,7 @@ def flag_cells(rows: list[TeamGame]) -> tuple[dict[int, dict[str, list[float]]],
             teams.add(team)
             others = len(later) - n
             for r in (r for r in later if r.team == team):
-                cells = out[r.season]
+                cells = out[r.season or 0]
                 cell = cells.setdefault(r.series, [0.0, 0, 0.0, 0])
                 for c in flags:
                     cell[0] += c in r.named("ban")

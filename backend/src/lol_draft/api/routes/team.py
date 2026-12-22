@@ -127,8 +127,8 @@ def router() -> APIRouter:
         "Record, champions picked, banned and banned against them, first bans and picks, side and "
         "pick order choices, and how the main champions "
         "hold up by game of a Fearless series (`fearless`, the whole window only), beside "
-        f"every other team in the window. {HISTORY_NOTE} With game_number or side, the answer is "
-        "over those games only. The bans against one opponent are in `/matchup`.",
+        f"the window's games the team did not play. {HISTORY_NOTE} With game_number or side, the "
+        "answer is over those games only. The bans against one opponent are in `/matchup`.",
         response_description="The draft habits.",
     )
     def draft_habits(f: TeamFilters, part: PartFilter, answers: Answers) -> HabitsOut:
@@ -279,8 +279,10 @@ def _record_routes(r: APIRouter) -> None:
         "Series newest first, each with its date, opponent, score and games: side, result, "
         "picks and bans of both teams. `window` defaults to all games. `opponent`, `champion` "
         "(picked or banned by either team), `patch`, `player` (a `players` value of /filters), "
-        "`side` and `result` (won or lost) keep only the games that match; `player` with "
-        "`champion` keeps the games he played that champion. Each game lists its draft steps, "
+        "`side`, `game_number` and `result` (won or lost) keep only the games that match. `how` "
+        "says what the team did with `champion`: with the same window, side and game the list "
+        "holds exactly the games a count of /habits holds. `player` with `champion` keeps the "
+        "games he played that champion. Each game lists its draft steps, "
         "both teams in order. "
         "`record` and `series_record` count what is listed. "
         f"{HISTORY_NOTE}",

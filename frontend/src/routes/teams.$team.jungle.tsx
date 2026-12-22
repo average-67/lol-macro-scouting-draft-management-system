@@ -49,12 +49,14 @@ function Jungle() {
             Too few games to say where their jungler starts.
           </p>
         ))}
-      {o && <FirstClears list={o.first_clears} />}
+      {o && <FirstClears list={o.first_clears} window={o.window.key} />}
     </>
   )
 }
 
-function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
+type FirstClearsProps = { list: ObjectivesOut['first_clears']; window: string }
+
+function FirstClears({ list, window }: FirstClearsProps) {
   return (
     <Block
       className="mt-(--g)"
@@ -68,7 +70,7 @@ function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
           <TimelineStrip marks={clearMarks(list)} />
           <ul className="mt-3 divide-y divide-border">
             {list.map((c) => (
-              <ClearRow key={c.champion} c={c} />
+              <ClearRow key={c.champion} c={c} window={window} />
             ))}
           </ul>
         </>
@@ -77,7 +79,7 @@ function FirstClears({ list }: { list: ObjectivesOut['first_clears'] }) {
   )
 }
 
-function ClearRow({ c }: { c: FirstClear }) {
+function ClearRow({ c, window }: { c: FirstClear; window: string }) {
   return (
     <li
       className={cn(
@@ -88,7 +90,10 @@ function ClearRow({ c }: { c: FirstClear }) {
       <ChampionIcon name={c.champion} size={22} />
       <span className="font-medium">{c.champion}</span>
       <span className="ml-auto">{c.median_s === null ? 'too few games' : clock(c.median_s)}</span>
-      <HistoryPopover title={`Games with ${c.champion}`} extra={{ champion: c.champion }}>
+      <HistoryPopover
+        title={`First clears on ${c.champion}`}
+        extra={{ champion: c.champion, how: 'first_clear', window }}
+      >
         <span className="xn">{gamesLabel(c.games)}</span>
       </HistoryPopover>
     </li>

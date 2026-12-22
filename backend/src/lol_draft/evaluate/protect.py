@@ -43,7 +43,7 @@ def protect_cells(rows: list[TeamGame]) -> dict[int, Cells]:
             counts = Counter(c for p in past[-PROTECT_RECENT:] for c in p.picks.values())
             top = [c for c, k in ranked(counts)[:PROTECT_TOP] if k >= PROTECT_MIN_PICKS]
             for c in top:
-                cell = out.setdefault(r.season, {}).setdefault(r.series, [0.0, 0, 0.0, 0])
+                cell = out.setdefault(r.season or 0, {}).setdefault(r.series, [0.0, 0, 0.0, 0])
                 cell[0] += c in bans[r.game, r.opponent]
                 cell[1] += 1
                 cell[2] += recent[c] / sides_seen

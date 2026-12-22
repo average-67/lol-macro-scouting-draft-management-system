@@ -105,8 +105,11 @@ class Ratings:
     def side_only(self) -> float:
         return (sum(self.blue_won) + 1) / (len(self.blue_won) + 2)
 
-    # ratings fall back toward 1500 when a new season starts, before its first game is read
+    # ratings fall back toward 1500 when a new season starts, before its first game is read; a
+    # game without a season (0) starts none
     def enter(self, season: int) -> None:
+        if not season:
+            return
         if self.season is not None and season != self.season:
             for team, value in self.rating.items():
                 self.rating[team] = START + CARRY * (value - START)
