@@ -3,7 +3,6 @@ import type { AccuracyOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { shown, tabOfKind, TABS, tally } from '@/components/accuracy/accuracy-data'
 import { RecordCard, TabGroup } from '@/components/accuracy/accuracy-sections'
-import { ClaimLookup } from '@/components/accuracy/claim-lookup'
 import { Card } from '@/components/ui/card'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 
@@ -16,7 +15,6 @@ function Accuracy() {
       <PageHead title="Accuracy" />
       <Status pending={q.isPending} res={q.data} />
       {data && <Body r={data} />}
-      <ClaimLookup />
     </>
   )
 }
