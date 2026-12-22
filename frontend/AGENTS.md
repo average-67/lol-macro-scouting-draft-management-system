@@ -36,7 +36,7 @@ React and TypeScript web app for League of Legends draft coaches: Vite, TanStack
 
 ## Hosting
 
-The Railway image copies `dist/index.html` to `dist/404.html` (`../Dockerfile`). The API answers a deep link such as `/teams/cloud9-kia/draft` with that file and HTTP 404, and the router draws the page. Without the `cp` line every shared link breaks.
+The API serves the built app. A deep link such as `/teams/cloud9-kia/draft` gets `index.html` with status 200 (`_AppPages` in `../backend/src/lol_draft/api/app.py`), and the router draws the page.
 
 ## Commands
 
