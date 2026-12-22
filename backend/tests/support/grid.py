@@ -41,6 +41,7 @@ ROLE_FARM = {
 }
 _ids = itertools.count(1)
 CONTROL_WARD_ID = "item-control-ward"
+PURCHASES = {"Plated Steelcaps": 540, "Trinity Force": 700, "Sundered Sky": 1100}
 
 
 def new_id() -> str:
@@ -361,6 +362,28 @@ class FeedWriter:
             "seriesState": self._state(t, full=False),
         }
 
+    # every player buys boots and two finished items and uses his ultimate twice
+    def _builds(self) -> list[Json]:
+        steps = [("purchased-item", t, name) for name, t in PURCHASES.items()]
+        steps += [("used-ability", t, "any-r") for t in (450, 600)]
+        return [
+            {
+                "id": new_id(),
+                "type": f"player-{what}",
+                "action": what.split("-")[0],
+                "actor": {
+                    "type": "player",
+                    "id": player.pid,
+                    "state": {"teamId": self.g.team(side).tid},
+                },
+                "target": {"id": name, "state": {"id": name, "name": name}},
+                "seriesState": {"games": [{"id": self.g.gid, "clock": {"currentSeconds": t}}]},
+            }
+            for side in ("blue", "red")
+            for player in self.g.team(side).players
+            for what, t, name in steps
+        ]
+
     # a purchase names the item; the later loss (no name, like GRID) is the placement
     def _control_wards(self) -> list[Json]:
         out: list[Json] = []
@@ -505,6 +528,7 @@ class FeedWriter:
                     for side in ("blue", "red")
                     for p in g.team(side).players
                 )
+        out += self._builds()
         out += self._control_wards()
         out += self._actions()
         for side, count in g.dragons.items():

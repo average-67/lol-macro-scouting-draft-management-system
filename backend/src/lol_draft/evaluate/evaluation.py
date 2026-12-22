@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from lol_draft.dao.build_reads import Sources
 from lol_draft.dao.engine import BUILD_LIMIT, connect
 from lol_draft.evaluate.ban_impact import ban_impact_test
+from lol_draft.evaluate.builds import builds_tests
 from lol_draft.evaluate.draft_score import Report
 from lol_draft.evaluate.draft_walk import evaluate
 from lol_draft.evaluate.events import dragon_events_test
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
     from lol_draft.schemas.evaluation import Evaluation, TestNote
 
 # in the cache file's name: bump it when the tests change but the rows keep their shape
-EVALUATION_VERSION = 26
+EVALUATION_VERSION = 27
 
 type Stage = Callable[[Engine], Any]
 
@@ -71,6 +72,7 @@ STAGES: dict[str, Stage] = {
     "protect": _one(protect_test),
     "flags": _one(flags_test),
     "traits": traits_tests,
+    "builds": builds_tests,
 }
 log = logging.getLogger("lol_draft")
 EXTRA = frozenset({"roles"})  # what only `lol-draft evaluate` writes

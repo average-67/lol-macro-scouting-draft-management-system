@@ -12,6 +12,8 @@ from support.grid import exported_app, two_team_league
 A = "alpha-esports"
 SOLO = [
     "players",
+    "champions",
+    "items",
     "habits",
     "flags",
     "objectives",

@@ -11,6 +11,8 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 - `jungle.spec.ts`: Jungle (the games count opens and closes its list; the page has no filters panel).
 - `objectives.spec.ts`: Objectives (Side filter).
 - `maps.spec.ts`: Vision and fights (side and event buttons).
+- `champions.spec.ts`: Champions (picking a champion opens its card).
+- `items.spec.ts`: Items (first item chart, builds per player).
 - `economy.spec.ts`: Economy (Side filter).
 - `matchup.spec.ts`: Head to head (no-team prompt, picking and clearing the team).
 - `report.spec.ts`: Match report (opponent picker, print media renders without errors).

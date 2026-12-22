@@ -2,6 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
+from lol_draft.schemas.common import LevelClock
 from lol_draft.schemas.enums import AccuracyKind, Role
 from lol_draft.schemas.window import Windowed
 
@@ -105,6 +106,11 @@ class PlayerLine(Out):
     league_cs_per_min_15: float | None = Field(
         description="The players in the role over the comparison set's games the team did not "
         "play; null under 2 games."
+    )
+    levels: list[LevelClock] = Field(
+        default=[],
+        description="When they reached level 6, 11 and 16; empty without a game with in-game "
+        "detail.",
     )
 
 

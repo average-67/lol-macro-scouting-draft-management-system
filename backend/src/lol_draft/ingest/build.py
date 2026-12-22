@@ -54,6 +54,7 @@ READERS = (
     "ingest/rows.py",
     "ingest/timeline.py",
     "core/draft.py",
+    "core/ultimates.py",
 )
 
 

@@ -5,6 +5,24 @@ from lol_draft.schemas.base import Out
 from lol_draft.schemas.enums import Side, SuggestionAction, WhyCode
 
 
+class LevelClock(Out):
+    """When a player reached one level, beside the league in the role."""
+
+    level: int = Field(description="6, 11 or 16.")
+    clock: float | None = Field(
+        description="Median game clock (seconds) when they reached it, over the games they did; "
+        "null under 2."
+    )
+    league_clock: float | None = Field(
+        description="The same over the players in the role in the same leagues' games the team did "
+        "not play; null under 2."
+    )
+    games: Share = Field(
+        description="count = games they reached it; total = their games in scope with in-game "
+        "detail."
+    )
+
+
 class Suggestion(Out):
     """One ranked suggestion row: its subject, what to do, the team's own count behind it."""
 

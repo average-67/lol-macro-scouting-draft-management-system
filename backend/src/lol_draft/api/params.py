@@ -24,9 +24,9 @@ WindowKey = Annotated[
         description='One window: "all", a season year, an event slug or a patch range, bare '
         '("patches-16.12-16.15") or inside a season or an event ("2026~patches-16.12-16.15"), '
         "from `windows` and the available `ranges` in /api/teams/{team}/filters. None: on every "
-        "team route but objectives, economy and the maps the `meta` window of "
+        "team route but objectives, economy, items and the maps the `meta` window of "
         "/api/teams/{team}/filters when the team (and the opponent) has it, else the team's "
-        "latest season; those three, which need in-game detail, default to `all`. The answer's "
+        "latest season; those, which need in-game detail, default to `all`. The answer's "
         "`window` names the one used. Unknown: 404. The same parameter as the VALORANT app.",
         examples=["2026"],
     ),

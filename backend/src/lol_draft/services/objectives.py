@@ -33,6 +33,7 @@ from lol_draft.schemas.objectives import (
     WardsCleared,
 )
 from lol_draft.services import jungle
+from lol_draft.services.inhibitors import first_inhibitor
 from lol_draft.services.rows import latest_home, league_rows
 
 if TYPE_CHECKING:
@@ -376,6 +377,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Objec
         turrets=turrets(mine, league),
         first_turret=first_turret(mine, league),
         first_takes=first_takes(mine, league),
+        first_inhibitor=first_inhibitor(conn, window, s.mine, s.league),
         first_epic_by_9=first_epic_by_9(s.mine, s.league, s.clocks),
         first_clears=first_clears(s.mine, jungle_first_clears(conn, window)),
         dragon_share=dragon_share(s.mine, s.league),

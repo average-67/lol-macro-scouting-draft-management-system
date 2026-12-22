@@ -1,0 +1,99 @@
+import { useRef, useState } from 'react'
+import type { ChampionsOut, TeamChampion } from '@/api/generated'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Tip } from '@/components/shared/hint'
+import { Card } from '@/components/ui/card'
+import { useMedia } from '@/hooks/use-media'
+import { usePick } from '@/hooks/use-pick'
+import { greyClass, xOfN } from '@/lib/stats/count'
+import { cn } from '@/lib/utils'
+import { ChampionCard } from './champion-card'
+
+const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
+
+type RolePoolProps = {
+  role: string
+  list: TeamChampion[]
+  open: string
+  onPick: (champion: string) => void
+}
+
+function RolePool({ role, list, open, onPick }: RolePoolProps) {
+  const [all, setAll] = useState(false)
+  const shown = useMedia('(min-width: 1024px)') ? 12 : 8
+  return (
+    <section aria-label={role} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
+      <h2 className="pt-2 text-label font-medium text-muted-foreground capitalize">{role}</h2>
+      <ul className="flex flex-wrap gap-1.5">
+        {(all ? list : list.slice(0, shown)).map((c) => (
+          <li key={c.champion}>
+            <Tip tip={`${c.champion}: picked in ${xOfN(c.picked)}`}>
+              <button
+                type="button"
+                aria-pressed={open === c.champion}
+                aria-label={`${c.champion}, ${role}, ${xOfN(c.picked)}`}
+                onClick={() => onPick(c.champion)}
+                className={cn(
+                  'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                  open === c.champion && 'bg-accent-tint',
+                  greyClass(c.picked),
+                )}
+              >
+                <ChampionIcon name={c.champion} size={44} />
+                {c.picked.count}
+              </button>
+            </Tip>
+          </li>
+        ))}
+        {list.length > shown && (
+          <li className="self-center">
+            <button
+              type="button"
+              aria-expanded={all}
+              onClick={() => setAll(!all)}
+              className="px-2 py-1.5 text-label text-brand-2 underline-offset-2 hover:underline"
+            >
+              {all ? 'Fewer' : `${list.length - shown} more`}
+            </button>
+          </li>
+        )}
+      </ul>
+    </section>
+  )
+}
+
+export function ChampionsBody({ c }: { c: ChampionsOut }) {
+  const { pick, setPick } = usePick()
+  const card = useRef<HTMLDivElement>(null)
+  const show = (champion: string) => {
+    setPick(champion)
+    requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest' }))
+  }
+  const open = c.champions.some((x) => x.champion === pick) ? pick! : c.champions[0].champion
+  const groups = [...ROLES, null]
+    .map((role) => ({ role, list: c.champions.filter((x) => (x.role ?? null) === role) }))
+    .filter((g) => g.list.length > 0)
+  return (
+    <>
+      <Card className="mt-(--g) grid gap-4 p-(--g)">
+        <p className="text-label text-faint">Under each icon: games picked, of {c.games}</p>
+        {groups.map((g) => (
+          <RolePool
+            key={g.role}
+            role={g.role ?? 'Role unknown'}
+            list={g.list}
+            open={open}
+            onPick={show}
+          />
+        ))}
+      </Card>
+      <div ref={card} className="scroll-mt-4 scroll-mb-4">
+        {c.champions
+          .filter((x) => x.champion === open)
+          .map((x) => (
+            <ChampionCard key={`${x.champion}-${x.role}`} c={x} />
+          ))}
+      </div>
+    </>
+  )
+}

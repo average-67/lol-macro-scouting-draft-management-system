@@ -3,7 +3,7 @@ import { useChampions } from '@/api/generated'
 import { cn } from '@/lib/utils'
 
 // shortcut: one pinned Data Dragon version for every icon, spell and the map; read the latest from versions.json when patches matter.
-const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
+export const CDN = 'https://ddragon.leagueoflegends.com/cdn/16.24.1'
 export const DDRAGON = `${CDN}/img/champion`
 /** Summoner's Rift, the map behind Vision and fights and its Start tile. */
 export const MAP_IMAGE = `${CDN}/img/map/map11.png`
@@ -72,10 +72,9 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
 
 type Spell = { name: string; image: { full: string } }
 
-/** Passive and the four abilities of one champion, from Data Dragon; names on hover. */
-export function Spells({ name, size = 28 }: { name: string; size?: number }) {
+function useSpells(name: string) {
   const id = useIconId(name)
-  const q = useQuery({
+  return useQuery({
     queryKey: ['ddragon-champion', id],
     enabled: !!id,
     staleTime: Infinity,
@@ -87,15 +86,22 @@ export function Spells({ name, size = 28 }: { name: string; size?: number }) {
         ...d.spells.map((s) => ({ ...s, src: `${CDN}/img/spell/${s.image.full}` })),
       ]
     },
-  })
+  }).data
+}
+
+type SpellsProps = { name: string; size?: number; ultimate?: boolean }
+
+/** Passive and the four abilities of one champion, or its ultimate alone, from Data Dragon; names on hover. */
+export function Spells({ name, size = 28, ultimate }: SpellsProps) {
+  const spells = useSpells(name)?.map((s, i) => ({ ...s, key: ['Passive', 'Q', 'W', 'E', 'R'][i] }))
   return (
     <span className="flex gap-1">
-      {q.data?.map((s, i) => (
+      {(ultimate ? spells?.slice(-1) : spells)?.map((s) => (
         <img
           key={s.src}
           src={s.src}
           alt={s.name}
-          title={`${['Passive', 'Q', 'W', 'E', 'R'][i]}: ${s.name}`}
+          title={`${s.key}: ${s.name}`}
           width={size}
           height={size}
           className="rounded-sm"

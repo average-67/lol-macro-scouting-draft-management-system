@@ -7,10 +7,10 @@ import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { percent, xOfN } from '@/lib/stats/count'
 import { solid } from '@/lib/stats/shapes'
-import { clock } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
-import { TurretTable, VisionBeforeTable, VisionTable } from './objectives-tables'
+import { TurretTable, VisionBeforeTable } from './objectives-tables'
 import { EarlyLanes } from './early-lanes'
+import { FirstInhibitor } from './first-inhibitor'
 import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
 
@@ -71,15 +71,17 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Grid2>
         <Block
           title="Early plan"
-          sub="Median time they take each first objective (filled), beside the league's (hollow), over the games they took it first"
+          sub="Median time they take each first objective (filled), beside the league's (hollow), over the games of 10:00 or longer they took it first"
         >
           <EarlyLanes marks={earlyMarks(o)} />
         </Block>
+        <Block
+          title="First inhibitor"
+          sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. Bigger dots mean more games; their base is drawn bottom left on both sides. A record, not a forecast."
+        >
+          <FirstInhibitor first={o.first_inhibitor} />
+        </Block>
       </Grid2>
-      <p className="mt-2 text-label text-faint">
-        Games of 10:00 or longer, against the league's teams. Median first turret{' '}
-        {clock(o.first_turret.clock)}, the league {clock(o.first_turret.league_clock)}
-      </p>
 
       <Grid2>
         <Block
@@ -115,14 +117,22 @@ export function Body({ o }: { o: ObjectivesOut }) {
 
       <TurretTable turrets={o.turrets} />
       <FirstsBySide firsts={firsts} />
-      <VisionTable o={o} />
       <VisionBeforeTable rows={o.vision_before ?? []} />
     </>
   )
 }
 
 function Compare({ line }: { line: MacroLine }) {
-  if (line.team === null || line.league === null) return null
+  if (line.team === null) return null
+  if (line.league === null)
+    return (
+      <li className="flex items-baseline justify-between gap-3">
+        <span>
+          {line.name} <span className="font-medium">{line.teamText ?? line.fmt(line.team)}</span>
+        </span>
+        <span className="xn">{xOfN(line.games, line.unit)}</span>
+      </li>
+    )
   return (
     <CompareBars
       name={line.name}

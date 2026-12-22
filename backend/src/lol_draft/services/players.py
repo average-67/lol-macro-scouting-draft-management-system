@@ -9,6 +9,7 @@ from lol_draft.core.windows import ALL
 from lol_draft.schemas.enums import PoolSource, Role
 from lol_draft.schemas.players import Player, PlayersOut, PoolChampion
 from lol_draft.services import traits
+from lol_draft.services.levels import Levels
 from lol_draft.services.pools import OPEN, ban_states
 from lol_draft.services.rows import careers, player_rows_by
 
@@ -102,6 +103,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
 
     states = ban_states(conn)
     found = traits.table(conn, window)
+    levels = Levels(conn, team, window)
     everyone_by_player = player_rows_by(conn, ALL, "player")
 
     def player(p: str, role: str | None, *, lined: bool = False) -> Player:
@@ -110,7 +112,10 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Playe
         if lined and role:
             seen = [r for r in mine if r["detail"]]  # traits read in-game detail: GRID games only
             out = out.model_copy(
-                update={"traits": traits.of_player(seen, role, team, found, len(seen))}
+                update={
+                    "traits": traits.of_player(seen, role, team, found, len(seen)),
+                    "levels": levels.of(role, seen),
+                }
             )
         if p in new:
             joined = min(r["started_at"] for r in everything if r["player"] == p)

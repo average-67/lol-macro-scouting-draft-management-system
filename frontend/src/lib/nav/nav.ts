@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Boxes,
   Castle,
   Coins,
   Eye,
@@ -8,6 +9,7 @@ import {
   Search,
   Swords,
   Trees,
+  UserRound,
   Users,
 } from 'lucide-react'
 import { searchFor, type PageSearch } from './page-search'
@@ -16,6 +18,8 @@ const START = '/teams/$team'
 const PAGES = [
   'draft',
   'players',
+  'champions',
+  'items',
   'jungle',
   'objectives',
   'maps',
@@ -45,6 +49,20 @@ const DRAFT = {
   brief: 'Bans and picks to expect',
   icon: Swords,
 } as const
+const CHAMPIONS = {
+  to: '/teams/$team/champions',
+  label: 'Champions',
+  sub: 'How they play each champion: side, order, items and partners',
+  brief: 'How they play each one',
+  icon: UserRound,
+} as const
+const ITEMS = {
+  to: '/teams/$team/items',
+  label: 'Items',
+  sub: 'What each player builds first, and when',
+  brief: 'First items and when',
+  icon: Boxes,
+} as const
 const REPORT = {
   to: '/teams/$team/report',
   label: 'Match report',
@@ -53,15 +71,16 @@ const REPORT = {
   icon: FileText,
 } as const
 
-export const FEATURED = [DRAFT, REPORT] as const
+export const FEATURED = [DRAFT, CHAMPIONS, ITEMS, REPORT] as const
 
 export const NAV = [
-  { group: 'Highlighted', items: [DRAFT, REPORT] },
   {
     group: 'Team',
     items: [
       { to: START, label: 'Start', brief: 'The team at a glance', icon: House },
       { to: '/teams/$team/players', label: 'Players', brief: 'Who plays what', icon: Users },
+      CHAMPIONS,
+      ITEMS,
       { to: '/teams/$team/economy', label: 'Economy', brief: 'Gold and lanes', icon: Coins },
     ],
   },
@@ -91,6 +110,7 @@ export const NAV = [
   {
     group: 'Next opponent',
     items: [
+      DRAFT,
       {
         to: '/teams/$team/matchup',
         label: 'Head to head',

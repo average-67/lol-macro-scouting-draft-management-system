@@ -38,7 +38,7 @@ Most answers are looked up by feature, team, window, opponent and slice (a side 
 | `patches-16.14-16.15` | a patch range |
 | `2026~patches-16.14-16.15` | a patch range inside a season or an event |
 
-`GET /api/teams/{team}/filters` lists the windows a team has. With no `window`, draft answers use the team's latest patches, back to 10 games. Objectives, economy and maps use `all`, because recent patches are mostly result-only games.
+`GET /api/teams/{team}/filters` lists the windows a team has. With no `window`, draft answers use the team's latest patches, back to 10 games. Objectives, economy, items and maps use `all`, because recent patches are mostly result-only games.
 
 ## Errors
 

@@ -17,6 +17,7 @@ from lol_draft.schemas.economy import (
     RoleLane,
 )
 from lol_draft.schemas.enums import Role, Trend
+from lol_draft.services.levels import Levels
 from lol_draft.services.objectives import K, Mean, Scope, line
 
 if TYPE_CHECKING:
@@ -95,7 +96,7 @@ def _cs(rows: list[Row]) -> float | None:
     return round(fmean(values), 2) if len(values) >= MIN_MEAN else None
 
 
-def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
+def players(mine: list[Row], league: list[Row], team: str, levels: Levels) -> list[PlayerLine]:
     out = []
     for role in ROLES:
         in_role = [p for p in mine if p["team"] == team and p["role"] == role]
@@ -112,6 +113,7 @@ def players(mine: list[Row], league: list[Row], team: str) -> list[PlayerLine]:
                 games=len(own),
                 cs_per_min_15=_cs(own),
                 league_cs_per_min_15=_cs(base),
+                levels=levels.of(role, own),
             )
         )
     return out
@@ -170,7 +172,7 @@ def build(conn: Connection, team: str, window: str, part: Part = WHOLE) -> Econo
         control_wards=control_wards(s.mine, s.league),
         outer_plates=outer_plates(s.mine, s.league),
         roles=lanes(_in(seats, s.rows), s.mine, team),
-        players=players(_in(seats, s.mine), _in(seats, s.league), team),
+        players=players(_in(seats, s.mine), _in(seats, s.league), team, Levels(conn, team, window)),
     )
 
 

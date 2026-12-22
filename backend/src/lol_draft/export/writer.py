@@ -32,9 +32,11 @@ from lol_draft.schemas.enums import CheckKey, Feature, MapKind
 from lol_draft.schemas.evaluation import Evaluation, TestNote
 from lol_draft.services import (
     accuracy,
+    champions,
     draft_habits,
     economy,
     history,
+    items,
     maps,
     matchup,
     objectives,
@@ -124,6 +126,8 @@ class Exporter:
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
             Feature.players: self._players,
+            Feature.champions: self._whole(champions.build),
+            Feature.items: self._whole(items.build),
             Feature.habits: self._draft_habits,
             Feature.objectives: self._macro(objectives.build),
             Feature.economy: self._macro(economy.build),
@@ -309,6 +313,13 @@ class Exporter:
             return _dump(build(self.conn, self.ids[team], window, part))
 
         return build_macro
+
+    # one answer per window, with no slice
+    def _whole(self, build: Callable[[Connection, str, str], BaseModel | None]) -> Builder:
+        def build_whole(team: str, window: str, _opponent: str, _part: Part) -> object:
+            return _dump(build(self.conn, self.ids[team], window))
+
+        return build_whole
 
     # the whole game is the answer; each phase is stored beside it under "phase:<phase>", also
     # when it keeps no cell (the client greys it)

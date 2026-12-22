@@ -230,6 +230,71 @@ def jungle_first_clears(conn: Connection, window: str) -> dict[tuple[str, str], 
     return out
 
 
+type PlayerGame = tuple[str, str]  # game, player
+type Purchase = tuple[int, str, str, str]  # seconds, item, Data Dragon id, "finished" or "boots"
+
+
+# the rows of one per-player event table in the window's games, by (game, player)
+def _of_players(
+    conn: Connection,
+    window: str,
+    table: Table,
+    columns: tuple[str, ...],
+    *where: ColumnElement[bool],
+) -> dict[PlayerGame, list[Any]]:
+    query = (
+        select(table.c.game, table.c.player, *(table.c[c] for c in columns))
+        .join_from(table, games, table.c.game == games.c.game)
+        .where(in_window(conn, window), Sources.of(games), Sources.of(table), *where)
+        .order_by(table.c.game, table.c.player, *(table.c[c] for c in columns))
+    )
+    out: dict[PlayerGame, list[Any]] = defaultdict(list)
+    for game, player, *values in conn.execute(query).fetchall():
+        out[game, player].append(tuple(values))
+    return out
+
+
+# the finished items and boots a player bought, in order
+def purchases(conn: Connection, window: str) -> dict[PlayerGame, list[Purchase]]:
+    trades = bs.item_trades
+    where = (trades.c.kind == "bought", trades.c.item_kind.is_not(None), trades.c.t.is_not(None))
+    return _of_players(conn, window, trades, ("t", "item", "item_id", "item_kind"), *where)
+
+
+def runes_seen(conn: Connection, window: str) -> dict[PlayerGame, list[tuple[str]]]:
+    held = bs.items_held
+    return _of_players(conn, window, held, ("rune",), held.c.rune.is_not(None))
+
+
+def ultimates_used(conn: Connection, window: str) -> dict[PlayerGame, list[tuple[int]]]:
+    return _of_players(conn, window, bs.ultimates, ("t",))
+
+
+# (level, seconds) of the levels asked for
+def level_clocks(
+    conn: Connection, window: str, levels: tuple[int, ...]
+) -> dict[PlayerGame, list[tuple[int, int]]]:
+    ups = bs.level_ups
+    return _of_players(conn, window, ups, ("level", "t"), ups.c.level.in_(levels))
+
+
+# the first inhibitor that fell in each game: (seconds, lane, the team that took it)
+@per_run
+@cache
+def first_inhibitors(conn: Connection, window: str) -> dict[str, tuple[int, str, str]]:
+    falls = bs.inhibitors
+    query = (
+        select(falls.c.game, falls.c.t, falls.c.lane, falls.c.team)
+        .join_from(falls, games, falls.c.game == games.c.game)
+        .where(in_window(conn, window), Sources.of(games), Sources.of(falls))
+        .order_by(falls.c.game, falls.c.t, falls.c.lane)
+    )
+    out: dict[str, tuple[int, str, str]] = {}
+    for game, t, lane, team in conn.execute(query).fetchall():
+        out.setdefault(game, (int(t), lane, team))
+    return out
+
+
 # a team's takes of the kinds `vision_before` counts and its Control Ward placements, both by
 # (game, team): takes as (kind, seconds), placements as (seconds, x, y) in its own view
 @per_run
