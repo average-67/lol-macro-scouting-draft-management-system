@@ -21,7 +21,7 @@ export function RepeatsList({ h }: RepeatsListProps) {
       }))
   const groups = [
     ['Picks', tiles('pick'), 'bg-primary'],
-    ['Bans', tiles('ban'), 'bg-chart-3'],
+    ['Bans', tiles('ban'), 'bg-chart-2'],
     ['First picks', tiles('first_pick'), 'bg-primary'],
   ] as const
   return (

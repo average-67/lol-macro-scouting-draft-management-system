@@ -212,7 +212,7 @@ export function MapPanel(p: MapProps) {
               max={diffMax}
               radius={heatRadius(p.grid)}
               detail={zoom.detail}
-              ramp={['var(--chart-3)', 'var(--chart-1)', 'var(--foreground)']}
+              ramp={['var(--chart-2)', 'var(--chart-1)', 'var(--foreground)']}
             />
             <HeatLayer
               points={fewer}

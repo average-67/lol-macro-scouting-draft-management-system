@@ -49,10 +49,10 @@ export function TimelineStrip({
   return (
     <figure>
       <svg viewBox={`0 0 ${W} 60`} width="100%" role="group" aria-label={title ?? a.title}>
-        <line x1={15} x2={W - 15} y1={25} y2={25} stroke="var(--chart-3)" />
+        <line x1={15} x2={W - 15} y1={25} y2={25} stroke="var(--chart-2)" />
         {ticks.map((s) => (
           <g key={s}>
-            <line x1={px(s)} x2={px(s)} y1={20} y2={30} stroke="var(--chart-3)" />
+            <line x1={px(s)} x2={px(s)} y1={20} y2={30} stroke="var(--chart-2)" />
             <text x={px(s)} y={46} textAnchor="middle" fontSize={9} fill="var(--faint)">
               {tickText(s)}
             </text>

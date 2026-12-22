@@ -37,7 +37,7 @@ export function PairedBars({
             <Bar name={withLabel} s={r.with} unit={unit} tone="bg-primary" />
           </span>
           <span className={`grid gap-1 ${greyClass(r.without)}`}>
-            <Bar name={withoutLabel} s={r.without} unit={unit} tone="bg-chart-3" />
+            <Bar name={withoutLabel} s={r.without} unit={unit} tone="bg-chart-2" />
           </span>
         </li>
       ))}

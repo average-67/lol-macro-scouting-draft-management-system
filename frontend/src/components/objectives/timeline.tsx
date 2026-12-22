@@ -65,7 +65,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
               <text x={0} y={cy + 4} className="fill-foreground text-[12px]">
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>
-              {dot(t.league_clock_s, 'stroke-chart-3', 'league', t.league, true)}
+              {dot(t.league_clock_s, 'stroke-chart-2', 'league', t.league, true)}
               {dot(t.lost_clock_s, 'fill-negative', 'they lose theirs', t.lost)}
               {dot(t.clock_s, 'fill-chart-1', 'they take it', t.took)}
             </g>
@@ -78,7 +78,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
           They destroy it
         </span>
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-chart-3" />
+          <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-chart-2" />
           League
         </span>
         <span>

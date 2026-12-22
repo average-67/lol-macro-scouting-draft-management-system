@@ -6,7 +6,7 @@ import { Tip } from './hint'
 import { Share as ShareText } from './share'
 import { Card } from '@/components/ui/card'
 
-export const HATCH = 'repeating-linear-gradient(45deg, var(--chart-3) 0 3px, transparent 3px 6px)'
+export const HATCH = 'repeating-linear-gradient(45deg, var(--chart-2) 0 3px, transparent 3px 6px)'
 
 export const KpiStrip = ({ children }: { children: ReactNode }) => (
   <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-flow-col lg:auto-cols-fr">

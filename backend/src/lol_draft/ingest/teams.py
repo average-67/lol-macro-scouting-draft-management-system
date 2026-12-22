@@ -5,7 +5,15 @@ from lol_draft.dao.profiles import DATA
 
 type Tables = dict[str, list[dict[str, Any]]]
 
-ID_COLUMNS = ("team", "blue", "red", "winner", "first_pick_team")
+ID_COLUMNS = (
+    "team",
+    "blue",
+    "red",
+    "winner",
+    "first_pick_team",
+    "killer_team",
+    "victim_team",
+)
 
 
 def liquipedia_names() -> dict[str, str]:

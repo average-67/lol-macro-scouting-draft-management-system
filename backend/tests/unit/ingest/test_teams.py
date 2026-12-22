@@ -14,6 +14,7 @@ def tables() -> dict[str, list[dict]]:
             {"game": "g1", "blue": "1", "red": "3", "winner": "3", "first_pick_team": "1"},
         ],
         "draft": [{"game": "g1", "team": "3"}],
+        "kills": [{"game": "g1", "killer_team": "3", "victim_team": "1"}],
         "players": [],
     }
 
@@ -35,6 +36,7 @@ def test_ids_that_end_with_one_name_are_one_team() -> None:
         "first_pick_team": "1",
     }
     assert t["draft"] == [{"game": "g1", "team": "2"}]
+    assert t["kills"] == [{"game": "g1", "killer_team": "2", "victim_team": "1"}]
 
 
 def test_every_name_maps_to_a_name() -> None:

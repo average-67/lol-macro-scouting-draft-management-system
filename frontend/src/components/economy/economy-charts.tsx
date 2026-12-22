@@ -19,7 +19,7 @@ export function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
               <span
                 className="bar-fill absolute h-full"
                 style={{
-                  background: r.gold_diff_15 >= 0 ? 'var(--chart-3)' : 'var(--side-2)',
+                  background: r.gold_diff_15 >= 0 ? 'var(--chart-2)' : 'var(--side-2)',
                   width: `${(50 * Math.abs(r.gold_diff_15)) / max}%`,
                   [r.gold_diff_15 >= 0 ? 'left' : 'right']: '50%',
                   transformOrigin: r.gold_diff_15 >= 0 ? 'left' : 'right',
