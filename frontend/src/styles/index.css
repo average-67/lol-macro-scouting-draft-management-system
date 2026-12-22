@@ -223,6 +223,8 @@ html[data-game="lol"][data-theme="light"] {
   color-scheme: light;
 }
 
+[data-mark="v"] { --brand: #ff5a66; }
+[data-theme="light"] [data-mark="v"] { --brand: #a82636; }
 .logo-light { display: none; }
 [data-theme="light"] .logo-dark { display: none; }
 html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(:is(input, textarea):focus)) { outline: none !important; }

@@ -202,6 +202,7 @@ export function ScopeMark({
   return (
     <span
       ref={box}
+      data-mark={letter}
       className={`relative inline-block shrink-0 ${className ?? ''}`}
       style={{ width: size, height: size }}
     >
