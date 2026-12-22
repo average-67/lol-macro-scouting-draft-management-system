@@ -50,6 +50,12 @@ An Elo rating over results plus the side. It shows only when both teams have 10 
 
 `ingest` reports Fearless repeats, drafts where events and `draftActions` disagree, and games GRID rolled back. `draftActions` wins, because in every disagreement it was the events that missed steps.
 
+## Items, ultimates and inhibitors
+
+- A finished item is built from parts, costs at least 1,500 gold and builds into nothing the shop sells. Boots and support quest items are not finished items. The list comes from Data Dragon (`data/items.json`, written by `backend/scripts/fetch_items.py`).
+- An undone purchase is dropped. A sold item keeps its purchase and gets a sale.
+- Presses of R within 20 seconds are one ultimate. Fourteen champions have no count, because their R changes form, is a stance or a charge, or is ready again within seconds (`NO_ULTIMATE_COUNT`).
+
 ## GRID Open Access as a second source
 
 It has about nine times as many games, without in-game detail. Its rows share the tables of the starter data and carry a `source`. The default stays `grid`, so adding them changes no answer until someone asks for it. Where both sources hold a game, results matched in 1,695 of 1,695.

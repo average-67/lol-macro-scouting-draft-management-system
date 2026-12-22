@@ -57,7 +57,10 @@ Every error is `{"code": "...", "params": {...}}`.
 - An event type reads `actor-action-target`. A `!` before the action reverses an earlier event, as in `player-!purchased-item`.
 - Count only games with `session_valid = True`. IDs are strings.
 - `draftActions` is the source for picks and bans; events are the fallback.
-- There are no roles and no ward events. Roles are inferred from play, wards from inventory.
+- There is no role field and there are no ward events. Roles are inferred from play, wards from inventory. From season 2026 on, a lane quest item names the role of most players, bot laners aside (`items_held.quest_role`); it checks the inferred role and does not replace it.
+- Only purchases and sales of items are events. Parts used up, items that turn into others and items a rune hands out show in full states alone, minutes apart, so their time means "by then".
+- Every `player-used-ability` seen is an ultimate, once per press of R. There are no fields for runes or summoner spells.
+- An inhibitor is a `fortifier`.
 
 ## MCP server
 
