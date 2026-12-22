@@ -14,7 +14,7 @@ The GRID licence forbids sharing the data (3(a)) and allows results, statistics 
 
 - Teams are slugs and players are public handles.
 - Positions are snapped to a map grid of at most 20 by 20.
-- The leak scan fails the export on a GRID ID, a UUID, an ID column or a finer grid.
+- The leak scan fails the export on a GRID ID, a UUID, an ID column, a raw position or a place off the map grid.
 - Until 2026-12-14 we also hid any number that rested on one game. The licence never asked for that, and it cost coaches data, so it was dropped.
 
 ## Small samples

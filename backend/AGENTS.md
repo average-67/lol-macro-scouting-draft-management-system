@@ -53,7 +53,7 @@ Shared by all: `core/`, `dao/`, `schemas/`, `services/`; `cli.py` and `jobs.py` 
 - Windows are patches, splits, events and seasons, never day counts.
 - The API returns values and codes, never verdict text; the client writes the words.
 - No GRID IDs in any response: teams and players by name slug, series by `date-team-team` keys.
-- A rate over one game is served like any other, with the thin mark (n < 8); a key with nothing stored answers 404 `no_games_in_window` (params team, window). The leak scan fails ID columns, GRID IDs and UUIDs, finer map grids.
+- A rate over one game is served like any other, with the thin mark (n < 8); a key with nothing stored answers 404 `no_games_in_window` (params team, window). The leak scan fails ID columns, GRID IDs and UUIDs, finer map grids, raw positions, and cells or centres off their layer's own grid.
 
 ## Conventions
 
