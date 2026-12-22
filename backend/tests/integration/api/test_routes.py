@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from lol_draft.core.settings import Settings
 
-FORBIDDEN_KEYS = {"game", "game_id", "series_id"}
+FORBIDDEN_KEYS = {"game", "series", "game_id", "series_id"}
 GATE = "sky"
 
 
@@ -85,7 +85,8 @@ def test_every_route_answers_without_ids(world: tuple[TestClient, Settings]) -> 
     for r in answers:
         assert r.status_code == 200, (r.url, r.text)
         for key, value in walk(r.json()):
-            assert key not in FORBIDDEN_KEYS, (r.url, key)
+            counted = key == "series" and isinstance(value, dict)
+            assert counted or key not in FORBIDDEN_KEYS, (r.url, key)
             assert not (isinstance(value, str) and value in ids), (r.url, key, value)
             assert not (isinstance(key, str) and key.split(":")[0] in ids), (r.url, key)
 

@@ -10,7 +10,8 @@ from lol_draft.core.floor import FORBIDDEN_COLUMNS, GRID
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-# payload keys that carry an ID, beyond the forbidden columns
+# payload keys that carry an ID, beyond the forbidden columns; `series` as an object is a count of
+# series (`TeamEntry.series`), and what it holds is walked like any other value
 FORBIDDEN_KEYS = FORBIDDEN_COLUMNS | {"round", "t", "evidence", "game", "series"}
 # the build tables' position columns: no answer holds one. An object under such a name is not a
 # coordinate (answers key some objects by player handle)
@@ -83,7 +84,7 @@ def _walk(table: str, at: str, value: dict | list, known: Known, out: list[Findi
     out += [Finding(table, at, rule) for rule in _groups(value)]
     for key, v in value.items():
         name = key.split(":")[0] if ":" in key else key
-        if name in FORBIDDEN_KEYS or (
+        if (name in FORBIDDEN_KEYS and not (name == "series" and type(v) is dict)) or (
             name in POSITION_KEYS and v is not None and type(v) is not dict
         ):
             out.append(Finding(table, at, "forbidden_column"))
