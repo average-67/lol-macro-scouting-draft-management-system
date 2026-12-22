@@ -55,8 +55,8 @@ export const CLAIMS: Record<AccuracyKind, string> = {
 
 export const HISTORY: Record<HistoryKind, string> = {
   side_by_game: 'Side by game of the series',
-  our_bans: 'Bans aimed at them',
-  their_bans: 'Bans they aim at others',
+  team_bans: 'Bans aimed at them',
+  opponent_bans: 'Bans they aim at others',
   jungle_start: 'Jungle starts',
   kill_maps: 'Where kills happened',
   death_maps: 'Where deaths happened',

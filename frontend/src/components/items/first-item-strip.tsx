@@ -10,8 +10,10 @@ import { cn } from '@/lib/utils'
 const MINUTE = 60
 
 export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
-  const timed = players.filter((p) => p.first_item_clock !== null)
-  const clocks = timed.flatMap((p) => [p.first_item_clock!, p.league_first_item_clock ?? []].flat())
+  const timed = players.filter((p) => p.first_item_clock_s !== null)
+  const clocks = timed.flatMap((p) =>
+    [p.first_item_clock_s!, p.league_first_item_clock_s ?? []].flat(),
+  )
   if (clocks.length === 0)
     return <p className="text-muted-foreground">Too few games to time a first item.</p>
   const from = Math.floor(Math.min(...clocks) / MINUTE - 0.5)
@@ -60,23 +62,23 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
               </td>
               <td>
                 <span aria-hidden className="relative block h-3 rounded-full bg-track">
-                  {p.league_first_item_clock !== null && (
+                  {p.league_first_item_clock_s !== null && (
                     <span
                       className="absolute -inset-y-1 w-0.5 bg-foreground"
-                      style={{ left: at(p.league_first_item_clock) }}
+                      style={{ left: at(p.league_first_item_clock_s) }}
                     />
                   )}
                   <span
                     className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-1"
-                    style={{ left: at(p.first_item_clock!) }}
+                    style={{ left: at(p.first_item_clock_s!) }}
                   />
                 </span>
               </td>
               <td className="pl-6 text-right">
-                <span className="font-medium">{clock(p.first_item_clock)}</span>{' '}
+                <span className="font-medium">{clock(p.first_item_clock_s)}</span>{' '}
                 <span className="xn">{xOfN(p.first_item_games)}</span>
                 <span className="block text-caption text-muted-foreground">
-                  league {clock(p.league_first_item_clock)}
+                  league {clock(p.league_first_item_clock_s)}
                 </span>
               </td>
               <td className="text-right">

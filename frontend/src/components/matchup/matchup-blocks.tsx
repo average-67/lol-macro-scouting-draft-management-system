@@ -83,7 +83,7 @@ export function ComfortPools({ m, team, opponent }: Pair) {
   const bans = m.bans_on_player.map((p) => ({
     key: p.player,
     label: p.player,
-    share: { count: p.count, total: p.total },
+    share: p.rate,
   }))
   return (
     <Block
@@ -148,8 +148,8 @@ export function Meetings({
         {win && ` Win chance before the draft: ${win.blue}% on blue, ${win.red}% on red.`}
       </p>
       <div className="mt-4 grid gap-8 sm:grid-cols-2">
-        <Counts title={`${team} picks against ${opponent}`} rows={h.our_picks} />
-        <Counts title={`${opponent} picks against ${team}`} rows={h.their_picks} />
+        <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />
+        <Counts title={`${opponent} picks against ${team}`} rows={h.opponent_picks} />
       </div>
     </Section>
   )

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFilters, useSheet } from '@/api/generated'
+import { useFilterValues, useSheet } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { ReportActions, useReportMeta } from '@/components/report/report'
 import { Sheet } from '@/components/report/sheet'
@@ -20,7 +20,7 @@ function Brief() {
   const { team } = Route.useParams()
   const { window, vs: opponent } = Route.useSearch()
   const { missing, title } = useVersus()
-  const filters = useFilters(team)
+  const filters = useFilterValues(team)
   const fd = filters.data?.status === 200 ? filters.data.data : undefined
   // shortcut: /sheet needs an opponent; with the coach's team not in the data a team they met stands in and every part aimed at it is left out. Upgrade: an optional opponent on /sheet.
   const stand = missing ? fd?.opponents?.[0]?.value : undefined

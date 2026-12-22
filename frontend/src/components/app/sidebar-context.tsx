@@ -1,7 +1,7 @@
 import { Link, useLocation, useMatches } from '@tanstack/react-router'
 import { ChevronsUpDown, Swords } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useFilters } from '@/api/generated'
+import { useFilterValues } from '@/api/generated'
 import { Flag } from '@/components/shared/player-flag'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
@@ -102,7 +102,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const tab = useLocation({ select: (l) => tabOf(l.pathname) })
   const use = tab && USES[tab]
   const { options } = useTeamList()
-  const f = ok(useFilters(team, { window: search.window ?? 'all' }).data)
+  const f = ok(useFilterValues(team, { window: search.window ?? 'all' }).data)
   const back = { ...links, ...(page ? { from: `/${page}` } : {}) }
   const opp = options.find((t) => t.slug === carried.vs)
   const met = f?.opponents.find((o) => o.value === carried.vs)?.games ?? 0

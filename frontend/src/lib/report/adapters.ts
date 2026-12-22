@@ -201,7 +201,7 @@ export function planData(
   extra: Extra = {},
   slugs: { team: string; opponent?: string } = { team: '' },
 ): PlanData {
-  const aimed = hasOpponent ? s.our_bans.map((b) => ({ champion: b.subject, rate: b.rate })) : []
+  const aimed = hasOpponent ? s.team_bans.map((b) => ({ champion: b.subject, rate: b.rate })) : []
   const rows = [
     { title: 'They ban first', entries: cells(s.first_bans, 'ban') },
     { title: 'They pick first', entries: cells(s.first_picks, 'pick') },

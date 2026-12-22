@@ -61,14 +61,14 @@ export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
   [
     {
       label: 'First turret',
-      clock: o.first_turret.clock,
-      league: o.first_turret.league_clock,
+      clock: o.first_turret.clock_s,
+      league: o.first_turret.league_clock_s,
       sample: o.first_turret.took,
     },
     ...o.first_takes.map((s) => ({
       label: `First ${FIRST[s.first]}`,
-      clock: s.clock,
-      league: s.league_clock,
+      clock: s.clock_s,
+      league: s.league_clock_s,
       sample: s.took,
     })),
   ].flatMap((m) =>

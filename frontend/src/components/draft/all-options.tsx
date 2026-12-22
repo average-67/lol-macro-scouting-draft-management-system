@@ -33,7 +33,7 @@ export function AllOptions({
     onAdd({ kind: next.kind, team, champion }, role)
   return (
     <Section
-      title={`All options for step ${next.seq}`}
+      title={`All options for step ${next.step}`}
       aside={<Holds kind={o.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
       sub={
         ours
@@ -69,7 +69,7 @@ export function AllOptions({
                           .filter(Boolean)
                           .join(', ')}
                       </span>
-                      <Share share={x} className="block text-label" unit="games" percent />
+                      <Share share={x.rate} className="block text-label" unit="games" percent />
                       <RoleSplit x={x} />
                     </span>
                     <ul className="min-w-0 flex-1 text-label text-muted-foreground max-sm:basis-full">

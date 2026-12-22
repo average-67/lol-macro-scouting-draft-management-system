@@ -3,7 +3,7 @@ import type { AccuracyRow, Flag, FlagsOut, SheetOut } from '@/api/generated'
 import { planData } from '@/lib/report/adapters'
 
 const sheet = {
-  our_bans: [],
+  team_bans: [],
   first_bans: [],
   first_picks: [],
   lineup: [],

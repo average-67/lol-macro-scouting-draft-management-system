@@ -9,7 +9,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
   const L = 130
   const rowH = 26
   const times = turrets
-    .flatMap((t) => [t.clock, t.league_clock, t.lost_clock])
+    .flatMap((t) => [t.clock_s, t.league_clock_s, t.lost_clock_s])
     .filter((v): v is number => v != null)
   if (times.length === 0)
     return <p className="text-muted-foreground">Too few games to place turrets in time.</p>
@@ -65,9 +65,9 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
               <text x={0} y={cy + 4} className="fill-foreground text-[12px]">
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>
-              {dot(t.league_clock, 'stroke-chart-3', 'league', t.league, true)}
-              {dot(t.lost_clock, 'fill-negative', 'they lose theirs', t.lost)}
-              {dot(t.clock, 'fill-chart-1', 'they take it', t.took)}
+              {dot(t.league_clock_s, 'stroke-chart-3', 'league', t.league, true)}
+              {dot(t.lost_clock_s, 'fill-negative', 'they lose theirs', t.lost)}
+              {dot(t.clock_s, 'fill-chart-1', 'they take it', t.took)}
             </g>
           )
         })}

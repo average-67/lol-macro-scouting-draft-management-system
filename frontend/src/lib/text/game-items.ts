@@ -40,9 +40,9 @@ export function withMarkers(items: GameItem[], markers: Marker[]): GameItem[] {
 export function gameItems(h: HistoryOut, name: (slug: string) => string = (s) => s): GameItem[] {
   return h.matches.flatMap((s) =>
     s.games.map((g) => ({
-      id: `${s.key}:${g.number}`,
+      id: `${s.key}:${g.game_number}`,
       date: g.date,
-      label: `${shortDate(g.date)} vs ${name(s.opponent)}, game ${g.number}, ${g.won ? 'won' : 'lost'}`,
+      label: `${shortDate(g.date)} vs ${name(s.opponent)}, game ${g.game_number}, ${g.won ? 'won' : 'lost'}`,
     })),
   )
 }

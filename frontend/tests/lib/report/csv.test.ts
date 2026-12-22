@@ -9,8 +9,8 @@ const rate = (count: number, total: number) => ({ count, total })
 const sheet = {
   first_bans: [{ champion: 'Azir', rate: rate(12, 20) }],
   first_picks: [{ champion: 'Ahri', rate: rate(3, 20) }],
-  our_bans: [{ subject: 'Olaf', rate: rate(6, 10) }],
-  their_bans: [],
+  team_bans: [{ subject: 'Olaf', rate: rate(6, 10) }],
+  opponent_bans: [],
   players: [
     {
       name: 'Faker',

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { HabitsOut } from '@/api/generated'
-import { useChampions, useDraftHabits, useTeams } from '@/api/generated'
+import { useChampions, useHabits, useTeams } from '@/api/generated'
 import { AllOptions } from '@/components/draft/all-options'
 import { EarlyGame } from '@/components/draft/early-game'
 import { FearlessPool } from '@/components/draft/fearless-pool'
@@ -34,7 +34,7 @@ function DraftHelper() {
   const navigate = useNavigate()
   const teams = useTeamList()
   const pending = useTeams().isPending
-  const habits = ok(useDraftHabits(us, { window: search.window }).data)
+  const habits = ok(useHabits(us, { window: search.window }).data)
   const them =
     search.vs !== us && teams.list.some((t) => t.slug === search.vs) ? search.vs : undefined
   const sides: Sides = {
@@ -72,7 +72,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
   const side = sideOf(s.current, us)
   const season = useTeamList().list.find((t) => t.slug === them)?.season
   const span = window ?? (season ? String(season) : undefined)
-  const theirs = ok(useDraftHabits(them, { window: span }).data)
+  const theirs = ok(useHabits(them, { window: span }).data)
   return (
     <>
       <PageHead answer={habits} filters={['window']} />

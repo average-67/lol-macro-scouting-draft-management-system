@@ -6,7 +6,13 @@ export const RESULT_WORD: Record<AccuracyResult, string> = {
   too_few_games: 'Too few games',
 }
 
-const UNIT = { games: 'games', tries: 'tries', pairs: "pairs of a player's events" }
+const UNIT = {
+  games: 'games',
+  teams: 'teams',
+  series: 'series',
+  tries: 'tries',
+  pairs: "pairs of a player's events",
+}
 
 /** What a rate test scored, "458 games"; empty when the row counts its own hits or has no sample. */
 export const sampleText = (r: Partial<Pick<AccuracyRow, 'sample' | 'sample_unit'>>) =>

@@ -31,7 +31,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
   const extra = usePlanExtras(team, opponent, s.window.key)
   const data = planData(s, meta.opponent ?? '', !!opponent, extra, { team, opponent })
   const games = Math.max(0, ...s.players.map((p) => p.played.total))
-  const meetings = s.our_bans[0]?.rate.total ?? 0
+  const meetings = s.team_bans[0]?.rate.total ?? 0
   const hero = champions.find((c) => c.name === data.calls.find((x) => x.champion)?.champion)?.icon
   const known = Object.fromEntries(
     BLOCKS.map((b) => [b.id, { title: b.title, rows: b.rows(data) }]),

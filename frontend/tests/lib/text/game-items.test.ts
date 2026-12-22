@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { HistoryOut } from '@/api/generated'
 import { gameItems, markerText, withMarkers } from '@/lib/text/game-items'
 
-const game = (number: number, won: boolean) => ({
-  number,
+const game = (game_number: number, won: boolean) => ({
+  game_number,
   won,
   date: '2026-03-05',
 })

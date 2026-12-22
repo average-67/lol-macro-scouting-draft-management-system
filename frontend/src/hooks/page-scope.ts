@@ -1,4 +1,4 @@
-import { useFilters, useTeams } from '@/api/generated'
+import { useFilterValues, useTeams } from '@/api/generated'
 import type { Window } from '@/api/generated'
 import { windowKey, windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
@@ -14,7 +14,7 @@ export function useOpponentOff(fallback?: string): OffReason | undefined {
   const team = useRouteTeam() ?? ''
   const { window } = usePageSearch()
   const teams = useTeams()
-  const f = useFilters(team, { window: window ?? fallback }, { query: { enabled: !!team } })
+  const f = useFilterValues(team, { window: window ?? fallback }, { query: { enabled: !!team } })
   const fd = f.data?.status === 200 ? f.data.data : undefined
   if (!fd?.opponents) return undefined
   const ok = new Set(fd.opponents.map((o) => o.value))

@@ -49,7 +49,7 @@ export function Recommendations({
                 </span>
               )}
             </span>
-            <Share share={top} className="mt-0.5 block text-label" unit="games" percent />
+            <Share share={top.rate} className="mt-0.5 block text-label" unit="games" percent />
             {top.in_pool_of && (
               <span className="block text-label text-muted-foreground">
                 In {top.in_pool_of}'s pool

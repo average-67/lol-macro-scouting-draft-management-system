@@ -20,13 +20,13 @@ export const levelPos = (seconds: number, league: number) =>
 
 function Cell({ level, at }: { level: number; at?: LevelClock }) {
   const small = !at || at.games.count < GREY_UNDER
-  const both = at?.clock != null && at.league_clock != null
-  const pos = both ? levelPos(at.clock!, at.league_clock!) : 50
+  const both = at?.clock_s != null && at.league_clock_s != null
+  const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50
   return (
     <div className={cn('min-w-0', small && 'text-muted-foreground')}>
       <span className="sr-only">Level {level}: </span>
       <span aria-hidden className="relative mx-1.5 my-2 block h-0.5 rounded-full bg-track">
-        {at?.league_clock != null && (
+        {at?.league_clock_s != null && (
           <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
         )}
         {both && (
@@ -45,10 +45,10 @@ function Cell({ level, at }: { level: number; at?: LevelClock }) {
           </>
         )}
       </span>
-      <div className="font-medium tabular-nums">{clock(at?.clock)}</div>
-      {!small && <div>{clockGap(at.clock, at.league_clock)}</div>}
+      <div className="font-medium tabular-nums">{clock(at?.clock_s)}</div>
+      {!small && <div>{clockGap(at.clock_s, at.league_clock_s)}</div>}
       <div className="text-caption text-muted-foreground tabular-nums">
-        League {clock(at?.league_clock)}
+        League {clock(at?.league_clock_s)}
         {at && <span className="block">{xOfN(at.games)}</span>}
       </div>
     </div>

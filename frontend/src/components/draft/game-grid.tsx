@@ -17,7 +17,7 @@ export const entries = (rows: { champion: string; rate: Share }[]): Entry[] =>
   rows.map((r) => ({ champion: r.champion, share: r.rate }))
 
 export const optionEntries = (rows: Option[]): Entry[] =>
-  rows.map((o) => ({ champion: o.champion, share: { count: o.count, total: o.total } }))
+  rows.map((o) => ({ champion: o.champion, share: o.rate }))
 
 export function markFresh(cells: Entry[][]): Entry[][] {
   const seen = new Set<string>()

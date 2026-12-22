@@ -17,7 +17,7 @@ const FILTERS = {
   opponents: [],
 }
 
-const TEAM = { slug: 'cloud9-kia', name: 'Cloud9 Kia', region: 'North America', games: 40 }
+const TEAM = { slug: 'cloud9-kia', name: 'Cloud9 Kia', competition: 'LCS', games: 40 }
 
 const state = vi.hoisted(() => ({
   path: '/teams/$team/players',
@@ -46,8 +46,8 @@ vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ list: [TEAM], options: [], name: (slug: string) => slug }),
 }))
 vi.mock('@/api/generated', () => ({
-  useDraftHabits: state.habits,
-  useFilters: state.filters,
+  useHabits: state.habits,
+  useFilterValues: state.filters,
   useTeams: () => ({}),
 }))
 
@@ -97,9 +97,7 @@ const scopeLine = () => screen.getByRole('heading', { level: 1 }).parentElement!
 it('names the page from the nav, the team with its region, and the scope as window and games', () => {
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
-  expect(screen.getByText(/Cloud9 Kia, North America/).textContent).toBe(
-    '{ Cloud9 Kia, North America }',
-  )
+  expect(screen.getByText(/Cloud9 Kia, LCS/).textContent).toBe('{ Cloud9 Kia, LCS }')
   expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
   expect(scopeLine()?.className).toContain('text-muted-foreground')
 })
