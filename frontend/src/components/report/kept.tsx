@@ -1,77 +1,89 @@
+import { useDraggable } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS as Css } from '@dnd-kit/utilities'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, Plus, RotateCcw, X } from 'lucide-react'
 import {
   Children,
+  type ElementType,
   type ReactElement,
   type ReactNode,
   isValidElement,
   useContext,
-  useEffect,
   useId,
-  useRef,
 } from 'react'
 import { ordered, reorderIn } from '@/lib/report/report-store'
 import type { Share } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
+import { live } from '@/lib/stats/shapes'
 import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
-import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot, useKept } from './dnd'
+import { EditorCtx, ListCtx, SectionCtx, type Api, type Kind, type Spot } from './dnd'
+import { Editable } from './own-blocks'
 
-function PickBox({ k }: { k: string }) {
+function useKept() {
+  const ed = useContext(EditorCtx)
+  const sec = useContext(SectionCtx)
+  return { editing: !!ed?.editing, off: (k: string) => !!ed?.draft.off[sec]?.includes(k) }
+}
+
+type EdProps = {
+  k: string
+  text: string
+  as?: ElementType
+  className?: string
+}
+
+export function Ed({ k, text, as = 'span', className }: EdProps) {
+  const ed = useContext(EditorCtx)
+  const sec = useContext(SectionCtx)
+  const id = `${sec}/${k}`
+  const value = ed?.draft.text[id] ?? text
+  const Tag = as
+  if (!ed?.editing) return <Tag className={className}>{value}</Tag>
+  const edited = id in ed.draft.text
+  return (
+    <>
+      <Editable
+        as={Tag}
+        value={value}
+        className={cn(className, edited && 'ed-edited')}
+        label={`Edit text: ${text.slice(0, 40)}`}
+        onCommit={(v) => ed.setText(id, v, text)}
+      />
+      {edited && (
+        <Tip tip={`Data text: ${text}`}>
+          <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)}>
+            <RotateCcw className="size-3" aria-hidden /> reset to data
+          </button>
+        </Tip>
+      )}
+    </>
+  )
+}
+
+type PickBoxProps = { k: string }
+
+function PickBox({ k }: PickBoxProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   if (!ed?.editing) return null
+  const off = !!ed.draft.off[sec]?.includes(k)
   return (
-    <label className="ed-pick no-print">
-      <input
-        type="checkbox"
-        checked={!ed.draft.off[sec]?.includes(k)}
-        onChange={() => ed.toggleItem(sec, k)}
-        aria-label="Keep this item in the report"
-      />
-    </label>
+    <button
+      type="button"
+      className="ed-pick no-print"
+      aria-pressed={off}
+      aria-label={off ? 'Put this item back' : 'Take this item off'}
+      onClick={() => ed.toggleItem(sec, k)}
+    >
+      {off ? <Plus className="size-3" aria-hidden /> : <X className="size-3" aria-hidden />}
+    </button>
   )
 }
 
-export function Kept({
-  k,
-  as: Tag = 'li',
-  box = true,
-  corner,
-  className,
-  children,
-}: {
-  k: string
-  as?: 'li' | 'tr' | 'div'
-  box?: boolean
-  corner?: boolean
-  className?: string
-  children: ReactNode
-}) {
-  const { editing, off } = useKept()
-  const isOff = off(k)
-  if (isOff && !editing) return null
-  if (!editing) return <Tag className={className}>{children}</Tag>
-  return (
-    <Tag className={cn(className, 'ed-item', corner && 'ed-corner', isOff && 'ed-off')}>
-      {box && <PickBox k={k} />}
-      {children}
-    </Tag>
-  )
-}
+const rateBadge = (r?: Share, unit?: string) =>
+  live(r) ? `${r.count} of ${r.total}${unit ? ` ${unit}` : ''}` : undefined
 
-const rateBadge = (r?: Share, unit?: string) => (r && r.total > 0 ? xOfN(r, unit) : undefined)
-
-export function KeptTile({
-  k,
-  label,
-  drag,
-  rate,
-  unit,
-  className,
-  children,
-}: {
+type KeptTileProps = {
   k: string
   label: string
   drag?: { name: string; kind?: Kind }
@@ -79,7 +91,9 @@ export function KeptTile({
   unit?: string
   className?: string
   children: ReactNode
-}) {
+}
+
+export function KeptTile({ k, label, drag, rate, unit, className, children }: KeptTileProps) {
   const { editing, off } = useKept()
   const ed = useContext(EditorCtx)
   const list = useContext(ListCtx)
@@ -99,11 +113,6 @@ export function KeptTile({
     } satisfies Spot,
     disabled: !editing || !list,
   })
-  const press = useRef(false)
-  useEffect(() => {
-    if (s.isDragging) press.current = false
-  }, [s.isDragging])
-  const moveEarlier = () => ed && list && earlier(ed, section, list.keys, k, label)
   const isOff = off(k)
   if (isOff && !editing) return null
   if (!editing) return <li className={className}>{children}</li>
@@ -128,13 +137,7 @@ export function KeptTile({
           data-kind={drag && (drag.kind ?? 'entity')}
           {...s.attributes}
           {...s.listeners}
-          onPointerDown={(e) => (press.current = e.button === 0)}
-          onPointerLeave={() => (press.current = false)}
-          onPointerUp={() => {
-            if (press.current) moveEarlier()
-            press.current = false
-          }}
-          onClick={(e) => e.detail === 0 && moveEarlier()}
+          onClick={() => ed && list && earlier(ed, section, list.keys, k, label)}
         >
           <GripVertical className="size-3.5" aria-hidden />
         </button>
@@ -156,7 +159,9 @@ function earlier(ed: Api, section: string, keys: string[], k: string, label: str
   ed.say(`${label}: place ${next.indexOf(k) + 1} of ${next.length}.`)
 }
 
-export function TileList({ children }: { children: ReactNode }) {
+type TileListProps = { children: ReactNode }
+
+export function TileList({ children }: TileListProps) {
   const ed = useContext(EditorCtx)
   const section = useContext(SectionCtx)
   const id = useId()
@@ -171,5 +176,35 @@ export function TileList({ children }: { children: ReactNode }) {
         {sorted.map((k) => byKey.get(k))}
       </SortableContext>
     </ListCtx.Provider>
+  )
+}
+
+type DragChipProps = {
+  name: string
+  kind?: Kind
+  children: ReactNode
+}
+
+export function DragChip({ name, kind = 'entity', children }: DragChipProps) {
+  const ed = useContext(EditorCtx)
+  const d = useDraggable({
+    id: `chip:${useId()}`,
+    data: { type: 'copy', label: name, name, kind } satisfies Spot,
+    disabled: !ed?.editing,
+  })
+  if (!ed?.editing) return children
+  return (
+    <button
+      type="button"
+      ref={d.setNodeRef}
+      className="ed-chip"
+      aria-label={`Drag ${name}`}
+      data-name={name}
+      data-kind={kind}
+      {...d.attributes}
+      {...d.listeners}
+    >
+      {children}
+    </button>
   )
 }

@@ -48,7 +48,7 @@ export function ownRows(b: NonNullable<Draft['own'][string]>): BlockRow[] {
 
 /**
  * The sheet as a table, from the same blocks, in the coach's order: hidden blocks and kept-off items stay out, edited titles are used, own blocks come as they are.
- * `order` is the cover's ids then the later pages' ids; `known` the data blocks by id.
+ * `order` is the ids on the sheet; `known` the data blocks by id.
  */
 export function sheetCsv(
   draft: Draft,

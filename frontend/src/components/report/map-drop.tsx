@@ -5,19 +5,15 @@ import { Tip } from '@/components/shared/hint'
 import { cn } from '@/lib/utils'
 import { DIRS, EditorCtx, type Spot } from './dnd'
 
-export function MapDrop({
-  block,
-  pins,
-  setPins,
-  editing,
-  children,
-}: {
+type MapDropProps = {
   block: string
   pins: Pin[]
   setPins: (p: Pin[]) => void
   editing: boolean
   children: ReactNode
-}) {
+}
+
+export function MapDrop({ block, pins, setPins, editing, children }: MapDropProps) {
   const ed = useContext(EditorCtx)!
   const { setNodeRef, isOver } = useDroppable({
     id: `mini:${block}`,
@@ -55,21 +51,16 @@ export function MapDrop({
   )
 }
 
-function PinIcon({
-  block,
-  pin,
-  index,
-  pins,
-  setPins,
-  editing,
-}: {
+type PinIconProps = {
   block: string
   pin: Pin
   index: number
   pins: Pin[]
   setPins: (p: Pin[]) => void
   editing: boolean
-}) {
+}
+
+function PinIcon({ block, pin, index, pins, setPins, editing }: PinIconProps) {
   const ed = useContext(EditorCtx)!
   const d = useDraggable({
     id: `pin:${block}:${index}`,

@@ -1,0 +1,12 @@
+.paper { --negative: #a8301f; }
+[data-game="lol"] [data-sheet="dark"] .paper {
+  --background: #0a1428; --card: #111c2e; --popover: #111c2e; --foreground: #f0e6d2; --card-foreground: #f0e6d2;
+  --muted-foreground: #cdbe91; --faint: #a09b8c; --border: #2c3548; --line-strong: #3c4a60; --track: #1e2d40;
+  --secondary: #1a2636; --raised: #111c2e; --accent: #0a323c; --accent-tint: rgb(10 200 185 / .12); --input: #5b6a80;
+  --ink-3: #1e2d40; --ink-6: #2c3548; --ink-10: #5b6a80;
+  --primary: #c8aa6e; --primary-foreground: #010a13; --brand: #c8aa6e; --brand-2: #0ac8b9;
+  --chart-1: #0ac8b9; --chart-2: #c8aa6e; --chart-3: #5b6a80; --side-1: #0ac8b9; --side-2: #e84057;
+  --negative: #f59896; color-scheme: dark;
+}
+.rp-sign { --brand: #007c8a; --gold: #8a6a2e; display: flex; align-items: center; gap: 2mm; margin-bottom: 2mm; font-weight: 600; }
+[data-sheet="dark"] .rp-sign { --brand: #0be0cf; --gold: #dfc590; }

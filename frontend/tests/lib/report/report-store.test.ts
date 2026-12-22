@@ -1,16 +1,16 @@
-import { expect, test, vi } from 'vitest'
-import oldDrafts from '../../../e2e/fixtures/old-report-draft.json'
+import { expect, test } from 'vitest'
 import {
   type BoardRow,
-  type Template,
   addToken,
   cleanDraft,
   draftKey,
   loadDraft,
   loadTemplates,
-  dropSection,
+  saveDraft,
+  withoutBadges,
+  emptyDraft,
+  clampSize,
   insertAfter,
-  moveAcross,
   moveBy,
   moveOnto,
   moveToken,
@@ -19,8 +19,6 @@ import {
   reconcile,
   removeToken,
   reorderIn,
-  saveDraft,
-  saveTemplates,
 } from '@/lib/report/report-store'
 
 test('reconcile keeps stored order, drops gone sections, appends new ones, keeps own blocks', () => {
@@ -58,7 +56,6 @@ test('moveToken reorders in a row and moves between rows of the same kind', () =
   const moved = moveToken(rows(), { row: 'bans', index: 1 }, { row: 'picks', index: 0 })
   expect(moved[0].items).toEqual(['Ahri'])
   expect(moved[1].items).toEqual(['Azir', 'Rell'])
-  // an index past the end lands last
   expect(moveToken(rows(), { row: 'bans', index: 0 }, { row: 'picks', index: 9 })[1].items).toEqual(
     ['Rell', 'Ahri'],
   )
@@ -84,34 +81,15 @@ test('addToken appends unless the row is full or already has it; removeToken dro
   expect(removeToken(r, 'bans', 0)[0].items).toEqual(['Azir'])
 })
 
-test('moveAcross: own blocks cross between the cover and later pages; the ends stop', () => {
-  expect(moveAcross({ cover: ['a', 'o'], later: ['b'] }, 'o', 1)).toEqual({
-    cover: ['a'],
-    later: ['o', 'b'],
-  })
-  expect(moveAcross({ cover: ['a'], later: ['o', 'b'] }, 'o', -1)).toEqual({
-    cover: ['a', 'o'],
-    later: ['b'],
-  })
-  expect(moveAcross({ cover: ['a', 'o'], later: ['b'] }, 'a', 1)).toEqual({
-    cover: ['o', 'a'],
-    later: ['b'],
-  })
-  const ends = { cover: ['o'], later: ['b'] }
-  expect(moveAcross(ends, 'o', -1)).toBe(ends)
-})
-
 test('addToken copies a tile at a place with its x/n badge; the badge moves with the name and goes when it is removed', () => {
   const r = addToken(rows(), 'picks', 'Orianna', 0, '7/12')
   expect(r[1].items).toEqual(['Orianna', 'Rell'])
   expect(r[1].badges).toEqual({ Orianna: '7/12' })
-  // a full row or a duplicate refuses the copy
   expect(addToken(r, 'picks', 'Azir', 0, '1/2')).toBe(r)
   const moved = moveToken(r, { row: 'picks', index: 0 }, { row: 'bans', index: 0 })
   expect(moved[0].badges).toEqual({ Orianna: '7/12' })
   expect(moved[1].badges).toEqual({})
   expect(removeToken(moved, 'bans', 0)[0].badges).toEqual({})
-  // a name added by search carries no badge
   expect(addToken(rows(), 'bans', 'Orianna')[0].badges).toBeUndefined()
 })
 
@@ -123,17 +101,6 @@ test('ordered and reorderIn: stored order first, absent means data order, other 
   const both = reorderIn([...stored, 'x', 'y'], ['x', 'y'], 'y', 'x')
   expect(ordered(['a', 'b', 'c'], both)).toEqual(['c', 'a', 'b'])
   expect(ordered(['x', 'y'], both)).toEqual(['y', 'x'])
-})
-
-test('dropSection: data sections stay in their group; own blocks cross to the near end of the other', () => {
-  const lists = { cover: ['a', 'o'], later: ['b', 'c'] }
-  expect(dropSection(lists, 'c', 'b', false)).toEqual({ cover: ['a', 'o'], later: ['c', 'b'] })
-  expect(dropSection(lists, 'a', 'b', false)).toBe(lists)
-  expect(dropSection(lists, 'o', 'b', true)).toEqual({ cover: ['a'], later: ['o', 'b', 'c'] })
-  expect(dropSection({ cover: ['a'], later: ['o', 'b'] }, 'o', 'a', true)).toEqual({
-    cover: ['a', 'o'],
-    later: ['b'],
-  })
 })
 
 test('placePin keeps pins inside the image and moves one by index', () => {
@@ -155,8 +122,7 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
     }),
   )
   const d = loadDraft('d')
-  expect(d.cover).toEqual([])
-  expect(d.later).toEqual(['b'])
+  expect(d.sections).toEqual(['b'])
   expect(d.off).toEqual({})
   expect(Object.keys(d.own)).toEqual(['a'])
   expect(d.own.a).toMatchObject({ kind: 'note', title: '', text: '', items: [], map: '' })
@@ -193,72 +159,115 @@ test('a corrupt stored draft or template list loads as an empty, usable one', ()
     JSON.stringify([{ name: 'A', layout: { cover: ['x'] } }, { name: 3 }, null]),
   )
   expect(loadTemplates('t')).toEqual([
-    { name: 'A', layout: { cover: ['x'], later: [], hidden: [], off: {}, own: {} } },
+    { name: 'A', layout: { sections: ['x'], size: {}, hidden: [], off: {}, own: {} } },
   ])
 })
 
-test('draftKey writes none for a missing opponent and default for a missing window', () => {
-  expect(draftKey('lol', 'cloud9-kia', undefined)).toBe('report-draft:lol:cloud9-kia:none:default')
-  expect(draftKey('lol', 'cloud9-kia', 'lyon', 'lcs-split-3-2026')).toBe(
-    'report-draft:lol:cloud9-kia:lyon:lcs-split-3-2026',
-  )
-})
-
-test('every old saved draft and template loads unchanged', () => {
-  for (const [key, value] of Object.entries(oldDrafts)) {
-    if (!key.startsWith('report-draft:')) continue
-    localStorage.setItem(key, JSON.stringify(value))
-    expect(loadDraft(key)).toEqual(value)
+test('a draft of the two-page format loads as one list, and the key is built the same way', () => {
+  localStorage.clear()
+  const saved = {
+    cover: ['a'],
+    later: ['b'],
+    hidden: ['c'],
+    off: {},
+    own: {},
+    text: { a: 'Hold B on Ascent' },
   }
-  localStorage.setItem('report-templates:lol', JSON.stringify(oldDrafts['report-templates:lol']))
-  expect(loadTemplates('lol')).toEqual(oldDrafts['report-templates:lol'])
+  localStorage.setItem('report-draft:val:cloud9:sentinels:all', JSON.stringify(saved))
+  localStorage.setItem(
+    'report-draft:val:cloud9:sentinels:default',
+    JSON.stringify({ ...saved, text: { a: 'default window' } }),
+  )
+  expect(draftKey('val', 'cloud9', 'sentinels', 'all')).toBe(
+    'report-draft:val:cloud9:sentinels:all',
+  )
+  expect(draftKey('val', 'cloud9', 'sentinels')).toBe('report-draft:val:cloud9:sentinels:default')
+  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels', 'all'))).toEqual({
+    sections: ['a', 'b'],
+    size: {},
+    hidden: ['c'],
+    off: {},
+    own: {},
+    text: { a: 'Hold B on Ascent' },
+  })
+  expect(loadDraft(draftKey('val', 'cloud9', 'sentinels')).text).toEqual({ a: 'default window' })
 })
 
-test('a template keeps the x/n badges of its board after a save and a load', () => {
-  const rows: BoardRow[] = [
-    { id: 'our-bans', label: 'Our bans', kind: 'entity', max: 5, items: ['Olaf'] },
-  ]
-  const layout: Template['layout'] = {
-    cover: ['own-1'],
-    later: [],
+test('a template drops the x/n badges of board rows, a full storage reports that the draft was not saved', () => {
+  const layout = {
+    sections: [],
+    size: {},
     hidden: [],
     off: {},
     own: {
-      'own-1': {
-        kind: 'board',
-        title: 'Draft plan',
+      b: {
+        kind: 'board' as const,
+        title: 'Plan',
         text: '',
         items: [],
         map: '',
-        rows: addToken(rows, 'our-bans', 'Nocturne', undefined, '6/10 games'),
+        rows: [
+          {
+            id: 'r',
+            label: 'R',
+            kind: 'entity' as const,
+            max: 3,
+            items: ['Jett'],
+            badges: { Jett: '4/9 rounds' },
+          },
+        ],
       },
     },
   }
-  expect(saveTemplates('test', [{ name: 'Match day', layout }])).toBe(true)
-  expect(loadTemplates('test')[0].layout.own['own-1'].rows?.[0].badges).toEqual({
-    Nocturne: '6/10 games',
+  expect(withoutBadges(layout).own.b.rows![0]).toEqual({
+    id: 'r',
+    label: 'R',
+    kind: 'entity',
+    max: 3,
+    items: ['Jett'],
   })
-})
-
-test('a save says whether the browser kept it', () => {
-  expect(saveDraft('report-draft:t', cleanDraft({}))).toBe(true)
-  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+  expect(saveDraft('k', emptyDraft())).toBe(true)
+  const set = Storage.prototype.setItem
+  Storage.prototype.setItem = () => {
     throw new DOMException('full', 'QuotaExceededError')
-  })
-  expect(saveDraft('report-draft:t', cleanDraft({}))).toBe(false)
-  full.mockRestore()
+  }
+  try {
+    expect(saveDraft('k', emptyDraft())).toBe(false)
+  } finally {
+    Storage.prototype.setItem = set
+  }
 })
 
-test('the sheet colours load from and save to report-sheet-theme', async () => {
-  localStorage.setItem('report-sheet-theme', JSON.stringify('dark'))
-  vi.resetModules()
-  const store = await import('@/lib/report/report-store')
-  expect(store.useSheetTheme.getState().theme).toBe('dark')
-  store.useSheetTheme.getState().set('light')
-  expect(store.useSheetTheme.getState().theme).toBe('light')
-  expect(localStorage.getItem('report-sheet-theme')).toBe(JSON.stringify('light'))
-  localStorage.setItem('report-sheet-theme', 'not json')
-  vi.resetModules()
-  const fresh = await import('@/lib/report/report-store')
-  expect(fresh.useSheetTheme.getState().theme).toBe('light')
+test('loadTemplates returns a stored template without the x/n badges of the report it came from', () => {
+  const row = {
+    id: 'r',
+    label: 'R',
+    kind: 'entity',
+    max: 3,
+    items: ['Jett'],
+    badges: { Jett: '4/9 rounds' },
+  }
+  const layout = {
+    sections: [],
+    size: {},
+    hidden: [],
+    off: {},
+    own: { b: { kind: 'board', title: 'Plan', text: '', items: [], map: '', rows: [row] } },
+  }
+  localStorage.setItem('report-templates:val', JSON.stringify([{ name: 't', layout }]))
+  const own = loadTemplates('val')[0].layout.own
+  expect(own.b.rows![0]).toEqual({ id: 'r', label: 'R', kind: 'entity', max: 3, items: ['Jett'] })
+})
+
+test('keeps the draft of a report for one team apart from one without your team', () => {
+  expect(draftKey('val', 'cloud9', null, 'all')).toBe('report-draft:val:cloud9::all')
+  expect(draftKey('val', 'cloud9', null)).not.toBe(draftKey('val', 'cloud9', 'none'))
+})
+
+test('a width snaps to whole columns between a third and the full page', () => {
+  expect([0.2, 2.4, 3.6, 9].map(clampSize)).toEqual([2, 2, 4, 6])
+  expect(cleanDraft({ sections: ['a'], size: { a: 3, b: 'x', c: 40 } }).size).toEqual({
+    a: 3,
+    c: 6,
+  })
 })
