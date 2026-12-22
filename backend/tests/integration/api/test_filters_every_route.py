@@ -154,3 +154,13 @@ def test_a_macro_route_takes_a_side_and_the_sides_add_up(client: TestClient, rou
 @pytest.mark.parametrize("route", SIDE_ROUTES)
 def test_a_macro_route_refuses_game_number(client: TestClient, route: str) -> None:
     assert _get(client, route, game_number=1).status_code == 422
+
+
+@pytest.mark.parametrize("route", [*PART_ROUTES, *SIDE_ROUTES])
+@pytest.mark.parametrize("name", ["result", "gone", "league"])
+def test_a_route_refuses_the_filters_of_other_routes(
+    client: TestClient, route: str, name: str
+) -> None:
+    r = _get(client, route, **{name: "x"})
+    assert r.status_code == 422
+    assert r.json()["params"] == {"field": name, "reason": "filter_not_applicable"}

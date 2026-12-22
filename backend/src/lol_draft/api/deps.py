@@ -76,7 +76,20 @@ SideFilter = Annotated[
 # counts; row filters (player, role, champion) narrow its rows. A route that cannot apply one of
 # them says so instead of ignoring it.
 FILTER_NAMES = frozenset(
-    {"window", "opponent", "game_number", "side", "patch", "phase", "player", "role", "champion"}
+    {
+        "window",
+        "opponent",
+        "game_number",
+        "side",
+        "patch",
+        "phase",
+        "player",
+        "role",
+        "champion",
+        "result",
+        "league",
+        "gone",
+    }
 )
 
 
