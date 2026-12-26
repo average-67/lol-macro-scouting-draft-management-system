@@ -8,6 +8,7 @@ import { usePick } from '@/hooks/use-pick'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { ChampionCard } from './champion-card'
 
@@ -31,7 +32,7 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
           const { champion, picked } = roles[0]
           const flex = roles.length > 1
           const games = flex
-            ? roles.map((x) => `${x.role} in ${xOfN(x.picked)}`).join(', ')
+            ? `${roles.map((x) => `${x.role} ${x.picked.count}`).join(', ')} of ${unitCount(picked.total)}`
             : xOfN(picked)
           return (
             <li key={champion}>
@@ -51,7 +52,7 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
                   {flex
                     ? roles.map((x) => (
                         <span key={x.role} className="capitalize">
-                          {x.role} {x.picked.count}
+                          {`${x.role} ${x.picked.count} `}
                         </span>
                       ))
                     : picked.count}
