@@ -14,6 +14,7 @@ from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
     from lol_draft.dao.counters import CounterDao
+    from lol_draft.schemas.rules import BestOf
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -215,7 +216,7 @@ def test_plan_has_one_card_per_remaining_game(counts: CounterDao) -> None:
 
 
 @pytest.mark.parametrize("best_of", [1, 3, 5])
-def test_the_last_game_leaves_nothing_to_plan(counts: CounterDao, best_of: int) -> None:
+def test_the_last_game_leaves_nothing_to_plan(counts: CounterDao, best_of: BestOf) -> None:
     played = [
         full_game(A, B, number, "Zed", winner=A if number % 2 else B)
         for number in range(1, best_of)
