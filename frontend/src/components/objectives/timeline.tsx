@@ -32,7 +32,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
               x={x(m * 60)}
               y={H - 6}
               textAnchor="middle"
-              className="fill-muted-foreground text-[12px]"
+              className="fill-muted-foreground text-[13px]"
             >
               {m}:00
             </text>
@@ -61,7 +61,7 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
             )
           return (
             <g key={t.turret} opacity={isSmall(t.took) ? 0.6 : 1}>
-              <text x={0} y={cy + 4} className="fill-foreground text-[12px]">
+              <text x={0} y={cy + 4} className="fill-foreground text-[13px]">
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>
               {dot(t.league_clock_s, 'stroke-chart-2', 'league', t.league, true)}

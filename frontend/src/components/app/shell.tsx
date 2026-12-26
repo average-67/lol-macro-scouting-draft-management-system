@@ -167,7 +167,7 @@ function NavItem({ to, label, icon: Icon, brief, team, search }: NavItemProps) {
 
 const missing = (to: string, search: PageSearch) => {
   const tab = tabOf(to)
-  return tab && USES[tab]?.vs === 'needs' && !search.vs ? 'pick opponent' : undefined
+  return tab && USES[tab]?.vs === 'needs' && !search.vs ? 'pick one' : undefined
 }
 
 function GroupLabel({ children, note }: { children: string; note?: string }) {
