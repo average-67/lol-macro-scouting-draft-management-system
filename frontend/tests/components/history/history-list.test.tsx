@@ -37,9 +37,9 @@ it('drops its own filters when the window changes, and stays in place', () => {
   expect(container.firstChild).toBe(card)
 })
 
-it('starts over for another team', () => {
+it.each([{ team: 'b' }, { opponent: 'c' }])('starts over for another team or opponent', (next) => {
   const { container, rerender } = render(<HistoryList team="a" title="Recent" />)
   const card = container.firstChild
-  rerender(<HistoryList team="b" title="Recent" />)
+  rerender(<HistoryList team="a" title="Recent" {...next} />)
   expect(container.firstChild).not.toBe(card)
 })
