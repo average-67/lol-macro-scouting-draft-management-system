@@ -1,8 +1,10 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '../shared/layout'
+import { Holds } from '../shared/holds'
 import { IconTiles } from './icon-tiles'
 import { windowLabel } from '@/lib/nav/window'
 import { gamesLabel } from '@/lib/text/format'
+import { topRepeats } from '@/lib/draft/repeats'
 
 const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
 
@@ -12,15 +14,12 @@ type RepeatsListProps = { h: HabitsOut; title?: string }
 export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: RepeatsListProps) {
   if (h.repeats.length === 0) return null
   const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
-    h.repeats
-      .filter((r) => r.kind === kind)
-      .slice(0, 4)
-      .map((r) => ({
-        champion: r.champion,
-        share: r.rate,
-        league: r.league,
-        how: HOW[kind],
-      }))
+    topRepeats(h, kind).map((r) => ({
+      champion: r.champion,
+      share: r.rate,
+      league: r.league,
+      how: HOW[kind],
+    }))
   const groups = [
     ['Picks', tiles('pick'), 'bg-primary'],
     ['Bans', tiles('ban'), 'bg-chart-2'],
@@ -41,7 +40,9 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: Repea
           .filter(([, items]) => items.length > 0)
           .map(([name, items, tone]) => (
             <div key={name} className="grid gap-2">
-              <h4 className="text-label font-medium text-muted-foreground">{name}</h4>
+              <h4 className="text-label font-medium text-muted-foreground">
+                {name} {name === 'Bans' && <Holds kind="ban_line" />}
+              </h4>
               <IconTiles label={`${name} that repeat`} items={items} tone={tone} />
             </div>
           ))}

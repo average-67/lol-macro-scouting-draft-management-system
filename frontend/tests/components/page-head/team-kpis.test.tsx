@@ -14,7 +14,12 @@ it('reads the record of the window it is given as x/n, with no side or game cut'
     data: {
       status: 200,
       data: {
-        record: { games: rate(12, 20), blue: rate(7, 10), red: rate(0, 0) },
+        record: {
+          games: rate(12, 20),
+          blue: rate(7, 10),
+          red: rate(0, 0),
+          league_blue: rate(52, 100),
+        },
       },
     },
   })
@@ -24,6 +29,7 @@ it('reads the record of the window it is given as x/n, with no side or game cut'
   expect(won.querySelector('dd')?.textContent).toBe('12 of 20')
   expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
   expect(screen.getByText('Won on red').parentElement?.textContent).toContain('none in this window')
+  expect(screen.getByText('League 52 of 100')).toBeTruthy()
 })
 
 it('follows a side cut: asks for it and shows only the tiles with games', () => {

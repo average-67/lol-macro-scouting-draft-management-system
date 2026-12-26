@@ -136,7 +136,8 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 <span className="truncate">
                   {met
                     ? `${gamesLabel(met)} met`
-                    : f && `Not met ${search.window ? 'in this window' : 'yet'}`}
+                    : f &&
+                      `Not met ${(search.window ?? 'all') === 'all' ? 'yet' : 'in this window'}`}
                 </span>
               </span>
             ) : (

@@ -161,7 +161,12 @@ export function Meetings({
     >
       <p>
         {team} won {side(h.blue, 'blue')} on blue and {side(h.red, 'red')} on red.
-        {win && ` Win chance before the draft: ${win.blue}% on blue, ${win.red}% on red.`}
+        {win && (
+          <>
+            {` Win chance before the draft: ${win.blue}% on blue, ${win.red}% on red. `}
+            <Holds kind={win.kind ?? 'win_estimate'} />
+          </>
+        )}
       </p>
       <div className="mt-4 grid gap-8 sm:grid-cols-2">
         <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />

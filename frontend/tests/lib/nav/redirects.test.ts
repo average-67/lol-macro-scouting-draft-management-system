@@ -64,7 +64,7 @@ const PAGES: Row[] = [
     '/teams/$team/economy',
     { side: 'blue' },
   ],
-  ['/maps?team=a&side=blue', '/teams/a/maps', '/teams/$team/maps', {}],
+  ['/maps?team=a&side=blue', '/teams/a/maps', '/teams/$team/maps', { side: 'blue' }],
   [
     '/jungle?team=a&window=2026&game=1',
     '/teams/a/jungle',

@@ -30,5 +30,20 @@ test('the map controls select a side and event', async ({ page }) => {
     'aria-pressed',
     'true',
   )
+  await expect(page).toHaveURL(/side=blue/)
+  await expect(page).toHaveURL(/kind=kills/)
+  await page.getByRole('button', { name: 'Vs league', exact: true }).click()
+  await expect(page).toHaveURL(/view=difference/)
+  await page.getByRole('button', { name: /^Laning/ }).click()
+  await expect(page).toHaveURL(/phase=/)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Kills', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByRole('button', { name: 'Vs league', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   expect(errors).toEqual([])
 })

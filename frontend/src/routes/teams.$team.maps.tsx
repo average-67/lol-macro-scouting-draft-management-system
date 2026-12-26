@@ -1,14 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import type { MapKind, MapPhase } from '@/api/generated'
-import { useMaps } from '@/api/generated'
-import type { MapMode } from '@/components/map/map-explorer'
+import { MapKind, type MapOut, useMaps } from '@/api/generated'
 import { Body } from '@/components/map/vision-body'
+import type { MapMode } from '@/components/map/map-explorer'
 import { KINDS, MODES, PHASES, type Side, SIDES } from '@/components/map/vision-data'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Seg } from '@/components/shared/layout'
 import { EmptyState } from '@/components/shared/section'
-import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
+import { pageSearch, PAGE_KEYS, type PageSearch } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
 import { gamesLabel } from '@/lib/text/format'
@@ -20,14 +18,55 @@ export const Route = createFileRoute('/teams/$team/maps')({
 
 const KIND_OPTIONS = KINDS.map((k) => [k.value, k.label] as const)
 
+type ControlsProps = {
+  kind: MapKind
+  side: Side
+  mode: MapMode
+  set: (patch: PageSearch) => void
+}
+
+function Controls({ kind, side, mode, set }: ControlsProps) {
+  return (
+    <>
+      <Seg
+        label="Kind"
+        options={KIND_OPTIONS}
+        value={kind}
+        onChange={(v) => set({ kind: v === MapKind.wards ? undefined : v })}
+      />
+      <Seg
+        label="Side"
+        options={SIDES}
+        value={side}
+        onChange={(v) => set({ side: v === 'all' ? undefined : v })}
+      />
+      <Seg
+        label="View"
+        options={MODES}
+        value={mode}
+        onChange={(v) => set({ view: v === 'density' ? undefined : v })}
+      />
+    </>
+  )
+}
+
+const leftNote = (m: MapOut) =>
+  m.no_data_games
+    ? `Wards of ${m.team_games} of ${gamesLabel(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
+    : undefined
+
 function Maps() {
   const { team } = Route.useParams()
-  const { window } = Route.useSearch()
+  const {
+    window,
+    kind = MapKind.wards,
+    side = 'all',
+    view: mode = 'density',
+    phase,
+  } = Route.useSearch()
   const navigate = useNavigate()
-  const [kind, setKind] = useState<MapKind>('wards')
-  const [side, setSide] = useState<Side>('all')
-  const [mode, setMode] = useState<MapMode>('density')
-  const [phase, setPhase] = useState<MapPhase>()
+  const set = (patch: PageSearch) =>
+    navigate({ to: '.', search: (x) => ({ ...x, ...patch }), resetScroll: false })
   const q = useMaps(team, kind, { window, phase })
   const m = ok(q.data)
   const info = KINDS.find((k) => k.value === kind)!
@@ -39,18 +78,13 @@ function Maps() {
       : [
           {
             label: 'Show all games',
-            run: () => navigate({ to: '.', search: (x) => ({ ...x, window: 'all' }) }),
+            run: () => set({ window: 'all' }),
           },
         ]
-  const left = m?.no_data_games
-    ? `Wards of ${m.team_games} of ${gamesLabel(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
-    : undefined
   return (
     <>
       <PageHead answer={m} filters={['window']}>
-        <Seg label="Kind" options={KIND_OPTIONS} value={kind} onChange={setKind} />
-        <Seg label="Side" options={SIDES} value={side} onChange={setSide} />
-        <Seg label="View" options={MODES} value={mode} onChange={setMode} />
+        <Controls kind={kind} side={side} mode={mode} set={set} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {m?.no_data && (
@@ -64,7 +98,7 @@ function Maps() {
         <EmptyState
           what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${gamesLabel(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
-          remove={[{ label: 'Show the whole game', run: () => setPhase(undefined) }]}
+          remove={[{ label: 'Show the whole game', run: () => set({ phase: undefined }) }]}
         />
       )}
       {m && !m.no_data && m.team.rows.length === 0 && !phase && (
@@ -81,8 +115,8 @@ function Maps() {
           side={side}
           mode={mode}
           phase={phase}
-          onPhase={setPhase}
-          note={left}
+          onPhase={(p) => set({ phase: p })}
+          note={leftNote(m)}
         />
       )}
     </>

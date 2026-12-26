@@ -41,6 +41,7 @@ function Matchup() {
       {!opponent && !missing && (
         <NeedOpponent
           off={off}
+          verified={!!off}
           missing="If the opponent is not in the list, head to head has nothing to compare, but the match report still works."
         />
       )}

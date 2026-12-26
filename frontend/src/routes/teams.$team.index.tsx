@@ -32,14 +32,14 @@ function Start() {
         answer={h}
         games={side || game ? h?.record.games.total : undefined}
         filters={['window', 'side', 'game']}
-        sub="Start here: what they pick, ban and repeat, and which calls held up."
+        sub="Start here: what they pick, ban and repeat, and which calls are tested."
       />
       <Status pending={habits.isPending} res={habits.data} />
       {h && (
         <div className="mt-(--g) grid gap-(--g)">
           <PickChip />
-          <RepeatsList h={h} />
           <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
+          <RepeatsList h={h} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">
             <TargetBans h={h} />
             <LeaguePresence key={team} team={team} />

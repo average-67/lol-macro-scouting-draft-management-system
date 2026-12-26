@@ -1,7 +1,7 @@
 import type { AccuracyResult, AccuracyRow } from '@/api/generated'
 
 export const RESULT_WORD: Record<AccuracyResult, string> = {
-  holds_up: 'Holds up',
+  holds_up: 'Tested',
   record_only: 'History only',
   too_few_games: 'Too few games',
 }

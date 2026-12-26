@@ -1,5 +1,5 @@
 import { isSmall } from '@/lib/stats/shapes'
-import type { ObjectivesOut, Share } from '@/api/generated'
+import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
 import type { TimelineMark } from '@/components/viz/timeline-strip'
 
 export const FIRST = {
@@ -16,6 +16,7 @@ export const TURRET = (t: string) =>
 /** One measure of the objectives page beside the league's, in its own unit over the games it counts; null: too few games. */
 export type MacroLine = {
   name: string
+  kind: AccuracyKind
   team: number | null
   league: number | null
   games: Share
@@ -29,6 +30,7 @@ const share = (s: Share) => (s.total > 0 ? s.count / s.total : null)
 export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   {
     name: 'Dragon share',
+    kind: 'dragon_share',
     team: share(o.dragon_share.dragons),
     league: share(o.dragon_share.league),
     games: o.dragon_share.dragons,
@@ -40,6 +42,7 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   },
   {
     name: 'Vision score per minute',
+    kind: 'vision',
     team: o.vision.vision_per_min,
     league: o.vision.league_vision_per_min,
     games: o.vision.games,
@@ -47,6 +50,7 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   },
   {
     name: 'Wards cleared per minute',
+    kind: 'wards_cleared',
     team: o.wards_cleared.wards_cleared_per_min,
     league: o.wards_cleared.league_wards_cleared_per_min,
     games: o.wards_cleared.games,

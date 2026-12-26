@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import type { AccuracyOut } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
@@ -21,8 +22,9 @@ function Accuracy() {
 
 function Body({ r }: { r: AccuracyOut }) {
   const rows = r.rows.filter(shown)
+  useEffect(() => document.getElementById(location.hash.slice(1))?.scrollIntoView(), [])
   return (
-    <div className="mt-(--g) grid gap-(--g)">
+    <div className="mt-(--g) grid gap-(--g) [&_section]:[content-visibility:visible]">
       <HowWeCheck />
       <GamesTested />
       <Scoreboard rows={rows} />

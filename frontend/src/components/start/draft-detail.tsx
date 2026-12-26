@@ -1,5 +1,4 @@
 import type { ChampionStat, HabitsOut } from '@/api/generated'
-import { FilterBy } from '../filters/page-filters'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
@@ -7,6 +6,7 @@ import { Share } from '../shared/share'
 import { Kpi, Limited, TableWrap, KpiStrip } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
+import { topRepeats } from '@/lib/draft/repeats'
 import { percent } from '@/lib/stats/count'
 import { solid } from '@/lib/stats/shapes'
 
@@ -26,6 +26,7 @@ function RecordStrip({ h }: { h: HabitsOut }) {
   const { record } = h
   const ban = h.first_bans[0]
   const pick = h.first_picks[0]
+  const shownPick = topRepeats(h, 'first_pick').some((r) => r.champion === pick?.champion)
   const edge = winEdge(record)
   return (
     <>
@@ -44,36 +45,23 @@ function RecordStrip({ h }: { h: HabitsOut }) {
         />
       )}
       <KpiStrip>
-        <Kpi label="Won" rate={record.games} />
-        <Kpi
-          label={
-            <FilterBy param="side" value="blue" name="blue side">
-              Won on blue side
-            </FilterBy>
-          }
-          rate={record.blue}
-          league={record.league_blue}
-        />
-        <Kpi
-          label={
-            <FilterBy param="side" value="red" name="red side">
-              Won on red side
-            </FilterBy>
-          }
-          rate={record.red}
-        />
         {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
-        {pick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
+        {pick && !shownPick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
       </KpiStrip>
     </>
   )
+}
+
+const unrepeated = (h: HabitsOut, kind: 'pick' | 'ban', list: ChampionStat[]) => {
+  const top = new Set(topRepeats(h, kind).map((r) => r.champion))
+  return list.slice(0, 10).filter((c) => !top.has(c.champion))
 }
 
 function LeanBars({ pool }: { pool: ChampionStat[] }) {
   return (
     <IconTiles
       label="Champions they pick"
-      items={pool.slice(0, 10).map((c) => ({
+      items={pool.map((c) => ({
         champion: c.champion,
         share: c.picked,
         league: c.league,
@@ -83,16 +71,12 @@ function LeanBars({ pool }: { pool: ChampionStat[] }) {
   )
 }
 
-function BanBars({ h }: { h: HabitsOut }) {
+function BanBars({ bans }: { bans: ChampionStat[] }) {
   return (
     <IconTiles
       label="Champions they ban"
       tone="bg-chart-2"
-      items={h.champions
-        .filter((c) => c.banned.count > 0)
-        .sort((a, b) => b.banned.count - a.banned.count)
-        .slice(0, 10)
-        .map((c) => ({ champion: c.champion, share: c.banned, how: 'banned' }))}
+      items={bans.map((c) => ({ champion: c.champion, share: c.banned, how: 'banned' }))}
     />
   )
 }
@@ -132,24 +116,35 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
   const pool = h.champions
     .filter((c) => c.picked.count > 0)
     .sort((a, b) => b.picked.count - a.picked.count)
+  const leans = unrepeated(h, 'pick', pool)
+  const bans = unrepeated(
+    h,
+    'ban',
+    h.champions.filter((c) => c.banned.count > 0).sort((a, b) => b.banned.count - a.banned.count),
+  )
+  const other = h.repeats.length > 0 ? 'other ' : ''
   return (
     <>
       <RecordStrip h={h} />
       <Grid2>
-        <Block
-          mark="crown"
-          title="Which champions do they lean on?"
-          sub="Games picked out of their games; the tick is the league's pick rate"
-        >
-          <LeanBars pool={pool} />
-        </Block>
-        <Block
-          mark="ban"
-          title="Which champions do they ban?"
-          sub="Games they banned it out of their games"
-        >
-          <BanBars h={h} />
-        </Block>
+        {leans.length > 0 && (
+          <Block
+            mark="crown"
+            title={`Which ${other}champions do they lean on?`}
+            sub="Games picked out of their games; the tick is the league's pick rate"
+          >
+            <LeanBars pool={leans} />
+          </Block>
+        )}
+        {bans.length > 0 && (
+          <Block
+            mark="ban"
+            title={`Which ${other}champions do they ban?`}
+            sub="Games they banned it out of their games"
+          >
+            <BanBars bans={bans} />
+          </Block>
+        )}
       </Grid2>
       <HabitsExtra h={h} />
       <PoolTable pool={pool} />

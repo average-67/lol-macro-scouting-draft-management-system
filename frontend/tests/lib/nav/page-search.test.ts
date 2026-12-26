@@ -27,9 +27,17 @@ it('gives each page its own keys, and Start the default ones', () => {
   expect(searchFor('items', all)).toEqual({ window: 'all' })
   expect(searchFor('jungle', all)).toEqual({ window: 'all' })
   expect(searchFor('objectives', all)).toEqual({ window: 'all', side: 'red' })
-  expect(searchFor('maps', all)).toEqual({ window: 'all' })
+  expect(searchFor('maps', all)).toEqual({ window: 'all', side: 'red' })
   expect(searchFor('report', all)).toEqual({ window: 'all', vs: 'b' })
   expect(searchFor('matchup', all)).toEqual({ window: 'all', vs: 'b', gone: 'Ahri' })
+})
+
+it('keeps the map controls in the URL, and drops defaults and unknown values', () => {
+  expect(
+    searchFor('maps', { kind: 'kills', side: 'blue', view: 'difference', phase: 'mid' }),
+  ).toEqual({ kind: 'kills', side: 'blue', view: 'difference', phase: 'mid' })
+  expect(searchFor('maps', { kind: 'wards', side: 'all', view: 'density', phase: 'x' })).toEqual({})
+  expect(searchFor('maps', { kind: 'gold', view: 1, phase: 'toString' })).toEqual({})
 })
 
 it('drops team from an old query', () => {
