@@ -1,7 +1,5 @@
 # Only aggregates may ship: no GRID files, IDs or fine map cells (docs/decisions.md).
 
-# Only aggregates may ship: no GRID files, IDs or fine map cells (docs/decisions.md).
-
 import os
 import tempfile
 from dataclasses import dataclass

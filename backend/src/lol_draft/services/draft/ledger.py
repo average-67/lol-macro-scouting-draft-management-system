@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ORDER
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.enums import Role
 from lol_draft.schemas.ledger import (
@@ -19,7 +18,7 @@ from lol_draft.services.draft.lanes import lane_answers
 from lol_draft.services.draft.next_game import INSTEAD, next_game, open_picks
 from lol_draft.services.draft.plan import build_plan
 from lol_draft.services.draft.pool_mark import team_pools
-from lol_draft.services.rules import series_state
+from lol_draft.services.rules import is_complete, series_state
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -46,10 +45,6 @@ def cover(pools: dict[str, set[str]], games_left: int) -> Coverage:
 
     filled = sum(place(i, set()) for i in range(len(slots)))
     return Coverage(filled=filled, total=len(slots))
-
-
-def _complete(g: GameIn) -> bool:
-    return len(g.actions) == len(ORDER) and g.winner is not None
 
 
 def comfort_left(
@@ -185,8 +180,8 @@ def _side_by_game(s: SeriesIn) -> list[GameStart]:
 
 def build_ledger(counts: CounterDao, s: SeriesIn) -> Ledger:
     state = series_state(s)
-    done = [g for g in s.games if _complete(g)]
-    current = s.games[-1] if s.games and not _complete(s.games[-1]) else None
+    done = [g for g in s.games if is_complete(g)]
+    current = s.games[-1] if s.games and not is_complete(s.games[-1]) else None
     locked = set(state.locked)
     gone = {*locked, *state.banned_now, *(c for picks in state.picked_now.values() for c in picks)}
     comfort = {team: team_pools(counts, team) for team in s.teams}
