@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, SERVED, TEAM_LIST
+from lol_draft.core.rules import ACCURACY_OF, DRAFT_LISTS, HISTORY_ONLY, TEAM_LIST, served
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.profiles import DATA
 from lol_draft.schemas.accuracy import AccuracyOut, AccuracyRow
 from lol_draft.schemas.enums import (
@@ -49,14 +50,15 @@ def served_lists(key: CheckKey, evaluation: Evaluation) -> None:
 # an answer states the evidence of its test: a database whose evaluation says otherwise is stale
 def _served(evaluation: Evaluation) -> list[TestNote]:
     found = {t.key: t for t in evaluation.tests}
-    if missing := [key for key in SERVED if key not in found]:
+    expected = served(Sources.chosen)
+    if missing := [key for key in expected if key not in found]:
         msg = f"the evaluation has no test {', '.join(missing)}: run `lol-draft evaluate`"
         raise ValueError(msg)
-    for key, evidence in SERVED.items():
+    for key, evidence in expected.items():
         if found[key].evidence != evidence:
             msg = f"{key} is {found[key].evidence} in the evaluation, {evidence} served"
             raise ValueError(msg)
-    return [found[key] for key in SERVED]
+    return [found[key] for key in expected]
 
 
 # the team-list test: the latest season's rows that have a team list, each with its interval above 0

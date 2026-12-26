@@ -3023,7 +3023,7 @@ export const getPresenceUrl = (params?: PresenceParams,) => {
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export const presence = async (params?: PresenceParams, options?: RequestInit): Promise<presenceResponse> => {
@@ -3081,7 +3081,7 @@ export type PresenceQueryError = ErrorOut
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3097,7 +3097,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3113,7 +3113,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
@@ -3123,7 +3123,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
- * Plain counts over every game of the league and patch (all data sources): `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
+ * Plain counts over every game of the league and patch in the exported data: `games` once at the top, then each champion's `picked` and `banned` games. No team and no rate. A champion can be both picked and banned in a game, so the counts do not sum to `games`.
  * @summary List league-wide picks and bans in a league and patch
  */
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(

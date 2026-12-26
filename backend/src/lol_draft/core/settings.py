@@ -19,6 +19,7 @@ OPEN_ACCESS_ROOT = REPO.parent / "grid-open-access"
 OPEN_ACCESS_KEY_VARS = {TITLE: "LOL_DRAFT_KEY"}
 EVALUATION_MD = REPO / "docs/evaluation.md"
 GRID = "grid"
+OPEN_ACCESS = "open_access"
 SINCE = date(2025, 1, 1)
 
 
