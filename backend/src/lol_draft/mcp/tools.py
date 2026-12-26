@@ -1,5 +1,5 @@
 from lol_draft.mcp.tool import Prop, Tool
-from lol_draft.schemas.enums import HistoryHow
+from lol_draft.schemas.enums import HistoryHow, MapKind, MapPhase
 
 TEAM: Prop = {"type": "string", "description": "Team slug from list_teams."}
 WINDOW: Prop = {
@@ -14,6 +14,11 @@ ROLE: Prop = {
     "type": "string",
     "enum": ["top", "jungle", "mid", "bot", "support"],
     "description": "Only this role.",
+}
+GONE: Prop = {
+    "type": "array",
+    "items": {"type": "string"},
+    "description": "Champions locked by earlier games of the series (Fearless).",
 }
 
 
@@ -75,6 +80,21 @@ TOOLS = (
         },
         ("team", "series"),
     ),
+    Tool(
+        "get_forecast",
+        "The likeliest first bans and first picks of a team against one opponent, a ranked list "
+        "from counts.",
+        "/api/teams/{team}/forecast",
+        {"team": TEAM, "opponent": OPPONENT, "gone": GONE},
+        ("team", "opponent"),
+    ),
+    _team(
+        "get_lines",
+        "The bans two teams aim at each other, with the player hit and the likeliest replacements.",
+        "lines",
+        {"opponent": OPPONENT, "gone": GONE},
+        ("opponent",),
+    ),
     _pair("get_matchup", "Compare a team with its next opponent before the series.", "matchup"),
     _pair(
         "get_sheet",
@@ -127,6 +147,43 @@ TOOLS = (
         "A team's gold lead at 15:00 and lane and player economy.",
         "economy",
         {"side": SIDE, "player": PLAYER, "role": ROLE},
+    ),
+    _team(
+        "get_map",
+        "Where a team's wards, kills or deaths fall, per cell of a 20 x 20 grid of the map.",
+        "maps/{kind}",
+        {
+            "kind": {
+                "type": "string",
+                "enum": [kind.value for kind in MapKind],
+                "description": "What the cells count.",
+            },
+            "phase": {
+                "type": "string",
+                "enum": [phase.value for phase in MapPhase],
+                "description": "Only this part of the game: laning to 14:00, mid to 25:00, late.",
+            },
+        },
+        ("kind",),
+    ),
+    Tool(
+        "list_champions", "List every champion seen in a draft.", "/api/champions", count_note=None
+    ),
+    Tool(
+        "get_lane_counters",
+        "Champions expected to lead a champion's lane at 15:00. A lane fact, not a win chance.",
+        "/api/champions/{champion}/lane-counters",
+        {
+            "champion": {"type": "string", "description": "Champion name from list_champions."},
+            "role": {**ROLE, "description": "The lane; without it, the champion's usual role."},
+        },
+        ("champion",),
+    ),
+    Tool(
+        "list_players",
+        "List the country and region of each player.",
+        "/api/players",
+        count_note=None,
     ),
     Tool(
         "get_accuracy",

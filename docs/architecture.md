@@ -64,4 +64,4 @@ Every error is `{"code": "...", "params": {...}}`.
 
 ## MCP server
 
-`uv run lol-draft mcp` gives an AI assistant one tool per read endpoint, over a running `serve`. `.mcp.json` (Claude Code) and `.junie/mcp/mcp.json` (Junie) start it. `LOL_DRAFT_API` sets the address and `LOL_DRAFT_PASSWORD` the password.
+`uv run lol-draft mcp` gives an AI assistant one read-only tool per read endpoint, over a running `serve`. Each tool states the type of its answer, taken from the contract, and answers data beside the text, so a client in code mode can call it from typed code. It speaks the current MCP version (2026-07-28) and the older ones that open with a handshake. The password goes only to this machine or over https. `.mcp.json` (Claude Code) and `.junie/mcp/mcp.json` (Junie) start it. `LOL_DRAFT_API` sets the address and `LOL_DRAFT_PASSWORD` the password.
