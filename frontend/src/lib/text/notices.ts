@@ -12,6 +12,11 @@ export const LICENCE =
 export const REPO = 'https://github.com/average-67/lol-macro-scouting-draft-management-system'
 export const CREDIT = 'League of Legends and its images (Data Dragon) belong to Riot Games.'
 
+export const CONTACTS = [
+  { name: 'Artem Nizhyvenko', email: 'artem_nizhyvenko@proton.me' },
+  { name: 'Vladyslav Chelyk', email: 'vlad.texus.chelik@gmail.com' },
+]
+
 export const dataCut = (cut: HealthOut) =>
   cut.status === 'ok'
     ? `Data up to ${cut.data_cut.replace(' - ', ' ')}: ${cut.played.toLocaleString('en-US')} games, ${cut.teams.toLocaleString('en-US')} teams.`
