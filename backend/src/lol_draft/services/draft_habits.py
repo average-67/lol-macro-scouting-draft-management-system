@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 from lol_draft.core.evidence import Evidence, Share
 from lol_draft.core.order import ranked
 from lol_draft.core.part import GAME_NUMBERS, WHOLE, Part
-from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES, SERVED
+from lol_draft.core.rules import REPEATS_MIN_COUNT, REPEATS_MIN_GAMES, served
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.schemas.draft_habits import (
     BanImpact,
     ChampionCount,
@@ -101,7 +102,7 @@ def _impact(
         banned=_games(arms[BANNED], lambda g: g.won),
         open=_games(arms[OPEN], lambda g: g.won),
         code=BanImpactCode.small_drop
-        if SERVED[CheckKey.ban_impact] == Evidence.repeats
+        if served(Sources.chosen)[CheckKey.ban_impact] == Evidence.repeats
         else BanImpactCode.no_clear_drop,
     )
 

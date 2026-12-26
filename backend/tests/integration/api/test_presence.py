@@ -25,7 +25,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
     db.game(alpha, beta, league="LCS")
     db.game(alpha, beta, league="LEC")
     db.games[2]["patch"] = "16.2"
-    # a game of the second source counts too
+    # a game of a source not chosen does not count
     db.game(alpha, beta, league="LEC")
     db.games[3]["patch"] = "16.2"
     db.games[3]["source"] = "open_access"
@@ -47,12 +47,12 @@ def test_picks_sum_to_ten_a_game_and_games_are_stated_once(client: TestClient) -
     assert zed == {"champion": "Zed", "picked": 0, "banned": 4}
 
 
-def test_the_league_filter_and_both_sources(client: TestClient) -> None:
+def test_the_league_filter_keeps_the_chosen_sources(client: TestClient) -> None:
     lec = client.get("/api/champions/presence", params={"league": "LEC"}).json()
-    assert (lec["league"], lec["patch"], lec["games"]) == ("LEC", None, 2)
-    assert sum(c["picked"] for c in lec["champions"]) == 20
+    assert (lec["league"], lec["patch"], lec["games"]) == ("LEC", None, 1)
+    assert sum(c["picked"] for c in lec["champions"]) == 10
     everything = client.get("/api/champions/presence").json()
-    assert everything["games"] == 4
+    assert everything["games"] == 3
 
 
 def test_an_unknown_league_or_patch_is_a_404(client: TestClient) -> None:
