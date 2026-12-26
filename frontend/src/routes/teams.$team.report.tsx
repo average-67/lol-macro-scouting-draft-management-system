@@ -49,6 +49,7 @@ function Brief() {
       {!against && !missing && (
         <NeedOpponent
           off={off}
+          verified={!!off}
           missing="If the opponent is not in the list, the report still works and leaves out what they aim at you."
         />
       )}

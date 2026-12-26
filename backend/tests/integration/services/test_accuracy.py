@@ -3,7 +3,8 @@ import json
 import pytest
 
 from lol_draft.core.evidence import Evidence, Share
-from lol_draft.core.rules import ACCURACY_OF, SERVED
+from lol_draft.core.rules import ACCURACY_OF, SERVED, SERVED_WITH_OPEN_ACCESS
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.schemas.enums import AccuracyKind, AccuracyResult, CheckKey, EvalKind
 from lol_draft.schemas.evaluation import EvalRow, Evaluation, TestNote
 from lol_draft.services import accuracy
@@ -82,6 +83,25 @@ def test_a_served_test_missing_from_the_evaluation_fails() -> None:
     stale = Evaluation(rows=[], by_step=[], tests=_served_tests(skip=CheckKey.lane_flag))
     with pytest.raises(ValueError, match="lane_flag"):
         accuracy.build(stale)
+
+
+def test_the_expected_evidence_follows_the_sources() -> None:
+    grid = Evaluation(rows=[], by_step=[], tests=_served_tests())
+    both = Evaluation(
+        rows=[],
+        by_step=[],
+        tests=[TestNote(key=k, evidence=e) for k, e in SERVED_WITH_OPEN_ACCESS.items()],
+    )
+    try:
+        accuracy.build(grid)
+        with pytest.raises(ValueError, match="win_draft is repeats"):
+            accuracy.build(both)
+        Sources.use(("grid", "open_access"))
+        accuracy.build(both)
+        with pytest.raises(ValueError, match="win_draft is history"):
+            accuracy.build(grid)
+    finally:
+        Sources.use(("grid",))
 
 
 def test_the_team_list_test_follows_the_rows() -> None:

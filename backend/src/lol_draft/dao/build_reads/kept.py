@@ -131,14 +131,14 @@ def champion_names(conn: Connection) -> list[str]:
     return sorted(conn.execute(query).scalars())
 
 
-# League-wide picks and bans per league and patch. Reads every source, not `Sources.chosen`: plain
-# counts of a league, no team (the licence's results and statistics, 4(b)).
+# League-wide picks and bans per league and patch: plain counts of a league, no team (the licence's
+# results and statistics, 4(b)).
 def champion_presence(conn: Connection) -> list[dict[str, Any]]:
     where = and_(
         games.c.league.is_not(None),
         games.c.patch.is_not(None),
         draft.c.champion.is_not(None),
-        Sources.dated(games),
+        Sources.of(games),
     )
     join = games.join(draft, draft.c.game == games.c.game)
     played = (

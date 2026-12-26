@@ -1,8 +1,9 @@
 from lol_draft.core.evidence import Evidence
+from lol_draft.core.settings import OPEN_ACCESS
 from lol_draft.schemas.enums import AccuracyKind, CheckKey, HistoryKind, TraitKey
 
 # raise when an exported table or answer changes: an older database then stops at start
-EXPORT_VERSION = 93
+EXPORT_VERSION = 94
 
 # The evidence the answers state for a block with a test of its own. `lol-draft evaluate` recomputes
 # each test, and the export refuses a database whose test evidence differs from this.
@@ -18,12 +19,12 @@ SERVED = {
     CheckKey.macro_control_wards: Evidence.history,  # purchases per minute: no repeat beyond wins
     CheckKey.lane_flag: Evidence.repeats,
     CheckKey.win_estimate: Evidence.estimated,
-    CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
-    CheckKey.proven_bans: Evidence.repeats,  # with Open Access games the share repeats
-    CheckKey.ban_impact: Evidence.repeats,  # a small drop when banned, below 0 over series
+    CheckKey.win_draft: Evidence.history,
+    CheckKey.proven_bans: Evidence.history,
+    CheckKey.ban_impact: Evidence.history,
     CheckKey.win_gate: Evidence.repeats,  # the clear edge word; close stays history
     CheckKey.after_win_red: Evidence.repeats,  # only red after a win; the rest stays history
-    CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
+    CheckKey.maps_wards: Evidence.estimated,
     CheckKey.protect: Evidence.history,  # failed on the main leagues (-13.1 pts); a record
     CheckKey.ban_flags: Evidence.history,  # failed with protect on the main leagues; a record
     # a player's first item, levels and ultimates (against the champion's other players)
@@ -35,6 +36,18 @@ SERVED = {
     CheckKey.ultimates_per_game: Evidence.repeats,
     **{CheckKey(f"trait_{k}"): Evidence.repeats for k in TraitKey},
 }
+
+SERVED_WITH_OPEN_ACCESS = SERVED | {
+    CheckKey.win_draft: Evidence.repeats,  # the drafts' strength gap adds to rating and side
+    CheckKey.proven_bans: Evidence.repeats,  # with Open Access games the share repeats
+    CheckKey.ban_impact: Evidence.repeats,  # a small drop when banned, below 0 over series
+    CheckKey.maps_wards: Evidence.history,  # inferred wards; the map's repeat holds 0 in 2026
+}
+
+
+def served(sources: tuple[str, ...]) -> dict[CheckKey, Evidence]:
+    return SERVED_WITH_OPEN_ACCESS if OPEN_ACCESS in sources else SERVED
+
 
 # the accuracy kind of each test; a test without one (champion_shrink) has no row
 ACCURACY_OF = {

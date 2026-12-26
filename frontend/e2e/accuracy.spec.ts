@@ -19,3 +19,8 @@ test('loads', async ({ page }) => {
   expect(errors).toEqual([])
   expect(await percentsWithoutSample(page, APP.percentAllowlist)).toEqual([])
 })
+
+test('a link to a call opens at its row', async ({ page }) => {
+  await page.goto('/accuracy#win_estimate')
+  await expect(page.locator('#win_estimate')).toBeInViewport()
+})

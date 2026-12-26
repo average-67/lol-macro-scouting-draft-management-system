@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   navigate: vi.fn(),
   calls: [] as unknown[][],
+  empty: false,
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
@@ -35,6 +36,7 @@ const FILTERS = {
 vi.mock('@/api/generated', () => ({
   useFilterValues: (...args: unknown[]) => {
     state.calls.push(args)
+    if (state.empty && args[1]) return { data: { status: 404 }, isLoading: false }
     return { data: { status: 200, data: FILTERS }, isLoading: false }
   },
 }))
@@ -49,6 +51,7 @@ Element.prototype.scrollIntoView ??= () => {}
 beforeEach(() => {
   state.search = {}
   state.calls = []
+  state.empty = false
   state.navigate.mockClear()
   vi.stubGlobal(
     'IntersectionObserver',
@@ -129,6 +132,14 @@ it('opens on all games when the URL has no window', () => {
     { window: 'all' },
     { query: { enabled: true } },
   ])
+})
+
+it('keeps the season and patch choices when the window has no data', () => {
+  state.empty = true
+  state.search = { window: 'patch:1.1-1.1' }
+  render(<PageFilters keys={['window']} />)
+  expect(screen.getByRole('button', { name: /^Edit season/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Edit patch/ })).toBeTruthy()
 })
 
 it('Clear all clears the opponent where the page offers it', () => {

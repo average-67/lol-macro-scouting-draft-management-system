@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card'
 export const HATCH = 'repeating-linear-gradient(45deg, var(--chart-2) 0 3px, transparent 3px 6px)'
 
 export const KpiStrip = ({ children }: { children: ReactNode }) => (
-  <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-flow-col lg:auto-cols-fr">
+  <div className="mt-(--g) grid grid-cols-2 gap-(--g) lg:grid-flow-col lg:auto-cols-fr [&>:only-child]:col-span-2">
     {children}
   </div>
 )

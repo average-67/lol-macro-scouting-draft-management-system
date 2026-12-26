@@ -145,5 +145,5 @@ export const BLOCKS: SheetBlock[] = [
     (d) => d.headToHead,
     'Fewer than 2 meetings in this window.',
   ),
-  facts('held', 'Calls that held up', (d) => d.held, 'No call held up its test in this window.'),
+  facts('held', 'Tested calls', (d) => d.held, 'No tested call for them in this window.'),
 ]

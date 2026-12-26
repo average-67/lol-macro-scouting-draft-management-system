@@ -2,6 +2,7 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { CompareBars } from '@/components/shared/compare-bars'
+import { Holds } from '@/components/shared/holds'
 import { Block, Grid2 } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
@@ -140,14 +141,19 @@ function Compare({ line }: { line: MacroLine }) {
     return (
       <li className="flex items-baseline justify-between gap-3">
         <span>
-          {line.name} <span className="font-medium">{line.teamText ?? line.fmt(line.team)}</span>
+          {line.name} <span className="font-medium">{line.teamText ?? line.fmt(line.team)}</span>{' '}
+          <Holds kind={line.kind} />
         </span>
         <span className="xn">{xOfN(line.games, line.unit)}</span>
       </li>
     )
   return (
     <CompareBars
-      name={line.name}
+      name={
+        <>
+          {line.name} <Holds kind={line.kind} />
+        </>
+      }
       them={line.team}
       league={line.league}
       fmt={line.fmt}
