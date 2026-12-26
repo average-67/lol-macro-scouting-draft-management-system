@@ -126,7 +126,7 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
           <StepPanel s={s} us={us} them={them} name={name} total={total} habits={theirs} />
         </Card>
       </div>
-      <div className="contents" data-settling={s.stale || undefined}>
+      <div className="contents" data-settling={s.stale || s.ledgerStale || undefined}>
         <DraftMore s={s} us={us} side={side} name={name} />
         {b?.lanes && b.lanes.length > 0 && <Lanes lanes={b.lanes} />}
         {l && <Plan l={l} us={us} name={name} />}

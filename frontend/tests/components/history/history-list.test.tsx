@@ -36,3 +36,10 @@ it('drops its own filters when the window changes, and stays in place', () => {
   expect(asked.at(-1)).toMatchObject({ window: 'cup', opponent: undefined })
   expect(container.firstChild).toBe(card)
 })
+
+it('starts over for another team', () => {
+  const { container, rerender } = render(<HistoryList team="a" title="Recent" />)
+  const card = container.firstChild
+  rerender(<HistoryList team="b" title="Recent" />)
+  expect(container.firstChild).not.toBe(card)
+})

@@ -38,6 +38,7 @@ function useBoardFor(body: BoardIn) {
     board: ok(board.data),
     ledger: ok(ledger.data),
     stale: board.isPlaceholderData,
+    ledgerStale: ledger.isPlaceholderData,
     err: boardError(board),
     retry: () => {
       void board.refetch()
@@ -69,7 +70,7 @@ export function useSeries(us: string, them: string) {
     game1_holder: games[0].first_pick,
     games,
   }
-  const { board, ledger, stale, err, retry } = useBoardFor(body)
+  const { board, ledger, stale, ledgerStale, err, retry } = useBoardFor(body)
   const keep = useSeriesFeed((f) => f.set)
   useEffect(() => keep({ body, games, bestOf, roles }), [keep, us, them, games, bestOf, roles])
   const current = games[games.length - 1]
@@ -85,6 +86,7 @@ export function useSeries(us: string, them: string) {
     board,
     ledger,
     stale,
+    ledgerStale,
     err,
     retry,
     roles: withLaneRoles(roles, board, games.length),

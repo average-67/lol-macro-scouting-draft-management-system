@@ -11,6 +11,7 @@ const server = vi.hoisted(() => ({
   board: [] as BoardIn[],
   fearless: [] as BoardIn[],
   wait: undefined as Promise<void> | undefined,
+  waitLedger: undefined as Promise<void> | undefined,
 }))
 const stepsOf = (b?: BoardIn) => b?.games?.at(-1)?.actions?.length
 
@@ -22,6 +23,7 @@ vi.mock('@/api/generated', () => ({
   },
   fearless: async (body: BoardIn) => {
     server.fearless.push(body)
+    await server.waitLedger
     return { status: 200, data: {} }
   },
 }))
@@ -53,6 +55,7 @@ beforeEach(() => {
   server.board.length = 0
   server.fearless.length = 0
   server.wait = undefined
+  server.waitLedger = undefined
   useSeriesFeed.setState({ kept: undefined })
 })
 
@@ -121,5 +124,16 @@ describe('useSeries', () => {
     expect(s().current.actions).toHaveLength(1)
     arrive()
     await answered(1)
+  })
+
+  it('says so while the plan is older than the board', async () => {
+    const { s, answered } = await mount()
+    let arrive = () => {}
+    server.waitLedger = new Promise((done) => (arrive = done))
+    act(() => s().add(ban('lyon')))
+    await answered(1)
+    expect(s().ledgerStale).toBe(true)
+    arrive()
+    await waitFor(() => expect(s().ledgerStale).toBe(false))
   })
 })
