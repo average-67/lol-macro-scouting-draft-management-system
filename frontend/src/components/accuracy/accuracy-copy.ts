@@ -15,7 +15,7 @@ export const GAMES = [
   {
     title: 'Results and drafts',
     size: 'About 12,000 games',
-    text: 'LCK, LPL, LEC, LCS, LTA, Worlds, MSI and the leagues below them.',
+    text: 'LCK, LPL, LEC, LCS, LTA, Worlds, MSI and the leagues below them. We chose two settings of the ban and pick lists on 2026 games, so their numbers may be a little high.',
   },
   {
     title: 'Gold, wards, items and levels',

@@ -48,6 +48,12 @@
  * for its
  * message; the client words it.
  *
+ * **Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon
+ * only. The data is never published; the API serves aggregates only.
+ *
+ * **Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot
+ * Games, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.
+ *
  * OpenAPI spec version: 0.1.0
  */
 import {
@@ -2639,11 +2645,6 @@ export type accuracyResponse404 = {
   status: 404
 }
 
-export type accuracyResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type accuracyResponse422 = {
   data: ErrorOut
   status: 422
@@ -2657,7 +2658,7 @@ export type accuracyResponse429 = {
 export type accuracyResponseSuccess = (accuracyResponse200) & {
   headers: Headers;
 };
-export type accuracyResponseError = (accuracyResponse401 | accuracyResponse404 | accuracyResponse413 | accuracyResponse422 | accuracyResponse429) & {
+export type accuracyResponseError = (accuracyResponse401 | accuracyResponse404 | accuracyResponse422 | accuracyResponse429) & {
   headers: Headers;
 };
 
@@ -2700,10 +2701,9 @@ export const accuracy = async ( options?: RequestInit): Promise<accuracyResponse
 
 
 export const getAccuracyQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/accuracy`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof accuracy>>, ErrorOut>;
     }
 
 
@@ -2722,7 +2722,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AccuracyQueryResult = NonNullable<Awaited<ReturnType<typeof accuracy>>>
@@ -2744,7 +2744,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2760,7 +2760,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2770,7 +2770,7 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: how far to trust each call, and which numbers are only a record.
  *
@@ -2780,11 +2780,11 @@ export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError
 export function useAccuracy<TData = Awaited<ReturnType<typeof accuracy>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accuracy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAccuracyQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof accuracy>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2810,11 +2810,6 @@ export type championsResponse404 = {
   status: 404
 }
 
-export type championsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type championsResponse422 = {
   data: ErrorOut
   status: 422
@@ -2828,7 +2823,7 @@ export type championsResponse429 = {
 export type championsResponseSuccess = (championsResponse200) & {
   headers: Headers;
 };
-export type championsResponseError = (championsResponse401 | championsResponse404 | championsResponse413 | championsResponse422 | championsResponse429) & {
+export type championsResponseError = (championsResponse401 | championsResponse404 | championsResponse422 | championsResponse429) & {
   headers: Headers;
 };
 
@@ -2871,10 +2866,9 @@ export const champions = async ( options?: RequestInit): Promise<championsRespon
 
 
 export const getChampionsQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/champions`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof champions>>, ErrorOut>;
     }
 
 
@@ -2893,7 +2887,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ChampionsQueryResult = NonNullable<Awaited<ReturnType<typeof champions>>>
@@ -2915,7 +2909,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2931,7 +2925,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2941,7 +2935,7 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
 export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion to name when filling a draft.
  *
@@ -2951,11 +2945,11 @@ export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TErr
 export function useChampions<TData = Awaited<ReturnType<typeof champions>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof champions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getChampionsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof champions>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2981,11 +2975,6 @@ export type presenceResponse404 = {
   status: 404
 }
 
-export type presenceResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type presenceResponse422 = {
   data: ErrorOut
   status: 422
@@ -2999,7 +2988,7 @@ export type presenceResponse429 = {
 export type presenceResponseSuccess = (presenceResponse200) & {
   headers: Headers;
 };
-export type presenceResponseError = (presenceResponse401 | presenceResponse404 | presenceResponse413 | presenceResponse422 | presenceResponse429) & {
+export type presenceResponseError = (presenceResponse401 | presenceResponse404 | presenceResponse422 | presenceResponse429) & {
   headers: Headers;
 };
 
@@ -3049,10 +3038,9 @@ export const presence = async (params?: PresenceParams, options?: RequestInit): 
 
 
 export const getPresenceQueryKey = (params?: PresenceParams,) => {
-    const queryKey = [
+    return [
     `/api/champions/presence`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof presence>>, ErrorOut>;
     }
 
 
@@ -3071,7 +3059,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type PresenceQueryResult = NonNullable<Awaited<ReturnType<typeof presence>>>
@@ -3093,7 +3081,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -3109,7 +3097,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -3119,7 +3107,7 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
  params?: PresenceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions a league picks and bans on a patch, before scouting a team from it.
  *
@@ -3129,11 +3117,11 @@ export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError
 export function usePresence<TData = Awaited<ReturnType<typeof presence>>, TError = ErrorOut>(
  params?: PresenceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof presence>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPresenceQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof presence>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3159,11 +3147,6 @@ export type laneCountersResponse404 = {
   status: 404
 }
 
-export type laneCountersResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type laneCountersResponse422 = {
   data: ErrorOut
   status: 422
@@ -3177,7 +3160,7 @@ export type laneCountersResponse429 = {
 export type laneCountersResponseSuccess = (laneCountersResponse200) & {
   headers: Headers;
 };
-export type laneCountersResponseError = (laneCountersResponse401 | laneCountersResponse404 | laneCountersResponse413 | laneCountersResponse422 | laneCountersResponse429) & {
+export type laneCountersResponseError = (laneCountersResponse401 | laneCountersResponse404 | laneCountersResponse422 | laneCountersResponse429) & {
   headers: Headers;
 };
 
@@ -3230,10 +3213,9 @@ export const laneCounters = async (champion: string,
 
 export const getLaneCountersQueryKey = (champion: string,
     params?: LaneCountersParams,) => {
-    const queryKey = [
+    return [
     `/api/champions/${champion}/lane-counters`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof laneCounters>>, ErrorOut>;
     }
 
 
@@ -3253,7 +3235,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: champion !== null && champion !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
+   return  { queryKey, queryFn, enabled: champion !== null && champion !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type LaneCountersQueryResult = NonNullable<Awaited<ReturnType<typeof laneCounters>>>
@@ -3276,7 +3258,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3293,7 +3275,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3304,7 +3286,7 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
  champion: string,
     params?: LaneCountersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champion is stronger in lane at 15:00 than a champion already shown.
  *
@@ -3315,11 +3297,11 @@ export function useLaneCounters<TData = Awaited<ReturnType<typeof laneCounters>>
  champion: string,
     params?: LaneCountersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof laneCounters>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getLaneCountersQueryOptions(champion,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof laneCounters>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3597,11 +3579,6 @@ export type healthResponse404 = {
   status: 404
 }
 
-export type healthResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type healthResponse422 = {
   data: ErrorOut
   status: 422
@@ -3615,7 +3592,7 @@ export type healthResponse429 = {
 export type healthResponseSuccess = (healthResponse200) & {
   headers: Headers;
 };
-export type healthResponseError = (healthResponse401 | healthResponse404 | healthResponse413 | healthResponse422 | healthResponse429) & {
+export type healthResponseError = (healthResponse401 | healthResponse404 | healthResponse422 | healthResponse429) & {
   headers: Headers;
 };
 
@@ -3658,10 +3635,9 @@ export const health = async ( options?: RequestInit): Promise<healthResponse> =>
 
 
 export const getHealthQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/health`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof health>>, ErrorOut>;
     }
 
 
@@ -3680,7 +3656,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>
@@ -3702,7 +3678,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3718,7 +3694,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3728,7 +3704,7 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which data the answers rest on, and up to which event.
  *
@@ -3738,11 +3714,11 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = E
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3768,11 +3744,6 @@ export type playerPlacesResponse404 = {
   status: 404
 }
 
-export type playerPlacesResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type playerPlacesResponse422 = {
   data: ErrorOut
   status: 422
@@ -3786,7 +3757,7 @@ export type playerPlacesResponse429 = {
 export type playerPlacesResponseSuccess = (playerPlacesResponse200) & {
   headers: Headers;
 };
-export type playerPlacesResponseError = (playerPlacesResponse401 | playerPlacesResponse404 | playerPlacesResponse413 | playerPlacesResponse422 | playerPlacesResponse429) & {
+export type playerPlacesResponseError = (playerPlacesResponse401 | playerPlacesResponse404 | playerPlacesResponse422 | playerPlacesResponse429) & {
   headers: Headers;
 };
 
@@ -3829,10 +3800,9 @@ export const playerPlaces = async ( options?: RequestInit): Promise<playerPlaces
 
 
 export const getPlayerPlacesQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/players`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof playerPlaces>>, ErrorOut>;
     }
 
 
@@ -3851,7 +3821,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type PlayerPlacesQueryResult = NonNullable<Awaited<ReturnType<typeof playerPlaces>>>
@@ -3873,7 +3843,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3889,7 +3859,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3899,7 +3869,7 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
 export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which flag to put next to a player, and which players to filter by where they are from.
  *
@@ -3909,11 +3879,11 @@ export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>
 export function usePlayerPlaces<TData = Awaited<ReturnType<typeof playerPlaces>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof playerPlaces>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPlayerPlacesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof playerPlaces>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3939,11 +3909,6 @@ export type teamsResponse404 = {
   status: 404
 }
 
-export type teamsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type teamsResponse422 = {
   data: ErrorOut
   status: 422
@@ -3957,7 +3922,7 @@ export type teamsResponse429 = {
 export type teamsResponseSuccess = (teamsResponse200) & {
   headers: Headers;
 };
-export type teamsResponseError = (teamsResponse401 | teamsResponse404 | teamsResponse413 | teamsResponse422 | teamsResponse429) & {
+export type teamsResponseError = (teamsResponse401 | teamsResponse404 | teamsResponse422 | teamsResponse429) & {
   headers: Headers;
 };
 
@@ -4000,10 +3965,9 @@ export const teams = async ( options?: RequestInit): Promise<teamsResponse> => {
 
 
 export const getTeamsQueryKey = () => {
-    const queryKey = [
+    return [
     `/api/teams`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof teams>>, ErrorOut>;
     }
 
 
@@ -4022,7 +3986,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TeamsQueryResult = NonNullable<Awaited<ReturnType<typeof teams>>>
@@ -4044,7 +4008,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -4060,7 +4024,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -4070,7 +4034,7 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which team to scout or prepare against.
  *
@@ -4080,11 +4044,11 @@ export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = Err
 export function useTeams<TData = Awaited<ReturnType<typeof teams>>, TError = ErrorOut>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teams>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTeamsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teams>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4110,11 +4074,6 @@ export type teamChampionsResponse404 = {
   status: 404
 }
 
-export type teamChampionsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type teamChampionsResponse422 = {
   data: ErrorOut
   status: 422
@@ -4128,7 +4087,7 @@ export type teamChampionsResponse429 = {
 export type teamChampionsResponseSuccess = (teamChampionsResponse200) & {
   headers: Headers;
 };
-export type teamChampionsResponseError = (teamChampionsResponse401 | teamChampionsResponse404 | teamChampionsResponse413 | teamChampionsResponse422 | teamChampionsResponse429) & {
+export type teamChampionsResponseError = (teamChampionsResponse401 | teamChampionsResponse404 | teamChampionsResponse422 | teamChampionsResponse429) & {
   headers: Headers;
 };
 
@@ -4181,10 +4140,9 @@ export const teamChampions = async (team: string,
 
 export const getTeamChampionsQueryKey = (team: string,
     params?: TeamChampionsParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/champions`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof teamChampions>>, ErrorOut>;
     }
 
 
@@ -4204,7 +4162,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teamChampions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teamChampions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TeamChampionsQueryResult = NonNullable<Awaited<ReturnType<typeof teamChampions>>>
@@ -4227,7 +4185,7 @@ export function useTeamChampions<TData = Awaited<ReturnType<typeof teamChampions
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect when this team locks a champion.
  *
@@ -4244,7 +4202,7 @@ export function useTeamChampions<TData = Awaited<ReturnType<typeof teamChampions
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect when this team locks a champion.
  *
@@ -4255,7 +4213,7 @@ export function useTeamChampions<TData = Awaited<ReturnType<typeof teamChampions
  team: string,
     params?: TeamChampionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamChampions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect when this team locks a champion.
  *
@@ -4266,11 +4224,11 @@ export function useTeamChampions<TData = Awaited<ReturnType<typeof teamChampions
  team: string,
     params?: TeamChampionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamChampions>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTeamChampionsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof teamChampions>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4296,11 +4254,6 @@ export type economyResponse404 = {
   status: 404
 }
 
-export type economyResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type economyResponse422 = {
   data: ErrorOut
   status: 422
@@ -4314,7 +4267,7 @@ export type economyResponse429 = {
 export type economyResponseSuccess = (economyResponse200) & {
   headers: Headers;
 };
-export type economyResponseError = (economyResponse401 | economyResponse404 | economyResponse413 | economyResponse422 | economyResponse429) & {
+export type economyResponseError = (economyResponse401 | economyResponse404 | economyResponse422 | economyResponse429) & {
   headers: Headers;
 };
 
@@ -4367,10 +4320,9 @@ export const economy = async (team: string,
 
 export const getEconomyQueryKey = (team: string,
     params?: EconomyParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/economy`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof economy>>, ErrorOut>;
     }
 
 
@@ -4390,7 +4342,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type EconomyQueryResult = NonNullable<Awaited<ReturnType<typeof economy>>>
@@ -4413,7 +4365,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -4430,7 +4382,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -4441,7 +4393,7 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
  team: string,
     params?: EconomyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which lanes to play for and when this team gets ahead.
  *
@@ -4452,11 +4404,11 @@ export function useEconomy<TData = Awaited<ReturnType<typeof economy>>, TError =
  team: string,
     params?: EconomyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof economy>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEconomyQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof economy>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4482,11 +4434,6 @@ export type filterValuesResponse404 = {
   status: 404
 }
 
-export type filterValuesResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type filterValuesResponse422 = {
   data: ErrorOut
   status: 422
@@ -4500,7 +4447,7 @@ export type filterValuesResponse429 = {
 export type filterValuesResponseSuccess = (filterValuesResponse200) & {
   headers: Headers;
 };
-export type filterValuesResponseError = (filterValuesResponse401 | filterValuesResponse404 | filterValuesResponse413 | filterValuesResponse422 | filterValuesResponse429) & {
+export type filterValuesResponseError = (filterValuesResponse401 | filterValuesResponse404 | filterValuesResponse422 | filterValuesResponse429) & {
   headers: Headers;
 };
 
@@ -4553,10 +4500,9 @@ export const filterValues = async (team: string,
 
 export const getFilterValuesQueryKey = (team: string,
     params?: FilterValuesParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/filters`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof filterValues>>, ErrorOut>;
     }
 
 
@@ -4576,7 +4522,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filterValues>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filterValues>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type FilterValuesQueryResult = NonNullable<Awaited<ReturnType<typeof filterValues>>>
@@ -4599,7 +4545,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4616,7 +4562,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4627,7 +4573,7 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  team: string,
     params?: FilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filterValues>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which season, event, patch or opponent to cut this team's answers to.
  *
@@ -4638,11 +4584,11 @@ export function useFilterValues<TData = Awaited<ReturnType<typeof filterValues>>
  team: string,
     params?: FilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filterValues>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getFilterValuesQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filterValues>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4668,11 +4614,6 @@ export type flagsResponse404 = {
   status: 404
 }
 
-export type flagsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type flagsResponse422 = {
   data: ErrorOut
   status: 422
@@ -4686,7 +4627,7 @@ export type flagsResponse429 = {
 export type flagsResponseSuccess = (flagsResponse200) & {
   headers: Headers;
 };
-export type flagsResponseError = (flagsResponse401 | flagsResponse404 | flagsResponse413 | flagsResponse422 | flagsResponse429) & {
+export type flagsResponseError = (flagsResponse401 | flagsResponse404 | flagsResponse422 | flagsResponse429) & {
   headers: Headers;
 };
 
@@ -4739,10 +4680,9 @@ export const flags = async (team: string,
 
 export const getFlagsQueryKey = (team: string,
     params?: FlagsParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/flags`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof flags>>, ErrorOut>;
     }
 
 
@@ -4762,7 +4702,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type FlagsQueryResult = NonNullable<Awaited<ReturnType<typeof flags>>>
@@ -4785,7 +4725,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4802,7 +4742,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4813,7 +4753,7 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
  team: string,
     params?: FlagsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban or protect and which strengths to play around, from calls whose held-out test passed.
  *
@@ -4824,11 +4764,11 @@ export function useFlags<TData = Awaited<ReturnType<typeof flags>>, TError = Err
  team: string,
     params?: FlagsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof flags>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getFlagsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof flags>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4854,11 +4794,6 @@ export type forecastRouteResponse404 = {
   status: 404
 }
 
-export type forecastRouteResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type forecastRouteResponse422 = {
   data: ErrorOut
   status: 422
@@ -4872,7 +4807,7 @@ export type forecastRouteResponse429 = {
 export type forecastRouteResponseSuccess = (forecastRouteResponse200) & {
   headers: Headers;
 };
-export type forecastRouteResponseError = (forecastRouteResponse401 | forecastRouteResponse404 | forecastRouteResponse413 | forecastRouteResponse422 | forecastRouteResponse429) & {
+export type forecastRouteResponseError = (forecastRouteResponse401 | forecastRouteResponse404 | forecastRouteResponse422 | forecastRouteResponse429) & {
   headers: Headers;
 };
 
@@ -4933,10 +4868,9 @@ export const forecastRoute = async (team: string,
 
 export const getForecastRouteQueryKey = (team: string,
     params?: ForecastRouteParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/forecast`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof forecastRoute>>, ErrorOut>;
     }
 
 
@@ -4956,7 +4890,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ForecastRouteQueryResult = NonNullable<Awaited<ReturnType<typeof forecastRoute>>>
@@ -4979,7 +4913,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -4996,7 +4930,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -5007,7 +4941,7 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
  team: string,
     params: ForecastRouteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban in phase 1 against this team.
  *
@@ -5018,11 +4952,11 @@ export function useForecastRoute<TData = Awaited<ReturnType<typeof forecastRoute
  team: string,
     params: ForecastRouteParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forecastRoute>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getForecastRouteQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof forecastRoute>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5048,11 +4982,6 @@ export type habitsResponse404 = {
   status: 404
 }
 
-export type habitsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type habitsResponse422 = {
   data: ErrorOut
   status: 422
@@ -5066,7 +4995,7 @@ export type habitsResponse429 = {
 export type habitsResponseSuccess = (habitsResponse200) & {
   headers: Headers;
 };
-export type habitsResponseError = (habitsResponse401 | habitsResponse404 | habitsResponse413 | habitsResponse422 | habitsResponse429) & {
+export type habitsResponseError = (habitsResponse401 | habitsResponse404 | habitsResponse422 | habitsResponse429) & {
   headers: Headers;
 };
 
@@ -5119,10 +5048,9 @@ export const habits = async (team: string,
 
 export const getHabitsQueryKey = (team: string,
     params?: HabitsParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/habits`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof habits>>, ErrorOut>;
     }
 
 
@@ -5142,7 +5070,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof habits>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof habits>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type HabitsQueryResult = NonNullable<Awaited<ReturnType<typeof habits>>>
@@ -5165,7 +5093,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
@@ -5182,7 +5110,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
@@ -5193,7 +5121,7 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
  team: string,
     params?: HabitsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof habits>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to ban and which picks to expect from this team.
  *
@@ -5204,11 +5132,11 @@ export function useHabits<TData = Awaited<ReturnType<typeof habits>>, TError = E
  team: string,
     params?: HabitsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof habits>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHabitsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof habits>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5234,11 +5162,6 @@ export type historyResponse404 = {
   status: 404
 }
 
-export type historyResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type historyResponse422 = {
   data: ErrorOut
   status: 422
@@ -5252,7 +5175,7 @@ export type historyResponse429 = {
 export type historyResponseSuccess = (historyResponse200) & {
   headers: Headers;
 };
-export type historyResponseError = (historyResponse401 | historyResponse404 | historyResponse413 | historyResponse422 | historyResponse429) & {
+export type historyResponseError = (historyResponse401 | historyResponse404 | historyResponse422 | historyResponse429) & {
   headers: Headers;
 };
 
@@ -5305,10 +5228,9 @@ export const history = async (team: string,
 
 export const getHistoryQueryKey = (team: string,
     params?: HistoryParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/history`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof history>>, ErrorOut>;
     }
 
 
@@ -5328,7 +5250,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type HistoryQueryResult = NonNullable<Awaited<ReturnType<typeof history>>>
@@ -5351,7 +5273,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
@@ -5368,7 +5290,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
@@ -5379,7 +5301,7 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
  team: string,
     params?: HistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what this team played and drafted, game by game; with `opponent` the meetings of two teams.
  *
@@ -5390,11 +5312,11 @@ export function useHistory<TData = Awaited<ReturnType<typeof history>>, TError =
  team: string,
     params?: HistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof history>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHistoryQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof history>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5420,11 +5342,6 @@ export type itemsResponse404 = {
   status: 404
 }
 
-export type itemsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type itemsResponse422 = {
   data: ErrorOut
   status: 422
@@ -5438,7 +5355,7 @@ export type itemsResponse429 = {
 export type itemsResponseSuccess = (itemsResponse200) & {
   headers: Headers;
 };
-export type itemsResponseError = (itemsResponse401 | itemsResponse404 | itemsResponse413 | itemsResponse422 | itemsResponse429) & {
+export type itemsResponseError = (itemsResponse401 | itemsResponse404 | itemsResponse422 | itemsResponse429) & {
   headers: Headers;
 };
 
@@ -5491,10 +5408,9 @@ export const items = async (team: string,
 
 export const getItemsQueryKey = (team: string,
     params?: ItemsParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/items`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof items>>, ErrorOut>;
     }
 
 
@@ -5514,7 +5430,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof items>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof items>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ItemsQueryResult = NonNullable<Awaited<ReturnType<typeof items>>>
@@ -5537,7 +5453,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: when each player's first item lands and what it will be.
  *
@@ -5554,7 +5470,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: when each player's first item lands and what it will be.
  *
@@ -5565,7 +5481,7 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
  team: string,
     params?: ItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof items>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: when each player's first item lands and what it will be.
  *
@@ -5576,11 +5492,11 @@ export function useItems<TData = Awaited<ReturnType<typeof items>>, TError = Err
  team: string,
     params?: ItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof items>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getItemsQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof items>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5606,11 +5522,6 @@ export type linesResponse404 = {
   status: 404
 }
 
-export type linesResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type linesResponse422 = {
   data: ErrorOut
   status: 422
@@ -5624,7 +5535,7 @@ export type linesResponse429 = {
 export type linesResponseSuccess = (linesResponse200) & {
   headers: Headers;
 };
-export type linesResponseError = (linesResponse401 | linesResponse404 | linesResponse413 | linesResponse422 | linesResponse429) & {
+export type linesResponseError = (linesResponse401 | linesResponse404 | linesResponse422 | linesResponse429) & {
   headers: Headers;
 };
 
@@ -5685,10 +5596,9 @@ export const lines = async (team: string,
 
 export const getLinesQueryKey = (team: string,
     params?: LinesParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/lines`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof lines>>, ErrorOut>;
     }
 
 
@@ -5708,7 +5618,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type LinesQueryResult = NonNullable<Awaited<ReturnType<typeof lines>>>
@@ -5731,7 +5641,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5748,7 +5658,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5759,7 +5669,7 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
  team: string,
     params: LinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which champions to protect and which to target against this opponent, and what the player hit would pick instead.
  *
@@ -5770,11 +5680,11 @@ export function useLines<TData = Awaited<ReturnType<typeof lines>>, TError = Err
  team: string,
     params: LinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lines>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getLinesQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lines>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5800,11 +5710,6 @@ export type mapsResponse404 = {
   status: 404
 }
 
-export type mapsResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type mapsResponse422 = {
   data: ErrorOut
   status: 422
@@ -5818,7 +5723,7 @@ export type mapsResponse429 = {
 export type mapsResponseSuccess = (mapsResponse200) & {
   headers: Headers;
 };
-export type mapsResponseError = (mapsResponse401 | mapsResponse404 | mapsResponse413 | mapsResponse422 | mapsResponse429) & {
+export type mapsResponseError = (mapsResponse401 | mapsResponse404 | mapsResponse422 | mapsResponse429) & {
   headers: Headers;
 };
 
@@ -5874,10 +5779,9 @@ export const maps = async (team: string,
 export const getMapsQueryKey = (team: string,
     kind: MapKind,
     params?: MapsParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/maps/${kind}`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof maps>>, ErrorOut>;
     }
 
 
@@ -5898,7 +5802,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type MapsQueryResult = NonNullable<Awaited<ReturnType<typeof maps>>>
@@ -5922,7 +5826,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5940,7 +5844,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5952,7 +5856,7 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
     kind: MapKind,
     params?: MapsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: where to ward, contest and pressure on the map against this team.
  *
@@ -5964,11 +5868,11 @@ export function useMaps<TData = Awaited<ReturnType<typeof maps>>, TError = Error
     kind: MapKind,
     params?: MapsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof maps>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getMapsQueryOptions(team,kind,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof maps>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5994,11 +5898,6 @@ export type matchupResponse404 = {
   status: 404
 }
 
-export type matchupResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type matchupResponse422 = {
   data: ErrorOut
   status: 422
@@ -6012,7 +5911,7 @@ export type matchupResponse429 = {
 export type matchupResponseSuccess = (matchupResponse200) & {
   headers: Headers;
 };
-export type matchupResponseError = (matchupResponse401 | matchupResponse404 | matchupResponse413 | matchupResponse422 | matchupResponse429) & {
+export type matchupResponseError = (matchupResponse401 | matchupResponse404 | matchupResponse422 | matchupResponse429) & {
   headers: Headers;
 };
 
@@ -6065,10 +5964,9 @@ export const matchup = async (team: string,
 
 export const getMatchupQueryKey = (team: string,
     params?: MatchupParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/matchup`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof matchup>>, ErrorOut>;
     }
 
 
@@ -6088,7 +5986,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type MatchupQueryResult = NonNullable<Awaited<ReturnType<typeof matchup>>>
@@ -6111,7 +6009,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -6128,7 +6026,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -6139,7 +6037,7 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
  team: string,
     params: MatchupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to expect from this opponent in game 1 and whose pool a ban can empty.
  *
@@ -6150,11 +6048,11 @@ export function useMatchup<TData = Awaited<ReturnType<typeof matchup>>, TError =
  team: string,
     params: MatchupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchup>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getMatchupQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchup>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6180,11 +6078,6 @@ export type objectivesResponse404 = {
   status: 404
 }
 
-export type objectivesResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type objectivesResponse422 = {
   data: ErrorOut
   status: 422
@@ -6198,7 +6091,7 @@ export type objectivesResponse429 = {
 export type objectivesResponseSuccess = (objectivesResponse200) & {
   headers: Headers;
 };
-export type objectivesResponseError = (objectivesResponse401 | objectivesResponse404 | objectivesResponse413 | objectivesResponse422 | objectivesResponse429) & {
+export type objectivesResponseError = (objectivesResponse401 | objectivesResponse404 | objectivesResponse422 | objectivesResponse429) & {
   headers: Headers;
 };
 
@@ -6251,10 +6144,9 @@ export const objectives = async (team: string,
 
 export const getObjectivesQueryKey = (team: string,
     params?: ObjectivesParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/objectives`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof objectives>>, ErrorOut>;
     }
 
 
@@ -6274,7 +6166,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ObjectivesQueryResult = NonNullable<Awaited<ReturnType<typeof objectives>>>
@@ -6297,7 +6189,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -6314,7 +6206,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -6325,7 +6217,7 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
  team: string,
     params?: ObjectivesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which objectives to contest or trade against this team.
  *
@@ -6336,11 +6228,11 @@ export function useObjectives<TData = Awaited<ReturnType<typeof objectives>>, TE
  team: string,
     params?: ObjectivesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof objectives>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getObjectivesQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof objectives>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6366,11 +6258,6 @@ export type playersResponse404 = {
   status: 404
 }
 
-export type playersResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type playersResponse422 = {
   data: ErrorOut
   status: 422
@@ -6384,7 +6271,7 @@ export type playersResponse429 = {
 export type playersResponseSuccess = (playersResponse200) & {
   headers: Headers;
 };
-export type playersResponseError = (playersResponse401 | playersResponse404 | playersResponse413 | playersResponse422 | playersResponse429) & {
+export type playersResponseError = (playersResponse401 | playersResponse404 | playersResponse422 | playersResponse429) & {
   headers: Headers;
 };
 
@@ -6437,10 +6324,9 @@ export const players = async (team: string,
 
 export const getPlayersQueryKey = (team: string,
     params?: PlayersParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/players`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof players>>, ErrorOut>;
     }
 
 
@@ -6460,7 +6346,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type PlayersQueryResult = NonNullable<Awaited<ReturnType<typeof players>>>
@@ -6483,7 +6369,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -6500,7 +6386,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -6511,7 +6397,7 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
  team: string,
     params?: PlayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: which players' comfort picks to ban or play around.
  *
@@ -6522,11 +6408,11 @@ export function usePlayers<TData = Awaited<ReturnType<typeof players>>, TError =
  team: string,
     params?: PlayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof players>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPlayersQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof players>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6552,11 +6438,6 @@ export type replayResponse404 = {
   status: 404
 }
 
-export type replayResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type replayResponse422 = {
   data: ErrorOut
   status: 422
@@ -6570,7 +6451,7 @@ export type replayResponse429 = {
 export type replayResponseSuccess = (replayResponse200) & {
   headers: Headers;
 };
-export type replayResponseError = (replayResponse401 | replayResponse404 | replayResponse413 | replayResponse422 | replayResponse429) & {
+export type replayResponseError = (replayResponse401 | replayResponse404 | replayResponse422 | replayResponse429) & {
   headers: Headers;
 };
 
@@ -6616,10 +6497,9 @@ export const replay = async (team: string,
 
 export const getReplayQueryKey = (team: string,
     series: string,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/replay/${series}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof replay>>, ErrorOut>;
     }
 
 
@@ -6639,7 +6519,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined && series !== null && series !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ReplayQueryResult = NonNullable<Awaited<ReturnType<typeof replay>>>
@@ -6662,7 +6542,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6679,7 +6559,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6690,7 +6570,7 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  team: string,
     series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: would the board have named what this team took, step by step?
  *
@@ -6701,11 +6581,11 @@ export function useReplay<TData = Awaited<ReturnType<typeof replay>>, TError = E
  team: string,
     series: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof replay>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getReplayQueryOptions(team,series,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof replay>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6731,11 +6611,6 @@ export type sheetResponse404 = {
   status: 404
 }
 
-export type sheetResponse413 = {
-  data: ErrorOut
-  status: 413
-}
-
 export type sheetResponse422 = {
   data: ErrorOut
   status: 422
@@ -6749,7 +6624,7 @@ export type sheetResponse429 = {
 export type sheetResponseSuccess = (sheetResponse200) & {
   headers: Headers;
 };
-export type sheetResponseError = (sheetResponse401 | sheetResponse404 | sheetResponse413 | sheetResponse422 | sheetResponse429) & {
+export type sheetResponseError = (sheetResponse401 | sheetResponse404 | sheetResponse422 | sheetResponse429) & {
   headers: Headers;
 };
 
@@ -6802,10 +6677,9 @@ export const sheet = async (team: string,
 
 export const getSheetQueryKey = (team: string,
     params?: SheetParams,) => {
-    const queryKey = [
+    return [
     `/api/teams/${team}/sheet`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof sheet>>, ErrorOut>;
     }
 
 
@@ -6825,7 +6699,7 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type SheetQueryResult = NonNullable<Awaited<ReturnType<typeof sheet>>>
@@ -6848,7 +6722,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6865,7 +6739,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
         > , 'initialData'
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6876,7 +6750,7 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
  team: string,
     params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Decision: what to keep on the desk during the draft.
  *
@@ -6887,11 +6761,11 @@ export function useSheet<TData = Awaited<ReturnType<typeof sheet>>, TError = Err
  team: string,
     params: SheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sheet>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSheetQueryOptions(team,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sheet>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
