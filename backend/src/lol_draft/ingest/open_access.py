@@ -130,7 +130,9 @@ class OpenRows:
         start = _when(g.get("startedAt")) or _when(state.get("startedAt"))
         version = (g.get("titleVersion") or {}).get("name")
         minutes = ((g.get("clock") or {}).get("currentSeconds") or 0) / 60 or None
-        actions = sorted(g.get("draftActions") or [], key=lambda a: int(a["sequenceNumber"]))
+        actions = sorted(
+            g.get("draftActions") or [], key=lambda action: int(action["sequenceNumber"])
+        )
         picker: dict[tuple[str, str | None], str | None] = {}
         for t in g["teams"]:
             self._players(item, t, start, picker, out)

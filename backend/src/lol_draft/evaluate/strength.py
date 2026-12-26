@@ -23,7 +23,7 @@ def strength_test(build: Engine) -> TestNote:
         rows = results(conn)
     records = SeasonRecords()
     called: list[tuple[int, str, bool, bool]] = []  # season, series, favourite won, blue won
-    for _, batch in groupby(rows, key=lambda g: g["started_at"]):
+    for _, batch in groupby(rows, key=lambda row: row["started_at"]):
         together = list(batch)  # none is history for another
         for g in together:
             word, favourite, _ = records.call(g["season"], g["blue"], g["red"])

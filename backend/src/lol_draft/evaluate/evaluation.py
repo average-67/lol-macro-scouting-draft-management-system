@@ -97,7 +97,7 @@ def _stage(path: str, name: str, sources: tuple[str, ...], since: date | None) -
 
 def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
     names = [n for n in STAGES if roles or n not in EXTRA]
-    found: dict[str, Any]
+    found: dict[str, Any] = {}
     path = build.url.database
     if workers < 2 or not path:  # noqa: PLR2004
         found = {n: STAGES[n](build) for n in names}
@@ -107,7 +107,6 @@ def run(build: Engine, workers: int = 1, *, roles: bool = False) -> Suite:
             futures = {
                 pool.submit(_stage, path, n, Sources.chosen, Sources.since): n for n in names
             }
-            found = {}
             for done in as_completed(futures):
                 found[futures[done]] = done.result()
                 log.info("evaluate %s done after %.0f s", futures[done], time.monotonic() - started)

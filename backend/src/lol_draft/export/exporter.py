@@ -177,24 +177,25 @@ class Exporter:
     def _league(self, entries: list[TeamRow]) -> None:
         # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
-        champions = catalog_rows.champions(self.conn)
-        self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champions]
+        champion_rows = catalog_rows.champions(self.conn)
+        self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champion_rows]
         self.rows["champion_presence"] = catalog_rows.presence(self.conn)
         self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 
     # the windows a team's answers are stored for: the meta window, all, each season or event and
     # each patch range the filters serve
     def _windows(self, team: str) -> list[str]:
-        self.filters[team], served = answer_rows.windows_of(self.conn, self.ids[team])
+        self.filters[team], served_windows = answer_rows.windows_of(self.conn, self.ids[team])
         self.rows["catalog_windows"] += [
-            {"team": team, "window": key, "games": len(games)} for key, games in served.items()
+            {"team": team, "window": key, "games": len(games)}
+            for key, games in served_windows.items()
         ]
         self.rows["window_aliases"] += [
             {"team": team, "alias": a, "window": w.value}
             for w in self.filters[team].windows
             for a in w.also
         ]
-        return list(served)
+        return list(served_windows)
 
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(self.filters[team])

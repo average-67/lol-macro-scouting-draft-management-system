@@ -245,7 +245,9 @@ def _joined(mine: list[Row]) -> set[frozenset[str]]:
                 groups.setdefault(("event", str(r.season)), {}).setdefault(r.event, []).append(r)
     out = set()
     for parts in groups.values():
-        runs = sorted(parts.values(), key=lambda rows: min(patch_version(r.patch) for r in rows))
+        runs = sorted(
+            parts.values(), key=lambda rows: min(patch_version(row.patch) for row in rows)
+        )
         for i in range(len(runs)):
             for j in range(i + 2, len(runs) + 1):
                 out.add(frozenset(r.game for rows in runs[i:j] for r in rows))

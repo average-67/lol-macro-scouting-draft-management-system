@@ -208,13 +208,13 @@ def by_game_number(mine: list[TeamGame]) -> list[GameNumberRow]:
             played[player].add(c)
     out = []
     for n in GAME_NUMBERS:
-        xs = [r for r in mine if r.number == n]
+        xs = [game for game in mine if game.number == n]
         out.append(
             GameNumberRow(
                 game_number=n,
                 games=len(xs),
-                top_picks=counted(xs, lambda r: r.named("pick")),
-                top_bans=counted(xs, lambda r: r.named("ban")),
+                top_picks=counted(xs, lambda game: game.named("pick")),
+                top_bans=counted(xs, lambda game: game.named("ban")),
                 new_picks=Share(count=fresh[n], total=picks[n]),
             )
         )

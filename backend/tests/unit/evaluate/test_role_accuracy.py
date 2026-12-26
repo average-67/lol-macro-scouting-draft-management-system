@@ -56,7 +56,7 @@ def test_series_check_skips_a_pair_with_a_game_between_without_a_role() -> None:
 def test_champion_check_accepts_any_role_tied_for_the_most_common() -> None:
     n = MIN_OTHER_GAMES + 1
     games = [_game(f"g{i}", f"s{i}", 1) for i in range(n)]
-    roles = ["mid"] * (n // 2 + 1) + ["top"] * (n // 2)  # a mid game sees 5 mid and 5 top
-    players = [_p(f"g{i}", "x", "Ahri", roles[i], roles[i]) for i in range(n)]
+    role_votes = ["mid"] * (n // 2 + 1) + ["top"] * (n // 2)  # a mid game sees 5 mid and 5 top
+    players = [_p(f"g{i}", "x", "Ahri", role_votes[i], role_votes[i]) for i in range(n)]
     r = role_accuracy(games, players)
     assert (r.champion["rule"].agree, r.champion["rule"].total) == (n // 2 + 1, n)
