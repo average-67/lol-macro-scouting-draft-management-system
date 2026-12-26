@@ -18,7 +18,7 @@ def router() -> APIRouter:
         summary="List league-wide picks and bans in a league and patch",
         description="Decision: which champions a league picks and bans on a patch, before "
         "scouting a team from it.\n\n"
-        "Plain counts over every game of the league and patch (all data sources): `games` "
+        "Plain counts over every game of the league and patch in the exported data: `games` "
         "once at the top, then each champion's `picked` and `banned` games. No team and no "
         "rate. A champion can be both picked and banned in a game, so the counts do not sum "
         "to `games`.",

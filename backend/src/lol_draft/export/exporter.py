@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING, Any
 
 from lol_draft.core.floor import GRID
 from lol_draft.core.part import WHOLE, Part
-from lol_draft.core.rules import EXPORT_VERSION, SERVED
+from lol_draft.core.rules import EXPORT_VERSION, served
 from lol_draft.dao import app_schema, run_cache
 from lol_draft.dao.answers import WHOLE_KEY, AnswerKey
 from lol_draft.dao.app_schema import pack
 from lol_draft.dao.build_reads.kept import seasons
+from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.build_reads.units import team_rows
 from lol_draft.export import answer_rows, catalog_rows, window_jobs
 from lol_draft.export.layout import SHAPES, Shape, keys
@@ -68,7 +69,7 @@ class Exporter:
         self.evaluation = evaluation or Evaluation(
             rows=[],
             by_step=[],
-            tests=[TestNote(key=k, evidence=e) for k, e in SERVED.items()],
+            tests=[TestNote(key=k, evidence=e) for k, e in served(Sources.chosen).items()],
         )
         self.rows: dict[str, list[dict[str, Any]]] = {t: [] for t in app_schema.metadata.tables}
         self.ids: dict[str, str] = {}

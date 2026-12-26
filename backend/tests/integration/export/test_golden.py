@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 # sha256 of the whole exported app database of the synthetic league (every table, rows in
 # canonical order, payloads unpacked). It changes only with a deliberate EXPORT_VERSION change.
-GOLDEN = "919d0ce269dab71a07071571efb17d0e2070c06e8f6d5e187586d6fcafa26e9b"
+GOLDEN = "91a50a5d434bb016588fa13e888e4caba8c6ce4f3018e5420080e5bd718d60ff"
 
 
 def _digest(app_db: Path) -> str:

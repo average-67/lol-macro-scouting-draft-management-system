@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lol_draft.dao.build_reads.drafts import seen
-from lol_draft.dao.build_reads.kept import page_teams, team_names
+from lol_draft.dao.build_reads.kept import champion_presence, page_teams, team_names
 from lol_draft.dao.build_reads.results import results
 from lol_draft.dao.build_reads.sources import Sources
 from lol_draft.dao.build_reads.units import player_rows, team_rows
@@ -36,10 +36,12 @@ def test_the_reads_keep_the_grid_rows_unless_a_setting_says_otherwise(tmp_path: 
             assert len(team_rows(db, "all")) == 4
             assert len(player_rows(db, "all")) == 20
             assert not {"9001", "9002"} & set(team_names(db))
+            grid_presence = champion_presence(db)
             Sources.use(("grid", "open_access"))
             assert len(seen(db).games) == 3
             assert len(results(db)) == 3
             assert {"9001", "9002"} <= set(team_names(db))
+            assert champion_presence(db) != grid_presence
     finally:
         engine.dispose()
 
