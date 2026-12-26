@@ -5,7 +5,7 @@ GAME = "League of Legends"
 TITLE = "lol"  # GRID's short name of this app's game: the only title it downloads
 PORT = 8100
 CACHED = 256  # GET answers kept in memory; the app database is read-only while the app runs
-COUNT_NOTE = "Every share comes as count of total; the client greys a small total."  # MCP tools
+COUNT_NOTE = "Every share comes as count of total; grey a total under 8."  # MCP tools
 EVALUATES = "score the draft lists for the export's reference and docs/evaluation.md"
 
 # whose teams get pages: Cloud9's league and the international events for the quick preset, the

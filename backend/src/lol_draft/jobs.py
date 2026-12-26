@@ -2,6 +2,7 @@
 
 import contextlib
 import logging
+import time
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
@@ -31,9 +32,11 @@ def run_ingest(args: argparse.Namespace) -> int:
     if args.out.resolve().is_relative_to((BACKEND / "data").resolve()):
         log.error("ingest output must not be inside backend/data")
         return 1
+    start = time.perf_counter()
     report = ingest(args.data, args.out, workers=args.workers, open_access=args.open_access)
     for line in report.lines():
         log.info("%s", line)
+    log.info("%.0f s -> %s", time.perf_counter() - start, args.out)
     return 0
 
 
@@ -48,6 +51,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
     if export_build.same_output(args.build, args.markdown):
         log.error("evaluation output must not replace the build database")
         return 1
+    start = time.perf_counter()
     build = _open(args.build)
     try:
         suite = run_suite(build, args.workers, roles=True)
@@ -67,6 +71,7 @@ def run_evaluate(args: argparse.Namespace) -> int:
             x_of_n(r.hit),
             r.league and x_of_n(r.league),
         )
+    log.info("%.0f s -> %s", time.perf_counter() - start, args.markdown)
     return 0
 
 
@@ -96,6 +101,7 @@ def run_export(args: argparse.Namespace) -> int:
     if export_build.same_output(args.build, args.out):
         log.error("export output must not replace the build database")
         return 1
+    start = time.perf_counter()
     build = _open(args.build)
     try:
         evaluation = cached_evaluation(args.build, build, args.workers)
@@ -107,7 +113,10 @@ def run_export(args: argparse.Namespace) -> int:
     if manifest.findings:
         log.error("leak scan: %d findings; %s is not safe to host", manifest.findings, args.out)
         return 1
-    log.info("app database written to %s; leak scan clean", args.out)
+    size = args.out.stat().st_size
+    log.info(
+        "%.0f s, leak scan clean -> %s (%d bytes)", time.perf_counter() - start, args.out, size
+    )
     for name, rows in manifest.rows.items():
         log.info("%s: %d rows", name, rows)
     return 0
