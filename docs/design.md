@@ -92,6 +92,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Champions and the map
 
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
+- Flex on the Champions page: two roles or more with at least 2 games in each, the games of each role under the icon. One game in a second role does not count: one game is no habit.
 - One splash per page head at most, dimmed under a scrim. The match report and the series cards use champion art as tiles; everything else stays at icon size.
 - The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it.
 - A heatmap is a soft field in `heat-1` to `heat-4` with fine halftone over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
