@@ -21,6 +21,7 @@ type BodyProps = {
   team: string
   opponent: string
   slugs: Slugs
+  window: string
   gone: string[]
 }
 
@@ -33,7 +34,7 @@ function Rec({ r }: { r?: ShareValue }) {
   return r ? <Share share={r} unit="games" percent /> : null
 }
 
-function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'gone'>): Line {
+function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | 'gone'>): Line {
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
   const won = (slug: string) =>
@@ -78,7 +79,7 @@ function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
 }
 
 export function MatchupBody(props: BodyProps) {
-  const { m, team, opponent, slugs, gone } = props
+  const { m, team, opponent, slugs, window, gone } = props
   const preview = useForecastRoute(
     slugs.team,
     { opponent: slugs.opponent, gone: gone.length ? gone : undefined },
@@ -119,8 +120,8 @@ export function MatchupBody(props: BodyProps) {
         >
           <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
         </Block>
-        <BanImpact opponent={slugs.opponent} name={opponent} window={m.window.key} />
-        <LinesBlock slugs={slugs} names={{ team, opponent }} window={m.window.key} gone={gone} />
+        <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
+        <LinesBlock slugs={slugs} names={{ team, opponent }} window={window} gone={gone} />
       </Grid2>
       <Grid2>
         <SideByGame m={m} opponent={opponent} />

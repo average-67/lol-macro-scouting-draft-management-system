@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { MapKind, type MapOut, useMaps } from '@/api/generated'
 import { Body } from '@/components/map/vision-body'
 import type { MapMode } from '@/components/map/map-explorer'
@@ -55,6 +56,17 @@ const leftNote = (m: MapOut) =>
     ? `Wards of ${m.team_games} of ${unitCount(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
     : undefined
 
+type Asked = { kind: MapKind; phase?: string }
+
+function useAnswered(asked: Asked, waiting: boolean) {
+  const [shown, setShown] = useState(asked)
+  if (!waiting && (shown.kind !== asked.kind || shown.phase !== asked.phase)) setShown(asked)
+  return {
+    info: KINDS.find((k) => k.value === shown.kind)!,
+    when: PHASES.find((x) => x.value === shown.phase),
+  }
+}
+
 function Maps() {
   const { team } = Route.useParams()
   const {
@@ -69,8 +81,7 @@ function Maps() {
     navigate({ to: '.', search: (x) => ({ ...x, ...patch }), resetScroll: false })
   const q = useMaps(team, kind, { window, phase })
   const m = ok(q.data)
-  const info = KINDS.find((k) => k.value === kind)!
-  const when = PHASES.find((x) => x.value === phase)
+  const { info, when } = useAnswered({ kind, phase }, q.isPlaceholderData)
   // the default window is already all games, so the button only shows for a narrower one
   const widen =
     (window ?? 'all') === 'all'
@@ -94,14 +105,14 @@ function Maps() {
           remove={widen}
         />
       )}
-      {m && !m.no_data && m.team.rows.length === 0 && phase && (
+      {m && !m.no_data && m.team.rows.length === 0 && when && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${unitCount(m.team_games)}`}
-          why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
+          what={`No ${info.noun} of theirs in ${when.label.toLowerCase()} in ${unitCount(m.team_games)}`}
+          why={`No map cell holds one of their ${info.noun} in ${when.label.toLowerCase()} (${when.span}) in ${windowLabel(m.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => set({ phase: undefined }) }]}
         />
       )}
-      {m && !m.no_data && m.team.rows.length === 0 && !phase && (
+      {m && !m.no_data && m.team.rows.length === 0 && !when && (
         <EmptyState
           what={`No ${info.noun} of theirs on the map in ${unitCount(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}

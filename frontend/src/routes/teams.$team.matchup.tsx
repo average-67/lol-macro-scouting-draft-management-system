@@ -18,11 +18,11 @@ export const Route = createFileRoute('/teams/$team/matchup')({
 function Matchup() {
   const off = useOpponentOff('all')
   const { team } = Route.useParams()
-  const { window, vs: opponent, gone } = Route.useSearch()
+  const { window = 'all', vs: opponent, gone } = Route.useSearch()
   const { name } = useTeamList()
   const q = useMatchup(
     team,
-    { opponent: opponent ?? '', window: window ?? 'all' },
+    { opponent: opponent ?? '', window },
     { query: { enabled: !!opponent } },
   )
   const m = ok(q.data)
@@ -52,14 +52,15 @@ function Matchup() {
           team={name(team)}
           opponent={name(opponent)}
           slugs={{ team, opponent }}
+          window={window}
           gone={gone ? gone.split(',') : []}
         />
       )}
       {m && opponent && (
         <HistoryList
-          key={`${team} ${opponent} ${m.window.key}`}
+          key={`${team} ${opponent}`}
           team={team}
-          window={m.window.key}
+          window={window}
           opponent={opponent}
           title="Past meetings"
         />

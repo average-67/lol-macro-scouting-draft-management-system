@@ -3,15 +3,14 @@ import { useChampions } from '@/api/generated'
 import { cn } from '@/lib/utils'
 import { ChampionIcon } from '../shared/champion-icon'
 
-export function ChampionPicker({
-  gone,
-  kind,
-  onChoose,
-}: {
+type ChampionPickerProps = {
   gone: Map<string, string>
   kind: 'ban' | 'pick'
+  busy?: boolean
   onChoose: (champion: string) => void
-}) {
+}
+
+export function ChampionPicker({ gone, kind, busy, onChoose }: ChampionPickerProps) {
   const champs = useChampions({ query: { staleTime: Infinity } })
   const all = champs.data?.status === 200 ? champs.data.data : []
   const [q, setQ] = useState('')
@@ -37,7 +36,7 @@ export function ChampionPicker({
     if (next !== undefined) setHi(next)
   }
   const choose = (n: string) => {
-    if (gone.has(n)) return
+    if (busy || gone.has(n)) return
     onChoose(n)
     setQ('')
     setHi(0)
@@ -68,7 +67,7 @@ export function ChampionPicker({
         <ul
           id="champion-hits"
           role="listbox"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-3"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-3"
         >
           {hits.map((c, i) => {
             const why = gone.get(c.name)

@@ -119,17 +119,20 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
         <Card
           className="order-first col-span-2 min-w-0 space-y-3 p-3 shadow-1 lg:order-none lg:col-span-1 lg:row-start-1 lg:col-start-2"
           data-attn="recommendations"
+          data-settling={s.stale || undefined}
         >
           <WinBar win={b?.win} us={name(us)} them={name(them)} side={side} />
           <PhaseTimeline game={game} next={next} />
           <StepPanel s={s} us={us} them={them} name={name} total={total} habits={theirs} />
         </Card>
       </div>
-      <DraftMore s={s} us={us} side={side} name={name} />
-      {b?.lanes && b.lanes.length > 0 && <Lanes lanes={b.lanes} />}
-      {l && <Plan l={l} us={us} name={name} />}
-      {l && <SeriesPlan l={l} name={name} />}
-      {l && <ComfortLeft l={l} name={name} />}
+      <div className="contents" data-settling={s.stale || undefined}>
+        <DraftMore s={s} us={us} side={side} name={name} />
+        {b?.lanes && b.lanes.length > 0 && <Lanes lanes={b.lanes} />}
+        {l && <Plan l={l} us={us} name={name} />}
+        {l && <SeriesPlan l={l} name={name} />}
+        {l && <ComfortLeft l={l} name={name} />}
+      </div>
       <EarlyGame team={them} name={name(them)} window={span} />
       <DraftReplay key={them} team={them} name={name(them)} />
     </>

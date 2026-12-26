@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type HistoryParams, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; champion: string }
 const NO_CUT: Cut = { opponent: '', champion: '' }
+const KEEP = { query: { placeholderData: keepPreviousData } }
 
 type HistoryListProps = {
   team: string
@@ -23,19 +25,25 @@ type HistoryListProps = {
 }
 
 export function HistoryList(props: HistoryListProps) {
-  return <FilteredHistory key={JSON.stringify(props)} {...props} />
+  return <FilteredHistory key={`${props.team} ${props.opponent}`} {...props} />
 }
 
 function FilteredHistory({ team, window, opponent, side, game, title }: HistoryListProps) {
-  const [cut, setCut] = useState<Cut>(NO_CUT)
+  const scope = `${window} ${side} ${game}`
+  const [picked, setPicked] = useState({ scope, cut: NO_CUT })
+  const cut = picked.scope === scope ? picked.cut : NO_CUT
   const base = { window, opponent, side, game_number: game }
-  const all = useHistory(team, base)
-  const q = useHistory(team, {
-    ...base,
-    opponent: opponent ?? (cut.opponent || undefined),
-    champion: cut.champion || undefined,
-    how: cut.champion ? 'picked' : undefined,
-  })
+  const all = useHistory(team, base, KEEP)
+  const q = useHistory(
+    team,
+    {
+      ...base,
+      opponent: opponent ?? (cut.opponent || undefined),
+      champion: cut.champion || undefined,
+      how: cut.champion ? 'picked' : undefined,
+    },
+    KEEP,
+  )
   const options = historyOptions(ok(all.data)?.matches ?? [])
   const h = ok(q.data)
   const err = errorOf(q.data)
@@ -43,6 +51,7 @@ function FilteredHistory({ team, window, opponent, side, game, title }: HistoryL
   return (
     <Block
       className="mt-(--g)"
+      busy={q.isPlaceholderData}
       title={title}
       aside={
         h &&
@@ -56,7 +65,7 @@ function FilteredHistory({ team, window, opponent, side, game, title }: HistoryL
     >
       <HistoryFilters
         cut={cut}
-        setCut={setCut}
+        setCut={(next) => setPicked({ scope, cut: next })}
         options={opponent ? { ...options, opponents: [] } : options}
       />
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}

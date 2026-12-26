@@ -27,7 +27,7 @@ export function LaneLeaders({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="z-20 w-72 rounded-lg border border-border bg-card p-3 shadow-3"
+          className="z-20 w-72 rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
         </Popover.Content>

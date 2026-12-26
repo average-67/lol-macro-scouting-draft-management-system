@@ -48,7 +48,7 @@ function Start() {
       )}
       {h && <DraftDetail h={h} />}
       <HistoryList
-        key={`${team} ${window} ${side} ${game}`}
+        key={team}
         team={team}
         window={window}
         side={side}

@@ -6,6 +6,7 @@ export const APP = {
   /** What one played game is called. */
   unit: 'games',
   tagline: 'League of Legends scouting for esports coaches.',
+  darkPage: { paper: '#0a1428', text: '#a7b0bc', line: '#3c4a60' },
   sibling: {
     name: 'Vantage',
     label: 'Vantage, for VALORANT',
