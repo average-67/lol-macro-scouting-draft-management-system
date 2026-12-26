@@ -242,6 +242,9 @@ def test_cors_allows_local_pages_by_default_and_only_the_listed_origins_when_set
     for origin in ("null", "http://localhost:5173"):
         r = client.options("/api/teams", headers={**preflight, "Origin": origin})
         assert r.headers.get("access-control-allow-origin") == origin
+    hosted = TestClient(create_app(replace(settings, password=GATE)))
+    r = hosted.options("/api/teams", headers={**preflight, "Origin": "http://localhost:5173"})
+    assert "access-control-allow-origin" not in r.headers
     listed = replace(settings, password=GATE, cors_origins=("https://app.example",))
     gated = TestClient(create_app(listed))
     allowed = gated.options("/api/teams", headers={**preflight, "Origin": "https://app.example"})
@@ -270,6 +273,8 @@ def test_preview_leaves_out_champions_locked_earlier_in_the_series(
     top = before["first_picks"][0]["champion"]
     after = client.get(f"{url}&gone={top}").json()
     assert top not in {o["champion"] for o in after["first_picks"] + after["bans"]}
+    assert client.get(url, params={"gone": ["Ahri"] * 41}).status_code == 422
+    assert client.get(url, params={"gone": "x" * 41}).status_code == 422
 
 
 # every key a window lists in `also` answers with the window's own answer

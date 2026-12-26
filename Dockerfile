@@ -22,9 +22,11 @@ COPY backend/src backend/src
 RUN uv sync --package lol-draft
 # the API serves the built React app at /
 COPY --from=web /web/dist frontend/dist
+# the time zone setting of DuckDB needs this extension: without it every start downloads it
+RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
+COPY deploy/start.sh deploy/
 
 # Railway's edge overwrites X-Real-IP with the client's address: the rate limit counts by it
 ENV LOL_DRAFT_CLIENT_IP_HEADER=x-real-ip LOL_DRAFT_APP_DB=/data/app.duckdb
 EXPOSE 8100
-# waits for the first data upload instead of crash-looping on an empty volume
-CMD ["sh", "-c", "until [ -f \"$LOL_DRAFT_APP_DB\" ]; do echo 'waiting for the app database (deploy/railway-data.sh)'; sleep 5; done; exec lol-draft serve --host 0.0.0.0 --port ${PORT:-8100}"]
+CMD ["sh", "deploy/start.sh"]

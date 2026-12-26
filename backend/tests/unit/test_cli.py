@@ -1,13 +1,13 @@
 from typing import TYPE_CHECKING
 
+import pytest
+
 from lol_draft import cli
 from lol_draft.cli import main
 from lol_draft.core import settings
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 
 def test_serve_default_port() -> None:
@@ -16,6 +16,18 @@ def test_serve_default_port() -> None:
 
 def test_serve_without_data_exits(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["serve", "--data", str(tmp_path / "missing.duckdb")]) == 1
+    assert "export" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.5"])  # noqa: S104
+def test_serve_beyond_this_machine_needs_a_password(
+    host: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("LOL_DRAFT_PASSWORD", raising=False)
+    assert main(["serve", "--host", host]) == 1
+    assert "LOL_DRAFT_PASSWORD" in capsys.readouterr().err
+    monkeypatch.setenv("LOL_DRAFT_PASSWORD", "sky")
+    assert main(["serve", "--host", host]) == 1  # no database in the tests
     assert "export" in capsys.readouterr().err
 
 
