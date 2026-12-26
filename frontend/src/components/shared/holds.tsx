@@ -14,7 +14,7 @@ export function Holds({ kind, className }: { kind: AccuracyKind; className?: str
     <Tip tip={line ? line.charAt(0).toUpperCase() + line.slice(1) : undefined}>
       <Link
         to="/accuracy"
-        hash={kind}
+        hash={row.result === 'too_few_games' ? undefined : kind}
         className={cn(
           'text-caption max-md:inline-flex max-md:min-h-11 max-md:items-center',
           row.result === 'holds_up' ? 'text-foreground' : 'text-faint',
