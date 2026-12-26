@@ -5,8 +5,10 @@ import { Tip } from '@/components/shared/hint'
 import { Card } from '@/components/ui/card'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
+import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { ChampionCard } from './champion-card'
 
@@ -14,7 +16,7 @@ const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 
 type RolePoolProps = {
   role: string
-  list: TeamChampion[]
+  list: TeamChampion[][]
   open: string
   onPick: (champion: string) => void
 }
@@ -26,26 +28,39 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
     <section aria-label={role} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
       <h2 className="pt-2 text-label font-medium text-muted-foreground capitalize">{role}</h2>
       <ul className="flex flex-wrap gap-1.5">
-        {(all ? list : list.slice(0, shown)).map((c) => (
-          <li key={c.champion}>
-            <Tip tip={`${c.champion}: picked in ${xOfN(c.picked)}`}>
-              <button
-                type="button"
-                aria-pressed={open === c.champion}
-                aria-label={`${c.champion}, ${role}, ${xOfN(c.picked)}`}
-                onClick={() => onPick(c.champion)}
-                className={cn(
-                  'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                  open === c.champion && 'bg-accent-tint',
-                  greyClass(c.picked),
-                )}
-              >
-                <ChampionIcon name={c.champion} size={44} />
-                {c.picked.count}
-              </button>
-            </Tip>
-          </li>
-        ))}
+        {(all ? list : list.slice(0, shown)).map((roles) => {
+          const { champion, picked } = roles[0]
+          const flex = roles.length > 1
+          const games = flex
+            ? `${roles.map((x) => `${x.role} ${x.picked.count}`).join(', ')} of ${unitCount(picked.total)}`
+            : xOfN(picked)
+          return (
+            <li key={champion}>
+              <Tip tip={`${champion}: ${flex ? games : `picked in ${games}`}`}>
+                <button
+                  type="button"
+                  aria-pressed={open === champion}
+                  aria-label={`${champion}, ${role}, ${games}`}
+                  onClick={() => onPick(champion)}
+                  className={cn(
+                    'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
+                    open === champion && 'bg-accent-tint',
+                    greyClass(picked),
+                  )}
+                >
+                  <ChampionIcon name={champion} size={44} />
+                  {flex
+                    ? roles.map((x) => (
+                        <span key={x.role} className="capitalize">
+                          {`${x.role} ${x.picked.count} `}
+                        </span>
+                      ))
+                    : picked.count}
+                </button>
+              </Tip>
+            </li>
+          )
+        })}
         {list.length > shown && (
           <li className="self-center">
             <button
@@ -71,21 +86,23 @@ export function ChampionsBody({ c }: { c: ChampionsOut }) {
     requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest' }))
   }
   const open = c.champions.some((x) => x.champion === pick) ? pick! : c.champions[0].champion
-  const groups = [...ROLES, null]
-    .map((role) => ({ role, list: c.champions.filter((x) => (x.role ?? null) === role) }))
-    .filter((g) => g.list.length > 0)
+  const flex = flexPicks(c.champions)
+  const groups = [
+    { role: 'flex', list: flex },
+    ...[...ROLES, null].map((role) => ({
+      role: role ?? 'Role unknown',
+      list: c.champions.filter((x) => (x.role ?? null) === role).map((x) => [x]),
+    })),
+  ].filter((g) => g.list.length > 0)
   return (
     <>
       <Card className="mt-(--g) grid gap-4 p-(--g)">
-        <p className="text-label text-faint">Under each icon: games picked, of {c.games}</p>
+        <p className="text-label text-faint">
+          Under each icon: games picked, of {c.games}
+          {flex.length > 0 && `. Flex: two roles or more, at least ${FLEX_GAMES} games in each.`}
+        </p>
         {groups.map((g) => (
-          <RolePool
-            key={g.role}
-            role={g.role ?? 'Role unknown'}
-            list={g.list}
-            open={open}
-            onPick={show}
-          />
+          <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={show} />
         ))}
       </Card>
       <div ref={card} className="scroll-mt-4 scroll-mb-4">
