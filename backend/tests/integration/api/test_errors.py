@@ -159,6 +159,8 @@ def test_password_gate_is_code(settings: Settings) -> None:
     assert r.status_code == 401
     assert r.json() == {"code": "unauthorized", "params": {}}
     assert "WWW-Authenticate" in r.headers
+    big = TestClient(gated).post("/api/draft/board", content=b"x" * 10_000_000)
+    assert big.status_code == 401  # refused before the body is read
 
 
 def test_spec_has_no_default_validation_schema(app: FastAPI) -> None:

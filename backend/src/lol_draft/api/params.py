@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Path as PathParam
 from fastapi import Query
+from pydantic import StringConstraints
 
 from lol_draft.schemas.enums import GameResult, HistoryHow, Role, Side
 
@@ -18,9 +19,11 @@ Opponent = Annotated[
         examples=["sample-gaming"],
     ),
 ]
+# four earlier games lock ten champions each
 Gone = Annotated[
-    list[str] | None,
+    list[Annotated[str, StringConstraints(max_length=40)]] | None,
     Query(
+        max_length=40,
         description="Champions locked by earlier games of the series (Fearless); repeat for "
         "several.",
         examples=[["Ahri", "Rumble"]],

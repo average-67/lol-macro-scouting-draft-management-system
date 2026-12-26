@@ -140,7 +140,7 @@ def test_the_proxy_header_names_the_client(settings: Settings) -> None:
 def test_rate_limit_evicts_the_oldest_client(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("lol_draft.api.app.MAX_CLIENTS", 2)
+    monkeypatch.setattr("lol_draft.api.guard.MAX_CLIENTS", 2)
     limited = TestClient(create_app(replace(settings, rate_limit=1, client_ip_header="x-real-ip")))
 
     def request(client: str) -> int:
