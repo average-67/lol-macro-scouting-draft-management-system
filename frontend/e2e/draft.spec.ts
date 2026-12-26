@@ -45,6 +45,16 @@ test('our ban step shows what happened with a champion banned and open', async (
   expect(errors).toEqual([])
 })
 
+test('a ban changes the cards that are there', async ({ page }) => {
+  const errors = await smoke(page, path, 'Draft')
+  const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
+  const card = await title.elementHandle()
+  await page.locator('[data-rec=top]').first().click()
+  await expect(page.getByText('Step 2 of 20, phase 1')).toBeVisible()
+  expect(await card!.evaluate((n) => n.isConnected)).toBe(true)
+  expect(errors).toEqual([])
+})
+
 test('replays a past series against our lists', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
   const block = page

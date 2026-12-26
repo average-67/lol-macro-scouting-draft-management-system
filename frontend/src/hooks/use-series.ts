@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { type QueryKey, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import type { ActionIn, BoardIn, Role } from '@/api/generated'
-import { useBoard, useFearless } from '@/api/generated'
+import { board as askBoard, fearless as askLedger } from '@/api/generated'
 import { errorOf, ok } from '@/lib/query/api'
 import { keptSeries, useSeriesFeed } from '@/lib/report/series-feed'
 import {
@@ -18,21 +19,31 @@ import {
 export const boardError = (m: { isError: boolean; data?: { status: number; data: unknown } }) =>
   m.isError || (m.data && m.data.status !== 200) ? (errorOf(m.data)?.code ?? 'failed') : undefined
 
+const pairOf = (key?: QueryKey) => (key?.[1] as BoardIn | undefined)?.teams.join()
+
 function useBoardFor(body: BoardIn) {
-  const board = useBoard()
-  const ledger = useFearless()
-  const send = () => {
-    board.mutate({ data: body })
-    ledger.mutate({ data: body })
-  }
-  const post = useEffectEvent(send)
-  const key = JSON.stringify(body)
-  useEffect(() => post(), [key])
+  const placeholderData = <T>(prev: T | undefined, q?: { queryKey: QueryKey }) =>
+    pairOf(q?.queryKey) === body.teams.join() ? prev : undefined
+  const board = useQuery({
+    queryKey: ['/api/draft/board', body],
+    queryFn: ({ signal }) => askBoard(body, { signal }),
+    placeholderData,
+  })
+  const ledger = useQuery({
+    queryKey: ['/api/draft/fearless', body],
+    queryFn: ({ signal }) => askLedger(body, { signal }),
+    placeholderData,
+  })
   return {
     board: ok(board.data),
     ledger: ok(ledger.data),
+    stale: board.isPlaceholderData,
+    ledgerStale: ledger.isPlaceholderData,
     err: boardError(board),
-    retry: send,
+    retry: () => {
+      void board.refetch()
+      void ledger.refetch()
+    },
   }
 }
 
@@ -59,7 +70,7 @@ export function useSeries(us: string, them: string) {
     game1_holder: games[0].first_pick,
     games,
   }
-  const { board, ledger, err, retry } = useBoardFor(body)
+  const { board, ledger, stale, ledgerStale, err, retry } = useBoardFor(body)
   const keep = useSeriesFeed((f) => f.set)
   useEffect(() => keep({ body, games, bestOf, roles }), [keep, us, them, games, bestOf, roles])
   const current = games[games.length - 1]
@@ -74,12 +85,15 @@ export function useSeries(us: string, them: string) {
     started: games.length > 1 || current.actions.length > 0,
     board,
     ledger,
+    stale,
+    ledgerStale,
     err,
     retry,
     roles: withLaneRoles(roles, board, games.length),
     reset,
     setCurrent: (patch: Partial<Game>) => setGames((g) => patchCurrent(g, patch)),
     add: (action: ActionIn, role?: Role | null) => {
+      if (stale) return
       if (role && action.champion)
         setRoles((r) => ({ ...r, [`${games.length}|${action.champion}`]: role }))
       setGames((g) => addAction(g, action))

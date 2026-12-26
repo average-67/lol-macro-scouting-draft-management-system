@@ -54,7 +54,8 @@ function NextGame({ s, b, name }: Props & { b: Board }) {
 
 function WhoWon(p: Props) {
   const { s, us, them, name } = p
-  const { current, board: b } = s
+  const { current } = s
+  const b = s.stale ? undefined : s.board
   const winner = current.winner
   const wins = b?.state.wins ?? {}
   return (
@@ -115,9 +116,14 @@ function NextStep(p: Props & { b: Board }) {
             : 'A forecast of what they will do, from their counted habits.'}
         </div>
       </div>
-      <div className="flex gap-2">
+      <div className="relative z-1 flex gap-2">
         <div className="min-w-0 flex-1">
-          <ChampionPicker gone={goneOf(b)} kind={next.kind} onChoose={(c) => enter(c)} />
+          <ChampionPicker
+            gone={goneOf(b)}
+            kind={next.kind}
+            busy={s.stale}
+            onChoose={(c) => enter(c)}
+          />
         </div>
         {next.kind === 'ban' && (
           <button

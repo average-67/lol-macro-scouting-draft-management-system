@@ -47,14 +47,7 @@ function Start() {
         </div>
       )}
       {h && <DraftDetail h={h} />}
-      <HistoryList
-        key={`${team} ${window} ${side} ${game}`}
-        team={team}
-        window={window}
-        side={side}
-        game={game}
-        title="Recent matches"
-      />
+      <HistoryList team={team} window={window} side={side} game={game} title="Recent matches" />
     </>
   )
 }

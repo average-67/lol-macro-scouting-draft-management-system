@@ -175,6 +175,7 @@ export function DraftReplay({ team, name }: DraftReplayProps) {
     <Block
       className="mt-(--g)"
       mark="sword"
+      busy={one.isPlaceholderData}
       title={`Would our lists have been right about ${name}?`}
       sub={SUB}
     >
