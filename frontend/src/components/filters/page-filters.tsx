@@ -115,6 +115,7 @@ function usePanel({ keys, answer }: FilterProps): PanelProps {
   const current = search.window ?? WindowKind.all
   const q = useFilterValues(team, { window: current }, { query: { enabled: !!team } })
   const f = ok(q.data)
+  const base = ok(useFilterValues(team, undefined, { query: { enabled: !!team } }).data)
   const set = (patch: Patch) => navigate({ to: '.', search: { ...search, ...patch } })
   const c: Ctx = {
     search,
@@ -126,17 +127,15 @@ function usePanel({ keys, answer }: FilterProps): PanelProps {
     set,
   }
   const fields = keys.flatMap((k) => (k === 'window' ? [] : [BUILD[k](c)]))
-  const winCount = f?.window.key === current ? f.games : undefined
   const shown = answer ?? f
   return {
-    windows: windowsOf(f),
-    patches: patchesOf(f),
-    ranges: f?.ranges,
+    windows: windowsOf(base),
+    patches: patchesOf(base),
+    ranges: base?.ranges,
     window: keys.includes('window') ? current : '',
     answer: shown ? { value: windowKey(shown.window), games: shown.games } : undefined,
     onWindow: (w) => set({ window: w === WindowKind.all ? undefined : w }),
     fields,
-    total: fields.every((x) => x.values.length === 0) ? winCount : undefined,
     unit: 'games',
     loading: q.isLoading,
     onClear: () => set(Object.fromEntries(['window', ...keys].map((k) => [k, undefined]))),

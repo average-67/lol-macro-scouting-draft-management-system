@@ -5,7 +5,7 @@ import { Tip } from './hint'
 import { cn } from '@/lib/utils'
 import { heldLine, RESULT_WORD } from '@/lib/text/verdict'
 
-/** "Holds up", "History only" or "Too few games" for one call, with how often it held on unseen games. */
+/** "Tested", "History only" or "Too few games" for one call, with how often it held on unseen games. */
 export function Holds({ kind, className }: { kind: AccuracyKind; className?: string }) {
   const row = useAccuracyRow(kind)
   if (!row) return null
@@ -16,7 +16,7 @@ export function Holds({ kind, className }: { kind: AccuracyKind; className?: str
         to="/accuracy"
         hash={kind}
         className={cn(
-          'text-caption',
+          'text-caption max-md:inline-flex max-md:min-h-11 max-md:items-center',
           row.result === 'holds_up' ? 'text-foreground' : 'text-faint',
           className,
         )}

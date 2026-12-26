@@ -1,3 +1,4 @@
+import { MapKind, MapPhase } from '@/api/generated'
 import type { PageName } from './nav'
 
 export type PageSearch = {
@@ -7,6 +8,9 @@ export type PageSearch = {
   game?: number
   gone?: string
   pick?: string
+  kind?: MapKind
+  view?: 'difference'
+  phase?: MapPhase
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
@@ -19,6 +23,9 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
   gone: text,
   pick: text,
+  kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
+  view: (v) => (v === 'difference' ? v : undefined),
+  phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
 }
 
 export const PAGE_KEYS = {
@@ -29,7 +36,7 @@ export const PAGE_KEYS = {
   items: ['window'],
   jungle: ['window'],
   objectives: ['window', 'side'],
-  maps: ['window'],
+  maps: ['window', 'kind', 'side', 'view', 'phase'],
   economy: ['window', 'side'],
   matchup: ['window', 'vs', 'gone', 'pick'],
   report: ['window', 'vs'],

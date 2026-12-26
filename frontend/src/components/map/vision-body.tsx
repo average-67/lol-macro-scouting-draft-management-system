@@ -3,6 +3,7 @@ import { isSmall } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { Holds } from '@/components/shared/holds'
 import { Block, type Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
@@ -156,9 +157,12 @@ export function Body({
         sub={`${mine.total} of their ${all} ${kind.noun} in ${gamesLabel(m.team_games)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
         aside={
-          <span className="ml-auto">
-            <MapLegend mode={mode} max={max} noun={kind.noun} />
-          </span>
+          <>
+            {kind.value === 'wards' && <Holds kind="maps_wards" />}
+            <span className="ml-auto">
+              <MapLegend mode={mode} max={max} noun={kind.noun} />
+            </span>
+          </>
         }
       >
         <When m={m} phase={phase} onPhase={onPhase} />

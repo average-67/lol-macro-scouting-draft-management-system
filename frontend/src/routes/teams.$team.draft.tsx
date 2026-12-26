@@ -20,6 +20,7 @@ import { NeedOpponent } from '@/components/teams/need-opponent'
 import { useSeries } from '@/hooks/use-series'
 import { useTeamList } from '@/hooks/use-teams'
 import { sideOf } from '@/lib/draft/series'
+import { rememberMyTeam } from '@/lib/nav/carry'
 import { pickTarget } from '@/lib/nav/nav'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
@@ -44,7 +45,10 @@ function DraftHelper() {
     teams: teams.options,
     name: teams.name,
     onUs: (v) => navigate(pickTarget(v, 'draft', search)),
-    onThem: (vs) => navigate({ to: '.', search: { ...search, vs } }),
+    onThem: (vs) => {
+      rememberMyTeam(vs)
+      navigate({ to: '.', search: { ...search, vs } })
+    },
   }
   if (!them)
     return (

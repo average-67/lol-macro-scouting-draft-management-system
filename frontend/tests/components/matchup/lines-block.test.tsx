@@ -21,13 +21,16 @@ vi.mock('@/api/generated', async (orig) => ({
   }),
 }))
 
+vi.mock('@/components/shared/holds', () => ({
+  Holds: ({ kind }: { kind: string }) => <span>{kind}</span>,
+}))
 vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, toggle: () => {} }) }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)
 
 describe('LinesBlock', () => {
-  it('shows protect with its counts and pool, a record without a Holds badge', () => {
+  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
     render(
       <LinesBlock
         slugs={{ team: 'a', opponent: 'b' }}
@@ -41,6 +44,6 @@ describe('LinesBlock', () => {
     expect(screen.getByText(/In Faker's pool/)).toBeTruthy()
     expect(screen.getByText(/Likeliest instead: Ahri, Orianna, Syndra/)).toBeTruthy()
     expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
-    expect(screen.queryByText('Holds up')).toBeNull()
+    expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
   })
 })

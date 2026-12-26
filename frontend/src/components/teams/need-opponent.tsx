@@ -8,15 +8,17 @@ import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { Button } from '@/components/ui/button'
 
-type NeedOpponentProps = { off?: OffReason; missing?: string }
+type NeedOpponentProps = { off?: OffReason; verified?: boolean; missing?: string }
 
-export function NeedOpponent({ off, missing }: NeedOpponentProps) {
+export function NeedOpponent({ off, verified = true, missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
   const navigate = useNavigate()
   const teams = useTeamList().options
   const mine = useMyTeam() ?? CLOUD9
-  const remembered = teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
+  const remembered = verified
+    ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
+    : undefined
   const fill = useEffectEvent((vs: string) =>
     navigate({ to: '.', search: { ...search, vs }, replace: true }),
   )

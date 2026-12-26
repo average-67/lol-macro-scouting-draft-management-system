@@ -29,7 +29,7 @@ export function TeamKpis({ team, window, side, game, still }: TeamKpisProps) {
   if (!record) return null
   const shown = [
     { label: 'Games won', rate: record.games },
-    { label: 'Won on blue', rate: record.blue },
+    { label: 'Won on blue', rate: record.blue, league: record.league_blue },
     { label: 'Won on red', rate: record.red },
   ].filter((k, i) => i === 0 || !(side || game) || k.rate.total > 0)
   return (
@@ -40,7 +40,7 @@ export function TeamKpis({ team, window, side, game, still }: TeamKpisProps) {
       {shown.map((k, i) => (
         <div
           key={k.label}
-          className="flex flex-col-reverse border-l border-border px-3 first:border-0 max-sm:first:col-span-2 max-sm:even:border-0 md:px-[22px]"
+          className="flex flex-col-reverse justify-end border-l border-border px-3 first:border-0 max-sm:first:col-span-2 max-sm:even:border-0 md:px-[22px]"
         >
           <dt className="mt-1.5 font-label text-[length:calc(11px*var(--fs,1))] font-medium text-faint">
             {k.label}
@@ -50,6 +50,11 @@ export function TeamKpis({ team, window, side, game, still }: TeamKpisProps) {
           >
             {value(k.rate)}
           </dd>
+          {k.league && k.league.total > 0 && (
+            <dd className="order-first mt-1 text-caption text-faint">
+              League {k.league.count} of {k.league.total}
+            </dd>
+          )}
         </div>
       ))}
     </dl>

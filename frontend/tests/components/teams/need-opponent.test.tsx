@@ -52,6 +52,13 @@ describe('NeedOpponent', () => {
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
+  it('waits for the filters before filling the remembered team in', () => {
+    const { rerender } = render(<NeedOpponent verified={false} />)
+    expect(state.navigate).not.toHaveBeenCalled()
+    rerender(<NeedOpponent verified off={() => undefined} />)
+    expect(state.navigate).toHaveBeenCalledTimes(1)
+  })
+
   it('fills nothing in when the remembered team is the scouted one', () => {
     state.mine = 'c9'
     render(<NeedOpponent />)

@@ -1,6 +1,7 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { Holds } from '@/components/shared/holds'
 import { Share } from '@/components/shared/share'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -45,7 +46,12 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
               {l.in_pool_of && (
                 <p className="mt-0.5 pl-9 text-label text-muted-foreground">
                   In {l.in_pool_of}&apos;s pool ({owner}).
-                  {l.instead.length > 0 && <> Likeliest instead: {l.instead.join(', ')}.</>}
+                  {l.instead.length > 0 && (
+                    <>
+                      {' '}
+                      Likeliest instead: {l.instead.join(', ')}. <Holds kind="instead_in_list" />
+                    </>
+                  )}
                 </p>
               )}
             </li>

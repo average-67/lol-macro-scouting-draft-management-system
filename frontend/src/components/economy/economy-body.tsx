@@ -60,6 +60,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
       <Block
         mark="sword"
         title="Who farms more than the league?"
+        aside={<Holds kind="cs15" />}
         sub="Creep score per minute at 15:00, each role's main player; roles with under 2 games are left out"
       >
         <ul className="space-y-4">

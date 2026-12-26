@@ -30,5 +30,12 @@ test('the map controls select a side and event', async ({ page }) => {
     'aria-pressed',
     'true',
   )
+  await expect(page).toHaveURL(/side=blue/)
+  await expect(page).toHaveURL(/kind=kills/)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Kills', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   expect(errors).toEqual([])
 })

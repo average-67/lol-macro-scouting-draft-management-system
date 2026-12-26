@@ -3,6 +3,7 @@ import { IconTiles } from './icon-tiles'
 import { Waffle } from '../viz/waffle'
 import { shareText } from '@/lib/stats/count'
 import { Grid2, Block } from '../shared/layout'
+import { Holds } from '../shared/holds'
 import { Share } from '../shared/share'
 
 const sideRow = (label: string, s: HabitsOut['after_win']) =>
@@ -65,9 +66,10 @@ function SwitchBlock({ after }: { after: NonNullable<ReturnType<typeof sideRow>>
             <div key={a.key} className="grid gap-3">
               <div className="font-medium">{a.label}</div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1">
+                <div className="grid content-start gap-1">
                   <Waffle share={a.red} label="Play red side" />
                   <LeagueLine share={a.leagueRed} />
+                  {a.key === 'After a win' && <Holds kind="after_win_red" />}
                 </div>
                 <div className="grid gap-1">
                   <Waffle share={a.first} label="Pick first" />
