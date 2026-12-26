@@ -114,8 +114,10 @@ def after_list(
         return []
 
     def league(of: str) -> list[str]:
-        found, games = counts.replies(event, "", rule, of)
-        return _ranked(found if games >= LEAGUE_MIN else counts.replies(ALL, "", rule, of)[0])
+        found, league_games = counts.replies(event, "", rule, of)
+        return _ranked(
+            found if league_games >= LEAGUE_MIN else counts.replies(ALL, "", rule, of)[0]
+        )
 
     mine, games = counts.replies(event, team, rule, trig)
     names = [*_ranked(mine), *league(trig), *_ranked(counts.replies(event, team, rule, PLAIN)[0])]

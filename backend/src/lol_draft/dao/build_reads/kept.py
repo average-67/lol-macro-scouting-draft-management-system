@@ -141,7 +141,7 @@ def champion_presence(conn: Connection) -> list[dict[str, Any]]:
         Sources.of(games),
     )
     join = games.join(draft, draft.c.game == games.c.game)
-    played = (
+    game_counts = (
         select(games.c.league, games.c.patch, func.count(func.distinct(games.c.game)).label("n"))
         .select_from(join)
         .where(where)
@@ -156,12 +156,15 @@ def champion_presence(conn: Connection) -> list[dict[str, Any]]:
             draft.c.champion,
             func.count().filter(kind == "pick").label("picked"),
             func.count().filter(kind == "ban").label("banned"),
-            played.c.n.label("games"),
+            game_counts.c.n.label("games"),
         )
         .select_from(join)
-        .join(played, and_(played.c.league == games.c.league, played.c.patch == games.c.patch))
+        .join(
+            game_counts,
+            and_(game_counts.c.league == games.c.league, game_counts.c.patch == games.c.patch),
+        )
         .where(where)
-        .group_by(games.c.league, games.c.patch, draft.c.champion, played.c.n)
+        .group_by(games.c.league, games.c.patch, draft.c.champion, game_counts.c.n)
         .order_by(games.c.league, games.c.patch, draft.c.champion)
     )
     return dicts(conn, query)

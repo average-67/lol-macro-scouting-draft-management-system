@@ -174,26 +174,26 @@ def _named(g: HistoryGame, how: HistoryHow | None) -> set[str | None]:
             return {*g.picks, *g.bans, *g.their_picks, *g.their_bans}
 
 
-def _of_the_cut(g: HistoryGame, cut: Cut) -> bool:
+def _of_the_cut(g: HistoryGame, filters: Cut) -> bool:
     return (
-        cut.patch in (None, g.patch)
-        and cut.side in (None, g.side)
-        and cut.game_number in (None, g.game_number)
-        and cut.result in (None, GameResult.won if g.won else GameResult.lost)
+        filters.patch in (None, g.patch)
+        and filters.side in (None, g.side)
+        and filters.game_number in (None, g.game_number)
+        and filters.result in (None, GameResult.won if g.won else GameResult.lost)
     )
 
 
 # `player` and `champion` together: the player played that champion; `player` alone: played
-def _kept(g: HistoryGame, cut: Cut) -> bool:
-    if not _of_the_cut(g, cut):
+def _kept(g: HistoryGame, filters: Cut) -> bool:
+    if not _of_the_cut(g, filters):
         return False
-    if cut.how and cut.champion not in _named(g, cut.how):
+    if filters.how and filters.champion not in _named(g, filters.how):
         return False
-    if cut.player and cut.champion:
-        return (cut.champion, cut.player) in zip(g.picks, g.players, strict=True)
-    if cut.player:
-        return cut.player in g.players
-    return not cut.champion or cut.champion in _named(g, cut.how)
+    if filters.player and filters.champion:
+        return (filters.champion, filters.player) in zip(g.picks, g.players, strict=True)
+    if filters.player:
+        return filters.player in g.players
+    return not filters.champion or filters.champion in _named(g, filters.how)
 
 
 @dataclass(frozen=True, slots=True)

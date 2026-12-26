@@ -94,13 +94,15 @@ def pairs(rows: list[dict], measure: str, found: dict) -> list[Pair]:
 
 
 # the values with the least-squares line on `control` taken out
-def residuals(values: list[float], control: list[float]) -> list[float]:
-    mv, mc = fmean(values), fmean(control)
+def residuals(observations: list[float], control: list[float]) -> list[float]:
+    mv, mc = fmean(observations), fmean(control)
     var = sum((c - mc) ** 2 for c in control)
     slope = (
-        sum((c - mc) * (v - mv) for c, v in zip(control, values, strict=True)) / var if var else 0.0
+        sum((c - mc) * (v - mv) for c, v in zip(control, observations, strict=True)) / var
+        if var
+        else 0.0
     )
-    return [v - mv - slope * (c - mc) for c, v in zip(control, values, strict=True)]
+    return [v - mv - slope * (c - mc) for c, v in zip(control, observations, strict=True)]
 
 
 def correlation(found: list[Pair]) -> float | None:

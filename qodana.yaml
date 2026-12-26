@@ -8,6 +8,10 @@ exclude:
   - name: PyInconsistentReturnsInspection
   - name: PyTypeHintsInspection
   - name: PyClassHasNoInitInspection
+  # read-only Protocol properties define the interface and are not concrete getters
+  - name: PyPropertyDefinitionInspection
+    paths:
+      - backend/src/lol_draft/evaluate/walk.py
   # tests reach into private helpers and fake protocols with plain methods on purpose
   - name: PyProtectedMemberInspection
     paths:
