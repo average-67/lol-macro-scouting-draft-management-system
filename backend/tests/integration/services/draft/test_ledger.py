@@ -214,12 +214,14 @@ def test_plan_has_one_card_per_remaining_game(counts: CounterDao) -> None:
     assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
 
 
-@pytest.mark.parametrize("best_of", [1, 3])
+@pytest.mark.parametrize("best_of", [1, 3, 5])
 def test_the_last_game_leaves_nothing_to_plan(counts: CounterDao, best_of: int) -> None:
-    played = [full_game(A, B, 1, "Zed", winner=B), full_game(B, A, 2, "Lux", winner=A)]
+    played = [
+        full_game(A, B, number, "Zed", winner=A if number % 2 else B)
+        for number in range(1, best_of)
+    ]
     last = GameIn(blue=A, red=B, first_pick=A, actions=[])
-    games = [*played[: best_of - 1], last]
-    series = LedgerIn(teams=(A, B), best_of=best_of, game1_holder=A, games=games)
+    series = LedgerIn(teams=(A, B), best_of=best_of, game1_holder=A, games=[*played, last])
     assert build_ledger(counts, series).plan == {}
 
 
