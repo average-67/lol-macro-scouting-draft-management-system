@@ -3,7 +3,8 @@ import { Holds } from '@/components/shared/holds'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
-import { greyClass, xOfN } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/shapes'
+import { greyClass } from '@/lib/stats/count'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +22,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const at = (seconds: number) => `${(100 * (seconds / MINUTE - from)) / (to - from)}%`
   const minutes = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   return (
-    <TableWrap>
+    <TableWrap label="First item times">
       <table className="w-full min-w-[640px] border-collapse">
         <thead>
           <tr className="text-left text-label text-muted-foreground">

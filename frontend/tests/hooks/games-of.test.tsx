@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -17,9 +18,15 @@ vi.mock('@/hooks/use-teams', () => ({
 
 it("opens the other team's games in a block about that team", async () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <GamesOf value={{ team: 'beta', window: '2026' }}>{children}</GamesOf>
+    <QueryClientProvider client={new QueryClient()}>
+      <GamesOf value={{ team: 'beta', window: '2026' }}>{children}</GamesOf>
+    </QueryClientProvider>
   )
   const { result } = renderHook(() => useHistoryGames({ champion: 'Ahri' }), { wrapper })
   await result.current.load()
-  expect(history).toHaveBeenCalledWith('beta', { window: '2026', champion: 'Ahri' })
+  expect(history).toHaveBeenCalledWith(
+    'beta',
+    { window: '2026', champion: 'Ahri' },
+    expect.anything(),
+  )
 })

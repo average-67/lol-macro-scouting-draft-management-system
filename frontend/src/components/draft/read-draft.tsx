@@ -3,8 +3,8 @@ import { Block } from '@/components/shared/layout'
 import { RepeatsList } from '@/components/start/repeats'
 import { GamesOf } from '@/hooks/use-history-games'
 import { windowKey } from '@/lib/nav/window'
-import { xOfN } from '@/lib/stats/count'
-import { gamesLabel } from '@/lib/text/format'
+import { xOfN } from '@/lib/stats/shapes'
+import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameGrid, markFresh } from './game-grid'
 
@@ -28,7 +28,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
             label={`${name} by game of the series`}
             columns={games.map((g) => ({
               title: `Game ${g.game_number}`,
-              note: gamesLabel(g.games),
+              note: unitCount(g.games),
             }))}
             rows={[
               { name: 'Picks', cells: markFresh(games.map((g) => entries(g.top_picks))) },

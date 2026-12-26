@@ -10,13 +10,13 @@ import { HistoryPopover } from '@/components/shared/history-popover'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { clearMarks } from '@/components/objectives/clear-marks'
 import { cn } from '@/lib/utils'
-import { clock, gamesLabel } from '@/lib/text/format'
+import { clock } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { percent } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { solid, percent } from '@/lib/stats/shapes'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
   validateSearch: pageSearch(...PAGE_KEYS.jungle),
@@ -86,7 +86,7 @@ function ClearTile({ c, window }: { c: FirstClear; window: string }) {
         title={`First clears on ${c.champion}`}
         extra={{ champion: c.champion, how: 'first_clear', window }}
       >
-        <span className="xn">{gamesLabel(c.games)}</span>
+        <span className="xn">{unitCount(c.games)}</span>
       </HistoryPopover>
     </li>
   )

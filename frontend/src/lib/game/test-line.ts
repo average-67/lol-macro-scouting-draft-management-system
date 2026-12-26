@@ -1,0 +1,5 @@
+import { heldLine } from '@/lib/text/verdict'
+import { capitalise } from '@/lib/text/format'
+
+export const testLine = (row: Parameters<typeof heldLine>[0], _unit?: string) =>
+  capitalise(heldLine(row))

@@ -22,7 +22,11 @@ type HistoryListProps = {
   title: string
 }
 
-export function HistoryList({ team, window, opponent, side, game, title }: HistoryListProps) {
+export function HistoryList(props: HistoryListProps) {
+  return <FilteredHistory key={JSON.stringify(props)} {...props} />
+}
+
+function FilteredHistory({ team, window, opponent, side, game, title }: HistoryListProps) {
   const [cut, setCut] = useState<Cut>(NO_CUT)
   const base = { window, opponent, side, game_number: game }
   const all = useHistory(team, base)

@@ -1,7 +1,7 @@
 import type { Trait, TraitKey } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
-import { greyClass, xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { greyClass } from '@/lib/stats/count'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }

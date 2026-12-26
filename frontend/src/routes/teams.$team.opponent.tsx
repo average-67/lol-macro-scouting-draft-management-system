@@ -6,7 +6,7 @@ import { useTeamList } from '@/hooks/use-teams'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { rememberMyTeam } from '@/lib/nav/carry'
 
 export const Route = createFileRoute('/teams/$team/opponent')({
@@ -29,7 +29,7 @@ function ChooseOpponent() {
     .filter((t) => t.slug !== team)
     .map((t) => ({
       ...t,
-      sub: met.get(t.slug) ? `${gamesLabel(met.get(t.slug)!)} against ${name(team)}` : t.sub,
+      sub: met.get(t.slug) ? `${unitCount(met.get(t.slug)!)} against ${name(team)}` : t.sub,
       off: answer && !met.has(t.slug) ? 'No games in this window' : undefined,
     }))
     .sort((a, b) => (met.get(b.slug) ?? -1) - (met.get(a.slug) ?? -1))

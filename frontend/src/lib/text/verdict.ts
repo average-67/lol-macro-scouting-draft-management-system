@@ -1,10 +1,4 @@
-import type { AccuracyResult, AccuracyRow } from '@/api/generated'
-
-export const RESULT_WORD: Record<AccuracyResult, string> = {
-  holds_up: 'Tested',
-  record_only: 'History only',
-  too_few_games: 'Too few games',
-}
+import type { AccuracyRow } from '@/api/generated'
 
 const UNIT = {
   games: 'games',
@@ -20,7 +14,7 @@ export const sampleText = (r: Partial<Pick<AccuracyRow, 'sample' | 'sample_unit'
 
 /** "held 68 of 100 on unseen games, guessing: 53"; a rate test says what it scored; else empty. */
 export function heldLine(
-  row: Pick<AccuracyRow, 'ours' | 'guess'> & Partial<Pick<AccuracyRow, 'sample' | 'sample_unit'>>,
+  row: Partial<Pick<AccuracyRow, 'ours' | 'guess' | 'sample' | 'sample_unit'>>,
 ) {
   if (!row.ours) return sampleText(row) && `tested on ${sampleText(row)}`
   const held = `held ${row.ours.count} of ${row.ours.total} on unseen games`

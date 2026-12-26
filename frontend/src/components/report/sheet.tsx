@@ -7,7 +7,7 @@ import { NOT_IN_DATA } from '@/lib/nav/carry'
 import { ok } from '@/lib/query/api'
 import { planData } from '@/lib/report/adapters'
 import { dataLine } from '@/lib/report/lines'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { CREDIT } from '@/lib/text/notices'
 import { CsvButton } from './csv-button'
 import { type Meta, Cover, Paper } from './report'
@@ -73,8 +73,8 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
             }
             facts={[
               { label: 'Window', value: meta.window },
-              { label: 'Games analysed', value: gamesLabel(games) },
-              ...(opponent ? [{ label: 'Meetings with you', value: gamesLabel(meetings) }] : []),
+              { label: 'Games analysed', value: unitCount(games) },
+              ...(opponent ? [{ label: 'Meetings with you', value: unitCount(meetings) }] : []),
             ]}
           >
             <Sections />

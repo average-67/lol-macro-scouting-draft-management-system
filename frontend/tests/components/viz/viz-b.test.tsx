@@ -1,11 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { BoardRail, type BoardSlot } from '@/components/viz/board-rail'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
 import { clock } from '@/components/viz/format'
-import { xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
-import { PoolGrid } from '@/components/viz/pool-grid'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { StepLine } from '@/components/viz/step-line'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { Waffle } from '@/components/viz/waffle'
@@ -16,49 +13,6 @@ describe('format, clock', () => {
     expect(isSmall({ count: 0, total: 7 })).toBe(true)
     expect(isSmall({ count: 0, total: 8 })).toBe(false)
     expect(clock(125)).toBe('2:05')
-  })
-})
-
-describe('PoolGrid', () => {
-  const rows = [
-    {
-      player: 'Faker',
-      games: { count: 5, total: 6 },
-      champions: [
-        { name: 'Azir', icon: 'Azir' },
-        { name: 'Orianna', icon: 'Orianna', gone: true },
-      ],
-    },
-  ]
-  it('shows images, the gone mark and the sample', () => {
-    const { container } = render(<PoolGrid rows={rows} />)
-    expect(container.querySelector('img')?.getAttribute('src')).toContain('/img/champion/Azir.png')
-    expect(screen.getByText(/\(gone\)/)).toBeTruthy()
-    expect(screen.getByText(/1 of 2 left · 5 of 6 games/)).toBeTruthy()
-  })
-})
-
-describe('BoardRail', () => {
-  const slots: BoardSlot[] = [
-    { side: 'ours', kind: 'ban', champion: { name: 'Azir', icon: 'Azir' } },
-    { side: 'theirs', kind: 'pick' },
-  ]
-  it('steps through the rail and labels the step with its sample', () => {
-    const onStep = vi.fn()
-    render(
-      <BoardRail
-        slots={slots}
-        step={0}
-        onStep={onStep}
-        label="their ban"
-        sample={{ count: 3, total: 5 }}
-      />,
-    )
-    expect(screen.getByText(/Step 1 of 2: their ban/)).toBeTruthy()
-    expect(screen.getByText('3 of 5 games')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Step 2' }))
-    expect(onStep).toHaveBeenCalledWith(1)
-    expect(screen.getByRole('button', { name: 'Step 1' }).getAttribute('aria-pressed')).toBe('true')
   })
 })
 

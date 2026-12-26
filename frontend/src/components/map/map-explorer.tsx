@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
 import { type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 /** A layer as the API sends it: integer rows over a square grid, cell centres in u (left to right) and v (top to bottom). */
 export type Layer = {
@@ -163,7 +163,7 @@ export function MapPanel(p: MapProps) {
             {hot && where && (
               <MapTip fx={where.fx} fy={where.fy} className="w-52">
                 <div className="font-medium">
-                  {hot.count} {p.noun} in {gamesLabel(p.games)}
+                  {hot.count} {p.noun} in {unitCount(p.games)}
                 </div>
                 <div className="xn">{per(hot.perGame)} per game</div>
                 {p.other && (

@@ -6,8 +6,7 @@ import type { Line } from '@/components/shared/layout'
 import { PickChip } from '@/components/shared/pick-chip'
 import { PickTiles } from '@/components/shared/pick-tiles'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 
 function verdict(p: PlayersOut): Line[] {

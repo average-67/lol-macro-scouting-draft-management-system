@@ -42,9 +42,7 @@ export function TeamKpis({ team, window, side, game, still }: TeamKpisProps) {
           key={k.label}
           className="flex flex-col-reverse justify-end border-l border-border px-3 first:border-0 max-sm:first:col-span-2 max-sm:even:border-0 md:px-[22px]"
         >
-          <dt className="mt-1.5 font-label text-[length:calc(11px*var(--fs,1))] font-medium text-faint">
-            {k.label}
-          </dt>
+          <dt className="mt-1.5 font-label text-label font-medium text-faint">{k.label}</dt>
           <dd
             className={`font-label leading-none font-bold tracking-[-0.02em] ${i === 0 ? 'text-[length:calc(34px*var(--fs,1))]' : 'text-[length:calc(24px*var(--fs,1))]'}`}
           >

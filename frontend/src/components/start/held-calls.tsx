@@ -3,7 +3,7 @@ import type { Flag } from '@/api/generated'
 import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
-import { xOfN } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { BarList } from '../shared/bars'
 import { Block } from '../shared/layout'
@@ -15,7 +15,7 @@ function Measure({ flag }: { flag: Flag }) {
   const games = { count: flag.count, total: flag.total }
   const label = flagLabel({ kind: flag.kind, subject: null })
   return (
-    <li className="grid content-start gap-0.5 rounded-md bg-raised p-3">
+    <li className="grid content-start gap-0.5">
       <span className="font-label text-xl leading-7 font-bold">
         {m.value.toFixed(m.digits)}
         <span className="text-label font-medium text-muted-foreground"> {m.unit}</span>
@@ -59,7 +59,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
         />
       )}
       {latest.size > 0 && (
-        <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 px-1 md:grid-cols-3 xl:grid-cols-6">
           {[...latest].map(([key, f]) => (
             <Measure key={key} flag={f} />
           ))}

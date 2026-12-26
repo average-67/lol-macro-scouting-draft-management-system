@@ -1,10 +1,5 @@
 import type { Share } from '@/api/generated'
-import { isSmall } from './shapes'
-
-export const xOfN = (s: Share, unit = 'games') =>
-  `${s.count} of ${s.total} ${unit === 'games' && s.total === 1 ? 'game' : unit}`
-
-export const pct = (s: Share) => (s.total > 0 ? (100 * s.count) / s.total : 0)
+import { isSmall, pct, xOfN } from './shapes'
 
 export const greyClass = (s: Share) => (isSmall(s) ? 'text-muted-foreground' : '')
 
@@ -17,5 +12,3 @@ export const measureText = (value: number, unitWord: string, games: Share, digit
   games.total === 0
     ? NONE
     : `${value.toFixed(digits)}${unitWord && unitWord !== '%' ? ' ' : ''}${unitWord} (${xOfN(games)})`
-
-export const percent = (s: Share) => Math.round(pct(s))

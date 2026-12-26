@@ -57,7 +57,7 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
 
 export function GameGrid({ label, columns, rows }: GameGridProps) {
   return (
-    <TableWrap>
+    <TableWrap label={label}>
       <table
         aria-label={label}
         className="w-full table-fixed border-collapse"

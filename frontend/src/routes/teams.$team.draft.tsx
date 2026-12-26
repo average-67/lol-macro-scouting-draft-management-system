@@ -12,7 +12,7 @@ import { SeriesControls, type Sides } from '@/components/draft/series-controls'
 import { SideColumn } from '@/components/draft/side-column'
 import { WinBar } from '@/components/draft/win-chance'
 import { StepPanel } from '@/components/draft/step-panel'
-import { PageHead } from '@/components/page-head/page-head'
+import { PageHead, Status } from '@/components/page-head/page-head'
 import { Block } from '@/components/shared/layout'
 import { Card } from '@/components/ui/card'
 import { DraftMore } from '@/components/draft/draft-more'
@@ -76,11 +76,16 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
   const l = s.ledger
   const side = sideOf(s.current, us)
   const span = window ?? 'all'
-  const theirs = ok(useHabits(them, { window: span }).data)
+  const q = useHabits(them, { window: span })
+  const theirs = ok(q.data)
   return (
     <>
       <PageHead answer={habits} filters={['window']} />
-      {theirs && <ReadDraft h={theirs} team={them} name={name(them)} />}
+      {theirs ? (
+        <ReadDraft h={theirs} team={them} name={name(them)} />
+      ) : (
+        <Status pending={q.isPending} res={q.data} />
+      )}
       <Block className="mt-(--g)" title={`Draft the series against ${name(them)}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
           <SeriesControls s={s} sides={sides} />

@@ -7,7 +7,7 @@ import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { pct } from '@/lib/stats/count'
+import { pct } from '@/lib/stats/shapes'
 import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }

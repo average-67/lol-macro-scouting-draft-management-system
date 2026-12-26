@@ -9,7 +9,7 @@ import { useCarry } from '@/lib/nav/carry'
 import { pageOf, tabOf, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { SidebarGroup } from '@/components/ui/sidebar'
 
@@ -53,7 +53,6 @@ function ContextRow({
       to={to}
       params={{ team }}
       search={search}
-      aria-label={tip}
       className={cn(
         'tap group flex w-full items-center gap-3 text-left',
         'transition-[padding] duration-(--rail-dur) ease-(--rail-ease)',
@@ -61,6 +60,7 @@ function ContextRow({
         rail ? 'p-0' : 'px-3 py-2',
       )}
     >
+      <span className="sr-only">{tip}. </span>
       <span
         className={cn(
           'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md',
@@ -135,7 +135,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
                 {place?.flag && <Flag src={place.flag} />}
                 <span className="truncate">
                   {met
-                    ? `${gamesLabel(met)} met`
+                    ? `${unitCount(met)} met`
                     : f &&
                       `Not met ${(search.window ?? 'all') === 'all' ? 'yet' : 'in this window'}`}
                 </span>

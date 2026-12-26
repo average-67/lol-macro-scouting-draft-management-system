@@ -93,7 +93,9 @@ beforeEach(() => {
   }))
 })
 
-const scopeLine = () => screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling
+// the title row, then the team line, then this
+const scopeLine = () =>
+  screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling!.nextElementSibling
 
 it('names the page from the nav, the team with its region, and the scope as window and games', () => {
   render(<PageHead answer={{ window: '2026', games: 40 }} />)

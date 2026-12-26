@@ -45,7 +45,7 @@ function GameCount({ share, title, extra, plain }: CountProps) {
 function Pool({ player, list, open, elsewhere }: PoolProps) {
   const { pick } = usePick()
   return (
-    <TableWrap>
+    <TableWrap label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
       <Table>
         <TableHeader>
           <TableRow>

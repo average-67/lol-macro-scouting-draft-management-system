@@ -101,25 +101,27 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
           ))}
         </ul>
       </div>
-      <dl className="grid gap-4">
-        <Fact
-          name="They take it"
-          tone="bg-chart-1"
-          share={took}
-          seconds={first.clock_s}
-          league={first.league_clock_s}
-        />
-        <Fact
-          name="They lose it"
-          tone="bg-negative"
-          share={lost}
-          seconds={first.lost_clock_s}
-          league={first.league_clock_s}
-        />
-        <div className="text-caption text-muted-foreground">
+      <div className="grid gap-4">
+        <dl className="contents">
+          <Fact
+            name="They take it"
+            tone="bg-chart-1"
+            share={took}
+            seconds={first.clock_s}
+            league={first.league_clock_s}
+          />
+          <Fact
+            name="They lose it"
+            tone="bg-negative"
+            share={lost}
+            seconds={first.lost_clock_s}
+            league={first.league_clock_s}
+          />
+        </dl>
+        <p className="text-caption text-muted-foreground">
           League {clock(first.league_clock_s)}, either team
-        </div>
-      </dl>
+        </p>
+      </div>
     </div>
   )
 }

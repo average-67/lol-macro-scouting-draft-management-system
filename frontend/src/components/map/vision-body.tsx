@@ -1,5 +1,4 @@
-import { pct } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, pct } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -22,7 +21,7 @@ import { AreaButtons } from './map-zoom'
 import { AreaShares, BusiestCells } from './vision-areas'
 import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision-data'
 import { Minutes, When } from './vision-time'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 function areaLines(rows: AreaRow[], noun: string): Line[] {
   const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]
@@ -154,7 +153,7 @@ export function Body({
         className="mt-(--g)"
         mark="ward"
         title={`Where are their ${kind.noun}?`}
-        sub={`${mine.total} of their ${all} ${kind.noun} in ${gamesLabel(m.team_games)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        sub={`${mine.total} of their ${all} ${kind.noun} in ${unitCount(m.team_games)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
         aside={
           <>
@@ -180,7 +179,7 @@ export function Body({
             otherLabel="League"
             mode={mode}
             max={max}
-            caption={`${mine.total} of ${all} ${kind.noun} drawn, ${gamesLabel(m.team_games)}`}
+            caption={`${mine.total} of ${all} ${kind.noun} drawn, ${unitCount(m.team_games)}`}
           />
           <MapPanel
             {...shared}
@@ -191,7 +190,7 @@ export function Body({
             otherLabel="They"
             mode={mode === 'difference' ? 'density' : mode}
             max={max}
-            caption={`${lg.total} ${kind.noun} in ${gamesLabel(m.league_games)}`}
+            caption={`${lg.total} ${kind.noun} in ${unitCount(m.league_games)}`}
           />
         </div>
       </Block>

@@ -73,14 +73,14 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  --text-xs: calc(12px * var(--fs, 1));
+  --text-xs: calc(13px * var(--fs, 1));
   --text-sm: calc(14px * var(--fs, 1));
   --text-base: calc(16px * var(--fs, 1));
   --text-lg: calc(18px * var(--fs, 1));
-  --text-caption: calc(12px * var(--fs, 1));
-  --text-caption--line-height: calc(16px * var(--fs, 1));
-  --text-label: calc(12px * var(--fs, 1));
-  --text-label--line-height: calc(16px * var(--fs, 1));
+  --text-caption: calc(13px * var(--fs, 1));
+  --text-caption--line-height: calc(18px * var(--fs, 1));
+  --text-label: calc(13px * var(--fs, 1));
+  --text-label--line-height: calc(18px * var(--fs, 1));
   --text-body: calc(14px * var(--fs, 1));
   --text-body--line-height: 1.45;
   --text-section: calc(16px * var(--fs, 1));
@@ -327,6 +327,8 @@ html[data-palette="safe"] { --heat-1: var(--ink-5); --heat-2: var(--ink-8); --he
 [data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
 
 :root { --bar: var(--primary); }
+html[data-palette="safe"] { --bar: #5aa9ff; }
+html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
 
 @media (width < 96rem) {
   html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }

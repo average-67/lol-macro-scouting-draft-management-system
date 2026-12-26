@@ -1,7 +1,8 @@
 import { Block } from '@/components/shared/layout'
 import type { FirstSide } from '@/api/generated'
 import { FilterBy } from '@/components/filters/page-filters'
-import { greyClass, pct, shareText } from '@/lib/stats/count'
+import { pct } from '@/lib/stats/shapes'
+import { greyClass, shareText } from '@/lib/stats/count'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
 

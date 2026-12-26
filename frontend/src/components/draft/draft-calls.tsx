@@ -1,7 +1,6 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
-import { percent } from '@/lib/stats/count'
-import { solid, isSmall, rankOf } from '@/lib/stats/shapes'
+import { solid, isSmall, rankOf, percent } from '@/lib/stats/shapes'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
 export function fearlessSentence(rows: BucketRow[]) {

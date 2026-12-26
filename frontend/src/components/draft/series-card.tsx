@@ -3,7 +3,7 @@ import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
-import { xOfN } from '@/lib/stats/count'
+import { xOfN } from '@/lib/stats/shapes'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameGrid, optionEntries } from './game-grid'
 
@@ -16,7 +16,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
     title="Lanes picked so far"
     sub="Expected gold at 15:00 for the first team in the series"
   >
-    <TableWrap>
+    <TableWrap label="Lanes table">
       <table className="w-full border-collapse">
         <tbody>
           {lanes.map((ln) => (
