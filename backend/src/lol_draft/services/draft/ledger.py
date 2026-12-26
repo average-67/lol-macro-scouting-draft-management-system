@@ -131,7 +131,7 @@ def _plan(
     state: SeriesState,
     comfort: dict[str, dict[str, list[str]]],
 ) -> dict[str, list[PlanCard]]:
-    if not s.games or state.over:
+    if not s.games or state.over or len(s.games) == s.best_of:
         return {}
     taken = {*state.locked, *(c for picks in state.picked_now.values() for c in picks)}
     open_ = {

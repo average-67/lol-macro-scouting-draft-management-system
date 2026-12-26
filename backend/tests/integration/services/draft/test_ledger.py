@@ -14,6 +14,7 @@ from support.grid import FakeGrid, FakeTeam, counters_of, game
 
 if TYPE_CHECKING:
     from lol_draft.dao.counters import CounterDao
+    from lol_draft.schemas.rules import BestOf
 
 A5 = ["Aatrox", "Vi", "Ahri", "Jinx", "Nami"]
 B5 = ["Gnar", "Sejuani", "Syndra", "Xayah", "Rakan"]
@@ -212,6 +213,17 @@ def test_plan_has_one_card_per_remaining_game(counts: CounterDao) -> None:
     assert [r.role for r in card.stress] == ["top", "jungle", "mid", "bot", "support"]
     assert all(r.top not in r.cover for r in card.stress)
     assert card.goals == [] or {g.first for g in card.goals} <= {"herald", "grubs", "dragon"}
+
+
+@pytest.mark.parametrize("best_of", [1, 3, 5])
+def test_the_last_game_leaves_nothing_to_plan(counts: CounterDao, best_of: BestOf) -> None:
+    played = [
+        full_game(A, B, number, "Zed", winner=A if number % 2 else B)
+        for number in range(1, best_of)
+    ]
+    last = GameIn(blue=A, red=B, first_pick=A, actions=[])
+    series = LedgerIn(teams=(A, B), best_of=best_of, game1_holder=A, games=[*played, last])
+    assert build_ledger(counts, series).plan == {}
 
 
 def test_the_plan_counts_a_champion_picked_now_as_gone(
