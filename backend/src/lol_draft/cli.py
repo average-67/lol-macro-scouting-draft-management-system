@@ -10,7 +10,7 @@ from pathlib import Path
 
 from lol_draft.api.app import contract, create_app, warm
 from lol_draft.core.game import EVALUATES, GAME, NAME, PORT, TITLE
-from lol_draft.core.settings import CONTRACT, EVALUATION_MD, Settings
+from lol_draft.core.settings import CONTRACT, EVALUATION_MD, LOOPBACK, Settings
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.engine import connect
 
@@ -37,9 +37,6 @@ def run_openapi(args: argparse.Namespace) -> int:
         log.error("%s is out of date: run `uv run %s openapi`", args.out, NAME)
         return 1
     return 0
-
-
-LOOPBACK = ("127.0.0.1", "::1", "localhost")
 
 
 def run_serve(args: argparse.Namespace) -> int:
