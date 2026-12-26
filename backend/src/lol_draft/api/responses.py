@@ -47,21 +47,20 @@ def problem(
 
 
 # The password gate and the rate limit cover every route; the cache and gzip change no body.
-GATES: dict[int | str, dict[str, Any]] = (
-    problem(
-        401,
-        "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
-        ErrorCode.unauthorized,
-    )
-    | problem(
-        429,
-        "more than the rate limit (1200 requests a minute by default) from one client",
-        ErrorCode.rate_limited,
-    )
-    | problem(
-        413,
-        f"request body exceeds {MAX_BODY_BYTES} bytes",
-        ErrorCode.invalid_request,
-        example_params={ErrorCode.invalid_request: {"max_bytes": MAX_BODY_BYTES}},
-    )
+GATES: dict[int | str, dict[str, Any]] = problem(
+    401,
+    "LOL_DRAFT_PASSWORD is set and HTTP Basic is missing or wrong",
+    ErrorCode.unauthorized,
+) | problem(
+    429,
+    "more than the rate limit (1200 requests a minute by default) from one client",
+    ErrorCode.rate_limited,
+)
+
+# only the routes that take a body
+TOO_LARGE = problem(
+    413,
+    f"request body exceeds {MAX_BODY_BYTES} bytes",
+    ErrorCode.invalid_request,
+    example_params={ErrorCode.invalid_request: {"max_bytes": MAX_BODY_BYTES}},
 )

@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from lol_draft.api.deps import Applicable, Counters, Policy
 from lol_draft.api.params import Gone, Opponent, Team
-from lol_draft.api.responses import problem
+from lol_draft.api.responses import TOO_LARGE, problem
 from lol_draft.schemas.board import Board, Forecast
 from lol_draft.schemas.enums import ErrorCode
 from lol_draft.schemas.ledger import Ledger
@@ -63,7 +63,7 @@ def router() -> APIRouter:
         "next: our options when it is `teams[0]`, else a forecast of the other team. Lists are "
         "plain sums of counted rates, each reason a code with its count; not win chances.",
         response_description="The board after the given steps.",
-        responses=UNKNOWN_TEAM | RULE_BROKEN,
+        responses=UNKNOWN_TEAM | RULE_BROKEN | TOO_LARGE,
     )
     def board(s: BoardIn, counters: Counters, policy: Policy) -> Board:
         for team in s.teams:
@@ -82,7 +82,7 @@ def router() -> APIRouter:
         "game in progress. The comfort count is "
         "context, not a forecast.",
         response_description="The Fearless ledger.",
-        responses=UNKNOWN_TEAM | RULE_BROKEN,
+        responses=UNKNOWN_TEAM | RULE_BROKEN | TOO_LARGE,
     )
     def fearless(s: LedgerIn, counters: Counters, policy: Policy) -> Ledger:
         for team in s.teams:

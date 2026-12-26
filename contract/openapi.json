@@ -5992,26 +5992,6 @@
             },
             "description": "the export stored no accuracy answer"
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -6093,26 +6073,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -6257,26 +6217,6 @@
             },
             "description": "no such league, or no games for the patch"
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -6402,26 +6342,6 @@
               }
             },
             "description": "the champion has no games"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -6783,26 +6703,6 @@
             },
             "description": "Not Found"
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -6880,26 +6780,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -6982,26 +6862,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -7213,26 +7073,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -7473,26 +7313,6 @@
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -7656,26 +7476,6 @@
               }
             },
             "description": "unknown team or window"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -7842,26 +7642,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -8050,26 +7830,6 @@
               }
             },
             "description": "unknown team, or no games in the window"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -8276,26 +8036,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -8640,26 +8380,6 @@
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -8880,26 +8600,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -9129,26 +8829,6 @@
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -9361,26 +9041,6 @@
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -9579,26 +9239,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -9801,26 +9441,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -10103,26 +9723,6 @@
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
           },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -10299,26 +9899,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
@@ -10518,26 +10098,6 @@
               }
             },
             "description": "unknown team or window, or nothing stored for it (`no_games_in_window`: the cut that emptied the answer is named: `side`, `game_number`, `opponent` or `phase` when sent; `no_round_detail`: the team has games in the window but none with in-game detail, as objectives, economy, items and the maps need)."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "examples": {
-                  "invalid_request": {
-                    "value": {
-                      "code": "invalid_request",
-                      "params": {
-                        "max_bytes": 65536
-                      }
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "request body exceeds 65536 bytes"
           },
           "422": {
             "content": {
