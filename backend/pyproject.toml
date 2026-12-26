@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/average-67/lol-macro-scouting-draft-management-system"
+Repository = "https://github.com/average-67/lookout"
 
 [project.scripts]
 lol-draft = "lol_draft.cli:main"

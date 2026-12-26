@@ -45,6 +45,12 @@ database's counters, counted at the data cut. Aggregates only: no dates, no sing
 Errors: every 404, 413, 422, 401 and 429 is `{"code", "params"}`: a stable code and the values
 for its
 message; the client words it.
+
+**Data licence.** Built on GRID esports data licensed for the Cloud9 x JetBrains hackathon
+only. The data is never published; the API serves aggregates only.
+
+**Riot notice.** Lookout is not endorsed by Riot Games; League of Legends is a trademark of Riot
+Games, Inc. Game images come from Riot's Data Dragon; no Riot logos are used.
 """
 TAGS = [
     {

@@ -12,7 +12,7 @@ The reviewer never edits. We check each finding against the code before anyone f
 
 ### The formatter that broke the agent
 
-Junie could not read its own project skill and command. The cause was our Markdown formatter: it had turned the header of both files into ordinary text. Junie found this, excluded the folder, restored the files and ran the formatter twice to prove they stayed the same. It took 1 minute 18 seconds ([PR #5](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/5)).
+Junie could not read its own project skill and command. The cause was our Markdown formatter: it had turned the header of both files into ordinary text. Junie found this, excluded the folder, restored the files and ran the formatter twice to prove they stayed the same. It took 1 minute 18 seconds ([PR #5](https://github.com/average-67/lookout/pull/5)).
 
 **Learned:** agent settings are code. When they break, nothing fails; the agent just gets worse.
 
@@ -20,7 +20,7 @@ Junie could not read its own project skill and command. The cause was our Markdo
 
 ### 45 teams or 44?
 
-Our tests saw nothing wrong. A DataGrip query over the finished database showed the health check reporting 45 teams while the team list had 44. Junie reproduced it in a test and fixed it ([41e21d2](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/5/commits/41e21d27f0637b7935fe51aa41d1c14aeb1b3986)).
+Our tests saw nothing wrong. A DataGrip query over the finished database showed the health check reporting 45 teams while the team list had 44. Junie reproduced it in a test and fixed it ([41e21d2](https://github.com/average-67/lookout/pull/5/commits/41e21d27f0637b7935fe51aa41d1c14aeb1b3986)).
 
 **Learned:** test data agrees with the code that was written for it. Query the real output too.
 
@@ -28,13 +28,13 @@ Our tests saw nothing wrong. A DataGrip query over the finished database showed 
 
 ### Tests that could not fail
 
-We asked Junie to review tests, not only code. One test for the Accuracy page checked that a number looked like "x/n", so the wrong number would have passed ([PR #75](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/75)). Another changed a setting that the code under test never reads ([PR #69](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/69)). Both now check the real values.
+We asked Junie to review tests, not only code. One test for the Accuracy page checked that a number looked like "x/n", so the wrong number would have passed ([PR #75](https://github.com/average-67/lookout/pull/75)). Another changed a setting that the code under test never reads ([PR #69](https://github.com/average-67/lookout/pull/69)). Both now check the real values.
 
 **Learned:** ask the reviewer "what bug would this test miss?"
 
 ### A forecast that saw the future
 
-Our win chance is tested only on games the model has not seen. Junie read that test and found a leak: games starting at the same time could see each other's results. That was one of six findings in the review; Junie fixed five of them, each starting with a failing test ([PR #97](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/97)).
+Our win chance is tested only on games the model has not seen. Junie read that test and found a leak: games starting at the same time could see each other's results. That was one of six findings in the review; Junie fixed five of them, each starting with a failing test ([PR #97](https://github.com/average-67/lookout/pull/97)).
 
 **Learned:** the code that measures quality needs a reviewer more than any other, because its mistakes look like good news.
 
@@ -53,7 +53,7 @@ The same model did much better with a narrow task. Given five described bugs in 
 ## Where agents were wrong
 
 - We reread 15 of Junie's fixes. Three were wrong, and each had passed the tests Junie wrote for it.
-- An agent committed a link to its own `node_modules` folder, which broke the pre-push check in every working copy until [PR #20](https://github.com/average-67/lol-macro-scouting-draft-management-system/pull/20).
+- An agent committed a link to its own `node_modules` folder, which broke the pre-push check in every working copy until [PR #20](https://github.com/average-67/lookout/pull/20).
 - Nine reviews raised something we checked and turned down.
 
 This is why a finding is checked before it is fixed, and a fix is read before it is merged.

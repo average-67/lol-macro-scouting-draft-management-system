@@ -1,6 +1,6 @@
 # AGENTS.md
 
-League of Legends draft preparation tool for Cloud9 coaches (Cloud9 x JetBrains Hackathon 2026, Category 2).
+Lookout: League of Legends draft preparation for esports coaches (Cloud9 x JetBrains Hackathon 2026, Category 2). The package and command are `lol-draft`.
 
 ## Rules
 
