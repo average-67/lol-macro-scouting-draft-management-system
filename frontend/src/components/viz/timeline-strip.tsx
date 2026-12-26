@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { clock } from './format'
 import type { Share } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 
 export type TimelineMark = { label: string; seconds: number; sample: Share; icon?: ReactNode }
 

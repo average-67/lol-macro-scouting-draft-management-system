@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { capitalise, clock, detailNote, gamesLabel } from '@/lib/text/format'
+import { capitalise, clock, detailNote } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 describe('clock', () => {
   it('prints game seconds as m:ss', () => {
@@ -28,11 +29,11 @@ describe('capitalise', () => {
   })
 })
 
-describe('gamesLabel', () => {
+describe('unitCount', () => {
   it('is singular for one game', () => {
-    expect(gamesLabel(1)).toBe('1 game')
-    expect(gamesLabel(0)).toBe('0 games')
-    expect(gamesLabel(12)).toBe('12 games')
+    expect(unitCount(1)).toBe('1 game')
+    expect(unitCount(0)).toBe('0 games')
+    expect(unitCount(12)).toBe('12 games')
   })
 })
 

@@ -1,6 +1,5 @@
 import type { Share, Turret } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { clock } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 

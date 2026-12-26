@@ -6,7 +6,7 @@ import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/count'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 const SELECT = 'rounded-md border border-border bg-background px-2 py-1 text-label'
 
@@ -72,7 +72,7 @@ export function LeaguePresence({ team }: { team: string }) {
               label: c.champion,
               icon: <ChampionIcon name={c.champion} size={24} />,
               share: games(c.picked),
-              tags: [`banned in ${c.banned} of ${gamesLabel(p.games)}`],
+              tags: [`banned in ${c.banned} of ${unitCount(p.games)}`],
             }))}
           />
           <p className="mt-3 text-label text-faint">

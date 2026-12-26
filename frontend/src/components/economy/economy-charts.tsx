@@ -1,6 +1,6 @@
 import type { EconomyOut } from '@/api/generated'
 import { gold } from './gold'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 export function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
   const max = Math.max(...roles.map((r) => Math.abs(r.gold_diff_15 ?? 0)), 100)
@@ -10,7 +10,7 @@ export function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
         <li
           key={r.role}
           className="grid grid-cols-[4.5rem_1fr_7.5rem] items-center gap-3"
-          title={`${r.gold_diff_15 === null ? 'no value' : gold(r.gold_diff_15)} gold over ${gamesLabel(r.games)}`}
+          title={`${r.gold_diff_15 === null ? 'no value' : gold(r.gold_diff_15)} gold over ${unitCount(r.games)}`}
         >
           <span className="capitalize">{r.role}</span>
           <span className="relative block h-2.5 rounded-[2px] bg-track">
@@ -31,7 +31,7 @@ export function LaneBars({ roles }: { roles: EconomyOut['roles'] }) {
             <span className="font-medium text-gold">
               {r.gold_diff_15 === null ? '—' : gold(r.gold_diff_15)}
             </span>{' '}
-            <span className="xn">{gamesLabel(r.games)}</span>
+            <span className="xn">{unitCount(r.games)}</span>
           </span>
         </li>
       ))}

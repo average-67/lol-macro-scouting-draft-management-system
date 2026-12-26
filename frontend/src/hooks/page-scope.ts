@@ -2,7 +2,8 @@ import { useFilterValues, useTeams } from '@/api/generated'
 import type { Window } from '@/api/generated'
 import { windowKey, windowLabel } from '@/lib/nav/window'
 import { usePageSearch, useRouteTeam, useScouting } from './use-teams'
-import { capitalise, gamesLabel } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 /** What an answer says about its window: the window it counted and the team's games in it. */
 export type Answer = { window: Window | string; games: number }
@@ -39,7 +40,7 @@ export function useScope(answer?: Answer | null, games?: number, fixed?: boolean
   const own = answer ? windowKey(answer.window) : window
   const swapped = !!search.window && !fixed && own !== window && !own.endsWith(`~${window}`)
   return {
-    line: [windowLabel(used), part, count === undefined ? undefined : gamesLabel(count)]
+    line: [windowLabel(used), part, count === undefined ? undefined : unitCount(count)]
       .filter(Boolean)
       .join(', '),
     note: swapped

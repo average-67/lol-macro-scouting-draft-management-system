@@ -1,11 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { Dumbbell } from '@/components/viz/dumbbell'
-import { pct, xOfN } from '@/lib/stats/count'
-import { isSmall, GREY_UNDER } from '@/lib/stats/shapes'
+import { isSmall, GREY_UNDER, pct, xOfN } from '@/lib/stats/shapes'
 import { PairedBars } from '@/components/viz/paired-bars'
 import { RankedList } from '@/components/viz/ranked-list'
-import { SmallMultiples } from '@/components/viz/small-multiples'
 import { Waffle } from '@/components/viz/waffle'
 
 const s = (count: number, total: number) => ({ count, total })
@@ -39,19 +36,6 @@ describe('RankedList', () => {
   })
 })
 
-describe('Dumbbell', () => {
-  it('prints both samples', () => {
-    render(
-      <Dumbbell
-        label="Repeats"
-        teamName="C9"
-        rows={[{ key: 'a', label: 'Ahri', team: s(5, 10), league: s(20, 100) }]}
-      />,
-    )
-    expect(screen.getByText(/C9 5 of 10 games \(50%\)/)).toBeTruthy()
-  })
-})
-
 describe('PairedBars', () => {
   it('shows with and without samples', () => {
     render(
@@ -62,22 +46,6 @@ describe('PairedBars', () => {
     )
     expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
     expect(screen.getByText(/10 of 16 games \(63%\)/)).toBeTruthy()
-  })
-})
-
-describe('SmallMultiples', () => {
-  it('draws one list per panel', () => {
-    render(
-      <SmallMultiples
-        label="By game"
-        panels={[
-          { key: '1', title: 'Game 1', items: [{ key: 'a', label: 'Ahri', share: s(4, 8) }] },
-          { key: '2', title: 'Game 2', items: [{ key: 'a', label: 'Ahri', share: s(1, 8) }] },
-        ]}
-      />,
-    )
-    expect(screen.getAllByRole('list')).toHaveLength(2)
-    expect(screen.getByRole('heading', { name: 'Game 2' })).toBeTruthy()
   })
 })
 

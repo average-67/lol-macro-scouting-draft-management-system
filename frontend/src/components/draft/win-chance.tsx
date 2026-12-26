@@ -3,7 +3,7 @@ import { Holds } from '@/components/shared/holds'
 import { Share } from '@/components/shared/share'
 import { StepLine } from '@/components/viz/step-line'
 import type { Side } from '@/lib/draft/series'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { FILL } from './sides'
 
 type WinProps = { win: Board['win']; us: string; them: string; side: Side }
@@ -43,7 +43,7 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
     <>
       <p className="text-label text-muted-foreground">
         {win.draft_change.used
-          ? `Rating, side and picks; picks move it by a little (tested on ${gamesLabel(win.draft_change.games)}).`
+          ? `Rating, side and picks; picks move it by a little (tested on ${unitCount(win.draft_change.games)}).`
           : 'Rating and side only: the picks do not move this.'}
       </p>
       {points.length > 1 && <StepLine points={points} base={points[0].value} />}

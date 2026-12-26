@@ -6,11 +6,10 @@ import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { percent, xOfN } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { solid, percent, xOfN } from '@/lib/stats/shapes'
 import { LaneBars } from './economy-charts'
 import { gold } from './gold'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 function verdictLines({ gd15 }: EconomyOut) {
   const items: Line[] = []
@@ -76,7 +75,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
                 them={p.cs_per_min_15}
                 league={p.league_cs_per_min_15}
                 fmt={(v) => v.toFixed(1)}
-                n={gamesLabel(p.games)}
+                n={unitCount(p.games)}
               />
             ),
           )}

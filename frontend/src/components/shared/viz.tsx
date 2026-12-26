@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
-import { pct, xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, pct, xOfN } from '@/lib/stats/shapes'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { Glyph } from './glyph'
 import { Tip } from './hint'
@@ -92,31 +91,6 @@ export function Kpi({
   )
 }
 
-export function KpiStat({
-  label,
-  value,
-  n,
-  delta,
-  note,
-}: {
-  label: string
-  value: ReactNode
-  n: ReactNode
-  delta?: ReactNode
-  note?: ReactNode
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card shadow-1 p-4">
-      <div className="text-label text-muted-foreground">{label}</div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-kpi leading-none font-semibold">{value}</span>
-        <span className="xn">{n}</span>
-      </div>
-      <div className="mt-(--g) text-label text-faint">{delta ?? note}</div>
-    </div>
-  )
-}
-
 export function Limited<T>({
   items,
   limit = 10,
@@ -149,6 +123,15 @@ export function Limited<T>({
   )
 }
 
-export function TableWrap({ children }: { children: ReactNode }) {
-  return <div className="overflow-x-auto">{children}</div>
+export function TableWrap({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {children}
+    </div>
+  )
 }

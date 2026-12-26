@@ -8,8 +8,7 @@ import type {
   Share,
   SheetOut,
 } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
-import { solid, rankOf } from '@/lib/stats/shapes'
+import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
 

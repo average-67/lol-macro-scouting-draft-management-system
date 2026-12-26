@@ -5,7 +5,6 @@ import { macroLines } from '@/components/objectives/objective-data'
 import { FirstsBySide } from '@/components/objectives/first-sides'
 import { Kpi } from '@/components/shared/viz'
 import { IconTiles } from '@/components/start/icon-tiles'
-import { Dumbbell } from '@/components/viz/dumbbell'
 import { PairedBars } from '@/components/viz/paired-bars'
 import { RankedList } from '@/components/viz/ranked-list'
 import { shareText } from '@/lib/stats/count'
@@ -24,7 +23,6 @@ it('writes no percentage for fewer than 8 games', () => {
       <Kpi label="Won" rate={one} />
       <RankedList label="r" items={[{ key: 'a', label: 'A', share: one, league: one }]} />
       <PairedBars label="p" rows={[{ key: 'a', label: 'A', with: one, without: one }]} />
-      <Dumbbell label="d" rows={[{ key: 'a', label: 'A', team: one, league: one }]} />
       <FirstsBySide
         firsts={[
           {

@@ -1,8 +1,7 @@
 import { Glyph } from '@/components/shared/glyph'
 import { GLYPHS, type GlyphName } from '@/lib/game/glyphs'
 import { clock } from '@/components/viz/format'
-import { xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { axisEnd, type EarlyMark } from './objective-data'
 

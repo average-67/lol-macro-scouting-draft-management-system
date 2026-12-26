@@ -1,4 +1,4 @@
-import { pct } from '@/lib/stats/count'
+import { pct } from '@/lib/stats/shapes'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Limited, TableWrap } from '@/components/shared/viz'
@@ -98,7 +98,7 @@ export function BusiestCells({
       title="Where exactly?"
       sub={`Busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}${pinned !== null ? ', pinned cell only (click it again to clear)' : ''}. Hover a row to light its cell on both maps.`}
     >
-      <TableWrap>
+      <TableWrap label="Busiest cells table">
         <Table className="min-w-[420px]">
           <TableHeader>
             <TableRow>
@@ -133,7 +133,17 @@ export function BusiestCells({
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                    {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                    {/* the click bubbles to the row, which pins */}
+                    <button
+                      type="button"
+                      aria-pressed={c.id === pinned}
+                      onFocus={() => onHover(c.id)}
+                      onBlur={() => onHover(null)}
+                      className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <span className="sr-only">Pin the {name(c)} cell at </span>
+                      {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                    </button>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {c.count}/{games}

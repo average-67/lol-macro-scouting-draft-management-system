@@ -7,8 +7,7 @@ import { Kpi, Limited, TableWrap, KpiStrip } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
 import { topRepeats } from '@/lib/draft/repeats'
-import { percent } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { solid, percent } from '@/lib/stats/shapes'
 
 type RecordOut = HabitsOut['record']
 
@@ -89,7 +88,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
       title="Champion pool"
       sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00"
     >
-      <TableWrap>
+      <TableWrap label="Champion pool table">
         <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr className="border-b border-border text-left text-label text-muted-foreground">

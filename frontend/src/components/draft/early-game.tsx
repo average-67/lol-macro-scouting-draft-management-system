@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useObjectives } from '@/api/generated'
+import { Status } from '@/components/page-head/page-head'
 import { FIRST } from '@/components/objectives/objective-data'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { Card } from '@/components/ui/card'
@@ -14,8 +15,9 @@ const PAGES = [
 type EarlyGameProps = { team: string; name: string; window?: string }
 
 export function EarlyGame({ team, name, window }: EarlyGameProps) {
-  const o = ok(useObjectives(team, { window }).data)
-  if (!o) return null
+  const q = useObjectives(team, { window })
+  const o = ok(q.data)
+  if (!o) return <Status pending={q.isPending} res={q.data} />
   const wards = o.vision_before?.find((v) => v.objective === 'dragon')
   return (
     <section aria-labelledby="early-game">

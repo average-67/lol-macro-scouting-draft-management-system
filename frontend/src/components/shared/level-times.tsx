@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LevelClock } from '@/api/generated'
-import { xOfN } from '@/lib/stats/count'
-import { GREY_UNDER } from '@/lib/stats/shapes'
+import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
 import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { Holds } from './holds'

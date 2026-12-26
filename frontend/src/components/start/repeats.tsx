@@ -3,7 +3,7 @@ import { Block } from '../shared/layout'
 import { Holds } from '../shared/holds'
 import { IconTiles } from './icon-tiles'
 import { windowLabel } from '@/lib/nav/window'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { topRepeats } from '@/lib/draft/repeats'
 
 const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
@@ -30,7 +30,7 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: Repea
       title={title}
       aside={
         <span className="xn">
-          {windowLabel(h.window)}, {gamesLabel(h.games)}
+          {windowLabel(h.window)}, {unitCount(h.games)}
         </span>
       }
       sub="Picks, bans and first picks in at least 2 games; the tick is the league"

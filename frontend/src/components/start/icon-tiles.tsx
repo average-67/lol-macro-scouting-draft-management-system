@@ -1,8 +1,8 @@
 import type { HistoryHow, Share } from '@/api/generated'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { greyClass, pct, percent, shareText, xOfN } from '@/lib/stats/count'
-import { isSmall } from '@/lib/stats/shapes'
+import { greyClass, shareText } from '@/lib/stats/count'
+import { isSmall, pct, percent, xOfN } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 
 export type Tile = {

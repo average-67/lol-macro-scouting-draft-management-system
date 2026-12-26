@@ -34,7 +34,7 @@ vi.mock('@/components/draft/series-controls', () => ({
     </button>
   ),
 }))
-vi.mock('@/components/page-head/page-head', () => ({ PageHead: () => null }))
+vi.mock('@/components/page-head/page-head', () => ({ PageHead: () => null, Status: () => null }))
 vi.mock('@/components/draft/fearless-pool', () => ({ FearlessPool: () => null }))
 vi.mock('@/components/draft/side-column', () => ({ SideColumn: () => null }))
 vi.mock('@/components/draft/win-chance', () => ({ WinBar: () => null }))

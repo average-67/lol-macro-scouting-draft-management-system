@@ -5,7 +5,7 @@ import { useLaneCounters } from '@/api/generated'
 import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
@@ -62,7 +62,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
       </div>
       <p className="mb-2 text-label text-muted-foreground">
         Who leads {champion} in {r} by 250+ gold at 15:00
-        {leaders[0] ? `, from ${gamesLabel(leaders[0].own_games)} of ${champion} in ${r}` : ''}
+        {leaders[0] ? `, from ${unitCount(leaders[0].own_games)} of ${champion} in ${r}` : ''}
       </p>
       {leaders.length === 0 ? (
         <p className="text-label text-faint">No champion with enough games leads it.</p>

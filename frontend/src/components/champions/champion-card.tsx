@@ -6,8 +6,10 @@ import { ItemRow } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
-import { greyClass, pct, xOfN } from '@/lib/stats/count'
-import { clock, gamesLabel } from '@/lib/text/format'
+import { pct, xOfN } from '@/lib/stats/shapes'
+import { greyClass } from '@/lib/stats/count'
+import { clock } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 
 function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -116,7 +118,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                   <span className="text-kpi leading-none font-semibold">
                     {c.ultimates_per_game}
                   </span>
-                  <span className="xn">a game, {gamesLabel(c.detail_games)}</span>
+                  <span className="xn">a game, {unitCount(c.detail_games)}</span>
                 </p>
               </Part>
             )}

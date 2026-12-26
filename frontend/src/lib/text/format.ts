@@ -15,9 +15,6 @@ export const clockGap = (seconds: number | null | undefined, league: number | nu
 
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
 
-/** "1 game", "12 games". */
-export const gamesLabel = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
-
 /** The line under Objectives and Economy heads when only some games have in-game detail. */
 export const detailNote = (detail: number, all: number) =>
   detail < all

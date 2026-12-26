@@ -1,5 +1,6 @@
 import type { Share } from '@/api/generated'
-import { greyClass, pct, shareText } from '@/lib/stats/count'
+import { pct } from '@/lib/stats/shapes'
+import { greyClass, shareText } from '@/lib/stats/count'
 
 export type PairedRow = { key: string; label: string; with: Share; without: Share }
 

@@ -5,7 +5,7 @@ import { ok } from '@/lib/query/api'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { teamTag } from '@/lib/teams/team-tag'
 import type { TeamOption } from '@/lib/teams/team-option'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
@@ -13,7 +13,7 @@ export function useTeamList() {
     slug: t.slug,
     name: t.name,
     tag: t.tag || teamTag(t.name),
-    sub: `${gamesLabel(t.all_games)} · ${t.series.total} series`,
+    sub: `${unitCount(t.all_games)} · ${t.series.total} series`,
     group: t.competition,
     country: t.country,
     region: t.region,

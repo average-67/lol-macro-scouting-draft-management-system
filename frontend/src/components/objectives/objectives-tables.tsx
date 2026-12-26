@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { clock, gamesLabel } from '@/lib/text/format'
+import { clock } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 import { TURRET } from './objective-data'
 
 export function TurretTable({ turrets }: { turrets: Turret[] }) {
@@ -22,7 +23,7 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
       title="Turrets"
       sub="Games they destroyed it and games they lost their own, with the median time"
     >
-      <TableWrap>
+      <TableWrap label="Turrets table">
         <Table className="min-w-[720px]">
           <TableHeader>
             <TableRow>
@@ -68,7 +69,7 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
       className="mt-(--g)"
       mark="ward"
       title="Control Ward before the take"
-      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${gamesLabel(left)} left out, placements undercounted` : ''}`}
+      sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${unitCount(left)} left out, placements undercounted` : ''}`}
     >
       <ul className="grid gap-4 sm:grid-cols-2">
         {rows.map((r) => (

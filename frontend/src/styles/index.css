@@ -327,6 +327,8 @@ html[data-palette="safe"] { --heat-1: var(--ink-5); --heat-2: var(--ink-8); --he
 [data-rail] .rail-line { opacity: 1; transition: opacity 260ms var(--rail-ease) 180ms; }
 
 :root { --bar: var(--primary); }
+html[data-palette="safe"] { --bar: #5aa9ff; }
+html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
 
 @media (width < 96rem) {
   html:is([data-size="large"], [data-size="larger"]) main :is(.xl\:grid-cols-2, .xl\:grid-cols-12) { grid-template-columns: minmax(0, 1fr); }

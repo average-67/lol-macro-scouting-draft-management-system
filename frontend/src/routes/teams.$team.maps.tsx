@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/shared/section'
 import { pageSearch, PAGE_KEYS, type PageSearch } from '@/lib/nav/page-search'
 import { windowLabel } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
-import { gamesLabel } from '@/lib/text/format'
+import { unitCount } from '@/lib/text/units'
 
 export const Route = createFileRoute('/teams/$team/maps')({
   validateSearch: pageSearch(...PAGE_KEYS.maps),
@@ -52,7 +52,7 @@ function Controls({ kind, side, mode, set }: ControlsProps) {
 
 const leftNote = (m: MapOut) =>
   m.no_data_games
-    ? `Wards of ${m.team_games} of ${gamesLabel(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
+    ? `Wards of ${m.team_games} of ${unitCount(m.team_games + m.no_data_games)}; those from January to June 2026 were undercounted in the source data and are left out.`
     : undefined
 
 function Maps() {
@@ -96,14 +96,14 @@ function Maps() {
       )}
       {m && !m.no_data && m.team.rows.length === 0 && phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${gamesLabel(m.team_games)}`}
+          what={`No ${info.noun} of theirs in ${when!.label.toLowerCase()} in ${unitCount(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${when!.label.toLowerCase()} (${when!.span}) in ${windowLabel(m.window)}.`}
           remove={[{ label: 'Show the whole game', run: () => set({ phase: undefined }) }]}
         />
       )}
       {m && !m.no_data && m.team.rows.length === 0 && !phase && (
         <EmptyState
-          what={`No ${info.noun} of theirs on the map in ${gamesLabel(m.team_games)}`}
+          what={`No ${info.noun} of theirs on the map in ${unitCount(m.team_games)}`}
           why={`No map cell holds one of their ${info.noun} in ${windowLabel(m.window)}. Use a wider window, such as a season or All games.`}
           remove={widen}
         />
