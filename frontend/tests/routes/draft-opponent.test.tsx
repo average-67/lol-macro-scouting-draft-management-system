@@ -44,10 +44,11 @@ vi.mock('@/components/draft/draft-more', () => ({ DraftMore: () => null }))
 vi.mock('@/components/draft/early-game', () => ({ EarlyGame: () => null }))
 vi.mock('@/components/draft/draft-replay', () => ({ DraftReplay: () => null }))
 
+const Draft = (Route.options as { component: ComponentType & { preload?: () => Promise<void> } })
+  .component
+await Draft.preload?.()
+
 it('remembers an opponent picked on Draft', async () => {
-  const Draft = (Route.options as { component: ComponentType & { preload?: () => Promise<void> } })
-    .component
-  await Draft.preload?.()
   render(
     <Suspense>
       <Draft />
