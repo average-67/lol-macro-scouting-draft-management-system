@@ -48,6 +48,7 @@ PLACEHOLDER = re.compile("test", re.IGNORECASE)
 # the modules that turn one feed into rows: a change to any of them reads every feed again
 READERS = (
     "ingest/game.py",
+    "ingest/game_rows.py",
     "ingest/stream.py",
     "ingest/metrics.py",
     "ingest/align.py",

@@ -83,12 +83,12 @@ class Exporter:
         self.team_window_rows: dict[tuple[str, str, bool], list[Any]] = {}
         builders: dict[Feature, Builder] = {
             Feature.filters: self._filters,
-            Feature.players: self._players,
+            Feature.players: self._macro(players.build, macro=False),
             Feature.champions: self._whole(champions.build),
             Feature.items: self._whole(items.build),
-            Feature.habits: self._draft_habits,
-            Feature.objectives: self._macro(objectives.build),
-            Feature.economy: self._macro(economy.build),
+            Feature.habits: self._macro(draft_habits.build, macro=False),
+            Feature.objectives: self._macro(objectives.build, macro=True),
+            Feature.economy: self._macro(economy.build, macro=True),
             **{Feature(f"maps_{kind}"): self._map(kind) for kind in MapKind},
             Feature.matchup: self._matchup,
             Feature.history: self._history,
@@ -200,9 +200,9 @@ class Exporter:
     def _filters(self, team: str, _window: str, _opponent: str, _part: Part) -> object:
         return _dump(self.filters[team])
 
-    def _macro(self, build: Callable[..., BaseModel | None]) -> Builder:
+    def _macro(self, build: Callable[..., BaseModel | None], *, macro: bool) -> Builder:
         def build_macro(team: str, window: str, _opponent: str, part: Part) -> object:
-            if part != WHOLE and self._empty(team, window, part, macro=True):
+            if part != WHOLE and self._empty(team, window, part, macro=macro):
                 return None
             return _dump(build(self.conn, self.ids[team], window, part))
 
@@ -254,16 +254,6 @@ class Exporter:
 
     def _empty(self, team: str, window: str, part: Part, *, macro: bool = False) -> bool:
         return self._part_games(team, window, part, macro=macro) == 0
-
-    def _players(self, team: str, window: str, _opponent: str, part: Part) -> object:
-        if part != WHOLE and self._empty(team, window, part):
-            return None
-        return _dump(players.build(self.conn, self.ids[team], window, part))
-
-    def _draft_habits(self, team: str, window: str, _opponent: str, part: Part) -> object:
-        if part != WHOLE and self._empty(team, window, part):
-            return None
-        return _dump(draft_habits.build(self.conn, self.ids[team], window, part))
 
     # the team's own key, or another name for one: each team names a window's games its own way
     def _has(self, team: str, window: str) -> bool:
