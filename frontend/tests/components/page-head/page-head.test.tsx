@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
+vi.mock('@/components/app/winter/scenes', () => ({ HeadWinter: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useMatch: () => ({ fullPath: state.path }),
   useMatches: () => [],

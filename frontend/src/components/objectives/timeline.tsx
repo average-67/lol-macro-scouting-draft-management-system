@@ -64,25 +64,25 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
               <text x={0} y={cy + 4} className="fill-foreground text-[13px]">
                 {TURRET(t.turret).replace(' turret', '').replace(' lane, ', ' ')}
               </text>
-              {dot(t.league_clock_s, 'stroke-chart-2', 'league', t.league, true)}
-              {dot(t.lost_clock_s, 'fill-negative', 'they lose theirs', t.lost)}
-              {dot(t.clock_s, 'fill-chart-1', 'they take it', t.took)}
+              {dot(t.league_clock_s, 'stroke-muted-foreground', 'league', t.league, true)}
+              {dot(t.lost_clock_s, 'fill-rift-blue', 'they lose theirs', t.lost)}
+              {dot(t.clock_s, 'fill-rift-red', 'they take it', t.took)}
             </g>
           )
         })}
       </svg>
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted-foreground">
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-chart-1" />
-          They destroy it
+          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-rift-red" />
+          Enemy turret they take
         </span>
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-chart-2" />
+          <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-muted-foreground" />
           League
         </span>
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-negative" />
-          They lose theirs
+          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-rift-blue" />
+          Own turret they lose
         </span>
       </p>
     </>

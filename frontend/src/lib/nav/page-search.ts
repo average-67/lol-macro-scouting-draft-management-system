@@ -8,6 +8,8 @@ export type PageSearch = {
   game?: number
   gone?: string
   pick?: string
+  item?: string
+  player?: string
   kind?: MapKind
   view?: 'difference'
   phase?: MapPhase
@@ -23,6 +25,8 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
   gone: text,
   pick: text,
+  item: text,
+  player: text,
   kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
@@ -31,9 +35,9 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
 export const PAGE_KEYS = {
   start: ['window', 'vs', 'side', 'game', 'pick'],
   draft: ['window', 'vs'],
-  players: ['window', 'side', 'game', 'pick'],
+  players: ['window', 'side', 'game', 'pick', 'player'],
   champions: ['window', 'pick'],
-  items: ['window'],
+  items: ['window', 'item'],
   jungle: ['window'],
   objectives: ['window', 'side'],
   maps: ['window', 'kind', 'side', 'view', 'phase'],

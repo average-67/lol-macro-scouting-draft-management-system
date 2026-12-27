@@ -57,7 +57,7 @@ export function PageHead({
   const vsName = useTeamList().name
   return (
     <>
-      <div className="relative">
+      <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
           className={`${shownBefore ? 'in ' : ''}dark-panel relative overflow-hidden p-(--g) lg:min-h-[188px]`}
@@ -65,7 +65,9 @@ export function PageHead({
           <HeadArt />
           <div
             className={
-              scrim ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3' : 'relative'
+              scrim
+                ? 'relative w-fit max-w-full rounded-md bg-card/85 p-3 -m-3'
+                : 'pointer-events-none relative [&_:is(span,dl)]:pointer-events-auto'
             }
           >
             <h1 className="min-w-0 flex-[1_1_22rem] text-[length:calc(35px*var(--fs,1))] leading-[0.95] font-bold break-words lg:text-[length:calc(56px*var(--fs,1))]">

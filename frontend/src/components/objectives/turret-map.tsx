@@ -1,15 +1,19 @@
-import type { ObjectivesOut, Turret } from '@/api/generated'
-import { at, PLATE, RiftMap, type Tones } from '@/components/map/rift-marks'
+import type { FirstSide, Turret } from '@/api/generated'
+import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, STRUCTURES } from '@/lib/map/rift'
 import { isSmall, percentText } from '@/lib/stats/shapes'
-import { againstLine, gamesLine, shareTip, tip } from '@/lib/stats/tip'
-import { clock, clockGap } from '@/lib/text/format'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { capitalise, clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
-import { TURRET } from './objective-data'
+import { FIRST, TURRET } from './objective-data'
 
-const OURS: Tones = { blue: 'text-negative', red: 'text-chart-1' }
-const own = (m: Landmark) => (m.kind === 'turret' && !!m.id) || m.kind === 'dragon'
+type Epic = 'dragon' | 'herald' | 'grubs'
+const PIT: Partial<Record<Landmark['kind'], Epic[]>> = {
+  dragon: ['dragon'],
+  baron: ['herald', 'grubs'], // they live there before Baron
+}
+const own = (m: Landmark) => m.kind === 'turret' && !!m.id
 
 const turretTip = (t: Turret, took: boolean) =>
   took
@@ -26,17 +30,12 @@ const turretTip = (t: Turret, took: boolean) =>
         t.lost_clock_s !== null && `Usually at ${clock(t.lost_clock_s)}`,
       )
 
-export function TurretMap({
-  turrets,
-  dragons,
-}: {
-  turrets: Turret[]
-  dragons: ObjectivesOut['dragon_share']
-}) {
-  const pit = PITS.find((m) => m.kind === 'dragon')!
+type TurretMapProps = { turrets: Turret[]; firsts: FirstSide[] }
+
+export function TurretMap({ turrets, firsts }: TurretMapProps) {
   return (
-    <RiftMap tones={OURS} skip={own}>
-      <ul aria-label="Turrets on the map">
+    <RiftMap skip={(m) => own(m) || !!PIT[m.kind]}>
+      <ul aria-label="Turrets and monsters on the map">
         {STRUCTURES.filter(own).map((m) => {
           const t = turrets.find((x) => x.turret === m.id)
           if (!t) return null
@@ -48,7 +47,7 @@ export function TurretMap({
               data-tip={turretTip(t, took)}
               className={cn(
                 'absolute flex -translate-x-1/2 -translate-y-2 flex-col items-center',
-                isSmall(share) ? 'text-muted-foreground' : OURS[m.side!],
+                isSmall(share) ? 'text-muted-foreground' : SIDES[m.side!],
               )}
               style={at(m)}
             >
@@ -62,14 +61,34 @@ export function TurretMap({
             </li>
           )
         })}
-        <li
-          data-tip={shareTip('Dragons they take', dragons.dragons, dragons.league, 'dragons')}
-          className="absolute flex -translate-x-1/2 -translate-y-2 flex-col items-center"
-          style={at(pit)}
-        >
-          <Glyph name="dragon" className="size-4" />
-          <span className={cn(PLATE, 'tabular-nums')}>Dragons {percentText(dragons.dragons)}</span>
-        </li>
+        {PITS.map((m) => (
+          <li
+            key={m.kind}
+            className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col gap-0.5"
+            style={at(m)}
+          >
+            {PIT[m.kind]?.map((name) => {
+              const f = firsts.find((x) => x.first === name)
+              return (
+                f && (
+                  <span
+                    key={name}
+                    data-tip={tip(
+                      `They take the first ${FIRST[name]}`,
+                      gamesLine(f.took),
+                      f.league && `League ${Math.round(f.league.share * 100)}%`,
+                    )}
+                    className={cn(PLATE, 'flex items-center gap-1 tabular-nums')}
+                  >
+                    <Glyph name={name} className="size-3.5" />
+                    <span className="sr-only">First </span>
+                    {capitalise(FIRST[name])} {percentText(f.took)}
+                  </span>
+                )
+              )
+            })}
+          </li>
+        ))}
       </ul>
     </RiftMap>
   )

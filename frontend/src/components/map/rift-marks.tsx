@@ -4,8 +4,8 @@ import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, PITS, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { cn } from '@/lib/utils'
 
-export type Tones = Record<RiftSide, string>
-const SIDES: Tones = { blue: 'text-rift-blue', red: 'text-rift-red' }
+/** As in the game: the own base is blue and bottom left, the enemy's red and top right. */
+export const SIDES: Record<RiftSide, string> = { blue: 'text-rift-blue', red: 'text-rift-red' }
 const SIZE = {
   turret: 'size-3',
   inhibitor: 'size-3',
@@ -21,13 +21,7 @@ export const at = ({ u, v }: { u: number; v: number }) => ({
 })
 export const PLATE = 'rounded-xs bg-card/85 px-1 text-caption leading-4 whitespace-nowrap'
 
-export function Landmarks({
-  tones = SIDES,
-  skip,
-}: {
-  tones?: Tones
-  skip?: (m: Landmark) => boolean
-}) {
+export function Landmarks({ skip }: { skip?: (m: Landmark) => boolean }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0">
       {[...STRUCTURES, ...PITS]
@@ -37,7 +31,7 @@ export function Landmarks({
             key={`${m.kind}${m.side}${m.u}`}
             className={cn(
               'absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center drop-shadow-[0_0_1px_var(--background)]',
-              m.side ? tones[m.side] : 'text-foreground',
+              m.side ? SIDES[m.side] : 'text-foreground',
             )}
             style={at(m)}
           >
@@ -52,21 +46,22 @@ export function Landmarks({
 }
 
 type RiftMapProps = {
-  tones: Tones
   skip: (m: Landmark) => boolean
   className?: string
   children: ReactNode
 }
 
-/** The whole map with its landmarks; the caller puts its own numbers on top. */
-export const RiftMap = ({ tones, skip, className, children }: RiftMapProps) => (
+/** The whole map with its landmarks, seen from the team's own base whichever side it played; the caller puts its numbers on top. */
+export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
   <div className={cn('relative aspect-square w-full overflow-hidden rounded-md', className)}>
     <img
       src={MAP_IMAGE}
       alt=""
       className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
     />
-    <Landmarks tones={tones} skip={skip} />
+    <Landmarks skip={skip} />
+    <span className={cn(PLATE, 'absolute bottom-1.5 left-1.5', SIDES.blue)}>Their base</span>
+    <span className={cn(PLATE, 'absolute top-1.5 right-1.5', SIDES.red)}>Enemy base</span>
     {children}
   </div>
 )

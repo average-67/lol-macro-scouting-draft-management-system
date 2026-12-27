@@ -1,5 +1,5 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
-import { at, PLATE, RiftMap, type Tones } from '@/components/map/rift-marks'
+import { at, PLATE, RiftMap, SIDES } from '@/components/map/rift-marks'
 import { Glyph } from '@/components/shared/glyph'
 import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { Share as ShareText } from '@/components/shared/share'
@@ -8,7 +8,6 @@ import { shareTip, tip } from '@/lib/stats/tip'
 import { capitalise, clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
-const OURS: Tones = { blue: 'text-negative', red: 'text-chart-1' }
 const inhibitor = (m: Landmark) => m.kind === 'inhibitor'
 const PLACE = {
   above: 'bottom-full mb-0.5 -left-1',
@@ -30,7 +29,7 @@ function Mark({ m, share }: { m: Landmark; share: Share }) {
       data-tip={shareTip(label, share)}
       className={cn(
         'absolute -translate-x-1/2 -translate-y-1/2',
-        small ? 'text-muted-foreground' : OURS[side],
+        small ? 'text-muted-foreground' : SIDES[side],
       )}
       style={at(m)}
     >
@@ -84,7 +83,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
     return <p className="text-muted-foreground">No inhibitor fell in this window.</p>
   return (
     <div className="grid items-center gap-x-6 gap-y-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
-      <RiftMap tones={OURS} skip={inhibitor}>
+      <RiftMap skip={inhibitor}>
         <ul aria-label="First inhibitor by lane">
           {STRUCTURES.filter(inhibitor).map((m) => {
             const l = lanes.find((x) => x.lane === m.id)
@@ -97,14 +96,14 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
         <dl className="contents">
           <Fact
             name="They take it"
-            tone="bg-chart-1"
+            tone="bg-rift-red"
             share={took}
             seconds={first.clock_s}
             league={first.league_clock_s}
           />
           <Fact
             name="They lose it"
-            tone="bg-negative"
+            tone="bg-rift-blue"
             share={lost}
             seconds={first.lost_clock_s}
             league={first.league_clock_s}
