@@ -1,15 +1,22 @@
 import { Download } from 'lucide-react'
-import { useContext } from 'react'
+import { useContext, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { type Exported, sheetCsv } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
+import { Button } from '@/components/ui/button'
 import { EditorCtx, OrderCtx } from './dnd'
+import { EXTRA_ACTIONS } from './report'
 
 type CsvButtonProps = { known: Record<string, Exported>; team: string; opponent?: string }
+
+const never = () => () => {}
+const actions = () => document.getElementById(EXTRA_ACTIONS)
 
 export function CsvButton({ known, team, opponent }: CsvButtonProps) {
   const ed = useContext(EditorCtx)
   const { order } = useContext(OrderCtx)
-  if (!ed) return null
+  const row = useSyncExternalStore(never, actions)
+  if (!ed || !row) return null
   const save = () => {
     const csv = sheetCsv(ed.draft, order, known, dataLine())
     const a = document.createElement('a')
@@ -18,14 +25,14 @@ export function CsvButton({ known, team, opponent }: CsvButtonProps) {
     a.click()
     URL.revokeObjectURL(a.href)
   }
-  return (
-    <button
-      type="button"
+  return createPortal(
+    <Button
+      variant="outline"
       onClick={save}
-      className="ed-btn no-print mt-2 ml-auto w-fit"
-      style={{ display: 'flex' }}
+      className="inline-flex h-8 items-center gap-1.5 px-3 text-label"
     >
       <Download className="size-3.5" aria-hidden /> Spreadsheet
-    </button>
+    </Button>,
+    row,
   )
 }
