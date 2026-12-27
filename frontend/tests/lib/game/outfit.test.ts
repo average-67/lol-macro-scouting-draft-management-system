@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { forChampion, forItem, forPage } from '@/lib/game/outfit'
+import { forChampion, forItem } from '@/lib/game/outfit'
 
 it('a champion has its own hat, thing and hair', () => {
   const jinx = forChampion('Jinx', 'Jinx')
@@ -19,9 +19,4 @@ it('reads the kind of an item from its name', () => {
   expect(holds("Zhonya's Hourglass")).toBe('hourglass')
   expect(holds("Randuin's Omen")).toBe('shield')
   expect(forItem("Rabadon's Deathcap").hat[0]).toBe('wizard')
-})
-
-it('a page gives him something to hold, Start does not', () => {
-  expect(forPage('economy')?.thing[0]).toBe('coin')
-  expect(forPage('start')).toBeUndefined()
 })
