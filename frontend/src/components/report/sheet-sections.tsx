@@ -1,9 +1,11 @@
 import { type ReactNode, useContext } from 'react'
 import { LoadingArt } from '@/components/shared/champion-icon'
-import type { Entry, PlanData } from '@/lib/report/adapters'
-import { type BlockRow, entryRows } from '@/lib/report/csv'
+import { type Entry, entryRows, type PlanData } from '@/lib/report/adapters'
+import type { BlockRow } from '@/lib/report/csv'
+import type { ReadyLayout } from '@/lib/report/layouts'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { Glyph } from '@/components/shared/glyph'
+import { cn } from '@/lib/utils'
 import { EditorCtx } from './dnd'
 import { Tendencies, Tile, type TileLook, Tiles } from './report'
 import { Ed, KeptTile, SheetTitle, TileList } from './kept'
@@ -55,13 +57,13 @@ function EntryTiles({ entries }: EntryTilesProps) {
   )
 }
 
-type SectionProps = { title: string; none: string; tall?: boolean; children?: ReactNode }
+type SectionProps = { title: string; none: string; look?: string; children?: ReactNode }
 
-function Section({ title, none, tall, children }: SectionProps) {
+function Section({ title, none, look, children }: SectionProps) {
   const editing = useContext(EditorCtx)?.editing
   if (!children && !editing) return null
   return (
-    <div className={tall ? 'rp-block rp-tall' : 'rp-block'}>
+    <div className={cn('rp-block', look)}>
       <SheetTitle text={title} />
       {children || <Ed k="none" text={none} as="p" className="mt-3 text-muted-foreground" />}
     </div>
@@ -96,7 +98,7 @@ const facts = (
   title,
   size,
   render: (d) => (
-    <Section title={title} none={none} tall={tall}>
+    <Section title={title} none={none} look={tall ? 'rp-tall' : undefined}>
       {pick(d).length > 0 && <EntryTiles entries={pick(d)} />}
     </Section>
   ),
@@ -119,7 +121,11 @@ export const BLOCKS: SheetBlock[] = [
     id: 'plan',
     title: 'Bans and picks',
     render: (d) => (
-      <Section title="Bans and picks" none="Too few games in this window for their bans and picks.">
+      <Section
+        title="Bans and picks"
+        none="Too few games in this window for their bans and picks."
+        look="rp-flow"
+      >
         {d.rows.length > 0 && <BansAndPicks rows={d.rows} />}
       </Section>
     ),
@@ -146,4 +152,10 @@ export const BLOCKS: SheetBlock[] = [
     'Fewer than 2 meetings in this window.',
   ),
   facts('held', 'Tested calls', (d) => d.held, 'No tested call for them in this window.'),
+]
+
+export const LAYOUTS: ReadyLayout[] = [
+  { id: 'full', label: 'Full' },
+  { id: 'page', label: 'One page', sections: ['tendencies', 'lineup', 'objectives'] },
+  { id: 'draft', label: 'Draft', sections: ['lineup', 'plan', 'series', 'head-to-head'] },
 ]

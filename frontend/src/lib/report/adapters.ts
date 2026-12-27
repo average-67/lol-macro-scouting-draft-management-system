@@ -8,6 +8,7 @@ import type {
   Share,
   SheetOut,
 } from '@/api/generated'
+import type { BlockRow } from '@/lib/report/csv'
 import { solid, rankOf, xOfN } from '@/lib/stats/shapes'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { capitalise } from '@/lib/text/format'
@@ -236,3 +237,17 @@ export function planData(
     }),
   }
 }
+
+/** Entries as spreadsheet rows, with the keys of their edited texts. */
+export const entryRows = (entries: Entry[]): BlockRow[] =>
+  entries.map((e) => ({
+    keys: [e.key],
+    item: e.name,
+    detail: [
+      { k: `${e.key}:label`, text: e.label },
+      { k: `${e.key}:sub`, text: e.detail },
+      { text: e.value },
+    ],
+    share: e.share,
+    unit: e.unit,
+  }))
