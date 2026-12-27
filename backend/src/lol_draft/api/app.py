@@ -19,7 +19,7 @@ from lol_draft.core.game import CACHED, NAME
 from lol_draft.dao.answers import AnswerDao
 from lol_draft.dao.catalog import Catalog
 from lol_draft.dao.counters import CounterDao
-from lol_draft.dao.engine import connect
+from lol_draft.dao.engine import serve
 from lol_draft.dao.profiles import LOGOS_URL, Profiles
 from lol_draft.schemas.errors import ErrorOut
 
@@ -76,7 +76,7 @@ def _cors(app: FastAPI, origins: tuple[str, ...], *, local_pages: bool) -> None:
 
 
 def create_app(settings: Settings) -> FastAPI:
-    engine = connect(settings.app_db, read_only=True)
+    engine = serve(settings.app_db)
     app = _base()
     app.state.settings = settings
     catalog = Catalog(engine, Profiles(settings.logos_dir))

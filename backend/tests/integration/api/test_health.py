@@ -118,3 +118,12 @@ def test_warm_reads_the_catalog_and_counters_before_any_request(
     warm(app)
     assert {"_teams", "_windows", "_aliases", "slugs"} <= app.state.catalog.__dict__.keys()
     assert "_presence" in app.state.counters.__dict__
+
+
+def test_the_server_caps_the_memory_of_its_database(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    app = create_app(exported_app(two_team_league(tmp_path_factory.mktemp("cap"))))
+    with app.state.answers.engine.connect() as db:
+        limit = db.exec_driver_sql("select current_setting('memory_limit')").scalar_one()
+    assert limit == "244.1 MiB"  # 256 MB
