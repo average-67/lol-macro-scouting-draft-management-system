@@ -1,7 +1,9 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
+import { HistoryPopover } from '@/components/shared/history-popover'
 import { Holds } from '@/components/shared/holds'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,11 +14,17 @@ import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
-function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner: string }) {
+type LineListProps = {
+  lines: Line[]
+  owner: string
+  opponent: string
+  how: 'banned' | 'banned_against'
+}
+
+function LineList({ lines, owner, opponent, how }: LineListProps) {
   const { pick } = usePick()
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
       {lines.length === 0 ? (
         <p className="text-muted-foreground">Under 2 meetings in this window: no list.</p>
       ) : (
@@ -24,7 +32,13 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
           {lines.map((l) => (
             <li
               key={l.champion}
-              className={`py-2 first:pt-0 last:pb-0 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
+              data-tip={tip(
+                l.champion,
+                `Banned in ${gamesLine(l.rate, 'meetings')}`,
+                l.elsewhere && `Against everyone else: ${gamesLine(l.elsewhere)}`,
+                l.instead.length > 0 && `Likeliest instead: ${l.instead.join(', ')}`,
+              )}
+              className={`row-live -mx-1.5 rounded-sm px-1.5 py-2 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
             >
               <div className="flex flex-wrap items-center gap-x-2.5">
                 <BannedPick name={l.champion} />
@@ -38,7 +52,12 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
                     style={{ width: `${pct(l.rate)}%` }}
                   />
                 </span>
-                <Share share={l.rate} compact unit="games" percent />
+                <HistoryPopover
+                  title={`Meetings with ${l.champion} banned`}
+                  extra={{ opponent, champion: l.champion, how }}
+                >
+                  <Share share={l.rate} compact unit="games" percent />
+                </HistoryPopover>
                 <span className="w-28 text-right max-sm:w-auto text-muted-foreground">
                   {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
                 </span>
@@ -62,48 +81,35 @@ function LineList({ title, lines, owner }: { title: string; lines: Line[]; owner
   )
 }
 
-/** Protect and target: each team's most frequent bans against the other; a record, no Holds badge. */
-export function LinesBlock({
-  slugs,
-  names,
-  window,
-  gone,
-}: {
-  slugs: Slugs
-  names: Slugs
-  window: string
-  gone: string[]
-}) {
+type LinesBlockProps = { slugs: Slugs; names: Slugs; window: string; gone: string[] }
+
+/** Protect and target, a card each: every team's most frequent bans against the other; a record, no Holds badge. */
+export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
   const q = useLines(slugs.team, {
     opponent: slugs.opponent,
     window,
     gone: gone.length ? gone : undefined,
   })
   const l = ok(q.data)
-  return (
+  const sides = [
+    { by: names.opponent, on: names.team, lines: l?.protect, how: 'banned_against' as const },
+    { by: names.team, on: names.opponent, lines: l?.target, how: 'banned' as const },
+  ]
+  return sides.map(({ by, on, lines, how }) => (
     <Block
+      key={how}
       mark="ban"
-      title="Which bans did they aim at each other?"
-      sub="History only, not a forecast: meetings in this window, with the count against all other opponents beside it"
+      title={`What does ${by} ban against ${on}?`}
+      lead="Left: in their meetings. Right: against everyone else."
+      sub="History only, not a forecast."
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
-      ) : !l ? (
+      ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <div className="grid gap-6">
-          <LineList
-            title={`Protect: ${names.opponent} banned against ${names.team}`}
-            lines={l.protect}
-            owner={names.team}
-          />
-          <LineList
-            title={`Target: ${names.team} banned against ${names.opponent}`}
-            lines={l.target}
-            owner={names.opponent}
-          />
-        </div>
+        <LineList lines={lines} owner={on} opponent={slugs.opponent} how={how} />
       )}
     </Block>
-  )
+  ))
 }

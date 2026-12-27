@@ -2,6 +2,7 @@ import type { ItemsOut, PlayerItems } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
@@ -37,22 +38,28 @@ const HEADING = 'mb-2 text-label font-medium text-muted-foreground'
 function PlayerBuild({ p }: { p: PlayerItems }) {
   return (
     <Block
-      title={p.name}
-      aside={
-        <span className="text-label text-muted-foreground capitalize">
+      mark="potion"
+      title={`What does ${p.name} build?`}
+      lead={
+        <>
           <PlayerFlag handle={p.name} />
-          {p.role}
-        </span>
+          <span className="capitalize">{p.role}</span>, most built first.
+        </>
       }
+      sub="Each count is out of the games with item detail where they finished that part."
     >
       <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         <section>
           <h3 className={HEADING}>First finished item</h3>
-          <ItemRow label={`First items of ${p.name}`} items={p.first_items} />
+          <ItemRow
+            label={`First items of ${p.name}`}
+            items={p.first_items}
+            what={`${p.name}'s first finished item`}
+          />
         </section>
         <section>
           <h3 className={HEADING}>First boots</h3>
-          <ItemRow label={`Boots of ${p.name}`} items={p.boots} />
+          <ItemRow label={`Boots of ${p.name}`} items={p.boots} what={`${p.name}'s first boots`} />
         </section>
         <section>
           <h3 className={HEADING}>First two items</h3>
@@ -60,10 +67,18 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
             {p.first_two.map((t) => (
               <li
                 key={t.items.map((i) => i.item).join()}
-                className={cn('flex items-center gap-1.5 text-caption', greyClass(t.rate))}
+                data-tip={tip(
+                  t.items.map((i) => i.item).join(', then '),
+                  gamesLine(t.rate),
+                  `${p.name}'s first two items`,
+                )}
+                className={cn(
+                  'row-live -mx-1 flex items-center gap-1.5 rounded-sm px-1 text-caption',
+                  greyClass(t.rate),
+                )}
               >
                 {t.items.map((i) => (
-                  <ItemIcon key={i.item} item={i.item} icon={i.icon} size={28} />
+                  <ItemIcon key={i.item} item={i.item} icon={i.icon} size={28} quiet />
                 ))}
                 <Share share={t.rate} unit="games" compact className="ml-1.5" />
               </li>
@@ -79,7 +94,15 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
             </h3>
             <ul className="grid gap-1 text-label">
               {p.runes.map((r) => (
-                <li key={r.rune} className="flex justify-between gap-3">
+                <li
+                  key={r.rune}
+                  data-tip={tip(
+                    r.rune,
+                    `Seen in ${gamesLine(r.seen)}`,
+                    'A minimum, not every game',
+                  )}
+                  className="row-live -mx-1 flex justify-between gap-3 rounded-sm px-1"
+                >
                   <span>{r.rune}</span>
                   <Share share={r.seen} unit="games" compact />
                 </li>
@@ -104,7 +127,8 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
           mark="potion"
           title="When is the first item finished?"
           aside={<Holds kind="first_item_clock" />}
-          sub="Median game clock of the first finished item (1,500 gold or more), beside the league's players in the role"
+          lead="Dot left of the line: earlier than the league in the role."
+          sub="Median game clock of the first finished item, 1,500 gold or more."
         >
           <FirstItemStrip players={i.players} />
         </Block>

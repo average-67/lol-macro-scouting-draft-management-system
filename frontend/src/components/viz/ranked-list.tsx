@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import { greyClass, shareText } from '@/lib/stats/count'
 import { isSmall, pct } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 
 export type RankedItem = {
   key: string
@@ -32,8 +33,14 @@ export function RankedList({
       {items.map((it) => (
         <li
           key={it.key}
+          data-tip={tip(
+            typeof it.label === 'string' ? it.label : it.key,
+            gamesLine(it.share, unit),
+            againstLine(it.share, it.league, undefined, unit),
+            it.tags?.join('\n'),
+          )}
           data-small={isSmall(it.share) || undefined}
-          className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,9rem)_1fr_auto] ${greyClass(it.share)} ${hl === it.key ? 'bg-accent-tint' : ''}`}
+          className={`row-live -mx-1.5 grid rounded-sm px-1.5 py-0.5 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,9rem)_1fr_auto] ${greyClass(it.share)} ${hl === it.key ? 'bg-accent-tint' : ''}`}
         >
           {onPick ? (
             <button

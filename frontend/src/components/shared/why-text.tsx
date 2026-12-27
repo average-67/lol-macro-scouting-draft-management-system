@@ -1,8 +1,8 @@
-import type { Why, WhyCode } from '@/api/generated'
+import type { Option, Why, WhyCode } from '@/api/generated'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { Share as ShareText } from './share'
 
-/** Each reason code in words, with its count. */
-export function WhyText({ w }: { w: Why }) {
+function reason(w: Why) {
   const phase = w.phase ? `phase ${w.phase}` : 'any phase'
   const text: Record<WhyCode, string> = {
     player_plays: `${w.subject} plays it:`,
@@ -19,9 +19,16 @@ export function WhyText({ w }: { w: Why }) {
     league_priority: `The league bans it in ${phase}:`,
     team_banned_series: 'This team banned it earlier in the series',
   }
-  return (
-    <>
-      {text[w.code]} {w.rate && <ShareText share={w.rate} unit="games" percent />}
-    </>
-  )
+  return text[w.code]
 }
+
+/** Each reason code in words, with its count. */
+export const WhyText = ({ w }: { w: Why }) => (
+  <>
+    {reason(w)} {w.rate && <ShareText share={w.rate} unit="games" percent />}
+  </>
+)
+
+/** Every reason for a suggested champion, for its tooltip. */
+export const whyTip = (o: Pick<Option, 'champion' | 'why'>) =>
+  tip(o.champion, ...o.why.map((w) => `${reason(w)}${w.rate ? ` ${gamesLine(w.rate)}` : ''}`))

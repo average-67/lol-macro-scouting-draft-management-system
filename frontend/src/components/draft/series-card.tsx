@@ -3,7 +3,9 @@ import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
+import { gold } from '@/components/economy/gold'
 import { xOfN } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { ROLES, seriesLine } from '@/lib/draft/series'
 import { GameGrid, optionEntries } from './game-grid'
 
@@ -13,14 +15,23 @@ export const Lanes = ({ lanes }: LanesProps) => (
   <Block
     className="mt-(--g)"
     mark="sword"
-    title="Lanes picked so far"
-    sub="Expected gold at 15:00 for the first team in the series"
+    title="Who is ahead in the lanes picked so far?"
+    lead="Plus: the first team of the series leads the lane."
+    sub="Expected gold at 15:00, and the meetings of the two champions in that lane."
   >
     <TableWrap label="Lanes table">
       <table className="w-full border-collapse">
         <tbody>
           {lanes.map((ln) => (
-            <tr key={ln.role} className="h-11 border-b border-border">
+            <tr
+              key={ln.role}
+              data-tip={tip(
+                `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
+                `${gold(ln.edge_gold)} gold at 15:00, expected`,
+                `Met: ${gamesLine(ln.met)}`,
+              )}
+              className="row-live h-11 border-b border-border"
+            >
               <td className="w-24">{ROLES[ln.role]}</td>
               <td>
                 <span className="flex items-center gap-2">
@@ -32,10 +43,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
                   )}
                 </span>
               </td>
-              <td className="text-right font-medium text-gold">
-                {ln.edge_gold > 0 ? '+' : ''}
-                {ln.edge_gold}
-              </td>
+              <td className="text-right font-medium text-gold">{gold(ln.edge_gold)}</td>
               <td className="text-right">
                 <Share share={ln.met} unit="games" percent />
               </td>
@@ -108,8 +116,9 @@ export function SeriesPlan({ l, name }: SeriesPlanProps) {
     <Block
       className="mt-(--g)"
       mark="sword"
-      title="Plan for the games left"
-      sub="Likeliest bans and first picks without what is locked now; a record of past games, not a forecast"
+      title="What is the plan for the games left?"
+      lead="Without the champions that are locked now."
+      sub="Likeliest bans and first picks. A record of past games, not a forecast."
     >
       <GameGrid
         label="Plan for the games left"

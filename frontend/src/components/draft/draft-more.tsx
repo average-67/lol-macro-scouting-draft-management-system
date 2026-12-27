@@ -38,7 +38,9 @@ export function DraftMore({ s, us, side, name }: DraftMoreProps) {
     <Block
       className="mt-(--g)"
       mark="sword"
-      title="Behind the board"
+      title="What is behind the board?"
+      lead="Every option, the win chance, the series, the pools and the lane answers."
+      sub="The same data the board uses, for the step you are on."
       aside={
         <span className="ml-auto">
           <Seg label="Show" value={view} options={options} onChange={setAsked} />

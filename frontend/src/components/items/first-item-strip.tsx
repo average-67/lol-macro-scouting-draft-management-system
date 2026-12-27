@@ -5,7 +5,8 @@ import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
 import { xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
-import { clock } from '@/lib/text/format'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 const MINUTE = 60
@@ -50,6 +51,14 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
           {timed.map((p) => (
             <tr
               key={`${p.role}-${p.name}`}
+              data-tip={tip(
+                `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
+                p.league_first_item_clock_s !== null &&
+                  `${clockGap(p.first_item_clock_s, p.league_first_item_clock_s)}, league ${clock(p.league_first_item_clock_s)}`,
+                xOfN(p.first_item_games),
+                `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
+                againstLine(p.first_item_by_12, p.league_first_item_by_12),
+              )}
               className={cn('h-12 border-t border-border row-live', greyClass(p.first_item_games))}
             >
               <td>

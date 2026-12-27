@@ -1,7 +1,8 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Share as ShareText } from '@/components/shared/share'
-import { GREY_UNDER, isSmall } from '@/lib/stats/shapes'
+import { GREY_UNDER, isSmall, xOfN } from '@/lib/stats/shapes'
+import { shareTip, tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,7 @@ function Mark({ s, spot, tone, label }: { s: Share; spot: Spot; tone: string; la
     <li className={cn(isSmall(s) && 'text-muted-foreground')}>
       <span
         aria-hidden
+        data-tip={shareTip(label, s)}
         className={cn(
           'absolute -translate-x-1/2 -translate-y-1/2 rounded-full',
           tone,
@@ -33,6 +35,7 @@ function Mark({ s, spot, tone, label }: { s: Share; spot: Spot; tone: string; la
         style={{ ...place(spot.dot), width: size, height: size }}
       />
       <span
+        data-tip={shareTip(label, s)}
         className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xs bg-card px-1 text-caption whitespace-nowrap tabular-nums"
         style={place(spot.text)}
       >
@@ -54,7 +57,15 @@ type FactProps = {
 function Fact({ name, tone, share, seconds, league }: FactProps) {
   const small = share.count < GREY_UNDER
   return (
-    <div className={cn(small && 'text-muted-foreground')}>
+    <div
+      data-tip={tip(
+        `${name} in ${xOfN(share)}`,
+        seconds !== null &&
+          `Usually at ${clock(seconds)}${small || league === null ? '' : `, ${clockGap(seconds, league)}`}`,
+        league !== null && `League ${clock(league)}, either team`,
+      )}
+      className={cn('row-live -m-1.5 rounded-sm p-1.5', small && 'text-muted-foreground')}
+    >
       <dt className="flex items-center gap-1.5 text-label text-muted-foreground">
         <span aria-hidden className={cn('size-2.5 rounded-full', tone, small && 'opacity-40')} />
         {name}
@@ -87,7 +98,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
               s={l.took}
               spot={enemy(OWN[l.lane])}
               tone="bg-chart-1"
-              label={`They take ${l.lane}`}
+              label={`They take the ${l.lane} inhibitor first`}
             />
           ))}
           {lanes.map((l) => (
@@ -96,7 +107,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
               s={l.lost}
               spot={OWN[l.lane]}
               tone="bg-negative"
-              label={`They lose ${l.lane}`}
+              label={`They lose the ${l.lane} inhibitor first`}
             />
           ))}
         </ul>

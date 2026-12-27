@@ -51,6 +51,7 @@ function FilteredHistory({ team, window, opponent, side, game, title }: HistoryL
   return (
     <Block
       className="mt-(--g)"
+      mark="sword"
       busy={q.isPlaceholderData}
       title={title}
       aside={
@@ -61,7 +62,8 @@ function FilteredHistory({ team, window, opponent, side, game, title }: HistoryL
           </span>
         )
       }
-      sub="Counted from the recorded results; the latest five are drawn, and the filters reach older ones. This is history, not a forecast."
+      lead="The latest five series. The filters reach older ones."
+      sub="Counted from the recorded results. This is history, not a forecast."
     >
       <HistoryFilters
         cut={cut}

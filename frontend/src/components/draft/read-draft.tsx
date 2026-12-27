@@ -22,7 +22,8 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
         <Block
           mark="sword"
           title="How does it change from game 1 to 5?"
-          sub="Most picked and banned in each game of their past series. A gold frame marks a champion missing from the earlier games. A record, not a forecast."
+          lead="Gold frame: not seen in the earlier games."
+          sub="Most picked and banned in each game of their past series. A record, not a forecast."
         >
           <GameGrid
             label={`${name} by game of the series`}

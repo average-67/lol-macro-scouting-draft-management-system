@@ -1,12 +1,15 @@
-import type { ChampionStat, HabitsOut } from '@/api/generated'
+import type { ChampionStat, HabitsOut, HistoryParams, Share as ShareValue } from '@/api/generated'
+import { HistoryPopover } from '@/components/shared/history-popover'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share } from '../shared/share'
-import { Kpi, Limited, TableWrap, KpiStrip } from '../shared/viz'
+import { Limited, TableWrap } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
 import { topRepeats } from '@/lib/draft/repeats'
+import { shareText } from '@/lib/stats/count'
 import { solid, percent } from '@/lib/stats/shapes'
 
 type RecordOut = HabitsOut['record']
@@ -23,32 +26,28 @@ function winEdge(record: RecordOut) {
 
 function RecordStrip({ h }: { h: HabitsOut }) {
   const { record } = h
-  const ban = h.first_bans[0]
-  const pick = h.first_picks[0]
-  const shownPick = topRepeats(h, 'first_pick').some((r) => r.champion === pick?.champion)
   const edge = winEdge(record)
+  if (!edge) return null
   return (
-    <>
-      {edge && (
-        <Verdict
-          empty=""
-          line={{
-            lead: `They win more on ${edge} side.`,
-            rest: (
-              <>
-                Blue <Share share={record.blue} unit="games" percent />, red{' '}
-                <Share share={record.red} unit="games" percent />.
-              </>
-            ),
-          }}
-        />
-      )}
-      <KpiStrip>
-        {ban && <Kpi label={`First ban: ${ban.champion}`} rate={ban.rate} />}
-        {pick && !shownPick && <Kpi label={`First pick: ${pick.champion}`} rate={pick.rate} />}
-      </KpiStrip>
-    </>
+    <Verdict
+      empty=""
+      line={{
+        lead: `They win more on ${edge} side.`,
+        rest: (
+          <>
+            Blue <Share share={record.blue} unit="games" percent />, red{' '}
+            <Share share={record.red} unit="games" percent />.
+          </>
+        ),
+      }}
+    />
   )
+}
+
+/** Their most frequent first ban or first pick, as the line under a card's title. */
+function firstCall(what: string, list: { champion: string; rate: ShareValue }[]) {
+  const [top] = list
+  return top && `First ${what} most often: ${top.champion}, ${shareText(top.rate)}.`
 }
 
 const unrepeated = (h: HabitsOut, kind: 'pick' | 'ban', list: ChampionStat[]) => {
@@ -85,8 +84,9 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
     <Block
       className="mt-(--g)"
       mark="crown"
-      title="Champion pool"
-      sub="Their most picked champions in this window; Answers lists who leads each lane at 15:00"
+      title="How deep is their champion pool?"
+      lead="Most picked first. Click a count to see the games."
+      sub="Answers lists who leads each lane at 15:00."
     >
       <TableWrap label="Champion pool table">
         <table className="w-full min-w-[640px] border-collapse">
@@ -130,7 +130,11 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
           <Block
             mark="crown"
             title={`Which ${other}champions do they lean on?`}
-            sub="Games picked out of their games; the tick is the league's pick rate"
+            lead={
+              firstCall('pick', h.first_picks) ??
+              'Bar past the line: picked more than in the league.'
+            }
+            sub="Games they picked it, out of their games."
           >
             <LeanBars pool={leans} />
           </Block>
@@ -139,7 +143,8 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
           <Block
             mark="ban"
             title={`Which ${other}champions do they ban?`}
-            sub="Games they banned it out of their games"
+            lead={firstCall('ban', h.first_bans) ?? 'Longer bar: banned in more of their games.'}
+            sub="Games they banned it, out of their games."
           >
             <BanBars bans={bans} />
           </Block>
@@ -151,9 +156,35 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
   )
 }
 
+type PoolCountProps = { c: ChampionStat; share: ShareValue; title: string } & Pick<
+  HistoryParams,
+  'how' | 'result'
+>
+
+const PoolCount = ({ c, share, title, how, result }: PoolCountProps) =>
+  share.count === 0 ? (
+    <Share share={share} unit="games" percent />
+  ) : (
+    <HistoryPopover
+      title={`${title} ${c.champion}`}
+      extra={{ champion: c.champion, how, ...(result && { result }) }}
+    >
+      <Share share={share} unit="games" percent />
+    </HistoryPopover>
+  )
+
 function PoolRow({ c }: { c: ChampionStat }) {
   return (
-    <tr className="row-live h-11 border-b border-border">
+    <tr
+      data-tip={tip(
+        c.champion,
+        `Picked: ${gamesLine(c.picked)}`,
+        againstLine(c.picked, c.league),
+        `Won: ${gamesLine(c.won)}`,
+        `Banned against them: ${gamesLine(c.banned_against)}`,
+      )}
+      className="row-live h-11 border-b border-border"
+    >
       <td>
         <span className="flex items-center gap-2.5">
           <ChampionIcon name={c.champion} size={28} />
@@ -167,13 +198,18 @@ function PoolRow({ c }: { c: ChampionStat }) {
             style={{ width: `${percent(c.picked)}%` }}
           />
         </span>
-        <Share share={c.picked} unit="games" percent />
+        <PoolCount c={c} share={c.picked} title="Games picked" how="picked" />
       </td>
       <td className="text-right">
-        <Share share={c.won} unit="games" percent />
+        <PoolCount c={c} share={c.won} title="Games won with" how="picked" result="won" />
       </td>
       <td className="text-right">
-        <Share share={c.banned_against} unit="games" percent />
+        <PoolCount
+          c={c}
+          share={c.banned_against}
+          title="Games banned against them:"
+          how="banned_against"
+        />
       </td>
       <td className="text-right">
         <LaneLeaders champion={c.champion} label="Answers" />

@@ -72,7 +72,7 @@ export function FearlessPool({
           </span>
           <span
             className="mt-1.5 flex min-h-[18px] flex-wrap gap-0.5 overflow-hidden"
-            title={c.going.length ? `Locked going in: ${c.going.join(', ')}` : undefined}
+            data-tip={c.going.length ? `Locked going in\n${c.going.join(', ')}` : undefined}
           >
             {c.going.slice(0, 12).map((p) => (
               <ChampionIcon key={p} name={p} size={18} quiet />

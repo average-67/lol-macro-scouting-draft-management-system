@@ -1,8 +1,10 @@
 import type { HistoryHow, Share } from '@/api/generated'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { greyClass, shareText } from '@/lib/stats/count'
-import { isSmall, pct, percent, xOfN } from '@/lib/stats/shapes'
+import { greyClass } from '@/lib/stats/count'
+import { isSmall, pct } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 export type Tile = {
@@ -20,8 +22,6 @@ const VERB: Record<Tile['how'], string> = {
   first_picked: 'first picked',
   banned_against: 'banned against them:',
 }
-
-const tipOf = (s: Share) => (isSmall(s) ? xOfN(s) : `${percent(s)}%, ${xOfN(s)}`)
 
 /** The share's own bar: team fill, league tick. Under 8 games it is greyed by the tile. */
 export function TileBar({
@@ -46,12 +46,18 @@ export function TileBar({
 }
 
 function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
-  const tip = `${t.champion}: ${tipOf(t.share)}${t.league && t.league.total > 0 ? `. League ${shareText(t.league)}` : ''}`
   return (
     <li
-      title={tip}
+      data-tip={tip(
+        t.champion,
+        `${capitalise(VERB[t.how].replace(':', ''))} in ${gamesLine(t.share)}`,
+        againstLine(t.share, t.league),
+      )}
       data-small={isSmall(t.share) || undefined}
-      className={cn('grid w-[4.5rem] justify-items-center gap-1', greyClass(t.share))}
+      className={cn(
+        'row-live -my-1 grid w-[4.5rem] justify-items-center gap-1 rounded-sm py-1',
+        greyClass(t.share),
+      )}
     >
       <PickIcon kind="champion" name={t.champion} size={40} />
       <TileBar share={t.share} league={t.league} tone={tone} />

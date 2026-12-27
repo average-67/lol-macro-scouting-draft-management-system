@@ -65,7 +65,7 @@ export function SideColumn({
           return (
             <span
               key={seq}
-              title={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`}
+              data-tip={`Ban, step ${seq}${a ? `: ${a.champion ?? 'missed ban'}` : ''}`}
               className={cn(
                 'relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-background',
                 i === 2 && 'lg:mr-1.5',
@@ -94,7 +94,7 @@ export function SideColumn({
           return (
             <li
               key={seq}
-              title={`Step ${seq}`}
+              data-tip={`Step ${seq}`}
               className={cn(
                 'flex items-center gap-2.5 rounded-md border bg-background p-1',
                 a?.champion ? LINE[side] : 'border-transparent',

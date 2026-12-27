@@ -1,5 +1,6 @@
 import type { MapOut, MapPhase } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout'
+import { shareTip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { PHASES } from './vision-data'
 
@@ -42,13 +43,14 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
   return (
     <Block
       mark="ward"
-      title={`Their ${noun} by minute of the game`}
+      title={`When do their ${noun} come?`}
+      lead="One bar per minute of the game. Point at one for its count."
+      sub={`${noun[0].toUpperCase()}${noun.slice(1)} in each minute, out of all of theirs in these games.`}
       aside={
         <span className="xn ml-auto">
           Most at minute {peak.minute}: {peak.spots}/{total} {noun}
         </span>
       }
-      className="mt-(--g)"
     >
       <div
         role="img"
@@ -58,13 +60,17 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
         {minutes.map((x) => (
           <span
             key={x.minute}
-            title={`Minute ${x.minute}: ${x.spots} of ${total} ${noun}`}
-            className={cn(
-              'min-w-0 flex-1 rounded-t-[2px]',
-              lit(x.minute) ? 'bg-chart-1' : 'bg-track',
-            )}
-            style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }}
-          />
+            data-tip={shareTip(`Minute ${x.minute}`, { count: x.spots, total }, undefined, noun)}
+            className="group flex h-full min-w-0 flex-1 items-end"
+          >
+            <span
+              className={cn(
+                'w-full rounded-t-[2px] group-hover:bg-foreground',
+                lit(x.minute) ? 'bg-chart-1' : 'bg-track',
+              )}
+              style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }}
+            />
+          </span>
         ))}
       </div>
       <ul className="sr-only">

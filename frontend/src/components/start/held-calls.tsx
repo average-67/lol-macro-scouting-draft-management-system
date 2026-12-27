@@ -4,6 +4,7 @@ import { useFlags } from '@/api/generated'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { ok } from '@/lib/query/api'
 import { xOfN } from '@/lib/stats/shapes'
+import { gapLine, tip } from '@/lib/stats/tip'
 import { flagLabel, flagMeasure, heldFlags } from '@/lib/text/flags'
 import { BarList } from '../shared/bars'
 import { Block } from '../shared/layout'
@@ -15,7 +16,15 @@ function Measure({ flag }: { flag: Flag }) {
   const games = { count: flag.count, total: flag.total }
   const label = flagLabel({ kind: flag.kind, subject: null })
   return (
-    <li className="grid content-start gap-0.5">
+    <li
+      data-tip={tip(
+        `${flag.subject ? `${flag.subject}: ` : ''}${label}, ${m.value.toFixed(m.digits)} ${m.unit}`,
+        m.league !== undefined &&
+          gapLine(m.value, Number(m.league), (v) => `${v.toFixed(m.digits)} ${m.unit}`.trim()),
+        xOfN(games),
+      )}
+      className="row-live -m-1.5 grid content-start gap-0.5 rounded-sm p-1.5"
+    >
       <span className="font-label text-xl leading-7 font-bold">
         {m.value.toFixed(m.digits)}
         <span className="text-label font-medium text-muted-foreground"> {m.unit}</span>
@@ -45,6 +54,7 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
       mark="sword"
       title="Plan against these first"
       lead={`Where they differ from the league, and it kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
+      sub="Only calls that beat a plain guess on later games. The line is the league."
     >
       {counted.length > 0 && (
         <BarList

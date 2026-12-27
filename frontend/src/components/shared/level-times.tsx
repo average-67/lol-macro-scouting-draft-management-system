@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LevelClock } from '@/api/generated'
 import { GREY_UNDER, xOfN } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { Holds } from './holds'
@@ -17,12 +18,23 @@ const EDGE = 0.08
 export const levelPos = (seconds: number, league: number) =>
   50 + 50 * Math.max(-1, Math.min(1, (seconds - league) / league / EDGE))
 
-function Cell({ level, at }: { level: number; at?: LevelClock }) {
+function Cell({ level, at, who }: { level: number; at?: LevelClock; who: string }) {
   const small = !at || at.games.count < GREY_UNDER
   const both = at?.clock_s != null && at.league_clock_s != null
   const pos = both ? levelPos(at.clock_s!, at.league_clock_s!) : 50
   return (
-    <div className={cn('min-w-0', small && 'text-muted-foreground')}>
+    <div
+      data-tip={
+        at &&
+        tip(
+          `${who}, level ${level}: ${clock(at.clock_s)}`,
+          both && `${clockGap(at.clock_s, at.league_clock_s)}, league ${clock(at.league_clock_s)}`,
+          xOfN(at.games),
+          small && 'Few games: no verdict',
+        )
+      }
+      className={cn('row-live -m-1 min-w-0 rounded-sm p-1', small && 'text-muted-foreground')}
+    >
       <span className="sr-only">Level {level}: </span>
       <span aria-hidden className="relative mx-1.5 my-2 block h-0.5 rounded-full bg-track">
         {at?.league_clock_s != null && (
@@ -47,8 +59,8 @@ function Cell({ level, at }: { level: number; at?: LevelClock }) {
       <div className="font-medium tabular-nums">{clock(at?.clock_s)}</div>
       {!small && <div>{clockGap(at.clock_s, at.league_clock_s)}</div>}
       <div className="text-caption text-muted-foreground tabular-nums">
-        League {clock(at?.league_clock_s)}
-        {at && <span className="block">{xOfN(at.games)}</span>}
+        <span className="sr-only">League {clock(at?.league_clock_s)}, </span>
+        {at && xOfN(at.games)}
       </div>
     </div>
   )
@@ -82,7 +94,12 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
           <li key={r.key} className={grid}>
             {r.name && <div className="max-sm:col-span-full">{r.name}</div>}
             {LEVELS.map(({ level }) => (
-              <Cell key={level} level={level} at={r.levels.find((l) => l.level === level)} />
+              <Cell
+                key={level}
+                who={r.key}
+                level={level}
+                at={r.levels.find((l) => l.level === level)}
+              />
             ))}
           </li>
         ))}

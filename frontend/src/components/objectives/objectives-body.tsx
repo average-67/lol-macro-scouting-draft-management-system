@@ -1,16 +1,18 @@
 import type { GlyphName } from '@/lib/game/glyphs'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
-import { CompareBars } from '@/components/shared/compare-bars'
+import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2 } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { solid, percent, xOfN } from '@/lib/stats/shapes'
-import { earlyMarks, FIRST, type MacroLine, macroLines, TURRET } from './objective-data'
+import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
+import { gapLine, tip } from '@/lib/stats/tip'
+import { clock, clockGap } from '@/lib/text/format'
+import { earlyMarks, FIRST, type MacroLine, macroLines, markOf, TURRET } from './objective-data'
 import { TurretTable, VisionBeforeTable } from './objectives-tables'
-import { EarlyLanes } from './early-lanes'
+import { Glyph } from '@/components/shared/glyph'
 import { FirstInhibitor } from './first-inhibitor'
 import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
@@ -30,6 +32,52 @@ function verdict(name: string, s: Pick<FirstSide, 'took' | 'league'>) {
 
 const leagueShare = (s: Pick<FirstSide, 'took' | 'league'>) =>
   s.league ? 100 * s.league.share : undefined
+
+function Mark({ of }: { of: string }) {
+  const name = markOf(of)
+  return name && <Glyph name={name} className="size-[18px] shrink-0 text-brand" />
+}
+
+const earlyGaps = (o: ObjectivesOut): GapItem[] =>
+  earlyMarks(o).map((m) => ({
+    key: m.label,
+    label: m.label,
+    icon: <Mark of={m.label} />,
+    value: m.seconds,
+    league: m.league,
+    text: clock(m.seconds),
+    leagueText: m.league === null ? undefined : clock(m.league),
+    games: xOfN(m.sample),
+    small: isSmall(m.sample),
+    tip: tip(
+      `${m.label} at ${clock(m.seconds)}`,
+      m.league !== null && `${clockGap(m.seconds, m.league)}, league ${clock(m.league)}`,
+      `They took it first in ${xOfN(m.sample)}`,
+    ),
+  }))
+
+function macroGap(l: MacroLine): GapItem[] {
+  if (l.team === null) return []
+  const own = l.teamText ?? l.fmt(l.team)
+  const n = xOfN(l.games, l.unit)
+  return [
+    {
+      key: l.name,
+      label: (
+        <>
+          {l.name} <Holds kind={l.kind} />
+        </>
+      ),
+      value: l.team,
+      league: l.league,
+      text: own,
+      leagueText: l.league === null ? undefined : l.fmt(l.league),
+      games: n,
+      small: isSmall(l.games),
+      tip: tip(`${l.name}: ${own}`, !l.teamText && gapLine(l.team, l.league, l.fmt), n),
+    },
+  ]
+}
 
 export function Body({ o }: { o: ObjectivesOut }) {
   const firsts = [
@@ -78,15 +126,17 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <Grid2>
         <Block
           mark="herald"
-          title="Early plan"
-          sub="Median time they take each first objective (filled), beside the league's (hollow), over the games of 10:00 or longer they took it first"
+          title="How early do they take the first ones?"
+          lead="Left of the line: earlier than the league."
+          sub="Median time, over the games of 10:00 or longer where they took it first."
         >
-          <EarlyLanes marks={earlyMarks(o)} />
+          <GapList label="Median time of each first objective" items={earlyGaps(o)} />
         </Block>
         <Block
           mark="turret"
-          title="First inhibitor"
-          sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. Bigger dots mean more games; their base is drawn bottom left on both sides. A record, not a forecast."
+          title="Who breaks the first inhibitor?"
+          lead="Bigger dot: more games. Their base is bottom left."
+          sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
         >
           <FirstInhibitor first={o.first_inhibitor} />
         </Block>
@@ -96,16 +146,19 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="turret"
           title="When do turrets fall?"
-          sub="Median time of each turret: they destroy it, the league destroys it, they lose theirs"
+          lead="Point at a dot for its time and games."
+          sub="Median time of each turret: they destroy it, the league destroys it, they lose theirs."
         >
           <Timeline turrets={o.turrets} />
         </Block>
         <Block
           mark="turret"
           title="Which turrets do they take?"
-          sub="Games they destroyed it out of their games; the tick is the league's rate"
+          lead="Bar past the line: more often than the league."
+          sub="Games they destroyed it, out of their games."
         >
           <BarList
+            unit="games"
             items={o.turrets.map((t) => ({
               key: t.turret,
               label: TURRET(t.turret),
@@ -117,13 +170,10 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="dragon"
           title="Where do they differ on dragons and vision?"
-          sub="Their average per game against the league's"
+          lead="Right of the line: more than the league."
+          sub="Their average per game against the league's."
         >
-          <ul className="space-y-4">
-            {macroLines(o).map((l) => (
-              <Compare key={l.name} line={l} />
-            ))}
-          </ul>
+          <GapList items={macroLines(o).flatMap(macroGap)} />
         </Block>
       </Grid2>
 
@@ -131,33 +181,5 @@ export function Body({ o }: { o: ObjectivesOut }) {
       <FirstsBySide firsts={firsts} />
       <VisionBeforeTable rows={o.vision_before ?? []} />
     </>
-  )
-}
-
-function Compare({ line }: { line: MacroLine }) {
-  if (line.team === null) return null
-  if (line.league === null)
-    return (
-      <li className="flex items-baseline justify-between gap-3">
-        <span>
-          {line.name} <span className="font-medium">{line.teamText ?? line.fmt(line.team)}</span>{' '}
-          <Holds kind={line.kind} />
-        </span>
-        <span className="xn">{xOfN(line.games, line.unit)}</span>
-      </li>
-    )
-  return (
-    <CompareBars
-      name={
-        <>
-          {line.name} <Holds kind={line.kind} />
-        </>
-      }
-      them={line.team}
-      league={line.league}
-      fmt={line.fmt}
-      themText={line.teamText}
-      n={xOfN(line.games, line.unit)}
-    />
   )
 }

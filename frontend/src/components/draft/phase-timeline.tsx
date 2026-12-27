@@ -39,7 +39,7 @@ export function PhaseTimeline({
                     type="button"
                     disabled={!a || !onJump}
                     onClick={() => onJump?.(seq)}
-                    title={`Step ${seq}: ${isBan ? 'ban' : 'pick'}${a ? `, ${a.champion ?? 'missed ban'}` : ''}`}
+                    data-tip={`Step ${seq}: ${isBan ? 'ban' : 'pick'}${a ? `, ${a.champion ?? 'missed ban'}` : ''}`}
                     className={cn(
                       'relative grid size-5 place-items-center overflow-hidden rounded-[3px] border-b-2 font-mono text-caption leading-none',
                       LINE[side],

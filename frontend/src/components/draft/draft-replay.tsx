@@ -177,6 +177,7 @@ export function DraftReplay({ team, name }: DraftReplayProps) {
       mark="sword"
       busy={one.isPlaceholderData}
       title={`Would our lists have been right about ${name}?`}
+      lead="Pick a past series, then a step, to see our list for it."
       sub={SUB}
     >
       {index.data && !matches && <FailedNote res={index.data} />}

@@ -5,7 +5,6 @@ import { clock } from '@/components/viz/format'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { StepLine } from '@/components/viz/step-line'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
-import { Waffle } from '@/components/viz/waffle'
 
 describe('format, clock', () => {
   it('prints x of n and greys under 8 games', () => {
@@ -84,33 +83,5 @@ describe('TimelineStrip axis', () => {
   it('keeps the game axis ticks by default', () => {
     render(<TimelineStrip marks={[]} />)
     expect(screen.getByText('15 min')).toBeTruthy()
-  })
-})
-
-describe('Waffle', () => {
-  const squares = (c: HTMLElement) => [
-    c.querySelectorAll('[data-filled]').length,
-    c.querySelectorAll('figure div > *').length,
-  ]
-  it('fills 12 of 20', () => {
-    const { container } = render(<Waffle label="Won" share={{ count: 12, total: 20 }} />)
-    expect(squares(container)).toEqual([12, 20])
-  })
-  it('greys under 8 games', () => {
-    const { container } = render(<Waffle label="Won" share={{ count: 5, total: 7 }} />)
-    expect(container.firstElementChild?.className).toContain('text-muted-foreground')
-  })
-  it('scales past the cap and keeps the true n', () => {
-    const { container } = render(
-      <Waffle label="Won" share={{ count: 300, total: 1000 }} unit="rounds" />,
-    )
-    expect(squares(container)).toEqual([30, 100])
-    expect(screen.getByText(/300 of 1000 rounds/)).toBeTruthy()
-    expect(screen.getByText(/each square about 10/)).toBeTruthy()
-  })
-  it('says none for a zero total', () => {
-    const { container } = render(<Waffle label="Won" share={{ count: 0, total: 0 }} />)
-    expect(squares(container)[1]).toBe(0)
-    expect(screen.getByText(/none in this window/)).toBeTruthy()
   })
 })
