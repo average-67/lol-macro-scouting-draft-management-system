@@ -1,19 +1,45 @@
 import { Search } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 import type { ChampionEntry, Role } from '@/api/generated'
-import { Seg } from '@/components/shared/layout'
-import { DDRAGON } from '@/components/shared/champion-icon'
+import { Glyph } from '@/components/shared/glyph'
 import { ROLES, SEATS } from '@/lib/draft/series'
 import { cn } from '@/lib/utils'
+import { ChampionTile } from './champion-tile'
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
-const LANES = [['', 'All'], ...SEATS.map((r) => [r, ROLES[r]] as const)] as const
+type LanesProps = { lane: Role | ''; onLane: (lane: Role | '') => void }
+
+/** The roles as marks: a second click shows every champion again. */
+const Lanes = ({ lane, onLane }: LanesProps) => (
+  <div role="group" aria-label="Role" className="flex gap-1">
+    {SEATS.map((role) => (
+      <button
+        key={role}
+        type="button"
+        aria-label={ROLES[role]}
+        aria-pressed={lane === role}
+        data-tip={lane === role ? 'Show every role' : ROLES[role]}
+        onClick={() => onLane(lane === role ? '' : role)}
+        className={cn(
+          'grid size-9 place-items-center rounded-md border-b-2 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
+          lane === role
+            ? 'border-brand bg-white/10 text-foreground'
+            : 'border-transparent text-faint hover:text-foreground',
+        )}
+      >
+        <Glyph name={role} className="size-[18px]" />
+      </button>
+    ))}
+  </div>
+)
 
 type ChampionGridProps = {
   champions: ChampionEntry[]
   /** in place of the champions while there are none */
   missing?: ReactNode
+  /** over the champions while nobody is searched for */
+  children?: ReactNode
   gone: Map<string, string>
   chosen?: string
   onChoose: (champion: string) => void
@@ -21,14 +47,8 @@ type ChampionGridProps = {
 }
 
 /** Every champion, by name and role: a click chooses, a second one locks it in. */
-export function ChampionGrid({
-  champions,
-  missing,
-  gone,
-  chosen,
-  onChoose,
-  onLock,
-}: ChampionGridProps) {
+export function ChampionGrid(props: ChampionGridProps) {
+  const { champions, missing, children, gone, chosen, onChoose, onLock } = props
   const [q, setQ] = useState('')
   const [lane, setLane] = useState<Role | ''>('')
   const grid = useRef<HTMLUListElement>(null)
@@ -58,10 +78,11 @@ export function ChampionGrid({
     all[i]?.focus()
   }
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-40 flex-1">
-          <Search aria-hidden className="absolute top-2 left-2.5 size-4 text-faint" />
+    <div className="@container flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Lanes lane={lane} onLane={setLane} />
+        <label className="relative min-w-36 flex-1 @lg:max-w-60">
+          <Search aria-hidden className="absolute top-3 left-3 size-4 text-faint" />
           <input
             type="search"
             aria-label="Find a champion"
@@ -73,40 +94,29 @@ export function ChampionGrid({
               e.preventDefault()
               take(at!)
             }}
-            className="h-8 w-full rounded-md border border-input bg-background pr-2 pl-8 text-label"
+            className="h-10 w-full rounded-md border border-white/20 bg-black/40 pr-2 pl-9 text-label"
           />
         </label>
-        <Seg label="Role" value={lane} options={LANES} onChange={setLane} />
       </div>
+      {!q && children}
       <ul
         ref={grid}
         aria-label="Champions"
         onKeyDown={move}
-        className="mt-2 grid h-[236px] grid-cols-[repeat(auto-fill,minmax(44px,1fr))] content-start gap-1.5 overflow-y-auto p-1"
+        className="grid h-80 grid-cols-[repeat(auto-fill,minmax(68px,1fr))] content-start gap-x-2 gap-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(black_calc(100%-32px),transparent)] lg:h-auto lg:min-h-0 lg:flex-1"
       >
-        {shown.map(({ name, icon }) => {
-          const why = gone.get(name)
-          return (
-            <li key={name}>
-              <button
-                type="button"
-                aria-label={why ? `${name}, ${why.toLowerCase()}` : name}
-                aria-pressed={name === chosen}
-                disabled={!!why}
-                tabIndex={name === at ? 0 : -1}
-                data-tip={why ? `${name}\n${why}` : name}
-                onClick={() => take(name)}
-                className={cn(
-                  'block aspect-square w-full overflow-hidden rounded-md bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
-                  why ? 'opacity-30 grayscale' : 'hover:outline-2 hover:outline-brand',
-                  name === chosen && 'outline-3 outline-brand',
-                )}
-              >
-                <img src={`${DDRAGON}/${icon}.png`} alt="" loading="lazy" className="size-full" />
-              </button>
-            </li>
-          )
-        })}
+        {shown.map(({ name, icon }) => (
+          <li key={name}>
+            <ChampionTile
+              name={name}
+              icon={icon}
+              gone={gone.get(name)}
+              chosen={name === chosen}
+              tabIndex={name === at ? 0 : -1}
+              onClick={() => take(name)}
+            />
+          </li>
+        ))}
         {shown.length === 0 && (
           <li className="col-span-full py-4 text-center text-muted-foreground">
             {missing ?? `No champion with that name${lane && ' in this role'}.`}

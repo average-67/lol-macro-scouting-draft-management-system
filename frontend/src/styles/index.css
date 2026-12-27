@@ -95,7 +95,7 @@
   --text-answer--line-height: calc(32px * var(--fs, 1));
 }
 
-:root {
+:root, .stage {
   --snow: var(--ink-12);
   --snow-cap: #f3f7fa;
   --snow-shade: #b5c5d3;
@@ -255,6 +255,8 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
 .pin[data-stuck]::before { transition-duration: 450ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media print { .pin { position: static; } }
 [data-theme="light"] .logo-light { display: inline; }
+[data-theme="light"] .stage .logo-light { display: none; }
+[data-theme="light"] .stage .logo-dark { display: inline; }
 
 @layer base {
   * { @apply border-border outline-ring/50; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
@@ -273,6 +275,14 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   .edged {
     filter: drop-shadow(1px 0 var(--real-edge)) drop-shadow(-1px 0 var(--real-edge)) drop-shadow(0 1px var(--real-edge)) drop-shadow(0 -1px var(--real-edge));
   }
+  /* the draft room is dark in both themes, as on stage: data-game gives it the dark inks */
+  .stage { color: var(--foreground); background-color: var(--background); }
+  .stage-in { animation: stage-in 700ms ease-out; }
+  @keyframes stage-in { from { opacity: 0; } }
+  .turn-ring { box-shadow: 0 0 0 2px var(--brand), 0 0 18px color-mix(in oklab, var(--brand) 45%, transparent); }
+  .seat-banner { animation: seat-banner 420ms ease-out; }
+  @keyframes seat-banner { from { opacity: 0; scale: 0.7 1; } }
+  .ban-line { background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--negative) calc(50% - 1.5px), var(--negative) calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
   .bar-fill { transition: width var(--dur-slow) var(--ease); }
   .glide { transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease), fill-opacity var(--dur-slow) var(--ease), opacity var(--dur) var(--ease); }
   .seg-pill { transition: translate var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
@@ -319,9 +329,9 @@ main :is(p, li) a { text-decoration: underline; text-underline-offset: 3px; }
   text-shadow: 3px 3px 0 var(--hard);
 }
 
-html[data-game="lol"][data-contrast="more"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
+html[data-game="lol"][data-contrast="more"], html[data-contrast="more"] .stage { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); }
 @media (prefers-contrast: more) { html[data-game="lol"] { --ink-9: var(--ink-11); --ink-10: var(--ink-11); --ink-11: var(--ink-12); --ink-6: var(--ink-8); --ink-7: var(--ink-9); } }
-html[data-game="lol"][data-palette="safe"] { --rift-blue: #5aa9ff; --rift-red: #ff9e3d; --side-1: #5aa9ff; --side-2: #ff9e3d; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
+html[data-game="lol"][data-palette="safe"], html[data-palette="safe"] .stage { --rift-blue: #5aa9ff; --rift-red: #ff9e3d; --side-1: #5aa9ff; --side-2: #ff9e3d; --chart-1: #ff9e3d; --chart-2: #5aa9ff; --chart-3: #c26a12; --chart-4: #2f6fb8; --positive: #5aa9ff; --negative: #ff9e3d; }
 html[data-game="lol"][data-theme="light"][data-palette="safe"] { --rift-blue: #1a5fb4; --rift-red: #9a4a00; --side-1: #1a5fb4; --side-2: #9a4a00; --chart-1: #9a4a00; --chart-2: #1a5fb4; --chart-3: #d98a3a; --chart-4: #6fa3e0; --positive: #1a5fb4; --negative: #9a4a00; }
 
 /* last in the file so they win over the theme blocks */

@@ -47,6 +47,15 @@ export const teamAt = (g: Game, seq: number) =>
 
 export const sideOf = (g: Game, team: string): Side => (team === g.blue ? 'blue' : 'red')
 
+/** What a pick is called on stage: B1 is the first pick of blue. */
+export const callOf = (g: Game, seq: number) => {
+  const team = teamAt(g, seq)
+  const before = Array.from({ length: seq }, (_, i) => i + 1).filter(
+    (s) => KIND(s) === 'pick' && teamAt(g, s) === team,
+  )
+  return `${sideOf(g, team) === 'blue' ? 'B' : 'R'}${before.length}`
+}
+
 export const isFinished = (g: Game) => g.actions.length === STEPS
 
 export const picksOf = (g?: Game) =>
