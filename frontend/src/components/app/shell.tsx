@@ -31,6 +31,7 @@ import { DisplayMenu } from './display-menu'
 import { RAIL, RailToggle, ResizeEdge, useRail } from './sidebar-rail'
 import { LateFooter } from './late-footer'
 import { SidebarContext, useCarriedSearch } from './sidebar-context'
+import { CardWinter, SidebarWinter } from './winter/scenes'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { APP } from '@/lib/game/app'
 
@@ -71,7 +72,8 @@ function TeamCard({ team, rail = false }: TeamCardProps) {
   const current = options.find((t) => t.slug === team)
   const place = current && teamPlace(current)
   return (
-    <SidebarGroup>
+    <SidebarGroup className="relative">
+      <CardWinter />
       <Link
         {...chooseTarget(page, { window })}
         className={cn(
@@ -273,6 +275,7 @@ export function AppShell() {
           {team && <TeamCard team={team} rail={rail} />}
           {team && <SidebarContext team={team} rail={rail} />}
           <NavLinks rail={rail} />
+          <SidebarWinter rail={rail} />
           <SidebarFooter>
             <DisplayMenu rail={rail} />
           </SidebarFooter>

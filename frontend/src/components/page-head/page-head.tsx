@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { windowKey } from '@/lib/nav/window'
 import { ScopeLines } from './scope-lines'
 import { Card } from '@/components/ui/card'
-import { Winter } from '@/components/app/winter'
+import { HeadWinter } from '@/components/app/winter/scenes'
 
 type PageHeadProps = {
   answer?: Answer | null
@@ -103,7 +103,7 @@ export function PageHead({
             {answer && <ScopeLines answer={answer} games={games} fixed={fixed} />}
           </div>
         </Card>
-        <Winter />
+        <HeadWinter />
       </div>
       {filters && <PageFilters keys={filters} answer={answer} actions={children} />}
       {children && !filters && (
