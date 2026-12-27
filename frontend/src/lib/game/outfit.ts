@@ -400,23 +400,8 @@ const ITEM: [RegExp, Style][] = [
 ]
 const SWORD: Style = ['helmet', 'sword', '#b8433a', '#f0c24b']
 
-const PAGE: Record<string, Style> = {
-  draft: ['headset', 'board', '#4a5f8a', '#23c4b0'],
-  players: ['cap', 'flag', '#2f8f9d', '#f0c24b'],
-  champions: ['helmet', 'sword', '#5a7a9a', '#d8a63a'],
-  items: ['top', 'potion', '#7a4f9a', '#e07ad0'],
-  economy: ['top', 'coin', '#8a7a3a', '#f0c24b'],
-  jungle: ['ranger', 'axe', '#4c8a4f', '#e8b22f'],
-  objectives: ['horns', 'hammer', '#8f4a3a', '#e8a83a'],
-  maps: ['brim', 'lantern', '#8a6a3f', '#f0dc7a'],
-  matchup: ['crown', 'shield', '#3f6fb8', '#f0c24b'],
-  report: ['wizard', 'book', '#5a62d6', '#f0c24b'],
-}
-
 export const forChampion = (icon: string, name: string): Outfit =>
   outfit(CHAMPION[icon] ?? ANY, `Dressed as ${name}`)
 
 export const forItem = (item: string): Outfit =>
   outfit(ITEM.find(([word]) => word.test(item))?.[1] ?? SWORD, `Trying out ${item}`)
-
-export const forPage = (page = ''): Outfit | undefined => PAGE[page] && outfit(PAGE[page])
