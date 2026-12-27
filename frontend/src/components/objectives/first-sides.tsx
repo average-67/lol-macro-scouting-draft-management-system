@@ -1,8 +1,10 @@
 import { Block } from '@/components/shared/layout'
 import type { FirstSide } from '@/api/generated'
+import { Share } from '@/components/shared/share'
 import { FilterBy } from '@/components/filters/page-filters'
 import { pct } from '@/lib/stats/shapes'
 import { greyClass, shareText } from '@/lib/stats/count'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
 
@@ -20,12 +22,13 @@ export function FirstsBySide({ firsts }: { firsts: Row[] }) {
     <Block
       className="mt-(--g)"
       mark="dragon"
-      title="First objectives, by side"
-      sub="Games they took it first (filled), beside the league on blue side and on red side"
+      title="Do they take the first objectives for their side?"
+      lead="Bar: them. The marks: the league on blue and on red side."
+      sub="Games they took it first, out of the games where one fell."
     >
       <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted-foreground">
         <span>
-          <span className="mr-1.5 inline-block size-2.5 rounded-full bg-primary" />
+          <span className="mr-1.5 inline-block h-2 w-4 rounded-full bg-bar" />
           Them
         </span>
         <span>
@@ -43,21 +46,37 @@ export function FirstsBySide({ firsts }: { firsts: Row[] }) {
           </FilterBy>
         </span>
       </p>
-      <ul className="grid gap-4">
+      <ul className="grid gap-1">
         {firsts.map(({ name, side }) => {
           const lg = side.league
+          const title = name.replace('the first ', 'First ')
           return (
-            <li key={name} className="grid gap-1">
-              <span>{name.replace('the first ', 'First ')}</span>
-              <span className={`relative h-3 rounded-full bg-track ${greyClass(side.took)}`}>
+            <li
+              key={name}
+              data-tip={tip(
+                title,
+                gamesLine(side.took),
+                againstLine(side.took, lg && pct(lg.blue), 'the league on blue side'),
+                againstLine(side.took, lg && pct(lg.red), 'the league on red side'),
+              )}
+              className={`row-live grid items-center gap-x-3 gap-y-1 rounded-sm px-1.5 py-1 sm:grid-cols-[10rem_1fr_8.5rem] ${greyClass(side.took)}`}
+            >
+              <span>{title}</span>
+              <span className="relative h-2 rounded-full bg-track">
+                <span
+                  aria-hidden
+                  className="bar-fill absolute inset-y-0 left-0 rounded-full bg-bar"
+                  style={{ width: `${pct(side.took)}%` }}
+                />
                 {lg && <Dot at={pct(lg.blue)} cls="rounded-full border-2 border-side-1 bg-card" />}
                 {lg && <Dot at={pct(lg.red)} cls="border-2 border-side-2 bg-card" />}
-                <Dot at={pct(side.took)} cls="rounded-full bg-primary" />
               </span>
-              <span className="text-caption tabular-nums text-muted-foreground">
-                Them {shareText(side.took)}
-                {lg ? `, league blue ${shareText(lg.blue)}, red ${shareText(lg.red)}` : ''}
-              </span>
+              <Share share={side.took} unit="games" percent compact className="sm:text-right" />
+              {lg && (
+                <span className="sr-only">
+                  League blue {shareText(lg.blue)}, red {shareText(lg.red)}
+                </span>
+              )}
             </li>
           )
         })}

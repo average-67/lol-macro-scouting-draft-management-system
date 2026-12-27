@@ -2,6 +2,7 @@ import type { Trait, TraitKey } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { greyClass } from '@/lib/stats/count'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { gapLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
@@ -34,8 +35,18 @@ export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
   t.ranked > 1 ? (100 * (t.ranked - t.rank)) / (t.ranked - 1) : 50
 
 function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
+  const text = (v: number) =>
+    `${shown(v, look)}${look.unit && (look.unit === '%' ? '%' : ` ${look.unit}`)}`
   return (
-    <div className={cn('min-w-0', greyClass(t.played))}>
+    <div
+      data-tip={tip(
+        `${look.label}: ${text(t.value)}`,
+        look.signed ? undefined : gapLine(t.value, t.league, text, 'the role'),
+        `Rank ${t.rank} of ${t.ranked} in the role`,
+        xOfN(t.played),
+      )}
+      className={cn('row-live -m-1 min-w-0 rounded-sm p-1', greyClass(t.played))}
+    >
       {label && <span>{label}</span>}
       <span
         role="img"
@@ -52,10 +63,7 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
         />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium tabular-nums">
-          {shown(t.value, look)}
-          {look.unit && (look.unit === '%' ? '%' : ` ${look.unit}`)}
-        </span>
+        <span className="font-medium tabular-nums">{text(t.value)}</span>
         {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}
       </div>
       <div className="text-caption text-muted-foreground tabular-nums">

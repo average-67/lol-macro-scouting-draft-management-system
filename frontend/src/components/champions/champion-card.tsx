@@ -8,6 +8,7 @@ import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { pct, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
+import { shareTip, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -28,7 +29,14 @@ function SeriesBars({ games }: { games: TeamChampion['by_game_number'] }) {
   return (
     <ol className="flex max-w-sm gap-3">
       {games.map((g, i) => (
-        <li key={i} className={cn('grid flex-1 gap-1 text-center text-caption', greyClass(g))}>
+        <li
+          key={i}
+          data-tip={shareTip(`Game ${i + 1} of a series`, g)}
+          className={cn(
+            'row-live grid flex-1 gap-1 rounded-sm text-center text-caption',
+            greyClass(g),
+          )}
+        >
           <span className="flex h-16 items-end rounded-sm bg-track">
             <span className="w-full rounded-sm bg-bar" style={{ height: `${pct(g)}%` }} />
           </span>
@@ -60,15 +68,36 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
           </header>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
             {[
-              { label: 'Games picked', rate: c.picked },
-              { label: 'Won', rate: c.won },
-              { label: 'On blue side', rate: c.blue },
-              { label: 'As their first pick', rate: c.first_pick },
+              { label: 'Games picked', rate: c.picked, extra: { how: 'picked' as const } },
+              {
+                label: 'Won',
+                rate: c.won,
+                extra: { how: 'picked' as const, result: 'won' as const },
+              },
+              {
+                label: 'On blue side',
+                rate: c.blue,
+                extra: { how: 'picked' as const, side: 'blue' as const },
+              },
+              {
+                label: 'As their first pick',
+                rate: c.first_pick,
+                extra: { how: 'first_picked' as const },
+              },
             ].map((k) => (
-              <div key={k.label}>
+              <div
+                key={k.label}
+                data-tip={shareTip(`${c.champion}: ${k.label.toLowerCase()}`, k.rate)}
+                className="row-live -m-1.5 rounded-sm p-1.5"
+              >
                 <dt className="text-label text-muted-foreground">{k.label}</dt>
                 <dd className="mt-1 text-lg font-semibold">
-                  <Share share={k.rate} unit="games" percent compact />
+                  <HistoryPopover
+                    title={`${c.champion}: ${k.label.toLowerCase()}`}
+                    extra={{ champion: c.champion, ...k.extra }}
+                  >
+                    <Share share={k.rate} unit="games" percent compact />
+                  </HistoryPopover>
                 </dd>
               </div>
             ))}
@@ -80,7 +109,11 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
             <Part title="Who plays it">
               <ul className="grid gap-1">
                 {c.players.map((p) => (
-                  <li key={p.name} className="flex items-baseline justify-between gap-3">
+                  <li
+                    key={p.name}
+                    data-tip={shareTip(`${p.name} on ${c.champion}`, p.rate)}
+                    className="row-live -mx-1.5 flex items-baseline justify-between gap-3 rounded-sm px-1.5"
+                  >
                     <span className="font-medium">
                       <PlayerFlag handle={p.name} />
                       {p.name}
@@ -100,8 +133,9 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                 {c.played_with.map((p) => (
                   <li
                     key={p.champion}
+                    data-tip={shareTip(`${c.champion} with ${p.champion}`, p.rate)}
                     className={cn(
-                      'grid justify-items-center gap-1 text-caption',
+                      'row-live -m-1 grid justify-items-center gap-1 rounded-sm p-1 text-caption',
                       greyClass(p.rate),
                     )}
                   >
@@ -113,7 +147,13 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
             </Part>
             {c.ultimates_per_game !== null && (
               <Part title="Ultimates used">
-                <p className="flex items-center gap-3">
+                <p
+                  data-tip={tip(
+                    `${c.ultimates_per_game} ultimates a game`,
+                    `Mean of ${unitCount(c.detail_games)} with in-game detail`,
+                  )}
+                  className="row-live flex items-center gap-3 rounded-sm"
+                >
                   <Spells name={c.champion} size={40} ultimate />
                   <span className="text-kpi leading-none font-semibold">
                     {c.ultimates_per_game}
@@ -131,12 +171,20 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                     : `usually at ${clock(c.first_item_clock_s)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
                 }
               >
-                <ItemRow label={`First items on ${c.champion}`} items={c.first_items} />
+                <ItemRow
+                  label={`First items on ${c.champion}`}
+                  items={c.first_items}
+                  what={`First finished item on ${c.champion}`}
+                />
               </Part>
             )}
             {c.items.length > 0 && (
               <Part title="Items bought in the game">
-                <ItemRow label={`Items on ${c.champion}`} items={c.items} />
+                <ItemRow
+                  label={`Items on ${c.champion}`}
+                  items={c.items}
+                  what={`Bought in the game on ${c.champion}`}
+                />
               </Part>
             )}
           </div>

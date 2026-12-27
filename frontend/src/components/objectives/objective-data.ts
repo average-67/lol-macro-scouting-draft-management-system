@@ -1,3 +1,4 @@
+import { GLYPHS, type GlyphName } from '@/lib/game/glyphs'
 import { isSmall } from '@/lib/stats/shapes'
 import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
 import type { TimelineMark } from '@/components/viz/timeline-strip'
@@ -81,9 +82,6 @@ export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>
       : [{ label: m.label, seconds: m.clock, sample: m.sample, league: m.league }],
   )
 
-/** Axis end in seconds: 15 minutes, longer only when a median falls past it, in whole 5-minute steps. */
-export const axisEnd = (marks: EarlyMark[]) =>
-  Math.max(
-    900,
-    Math.ceil(Math.max(0, ...marks.flatMap((m) => [m.seconds, m.league ?? 0])) / 300) * 300,
-  )
+/** Our mark for an objective, from its name; not every objective has one. */
+export const markOf = (label: string) =>
+  (Object.keys(GLYPHS) as GlyphName[]).find((g) => label.toLowerCase().includes(g))

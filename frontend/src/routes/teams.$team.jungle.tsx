@@ -17,6 +17,7 @@ import { VerdictLines } from '@/components/shared/verdict-lines'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
 import { solid, percent } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
   validateSearch: pageSearch(...PAGE_KEYS.jungle),
@@ -54,7 +55,8 @@ function FirstClears({ list, window }: FirstClearsProps) {
       className="mt-(--g)"
       mark="camp"
       title="How early does the jungler clear his first camp?"
-      sub="Median game clock of the first scuttle or grub kill, per jungle champion"
+      lead="Further left: earlier. Click a count to see the games."
+      sub="Median game clock of the first scuttle or grub kill, per jungle champion."
     >
       {list.length === 0 ? (
         <p className="text-muted-foreground">No jungle clears recorded in this window.</p>
@@ -75,8 +77,13 @@ function FirstClears({ list, window }: FirstClearsProps) {
 function ClearTile({ c, window }: { c: FirstClear; window: string }) {
   return (
     <li
+      data-tip={tip(
+        `First camp on ${c.champion}: ${c.median_s === null ? 'no clock' : clock(c.median_s)}`,
+        `Median of ${unitCount(c.games)}`,
+        c.games < 8 && 'Few games: no verdict',
+      )}
       className={cn(
-        'grid justify-items-center gap-1 rounded-md bg-raised p-2',
+        'row-live grid justify-items-center gap-1 rounded-md bg-raised p-2',
         c.games < 8 && 'text-faint',
       )}
     >
@@ -127,7 +134,8 @@ function Body({ j }: { j: JungleOut }) {
         className="mt-(--g)"
         mark="camp"
         title="Where does the jungler start?"
-        sub={`Games the jungler was on the top half at 1:35, out of games with a known start, against ${j.split}`}
+        lead="Longer bar: more starts on the top half of the map."
+        sub={`Games the jungler was on the top half at 1:35, out of games with a known start, against ${j.split}.`}
       >
         <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
       </Block>

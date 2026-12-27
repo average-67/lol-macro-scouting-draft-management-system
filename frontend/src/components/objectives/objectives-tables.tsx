@@ -2,7 +2,7 @@ import { Block } from '@/components/shared/layout'
 import type { Turret, VisionBefore } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
-import { Waffle } from '@/components/viz/waffle'
+import { BarList } from '@/components/shared/bars'
 import {
   Table,
   TableBody,
@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { clock } from '@/lib/text/format'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
+import { clock, clockGap } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { TURRET } from './objective-data'
 
@@ -20,8 +21,9 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
     <Block
       className="mt-(--g)"
       mark="turret"
-      title="Turrets"
-      sub="Games they destroyed it and games they lost their own, with the median time"
+      title="Which turrets fall, and when?"
+      lead="Every turret with its games and its usual time."
+      sub="Games they destroyed it and games they lost their own, with the median time."
     >
       <TableWrap label="Turrets table">
         <Table className="min-w-[720px]">
@@ -38,7 +40,17 @@ export function TurretTable({ turrets }: { turrets: Turret[] }) {
           </TableHeader>
           <TableBody>
             {turrets.map((t) => (
-              <TableRow key={t.turret} className="h-9 row-live">
+              <TableRow
+                key={t.turret}
+                data-tip={tip(
+                  TURRET(t.turret),
+                  `They take it: ${gamesLine(t.took)}`,
+                  againstLine(t.took, t.league),
+                  t.clock_s !== null && clockGap(t.clock_s, t.league_clock_s),
+                  `They lose theirs: ${gamesLine(t.lost)}`,
+                )}
+                className="h-9 row-live"
+              >
                 <TableCell>{TURRET(t.turret)}</TableCell>
                 <TableCell className="text-right">
                   <Share share={t.took} compact unit="games" percent />
@@ -68,22 +80,19 @@ export function VisionBeforeTable({ rows }: { rows: VisionBefore[] }) {
     <Block
       className="mt-(--g)"
       mark="ward"
-      title="Control Ward before the take"
+      title="Do they ward before they take it?"
+      lead="Takes with a Control Ward there in time."
       sub={`Control Wards only. A record, not a forecast. Games from 2026-01 to 2026-06 are left out${left > 0 ? `: ${unitCount(left)} left out, placements undercounted` : ''}`}
     >
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {rows.map((r) => (
-          <li key={r.objective}>
-            {r.with_ward.total === 0 ? (
-              <span className="capitalize">
-                {r.objective}: <span className="normal-case">no takes in games with ward data</span>
-              </span>
-            ) : (
-              <Waffle share={r.with_ward} unit="takes" label={`Ward before the ${r.objective}`} />
-            )}
-          </li>
-        ))}
-      </ul>
+      <BarList
+        unit="takes"
+        items={rows.map((r) => ({
+          key: r.objective,
+          label: <span className="capitalize">{r.objective}</span>,
+          name: `Ward before the ${r.objective}`,
+          share: r.with_ward,
+        }))}
+      />
     </Block>
   )
 }

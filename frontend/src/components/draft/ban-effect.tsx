@@ -2,6 +2,7 @@ import type { ChampionStat } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
+import { gamesLine, tip } from '@/lib/stats/tip'
 
 type BanEffectProps = {
   champions: ChampionStat[]
@@ -27,6 +28,11 @@ export function BanEffect({ champions, gone, name, onBan }: BanEffectProps) {
           <li key={champion}>
             <button
               type="button"
+              data-tip={tip(
+                `Ban ${champion}?`,
+                `With it banned they won ${gamesLine(impact.banned)}`,
+                `With it open they won ${gamesLine(impact.open)}`,
+              )}
               onClick={() => onBan(champion)}
               className="row-live flex w-full items-center gap-2.5 py-1.5 text-left"
             >

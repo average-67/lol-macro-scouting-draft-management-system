@@ -3,6 +3,7 @@ import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { ROLES } from '@/lib/draft/series'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { unitCount } from '@/lib/text/units'
 
@@ -13,15 +14,27 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
     <Block
       className="mt-(--g)"
       mark="sword"
-      title="Counter-plan"
+      title="What do we pick into theirs?"
       aside={<Holds kind="lane_flag" />}
-      sub="Their picks so far, and the strongest lane answer we can still pick. Ranked by lane gold at 15:00."
+      lead="Their picks so far, and our strongest lane answer still open."
+      sub="Ranked by expected lane gold at 15:00."
     >
       <ul className="space-y-2">
         {rows.map((a) => {
           const o = a.open[0]
           return (
-            <li key={a.champion} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li
+              key={a.champion}
+              data-tip={tip(
+                `${o.champion} into ${a.champion}`,
+                `${o.edge_gold} gold ahead at 15:00, expected`,
+                `${unitCount(o.lane_games)} of ${o.champion} in the role`,
+                o.met.total > 0
+                  ? `Met: ${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
+                  : 'Never met',
+              )}
+              className="row-live -mx-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm px-1.5"
+            >
               <ChampionIcon name={a.champion} size={20} />
               <span>
                 Answer {name(a.team)}'s <strong className="font-semibold">{a.champion}</strong>
@@ -62,7 +75,8 @@ export function ComfortLeft({ l, name }: LedgerProps) {
       mark="crown"
       title="Which comfort picks are left?"
       aside={<Holds kind="next_game_in_list" />}
-      sub="Each player's pool champions (recent games, weighted); grey ones are locked, banned or picked"
+      lead="Grey: locked, banned or picked."
+      sub="Each player's pool champions: recent games, weighted."
     >
       <div className="grid gap-8 sm:grid-cols-2">
         {Object.entries(l.comfort_left).map(([team, players]) => (
@@ -77,7 +91,15 @@ export function ComfortLeft({ l, name }: LedgerProps) {
             </h3>
             <ul className="divide-y divide-border border-y border-border">
               {players.map((p) => (
-                <li key={p.player} className="flex items-center gap-3 py-1.5">
+                <li
+                  key={p.player}
+                  data-tip={tip(
+                    `${p.player}: ${p.left} left`,
+                    p.champions.length > 0 && `Open: ${p.champions.join(', ')}`,
+                    p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
+                  )}
+                  className="row-live flex items-center gap-3 py-1.5"
+                >
                   <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
                   <span className={cn('w-12 shrink-0 text-label', p.left <= 1 && 'text-negative')}>
                     {p.left} left
@@ -138,8 +160,14 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.map((o) => (
                       <li
                         key={o.champion}
-                        className="flex items-center gap-1.5"
-                        title={`${unitCount(o.lane_games)} in the role`}
+                        className="row-live flex items-center gap-1.5 rounded-sm"
+                        data-tip={tip(
+                          `${o.champion} into ${a.champion}: +${o.edge_gold} gold at 15:00`,
+                          `${unitCount(o.lane_games)} of ${o.champion} in the role`,
+                          o.met.total > 0
+                            ? `${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
+                            : 'Never met',
+                        )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
                         {o.champion} <span className="text-gold">+{o.edge_gold}</span>

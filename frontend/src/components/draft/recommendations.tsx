@@ -3,7 +3,7 @@ import { type PoolEffect, ROLES } from '@/lib/draft/series'
 import { ChampionIcon, LoadingArt, Spells } from '../shared/champion-icon'
 import { Share } from '../shared/share'
 import { RoleSplit } from './role-split'
-import { WhyText } from '../shared/why-text'
+import { WhyText, whyTip } from '../shared/why-text'
 
 export function Recommendations({
   b,
@@ -33,6 +33,7 @@ export function Recommendations({
         <button
           type="button"
           data-rec="top"
+          data-tip={whyTip(top)}
           onClick={() => onPick(top.champion, top.role)}
           className="row-live flex w-full gap-3 overflow-hidden rounded-lg border border-border bg-background p-2.5 text-left"
         >
@@ -81,6 +82,7 @@ export function Recommendations({
           <li key={`${x.champion}${x.role}`}>
             <button
               type="button"
+              data-tip={whyTip(x)}
               onClick={() => onPick(x.champion, x.role)}
               className="row-live flex w-full items-center gap-2.5 py-1.5 text-left"
             >

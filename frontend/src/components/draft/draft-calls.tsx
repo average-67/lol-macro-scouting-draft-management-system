@@ -1,6 +1,7 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
 import { solid, isSmall, rankOf, percent } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
 export function fearlessSentence(rows: BucketRow[]) {
@@ -39,11 +40,10 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
             return (
               <span
                 key={i}
-                title={
-                  empty
-                    ? 'Not open in this window'
-                    : `Game ${i + 1}: ${row.champion} in ${r.count} of ${r.total} games${isSmall(r) ? ' (few games)' : ''}`
-                }
+                data-tip={tip(
+                  `${row.champion}, game ${i + 1}`,
+                  empty ? 'Not open in this window' : `Taken in ${gamesLine(r)} where it was open`,
+                )}
                 className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
               >
                 {!empty && (

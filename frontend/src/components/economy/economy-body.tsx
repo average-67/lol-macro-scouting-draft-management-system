@@ -1,13 +1,14 @@
 import type { EconomyOut } from '@/api/generated'
-import { CompareBars } from '@/components/shared/compare-bars'
+import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { CheckpointLine } from '@/components/viz/checkpoint-line'
-import { solid, percent, xOfN } from '@/lib/stats/shapes'
-import { LaneBars } from './economy-charts'
+import { GREY_UNDER, isSmall, solid, percent, xOfN } from '@/lib/stats/shapes'
+import { gapLine, tip } from '@/lib/stats/tip'
+import { capitalise } from '@/lib/text/format'
 import { gold } from './gold'
 import { unitCount } from '@/lib/text/units'
 
@@ -45,52 +46,152 @@ function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
   )
 }
 
+const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
+  roles.flatMap((r) =>
+    r.gold_diff_15 === null
+      ? []
+      : [
+          {
+            key: r.role,
+            label: <span className="capitalize">{r.role}</span>,
+            value: r.gold_diff_15,
+            league: 0,
+            text: gold(r.gold_diff_15),
+            games: unitCount(r.games),
+            small: r.games < GREY_UNDER,
+            tip: tip(
+              `${capitalise(r.role)} lane`,
+              `${gold(r.gold_diff_15)} gold on the lane opponent at 15:00`,
+              `Mean of ${unitCount(r.games)}`,
+            ),
+          },
+        ],
+  )
+
+const farmGaps = (players: EconomyOut['players']): GapItem[] =>
+  players.flatMap((p) => {
+    const { cs_per_min_15: own, league_cs_per_min_15: league } = p
+    if (own === null || league === null) return []
+    const cs = (v: number) => v.toFixed(1)
+    return [
+      {
+        key: p.role,
+        label: (
+          <>
+            {p.name} <span className="text-muted-foreground capitalize">{p.role}</span>
+          </>
+        ),
+        value: own,
+        league,
+        text: cs(own),
+        leagueText: cs(league),
+        games: unitCount(p.games),
+        small: p.games < GREY_UNDER,
+        tip: tip(
+          `${p.name}: ${cs(own)} creeps a minute at 15:00`,
+          gapLine(own, league, cs),
+          `Mean of ${unitCount(p.games)}`,
+        ),
+      },
+    ]
+  })
+
+function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyOut): GapItem[] {
+  const rows = [
+    wards && {
+      key: 'wards',
+      name: 'Control wards bought, per minute',
+      value: wards.buys_per_min,
+      league: wards.league_buys_per_min,
+      games: wards.games,
+      kind: wards.kind ?? ('control_wards' as const),
+    },
+    plates && {
+      key: 'plates',
+      name: 'Turret plates before 14:00, per game',
+      value: plates.plates_per_game,
+      league: plates.league_plates_per_game,
+      games: plates.games,
+      kind: plates.kind ?? ('outer_plates' as const),
+    },
+  ]
+  const two = (v: number) => v.toFixed(2)
+  return rows.flatMap((x) =>
+    !x || x.value === null || x.league === null
+      ? []
+      : [
+          {
+            key: x.key,
+            label: (
+              <>
+                {x.name} <Holds kind={x.kind} />
+              </>
+            ),
+            value: x.value,
+            league: x.league,
+            text: two(x.value),
+            leagueText: two(x.league),
+            games: xOfN(x.games),
+            small: isSmall(x.games),
+            tip: tip(`${x.name}: ${two(x.value)}`, gapLine(x.value, x.league, two), xOfN(x.games)),
+          },
+        ],
+  )
+}
+
 function EconomyBlocks({ e }: { e: EconomyOut }) {
-  const { control_wards: wards, outer_plates: plates } = e
+  const extra = wardsAndPlates(e)
   return (
     <Grid2>
       <Block
         mark="gold"
         title="Which lane wins gold?"
-        sub="Mean gold against the opposing laner at 15:00; the games are those with a value"
+        lead="Right of the line: ahead of the lane opponent at 15:00."
+        sub="Mean gold against the opposing laner at 15:00, over the games with a value."
       >
-        <LaneBars roles={e.roles} />
+        <GapList name="even" least={200} items={laneGaps(e.roles)} />
       </Block>
       <Block
         mark="sword"
         title="Who farms more than the league?"
         aside={<Holds kind="cs15" />}
-        sub="Creep score per minute at 15:00, each role's main player; roles with under 2 games are left out"
+        lead="Creeps a minute. Right of the line: more than the league in the role."
+        sub="Creep score per minute at 15:00, each role's main player. Roles with under 2 games are left out."
       >
-        <ul className="space-y-4">
-          {e.players.map((p) =>
-            p.cs_per_min_15 === null || p.league_cs_per_min_15 === null ? null : (
-              <CompareBars
-                key={p.role}
-                name={
-                  <>
-                    <span className="capitalize">{p.role}</span>, {p.name}
-                  </>
-                }
-                them={p.cs_per_min_15}
-                league={p.league_cs_per_min_15}
-                fmt={(v) => v.toFixed(1)}
-                n={unitCount(p.games)}
-              />
-            ),
-          )}
-        </ul>
+        <GapList items={farmGaps(e.players)} />
       </Block>
+      {e.ladder.length > 0 && (
+        <Block
+          mark="gold"
+          title="How does their gold lead grow?"
+          aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
+          lead="Solid: them. Dashed: the league. Point at a dot for its games."
+          sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
+        >
+          <Ladder ladder={e.ladder} />
+        </Block>
+      )}
+      {extra.length > 0 && (
+        <Block
+          mark="ward"
+          title="Do they buy more wards and take more plates?"
+          lead="Right of the line: more than the league."
+          sub="Averages over the games with a value. Plates are one number for all three lanes."
+        >
+          <GapList items={extra} />
+        </Block>
+      )}
       {e.players.some((p) => p.levels?.length) && (
         <Block
           mark="level"
           title="Who levels early?"
-          sub="Median time each role's main player reaches the level, over the games they did. The white line is the league in the role: left of it is earlier, right is later"
+          lead="Left of the line: earlier than the league in the role."
+          sub="Median time each role's main player reaches the level, over the games they did."
         >
           <LevelTimes
             label="Level times by player"
             rows={e.players.map((p) => ({
-              key: p.role,
+              key: p.name,
               name: (
                 <>
                   <span className="font-medium">{p.name}</span>{' '}
@@ -102,52 +203,6 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
               levels: p.levels ?? [],
             }))}
           />
-        </Block>
-      )}
-      {e.ladder.length > 0 && (
-        <Block
-          mark="gold"
-          title="How does their gold lead grow?"
-          aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-          sub="Mean gold lead at each checkpoint beside the league's; checkpoints under 2 games are left out"
-        >
-          <Ladder ladder={e.ladder} />
-        </Block>
-      )}
-      {wards && wards.buys_per_min !== null && wards.league_buys_per_min !== null && (
-        <Block
-          mark="ward"
-          title="Do they buy control wards?"
-          aside={<Holds kind={wards.kind ?? 'control_wards'} />}
-          sub="Bought per minute, beside the league's"
-        >
-          <ul className="space-y-4">
-            <CompareBars
-              name="Control wards bought per minute"
-              them={wards.buys_per_min}
-              league={wards.league_buys_per_min}
-              fmt={(v) => v.toFixed(2)}
-              n={xOfN(wards.games)}
-            />
-          </ul>
-        </Block>
-      )}
-      {plates && plates.plates_per_game !== null && plates.league_plates_per_game !== null && (
-        <Block
-          mark="turret"
-          title="How many plates do they take?"
-          aside={<Holds kind={plates.kind ?? 'outer_plates'} />}
-          sub="One number for all three lanes, beside the league's; the games are those with a value"
-        >
-          <ul className="space-y-4">
-            <CompareBars
-              name="Outer-turret plates before 14:00, per game"
-              them={plates.plates_per_game}
-              league={plates.league_plates_per_game}
-              fmt={(v) => v.toFixed(2)}
-              n={xOfN(plates.games)}
-            />
-          </ul>
         </Block>
       )}
     </Grid2>

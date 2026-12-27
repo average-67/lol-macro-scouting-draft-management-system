@@ -31,7 +31,8 @@ export function BanImpact({
       mark="ban"
       title={`Which ban hurts ${name} most?`}
       aside={<Holds kind="ban_impact" />}
-      sub="Games won when the champion was banned against them, beside games won when it stayed open"
+      lead="The bigger the drop from open to banned, the more the ban hurts."
+      sub="Games won when the champion was banned against them, beside games won when it stayed open."
     >
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />

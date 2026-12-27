@@ -23,7 +23,7 @@ test('answers the two questions about the opponent before the board', async ({ p
   const asked = [
     'How does Team Liquid draft?',
     'How does it change from game 1 to 5?',
-    'Draft the series against Team Liquid',
+    'How would a series against Team Liquid go?',
   ]
   expect(heads.slice(0, 3).map((h, i) => h.startsWith(asked[i]))).toEqual(asked.map(() => true))
   const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })

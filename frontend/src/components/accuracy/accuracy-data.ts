@@ -9,14 +9,14 @@ export const unitOf = (r: CallRow, on?: string) => on ?? r.sample_unit ?? 'tries
 export const shown = (r: AccuracyRow) => r.result !== 'too_few_games'
 
 export const TABS = [
-  { key: 'draft', label: 'Draft', to: '/teams/$team/draft' },
-  { key: 'players', label: 'Players', to: '/teams/$team/players' },
-  { key: 'champions', label: 'Champions', to: '/teams/$team/champions' },
-  { key: 'items', label: 'Items', to: '/teams/$team/items' },
-  { key: 'economy', label: 'Economy', to: '/teams/$team/economy' },
-  { key: 'objectives', label: 'Objectives', to: '/teams/$team/objectives' },
-  { key: 'maps', label: 'Vision and fights', to: '/teams/$team/maps' },
-  { key: 'matchup', label: 'Head to head', to: '/teams/$team/matchup' },
+  { key: 'draft', mark: 'ban', label: 'Draft', to: '/teams/$team/draft' },
+  { key: 'players', mark: 'level', label: 'Players', to: '/teams/$team/players' },
+  { key: 'champions', mark: 'crown', label: 'Champions', to: '/teams/$team/champions' },
+  { key: 'items', mark: 'potion', label: 'Items', to: '/teams/$team/items' },
+  { key: 'economy', mark: 'gold', label: 'Economy', to: '/teams/$team/economy' },
+  { key: 'objectives', mark: 'dragon', label: 'Objectives', to: '/teams/$team/objectives' },
+  { key: 'maps', mark: 'ward', label: 'Vision and fights', to: '/teams/$team/maps' },
+  { key: 'matchup', mark: 'sword', label: 'Head to head', to: '/teams/$team/matchup' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 

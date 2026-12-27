@@ -27,13 +27,15 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: Repea
   ] as const
   return (
     <Block
+      mark="crown"
       title={title}
       aside={
         <span className="xn">
           {windowLabel(h.window)}, {unitCount(h.games)}
         </span>
       }
-      sub="Picks, bans and first picks in at least 2 games; the tick is the league"
+      lead="Bar past the line: more often than the league."
+      sub="Picks, bans and first picks in at least 2 games."
     >
       <div className="grid gap-4 lg:grid-cols-3">
         {groups

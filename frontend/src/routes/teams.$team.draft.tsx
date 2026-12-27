@@ -90,7 +90,13 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
       ) : (
         <Status pending={q.isPending} res={q.data} />
       )}
-      <Block className="mt-(--g)" title={`Draft the series against ${name(them)}`}>
+      <Block
+        className="mt-(--g)"
+        mark="sword"
+        title={`How would a series against ${name(them)} go?`}
+        lead="Set the sides, then ban and pick on the board below."
+        sub="Champions picked in one game are locked for both teams in the next: Fearless draft."
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
           <SeriesControls s={s} sides={sides} />
         </div>

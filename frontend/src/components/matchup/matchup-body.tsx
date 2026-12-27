@@ -108,7 +108,8 @@ export function MatchupBody(props: BodyProps) {
           mark="ban"
           title={`What will ${team} ban first?`}
           aside={<Holds kind="ban_in_list" />}
-          sub="Likeliest bans at the first step, from their latest drafts, not the chosen window"
+          lead="Likeliest first, each with its reasons."
+          sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
           <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
         </Block>
@@ -116,19 +117,27 @@ export function MatchupBody(props: BodyProps) {
           mark="crown"
           title={`What will ${team} pick first?`}
           aside={<Holds kind="pick_first" />}
-          sub="Likeliest first picks over all five roles, from their latest drafts, not the chosen window"
+          lead="Likeliest first, each with its reasons."
+          sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >
           <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
         </Block>
-        <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
         <LinesBlock slugs={slugs} names={{ team, opponent }} window={window} gone={gone} />
       </Grid2>
       <Grid2>
+        <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
         <SideByGame m={m} opponent={opponent} />
         <ComfortPools m={m} team={team} opponent={opponent} />
       </Grid2>
       {m.head_to_head && (
-        <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} slugs={slugs} />
+        <Meetings
+          h={m.head_to_head}
+          win={m.win}
+          team={team}
+          opponent={opponent}
+          slugs={slugs}
+          window={window}
+        />
       )}
     </>
   )

@@ -1,5 +1,6 @@
 import type { Share, Turret } from '@/api/generated'
-import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { TURRET } from './objective-data'
 
@@ -50,14 +51,13 @@ export function Timeline({ turrets }: { turrets: Turret[] }) {
             sec != null &&
             r.total > 0 && (
               <circle
+                data-tip={tip(`${TURRET(t.turret)}: ${label} at ${clock(sec)}`, gamesLine(r))}
                 cx={x(sec)}
                 cy={cy}
                 r={5}
                 className={hollow ? `fill-card ${cls}` : cls}
                 strokeWidth={hollow ? 2 : 0}
-              >
-                <title>{`${TURRET(t.turret)}: ${label} at ${clock(sec)}, ${xOfN(r)}${isSmall(r) ? ', few games' : ''}`}</title>
-              </circle>
+              />
             )
           return (
             <g key={t.turret} opacity={isSmall(t.took) ? 0.6 : 1}>

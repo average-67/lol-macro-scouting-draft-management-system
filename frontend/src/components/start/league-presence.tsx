@@ -4,11 +4,10 @@ import { ok } from '@/lib/query/api'
 import { RankedList } from '../viz/ranked-list'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
+import { Select } from '@/components/filters/filter-panel'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/count'
 import { unitCount } from '@/lib/text/units'
-
-const SELECT = 'rounded-md border border-border bg-background px-2 py-1 text-label'
 
 /** The team's leagues from /filters, most games first; only when it has none, the first word of its events' slugs ("lec-spring-2026"), upper case. */
 export const leaguesOf = (leagues: { value: string }[], events: { value: string }[] = []) =>
@@ -35,50 +34,41 @@ export function LeaguePresence({ team }: { team: string }) {
   return (
     <Block
       mark="crown"
-      title="What the league picks and bans"
-      sub={
-        <span className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5">
-            League
-            <select className={SELECT} value={chosen} onChange={(e) => setLeague(e.target.value)}>
-              <option value="">All leagues</option>
-              {leagues.map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            Patch
-            <select className={SELECT} value={patch} onChange={(e) => setPatch(e.target.value)}>
-              <option value="">All patches</option>
-              {(f?.patches ?? []).map((v) => (
-                <option key={v.value}>{v.value}</option>
-              ))}
-            </select>
-          </label>
-        </span>
-      }
+      title="What does the league pick and ban?"
+      lead="The six champions seen most, picked or banned."
+      sub="Every game of the league and patch chosen here, not only their own."
     >
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Select
+          label="League"
+          any="All leagues"
+          value={chosen}
+          options={leagues.map((l) => ({ value: l, label: l }))}
+          onChange={setLeague}
+        />
+        <Select
+          label="Patch"
+          any="All patches"
+          value={patch}
+          options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
+          onChange={setPatch}
+        />
+      </div>
       {!p || p.games === 0 ? (
         <p className="text-muted-foreground">{q.isPending ? 'Loading' : NONE}</p>
       ) : (
-        <>
-          <RankedList
-            label="Picked in the league"
-            hl={pick}
-            onPick={toggle}
-            items={rows.map((c) => ({
-              key: c.champion,
-              label: c.champion,
-              icon: <ChampionIcon name={c.champion} size={24} />,
-              share: games(c.picked),
-              tags: [`banned in ${c.banned} of ${unitCount(p.games)}`],
-            }))}
-          />
-          <p className="mt-3 text-label text-faint">
-            Six most present, out of {p.games} league {p.games === 1 ? 'game' : 'games'}.
-          </p>
-        </>
+        <RankedList
+          label="Picked in the league"
+          hl={pick}
+          onPick={toggle}
+          items={rows.map((c) => ({
+            key: c.champion,
+            label: c.champion,
+            icon: <ChampionIcon name={c.champion} size={24} />,
+            share: games(c.picked),
+            tags: [`banned in ${c.banned} of ${unitCount(p.games)}`],
+          }))}
+        />
       )}
     </Block>
   )

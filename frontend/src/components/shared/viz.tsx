@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import type { Share } from '@/api/generated'
 import { isSmall, pct, xOfN } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { Glyph } from './glyph'
-import { Tip } from './hint'
 import { Share as ShareText } from './share'
 import { Card } from '@/components/ui/card'
 
@@ -40,7 +40,15 @@ export function Kpi({
   const delta = lg !== undefined && !small ? Math.round(pct(rate)) - Math.round(lg) : undefined
   const empty = rate.total === 0
   return (
-    <Card className="shadow-1 p-4">
+    <Card
+      data-tip={tip(
+        typeof label === 'string' ? label : 'All games',
+        gamesLine(rate, unit),
+        againstLine(rate, league ?? lg, name === 'league' ? 'the league' : name, unit),
+        typeof note === 'string' && note,
+      )}
+      className="row-live p-4 shadow-1"
+    >
       <div className="flex min-h-6 items-start justify-between gap-2 text-label text-muted-foreground">
         {label}
         {mark && <Glyph name={mark} className="size-6 shrink-0 text-brand" />}
@@ -68,9 +76,7 @@ export function Kpi({
           />
         )}
         {lg !== undefined && (
-          <Tip tip={delta === undefined ? `${name} ${Math.round(lg)}%` : undefined}>
-            <span className="absolute -top-1 h-3 w-0.5 bg-foreground" style={{ left: `${lg}%` }} />
-          </Tip>
+          <span className="absolute -top-1 h-3 w-0.5 bg-foreground" style={{ left: `${lg}%` }} />
         )}
       </div>
       <div className="mt-2 text-label text-faint">

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { clock } from './format'
 import type { Share } from '@/api/generated'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 
 export type TimelineMark = { label: string; seconds: number; sample: Share; icon?: ReactNode }
 
@@ -59,7 +60,10 @@ export function TimelineStrip({
         {marks.map((m) => {
           const text = `${m.label}: ${clock(m.seconds)}, ${xOfN(m.sample, unit)}`
           return (
-            <g key={m.label}>
+            <g
+              key={m.label}
+              data-tip={tip(`${m.label}: ${clock(m.seconds)}`, xOfN(m.sample, unit))}
+            >
               {m.icon && (
                 <foreignObject x={px(m.seconds) - 8} y={0} width={16} height={16}>
                   {m.icon}
@@ -84,9 +88,7 @@ export function TimelineStrip({
                 r={5}
                 fill="var(--chart-1)"
                 opacity={isSmall(m.sample) ? 0.4 : 1}
-              >
-                <title>{text}</title>
-              </circle>
+              />
             </g>
           )
         })}

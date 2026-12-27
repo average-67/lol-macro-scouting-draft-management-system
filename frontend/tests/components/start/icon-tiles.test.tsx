@@ -32,13 +32,15 @@ describe('IconTiles', () => {
     )
     expect(screen.getByLabelText('Filter by Ahri')).toBeTruthy()
     expect(screen.getByText('12 of 20')).toBeTruthy()
-    expect(
-      screen.getByTitle(/Ahri: 60%, 12 of 20 games. League 100 of 1000 games \(10%\)/),
-    ).toBeTruthy()
+    const [ahri, jax] = screen.getAllByRole('listitem')
+    expect(ahri.dataset.tip).toBe(
+      'Ahri\nPicked in 12 of 20 games, 60%\n50 points more than the league (10%, 1000 games)',
+    )
     expect(asked).toEqual([
       { champion: 'Ahri', how: 'picked' },
       { champion: 'Jax', how: 'banned_against' },
     ])
-    expect(screen.getByTitle(/Jax: 2 of 5 games/).className).toContain('text-muted-foreground')
+    expect(jax.dataset.tip).toBe('Jax\nBanned against them in 2 of 5 games, few games')
+    expect(jax.className).toContain('text-muted-foreground')
   })
 })

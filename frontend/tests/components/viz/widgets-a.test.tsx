@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { isSmall, GREY_UNDER, pct, xOfN } from '@/lib/stats/shapes'
 import { PairedBars } from '@/components/viz/paired-bars'
 import { RankedList } from '@/components/viz/ranked-list'
-import { Waffle } from '@/components/viz/waffle'
 
 const s = (count: number, total: number) => ({ count, total })
 
@@ -46,14 +45,5 @@ describe('PairedBars', () => {
     )
     expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
     expect(screen.getByText(/10 of 16 games \(63%\)/)).toBeTruthy()
-  })
-})
-
-describe('Waffle', () => {
-  it('fills x of n squares', () => {
-    const { container } = render(<Waffle label="Won" share={s(3, 5)} />)
-    expect(container.querySelectorAll('[data-filled]')).toHaveLength(3)
-    expect(screen.getByRole('img', { name: 'Won: 3 of 5 games' })).toBeTruthy()
-    expect(container.firstElementChild?.className).toContain('text-muted-foreground')
   })
 })

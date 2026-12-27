@@ -1,6 +1,7 @@
 import type { Share } from '@/api/generated'
 import { pct } from '@/lib/stats/shapes'
 import { greyClass, shareText } from '@/lib/stats/count'
+import { gamesLine, tip } from '@/lib/stats/tip'
 
 export type PairedRow = { key: string; label: string; with: Share; without: Share }
 
@@ -32,7 +33,15 @@ export function PairedBars({
   return (
     <ul aria-label={label} className="grid gap-4">
       {rows.map((r) => (
-        <li key={r.key} className="grid gap-1">
+        <li
+          key={r.key}
+          data-tip={tip(
+            r.label,
+            `${withLabel}: ${gamesLine(r.with, unit)}`,
+            `${withoutLabel}: ${gamesLine(r.without, unit)}`,
+          )}
+          className="row-live -m-1.5 grid gap-1 rounded-sm p-1.5"
+        >
           <span>{r.label}</span>
           <span className={`grid gap-1 ${greyClass(r.with)}`}>
             <Bar name={withLabel} s={r.with} unit={unit} tone="bg-primary" />

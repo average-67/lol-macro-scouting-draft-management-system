@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table'
 import { usePick } from '@/hooks/use-pick'
 import { isSmall } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { TraitList } from './trait-list'
 
@@ -59,6 +60,12 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
           {list.slice(0, 5).map((c) => (
             <TableRow
               key={c.champion}
+              data-tip={tip(
+                `${player} on ${c.champion}`,
+                `Played in ${gamesLine(c.games)}`,
+                `Won ${gamesLine(c.won)}`,
+                !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
+              )}
               className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
             >
               <TableCell>

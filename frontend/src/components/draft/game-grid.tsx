@@ -1,8 +1,9 @@
 import type { Option, Share } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { TableWrap } from '@/components/shared/viz'
-import { greyClass, shareText } from '@/lib/stats/count'
+import { greyClass } from '@/lib/stats/count'
 import { solid } from '@/lib/stats/shapes'
+import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 export type Entry = { champion: string; share: Share; fresh?: boolean }
@@ -37,8 +38,15 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
       {list.map((e) => (
         <li
           key={e.champion}
-          title={`${e.champion}: ${shareText(e.share)}${e.fresh ? ', new in this game' : ''}`}
-          className={cn('grid justify-items-center gap-0.5', greyClass(e.share))}
+          data-tip={tip(
+            e.champion,
+            gamesLine(e.share),
+            e.fresh && 'New in this game of the series',
+          )}
+          className={cn(
+            'row-live grid justify-items-center gap-0.5 rounded-sm',
+            greyClass(e.share),
+          )}
         >
           <ChampionIcon
             name={e.champion}

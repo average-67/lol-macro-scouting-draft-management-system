@@ -1,5 +1,6 @@
 import type { Share } from '@/api/generated'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 
 export type LinePoint = { label: string; value: number; sample?: Share }
 export type LineSeries = { name: string; points: LinePoint[]; kind: 'team' | 'base' }
@@ -49,9 +50,15 @@ export function LineCore({
           s.points.map((p, i) => {
             const small = p.sample ? isSmall(p.sample) : false
             const text = `${s.name}, ${p.label}: ${p.value}${unit}${p.sample ? `, ${xOfN(p.sample, sampleUnit)}` : ''}`
+            const base = s.kind === 'team' && series.find((x) => x.kind === 'base')?.points[i]
             return (
               <circle
                 key={`${s.name}-${i}`}
+                data-tip={tip(
+                  `${s.name}, ${p.label}: ${p.value}${unit}`,
+                  p.sample && xOfN(p.sample, sampleUnit),
+                  base && `League ${base.value}${unit}`,
+                )}
                 tabIndex={0}
                 role="img"
                 aria-label={text}
@@ -60,9 +67,9 @@ export function LineCore({
                 r={4}
                 fill={s.kind === 'team' ? 'var(--chart-1)' : 'var(--chart-2)'}
                 opacity={small ? 0.4 : 1}
-              >
-                <title>{text}</title>
-              </circle>
+                stroke="transparent"
+                strokeWidth={12}
+              />
             )
           }),
         )}

@@ -7,8 +7,9 @@ import { Share } from '@/components/shared/share'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
+import { GamesOf } from '@/hooks/use-history-games'
 import { RankedList } from '@/components/viz/ranked-list'
-import { WhyText } from '@/components/shared/why-text'
+import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
@@ -37,7 +38,8 @@ export function Options({ options, pending, res }: OptionsProps) {
       {options.map((o) => (
         <li
           key={`${o.champion}${o.role}`}
-          className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
+          data-tip={whyTip(o)}
+          className="row-live -mx-1.5 flex items-start gap-3 rounded-sm px-1.5 py-2"
         >
           <PickIcon kind="champion" name={o.champion} size={32} />
           <div className="min-w-0 flex-1">
@@ -65,7 +67,8 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
     <Block
       mark="sword"
       title={`How do ${opponent}'s side and pick order shift by game?`}
-      sub="Over every series of theirs in this window"
+      lead="Stronger colour: more of those games."
+      sub="Over every series of theirs in this window."
     >
       <table className="w-full border-separate border-spacing-0.5">
         <thead>
@@ -103,7 +106,8 @@ export function ComfortPools({ m, team, opponent }: Pair) {
     <Block
       mark="ban"
       title={`Can bans empty ${opponent}'s comfort pools?`}
-      sub="A player's pool is their recent champions, weighted. Listed first: players with at most one of them still open. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
+      lead="Lit: still open. Players with one champion left or none come first."
+      sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
     >
       {m.empty_pools.length === 0 ? (
         <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
@@ -136,12 +140,14 @@ export function Meetings({
   team,
   opponent,
   slugs,
+  window,
 }: {
   h: NonNullable<MatchupOut['head_to_head']>
   win?: MatchupOut['win']
   team: string
   opponent: string
-  slugs: { opponent: string }
+  slugs: { team: string; opponent: string }
+  window: string
 }) {
   const vs = slugs.opponent
   const side = (rate: ShareValue, on: 'blue' | 'red') => (
@@ -155,9 +161,11 @@ export function Meetings({
   return (
     <Block
       className="mt-(--g)"
-      title="Their meetings"
+      mark="sword"
+      title="How did their meetings go?"
+      lead="Click a count to see the games."
       aside={<Holds kind={h.kind ?? 'head_to_head'} />}
-      sub="Games in this window, from the scouted team's side"
+      sub="Games in this window, from the scouted team's side."
     >
       <p>
         {team} won {side(h.blue, 'blue')} on blue and {side(h.red, 'red')} on red.
@@ -169,8 +177,18 @@ export function Meetings({
         )}
       </p>
       <div className="mt-4 grid gap-8 sm:grid-cols-2">
-        <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />
-        <Counts title={`${opponent} picks against ${team}`} rows={h.opponent_picks} />
+        <Counts
+          title={`${team} picks against ${opponent}`}
+          rows={h.team_picks}
+          opponent={slugs.opponent}
+        />
+        <GamesOf value={{ team: slugs.opponent, window }}>
+          <Counts
+            title={`${opponent} picks against ${team}`}
+            rows={h.opponent_picks}
+            opponent={slugs.team}
+          />
+        </GamesOf>
       </div>
     </Block>
   )

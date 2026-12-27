@@ -3,9 +3,8 @@ import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
-import { Block, type Line } from '@/components/shared/layout'
+import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import {
@@ -137,18 +136,6 @@ export function Body({
         lines={areaLines(rows, kind.noun)}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
-      <KpiStrip>
-        {rows.map((r) => (
-          <Kpi
-            key={r.area}
-            label={`${AREA_LABEL[r.area]}`}
-            rate={r.rate}
-            leaguePct={r.league}
-            note={`Share of their ${kind.noun}`}
-            unit={kind.noun}
-          />
-        ))}
-      </KpiStrip>
       <Block
         className="mt-(--g)"
         mark="ward"
@@ -194,22 +181,22 @@ export function Body({
           />
         </div>
       </Block>
-      <Minutes m={m} noun={kind.noun} phase={phase} />
-      <div className="mt-(--g) grid items-stretch gap-(--g) xl:grid-cols-2">
+      <Grid2>
         <AreaShares rows={rows} noun={kind.noun} area={area} onArea={setArea} />
-        <BusiestCells
-          cells={listed}
-          league={leagueById}
-          games={m.team_games}
-          grid={grid}
-          noun={kind.noun}
-          area={area}
-          pinned={pinned}
-          hover={hover}
-          onHover={setHover}
-          onPin={pin}
-        />
-      </div>
+        <Minutes m={m} noun={kind.noun} phase={phase} />
+      </Grid2>
+      <BusiestCells
+        cells={listed}
+        league={leagueById}
+        games={m.team_games}
+        grid={grid}
+        noun={kind.noun}
+        area={area}
+        pinned={pinned}
+        hover={hover}
+        onHover={setHover}
+        onPin={pin}
+      />
     </>
   )
 }

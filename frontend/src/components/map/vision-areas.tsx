@@ -1,6 +1,5 @@
-import { pct } from '@/lib/stats/shapes'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
+import { BarList } from '@/components/shared/bars'
 import { Limited, TableWrap } from '@/components/shared/viz'
 import {
   Table,
@@ -11,6 +10,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { type Area, areaOf } from '@/lib/map/areas'
+import { gapLine, tip } from '@/lib/stats/tip'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import type { Cell } from './map-explorer'
 import { AREA_LABEL, type AreaRow } from './vision-data'
@@ -30,41 +31,20 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Which area do they favour?"
-      sub={`Share of their ${noun} by area; the tick is the league's share. Click an area to filter the map and the list.`}
+      lead="Bar past the line: more than the league. Click one to filter the map."
+      sub={`Share of their ${noun} by area of the map.`}
     >
-      <ul className="space-y-2.5">
-        {rows.map((r) => (
-          <li key={r.area}>
-            <button
-              type="button"
-              aria-pressed={area === r.area}
-              onClick={() => onArea(area === r.area ? null : r.area)}
-              className={`grid w-full grid-cols-[minmax(0,8rem)_1fr_11rem] items-center gap-3 rounded-md px-1 py-0.5 text-left hover:bg-accent max-sm:grid-cols-[minmax(0,7.5rem)_1fr_6.5rem] max-sm:gap-x-2 ${area === r.area ? 'bg-accent' : ''}`}
-            >
-              <span>{AREA_LABEL[r.area]}</span>
-              <span className="relative h-2 rounded-[2px] bg-track">
-                <span
-                  className="absolute inset-y-0 left-0 bg-chart-1"
-                  style={{ width: `${pct(r.rate)}%` }}
-                />
-                {r.league !== undefined && (
-                  <span
-                    className="absolute -top-1 h-4 w-0.5 bg-foreground"
-                    style={{ left: `${r.league}%` }}
-                    title={`League ${Math.round(r.league)}%`}
-                  />
-                )}
-              </span>
-              <Share
-                share={r.rate}
-                unit={noun}
-                className="text-right max-sm:whitespace-normal max-sm:[&_.xn]:inline-block"
-                percent
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <BarList
+        unit={noun}
+        hl={area ?? undefined}
+        onPick={(a) => onArea(a === area ? null : (a as Area))}
+        items={rows.map((r) => ({
+          key: r.area,
+          label: AREA_LABEL[r.area],
+          share: r.rate,
+          ref: r.league,
+        }))}
+      />
     </Block>
   )
 }
@@ -95,15 +75,22 @@ export function BusiestCells({
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
   return (
     <Block
+      className="mt-(--g)"
+      mark="ward"
       title="Where exactly?"
-      sub={`Busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}${pinned !== null ? ', pinned cell only (click it again to clear)' : ''}. Hover a row to light its cell on both maps.`}
+      lead={
+        pinned !== null
+          ? 'Pinned cell only. Click it again to clear.'
+          : 'Point at a row to light its cell on both maps, click to pin it.'
+      }
+      sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
       <TableWrap label="Busiest cells table">
         <Table className="min-w-[420px]">
           <TableHeader>
             <TableRow>
               <TableHead>Area</TableHead>
-              <TableHead title="Across from the left edge and down from the top of the map image">
+              <TableHead data-tip="Across from the left edge and down from the top of the map">
                 Cell, % across and down
               </TableHead>
               <TableHead className="text-right">{noun} / games</TableHead>
@@ -117,6 +104,13 @@ export function BusiestCells({
               {(c, i) => (
                 <TableRow
                   key={c.id}
+                  data-tip={tip(
+                    name(c),
+                    `${c.count} ${noun} in ${unitCount(games)}, ${c.perGame.toFixed(2)} a game`,
+                    league.get(c.id) &&
+                      gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
+                    `Blue side ${c.bySide.blue}, red side ${c.bySide.red}`,
+                  )}
                   className={cn(
                     'row-live h-9 cursor-pointer',
                     (c.id === pinned || c.id === hover) && 'bg-accent',
