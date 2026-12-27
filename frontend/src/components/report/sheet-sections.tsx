@@ -6,7 +6,7 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { Glyph } from '@/components/shared/glyph'
 import { EditorCtx } from './dnd'
 import { Tendencies, Tile, type TileLook, Tiles } from './report'
-import { Ed, KeptTile, TileList } from './kept'
+import { Ed, KeptTile, SheetTitle, TileList } from './kept'
 
 export type SheetBlock = {
   id: string
@@ -62,7 +62,7 @@ function Section({ title, none, tall, children }: SectionProps) {
   if (!children && !editing) return null
   return (
     <div className={tall ? 'rp-block rp-tall' : 'rp-block'}>
-      <Ed k="title" text={title} as="h2" className="rp-h2" />
+      <SheetTitle text={title} />
       {children || <Ed k="none" text={none} as="p" className="mt-3 text-muted-foreground" />}
     </div>
   )

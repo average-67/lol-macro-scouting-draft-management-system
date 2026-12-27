@@ -80,7 +80,11 @@ function DraftSeries({ sides, habits, window }: DraftSeriesProps) {
   const theirs = ok(q.data)
   return (
     <>
-      <PageHead answer={habits} filters={['window']} />
+      <PageHead
+        answer={habits}
+        filters={['window']}
+        sub={`How ${name(them)} drafts, then a board to plan every game of the series.`}
+      />
       {theirs ? (
         <ReadDraft h={theirs} team={them} name={name(them)} />
       ) : (

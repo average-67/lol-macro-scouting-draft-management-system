@@ -9,7 +9,7 @@ export const APP = {
   resultsOnly: 'Results and drafts only',
   noDetail: 'gold, items or wards',
   tagline: 'League of Legends scouting for esports coaches.',
-  darkPage: { paper: '#0a1428', text: '#a7b0bc', line: '#3c4a60' },
+  darkPage: { paper: '#0b0b0d', text: '#a3aab4', line: '#3a3f48' },
   sibling: {
     name: 'Vantage',
     label: 'Vantage, for VALORANT',

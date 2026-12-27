@@ -23,3 +23,14 @@ export const GLYPHS = {
 } as const
 
 export type GlyphName = keyof typeof GLYPHS
+
+/** The mark before each section title of the match report. */
+export const SHEET_MARKS: Record<string, GlyphName | undefined> = {
+  tendencies: 'sword',
+  lineup: 'crown',
+  plan: 'ban',
+  series: 'potion',
+  objectives: 'dragon',
+  'head-to-head': 'turret',
+  held: 'level',
+}
