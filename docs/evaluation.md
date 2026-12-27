@@ -14,37 +14,37 @@ instead_in_list scores the ledger's 3 `instead` picks: each pick by a player wit
 
 | Season | Test | Phase | Lists | Shown | Ours | League list | Team's last 15 games |
 | -- | -- | -- | -- | -- | -- | -- | -- |
-| 2025 | ban_in_list | 1 | all | 5 | 7646/12468 (60%-62%) | 6011/12468 | 5256/12468 |
-| 2025 | ban_in_list | 2 | all | 5 | 3875/8307 (45%-48%) | 2136/8307 | 1941/8307 |
-| 2025 | ban_names_gone | 1 | all | 5 | 42167/62340 (67%-69%) | 41763/62340 | 31950/62340 |
-| 2025 | ban_names_gone | 2 | all | 5 | 18023/41560 (43%-44%) | 12273/41560 | 9972/41560 |
-| 2025 | instead_in_list | - | all | 3 | 10562/16822 (62%-64%) | 9722/16822 | - |
-| 2025 | next_game_in_list | - | all | 10 | 9876/11581 (85%-86%) | 8531/11581 | - |
-| 2025 | pick_first | 1 | all | 1 | 4732/12419 (37%-39%) | 3558/12419 | 3274/12419 |
-| 2025 | pick_first | 2 | all | 1 | 2274/8284 (26%-28%) | 1881/8284 | 1867/8284 |
-| 2025 | pick_in_list | 1 | all | 5 | 10409/12419 (83%-85%) | 9401/12419 | 9176/12419 |
-| 2025 | pick_in_list | 1 | open | 5 | 4089/5324 (76%-78%) | - | - |
-| 2025 | pick_in_list | 1 | sure | 5 | 1057/1116 (93%-96%) | - | - |
-| 2025 | pick_in_list | 2 | all | 5 | 6111/8284 (73%-75%) | 5669/8284 | 5541/8284 |
-| 2025 | pick_in_list | 2 | open | 5 | 2312/3582 (63%-66%) | - | - |
-| 2025 | pick_in_list | 2 | sure | 5 | 725/801 (88%-93%) | - | - |
-| 2025 | role_first | 1 | all | 1 | 5689/12419 (45%-47%) | - | - |
-| 2025 | role_first | 2 | all | 1 | 7310/8284 (88%-89%) | - | - |
-| 2026 | ban_in_list | 1 | all | 5 | 23541/38574 (60%-62%) | 18624/38574 | 17124/38574 |
-| 2026 | ban_in_list | 2 | all | 5 | 11041/25715 (42%-44%) | 5030/25715 | 5015/25715 |
-| 2026 | ban_names_gone | 1 | all | 5 | 132914/192870 (68%-69%) | 129050/192870 | 104750/192870 |
-| 2026 | ban_names_gone | 2 | all | 5 | 49119/128580 (38%-39%) | 27000/128580 | 23532/128580 |
-| 2026 | instead_in_list | - | all | 3 | 29236/50094 (58%-59%) | 26719/50094 | - |
-| 2026 | next_game_in_list | - | all | 10 | 28731/34898 (82%-83%) | 24433/34898 | - |
-| 2026 | pick_first | 1 | all | 1 | 14513/38349 (37%-38%) | 10067/38349 | 9520/38349 |
-| 2026 | pick_first | 2 | all | 1 | 6331/25564 (24%-25%) | 4813/25564 | 4908/25564 |
-| 2026 | pick_in_list | 1 | all | 5 | 31917/38349 (83%-84%) | 29061/38349 | 27307/38349 |
-| 2026 | pick_in_list | 1 | open | 5 | 13630/17709 (76%-78%) | - | - |
-| 2026 | pick_in_list | 1 | sure | 5 | 2906/3131 (92%-94%) | - | - |
-| 2026 | pick_in_list | 2 | all | 5 | 17524/25564 (68%-69%) | 15581/25564 | 15327/25564 |
-| 2026 | pick_in_list | 2 | open | 5 | 10963/17096 (63%-65%) | - | - |
-| 2026 | pick_in_list | 2 | sure | 5 | 608/702 (84%-89%) | - | - |
-| 2026 | role_first | 1 | all | 1 | 16551/38349 (43%-44%) | - | - |
+| 2025 | ban_in_list | 1 | all | 5 | 7637/12468 (60%-62%) | 5995/12468 | 5227/12468 |
+| 2025 | ban_in_list | 2 | all | 5 | 3852/8307 (45%-48%) | 2129/8307 | 1933/8307 |
+| 2025 | ban_names_gone | 1 | all | 5 | 42122/62340 (67%-68%) | 41739/62340 | 31849/62340 |
+| 2025 | ban_names_gone | 2 | all | 5 | 17999/41560 (43%-44%) | 12277/41560 | 9943/41560 |
+| 2025 | instead_in_list | - | all | 3 | 10538/16800 (62%-64%) | 9731/16800 | - |
+| 2025 | next_game_in_list | - | all | 10 | 9871/11584 (84%-86%) | 8537/11584 | - |
+| 2025 | pick_first | 1 | all | 1 | 4722/12421 (37%-39%) | 3535/12421 | 3282/12421 |
+| 2025 | pick_first | 2 | all | 1 | 2279/8284 (26%-29%) | 1877/8284 | 1878/8284 |
+| 2025 | pick_in_list | 1 | all | 5 | 10397/12421 (83%-84%) | 9388/12421 | 9177/12421 |
+| 2025 | pick_in_list | 1 | open | 5 | 4140/5386 (76%-78%) | - | - |
+| 2025 | pick_in_list | 1 | sure | 5 | 1042/1103 (93%-96%) | - | - |
+| 2025 | pick_in_list | 2 | all | 5 | 6112/8284 (73%-75%) | 5652/8284 | 5531/8284 |
+| 2025 | pick_in_list | 2 | open | 5 | 2338/3598 (63%-67%) | - | - |
+| 2025 | pick_in_list | 2 | sure | 5 | 728/804 (88%-93%) | - | - |
+| 2025 | role_first | 1 | all | 1 | 5689/12421 (45%-47%) | - | - |
+| 2025 | role_first | 2 | all | 1 | 7313/8284 (88%-89%) | - | - |
+| 2026 | ban_in_list | 1 | all | 5 | 23524/38574 (60%-62%) | 18628/38574 | 17110/38574 |
+| 2026 | ban_in_list | 2 | all | 5 | 11062/25715 (42%-44%) | 5010/25715 | 4995/25715 |
+| 2026 | ban_names_gone | 1 | all | 5 | 132816/192870 (68%-69%) | 128549/192870 | 104625/192870 |
+| 2026 | ban_names_gone | 2 | all | 5 | 48990/128580 (38%-39%) | 26991/128580 | 23463/128580 |
+| 2026 | instead_in_list | - | all | 3 | 29242/50123 (58%-59%) | 26765/50123 | - |
+| 2026 | next_game_in_list | - | all | 10 | 28726/34898 (82%-83%) | 24435/34898 | - |
+| 2026 | pick_first | 1 | all | 1 | 14511/38349 (37%-38%) | 10003/38349 | 9542/38349 |
+| 2026 | pick_first | 2 | all | 1 | 6303/25564 (24%-25%) | 4785/25564 | 4895/25564 |
+| 2026 | pick_in_list | 1 | all | 5 | 31874/38349 (83%-84%) | 29018/38349 | 27217/38349 |
+| 2026 | pick_in_list | 1 | open | 5 | 13636/17752 (76%-77%) | - | - |
+| 2026 | pick_in_list | 1 | sure | 5 | 2917/3138 (92%-94%) | - | - |
+| 2026 | pick_in_list | 2 | all | 5 | 17563/25564 (68%-69%) | 15628/25564 | 15375/25564 |
+| 2026 | pick_in_list | 2 | open | 5 | 11046/17159 (64%-65%) | - | - |
+| 2026 | pick_in_list | 2 | sure | 5 | 603/701 (83%-88%) | - | - |
+| 2026 | role_first | 1 | all | 1 | 16527/38349 (43%-44%) | - | - |
 | 2026 | role_first | 2 | all | 1 | 22389/25564 (87%-88%) | - | - |
 
 ### Hits per patch
@@ -53,35 +53,35 @@ All-lists rows, steps hit out of steps scored, patch by patch (oldest first), an
 
 | Patch | ban_in_list 1 | ban_in_list 2 | pick_first 1 | pick_first 2 | pick_in_list 1 | pick_in_list 2 | role_first 1 | role_first 2 |
 | -- | -- | -- | -- | -- | -- | -- | -- | -- |
-| 15.13 | 480/930 | 273/620 | 330/921 | 139/614 | 752/921 | 443/614 | 432/921 | 537/614 |
-| 15.14 | 1334/2226 | 704/1484 | 810/2222 | 388/1484 | 1806/2222 | 1085/1484 | 1014/2222 | 1298/1484 |
-| 15.15 | 1463/2364 | 703/1573 | 888/2358 | 460/1572 | 1994/2358 | 1192/1572 | 1162/2358 | 1378/1572 |
-| 15.16 | 1498/2328 | 716/1550 | 877/2326 | 440/1552 | 1956/2326 | 1162/1552 | 1094/2326 | 1383/1552 |
-| 15.17 | 1336/2070 | 630/1380 | 819/2045 | 369/1364 | 1743/2045 | 987/1364 | 841/2045 | 1207/1364 |
-| 15.18 | 229/384 | 134/256 | 146/384 | 62/256 | 326/384 | 184/256 | 176/384 | 228/256 |
-| 15.19 | 574/1014 | 314/676 | 369/1014 | 195/676 | 837/1014 | 492/676 | 443/1014 | 604/676 |
-| 15.20 | 546/834 | 301/556 | 365/831 | 150/554 | 723/831 | 402/554 | 394/831 | 486/554 |
+| 15.13 | 481/930 | 270/620 | 328/921 | 140/614 | 749/921 | 444/614 | 429/921 | 536/614 |
+| 15.14 | 1336/2226 | 711/1484 | 817/2223 | 388/1484 | 1807/2223 | 1083/1484 | 1014/2223 | 1299/1484 |
+| 15.15 | 1464/2364 | 680/1573 | 880/2358 | 467/1572 | 1984/2358 | 1193/1572 | 1161/2358 | 1378/1572 |
+| 15.16 | 1501/2328 | 709/1550 | 878/2326 | 436/1552 | 1950/2326 | 1164/1552 | 1091/2326 | 1383/1552 |
+| 15.17 | 1330/2070 | 630/1380 | 812/2046 | 372/1364 | 1752/2046 | 983/1364 | 844/2046 | 1211/1364 |
+| 15.18 | 229/384 | 134/256 | 148/384 | 62/256 | 327/384 | 186/256 | 179/384 | 227/256 |
+| 15.19 | 564/1014 | 315/676 | 367/1014 | 194/676 | 834/1014 | 493/676 | 444/1014 | 604/676 |
+| 15.20 | 546/834 | 303/556 | 364/831 | 149/554 | 722/831 | 402/554 | 394/831 | 486/554 |
 | 15.23 | 186/318 | 100/212 | 128/318 | 71/212 | 272/318 | 164/212 | 133/318 | 189/212 |
-| 16.1 | 859/1746 | 452/1164 | 559/1731 | 273/1154 | 1381/1731 | 818/1154 | 728/1731 | 1015/1154 |
-| 16.2 | 1395/2286 | 628/1524 | 852/2274 | 362/1516 | 1889/2274 | 1060/1516 | 1028/2274 | 1336/1516 |
-| 16.3 | 1430/2490 | 725/1660 | 880/2469 | 422/1646 | 2010/2469 | 1143/1646 | 1052/2469 | 1428/1646 |
-| 16.4 | 859/1350 | 383/900 | 493/1341 | 230/894 | 1097/1341 | 632/894 | 572/1341 | 792/894 |
-| 16.5 | 801/1302 | 355/868 | 483/1299 | 231/866 | 1104/1299 | 630/866 | 618/1299 | 769/866 |
-| 16.6 | 727/1272 | 385/848 | 491/1269 | 196/846 | 1085/1269 | 588/846 | 433/1269 | 751/846 |
-| 16.7 | 1658/2712 | 828/1807 | 1090/2694 | 448/1796 | 2314/2694 | 1229/1796 | 1081/2694 | 1581/1796 |
-| 16.8 | 1590/2430 | 706/1620 | 970/2415 | 426/1610 | 2088/2415 | 1150/1610 | 1025/2415 | 1413/1610 |
-| 16.9 | 1599/2430 | 672/1620 | 935/2409 | 381/1606 | 2029/2409 | 1070/1606 | 1100/2409 | 1414/1606 |
-| 16.10 | 2078/3102 | 867/2068 | 1184/3069 | 512/2046 | 2576/3069 | 1375/2046 | 1350/3069 | 1787/2046 |
-| 16.11 | 870/1230 | 380/820 | 502/1230 | 235/820 | 1042/1230 | 580/820 | 516/1230 | 715/820 |
-| 16.13 | 926/1722 | 444/1148 | 600/1719 | 239/1146 | 1390/1719 | 727/1146 | 710/1719 | 1001/1146 |
-| 16.14 | 1399/2628 | 743/1752 | 846/2628 | 398/1752 | 2090/2628 | 1124/1752 | 1095/2628 | 1516/1752 |
-| 16.15 | 2020/3432 | 929/2288 | 1190/3390 | 544/2258 | 2733/3390 | 1524/2258 | 1495/3390 | 1968/2258 |
-| 16.16 | 1764/2850 | 838/1900 | 1079/2847 | 466/1898 | 2320/2847 | 1273/1898 | 1238/2847 | 1650/1898 |
-| 16.17 | 2158/3312 | 985/2208 | 1349/3300 | 565/2200 | 2775/3300 | 1518/2200 | 1452/3300 | 1934/2200 |
-| 16.18 | 889/1422 | 462/948 | 638/1422 | 249/948 | 1255/1422 | 686/948 | 661/1422 | 823/948 |
-| 16.20 | 439/744 | 233/496 | 323/735 | 135/490 | 644/735 | 347/490 | 359/735 | 436/490 |
+| 16.1 | 859/1746 | 455/1164 | 557/1731 | 274/1154 | 1382/1731 | 820/1154 | 728/1731 | 1015/1154 |
+| 16.2 | 1386/2286 | 627/1524 | 850/2274 | 356/1516 | 1881/2274 | 1063/1516 | 1028/2274 | 1336/1516 |
+| 16.3 | 1425/2490 | 716/1660 | 886/2469 | 424/1646 | 2012/2469 | 1153/1646 | 1050/2469 | 1428/1646 |
+| 16.4 | 858/1350 | 386/900 | 500/1341 | 226/894 | 1095/1341 | 633/894 | 568/1341 | 793/894 |
+| 16.5 | 810/1302 | 357/868 | 481/1299 | 227/866 | 1105/1299 | 632/866 | 624/1299 | 769/866 |
+| 16.6 | 731/1272 | 387/848 | 490/1269 | 197/846 | 1080/1269 | 590/846 | 433/1269 | 751/846 |
+| 16.7 | 1656/2718 | 828/1811 | 1090/2694 | 450/1796 | 2310/2694 | 1221/1796 | 1077/2694 | 1583/1796 |
+| 16.8 | 1588/2430 | 707/1620 | 963/2415 | 421/1610 | 2083/2415 | 1151/1610 | 1022/2415 | 1412/1610 |
+| 16.9 | 1602/2430 | 681/1620 | 934/2409 | 384/1606 | 2025/2409 | 1074/1606 | 1094/2409 | 1411/1606 |
+| 16.10 | 2076/3102 | 870/2068 | 1186/3069 | 508/2046 | 2571/3069 | 1392/2046 | 1357/3069 | 1790/2046 |
+| 16.11 | 867/1230 | 378/820 | 502/1230 | 233/820 | 1039/1230 | 581/820 | 515/1230 | 716/820 |
+| 16.13 | 919/1722 | 447/1148 | 588/1719 | 246/1146 | 1386/1719 | 730/1146 | 709/1719 | 1001/1146 |
+| 16.14 | 1410/2628 | 726/1752 | 848/2628 | 388/1752 | 2095/2628 | 1125/1752 | 1092/2628 | 1516/1752 |
+| 16.15 | 2018/3432 | 936/2288 | 1185/3390 | 540/2258 | 2739/3390 | 1524/2258 | 1496/3390 | 1968/2258 |
+| 16.16 | 1763/2850 | 826/1900 | 1085/2847 | 466/1898 | 2317/2847 | 1278/1898 | 1240/2847 | 1651/1898 |
+| 16.17 | 2143/3312 | 997/2208 | 1353/3300 | 566/2200 | 2762/3300 | 1516/2200 | 1448/3300 | 1932/2200 |
+| 16.18 | 889/1422 | 472/948 | 637/1422 | 246/948 | 1252/1422 | 681/948 | 661/1422 | 823/948 |
+| 16.20 | 447/744 | 242/496 | 327/735 | 132/490 | 645/735 | 349/490 | 347/735 | 434/490 |
 | 16.22 | 77/108 | 24/72 | 49/108 | 19/72 | 95/108 | 50/72 | 38/108 | 60/72 |
-| All | 31184/51036 | 14914/34018 | 19245/50768 | 8605/33848 | 42326/50768 | 23635/33848 | 22240/50768 | 29699/33848 |
+| All | 31161/51042 | 14914/34022 | 19233/50770 | 8582/33848 | 42271/50770 | 23675/33848 | 22216/50770 | 29702/33848 |
 
 ## What repeats: the macro claims
 
@@ -89,7 +89,7 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 
 | Claim | The API states | Flagged | Later games | Series | Effect | 95% interval | Adjusted | 95% interval | Result |
 | -- | -- | -- | -- | -: | -: | -- | -: | -- | -- |
-| jungle_start_share | jungle.team share, no verdict | 54/72 team-seasons | 1631 teamgames | 328 | +1.94 points of share | -0.50 to +4.40 | +4.57 | +1.58 to +7.48 | no repeat shown |
+| jungle_start_share | jungle.team share, no verdict | 54/72 team-seasons | 1638 teamgames | 326 | +2.04 points of share | -0.33 to +4.44 | +4.58 | +1.66 to +7.52 | no repeat shown |
 | gd15 | economy.gd15 trend ahead, behind | 10/44 teams | 458 teamgames | 165 | +626.59 gold at 15:00 | +439.86 to +834.21 | +415.22 | +127.95 to +711.08 | repeats beyond win share |
 | dragon_share | objectives.dragon_share, team against league | 37/44 teams | 1629 teamgames | 362 | +5.33 points of share | +3.81 to +6.78 | +2.72 | +0.83 to +4.69 | repeats beyond win share |
 | control_wards | objectives.control_wards, purchases per minute, team against league | 38/44 teams | 1664 teamgames | 368 | +0.03 wards per minute | +0.02 to +0.05 | -0.00 | -0.02 to +0.01 | repeats, follows win share |
@@ -100,9 +100,9 @@ Each team's games (a player's, for CS) are put in time order: the first half is 
 | first_dragon | objectives.first_takes dragon | 38/44 teams | 1664 teamgames | 368 | +1.73 points of share | -1.10 to +4.63 | +2.35 | -1.02 to +5.79 | no repeat shown |
 | first_grubs | objectives.first_takes grubs | 38/44 teams | 1664 teamgames | 368 | -0.06 points of share | -2.65 to +2.46 | +1.72 | -1.47 to +4.90 | no repeat shown |
 | outer_plates | economy.outer_plates, team against league | 38/44 teams | 1664 teamgames | 368 | +0.06 plates per game | +0.00 to +0.12 | +0.06 | -0.01 to +0.14 | repeats, follows win share |
-| proven_bans | fearless.proven_bans, team against league | 246/365 teams | 11412 teamgames | 3181 | +1.06 points of share | +0.46 to +1.69 | +0.92 | +0.23 to +1.63 | repeats beyond win share |
-| cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/328 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
-| cs_15_line | economy.players line, no gate | 227/328 players | 7108 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
+| proven_bans | fearless.proven_bans, team against league | 246/365 teams | 11412 teamgames | 3181 | +1.06 points of share | +0.47 to +1.69 | +0.93 | +0.23 to +1.62 | repeats beyond win share |
+| cs_15 | economy.players off (CS at 15:00, 0.5 or more off the role) | 1/327 players | 13 playergames | 8 | +0.28 CS at 15:00 | -0.28 to +0.84 | -0.06 | -0.62 to +0.50 | too few games to say |
+| cs_15_line | economy.players line, no gate | 227/327 players | 7107 playergames | 459 | +0.08 CS at 15:00 | +0.06 to +0.10 | +0.10 | +0.08 to +0.12 | repeats beyond win share |
 
 ## Served tests
 
@@ -110,48 +110,54 @@ Recomputed on every run from the rule the API serves; the counts are `x/n`.
 
 | Test | Evidence | Numbers | Counts |
 | -- | -- | -- | -- |
-| lane_flag | repeats | share 0.6667 [0.5933, 0.7346] | hit 142/213 |
+| lane_flag | repeats | share 0.6635 [0.59, 0.7327] | hit 140/211 |
 | macro_gd15 | repeats | gain 415.22 [127.9516, 711.0837] | hit 10/44, games 458, clusters 165 |
 | macro_control_wards | history | gain -0.0038 [-0.0194, 0.0116] | hit 38/44, games 1664, clusters 368 |
 | macro_vision | repeats | gain 0.062 [0.0014, 0.1286] | hit 38/44, games 1664, clusters 368 |
 | macro_wards_cleared | repeats | gain 0.0607 [0.0405, 0.082] | hit 38/44, games 1664, clusters 368 |
 | macro_outer_plates | history | gain 0.0634 [-0.0076, 0.138] | hit 38/44, games 1664, clusters 368 |
-| proven_bans | repeats | gain 0.0092 [0.0023, 0.0163] | hit 246/365, games 11412, clusters 3181 |
-| macro_cs15 | repeats | gain 0.0973 [0.0755, 0.1196] | hit 227/328, games 7108, clusters 459 |
+| proven_bans | repeats | gain 0.0093 [0.0023, 0.0162] | hit 246/365, games 11412, clusters 3181 |
+| macro_cs15 | repeats | gain 0.0994 [0.0785, 0.1209] | hit 227/327, games 7107, clusters 459 |
 | win_estimate | estimated | brier_gain 0.0264 [0.0222, 0.0306] | hit 3619/5601 |
 | win_draft | repeats | brier_gain 0.0014 [0.0004, 0.0024] | games 5601, clusters 2434 |
-| ban_impact | repeats | gain -0.0068 [-0.0096, -0.0039] | hit 32761/63165, league 197103/375121 |
+| ban_impact | repeats | gain -0.0068 [-0.0096, -0.004] | hit 32755/63152, league 197037/374955 |
 | champion_shrink | estimated | brier_gain 0.00183 [0.00174, 0.00192] | games 726754, clusters 2432 |
 | win_gate | repeats | gain 0.1527 [0.1246, 0.1821] | hit 1545/2187, league 1211/2187, games 2187, clusters 1092 |
 | after_win_red | repeats | brier_gain 0.01034 [0.0075, 0.0135] | games 2722, clusters 1709 |
 | maps_wards | history | correlation 0.0791 [-0.0257, 0.2011] | pairs 31, teams 17 |
 | macro_dragon_share | history | gain -0.000059 [-0.000801, 0.000697] | games 813, clusters 198, teams 37 |
-| fresh_picks | history | - | hit 3563/21335, league 3319/34668, players 1361 |
+| fresh_picks | history | - | hit 3571/21662, league 3415/35535, players 1318 |
 | protect | history | gain 0.0698 [0.0645, 0.0751] | hit 2417/15663, games 15663, clusters 2817 |
-| ban_flags | history | gain 0.0365 [0.0291, 0.0445] | hit 2050/12969, games 12969, clusters 2169, teams 243 |
-| trait_vision_per_min | repeats | correlation 0.6617 [0.5274, 0.7438] | pairs 171, players 94 |
-| trait_wards_cleared_per_min | repeats | correlation 0.5905 [0.4346, 0.6939] | pairs 171, players 94 |
-| trait_damage_share | repeats | correlation 0.4551 [0.2579, 0.5961] | pairs 171, players 94 |
-| trait_cs_per_min_15 | repeats | correlation 0.3891 [0.1964, 0.5575] | pairs 137, players 82 |
-| trait_cs_diff_10 | repeats | correlation 0.4085 [0.2177, 0.5741] | pairs 149, players 89 |
-| trait_cs_diff_15 | repeats | correlation 0.2858 [0.112, 0.4424] | pairs 151, players 90 |
-| trait_cs_diff_20 | repeats | correlation 0.3519 [0.1615, 0.4921] | pairs 169, players 93 |
-| trait_xp_diff_10 | repeats | correlation 0.3044 [0.1559, 0.4328] | pairs 171, players 94 |
-| trait_xp_diff_15 | repeats | correlation 0.2949 [0.1044, 0.4326] | pairs 171, players 94 |
-| trait_xp_diff_20 | repeats | correlation 0.2833 [0.0965, 0.4238] | pairs 171, players 94 |
-| trait_gold_diff_10 | repeats | correlation 0.279 [0.1012, 0.4201] | pairs 171, players 94 |
-| trait_gold_diff_15 | repeats | correlation 0.2474 [0.0792, 0.3794] | pairs 171, players 94 |
-| trait_gold_diff_20 | repeats | correlation 0.2522 [0.0879, 0.3924] | pairs 171, players 94 |
+| ban_flags | history | gain 0.0369 [0.0294, 0.0447] | hit 2057/12989, games 12989, clusters 2176, teams 243 |
+| trait_vision_per_min | repeats | correlation 0.6728 [0.5367, 0.7543] | pairs 171, players 94 |
+| trait_wards_cleared_per_min | repeats | correlation 0.5936 [0.436, 0.6971] | pairs 171, players 94 |
+| trait_damage_share | repeats | correlation 0.4527 [0.2547, 0.5972] | pairs 171, players 94 |
+| trait_cs_per_min_15 | repeats | correlation 0.3901 [0.1973, 0.5592] | pairs 136, players 82 |
+| trait_cs_diff_10 | repeats | correlation 0.3763 [0.1896, 0.5433] | pairs 149, players 89 |
+| trait_cs_diff_15 | repeats | correlation 0.2698 [0.1106, 0.4312] | pairs 151, players 90 |
+| trait_cs_diff_20 | repeats | correlation 0.3589 [0.1797, 0.5078] | pairs 169, players 93 |
+| trait_xp_diff_10 | repeats | correlation 0.2986 [0.1512, 0.427] | pairs 171, players 94 |
+| trait_xp_diff_15 | repeats | correlation 0.2922 [0.102, 0.4371] | pairs 171, players 94 |
+| trait_xp_diff_20 | repeats | correlation 0.3029 [0.1205, 0.4365] | pairs 171, players 94 |
+| trait_gold_diff_10 | repeats | correlation 0.2703 [0.0994, 0.4091] | pairs 171, players 94 |
+| trait_gold_diff_15 | repeats | correlation 0.2476 [0.0858, 0.3753] | pairs 171, players 94 |
+| trait_gold_diff_20 | repeats | correlation 0.2621 [0.1019, 0.3962] | pairs 171, players 94 |
+| first_item_clock | repeats | correlation 0.4275 [0.2747, 0.5577] | pairs 171, players 94 |
+| first_item_by_12 | repeats | correlation 0.1742 [0.02, 0.3117] | pairs 171, players 94 |
+| level_6 | repeats | correlation 0.2347 [0.0803, 0.3862] | pairs 171, players 94 |
+| level_11 | repeats | correlation 0.3685 [0.1552, 0.5249] | pairs 171, players 94 |
+| level_16 | repeats | correlation 0.3758 [0.1744, 0.5263] | pairs 118, players 69 |
+| ultimates_per_game | repeats | correlation 0.2985 [0.1467, 0.4411] | pairs 168, players 93 |
 
 ## Role accuracy: how well the inferred roles hold
 
 GRID has no player roles. Each game's role comes from a rule over the first ten minutes (the rule), and the app uses the role a player's event games vote for (the vote). Neither is checked against a true label, because there is none. The two checks below are agreement with things the data does have, so a miss may be a real role swap or an off-meta pick, not only a wrong guess. The champion check is partly circular for the rule, since the usual role is itself made of rule roles, and the vote keeps a player's role by design, so its series agreement is high by construction.
 
-Player-games with a rule role: 16895/121135 playergames. The rest are teams without five distinct players.
+Player-games with a rule role: 16970/121014 playergames. The rest are teams without five distinct players.
 
 | Check | Rule | Vote |
 | -- | -- | -- |
-| Same player, same role as in the previous game of the series | 9551/9615 pairs of games | 64270/64350 pairs of games |
-| The champion's most common role in all other games (at least 10 other games) | 15734/16686 playergames | 113091/120492 playergames |
+| Same player, same role as in the previous game of the series | 9617/9681 pairs of games | 64259/64339 pairs of games |
+| The champion's most common role in all other games (at least 10 other games) | 15802/16759 playergames | 113094/120495 playergames |
 
-The vote equals the rule of the same game in 16844/16895 playergames.
+The vote equals the rule of the same game in 16919/16970 playergames.

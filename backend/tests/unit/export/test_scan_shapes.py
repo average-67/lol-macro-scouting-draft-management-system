@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lol_draft.export.leak.payload import payload
+from lol_draft.export.leak.payload import Known, payload
 from lol_draft.schemas.maps import MapLayer
 
 if TYPE_CHECKING:
@@ -88,3 +88,9 @@ def test_a_count_of_series_is_allowed_and_a_series_id_is_not() -> None:
     assert rules({"series": "s1"}) == ["forbidden_column"]
     assert rules({"series": 7}) == ["forbidden_column"]
     assert rules({"series": {"key": "2812345"}}) == ["grid_id"]
+
+
+def test_a_public_name_that_equals_another_rows_id_passes() -> None:
+    known = Known(ids={"369", "370"}, handles={"369"})
+    found = payload("answers", "a", {"players": [{"name": "369"}, {"name": "370"}]}, known)
+    assert [(f.where, f.rule) for f in found] == [("a.players[1].name", "grid_id")]

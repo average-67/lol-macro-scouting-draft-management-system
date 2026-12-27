@@ -77,7 +77,7 @@ It has about nine times as many games, without in-game detail. Its rows share th
 
 ## Running the pipeline
 
-`ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. More workers gave little on 6 cores.
+`ingest`, `evaluate` and `export` use 6 workers, and only one of them runs at a time across both apps, under 8 GB of memory. More workers gave little on 6 cores. The full export of December 27, 2026 took 50 minutes with 3 workers and at most 5 GB. DuckDB writes what does not fit to the temporary folder: where `/tmp` is in memory, set `TMPDIR` to a folder on disk.
 
 ## Media and places
 

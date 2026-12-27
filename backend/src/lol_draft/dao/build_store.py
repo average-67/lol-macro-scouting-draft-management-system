@@ -52,7 +52,7 @@ def _in_key_order(table: Table, rows: list[dict[str, Any]]) -> list[dict[str, An
 
 
 # every GRID ID of the build tables, and the public player handles (some all digits, "113"): what
-# the leak scan looks for in the app database
+# the leak scan looks for in the app database. A name that is only its own row's ID is no handle
 def known_ids(build: Engine) -> tuple[set[str], set[str]]:
     ids = union(
         select(games.c.game),
@@ -61,8 +61,8 @@ def known_ids(build: Engine) -> tuple[set[str], set[str]]:
         select(players.c.player),
     )
     handles = union(
-        select(players.c.name).where(players.c.name.is_not(None)),
-        select(names.c.name).where(names.c.name.is_not(None)),
+        select(players.c.name).where(players.c.name != players.c.player),
+        select(names.c.name).where(names.c.name != names.c.team),
     )
     with build.connect() as db:
         return set(db.execute(ids).scalars()), set(db.execute(handles).scalars())

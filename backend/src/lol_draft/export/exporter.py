@@ -129,9 +129,10 @@ class Exporter:
         self._manifest(windows)
         return self.rows
 
-    # a task's reads are dropped when it is done; the next one reads another window
+    # a task's reads are dropped when it is done; the next one reads another window. The ratings
+    # are the same for every window, and working them out took most of the export
     def drop_reads(self) -> None:
-        run_cache.clear()
+        run_cache.clear(keep=(matchup.ratings,))
         self.part_games.clear()
         self.team_window_rows.clear()
 
