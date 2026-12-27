@@ -34,7 +34,7 @@ describe('IconTiles', () => {
     expect(screen.getByText('12 of 20')).toBeTruthy()
     const [ahri, jax] = screen.getAllByRole('listitem')
     expect(ahri.dataset.tip).toBe(
-      'Ahri\nPicked in 12 of 20 games, 60%\n50 points more than the league (10%, 1000 games)',
+      'Ahri\nPicked in 60% (12 of 20 games)\n50 points more than the league (10%, 1000 games)',
     )
     expect(asked).toEqual([
       { champion: 'Ahri', how: 'picked' },

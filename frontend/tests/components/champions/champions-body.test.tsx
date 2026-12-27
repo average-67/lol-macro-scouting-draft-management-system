@@ -38,7 +38,7 @@ it('shows a champion played in two roles as flex, with the games of each role', 
   )
   const flex = within(screen.getByRole('region', { name: 'flex' })).getAllByRole('button')
   expect(flex.map((b) => b.getAttribute('aria-label'))).toEqual([
-    'Jayce, flex, top 4, mid 2 of 69 games',
+    'Jayce, top 6% mid 3%, flex, top 4, mid 2 of 69 games',
   ])
   fireEvent.click(flex[0])
   expect(setPick).toHaveBeenCalledWith('Jayce')

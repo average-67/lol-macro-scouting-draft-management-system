@@ -93,9 +93,7 @@ beforeEach(() => {
   }))
 })
 
-// the title row, then the team line, then this
-const scopeLine = () =>
-  screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling!.nextElementSibling
+const scopeLine = () => document.querySelector('[data-scope]')
 
 it('names the page from the nav, the team with its region, and the scope as window and games', () => {
   render(<PageHead answer={{ window: '2026', games: 40 }} />)
@@ -111,10 +109,18 @@ it('takes the title and the game count from its props', () => {
   expect(scopeLine()?.textContent).toBe('Season 2026, 12 games')
 })
 
+it('says how many of the games have in-game detail, on a page that counts only those', () => {
+  const answer = { window: '2026', games: 40 }
+  const { rerender } = render(<PageHead answer={answer} detail={31} />)
+  expect(scopeLine()?.textContent).toBe('Season 2026, 40 games, 31 with in-game detail')
+  rerender(<PageHead answer={answer} detail={40} />)
+  expect(scopeLine()?.textContent).toBe('Season 2026, 40 games')
+})
+
 it('notes the fallback window and asks /habits in the window the answer used', () => {
   state.search = { window: '2025' }
   state.window = '2025'
-  render(<PageHead kpis answer={{ window: '2026', games: 40 }} />)
+  render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(scopeLine()?.textContent).toContain('Season 2026, 40 games')
   expect(
     screen.getByText(
@@ -129,7 +135,7 @@ it('fixed: reads its own window with no fallback note, and the KPIs follow it', 
   state.path = '/teams/$team/jungle'
   state.search = { window: 'all' }
   state.window = 'all'
-  render(<PageHead fixed kpis answer={{ window: '2026', games: 78 }} />)
+  render(<PageHead fixed answer={{ window: '2026', games: 78 }} />)
   expect(scopeLine()?.textContent).toBe('Season 2026, 78 games')
   expect(screen.queryByText(/has too few games/)).toBeNull()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
@@ -149,7 +155,6 @@ it('sub: a plain page puts its sub line inside the head, under the heading', () 
   )
   const sub = screen.getByText('Each list is tested.')
   expect(container.querySelector('[data-head]')?.contains(sub)).toBe(true)
-  expect(scopeLine()?.contains(sub)).toBe(true)
 })
 
 it('filters: shows the page filters only when asked', () => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Share } from '@/api/generated'
-import { greyClass, shareText } from '@/lib/stats/count'
+import { greyClass } from '@/lib/stats/count'
+import { shareText } from '@/lib/stats/shapes'
 import { isSmall, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 

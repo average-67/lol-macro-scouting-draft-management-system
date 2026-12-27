@@ -3,7 +3,7 @@ import { greyClass } from '@/lib/stats/count'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { CDN } from './champion-icon'
-import { Share } from './share'
+import { ShareStack } from './share'
 
 /** `quiet`: the row around it already says the name. */
 type ItemIconProps = { item: string; icon: number; size?: number; quiet?: boolean }
@@ -37,7 +37,7 @@ export function ItemRow({ label, items, what }: ItemRowProps) {
           )}
         >
           <ItemIcon item={i.item} icon={i.icon} size={40} quiet />
-          <Share share={i.rate} unit="games" compact />
+          <ShareStack share={i.rate} />
         </li>
       ))}
     </ul>

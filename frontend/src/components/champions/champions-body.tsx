@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
-import { xOfN } from '@/lib/stats/shapes'
+import { percentText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -34,13 +34,14 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
           const games = flex
             ? `${roles.map((x) => `${x.role} ${x.picked.count}`).join(', ')} of ${unitCount(picked.total)}`
             : xOfN(picked)
+          const often = roles.map((x) => (flex ? `${x.role} ` : '') + percentText(x.picked))
           return (
             <li key={champion}>
               <Tip tip={`${champion}: ${flex ? games : `picked in ${games}`}`}>
                 <button
                   type="button"
                   aria-pressed={open === champion}
-                  aria-label={`${champion}, ${role}, ${games}`}
+                  aria-label={`${champion}, ${often.join(' ')}, ${role}, ${games}`}
                   onClick={() => onPick(champion)}
                   className={cn(
                     'grid press justify-items-center gap-1 rounded-md p-1.5 text-caption hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring',
@@ -49,13 +50,11 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
                   )}
                 >
                   <ChampionIcon name={champion} size={44} />
-                  {flex
-                    ? roles.map((x) => (
-                        <span key={x.role} className="capitalize">
-                          {`${x.role} ${x.picked.count} `}
-                        </span>
-                      ))
-                    : picked.count}
+                  {often.map((line) => (
+                    <span key={line} className="capitalize">
+                      {line}
+                    </span>
+                  ))}
                 </button>
               </Tip>
             </li>
@@ -98,7 +97,7 @@ export function ChampionsBody({ c }: { c: ChampionsOut }) {
     <>
       <Card className="mt-(--g) grid gap-4 p-(--g)">
         <p className="text-label text-faint">
-          Under each icon: games picked, of {c.games}
+          Under each icon: how often they pick it, {unitCount(c.games)}
           {flex.length > 0 && `. Flex: two roles or more, at least ${FLEX_GAMES} games in each.`}
         </p>
         {groups.map((g) => (

@@ -60,7 +60,7 @@ test('replays a past series against our lists', async ({ page }) => {
   const block = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  await expect(block.getByText(/In our list: \d+ of \d+ bans and picks/)).toBeVisible()
+  await expect(block.getByText(/In our list: \d+% \(\d+ of \d+ bans and picks\)/)).toBeVisible()
   const miss = block.getByRole('button', { name: /, not in our list/ }).first()
   await miss.click()
   await expect(miss).toHaveAttribute('aria-pressed', 'true')

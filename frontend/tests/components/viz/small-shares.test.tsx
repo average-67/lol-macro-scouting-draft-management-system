@@ -7,7 +7,7 @@ import { Kpi } from '@/components/shared/viz'
 import { IconTiles } from '@/components/start/icon-tiles'
 import { PairedBars } from '@/components/viz/paired-bars'
 import { RankedList } from '@/components/viz/ranked-list'
-import { shareText } from '@/lib/stats/count'
+import { shareText } from '@/lib/stats/shapes'
 
 vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
@@ -40,6 +40,10 @@ it('writes no percentage for fewer than 8 games', () => {
   expect(container.textContent).toContain('1 of 1 game')
   expect(shareText(one)).toBe('1 of 1 game')
   const dragons = { dragons: one, league: { count: 50, total: 100 } }
-  const [line] = macroLines({ dragon_share: dragons, vision: {}, wards_cleared: {} } as never)
+  const [line] = macroLines({
+    dragon_share: dragons,
+    vision: { games: one },
+    wards_cleared: {},
+  } as never)
   expect(line.teamText).toBe('1 of 1')
 })

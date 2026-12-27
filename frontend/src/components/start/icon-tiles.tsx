@@ -1,6 +1,7 @@
 import type { HistoryHow, Share } from '@/api/generated'
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
+import { ShareStack } from '@/components/shared/share'
 import { greyClass } from '@/lib/stats/count'
 import { isSmall, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
@@ -65,9 +66,7 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
         title={`Games ${VERB[t.how]} ${t.champion}`}
         extra={{ champion: t.champion, how: t.how }}
       >
-        <span className="text-caption tabular-nums">
-          {t.share.count} of {t.share.total}
-        </span>
+        <ShareStack share={t.share} />
       </HistoryPopover>
       <span className="max-w-full truncate text-caption text-muted-foreground">{t.champion}</span>
     </li>

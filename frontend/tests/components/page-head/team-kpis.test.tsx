@@ -9,7 +9,7 @@ const habits = vi.hoisted(() => vi.fn())
 
 vi.mock('@/api/generated', () => ({ useHabits: habits }))
 
-it('reads the record of the window it is given as x/n, with no side or game cut', () => {
+it('reads the record of the window it is given as percent and x of n', () => {
   habits.mockReturnValue({
     data: {
       status: 200,
@@ -26,25 +26,7 @@ it('reads the record of the window it is given as x/n, with no side or game cut'
   render(<TeamKpis team="cloud9-kia" window="2026" />)
   expect(habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
   const won = screen.getByText('Games won').parentElement!
-  expect(won.querySelector('dd')?.textContent).toBe('12 of 20')
-  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
-  expect(screen.getByText('Won on red').parentElement?.textContent).toContain('none in this window')
-  expect(screen.getByText('League 52 of 100')).toBeTruthy()
-})
-
-it('follows a side cut: asks for it and shows only the tiles with games', () => {
-  habits.mockReturnValue({
-    data: {
-      status: 200,
-      data: { record: { games: rate(7, 10), blue: rate(7, 10), red: rate(0, 0) } },
-    },
-  })
-  render(<TeamKpis team="cloud9-kia" window="2026" side="blue" />)
-  expect(habits).toHaveBeenLastCalledWith('cloud9-kia', {
-    window: '2026',
-    side: 'blue',
-    game_number: undefined,
-  })
+  expect(won.querySelector('dd')?.textContent).toBe('60%12 of 20')
   expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
   expect(screen.queryByText('Won on red')).toBeNull()
 })

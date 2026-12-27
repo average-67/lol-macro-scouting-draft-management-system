@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { Landmarks } from './rift-marks'
 import { HeatLayer, HeatLegend, nearestPoint } from './heat-layer'
 import { type MapArea, MapTip, useMapZoom, ZoomFrame } from './map-zoom'
 import { unitCount } from '@/lib/text/units'
@@ -29,7 +30,6 @@ export type Cell = {
   u: number
   v: number
   count: number
-  bySide: { blue: number; red: number }
   perGame: number
 }
 
@@ -48,11 +48,9 @@ export function cellsOf(layer: Layer, games: number, side: 'all' | 'blue' | 'red
       u: layer.u?.[i] ?? 0,
       v: layer.v?.[i] ?? 0,
       count: 0,
-      bySide: { blue: 0, red: 0 },
       perGame: 0,
     }
     c.count += row[ni]
-    c.bySide[s] += row[ni]
     byCell.set(id, c)
   })
   return [...byCell.values()].map((c) => ({ ...c, perGame: games ? c.count / games : 0 }))
@@ -92,7 +90,7 @@ export type MapProps = {
   zoomArea?: [string | undefined, (name?: string) => void]
 }
 
-const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
+export const per = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toFixed(3))
 
 export const heatRadius = (grid: number) => 0.55 / grid
 
@@ -108,7 +106,7 @@ export function MapPanel(p: MapProps) {
   const id = p.hover ?? p.pinned
   const mine = p.cells.find((c) => c.id === id)
   const theirs = id !== null && p.mode === 'difference' ? p.other?.get(id) : undefined
-  const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0, bySide: { blue: 0, red: 0 } })
+  const hot = mine ?? (theirs && { ...theirs, count: 0, perGame: 0 })
   // a string, not the callback: the page passes a new `dim` function every render and the layer must not repaint on hover
   const dimKey = p.cells.map((c) => (p.dim?.(c) ? '1' : '0')).join('')
   const heat = useMemo(
@@ -163,20 +161,17 @@ export function MapPanel(p: MapProps) {
             {hot && where && (
               <MapTip fx={where.fx} fy={where.fy} className="w-52">
                 <div className="font-medium">
-                  {hot.count} {p.noun} in {unitCount(p.games)}
+                  {per(hot.perGame)} {p.noun} a game
                 </div>
-                <div className="xn">{per(hot.perGame)} per game</div>
                 {p.other && (
                   <div className="xn">
                     {p.otherLabel}:{' '}
                     {p.other.get(hot.id)
-                      ? `${per(p.other.get(hot.id)!.perGame)} per game`
+                      ? `${per(p.other.get(hot.id)!.perGame)} a game`
                       : 'no league spots'}
                   </div>
                 )}
-                <div className="xn">
-                  blue {hot.bySide.blue}, red {hot.bySide.red}
-                </div>
+                <div className="xn">{unitCount(p.games)}</div>
               </MapTip>
             )}
           </>
@@ -194,6 +189,7 @@ export function MapPanel(p: MapProps) {
           className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-25"
           draggable={false}
         />
+        <Landmarks />
         {p.mode === 'density' && (
           <HeatLayer points={heat} max={1} radius={heatRadius(p.grid)} detail={zoom.detail} />
         )}
@@ -244,9 +240,9 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
           <span className="size-3 rounded-full bg-negative" /> fewer than the league
         </span>
         <span>
-          Brighter is a bigger gap, up to {per(max / 2)} {noun} per game
+          Brighter is a bigger gap, up to {per(max / 2)} {noun} a game
         </span>
       </div>
     )
-  return <HeatLegend max={per(max)} unit={`${noun} per game`} />
+  return <HeatLegend max={per(max)} unit={`${noun} a game`} />
 }

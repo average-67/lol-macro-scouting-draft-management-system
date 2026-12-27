@@ -4,7 +4,7 @@ import { ChampionIcon, LoadingArt, Spells } from '@/components/shared/champion-i
 import { HistoryPopover } from '@/components/shared/history-popover'
 import { ItemRow } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
-import { Share } from '@/components/shared/share'
+import { Share, ShareStack } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
 import { pct, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
@@ -140,7 +140,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                     )}
                   >
                     <ChampionIcon name={p.champion} size={40} />
-                    <Share share={p.rate} unit="games" compact />
+                    <ShareStack share={p.rate} />
                   </li>
                 ))}
               </ul>

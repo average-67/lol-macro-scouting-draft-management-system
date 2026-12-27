@@ -1,6 +1,6 @@
 import type { GlyphName } from '@/lib/game/glyphs'
+import { unitCount } from '@/lib/text/units'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
-import { BarList } from '@/components/shared/bars'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2 } from '@/components/shared/layout'
@@ -10,12 +10,13 @@ import { VerdictLines } from '@/components/shared/verdict-lines'
 import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
-import { earlyMarks, FIRST, type MacroLine, macroLines, markOf, TURRET } from './objective-data'
-import { TurretTable, VisionBeforeTable } from './objectives-tables'
+import { earlyMarks, FIRST, type MacroLine, macroLines, markOf } from './objective-data'
+import { VisionBeforeTable } from './objectives-tables'
 import { Glyph } from '@/components/shared/glyph'
 import { FirstInhibitor } from './first-inhibitor'
 import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
+import { TurretMap } from './turret-map'
 
 const THRESHOLD = 10
 
@@ -72,7 +73,7 @@ function macroGap(l: MacroLine): GapItem[] {
       league: l.league,
       text: own,
       leagueText: l.league === null ? undefined : l.fmt(l.league),
-      games: n,
+      games: l.note ?? n,
       small: isSmall(l.games),
       tip: tip(`${l.name}: ${own}`, !l.teamText && gapLine(l.team, l.league, l.fmt), n),
     },
@@ -135,38 +136,28 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="turret"
           title="Who breaks the first inhibitor?"
-          lead="Bigger dot: more games. Their base is bottom left."
+          lead="Top right: the ones they take. Bottom left: the ones they lose."
           sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
         >
           <FirstInhibitor first={o.first_inhibitor} />
         </Block>
       </Grid2>
 
-      <Grid2>
-        <Block
-          mark="turret"
-          title="When do turrets fall?"
-          lead="Point at a dot for its time and games."
-          sub="Median time of each turret: they destroy it, the league destroys it, they lose theirs."
-        >
-          <Timeline turrets={o.turrets} />
-        </Block>
-        <Block
-          mark="turret"
-          title="Which turrets do they take?"
-          lead="Bar past the line: more often than the league."
-          sub="Games they destroyed it, out of their games."
-        >
-          <BarList
-            unit="games"
-            items={o.turrets.map((t) => ({
-              key: t.turret,
-              label: TURRET(t.turret),
-              rate: t.took,
-              ref: t.league,
-            }))}
-          />
-        </Block>
+      <Block
+        className="mt-(--g)"
+        mark="turret"
+        title="What falls, and when?"
+        lead="Top right: what they take. Bottom left: what they lose. Their base is bottom left."
+        sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Dragons: how many of all dragons they take.`}
+      >
+        <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-2">
+          <TurretMap turrets={o.turrets} dragons={o.dragon_share} />
+          <div className="min-w-0">
+            <Timeline turrets={o.turrets} />
+          </div>
+        </div>
+      </Block>
+      <div className="mt-(--g)">
         <Block
           mark="dragon"
           title="Where do they differ on dragons and vision?"
@@ -175,9 +166,8 @@ export function Body({ o }: { o: ObjectivesOut }) {
         >
           <GapList items={macroLines(o).flatMap(macroGap)} />
         </Block>
-      </Grid2>
+      </div>
 
-      <TurretTable turrets={o.turrets} />
       <FirstsBySide firsts={firsts} />
       <VisionBeforeTable rows={o.vision_before ?? []} />
     </>

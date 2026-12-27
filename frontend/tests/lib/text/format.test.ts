@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capitalise, clock, detailNote } from '@/lib/text/format'
+import { capitalise, clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
 describe('clock', () => {
@@ -34,14 +34,5 @@ describe('unitCount', () => {
     expect(unitCount(1)).toBe('1 game')
     expect(unitCount(0)).toBe('0 games')
     expect(unitCount(12)).toBe('12 games')
-  })
-})
-
-describe('detailNote', () => {
-  it('says how many games have in-game detail, only when some lack it', () => {
-    expect(detailNote(142, 174)).toBe(
-      '142 of 174 games have in-game detail; every figure below counts those.',
-    )
-    expect(detailNote(174, 174)).toBeUndefined()
   })
 })

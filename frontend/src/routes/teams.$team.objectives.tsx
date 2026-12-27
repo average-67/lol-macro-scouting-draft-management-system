@@ -4,7 +4,6 @@ import { Body } from '@/components/objectives/objectives-body'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { detailNote } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/objectives')({
   validateSearch: pageSearch(...PAGE_KEYS.objectives),
@@ -21,12 +20,8 @@ function Objectives() {
       <PageHead
         answer={o}
         filters={['window', 'side']}
-        sub={
-          <>
-            Which objectives they take first, how early, and what they do next.{' '}
-            {!side && o?.turrets[0] && detailNote(o.turrets[0].took.total, o.games)}
-          </>
-        }
+        detail={side ? undefined : o?.turrets[0]?.took.total}
+        sub="Which objectives they take first, and how early."
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}
