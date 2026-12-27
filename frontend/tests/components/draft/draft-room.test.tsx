@@ -89,8 +89,18 @@ it('a chosen pick already sits in its seat, and takes the open role when its own
   expect(add).toHaveBeenCalledWith({ kind: 'pick', team: 'us', champion: 'Galio' }, 'top')
 })
 
-it('after step 20 it asks who won', () => {
-  show(played(20))
+it('an arrow marks the seat that picks, with the name of the pick on stage', () => {
+  show(played(9, { 7: 'Zed', 8: 'Jinx' }), { '1|Zed': 'mid', '1|Jinx': 'bot' })
+  expect(within(seat('Us, blue side', 'mid')).getByText('B1')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Galio' }))
+  expect(within(seat('Us, blue side', 'top')).getByText('B2')).toBeTruthy()
+})
+
+it('after step 20 it shows who meets whom and asks who won', () => {
+  show(played(20, { 7: 'Zed', 8: 'Galio' }), { '1|Zed': 'mid', '1|Galio': 'mid' })
+  const map = screen.getByRole('figure', { name: 'Who meets whom' })
+  expect(within(map).getByAltText('Zed')).toBeTruthy()
+  expect(within(map).getByAltText('Galio')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Who won game 1?' })).toBeTruthy()
   expect(screen.queryByRole('searchbox')).toBeNull()
 })

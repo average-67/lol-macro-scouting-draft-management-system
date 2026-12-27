@@ -1,9 +1,8 @@
 import type { ChampionEntry, Option } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
-import { WhyText } from '@/components/shared/why-text'
+import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Button } from '@/components/ui/button'
 import { type PoolEffect, ROLES } from '@/lib/draft/series'
-import { RoleSplit } from './role-split'
+import { cn } from '@/lib/utils'
 
 type LockBarProps = {
   kind: 'ban' | 'pick'
@@ -19,50 +18,52 @@ type LockBarProps = {
 const later = (e: NonNullable<PoolEffect>) =>
   `Locked for both teams after this game: ${e.later} later ${e.later === 1 ? 'game starts' : 'games start'} with ${e.after} of ${e.open} champions open`
 
-/** The chosen champion, why, and the one button that takes it. */
+/** The name of the chosen champion, the first reason for it, and the one button that takes it. */
 export function LockBar({ kind, chosen, option, effect, busy, onLock, onSkip }: LockBarProps) {
   const word = kind === 'ban' ? 'Ban' : 'Lock in'
   return (
-    <div className="sticky bottom-2 z-1 flex min-h-[84px] flex-wrap items-center gap-3 rounded-lg bg-raised p-3 shadow-2">
-      {chosen ? (
-        <ChampionIcon name={chosen.name} size={56} className="rounded-md" />
-      ) : (
-        <span aria-hidden className="size-14 rounded-md border border-dashed border-line-strong" />
-      )}
-      <div aria-live="polite" className="min-w-0 flex-1 text-label text-muted-foreground">
-        <p className="text-section font-semibold text-foreground">
-          {chosen?.name ?? `Choose a champion to ${kind}`}
-        </p>
-        {option
-          ? option.why.slice(0, 2).map((w, i) => (
-              <p key={i}>
-                <WhyText w={w} />
-              </p>
-            ))
-          : chosen && (
-              <p>
-                {chosen.roles.map((r) => ROLES[r]).join(', ')}
-                {chosen.roles.length > 0 && '. '}Not in our list for this step.
-              </p>
-            )}
-        {option?.flex && <RoleSplit x={option} />}
-      </div>
-      <div className="flex items-center gap-2 max-sm:w-full">
-        {kind === 'ban' && (
-          <Button variant="ghost" size="touch" onClick={onSkip} disabled={busy}>
-            No ban
-          </Button>
+    <div className="grid justify-items-center gap-1 text-center">
+      <p
+        aria-live="polite"
+        className={cn(
+          'text-2xl leading-8 font-bold',
+          !chosen && 'text-section font-medium text-muted-foreground',
         )}
+      >
+        {chosen?.name ?? `Choose a champion to ${kind}`}
+      </p>
+      <p
+        className="min-h-[18px] max-w-full truncate text-caption text-muted-foreground"
+        data-tip={option ? whyTip(option) : undefined}
+      >
+        {option?.why[0] ? (
+          <WhyText w={option.why[0]} />
+        ) : (
+          chosen && [...chosen.roles.map((r) => `${ROLES[r]}. `), 'Not in our list for this step']
+        )}
+      </p>
+      <div className="relative mt-1 max-sm:w-full">
         <Button
           size="touch"
           disabled={!chosen || busy}
           aria-label={chosen ? `${word} ${chosen.name}` : word}
           data-tip={kind === 'pick' && effect ? later(effect) : undefined}
           onClick={onLock}
-          className="min-w-28 justify-center text-body font-semibold max-sm:flex-1"
+          className="h-12 w-full justify-center text-lg font-bold sm:w-64"
         >
           {word}
         </Button>
+        {kind === 'ban' && (
+          <Button
+            variant="ghost"
+            size="touch"
+            onClick={onSkip}
+            disabled={busy}
+            className="text-muted-foreground sm:absolute sm:top-0.5 sm:left-full sm:ml-2 sm:whitespace-nowrap"
+          >
+            No ban
+          </Button>
+        )}
       </div>
     </div>
   )

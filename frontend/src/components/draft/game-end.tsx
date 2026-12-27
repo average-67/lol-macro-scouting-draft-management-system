@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 type EndProps = { s: Series; name: (slug: string) => string }
 
-const FRAME = 'my-auto grid min-h-72 content-center justify-items-center gap-4 py-8 text-center'
+const FRAME = 'grid content-center justify-items-center gap-4 text-center'
 
 /** An earlier game of the series, opened again. */
 export function Finished({ s, name }: EndProps) {
@@ -36,11 +36,11 @@ function Winner({ slug, name, on, onPick }: WinnerProps) {
       aria-pressed={on}
       onClick={onPick}
       className={cn(
-        'row-live grid w-40 justify-items-center gap-2 rounded-lg bg-raised p-4 font-semibold',
+        'row-live grid w-full justify-items-center gap-2 rounded-lg bg-white/8 p-3 font-semibold',
         on && 'bg-accent-tint ring-2 ring-brand',
       )}
     >
-      <TeamBadge slug={slug} tag={tag} className="size-14" />
+      <TeamBadge slug={slug} tag={tag} className="size-11" />
       {name} won
     </button>
   )
@@ -55,7 +55,7 @@ export function WhoWon({ s, teams, name }: EndProps & { teams: string[] }) {
   return (
     <div className={FRAME}>
       <h2 className="text-2xl font-bold">Who won game {s.games.length}?</h2>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="grid w-full max-w-xs grid-cols-2 gap-3">
         {teams.map((t) => (
           <Winner
             key={t}

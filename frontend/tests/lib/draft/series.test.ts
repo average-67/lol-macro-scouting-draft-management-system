@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ActionIn } from '@/api/generated'
 import {
   addAction,
+  callOf,
   type Game,
   goneOf,
   isFinished,
@@ -36,6 +37,14 @@ const play = (games: Game[], steps: number) => {
 }
 
 describe('series steps', () => {
+  it('names a pick as on stage, by the side and not by who picks first', () => {
+    const calls = (g: Game) => [7, 8, 9, 10, 11, 12, 17, 18, 19, 20].map((seq) => callOf(g, seq))
+    const order = 'B1 R1 R2 B2 B3 R3 R4 B4 B5 R5'
+    expect(calls(newGame('us', 'them')).join(' ')).toBe(order)
+    const red = calls(newGame('us', 'them', 'them')).join(' ')
+    expect(red).toBe(order.replace(/[BR]/g, (c) => (c === 'B' ? 'R' : 'B')))
+  })
+
   it('undo at 0 actions reopens the previous game and clears its winner', () => {
     const won = [{ ...play(newSeries('us', 'them'), 20)[0], winner: 'them' }]
     const two = nextGame(won)

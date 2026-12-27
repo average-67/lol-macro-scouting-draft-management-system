@@ -64,8 +64,10 @@ it('finds by name, also without the apostrophe, and Enter twice takes the first'
 })
 
 it('a role shows who the league plays there', () => {
-  fireEvent.click(screen.getByText('Top'))
+  fireEvent.click(button('Top'))
   expect(names()).toEqual(['Aatrox', 'Akali'])
+  fireEvent.click(button('Top'))
+  expect(names()).toHaveLength(4)
 })
 
 it('is one stop for the Tab key: the arrows move on, past what is gone', () => {
