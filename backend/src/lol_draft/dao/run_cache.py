@@ -1,6 +1,9 @@
 # `per_run` registers each cache, so `clear` empties all of them.
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
 
 
 class Clearable(Protocol):
@@ -15,6 +18,7 @@ def per_run[C: Clearable](read: C) -> C:
     return read
 
 
-def clear() -> None:
+def clear(keep: Collection[Clearable] = ()) -> None:
     for read in _READS:
-        read.cache_clear()
+        if read not in keep:
+            read.cache_clear()

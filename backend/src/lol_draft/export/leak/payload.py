@@ -51,10 +51,14 @@ def text_verdict(value: str, known: Known) -> str | None:
     return known.verdicts[value]
 
 
+# a public name can equal another row's ID (the player "369" and team 369); a leak of IDs would
+# bring other IDs with it
 def _judged(value: str, known: Known) -> str | None:
-    if value in known.ids or UUID.search(value):
+    if UUID.search(value):
         return "grid_id"
-    if NUMBER.match(value) and not SEASON.match(value) and value not in known.handles:
+    if value in known.handles:
+        return None
+    if value in known.ids or (NUMBER.match(value) and not SEASON.match(value)):
         return "grid_id"
     return None
 
