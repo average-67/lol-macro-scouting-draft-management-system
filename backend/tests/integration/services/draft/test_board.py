@@ -194,7 +194,7 @@ def test_the_boards_win_chance_moves_with_the_picks_when_the_draft_term_is_used(
     for i in range(12):
         grid.add("LEC - Spring 2026", START + timedelta(days=i), game(a, b, A5, B5))
     counts = counters_of(grid)
-    counts._c.draft_term = (0.5, 5601, 0.0014)  # noqa: SLF001
+    counts._c.draft_term = (5.0, 5601, 0.0014)  # noqa: SLF001
     actions = [*bans(6), first_pick()]
     win = build_board(counts, series(actions)).win
     assert win is not None
