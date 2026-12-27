@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { PlayersOut } from '@/api/generated'
 import { PlayerCard } from '@/components/players/player-card'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -8,6 +7,7 @@ import { PickTiles } from '@/components/shared/pick-tiles'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
+import { usePick } from '@/hooks/use-pick'
 
 function verdict(p: PlayersOut): Line[] {
   const rookies = p.players.filter((pl) => pl.rookie)
@@ -29,7 +29,7 @@ function verdict(p: PlayersOut): Line[] {
 }
 
 export function Body({ players: p }: { players: PlayersOut }) {
-  const [asked, setAsked] = useState<string>()
+  const { pick: asked, setPick: setAsked } = usePick('player')
   const open = p.players.find((x) => x.name === asked) ?? p.players[0]
   return (
     <>

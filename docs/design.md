@@ -94,7 +94,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
 - Flex on the Champions page: two roles or more with at least 2 games in each, the games of each role under the icon. One game in a second role does not count: one game is no habit.
 - One splash per page head at most, dimmed under a scrim. The match report and the series cards use champion art as tiles; everything else stays at icon size.
-- The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it. `RiftMap` names the places a coach knows from the game: Baron, Dragon, the turrets, inhibitors and the nexus, blue side and red side in their own colours (`rift-marks.tsx`, places in `lib/map/rift.ts`). The signs are our own drawings.
+- The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it. `RiftMap` names the places a coach knows from the game: Baron, Dragon, the turrets, inhibitors and the nexus, the team's own base bottom left in blue and the enemy's top right in red, as in the game, whichever side they played (`rift-marks.tsx`, places in `lib/map/rift.ts`). The signs are our own drawings.
 - A heatmap is a soft field in `heat-1` to `heat-4` with fine halftone over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
 
 ## Pages and the sidebar
@@ -102,7 +102,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
 - Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (`TeamKpis`) sits in the head of every team page, so all heads have one size; only a page that opens with a choice leaves it out.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
-- The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board.
+- The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board; on Players, the champion a chosen player plays most. With nothing chosen it is cut into the team's own champions, the most played on the right; on Players, what each player plays; on a page about two teams, both teams' champions. A slice lights up under the pointer and tells its record (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
 - The match report is tiles with pictures: champion art, items and the map. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
@@ -115,14 +115,15 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 ## Motion
 
 - Durations: `--dur-fast` 120 ms (hover, colour), `--dur` 200 ms (chips, menus, bars), `--dur-slow` 400 ms (other entrances).
-- Page entrances are slower, so they can be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
+- Only the first page of a visit rises card by card, slowly enough to be seen: a card fades in over 600 ms and rises 28 px over 700 ms, 90 ms after the one before; headings and card contents follow it over 700 to 900 ms.
 - A new text size blends in over 400 ms while cards slide to their new place (a view transition, one layout). Browsers without it change at once.
 - One easing: `--ease`, an ease-out curve. Pixel effects step (`steps()`), they do not glide.
 - Under `prefers-reduced-motion: reduce` everything is still.
 - The background is halftone too: dots shrink away from each contour line. It carries no other marks and stays at a few percent of the text colour.
 - Background waves and snow are slow by default and each has an on/off switch in the sidebar footer.
 - From December to February there is winter (`components/app/winter/`): snow on the page head and the team card, a snowman, and small pines at the foot of the sidebar and of the page. The falling background snow lands there and fills the drifts (`lib/app/snowfall.ts`, `snow-land.ts`): it snows harder while snow is missing and eases off when they are full. Nothing grows by itself, and the snow stays while the coach goes from page to page. The motion is slow and soft: long sways, a rare gust, air that moves with the pointer, brushed snow that sinks as powder. The pointer brushes snow off, a drag throws a snowball, and the snowman and the pines react to a click or a hit. It covers no text or number, the menu dims the flakes behind its words, it takes no keyboard focus, and goes away with the snow switch.
-- Cards and headings appear once, when they come into view, then their text rises after them. The title comes in only on the first page; after that it changes at once, and a page the coach comes back to is there at once. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
+- The snowman (`lib/app/hats.ts`, `lib/app/things.ts`, `lib/game/outfit.ts`) dresses as the pick: every champion has its own hat or hair, coat, scarf and thing to hold; an item is read from its name; with nothing picked the page gives him something to hold. The one on the page head and the one at the foot always wear the same. Hover and he lifts it; a click or a snowball makes him use it (swing, shoot, raise), or gives him another outfit when nothing is picked. All are our own pixel drawings.
+- Nothing restarts (`lib/app/view-change.ts`): the old view stays until the new one has its answers, 0.7 s at most. Then another page slides in from the right in 460 ms while the head stays in its place, and after a choice on the same page only what is different fades over. The entrance of the cards ends with the first click. Nothing else starts from scrolling: no scroll-scrubbed motion, no parallax, no pinned sections.
 - A new filter or draft step changes the figures inside cards that stay in place. If the answer takes over 400 ms, the old figures fade out until it is in.
 - Movement uses `transform` and `opacity` only. A loading block may pulse; nothing else loops, apart from the background and the logo sweep.
 

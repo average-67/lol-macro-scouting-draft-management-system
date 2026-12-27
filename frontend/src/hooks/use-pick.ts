@@ -1,15 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
 import { usePageSearch } from './use-teams'
 
-/** The picked champion (URL key `pick`); setting it keeps window, vs, side and the rest. */
-export function usePick() {
+/** The picked champion (URL key `pick`), item or player; setting it keeps window, vs, side and the rest. */
+export function usePick(key: 'pick' | 'item' | 'player' = 'pick') {
   const search = usePageSearch()
   const navigate = useNavigate()
   const setPick = (v?: string) =>
-    navigate({ to: '.', replace: true, search: { ...search, pick: v || undefined } })
+    navigate({ to: '.', replace: true, search: { ...search, [key]: v || undefined } })
   return {
-    pick: search.pick,
+    pick: search[key],
     setPick,
-    toggle: (v: string) => setPick(search.pick === v ? undefined : v),
+    toggle: (v: string) => setPick(search[key] === v ? undefined : v),
   }
 }

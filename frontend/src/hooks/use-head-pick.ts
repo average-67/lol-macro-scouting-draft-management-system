@@ -1,14 +1,30 @@
-import { useMatch, useSearch } from '@tanstack/react-router'
-import { useChampions } from '@/api/generated'
+import { useChampions, useItems, usePlayers } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { useSeriesFeed } from '@/lib/report/series-feed'
+import { useScouting, useTab } from './use-teams'
 
-/** What the banner is about: the champion picked on the page, or on Draft the last one put on the board. */
-export function useHeadPick(_shown?: string) {
-  const { pick } = useSearch({ strict: false }) as { pick?: string }
-  const path: string = useMatch({ strict: false }).fullPath
+/** The champion the page is about: the one picked on it, the one a picked player plays most, or on Draft the last one put on the board. */
+export function useHeadPick() {
+  const { slug = '', window, search } = useScouting()
+  const { player, side, game: game_number } = search
+  const roster = usePlayers(
+    slug,
+    { window, side, game_number },
+    { query: { enabled: !!slug && !!player } },
+  )
+  const own = ok(roster.data)?.players.find((p) => p.name === player)?.champions[0]?.champion
+  const onDraft = useTab() === 'draft'
   const last = useSeriesFeed((s) => s.kept?.games.at(-1)?.actions.findLast((a) => a.champion))
-  const wanted = path.endsWith('/draft') ? last?.champion : pick
-  const champions = ok(useChampions({ query: { staleTime: Infinity } }).data)
-  return champions?.find((c) => c.name === wanted)?.icon
+  const wanted = onDraft ? last?.champion : (search.pick ?? own)
+  return ok(useChampions({ query: { staleTime: Infinity } }).data)?.find((c) => c.name === wanted)
+}
+
+/** The item picked on Items, with its Data Dragon number. */
+export function useItemPick() {
+  const { slug = '', search } = useScouting()
+  const { item, window } = search
+  const q = useItems(slug, { window }, { query: { enabled: !!slug && !!item } })
+  return ok(q.data)
+    ?.players.flatMap((p) => [...p.first_items, ...p.boots, ...p.first_two.flatMap((t) => t.items)])
+    .find((i) => i.item === item)
 }

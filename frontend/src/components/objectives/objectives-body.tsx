@@ -136,7 +136,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
         <Block
           mark="turret"
           title="Who breaks the first inhibitor?"
-          lead="Top right: the ones they take. Bottom left: the ones they lose."
+          lead="Red: the enemy inhibitor they take first. Blue: their own, lost first."
           sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
         >
           <FirstInhibitor first={o.first_inhibitor} />
@@ -147,11 +147,11 @@ export function Body({ o }: { o: ObjectivesOut }) {
         className="mt-(--g)"
         mark="turret"
         title="What falls, and when?"
-        lead="Top right: what they take. Bottom left: what they lose. Their base is bottom left."
-        sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Dragons: how many of all dragons they take.`}
+        lead="Red: enemy turrets they take. Blue: their own that fall."
+        sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side. Monsters: how often they take the first one.`}
       >
         <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-2">
-          <TurretMap turrets={o.turrets} dragons={o.dragon_share} />
+          <TurretMap turrets={o.turrets} firsts={o.first_takes} />
           <div className="min-w-0">
             <Timeline turrets={o.turrets} />
           </div>

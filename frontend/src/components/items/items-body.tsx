@@ -1,14 +1,15 @@
 import type { ItemsOut, PlayerItems } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
-import { ItemIcon, ItemRow } from '@/components/shared/item-icon'
+import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
+import { usePick } from '@/hooks/use-pick'
 import { greyClass } from '@/lib/stats/count'
-import { solid, xOfN } from '@/lib/stats/shapes'
+import { percent, shareText, solid, xOfN } from '@/lib/stats/shapes'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { FirstItemStrip } from './first-item-strip'
@@ -33,6 +34,28 @@ function verdict(players: PlayerItems[]): Line[] {
     }))
 }
 
+/** Who builds the picked item, the most often first. */
+const builders = (players: PlayerItems[], item: string): Line[] =>
+  players
+    .flatMap((p) =>
+      [
+        { name: p.name, as: 'first', built: p.first_items.find((i) => i.item === item) },
+        { name: p.name, as: 'as first boots', built: p.boots.find((i) => i.item === item) },
+        {
+          name: p.name,
+          as: 'in the first two',
+          built: p.first_two.find((t) => t.items.some((i) => i.item === item)),
+        },
+      ]
+        .filter((x) => x.built)
+        .slice(0, 1),
+    )
+    .sort((a, b) => percent(b.built!.rate) - percent(a.built!.rate))
+    .map(({ name, as, built }) => ({
+      lead: `${name} builds ${item} ${as}`,
+      rest: `in ${shareText(built!.rate, 'games')}.`,
+    }))
+
 const HEADING = 'mb-2 text-label font-medium text-muted-foreground'
 
 function PlayerBuild({ p }: { p: PlayerItems }) {
@@ -55,11 +78,17 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
             label={`First items of ${p.name}`}
             items={p.first_items}
             what={`${p.name}'s first finished item`}
+            pickable
           />
         </section>
         <section>
           <h3 className={HEADING}>First boots</h3>
-          <ItemRow label={`Boots of ${p.name}`} items={p.boots} what={`${p.name}'s first boots`} />
+          <ItemRow
+            label={`Boots of ${p.name}`}
+            items={p.boots}
+            what={`${p.name}'s first boots`}
+            pickable
+          />
         </section>
         <section>
           <h3 className={HEADING}>First two items</h3>
@@ -78,7 +107,7 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
                 )}
               >
                 {t.items.map((i) => (
-                  <ItemIcon key={i.item} item={i.item} icon={i.icon} size={28} quiet />
+                  <PickItem key={i.item} item={i.item} icon={i.icon} size={28} />
                 ))}
                 <Share share={t.rate} unit="games" compact className="ml-1.5" />
               </li>
@@ -116,11 +145,16 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
 }
 
 export function ItemsBody({ i }: { i: ItemsOut }) {
+  const { pick } = usePick('item')
   return (
     <>
       <VerdictLines
-        lines={verdict(i.players)}
-        empty="No player's first item comes 30 seconds sooner or later than the league's."
+        lines={pick ? builders(i.players, pick) : verdict(i.players)}
+        empty={
+          pick
+            ? `Nobody builds ${pick} early in this window.`
+            : "No player's first item comes 30 seconds sooner or later than the league's."
+        }
       />
       <div className="mt-(--g)">
         <Block
