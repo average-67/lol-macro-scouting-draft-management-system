@@ -15,13 +15,7 @@ export const KINDS: Kind[] = [
   { value: 'deaths', label: 'Deaths', noun: 'deaths', sub: 'Where their players die' },
 ]
 
-export const SIDES = [
-  ['all', 'Both sides'],
-  ['blue', 'Blue side'],
-  ['red', 'Red side'],
-] as const
-
-export type Side = (typeof SIDES)[number][0]
+export type Side = 'all' | 'blue' | 'red'
 
 export const MODES: readonly (readonly [MapMode, string])[] = [
   ['density', 'Heatmap'],

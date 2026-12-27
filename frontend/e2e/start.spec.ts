@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { open, openFilters, watch } from './helpers'
+import { open, watch } from './helpers'
 import { noOverflow, smoke, desktopDark, phoneDark } from './smoke'
 import { APP } from './app'
 
@@ -14,9 +14,12 @@ test('Start loads for Cloud9', async ({ page }) => {
 test('side filter updates URL and page', async ({ page }) => {
   const errors = watch(page)
   await open(page, APP.teamPath)
-  await (await openFilters(page)).getByRole('button', { name: /^Blue/ }).click()
+  const blue = page
+    .getByRole('list', { name: 'Active filters' })
+    .getByRole('button', { name: 'Blue' })
+  await blue.click()
   await expect(page).toHaveURL(/side=blue/)
-  await expect(page.getByRole('list', { name: 'Active filters' })).toContainText('Blue')
+  await expect(blue).toHaveAttribute('data-state', 'on')
   expect(errors).toEqual([])
 })
 

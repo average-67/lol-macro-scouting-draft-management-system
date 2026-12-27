@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { MapKind, type MapOut, useMaps } from '@/api/generated'
 import { Body } from '@/components/map/vision-body'
 import type { MapMode } from '@/components/map/map-explorer'
-import { KINDS, MODES, PHASES, type Side, SIDES } from '@/components/map/vision-data'
+import { KINDS, MODES, PHASES } from '@/components/map/vision-data'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Seg } from '@/components/shared/layout'
 import { EmptyState } from '@/components/shared/section'
@@ -21,12 +21,11 @@ const KIND_OPTIONS = KINDS.map((k) => [k.value, k.label] as const)
 
 type ControlsProps = {
   kind: MapKind
-  side: Side
   mode: MapMode
   set: (patch: PageSearch) => void
 }
 
-function Controls({ kind, side, mode, set }: ControlsProps) {
+function Controls({ kind, mode, set }: ControlsProps) {
   return (
     <>
       <Seg
@@ -34,12 +33,6 @@ function Controls({ kind, side, mode, set }: ControlsProps) {
         options={KIND_OPTIONS}
         value={kind}
         onChange={(v) => set({ kind: v === MapKind.wards ? undefined : v })}
-      />
-      <Seg
-        label="Side"
-        options={SIDES}
-        value={side}
-        onChange={(v) => set({ side: v === 'all' ? undefined : v })}
       />
       <Seg
         label="View"
@@ -96,10 +89,10 @@ function Maps() {
     <>
       <PageHead
         answer={m}
-        filters={['window']}
+        filters={['window', 'side']}
         sub="Where they ward and where they fight, for each part of the game."
       >
-        <Controls kind={kind} side={side} mode={mode} set={set} />
+        <Controls kind={kind} mode={mode} set={set} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
       {m?.no_data && (
