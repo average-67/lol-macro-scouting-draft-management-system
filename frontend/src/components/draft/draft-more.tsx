@@ -1,64 +1,170 @@
-import { useState } from 'react'
-import type { Board, Ledger } from '@/api/generated'
-import { Block, Seg } from '@/components/shared/layout'
-import { isFinished, type Side } from '@/lib/draft/series'
-import type { useSeries } from '@/hooks/use-series'
+import { type ReactNode, useState } from 'react'
+import type { HabitsOut, Role } from '@/api/generated'
+import { PageFilters } from '@/components/filters/page-filters'
+import { Status } from '@/components/page-head/page-head'
+import { Holds } from '@/components/shared/holds'
+import { Block, Note, Seg } from '@/components/shared/layout'
+import type { Series } from '@/hooks/use-series'
+import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
 import { AllOptions } from './all-options'
-import { SeriesPools } from './fearless-pool'
-import { LaneAnswers } from './ledger'
-import { SeriesStart } from './series-card'
-import { SampleNote } from './series-controls'
+import { BanEffect } from './ban-effect'
+import { DraftReplay } from './draft-replay'
+import { EarlyGame } from './early-game'
+import { ComfortLeft, LaneAnswers, Plan } from './ledger'
+import { ReadDraft } from './read-draft'
+import { Replies } from './replies'
+import { Lanes, SeriesPlan, SeriesStart } from './series-card'
+import { SeriesPools } from './series-pools'
 import { WinSteps } from './win-chance'
 
+const TABS = [
+  ['habits', 'Their habits'],
+  ['comfort', 'Comfort picks'],
+  ['lanes', 'Lanes'],
+  ['options', 'This step'],
+  ['series', 'Series plan'],
+  ['past', 'Past series'],
+] as const
+
+type Tab = (typeof TABS)[number][0]
+
 type DraftMoreProps = {
-  s: ReturnType<typeof useSeries>
+  s: Series
   us: string
-  side: Side
+  them: string
   name: (slug: string) => string
+  /** what the opponent does, and what we do */
+  habits?: HabitsOut
+  ours?: HabitsOut
+  /** while their habits load, or why they did not */
+  waiting: ReactNode
+  window: string
 }
 
-const views = (b: Board | undefined, l: Ledger | undefined, open: boolean) =>
-  [
-    b && open && (['options', 'Every option'] as const),
-    b?.win && (['win', 'Win chance'] as const),
-    l && (['series', 'Series so far'] as const),
-    l && l.pool_by_game.length > 0 && (['pools', 'Comfort picks'] as const),
-    l && l.answers_left.length > 0 && (['answers', 'Lane answers'] as const),
-  ].filter((v) => !!v)
-
-/** What stands behind the board, one view at a time. */
-export function DraftMore({ s, us, side, name }: DraftMoreProps) {
-  const [asked, setAsked] = useState<string>('options')
-  const b = s.board
+/** Everything behind the room, one view at a time. */
+export function DraftMore(props: DraftMoreProps) {
+  const [tab, setTab] = useState<Tab>('habits')
+  const { s, them, name, habits, ours, waiting, window } = props
   const l = s.ledger
-  const options = views(b, l, s.live && !isFinished(s.current))
-  if (options.length === 0) return null
-  const view = options.find(([v]) => v === asked)?.[0] ?? options[0][0]
-  return (
-    <Block
-      className="mt-(--g)"
-      mark="sword"
-      title="What is behind the board?"
-      lead="Every option, the win chance, the series, the pools and the lane answers."
-      sub="The same data the board uses, for the step you are on."
-      aside={
-        <span className="ml-auto">
-          <Seg label="Show" value={view} options={options} onChange={setAsked} />
-        </span>
-      }
-    >
-      {view === 'options' && b && <AllOptions b={b} us={us} onAdd={s.add} />}
-      {view === 'win' && b?.win && <WinSteps win={b.win} side={side} name={name} />}
-      {view === 'series' && l && (
+  const views: Record<Tab, () => ReactNode> = {
+    habits: () => (
+      <>
+        {habits ? <ReadDraft h={habits} team={them} name={name(them)} /> : waiting}
+        <EarlyGame team={them} name={name(them)} window={window} />
+      </>
+    ),
+    comfort: () =>
+      l && (
         <>
-          <SeriesStart l={l} name={name} />
-          <div className="mt-3">
-            <SampleNote w={b?.window} />
-          </div>
+          <ComfortLeft l={l} name={name} />
+          {s.games.length > 1 && l.pool_by_game.length > 0 && (
+            <Block
+              className="mt-(--g)"
+              mark="crown"
+              title="How did the pools shrink?"
+              lead="Comfort picks open at the start of each game."
+              sub="Each player's pool champions: recent games, weighted."
+            >
+              <SeriesPools l={l} name={name} />
+            </Block>
+          )}
         </>
+      ),
+    lanes: () => <LaneView {...props} />,
+    options: () => <StepView {...props} />,
+    series: () =>
+      l && (
+        <>
+          <SeriesPlan l={l} name={name} />
+          <Block
+            className="mt-(--g)"
+            mark="nexus"
+            title="How does the series stand?"
+            lead="Sides and first picks so far."
+            sub="Who has First Selection chooses the side or the pick order."
+          >
+            <SeriesStart l={l} name={name} />
+          </Block>
+        </>
+      ),
+    past: () => <DraftReplay key={them} team={them} name={name(them)} />,
+  }
+  return (
+    <div data-settling={s.stale || s.ledgerStale || undefined}>
+      <PageFilters
+        keys={['window']}
+        answer={ours}
+        actions={<Seg label="Show" value={tab} options={TABS} onChange={setTab} />}
+      />
+      {views[tab]() ?? <Status pending={!s.err} />}
+    </div>
+  )
+}
+
+function LaneView({ s, us, name }: DraftMoreProps) {
+  const lanes = s.board?.lanes ?? []
+  const l = s.ledger
+  return (
+    <>
+      {lanes.length > 0 && <Lanes lanes={lanes} />}
+      {l && <Plan l={l} us={us} name={name} />}
+      <Block
+        className="mt-(--g)"
+        mark="sword"
+        title="Who answers each pick?"
+        aside={<Holds kind="lane_flag" />}
+        lead="Champions expected to lead that lane by 250 gold or more at 15:00."
+        sub="From the lane gold of both champions in the role, and their meetings."
+      >
+        {l && <LaneAnswers l={l} name={name} />}
+      </Block>
+    </>
+  )
+}
+
+function StepView({ s, us, them, name, habits }: DraftMoreProps) {
+  const b = s.board
+  const next = b?.state.next
+  if (!b) return null
+  const open = s.live && !isFinished(s.current) && next && b.options
+  const add = (champion: string, role?: Role | null) =>
+    next && b.state.next_team && s.add({ kind: next.kind, team: b.state.next_team, champion }, role)
+  const w = b.window
+  return (
+    <>
+      <Block
+        className="mt-(--g)"
+        mark="sword"
+        title="What are all the options for this step?"
+        lead={
+          w
+            ? `From each team's latest ${w.team_games} games, each player's latest ${w.player_games} and the league's latest ${w.league_games}.`
+            : 'From the latest games.'
+        }
+        sub="The same list as in the room, with every reason. A click takes the champion."
+      >
+        {open ? <AllOptions b={b} us={us} onAdd={s.add} /> : <Note>This draft is done.</Note>}
+        {open && b.options && <Replies o={b.options} />}
+      </Block>
+      {open && habits && next.kind === 'ban' && b.state.next_team === us && (
+        <BanEffect
+          champions={habits.champions}
+          gone={goneOf(s.games)}
+          name={name(them)}
+          onBan={add}
+        />
       )}
-      {view === 'pools' && l && <SeriesPools l={l} name={name} />}
-      {view === 'answers' && l && <LaneAnswers l={l} name={name} />}
-    </Block>
+      {b.win && (
+        <Block
+          className="mt-(--g)"
+          mark="crown"
+          title="How did the win chance move?"
+          lead={`The chance of ${name(us)} after each step.`}
+          sub="An estimate from rating, side and picks, not a promise."
+        >
+          <WinSteps win={b.win} side={sideOf(s.current, us)} name={name} />
+        </Block>
+      )}
+    </>
   )
 }

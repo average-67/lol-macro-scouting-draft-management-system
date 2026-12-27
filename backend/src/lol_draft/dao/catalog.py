@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
+from lol_draft.core.draft import FLEX_SHARE
 from lol_draft.core.errors import NotFound
 from lol_draft.core.evidence import Share
 from lol_draft.core.game import NAME
@@ -16,6 +17,8 @@ from lol_draft.dao.app_schema import (
     catalog_teams,
     catalog_windows,
     champion_presence,
+    champion_roles,
+    draft_meta,
     window_aliases,
 )
 from lol_draft.dao.profiles import Profiles
@@ -28,7 +31,7 @@ from lol_draft.schemas.catalog import (
     TeamRow,
     ValueGames,
 )
-from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, WindowKind
+from lol_draft.schemas.enums import ErrorCode, Feature, HealthStatus, Role, WindowKind
 from lol_draft.schemas.presence import ChampionPresenceOut, PresenceEntry
 from lol_draft.schemas.window import Window
 
@@ -40,6 +43,15 @@ if TYPE_CHECKING:
 class WindowRow:
     key: str  # "all", a season year or an event slug, as in /api/filters
     games: int
+
+
+# the roles with a real share of the champion's picks, most first; else the one it is known for
+def roles_of(picks: list[tuple[int, str]], usual: str | None) -> list[Role]:
+    total = sum(k for k, _ in picks)
+    often = [
+        Role(r) for k, r in sorted(picks, key=lambda p: (-p[0], p[1])) if k / total > FLEX_SHARE
+    ]
+    return often or ([Role(usual)] if usual else [])
 
 
 # The app database never changes while the app runs, so catalog entries can be cached.
@@ -184,7 +196,18 @@ class Catalog:
     def champions(self) -> list[ChampionEntry]:
         query = select(catalog_champions).order_by(catalog_champions.c.name)
         with self.engine.connect() as db:
-            return [ChampionEntry.model_validate(dict(r)) for r in db.execute(query).mappings()]
+            usual = {r.champion: r.usual for r in db.execute(select(champion_roles))}
+            picks: dict[str, list[tuple[int, str]]] = defaultdict(list)
+            for r in db.execute(select(draft_meta).where(draft_meta.c.kind == "pick")):
+                picks[r.champion].append((r.k, r.key))
+            return [
+                ChampionEntry(
+                    name=r["name"],
+                    icon=r["icon"],
+                    roles=roles_of(picks[r["name"]], usual.get(r["name"])),
+                )
+                for r in db.execute(query).mappings()
+            ]
 
     # league-wide picks and bans of one league and patch; None for either: all of them
     def presence(self, league: str | None, patch: str | None) -> ChampionPresenceOut:

@@ -673,6 +673,8 @@ export interface ChampionEntry {
   icon: string;
   /** Champion name as the data spells it, e.g. "Kai'Sa". */
   name: string;
+  /** Roles the league plays it in, each with over 10% of its picks, most first; empty: banned only. */
+  roles: Role[];
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ActionIn, Board } from '@/api/generated'
+import type { ActionIn } from '@/api/generated'
 import {
   addAction,
   type Game,
@@ -9,8 +9,12 @@ import {
   newGame,
   newSeries,
   nextGame,
+  openSeat,
   poolColumns,
   poolEffect,
+  type Roles,
+  SEATS,
+  seatsOf,
   teamAt,
   undo,
 } from '@/lib/draft/series'
@@ -121,15 +125,24 @@ describe('the pool and the picker', () => {
   })
 
   it('gives each champion that cannot be taken its reason', () => {
-    const b = {
-      state: { locked: ['Ahri'], picked_now: { us: ['Azir'] }, banned_now: ['Vi'] },
-    } as unknown as Board
-    expect([...goneOf(b)]).toEqual([
-      ['Ahri', 'Locked by Fearless'],
-      ['Azir', 'Picked this game'],
-      ['Vi', 'Banned this game'],
+    const done = { ...play(newSeries('us', 'them'), 20)[0], winner: 'them' }
+    const gone = goneOf(play(nextGame([done]), 7))
+    expect(gone.get('G1C7')).toBe('Locked by Fearless')
+    expect(gone.has('G1C1')).toBe(false)
+    expect(gone.get('G2C1')).toBe('Banned this game')
+    expect(gone.get('G2C7')).toBe('Picked this game')
+  })
+
+  it('seats each pick by its role, and one without a free role in the first seat left', () => {
+    const [game] = play(newSeries('us', 'them'), 11)
+    const roles: Roles = { '1|G1C7': 'mid', '1|G1C10': 'mid' }
+    expect([...seatsOf(game, 'us', 1, roles)]).toEqual([
+      ['mid', { champion: 'G1C7', seq: 7 }],
+      ['top', { champion: 'G1C10', seq: 10 }],
+      ['jungle', { champion: 'G1C11', seq: 11 }],
     ])
-    expect(goneOf(undefined).size).toBe(0)
+    expect(openSeat(new Set(['top', 'mid'] as const), ['mid', 'bot'])).toBe('bot')
+    expect(openSeat(new Set(SEATS), ['mid'])).toBeUndefined()
   })
 })
 

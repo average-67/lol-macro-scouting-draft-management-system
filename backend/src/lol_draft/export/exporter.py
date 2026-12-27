@@ -178,8 +178,7 @@ class Exporter:
     def _league(self, entries: list[TeamRow]) -> None:
         # names, slugs, icons and game counts
         self.rows["catalog_teams"] = [e.model_dump(mode="json") for e in entries]
-        champion_rows = catalog_rows.champions(self.conn)
-        self.rows["catalog_champions"] = [e.model_dump(mode="json") for e in champion_rows]
+        self.rows["catalog_champions"] = catalog_rows.champions(self.conn)
         self.rows["champion_presence"] = catalog_rows.presence(self.conn)
         self._answer(Feature.accuracy, _dump(accuracy.build(self.evaluation)))
 

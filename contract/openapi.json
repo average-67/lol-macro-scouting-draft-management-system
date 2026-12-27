@@ -594,11 +594,20 @@
             "description": "Champion name as the data spells it, e.g. \"Kai'Sa\".",
             "title": "Name",
             "type": "string"
+          },
+          "roles": {
+            "description": "Roles the league plays it in, each with over 10% of its picks, most first; empty: banned only.",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "title": "Roles",
+            "type": "array"
           }
         },
         "required": [
           "name",
-          "icon"
+          "icon",
+          "roles"
         ],
         "title": "ChampionEntry",
         "type": "object"

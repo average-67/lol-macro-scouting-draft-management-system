@@ -19,6 +19,8 @@ export const ROLES: Record<Role, string> = {
   support: 'Support',
 }
 
+export const SEATS = Object.keys(ROLES) as Role[]
+
 export const ERRORS: Record<string, string> = {
   invalid_draft_action: 'That step does not fit the draft order.',
   picked_earlier: 'Already picked in an earlier game: locked by Fearless.',
@@ -75,14 +77,29 @@ export function nextGame(games: Game[]) {
   return loser ? [...games, newGame(current.red, current.blue, loser)] : games
 }
 
-export function goneOf(b?: Board) {
+/** Why a champion cannot be taken now, by its name. */
+export function goneOf(games: Game[]) {
   const gone = new Map<string, string>()
-  b?.state.locked.forEach((c) => gone.set(c, 'Locked by Fearless'))
-  Object.values(b?.state.picked_now ?? {})
-    .flat()
-    .forEach((c) => gone.set(c, 'Picked this game'))
-  b?.state.banned_now.forEach((c) => gone.set(c, 'Banned this game'))
+  for (const c of games.slice(0, -1).flatMap(picksOf)) gone.set(c, 'Locked by Fearless')
+  for (const a of games.at(-1)?.actions ?? [])
+    if (a.champion)
+      gone.set(a.champion, a.kind === 'pick' ? 'Picked this game' : 'Banned this game')
   return gone
+}
+
+/** The first wanted role that is still open, else any open one. */
+export const openSeat = (taken: Pick<Set<Role>, 'has'>, wanted: (Role | null | undefined)[]) =>
+  [...wanted, ...SEATS].find((r): r is Role => !!r && !taken.has(r))
+
+/** The champion and step of each filled seat of a team; a pick takes the seat of its role, else the first one left. */
+export function seatsOf(g: Game, team: string, gameNo: number, roles: Roles) {
+  const seats = new Map<Role, { champion: string; seq: number }>()
+  g.actions.forEach((a, i) => {
+    if (a.kind !== 'pick' || a.team !== team || !a.champion) return
+    const role = openSeat(seats, [roles[`${gameNo}|${a.champion}`]])
+    if (role) seats.set(role, { champion: a.champion, seq: i + 1 })
+  })
+  return seats
 }
 
 export function poolEffect(total: number, locked: number, games: Game[], bestOf: BestOf) {

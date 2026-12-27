@@ -15,7 +15,7 @@ from lol_draft.dao.build_reads.kept import (
     team_seasons,
 )
 from lol_draft.dao.build_reads.units import detail_team_rows
-from lol_draft.schemas.catalog import ChampionEntry, TeamRow
+from lol_draft.schemas.catalog import TeamRow
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Row
@@ -122,8 +122,8 @@ def goal_rows(conn: Connection, slugs: dict[str, str]) -> list[dict[str, str | i
     ]
 
 
-def champions(conn: Connection) -> list[ChampionEntry]:
-    return [ChampionEntry(name=n, icon=icon_key(n)) for n in champion_names(conn)]
+def champions(conn: Connection) -> list[dict[str, str]]:
+    return [{"name": n, "icon": icon_key(n)} for n in champion_names(conn)]
 
 
 def presence(conn: Connection) -> list[dict[str, str | int]]:

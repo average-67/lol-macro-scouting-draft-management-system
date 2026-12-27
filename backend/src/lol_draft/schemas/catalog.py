@@ -2,7 +2,7 @@ from pydantic import Field
 
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.base import Out
-from lol_draft.schemas.enums import HealthStatus, MarkerKind, WindowKind
+from lol_draft.schemas.enums import HealthStatus, MarkerKind, Role, WindowKind
 from lol_draft.schemas.window import Windowed
 
 
@@ -103,6 +103,10 @@ class ChampionEntry(Out):
     icon: str = Field(
         description='Data Dragon square icon key, e.g. "Kaisa": the file name of '
         "img/champion/{icon}.png."
+    )
+    roles: list[Role] = Field(
+        description="Roles the league plays it in, each with over 10% of its picks, most first; "
+        "empty: banned only."
     )
 
 

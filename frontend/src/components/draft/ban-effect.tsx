@@ -1,5 +1,6 @@
 import type { ChampionStat } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -15,15 +16,14 @@ export function BanEffect({ champions, gone, name, onBan }: BanEffectProps) {
   const rows = banRows(champions, gone).slice(0, 4)
   if (rows.length === 0) return null
   return (
-    <section aria-labelledby="ban-effect">
-      <h2 id="ban-effect" className="text-section font-semibold">
-        What if we ban it?
-      </h2>
-      <p className="text-label text-muted-foreground">
-        Games {name} won with it banned, and with it open. One team's record: across the league a
-        ban changes little.
-      </p>
-      <ul className="mt-1.5 divide-y divide-border border-y border-border">
+    <Block
+      className="mt-(--g)"
+      mark="sword"
+      title="What if we ban it?"
+      lead={`Games ${name} won with it banned, and with it open.`}
+      sub="One team's record: across the league a ban changes little."
+    >
+      <ul className="divide-y divide-border border-y border-border">
         {rows.map(({ champion, impact }) => (
           <li key={champion}>
             <button
@@ -48,6 +48,6 @@ export function BanEffect({ champions, gone, name, onBan }: BanEffectProps) {
           </li>
         ))}
       </ul>
-    </section>
+    </Block>
   )
 }

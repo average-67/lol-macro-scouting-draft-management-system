@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { noOverflow, smoke, desktopDark, phoneDark } from './smoke'
 import { APP } from './app'
@@ -6,6 +7,10 @@ desktopDark()
 
 const path = `${APP.teamPath}/draft?vs=${APP.opponent}`
 
+const step = (page: Page, n: number) => page.getByText(`Step ${n} of 20, phase 1`)
+const tab = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Show' }).getByText(name, { exact: true }).click()
+
 test('asks for the opponent first', async ({ page }) => {
   const errors = await smoke(page, `${APP.teamPath}/draft`, 'Draft')
   await page
@@ -13,50 +18,71 @@ test('asks for the opponent first', async ({ page }) => {
     .getByRole('button', { name: /Team Liquid/ })
     .click()
   await expect(page).toHaveURL(/vs=team-liquid/)
-  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cloud9 bans' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('answers the two questions about the opponent before the board', async ({ page }) => {
+test('the room comes first: choose, lock in, undo', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
-  const heads = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
-  const asked = [
-    'How does Team Liquid draft?',
-    'How does it change from game 1 to 5?',
-    'How would a series against Team Liquid go?',
-  ]
-  expect(heads.slice(0, 3).map((h, i) => h.startsWith(asked[i]))).toEqual(asked.map(() => true))
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toHaveText(
+    'Cloud9 bans',
+  )
+  await expect(page.getByRole('button', { name: 'Ban', exact: true })).toBeDisabled()
+  await page.getByRole('searchbox', { name: 'Find a champion' }).fill('ahr')
+  await page.getByRole('button', { name: 'Ahri', exact: true }).click()
+  await expect(step(page, 1)).toBeVisible()
+  await page.getByRole('button', { name: 'Ban Ahri' }).click()
+  await expect(step(page, 2)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Team Liquid bans' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ahri, banned this game' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(step(page, 1)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('a suggestion fills the seat of its role, and a second click locks it in', async ({
+  page,
+}) => {
+  const errors = await smoke(page, path, 'Draft')
+  const top = page.locator('[data-rec=top]')
+  for (let n = 1; n <= 6; n += 1) {
+    await expect(step(page, n)).toBeVisible()
+    await page.getByRole('button', { name: 'No ban' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Cloud9 picks' })).toBeVisible()
+  await top.click()
+  const name = await top.locator('span.truncate').innerText()
+  const seats = page.getByRole('region', { name: 'Cloud9, blue side' }).locator('[data-seat]')
+  await expect(seats.filter({ hasText: name })).toHaveCount(1)
+  await top.click()
+  await expect(step(page, 8)).toBeVisible()
+  await expect(seats.filter({ hasText: name })).toHaveCount(1)
+  expect(errors).toEqual([])
+})
+
+test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) => {
+  const errors = await smoke(page, path, 'Draft')
+  await expect(page.getByRole('heading', { name: 'How does Team Liquid draft?' })).toBeVisible()
   const grid = page.getByRole('table', { name: 'Team Liquid by game of the series' })
   await expect(grid.getByRole('columnheader', { name: /^Game 1/ })).toBeVisible()
   await expect(grid.getByText(/^\d+\/\d+$/).first()).toBeVisible()
-  expect(errors).toEqual([])
-})
-
-test('our ban step shows what happened with a champion banned and open', async ({ page }) => {
-  const errors = await smoke(page, path, 'Draft')
-  const effect = page.getByRole('region', { name: 'What if we ban it?' })
-  const first = effect.getByRole('button').first()
-  await expect(first).toContainText(/Banned.*\d+ of \d+.*Open/)
-  await first.click()
-  await expect(page.getByText('Step 2 of 20, phase 1')).toBeVisible()
-  await expect(effect).toHaveCount(0)
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByText('Step 1 of 20, phase 1')).toBeVisible()
-  expect(errors).toEqual([])
-})
-
-test('a ban changes the cards that are there', async ({ page }) => {
-  const errors = await smoke(page, path, 'Draft')
+  await tab(page, 'This step')
+  const effect = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
+  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+ of \d+.*Open/)
+  await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()
-  await page.locator('[data-rec=top]').first().click()
-  await expect(page.getByText('Step 2 of 20, phase 1')).toBeVisible()
+  await page.getByRole('button', { name: 'No ban' }).click()
+  await expect(step(page, 2)).toBeVisible()
   expect(await card!.evaluate((n) => n.isConnected)).toBe(true)
   expect(errors).toEqual([])
 })
 
 test('replays a past series against our lists', async ({ page }) => {
   const errors = await smoke(page, path, 'Draft')
+  await tab(page, 'Past series')
   const block = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
