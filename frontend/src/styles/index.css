@@ -95,6 +95,15 @@
 
 :root {
   --snow: var(--ink-12);
+  --snow-cap: #f3f7fa;
+  --snow-shade: #b5c5d3;
+  --snow-ink: #23272e;
+  --snow-twig: #8a6a4f;
+  --snow-nose: #e07b3c;
+  --snow-scarf: var(--brand);
+  --snow-pine: #2f7a68;
+  --snow-pine-dark: #1f5a4e;
+  --snow-line: transparent;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -181,6 +190,7 @@
 }
 html[data-game="lol"][data-theme="light"] {
   --shadow-ink: 15 25 35;
+  --snow-line: #a3b4c4;
   --snow: #ffffff;
   --stripe: var(--ink-3);
   --ink-1: #c9d6e3;
