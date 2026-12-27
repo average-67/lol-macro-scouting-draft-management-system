@@ -23,7 +23,7 @@ A smoke suite for the current screens: desktop 1440 px, dark theme, Cloud9 (`APP
 ## Shared files
 
 - `smoke.ts`: `desktopDark` and `phoneDark` (viewport and dark theme for a file or a `describe`), `smoke(page, path, heading)` (open, heading, sample check; returns the collected errors), `noOverflow`.
-- `helpers.ts`: `watch` (collects console errors, page exceptions and `/api/` answers of 400 or more; logs API calls to `CALLS`), `open`, `openFilters`, `setTheme`, `percentsWithoutSample`, `seriousAxe`, and the `VIEWPORTS` and `THEMES` lists.
+- `helpers.ts`: `watch` (collects console errors, page exceptions and `/api/` answers of 400 or more; logs API calls to `CALLS`), `open`, `setTheme`, `percentsWithoutSample`, `seriousAxe`, and the `VIEWPORTS` and `THEMES` lists.
 - `fixtures.ts`: `test` and `expect`; `test` caches GET answers of `/api/` across tests and waits out a 429.
 - `app.ts`: `APP`, what differs between the two apps (name, team, opponent, routes), so a spec can be shared with Val.
 - `fixtures/old-report-draft.json`: a saved report draft in the old storage shape.
