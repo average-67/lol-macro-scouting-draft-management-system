@@ -4,6 +4,7 @@ import { Status } from '@/components/page-head/page-head'
 import { FIRST } from '@/components/objectives/objective-data'
 import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { Card } from '@/components/ui/card'
+import { useDetail } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 
 const PAGES = [
@@ -14,7 +15,11 @@ const PAGES = [
 
 type EarlyGameProps = { team: string; name: string; window?: string }
 
-export function EarlyGame({ team, name, window }: EarlyGameProps) {
+export function EarlyGame(props: EarlyGameProps) {
+  return useDetail(props.team) ? <Early {...props} /> : null
+}
+
+function Early({ team, name, window }: EarlyGameProps) {
   const q = useObjectives(team, { window })
   const o = ok(q.data)
   if (!o) return <Status pending={q.isPending} res={q.data} />

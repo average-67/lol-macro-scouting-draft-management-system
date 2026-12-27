@@ -104,6 +104,11 @@ class AnswerDao:
             and self.find(Feature.objectives, whole) is None
         )
 
+    def teams_with(self, feature: Feature) -> frozenset[str]:
+        query = select(answers.c.team).where(answers.c.feature == feature).distinct()
+        with self.engine.connect() as db:
+            return frozenset(db.execute(query).scalars())
+
     # every stored answer of one feature, team and window: (opponent, slice, payload)
     def of_window(self, feature: Feature, team: str, window: str) -> list[tuple[str, str, object]]:
         a = answers.c

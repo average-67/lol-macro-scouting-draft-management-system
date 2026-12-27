@@ -14,6 +14,7 @@ const team = (more: Partial<TeamEntry>): TeamEntry => ({
   competition: 'LCS',
   all_games: 90,
   series: { count: 20, total: 38 },
+  detail: true,
   ...more,
 })
 
@@ -66,6 +67,7 @@ describe('useTeamList', () => {
         tag: 'C9K',
         sub: '90 games · 38 series',
         group: 'LCS',
+        games: 90,
         country: 'us',
         region: 'North America',
         tags: ['LCS', '20 of 38 series won'],
@@ -76,6 +78,7 @@ describe('useTeamList', () => {
         tag: 'LYO',
         sub: '1 game · 0 series',
         group: 'LCS',
+        games: 1,
         country: null,
         region: null,
         tags: ['LCS'],

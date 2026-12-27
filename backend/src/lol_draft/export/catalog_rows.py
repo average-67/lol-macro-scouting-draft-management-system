@@ -5,6 +5,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from lol_draft.core.counters import GOAL_GAMES, GOALS
+from lol_draft.core.game import INTERNATIONAL
 from lol_draft.core.windows import ALL, slug
 from lol_draft.dao.build_reads.kept import (
     active_team_names,
@@ -56,12 +57,22 @@ def team_ids(conn: Connection) -> dict[str, str]:
     return out
 
 
-INTERNATIONAL = frozenset({"Worlds", "MSI", "First Stand", "Americas Cup", "LTA Cross-Conference"})
+CUPS = frozenset(
+    {
+        *INTERNATIONAL,
+        "LTA Cross-Conference",
+        "EMEA Masters",
+        "KeSPA Cup",
+        "KeSPA Cup 2025",
+        "DCGI",
+        "LCP P&R",
+    }
+)
 
 
-# A team's league is its latest home league; international events count only when it has none.
+# A team's league is its latest home league; cups between leagues count only when it has none.
 def home_league(leagues: list[str]) -> str:
-    return next((x for x in leagues if x not in INTERNATIONAL), leagues[0] if leagues else "")
+    return next((x for x in leagues if x not in CUPS), leagues[0] if leagues else "")
 
 
 # (series won, series played): a series is won with more games won than lost

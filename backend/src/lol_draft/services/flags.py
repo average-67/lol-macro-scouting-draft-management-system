@@ -34,9 +34,13 @@ def _measure(
     )
 
 
-# the team's tested measures, from the answers already built for the window
+# the team's tested measures, from the answers already built for the window; result-only games have
+# no economy and no objectives
 def measure_lines(
-    habits: HabitsOut, economy: EconomyOut, objectives: ObjectivesOut, players: PlayersOut
+    habits: HabitsOut,
+    economy: EconomyOut | None,
+    objectives: ObjectivesOut | None,
+    players: PlayersOut,
 ) -> list[Flag]:
     out: list[Flag | None] = []
     after = habits.after_win
@@ -53,19 +57,20 @@ def measure_lines(
                 league_value=None,
             )
         )
-    gd = economy.gd15
+    gd = economy.gd15 if economy else None
     if gd is not None and trend_of(gd.gold_at_15, gd.games.count) != Trend.even:
         out.append(_measure(AccuracyKind.gd15, gd.gold_at_15, 0.0, gd.games))
-    v, w = objectives.vision, objectives.wards_cleared
-    out += [
-        _measure(AccuracyKind.vision, v.vision_per_min, v.league_vision_per_min, v.games),
-        _measure(
-            AccuracyKind.wards_cleared,
-            w.wards_cleared_per_min,
-            w.league_wards_cleared_per_min,
-            w.games,
-        ),
-    ]
+    if objectives is not None:
+        v, w = objectives.vision, objectives.wards_cleared
+        out += [
+            _measure(AccuracyKind.vision, v.vision_per_min, v.league_vision_per_min, v.games),
+            _measure(
+                AccuracyKind.wards_cleared,
+                w.wards_cleared_per_min,
+                w.league_wards_cleared_per_min,
+                w.games,
+            ),
+        ]
     for p in players.players:
         out += [
             Flag(
@@ -95,16 +100,16 @@ READS = (Feature.habits, Feature.economy, Feature.objectives, Feature.players)
 
 
 # Composed at request time from the stored whole-window answers: nothing is counted anew. None when
-# one of them is not stored.
+# the team has no games in the window.
 def from_answers(read: Callable[[Feature], object]) -> FlagsOut | None:
     habits, economy, objectives, players = (read(f) for f in READS)
-    if habits is None or economy is None or objectives is None or players is None:
+    if habits is None or players is None:
         return None
     return gather(
         measure_lines(
             HabitsOut.model_validate(habits),
-            EconomyOut.model_validate(economy),
-            ObjectivesOut.model_validate(objectives),
+            None if economy is None else EconomyOut.model_validate(economy),
+            None if objectives is None else ObjectivesOut.model_validate(objectives),
             PlayersOut.model_validate(players),
         )
     )
