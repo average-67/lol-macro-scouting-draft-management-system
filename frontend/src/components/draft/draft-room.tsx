@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { RotateCcw, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { type ChampionEntry, useChampions } from '@/api/generated'
@@ -35,7 +36,8 @@ type DraftRoomProps = { s: Series; sides: Sides }
 /** The draft as it runs on stage: both teams at the sides, the champions between them, one button to take one. */
 export function DraftRoom({ s, sides }: DraftRoomProps) {
   const { us, them, name, teams } = sides
-  const champions = ok(useChampions({ query: { staleTime: Infinity } }).data) ?? NONE
+  const list = useChampions(once)
+  const champions = ok(list.data) ?? NONE
   const [asked, setAsked] = useState({ at: '', champion: '' })
   const { current } = s
   const no = s.games.length
@@ -142,6 +144,13 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
               />
               <ChampionGrid
                 champions={champions}
+                missing={
+                  champions.length > 0 ? undefined : list.isFetching ? (
+                    'Loading the champions'
+                  ) : (
+                    <Button onClick={() => void list.refetch()}>Load the champions again</Button>
+                  )
+                }
                 gone={gone}
                 chosen={chosen}
                 onChoose={choose!}

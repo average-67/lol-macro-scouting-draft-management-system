@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import type { SheetOut } from '@/api/generated'
 import { useChampions } from '@/api/generated'
 import { usePlanExtras } from '@/hooks/use-plan-extras'
@@ -25,7 +26,7 @@ type SheetProps = {
 }
 
 export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
-  const champions = ok(useChampions({ query: { staleTime: Infinity } }).data) ?? []
+  const champions = ok(useChampions(once).data) ?? []
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const extra = usePlanExtras(team, opponent, s.window.key)

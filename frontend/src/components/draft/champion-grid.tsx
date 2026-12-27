@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 import type { ChampionEntry, Role } from '@/api/generated'
 import { Seg } from '@/components/shared/layout'
 import { DDRAGON } from '@/components/shared/champion-icon'
@@ -12,6 +12,8 @@ const LANES = [['', 'All'], ...SEATS.map((r) => [r, ROLES[r]] as const)] as cons
 
 type ChampionGridProps = {
   champions: ChampionEntry[]
+  /** in place of the champions while there are none */
+  missing?: ReactNode
   gone: Map<string, string>
   chosen?: string
   onChoose: (champion: string) => void
@@ -19,7 +21,14 @@ type ChampionGridProps = {
 }
 
 /** Every champion, by name and role: a click chooses, a second one locks it in. */
-export function ChampionGrid({ champions, gone, chosen, onChoose, onLock }: ChampionGridProps) {
+export function ChampionGrid({
+  champions,
+  missing,
+  gone,
+  chosen,
+  onChoose,
+  onLock,
+}: ChampionGridProps) {
   const [q, setQ] = useState('')
   const [lane, setLane] = useState<Role | ''>('')
   const grid = useRef<HTMLUListElement>(null)
@@ -100,7 +109,7 @@ export function ChampionGrid({ champions, gone, chosen, onChoose, onLock }: Cham
         })}
         {shown.length === 0 && (
           <li className="col-span-full py-4 text-center text-muted-foreground">
-            No champion with that name{lane && ' in this role'}.
+            {missing ?? `No champion with that name${lane && ' in this role'}.`}
           </li>
         )}
       </ul>

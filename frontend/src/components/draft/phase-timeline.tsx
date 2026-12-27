@@ -10,18 +10,26 @@ const PHASES = [
   { label: 'Second picks', from: 17, to: 20 },
 ]
 
+const turn = (game: Game, seq: number) =>
+  `${sideOf(game, teamAt(game, seq))} ${KIND(seq) === 'ban' ? 'bans' : 'picks'}`
+
 type PhaseTimelineProps = { game: Game; next: number }
 
 /** The 20 steps as one line in the colours of the sides: whose turn it is, and whose comes after. */
 export function PhaseTimeline({ game, next }: PhaseTimelineProps) {
+  const ahead = [next, next + 1, next + 2].filter((seq) => seq <= 20)
   return (
-    <div role="img" aria-label={`Step ${next} of 20`} className="flex w-full gap-2">
+    <div
+      role="img"
+      aria-label={`Step ${next} of 20: ${ahead.map((seq) => turn(game, seq)).join(', then ')}`}
+      className="flex w-full gap-2"
+    >
       {PHASES.map((p) => (
         <span key={p.label} className="flex gap-0.5" style={{ flex: p.to - p.from + 1 }}>
           {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((seq) => (
             <span
               key={seq}
-              data-tip={`${p.label}, step ${seq}: ${sideOf(game, teamAt(game, seq))} ${KIND(seq) === 'ban' ? 'bans' : 'picks'}`}
+              data-tip={`${p.label}, step ${seq}: ${turn(game, seq)}`}
               className="flex h-3 flex-1 items-center"
             >
               <span

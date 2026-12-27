@@ -12,6 +12,7 @@ const server = vi.hoisted(() => ({
   fearless: [] as BoardIn[],
   wait: undefined as Promise<void> | undefined,
   waitLedger: undefined as Promise<void> | undefined,
+  ledgerStatus: 200,
 }))
 const stepsOf = (b?: BoardIn) => b?.games?.at(-1)?.actions?.length
 
@@ -24,7 +25,7 @@ vi.mock('@/api/generated', () => ({
   fearless: async (body: BoardIn) => {
     server.fearless.push(body)
     await server.waitLedger
-    return { status: 200, data: {} }
+    return { status: server.ledgerStatus, data: {} }
   },
 }))
 
@@ -135,5 +136,14 @@ describe('useSeries', () => {
     expect(s().ledgerStale).toBe(true)
     arrive()
     await waitFor(() => expect(s().ledgerStale).toBe(false))
+  })
+
+  it('says when the plan did not come, so its tabs do not load for ever', async () => {
+    server.ledgerStatus = 500
+    const { s } = await mount()
+    await waitFor(() => expect(s().err).toBe('failed'))
+    server.ledgerStatus = 200
+    act(() => s().retry())
+    await waitFor(() => expect(s().err).toBeUndefined())
   })
 })

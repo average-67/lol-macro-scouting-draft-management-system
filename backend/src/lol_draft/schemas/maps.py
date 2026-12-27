@@ -81,6 +81,13 @@ class MinuteCount(Out):
     spots: int = Field(description="The team's spots in that minute over the window's games.")
 
 
+class SideGames(Out):
+    """Games on each side of the map."""
+
+    blue: int = Field(description="On blue side.")
+    red: int = Field(description="On red side.")
+
+
 class MapOut(Windowed):
     """One kind of spot on the map: the team's cells beside the league's."""
 
@@ -96,7 +103,11 @@ class MapOut(Windowed):
         "`games` header count), without the games in `no_data_games`: divide counts by it per "
         "game."
     )
+    team_side_games: SideGames = Field(
+        description="`team_games` by the side the team was on: divide the counts of one side by it."
+    )
     league_games: int = Field(description="Team-games of the leagues the team played in.")
+    league_side_games: SideGames = Field(description="`league_games` by side.")
     no_data: bool = Field(
         default=False,
         description="True for a ward map when every one of the team's games in the window is in "

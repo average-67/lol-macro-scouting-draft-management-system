@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
@@ -20,7 +21,7 @@ export function ChampionIcon({
   quiet?: boolean
   className?: string
 }) {
-  const { data } = useChampions({ query: { staleTime: Infinity } })
+  const { data } = useChampions(once)
   const icon = data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
   return (
     <span
@@ -52,7 +53,7 @@ export function ChampionIcon({
 }
 
 function useIconId(name: string) {
-  const { data } = useChampions({ query: { staleTime: Infinity } })
+  const { data } = useChampions(once)
   return data?.status === 200 ? data.data.find((c) => c.name === name)?.icon : undefined
 }
 

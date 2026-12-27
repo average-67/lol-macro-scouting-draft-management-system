@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { useNavigate } from '@tanstack/react-router'
 import { useChampions } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -8,7 +9,7 @@ import { ok } from '@/lib/query/api'
 export function GonePicker({ gone }: { gone: string[] }) {
   const search = usePageSearch()
   const navigate = useNavigate()
-  const champs = useChampions({ query: { staleTime: Infinity } })
+  const champs = useChampions(once)
   const names = ok(champs.data)?.map((c) => c.name) ?? []
   const set = (next: string[]) =>
     navigate({

@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { useNavigate } from '@tanstack/react-router'
 import { type Share, useChampions, useHabits, usePlayers } from '@/api/generated'
 import type { HeadPicture } from '@/lib/app/head-picture'
@@ -24,7 +25,7 @@ export function useHeadArt(): HeadPicture | undefined {
     void navigate({ to: '.', replace: true, search: (s) => ({ ...s, ...next }) })
   const picked = useHeadPick()
   const byPlayer = page === 'players'
-  const names = ok(useChampions({ query: { staleTime: Infinity } }).data)
+  const names = ok(useChampions(once).data)
   const { name } = useTeamList()
   const rival = (page && USES[page]?.vs && search.vs) || ''
   const ours = useHabits(slug, { window }, { query: { enabled: !!slug } })

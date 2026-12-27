@@ -1,4 +1,13 @@
-import type { ActionIn, Board, GameIn, PoolGame, Role, SeriesStatus, Share } from '@/api/generated'
+import type {
+  ComfortLeft,
+  ActionIn,
+  Board,
+  GameIn,
+  PoolGame,
+  Role,
+  SeriesStatus,
+  Share,
+} from '@/api/generated'
 
 export type Game = GameIn & { actions: ActionIn[] }
 export type Roles = Record<string, Role>
@@ -160,3 +169,7 @@ export function poolTables(rows: PoolGame[]): PoolTable[] {
     players: [...players].map(([player, games]) => ({ player, games })),
   }))
 }
+
+/** The comfort picks a player can still take: not locked, banned or picked. */
+export const openComfort = (c: ComfortLeft) =>
+  c.champions.filter((champion) => !c.denied.includes(champion))

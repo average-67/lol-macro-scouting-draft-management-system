@@ -9,6 +9,7 @@ import {
   newGame,
   newSeries,
   nextGame,
+  openComfort,
   openSeat,
   poolColumns,
   poolEffect,
@@ -161,4 +162,9 @@ describe('series ledger helpers', () => {
     expect(seriesLine(state, (s) => s.toUpperCase())).toBe('Game 2 of 3: A 1, B 0')
     expect(seriesLine({ ...state, over: true }, (s) => s)).toBe('Series over, a 1, b 0')
   })
+})
+
+it('offers no comfort pick that is locked, banned or picked', () => {
+  const player = { player: 'a', champions: ['Azir', 'Orianna'], denied: ['Azir', 'Ryze'] }
+  expect(openComfort({ ...player, left: 2, instead: [] })).toEqual(['Orianna'])
 })

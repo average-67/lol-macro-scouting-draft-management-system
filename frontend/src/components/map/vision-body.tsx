@@ -1,4 +1,4 @@
-import { isSmall, pct, percent, shareText } from '@/lib/stats/shapes'
+import { isSmall, pct, percent } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
@@ -6,15 +6,7 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
-import {
-  allSpots,
-  type Cell,
-  cellsOf,
-  type MapMode,
-  MapLegend,
-  MapPanel,
-  RIFT_AREAS,
-} from './map-explorer'
+import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from './map-explorer'
 import { AreaButtons } from './map-zoom'
 import { AreaShares, BusiestCells } from './vision-areas'
 import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision-data'
@@ -96,7 +88,8 @@ export function Body({
 }) {
   const mine = shares(m.team, side)
   const lg = shares(m.league, side)
-  const all = allSpots(m)
+  const games = side === 'all' ? m.team_games : m.team_side_games[side]
+  const leagueGames = side === 'all' ? m.league_games : m.league_side_games[side]
   const rows: AreaRow[] = AREAS.map((a) => ({
     area: a,
     rate: mine.rate(a),
@@ -106,8 +99,8 @@ export function Body({
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [zoomArea, setZoomArea] = useState<string>()
-  const mineCells = useMemo(() => cellsOf(m.team, m.team_games, side), [m, side])
-  const leagueCells = useMemo(() => cellsOf(m.league, m.league_games, side), [m, side])
+  const mineCells = useMemo(() => cellsOf(m.team, games, side), [m, games, side])
+  const leagueCells = useMemo(() => cellsOf(m.league, leagueGames, side), [m, leagueGames, side])
   const mineById = useMemo(() => new Map(mineCells.map((c) => [c.id, c])), [mineCells])
   const leagueById = useMemo(() => new Map(leagueCells.map((c) => [c.id, c])), [leagueCells])
   const max = Math.max(
@@ -143,14 +136,14 @@ export function Body({
   return (
     <>
       <VerdictLines
-        lines={areaLines(rows, kind.noun, m.team_games)}
+        lines={areaLines(rows, kind.noun, games)}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
       <Block
         className="mt-(--g)"
         mark="ward"
         title={`Where are their ${kind.noun}?`}
-        sub={`${shareText({ count: mine.total, total: all }, kind.noun)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
         aside={
           <>
@@ -172,39 +165,33 @@ export function Body({
             title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
             cells={mineCells}
             other={leagueById}
-            games={m.team_games}
+            games={games}
             otherLabel="League"
             mode={mode}
             max={max}
-            caption={`${perGame(mine.total, m.team_games)} a game, ${unitCount(m.team_games)}`}
+            caption={`${perGame(mine.total, games)} a game, ${unitCount(games)}`}
           />
           <MapPanel
             {...shared}
             title="The league"
             cells={leagueCells}
             other={mineById}
-            games={m.league_games}
+            games={leagueGames}
             otherLabel="They"
             mode={mode === 'difference' ? 'density' : mode}
             max={max}
-            caption={`${perGame(lg.total, m.league_games)} a game, ${unitCount(m.league_games)}`}
+            caption={`${perGame(lg.total, leagueGames)} a game, ${unitCount(leagueGames)}`}
           />
         </div>
       </Block>
       <Grid2>
-        <AreaShares
-          rows={rows}
-          noun={kind.noun}
-          games={m.team_games}
-          area={area}
-          onArea={setArea}
-        />
+        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={setArea} />
         <Minutes m={m} noun={kind.noun} phase={phase} />
       </Grid2>
       <BusiestCells
         cells={listed}
         league={leagueById}
-        games={m.team_games}
+        games={games}
         grid={grid}
         noun={kind.noun}
         area={area}

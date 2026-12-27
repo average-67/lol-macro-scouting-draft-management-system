@@ -211,14 +211,17 @@ class Catalog:
 
     # league-wide picks and bans of one league and patch; None for either: all of them
     def presence(self, league: str | None, patch: str | None) -> ChampionPresenceOut:
-        query = select(champion_presence).order_by(
-            champion_presence.c.league, champion_presence.c.patch, champion_presence.c.champion
-        )
+        col = champion_presence.c
+        query = select(champion_presence).order_by(col.league, col.patch, col.champion)
+        known = select(col.league).where(col.league == league).limit(1)
+        if league is not None:
+            query = query.where(col.league == league)
+        if patch is not None:
+            query = query.where(col.patch == patch)
         with self.engine.connect() as db:
+            if league is not None and db.execute(known).first() is None:
+                raise NotFound(ErrorCode.league_not_found, league=league)
             rows = db.execute(query).mappings().all()
-        if league is not None and league not in {r["league"] for r in rows}:
-            raise NotFound(ErrorCode.league_not_found, league=league)
-        rows = [r for r in rows if league in (None, r["league"]) and patch in (None, r["patch"])]
         if not rows:
             params = {k: v for k, v in {"league": league, "patch": patch}.items() if v}
             raise NotFound(ErrorCode.no_games_in_window, **params)

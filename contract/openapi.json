@@ -3164,6 +3164,10 @@
             "title": "League Games",
             "type": "integer"
           },
+          "league_side_games": {
+            "$ref": "#/components/schemas/SideGames",
+            "description": "`league_games` by side."
+          },
           "minutes": {
             "default": [],
             "description": "The team's spots per minute of the game, minutes in order. The same in every phase's answer.",
@@ -3203,6 +3207,10 @@
             "title": "Team Games",
             "type": "integer"
           },
+          "team_side_games": {
+            "$ref": "#/components/schemas/SideGames",
+            "description": "`team_games` by the side the team was on: divide the counts of one side by it."
+          },
           "window": {
             "$ref": "#/components/schemas/Window",
             "description": "The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes."
@@ -3212,7 +3220,9 @@
           "team",
           "league",
           "team_games",
+          "team_side_games",
           "league_games",
+          "league_side_games",
           "window",
           "games"
         ],
@@ -4892,6 +4902,27 @@
           "combos"
         ],
         "title": "SideChoice",
+        "type": "object"
+      },
+      "SideGames": {
+        "description": "Games on each side of the map.",
+        "properties": {
+          "blue": {
+            "description": "On blue side.",
+            "title": "Blue",
+            "type": "integer"
+          },
+          "red": {
+            "description": "On red side.",
+            "title": "Red",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blue",
+          "red"
+        ],
+        "title": "SideGames",
         "type": "object"
       },
       "SidesBaseline": {
