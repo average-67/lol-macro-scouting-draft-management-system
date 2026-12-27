@@ -21,7 +21,12 @@ function Objectives() {
       <PageHead
         answer={o}
         filters={['window', 'side']}
-        sub={!side && o?.turrets[0] ? detailNote(o.turrets[0].took.total, o.games) : undefined}
+        sub={
+          <>
+            Which objectives they take first, how early, and what they do next.{' '}
+            {!side && o?.turrets[0] && detailNote(o.turrets[0].took.total, o.games)}
+          </>
+        }
       />
       <Status pending={q.isPending} res={q.data} />
       {o && <Body o={o} />}

@@ -35,7 +35,12 @@ function Brief() {
   const meta = s ? { ...named, window: windowLabel(s.window) } : named
   return (
     <>
-      <PageHead title={title} answer={s} filters={against ? ['window'] : undefined}>
+      <PageHead
+        title={title}
+        answer={s}
+        filters={against ? ['window'] : undefined}
+        sub="Everything for the match on one sheet: edit it, print it, take it to the room."
+      >
         {against && (
           <>
             <ReportActions ready={!!s} />

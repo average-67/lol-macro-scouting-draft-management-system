@@ -94,7 +94,11 @@ function Maps() {
         ]
   return (
     <>
-      <PageHead answer={m} filters={['window']}>
+      <PageHead
+        answer={m}
+        filters={['window']}
+        sub="Where they ward and where they fight, for each part of the game."
+      >
         <Controls kind={kind} side={side} mode={mode} set={set} />
       </PageHead>
       <Status pending={q.isPending} res={q.data} />
