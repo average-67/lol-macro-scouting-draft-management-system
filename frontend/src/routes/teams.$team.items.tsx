@@ -19,6 +19,7 @@ function Items() {
     <>
       <PageHead
         answer={i}
+        detail={i && Math.max(0, ...i.players.map((p) => p.first_item_games.total))}
         filters={['window']}
         sub="What each player builds first, and how early."
       />

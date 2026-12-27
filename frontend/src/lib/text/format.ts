@@ -14,9 +14,3 @@ export const clockGap = (seconds: number | null | undefined, league: number | nu
 }
 
 export const capitalise = (a: string) => a.replace(/^./, (c) => c.toUpperCase())
-
-/** The line under Objectives and Economy heads when only some games have in-game detail. */
-export const detailNote = (detail: number, all: number) =>
-  detail < all
-    ? `${detail} of ${all} games have in-game detail; every figure below counts those.`
-    : undefined

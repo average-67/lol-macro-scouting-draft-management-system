@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { type Area, areaOf } from '@/lib/map/areas'
+import { isSmall, percent } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -19,11 +20,13 @@ import { AREA_LABEL, type AreaRow } from './vision-data'
 export function AreaShares({
   rows,
   noun,
+  games,
   area,
   onArea,
 }: {
   rows: AreaRow[]
   noun: string
+  games: number
   area: Area | null
   onArea: (a: Area | null) => void
 }) {
@@ -31,6 +34,7 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Which area do they favour?"
+      aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       lead="Bar past the line: more than the league. Click one to filter the map."
       sub={`Share of their ${noun} by area of the map.`}
     >
@@ -43,6 +47,12 @@ export function AreaShares({
           label: AREA_LABEL[r.area],
           share: r.rate,
           ref: r.league,
+          text: isSmall(r.rate) ? undefined : (
+            <>
+              {percent(r.rate)}%{' '}
+              <span className="xn">{(r.rate.count / Math.max(games, 1)).toFixed(1)} a game</span>
+            </>
+          ),
         }))}
       />
     </Block>
@@ -83,6 +93,7 @@ export function BusiestCells({
           ? 'Pinned cell only. Click it again to clear.'
           : 'Point at a row to light its cell on both maps, click to pin it.'
       }
+      aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
       <TableWrap label="Busiest cells table">
@@ -93,23 +104,20 @@ export function BusiestCells({
               <TableHead data-tip="Across from the left edge and down from the top of the map">
                 Cell, % across and down
               </TableHead>
-              <TableHead className="text-right">{noun} / games</TableHead>
-              <TableHead className="text-right">Per game</TableHead>
-              <TableHead className="text-right">League per game</TableHead>
-              <TableHead className="text-right">Blue / red</TableHead>
+              <TableHead className="text-right">They, a game</TableHead>
+              <TableHead className="text-right">League, a game</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <Limited items={cells} limit={8} cols={6}>
+            <Limited items={cells} limit={8} cols={4}>
               {(c, i) => (
                 <TableRow
                   key={c.id}
                   data-tip={tip(
                     name(c),
-                    `${c.count} ${noun} in ${unitCount(games)}, ${c.perGame.toFixed(2)} a game`,
+                    `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
                     league.get(c.id) &&
                       gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
-                    `Blue side ${c.bySide.blue}, red side ${c.bySide.red}`,
                   )}
                   className={cn(
                     'row-live h-9 cursor-pointer',
@@ -139,15 +147,9 @@ export function BusiestCells({
                       {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
                     </button>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {c.count}/{games}
-                  </TableCell>
                   <TableCell className="text-right tabular-nums">{c.perGame.toFixed(2)}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">
-                    {c.bySide.blue} / {c.bySide.red}
                   </TableCell>
                 </TableRow>
               )}

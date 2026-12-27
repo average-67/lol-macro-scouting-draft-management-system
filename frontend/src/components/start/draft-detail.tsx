@@ -9,7 +9,7 @@ import { Limited, TableWrap } from '../shared/viz'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
 import { topRepeats } from '@/lib/draft/repeats'
-import { shareText } from '@/lib/stats/count'
+import { shareText } from '@/lib/stats/shapes'
 import { solid, percent } from '@/lib/stats/shapes'
 
 type RecordOut = HabitsOut['record']

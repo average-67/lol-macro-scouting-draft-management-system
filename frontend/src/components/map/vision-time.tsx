@@ -1,6 +1,7 @@
 import type { MapOut, MapPhase } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout'
-import { shareTip } from '@/lib/stats/tip'
+import { tip } from '@/lib/stats/tip'
+import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { PHASES } from './vision-data'
 
@@ -33,7 +34,7 @@ export function When({
 export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: MapPhase }) {
   const minutes = m.minutes ?? []
   if (minutes.length === 0) return null
-  const total = minutes.reduce((a, x) => a + x.spots, 0)
+  const mean = (n: number) => (n / Math.max(m.team_games, 1)).toFixed(2)
   const top = Math.max(1, ...minutes.map((x) => x.spots))
   const peak = minutes.find((x) => x.spots === top)!
   const last = minutes[minutes.length - 1].minute
@@ -44,23 +45,26 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
     <Block
       mark="ward"
       title={`When do their ${noun} come?`}
-      lead="One bar per minute of the game. Point at one for its count."
-      sub={`${noun[0].toUpperCase()}${noun.slice(1)} in each minute, out of all of theirs in these games.`}
+      lead="One bar per minute of the game. Point at one for its average."
+      sub={`${noun[0].toUpperCase()}${noun.slice(1)} in each minute, as an average a game.`}
       aside={
         <span className="xn ml-auto">
-          Most at minute {peak.minute}: {peak.spots}/{total} {noun}
+          Most at minute {peak.minute}: {mean(peak.spots)} a game
         </span>
       }
     >
       <div
         role="img"
-        aria-label={`${noun} per minute from minute ${minutes[0].minute} to ${last}; most at minute ${peak.minute}, ${peak.spots} of ${total}.`}
+        aria-label={`${noun} per minute from minute ${minutes[0].minute} to ${last}; most at minute ${peak.minute}, ${mean(peak.spots)} a game.`}
         className="flex h-16 items-end gap-px"
       >
         {minutes.map((x) => (
           <span
             key={x.minute}
-            data-tip={shareTip(`Minute ${x.minute}`, { count: x.spots, total }, undefined, noun)}
+            data-tip={tip(
+              `Minute ${x.minute}: ${mean(x.spots)} ${noun} a game`,
+              unitCount(m.team_games),
+            )}
             className="group flex h-full min-w-0 flex-1 items-end"
           >
             <span
@@ -76,7 +80,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
       <ul className="sr-only">
         {minutes.map((x) => (
           <li key={x.minute}>
-            Minute {x.minute}: {x.spots} of {total} {noun}
+            Minute {x.minute}: {mean(x.spots)} {noun} a game
           </li>
         ))}
       </ul>

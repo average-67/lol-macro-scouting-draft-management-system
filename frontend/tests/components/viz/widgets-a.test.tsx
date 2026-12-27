@@ -26,8 +26,8 @@ describe('RankedList', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/12 of 20 games \(60%\)/)).toBeTruthy()
-    expect(screen.getByText(/League .*\(30%\)/)).toBeTruthy()
+    expect(screen.getByText(/60% \(12 of 20 games\)/)).toBeTruthy()
+    expect(screen.getByText(/League 30% \(/)).toBeTruthy()
     expect(screen.getByText('mid · flex')).toBeTruthy()
     const items = screen.getAllByRole('listitem')
     expect(items[0].hasAttribute('data-small')).toBe(false)
@@ -44,6 +44,6 @@ describe('PairedBars', () => {
       />,
     )
     expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
-    expect(screen.getByText(/10 of 16 games \(63%\)/)).toBeTruthy()
+    expect(screen.getByText(/63% \(10 of 16 games\)/)).toBeTruthy()
   })
 })

@@ -24,7 +24,11 @@ export type MacroLine = {
   unit?: string
   fmt: (v: number) => string
   teamText?: string
+  /** Said instead of the sample: the same number as an average a game. */
+  note?: string
 }
+
+const aGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1)
 
 const share = (s: Share) => (s.total > 0 ? s.count / s.total : null)
 
@@ -36,6 +40,7 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     league: share(o.dragon_share.league),
     games: o.dragon_share.dragons,
     unit: 'dragons',
+    note: `${aGame(o.dragon_share.dragons.count, o.vision.games.total)} of ${aGame(o.dragon_share.dragons.total, o.vision.games.total)} a game`,
     fmt: (v) => `${Math.round(v * 100)}%`,
     teamText: isSmall(o.dragon_share.dragons)
       ? `${o.dragon_share.dragons.count} of ${o.dragon_share.dragons.total}`

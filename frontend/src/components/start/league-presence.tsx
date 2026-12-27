@@ -6,7 +6,7 @@ import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
 import { Select } from '@/components/filters/filter-panel'
 import { usePick } from '@/hooks/use-pick'
-import { NONE } from '@/lib/stats/count'
+import { NONE } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 
 /** The team's leagues from /filters, most games first; only when it has none, the first word of its events' slugs ("lec-spring-2026"), upper case. */

@@ -3,7 +3,8 @@ import type { FirstSide } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { FilterBy } from '@/components/filters/page-filters'
 import { pct } from '@/lib/stats/shapes'
-import { greyClass, shareText } from '@/lib/stats/count'
+import { greyClass } from '@/lib/stats/count'
+import { shareText } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }

@@ -1,46 +1,45 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
-import { MAP_IMAGE } from '@/components/shared/champion-icon'
+import { at, PLATE, RiftMap, type Tones } from '@/components/map/rift-marks'
+import { Glyph } from '@/components/shared/glyph'
+import { type Landmark, type RiftSide, STRUCTURES } from '@/lib/map/rift'
 import { Share as ShareText } from '@/components/shared/share'
-import { GREY_UNDER, isSmall, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, isSmall, live, percentText, xOfN } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
-import { clock, clockGap } from '@/lib/text/format'
+import { capitalise, clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
-type Point = [number, number]
-type Spot = { dot: Point; text: Point }
-
-const OWN: Record<string, Spot> = {
-  top: { dot: [8.5, 74], text: [16, 58] },
-  mid: { dot: [22, 78], text: [38, 66] },
-  bot: { dot: [28, 91.5], text: [50, 88.5] },
+const OURS: Tones = { blue: 'text-negative', red: 'text-chart-1' }
+const inhibitor = (m: Landmark) => m.kind === 'inhibitor'
+const PLACE = {
+  above: 'bottom-full mb-0.5 -left-1',
+  below: 'top-full mt-0.5 -right-1',
+  left: 'right-full mr-0.5 top-1/2 -translate-y-1/2',
+  right: 'left-full ml-0.5 top-1/2 -translate-y-1/2',
 }
-const across = ([u, v]: Point): Point => [v, u]
-const enemy = (s: Spot): Spot => ({ dot: across(s.dot), text: across(s.text) })
+const LABEL_AT: Record<RiftSide, Record<string, keyof typeof PLACE>> = {
+  blue: { top: 'above', mid: 'right', bot: 'right' },
+  red: { top: 'left', mid: 'left', bot: 'below' },
+}
 
-const place = ([u, v]: Point) => ({ left: `${u}%`, top: `${v}%` })
-
-function Mark({ s, spot, tone, label }: { s: Share; spot: Spot; tone: string; label: string }) {
-  if (s.total === 0) return null
-  const size = s.count && 6 + 26 * Math.sqrt(s.count / s.total)
+function Mark({ m, share }: { m: Landmark; share: Share }) {
+  const [side, lane] = [m.side!, m.id!]
+  const small = isSmall(share)
+  const label = `They ${side === 'red' ? 'take' : 'lose'} the ${lane} inhibitor first`
   return (
-    <li className={cn(isSmall(s) && 'text-muted-foreground')}>
+    <li
+      data-tip={shareTip(label, share)}
+      className={cn(
+        'absolute -translate-x-1/2 -translate-y-1/2',
+        small ? 'text-muted-foreground' : OURS[side],
+      )}
+      style={at(m)}
+    >
+      <Glyph name="inhibitor" className="size-5 drop-shadow-[0_0_1px_var(--background)]" />
       <span
-        aria-hidden
-        data-tip={shareTip(label, s)}
-        className={cn(
-          'absolute -translate-x-1/2 -translate-y-1/2 rounded-full',
-          tone,
-          isSmall(s) && 'opacity-40',
-        )}
-        style={{ ...place(spot.dot), width: size, height: size }}
-      />
-      <span
-        data-tip={shareTip(label, s)}
-        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xs bg-card px-1 text-caption whitespace-nowrap tabular-nums"
-        style={place(spot.text)}
+        className={cn(PLATE, 'absolute text-foreground tabular-nums', PLACE[LABEL_AT[side][lane]])}
       >
         <span className="sr-only">{label}: </span>
-        {s.count} of {s.total}
+        {capitalise(lane)} {small ? `${share.count} of ${share.total}` : percentText(share)}
       </span>
     </li>
   )
@@ -84,34 +83,16 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
   if (took.total === 0)
     return <p className="text-muted-foreground">No inhibitor fell in this window.</p>
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-      <div className="relative aspect-square w-full max-w-72 overflow-hidden rounded-md">
-        <img
-          src={MAP_IMAGE}
-          alt=""
-          className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
-        />
+    <div className="grid items-center gap-x-6 gap-y-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+      <RiftMap tones={OURS} skip={inhibitor}>
         <ul aria-label="First inhibitor by lane">
-          {lanes.map((l) => (
-            <Mark
-              key={`took ${l.lane}`}
-              s={l.took}
-              spot={enemy(OWN[l.lane])}
-              tone="bg-chart-1"
-              label={`They take the ${l.lane} inhibitor first`}
-            />
-          ))}
-          {lanes.map((l) => (
-            <Mark
-              key={`lost ${l.lane}`}
-              s={l.lost}
-              spot={OWN[l.lane]}
-              tone="bg-negative"
-              label={`They lose the ${l.lane} inhibitor first`}
-            />
-          ))}
+          {STRUCTURES.filter(inhibitor).map((m) => {
+            const l = lanes.find((x) => x.lane === m.id)
+            const share = m.side === 'red' ? l?.took : l?.lost
+            return share && live(share) && <Mark key={`${m.side}${m.id}`} m={m} share={share} />
+          })}
         </ul>
-      </div>
+      </RiftMap>
       <div className="grid gap-4">
         <dl className="contents">
           <Fact

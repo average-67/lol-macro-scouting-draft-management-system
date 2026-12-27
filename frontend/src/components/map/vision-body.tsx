@@ -1,10 +1,9 @@
-import { isSmall, pct } from '@/lib/stats/shapes'
+import { isSmall, pct, percent, shareText } from '@/lib/stats/shapes'
 import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import {
@@ -22,7 +21,14 @@ import { AREA_LABEL, type AreaRow, type Kind, shares, type Side } from './vision
 import { Minutes, When } from './vision-time'
 import { unitCount } from '@/lib/text/units'
 
-function areaLines(rows: AreaRow[], noun: string): Line[] {
+const perGame = (n: number, games: number) => (n / Math.max(games, 1)).toFixed(1)
+
+function areaLines(rows: AreaRow[], noun: string, games: number): Line[] {
+  const mean = (s: AreaRow['rate']) => (
+    <>
+      {percent(s)}%, {perGame(s.count, games)} a game
+    </>
+  )
   const top = [...rows].sort((a, b) => b.rate.count - a.rate.count)[0]
   const gap = rows
     .filter((r) => r.league !== undefined && !isSmall(r.rate))
@@ -30,7 +36,11 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
     .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
   const items: Line[] = []
   const league = (r: { league?: number }) =>
-    r.league !== undefined && <>, league {Math.round(r.league)}%</>
+    r.league !== undefined && (
+      <>
+        , the league {Math.round(r.league)}%. {unitCount(games)}.
+      </>
+    )
   const gapHere = gap && Math.abs(gap.diff) >= 8 ? gap : undefined
   const more = gapHere && gapHere.diff > 0 ? 'more than' : 'fewer than'
   if (top && !isSmall(top.rate)) {
@@ -39,7 +49,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
       lead: `${top.rate.count * 2 > top.rate.total ? `Most of their ${noun} are in the ${AREA_LABEL[top.area].toLowerCase()}` : `The ${AREA_LABEL[top.area].toLowerCase()} holds the largest share of their ${noun}`}${same ? `, ${more} the league` : ''}.`,
       rest: (
         <>
-          <Share share={top.rate} unit={noun} percent />
+          {mean(top.rate)}
           {league(top)}
         </>
       ),
@@ -49,7 +59,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
         lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
         rest: (
           <>
-            <Share share={gapHere.rate} unit={noun} percent />
+            {mean(gapHere.rate)}
             {league(gapHere)}
           </>
         ),
@@ -59,7 +69,7 @@ function areaLines(rows: AreaRow[], noun: string): Line[] {
       lead: `${gapHere.diff > 0 ? 'More' : 'Fewer'} ${noun} in the ${AREA_LABEL[gapHere.area].toLowerCase()} than the league.`,
       rest: (
         <>
-          <Share share={gapHere.rate} unit={noun} percent />
+          {mean(gapHere.rate)}
           {league(gapHere)}
         </>
       ),
@@ -133,14 +143,14 @@ export function Body({
   return (
     <>
       <VerdictLines
-        lines={areaLines(rows, kind.noun)}
+        lines={areaLines(rows, kind.noun, m.team_games)}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
       <Block
         className="mt-(--g)"
         mark="ward"
         title={`Where are their ${kind.noun}?`}
-        sub={`${mine.total} of their ${all} ${kind.noun} in ${unitCount(m.team_games)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+        sub={`${shareText({ count: mine.total, total: all }, kind.noun)} fall in the cells the map draws (${grid} by ${grid}); the maps and shares count only those. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
         aside={
           <>
@@ -166,7 +176,7 @@ export function Body({
             otherLabel="League"
             mode={mode}
             max={max}
-            caption={`${mine.total} of ${all} ${kind.noun} drawn, ${unitCount(m.team_games)}`}
+            caption={`${perGame(mine.total, m.team_games)} a game, ${unitCount(m.team_games)}`}
           />
           <MapPanel
             {...shared}
@@ -177,12 +187,18 @@ export function Body({
             otherLabel="They"
             mode={mode === 'difference' ? 'density' : mode}
             max={max}
-            caption={`${lg.total} ${kind.noun} in ${unitCount(m.league_games)}`}
+            caption={`${perGame(lg.total, m.league_games)} a game, ${unitCount(m.league_games)}`}
           />
         </div>
       </Block>
       <Grid2>
-        <AreaShares rows={rows} noun={kind.noun} area={area} onArea={setArea} />
+        <AreaShares
+          rows={rows}
+          noun={kind.noun}
+          games={m.team_games}
+          area={area}
+          onArea={setArea}
+        />
         <Minutes m={m} noun={kind.noun} phase={phase} />
       </Grid2>
       <BusiestCells

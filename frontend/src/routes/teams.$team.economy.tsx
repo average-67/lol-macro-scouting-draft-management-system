@@ -4,7 +4,6 @@ import { EconomyBody } from '@/components/economy/economy-body'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { detailNote } from '@/lib/text/format'
 
 export const Route = createFileRoute('/teams/$team/economy')({
   validateSearch: pageSearch(...PAGE_KEYS.economy),
@@ -21,12 +20,8 @@ function Economy() {
       <PageHead
         answer={e}
         filters={['window', 'side']}
-        sub={
-          <>
-            Where their gold comes from, and which lanes lead.{' '}
-            {!side && e?.gd15 && detailNote(e.gd15.games.total, e.games)}
-          </>
-        }
+        detail={side ? undefined : e?.gd15?.games.total}
+        sub="Where their gold comes from, and which lanes lead."
       />
       <Status pending={q.isPending} res={q.data} />
       {e && <EconomyBody e={e} />}

@@ -57,7 +57,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 
 The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
 
-Numbers are tabular. Every number shown to coaches carries its sample (`12 of 20 games`).
+Numbers are tabular. Every number shown to coaches carries its sample (`60% (12 of 20 games)`).
 
 ## Space, corners, borders
 
@@ -94,20 +94,21 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
 - Flex on the Champions page: two roles or more with at least 2 games in each, the games of each role under the icon. One game in a second role does not count: one game is no habit.
 - One splash per page head at most, dimmed under a scrim. The match report and the series cards use champion art as tiles; everything else stays at icon size.
-- The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it.
+- The map is Data Dragon's map image, dimmed, with one mark per place and the count beside it. `RiftMap` names the places a coach knows from the game: Baron, Dragon, the turrets, inhibitors and the nexus, blue side and red side in their own colours (`rift-marks.tsx`, places in `lib/map/rift.ts`). The signs are our own drawings.
 - A heatmap is a soft field in `heat-1` to `heat-4` with fine halftone over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
 
 ## Pages and the sidebar
 
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
-- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip sits in the head of Start only (`kpis` on `PageHead`).
+- Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (`TeamKpis`) sits in the head of every team page, so all heads have one size; only a page that opens with a choice leaves it out.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`), and the latest three behind a count (`GamesBoard`).
 - The match report is tiles with pictures: champion art, items and the map. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Draft are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
-- One number format: `x of n` with the percent in the muted small style of `Share`. Short `x/n` stays only on map badges.
+- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146 of 310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. Short `x/n` stays only on map badges.
+- No bare totals: a page says how often, or how many a game, never how many in the whole season.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
 - The sidebar holds one match card with the opponent, which opens the chooser. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile.
 

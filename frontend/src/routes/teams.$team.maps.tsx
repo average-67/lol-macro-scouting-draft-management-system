@@ -89,6 +89,7 @@ function Maps() {
     <>
       <PageHead
         answer={m}
+        detail={m && m.team_games + (m.no_data_games ?? 0)}
         filters={['window', 'side']}
         sub="Where they ward and where they fight, for each part of the game."
       >
