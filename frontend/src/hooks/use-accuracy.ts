@@ -1,9 +1,10 @@
+import { once } from '@/lib/query/query'
 import { type AccuracyKind, type AccuracyRow, useAccuracy } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 
 /** The accuracy table, one cached query for the whole app (the numbers change only with an export). */
 export function useAccuracyTable() {
-  const q = useAccuracy({ query: { staleTime: Infinity } })
+  const q = useAccuracy(once)
   return { q, data: ok(q.data) }
 }
 

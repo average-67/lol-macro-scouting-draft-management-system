@@ -33,7 +33,10 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                 {minutes.map((m) => (
                   <span
                     key={m}
-                    className="absolute -translate-x-1/2 text-caption text-faint"
+                    className={cn(
+                      'absolute -translate-x-1/2 text-caption text-faint',
+                      m > from && m < to && 'max-md:hidden',
+                    )}
                     style={{ left: at(m * MINUTE) }}
                   >
                     {m}:00

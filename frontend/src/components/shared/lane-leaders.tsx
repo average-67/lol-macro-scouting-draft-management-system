@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { Popover } from 'radix-ui'
 import { useState } from 'react'
 import type { Role } from '@/api/generated'
@@ -38,9 +39,7 @@ export function LaneLeaders({
 
 function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
   const [role, setRole] = useState<Role | undefined>(start ?? undefined)
-  const q = useLaneCounters(champion, role ? { role } : undefined, {
-    query: { staleTime: Infinity },
-  })
+  const q = useLaneCounters(champion, role ? { role } : undefined, once)
   if (q.isPending) return <p className="text-label text-faint">Loading</p>
   if (q.data?.status !== 200)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>

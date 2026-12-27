@@ -1948,6 +1948,16 @@ export interface MapLayer {
 }
 
 /**
+ * Games on each side of the map.
+ */
+export interface SideGames {
+  /** On blue side. */
+  blue: number;
+  /** On red side. */
+  red: number;
+}
+
+/**
  * The team's spots in one minute of the game, for a histogram.
  */
 export interface MinuteCount {
@@ -1992,6 +2002,8 @@ export interface MapOut {
   league: MapLayer;
   /** Team-games of the leagues the team played in. */
   league_games: number;
+  /** `league_games` by side. */
+  league_side_games: SideGames;
   /** The team's spots per minute of the game, minutes in order. The same in every phase's answer. */
   minutes?: MinuteCount[];
   /** True for a ward map when every one of the team's games in the window is in 2026-01 to 2026-06, when placements were undercounted: show no map. False for every other layer and window. */
@@ -2004,6 +2016,8 @@ export interface MapOut {
   team: MapLayer;
   /** The team's games with in-game detail in the window (GRID only, not the `games` header count), without the games in `no_data_games`: divide counts by it per game. */
   team_games: number;
+  /** `team_games` by the side the team was on: divide the counts of one side by it. */
+  team_side_games: SideGames;
   /** The window the answer counts: the one asked, else the default (the team's meta window, else its latest season). `key` is what `window` takes. */
   window: Window;
 }
@@ -3183,7 +3197,7 @@ export const getLaneCountersUrl = (champion: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/champions/${champion}/lane-counters?${stringifiedParams}` : `/api/champions/${champion}/lane-counters`
+  return stringifiedParams.length > 0 ? `/api/champions/${encodeURIComponent(String(champion))}/lane-counters?${stringifiedParams}` : `/api/champions/${encodeURIComponent(String(champion))}/lane-counters`
 }
 
 /**
@@ -4110,7 +4124,7 @@ export const getTeamChampionsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/champions?${stringifiedParams}` : `/api/teams/${team}/champions`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/champions?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/champions`
 }
 
 /**
@@ -4290,7 +4304,7 @@ export const getEconomyUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/economy?${stringifiedParams}` : `/api/teams/${team}/economy`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/economy?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/economy`
 }
 
 /**
@@ -4470,7 +4484,7 @@ export const getFilterValuesUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/filters?${stringifiedParams}` : `/api/teams/${team}/filters`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/filters?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/filters`
 }
 
 /**
@@ -4650,7 +4664,7 @@ export const getFlagsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/flags?${stringifiedParams}` : `/api/teams/${team}/flags`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/flags?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/flags`
 }
 
 /**
@@ -4838,7 +4852,7 @@ export const getForecastRouteUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/forecast?${stringifiedParams}` : `/api/teams/${team}/forecast`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/forecast?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/forecast`
 }
 
 /**
@@ -5018,7 +5032,7 @@ export const getHabitsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/habits?${stringifiedParams}` : `/api/teams/${team}/habits`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/habits?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/habits`
 }
 
 /**
@@ -5198,7 +5212,7 @@ export const getHistoryUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/history?${stringifiedParams}` : `/api/teams/${team}/history`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/history?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/history`
 }
 
 /**
@@ -5378,7 +5392,7 @@ export const getItemsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/items?${stringifiedParams}` : `/api/teams/${team}/items`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/items?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/items`
 }
 
 /**
@@ -5566,7 +5580,7 @@ export const getLinesUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/lines?${stringifiedParams}` : `/api/teams/${team}/lines`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/lines?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/lines`
 }
 
 /**
@@ -5747,7 +5761,7 @@ export const getMapsUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/maps/${kind}?${stringifiedParams}` : `/api/teams/${team}/maps/${kind}`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/maps/${encodeURIComponent(String(kind))}?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/maps/${encodeURIComponent(String(kind))}`
 }
 
 /**
@@ -5934,7 +5948,7 @@ export const getMatchupUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/matchup?${stringifiedParams}` : `/api/teams/${team}/matchup`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/matchup?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/matchup`
 }
 
 /**
@@ -6114,7 +6128,7 @@ export const getObjectivesUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/objectives?${stringifiedParams}` : `/api/teams/${team}/objectives`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/objectives?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/objectives`
 }
 
 /**
@@ -6294,7 +6308,7 @@ export const getPlayersUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/players?${stringifiedParams}` : `/api/teams/${team}/players`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/players?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/players`
 }
 
 /**
@@ -6467,7 +6481,7 @@ export const getReplayUrl = (team: string,
 
 
 
-  return `/api/teams/${team}/replay/${series}`
+  return `/api/teams/${encodeURIComponent(String(team))}/replay/${encodeURIComponent(String(series))}`
 }
 
 /**
@@ -6647,7 +6661,7 @@ export const getSheetUrl = (team: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/teams/${team}/sheet?${stringifiedParams}` : `/api/teams/${team}/sheet`
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/sheet?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/sheet`
 }
 
 /**

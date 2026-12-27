@@ -39,7 +39,7 @@ function useBoardFor(body: BoardIn) {
     ledger: ok(ledger.data),
     stale: board.isPlaceholderData,
     ledgerStale: ledger.isPlaceholderData,
-    err: boardError(board),
+    err: boardError(board) ?? boardError(ledger),
     retry: () => {
       void board.refetch()
       void ledger.refetch()

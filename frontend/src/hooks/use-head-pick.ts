@@ -1,3 +1,4 @@
+import { once } from '@/lib/query/query'
 import { useChampions, useItems, usePlayers } from '@/api/generated'
 import { ok } from '@/lib/query/api'
 import { useSeriesFeed } from '@/lib/report/series-feed'
@@ -16,7 +17,7 @@ export function useHeadPick() {
   const onDraft = useTab() === 'draft'
   const last = useSeriesFeed((s) => s.kept?.games.at(-1)?.actions.findLast((a) => a.champion))
   const wanted = onDraft ? last?.champion : (search.pick ?? own)
-  return ok(useChampions({ query: { staleTime: Infinity } }).data)?.find((c) => c.name === wanted)
+  return ok(useChampions(once).data)?.find((c) => c.name === wanted)
 }
 
 /** The item picked on Items, with its Data Dragon number. */

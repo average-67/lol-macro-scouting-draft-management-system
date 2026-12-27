@@ -2,7 +2,7 @@ import { Block } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
-import { ROLES } from '@/lib/draft/series'
+import { openComfort, ROLES } from '@/lib/draft/series'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { unitCount } from '@/lib/text/units'
@@ -90,30 +90,37 @@ export function ComfortLeft({ l, name }: LedgerProps) {
               )}
             </h3>
             <ul className="divide-y divide-border border-y border-border">
-              {players.map((p) => (
-                <li
-                  key={p.player}
-                  data-tip={tip(
-                    `${p.player}: ${p.left} left`,
-                    p.champions.length > 0 && `Open: ${p.champions.join(', ')}`,
-                    p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
-                  )}
-                  className="row-live flex items-center gap-3 py-1.5"
-                >
-                  <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
-                  <span className={cn('w-12 shrink-0 text-label', p.left <= 1 && 'text-negative')}>
-                    {p.left} left
-                  </span>
-                  <span className="flex min-w-0 flex-wrap gap-1">
-                    {p.champions.map((c) => (
-                      <ChampionIcon key={c} name={c} size={26} />
-                    ))}
-                    {p.denied.map((c) => (
-                      <ChampionIcon key={c} name={c} size={26} quiet />
-                    ))}
-                  </span>
-                </li>
-              ))}
+              {players
+                .map((p) => ({ ...p, open: openComfort(p) }))
+                .map((p) => (
+                  <li
+                    key={p.player}
+                    data-tip={tip(
+                      `${p.player}: ${p.open.length} left`,
+                      p.open.length > 0 && `Open: ${p.open.join(', ')}`,
+                      p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
+                    )}
+                    className="row-live flex items-center gap-3 py-1.5"
+                  >
+                    <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
+                    <span
+                      className={cn(
+                        'w-12 shrink-0 text-label',
+                        p.open.length <= 1 && 'text-negative',
+                      )}
+                    >
+                      {p.open.length} left
+                    </span>
+                    <span className="flex min-w-0 flex-wrap gap-1">
+                      {p.open.map((c) => (
+                        <ChampionIcon key={c} name={c} size={26} />
+                      ))}
+                      {p.denied.map((c) => (
+                        <ChampionIcon key={c} name={c} size={26} quiet />
+                      ))}
+                    </span>
+                  </li>
+                ))}
             </ul>
           </div>
         ))}

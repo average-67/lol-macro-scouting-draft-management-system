@@ -2,7 +2,7 @@ import type { ComfortLeft, Role } from '@/api/generated'
 import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
 import { TeamBadge } from '@/components/teams/team-badge'
 import type { Game, Roles, Side } from '@/lib/draft/series'
-import { KIND, ROLES, SEATS, seatsOf, teamAt } from '@/lib/draft/series'
+import { KIND, openComfort, ROLES, SEATS, seatsOf, teamAt } from '@/lib/draft/series'
 import { tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { FILL, TEXT, TOP } from './sides'
@@ -64,6 +64,7 @@ type SeatProps = {
 
 function Seat({ role, side, player, champion, seq, trying, open, comfort, onChoose }: SeatProps) {
   const red = side === 'red'
+  const free = comfort ? openComfort(comfort) : []
   return (
     <li
       data-seat={role}
@@ -111,9 +112,9 @@ function Seat({ role, side, player, champion, seq, trying, open, comfort, onChoo
             <span className={cn(!champion && 'font-medium text-foreground')}> {player}</span>
           )}
         </span>
-        {!champion && comfort && comfort.champions.length > 0 && (
+        {!champion && free.length > 0 && (
           <span className={cn('mt-1.5 hidden gap-1 lg:flex', red && 'justify-end')}>
-            {comfort.champions.slice(0, SHOWN).map((c) => (
+            {free.slice(0, SHOWN).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -122,7 +123,7 @@ function Seat({ role, side, player, champion, seq, trying, open, comfort, onChoo
                 data-tip={tip(
                   c,
                   `Comfort pick of ${player}`,
-                  `${comfort.left} left: ${comfort.champions.join(', ')}`,
+                  `${free.length} left: ${free.join(', ')}`,
                 )}
                 onClick={() => onChoose?.(c)}
                 className="rounded-sm hover:outline-2 hover:outline-brand focus-visible:outline-2 focus-visible:outline-ring"

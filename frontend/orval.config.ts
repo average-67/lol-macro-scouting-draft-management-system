@@ -20,6 +20,11 @@ export default defineConfig({
         },
       },
     },
-    output: { target: 'src/api/generated.ts', client: 'react-query', mode: 'single' },
+    output: {
+      target: 'src/api/generated.ts',
+      client: 'react-query',
+      mode: 'single',
+      urlEncodeParameters: true,
+    },
   },
 })
