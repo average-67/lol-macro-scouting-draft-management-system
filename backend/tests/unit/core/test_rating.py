@@ -102,10 +102,13 @@ def test_the_draft_term_is_zero_at_weight_zero_and_lifts_blue_with_a_positive_ga
 def test_a_champions_strength_is_its_win_rate_shrunk_toward_half() -> None:
     record = {"Ahri": [10, 10], "Zed": [0, 10]}
     assert draft_strength(record, ["Ahri"]) == pytest.approx(
-        (10 + K_CHAMPION / 2) / (10 + K_CHAMPION)
+        (10 + K_CHAMPION / 2) / (10 + K_CHAMPION) - 0.5
     )
-    assert draft_strength(record, ["Ahri"]) > 0.5 > draft_strength(record, ["Zed"])
-    assert draft_strength(record, ["Unseen"]) == 0.5
+    assert draft_strength(record, ["Ahri"]) > 0 > draft_strength(record, ["Zed"])
+
+
+def test_a_side_with_more_picks_so_far_is_not_stronger_for_it() -> None:
+    assert draft_strength({}, ["Unseen", "Unknown"]) == draft_strength({}, []) == 0
 
 
 def test_a_game_without_a_season_starts_no_new_season() -> None:
