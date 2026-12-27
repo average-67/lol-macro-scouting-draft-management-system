@@ -7,12 +7,13 @@ if TYPE_CHECKING:
 K_CHAMPION = 67  # pseudo-games at 50% on a champion's win rate
 
 
-# a champion's shrunk win rate from [wins, games]; the sum over a draft's picks
+# how far each pick's shrunk win rate (from [wins, games]) is from 50%, summed over the picks:
+# mid-draft, the side with more picks gets nothing for that
 def draft_strength(champ: Mapping[str, Sequence[int]], drafted: Iterable[str]) -> float:
     total = 0.0
     for c in drafted:
         wins, games = champ.get(c, (0, 0))
-        total += (wins + K_CHAMPION / 2) / (games + K_CHAMPION)
+        total += (wins + K_CHAMPION / 2) / (games + K_CHAMPION) - 0.5
     return total
 
 

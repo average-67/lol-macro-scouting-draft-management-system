@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from lol_draft.core.draft import ROLES
+from lol_draft.core.draft import FLEX_SHARE, ROLES
 from lol_draft.core.evidence import Share
 from lol_draft.schemas.drafter import Option, RoleCount, Why
 from lol_draft.schemas.enums import Role, WhyCode
@@ -27,7 +27,6 @@ VERSUS_WEIGHT = 0.5
 RECENT_WEIGHT = 0.5
 FACES_OWN_PICK = 1.3
 PHASE_TWO = 2
-FLEX_SHARE = 0.1
 PRESENCE_SHOWN = 0.2  # a pick's ban rate is named as a reason from here
 SURE_SHARE = 0.74  # top fifth of 2025 H2 pick lists by top-5 share of the score
 OPEN_SHARE = 0.60  # bottom fifth

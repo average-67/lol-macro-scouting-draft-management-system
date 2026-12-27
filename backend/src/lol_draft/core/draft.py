@@ -139,3 +139,4 @@ def _steps() -> tuple[Step, ...]:
 
 ORDER: tuple[Step, ...] = _steps()
 ROLES: tuple[str, ...] = ("top", "jungle", "mid", "bot", "support")
+FLEX_SHARE = 0.1  # share of a champion's picks from which a role counts as one of its own

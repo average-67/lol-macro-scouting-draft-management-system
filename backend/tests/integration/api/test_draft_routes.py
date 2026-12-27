@@ -174,6 +174,11 @@ def test_the_ledger_answers_each_game_of_a_series(client: TestClient) -> None:
     assert ledger["coverage"]["alpha"]["total"] == 0  # the series is over
 
 
+def test_every_champion_comes_with_the_roles_it_is_played_in(client: TestClient) -> None:
+    roles = {c["name"]: c["roles"] for c in client.get("/api/champions").json()}
+    assert roles["Top03"] == ["top"]
+
+
 def test_lanes_by_role_and_unknown_champion(client: TestClient) -> None:
     r = client.get("/api/champions/Top03/lane-counters")
     assert r.status_code == 200, r.text

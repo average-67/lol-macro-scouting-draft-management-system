@@ -6,26 +6,29 @@ import type { Side } from '@/lib/draft/series'
 import { unitCount } from '@/lib/text/units'
 import { FILL } from './sides'
 
-type WinProps = { win: Board['win']; us: string; them: string; side: Side }
+type WinProps = { win: Board['win']; side: Side; blue: string; red: string }
 
-export function WinBar({ win, us, them, side }: WinProps) {
+/** The estimate is ours for the side we are on, so theirs is the rest. */
+export function WinBar({ win, side, blue, red }: WinProps) {
   if (!win) return null
-  const ours = win[side]
-  const other = side === 'blue' ? 'red' : 'blue'
+  const onBlue = side === 'blue' ? win.blue : 100 - win.red
   return (
     <div aria-label="Win chance now" role="group">
       <div className="flex items-baseline justify-between gap-2 text-label">
         <span>
-          {us} <strong className="tabular-nums">{ours}%</strong>
+          <strong className="tabular-nums">{onBlue}%</strong> {blue}
         </span>
         <Holds kind="win_draft" />
         <span>
-          <strong className="tabular-nums">{100 - ours}%</strong> {them}
+          {red} <strong className="tabular-nums">{100 - onBlue}%</strong>
         </span>
       </div>
-      <div aria-hidden className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full">
-        <span className={FILL[side]} style={{ width: `${ours}%` }} />
-        <span className={`flex-1 ${FILL[other]}`} />
+      <div aria-hidden className="mt-1 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+        <span
+          className={`${FILL.blue} motion-safe:transition-[width] motion-safe:duration-500`}
+          style={{ width: `${onBlue}%` }}
+        />
+        <span className={`flex-1 ${FILL.red}`} />
       </div>
     </div>
   )

@@ -125,12 +125,8 @@ export function ComfortLeft({ l, name }: LedgerProps) {
 export function LaneAnswers({ l, name }: LedgerProps) {
   return (
     <>
-      <p className="mb-3 text-label text-muted-foreground">
-        Champions expected to lead each pick's lane by 250 gold or more at 15:00.{' '}
-        <Holds kind="lane_flag" />
-      </p>
       {l.answers_left.length === 0 ? (
-        <p className="text-muted-foreground">No pick in this game yet.</p>
+        <p className="text-muted-foreground">Lock in a pick to see its answers.</p>
       ) : (
         <table className="w-full border-collapse">
           <thead>
