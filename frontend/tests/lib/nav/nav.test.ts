@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pageOf, teamFromPath, teamTarget } from '@/lib/nav/nav'
+import { NAV, navOf, needsDetail, pageOf, teamFromPath, teamTarget } from '@/lib/nav/nav'
 
 describe('teamFromPath', () => {
   it('reads the team of a page path or an api key', () => {
@@ -33,5 +33,24 @@ describe('teamTarget', () => {
       search: { vs: 'b' },
     })
     expect(teamTarget('a').to).toBe('/teams/$team')
+  })
+})
+
+describe('a team with results only', () => {
+  const labels = (detail: boolean) => navOf(detail).flatMap((g) => g.items.map((t) => t.label))
+
+  it('has no link to the pages about the play inside a game', () => {
+    expect(labels(true)).toHaveLength(NAV.flatMap((g) => [...g.items]).length)
+    expect(labels(false)).toEqual(
+      expect.arrayContaining(['Start', 'Players', 'Draft', 'Match report']),
+    )
+    expect(labels(false)).not.toContain('Economy')
+    expect(navOf(false).map((g) => g.group)).not.toContain('On the map')
+  })
+
+  it('knows such a page by its path', () => {
+    expect(needsDetail('/teams/t1/economy')).toBe(true)
+    expect(needsDetail('/teams/t1/players')).toBe(false)
+    expect(needsDetail('/teams/t1')).toBe(false)
   })
 })

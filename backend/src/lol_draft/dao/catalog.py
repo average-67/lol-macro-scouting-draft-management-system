@@ -82,9 +82,11 @@ class Catalog:
         )
         with self.engine.connect() as db:
             rows = db.execute(query).mappings().all()
-        return [self._entry(TeamRow.model_validate(dict(r))) for r in rows]
+        detail = self.answers.teams_with(Feature.objectives)
+        found = [TeamRow.model_validate(dict(r)) for r in rows]
+        return [self._entry(r, detail=r.slug in detail) for r in found]
 
-    def _entry(self, row: TeamRow) -> TeamEntry:
+    def _entry(self, row: TeamRow, *, detail: bool) -> TeamEntry:
         profile = self.profiles.team(row.slug)
         return TeamEntry(
             slug=row.slug,
@@ -95,6 +97,7 @@ class Catalog:
             season=row.season,
             all_games=row.all_games,
             series=Share(count=row.series_won, total=row.series),
+            detail=detail,
             **profile,
         )
 

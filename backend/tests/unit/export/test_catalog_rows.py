@@ -13,6 +13,7 @@ from lol_draft.export.catalog_rows import _series, home_league
     [
         (["Worlds", "LCS", "LTA North"], "LCS"),
         (["LTA Cross-Conference", "LTA North"], "LTA North"),
+        (["EMEA Masters", "NLC"], "NLC"),
         (["Worlds", "MSI"], "Worlds"),
         ([], ""),
     ],

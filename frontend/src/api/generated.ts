@@ -2418,6 +2418,8 @@ export interface TeamEntry {
   competition: string;
   /** ISO 3166 code in lower case, e.g. us. */
   country?: string | null;
+  /** Whether any of its games has in-game detail; false: results and drafts only, so /objectives, /economy, /items and /maps have nothing for it. */
+  detail: boolean;
   /** The team's games in its latest season. */
   games: number;
   /** Text colour on the badge, #rrggbb. */

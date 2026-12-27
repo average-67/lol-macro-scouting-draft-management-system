@@ -40,6 +40,8 @@ Most answers are looked up by feature, team, window, opponent and slice (a side 
 
 `GET /api/teams/{team}/filters` lists the windows a team has. With no `window`, draft answers use the team's latest patches, back to 10 games. Objectives, economy, items and maps use `all`, because recent patches are mostly result-only games.
 
+A team whose games all came with results only has no gold, items, wards and positions. `/api/teams` says so per team (`detail: false`, read from the stored answers); the app then leaves out its items, economy and the map pages instead of showing empty blocks.
+
 ## Errors
 
 Every error is `{"code": "...", "params": {...}}`.

@@ -5363,6 +5363,11 @@
             "description": "ISO 3166 code in lower case, e.g. us.",
             "title": "Country"
           },
+          "detail": {
+            "description": "Whether any of its games has in-game detail; false: results and drafts only, so /objectives, /economy, /items and /maps have nothing for it.",
+            "title": "Detail",
+            "type": "boolean"
+          },
           "games": {
             "description": "The team's games in its latest season.",
             "title": "Games",
@@ -5456,7 +5461,8 @@
           "games",
           "season",
           "all_games",
-          "series"
+          "series",
+          "detail"
         ],
         "title": "TeamEntry",
         "type": "object"

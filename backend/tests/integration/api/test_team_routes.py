@@ -133,7 +133,7 @@ def test_sheet_uses_only_answers(client: TestClient) -> None:
     assert sheet["first_picks"] == habits["first_picks"]
 
 
-def test_missing_detail_answers_report_no_round_detail_on_flags_and_sheet(tmp_path: Path) -> None:
+def test_a_team_with_results_only_has_its_other_flags_and_a_sheet(tmp_path: Path) -> None:
     grid = two_team_league(tmp_path)
     settings = exported_app(grid)
     writer = connect(settings.app_db, read_only=False)
@@ -141,19 +141,22 @@ def test_missing_detail_answers_report_no_round_detail_on_flags_and_sheet(tmp_pa
         db.execute(
             delete(app_schema.answers).where(
                 app_schema.answers.c.team == A,
-                app_schema.answers.c.feature == Feature.objectives,
+                app_schema.answers.c.feature.in_((Feature.objectives, Feature.economy)),
             )
         )
         db.execute(delete(app_schema.answers).where(app_schema.answers.c.team == B))
     writer.dispose()
     client = TestClient(create_app(settings))
 
-    for path, params in (
-        ("flags", {"window": "all"}),
-        ("sheet", {"opponent": B, "window": "all"}),
-    ):
-        response = client.get(f"/api/teams/{A}/{path}", params=params)
-        assert (response.status_code, response.json()["code"]) == (404, "no_round_detail")
+    flags = client.get(f"/api/teams/{A}/flags", params={"window": "all"})
+    assert flags.status_code == 200
+    assert {f["kind"] for f in flags.json()["flags"]}.isdisjoint(
+        {"gd15", "vision", "wards_cleared"}
+    )
+    sheet = client.get(f"/api/teams/{A}/sheet", params={"opponent": B, "window": "all"})
+    assert sheet.status_code == 200
+    assert sheet.json()["flags"] == flags.json()["flags"]
+    assert {t["slug"]: t["detail"] for t in client.get("/api/teams").json()} == {A: False, B: False}
 
     missing = client.get(f"/api/teams/{B}/flags", params={"window": "all"})
     assert (missing.status_code, missing.json()["code"]) == (404, "no_games_in_window")

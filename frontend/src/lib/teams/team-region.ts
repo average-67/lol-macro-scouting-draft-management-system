@@ -3,15 +3,30 @@ import type { Place } from './team-info'
 export const REGIONS = ['Americas', 'EMEA', 'Korea', 'China', 'Pacific'] as const
 export type Region = (typeof REGIONS)[number]
 
-const HOME: Record<string, Region> = {
-  LCS: 'Americas',
-  CBLOL: 'Americas',
-  'LTA North': 'Americas',
-  'LTA South': 'Americas',
-  LEC: 'EMEA',
-  LCK: 'Korea',
-  LPL: 'China',
-  LCP: 'Pacific',
+export const TOP_LEAGUES = ['LCK', 'LPL', 'LEC', 'LCS', 'CBLOL', 'LCP'] as const
+
+const LEAGUES: Record<Region, string[]> = {
+  Americas: ['LCS', 'CBLOL', 'LTA North', 'LTA South', 'NACL', 'LRN', 'LRS', 'Circuito Desafiante'],
+  EMEA: [
+    'LEC',
+    'EMEA Masters',
+    'Esports Balkan League',
+    'Hellenic Legends League',
+    'Hitpoint Masters',
+    'La Ligue Française',
+    'LES',
+    'Liga Portuguesa',
+    'LoL Italian Tournament',
+    'NLC',
+    'Prime League',
+    'Rift Legends',
+    'Road of Legends',
+    'SuperLiga',
+    'TCL',
+  ],
+  Korea: ['LCK', 'KeSPA Cup', 'KeSPA Cup 2025'],
+  China: ['LPL', 'DCGI'],
+  Pacific: ['LCP', 'LCP P&R', 'LJL'],
 }
 const OF: Record<string, Region> = {
   'North America': 'Americas',
@@ -28,4 +43,4 @@ const OF: Record<string, Region> = {
 }
 
 export const regionOf = (league: string, { region }: Place): Region | undefined =>
-  HOME[league] ?? OF[region ?? '']
+  REGIONS.find((r) => LEAGUES[r].includes(league)) ?? OF[region ?? '']

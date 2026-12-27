@@ -58,6 +58,10 @@ class TeamEntry(Out):
         description="count = series won (more games won than lost); total = series played, over "
         "all seasons."
     )
+    detail: bool = Field(
+        description="Whether any of its games has in-game detail; false: results and drafts only, "
+        "so /objectives, /economy, /items and /maps have nothing for it."
+    )
     country: str | None = Field(default=None, description="ISO 3166 code in lower case, e.g. us.")
     region: str | None = Field(
         default=None, description='Where the team is from, for filters, e.g. "Korea", "Europe".'
