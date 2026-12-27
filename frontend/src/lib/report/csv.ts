@@ -1,29 +1,19 @@
+import type { Share } from '@/api/generated'
 import type { Draft } from '@/lib/report/report-store'
-import { type Entry, shareText } from '@/lib/report/adapters'
+import { xOfN } from '@/lib/stats/shapes'
 
 /** The spreadsheet form of a block: one row per line, the number split into count and total with its sample text. */
 type Part = { k?: string; text?: string }
 export type BlockRow = {
   keys?: string[]
   item: string
+  /** The key of the item's edited text, when it is not the last key's name. */
+  itemKey?: string
   detail?: string | Part[]
-  share?: Entry['share']
+  share?: Share | null
   unit?: string
 }
 export type Exported = { title: string; rows: BlockRow[] }
-
-export const entryRows = (entries: Entry[]): BlockRow[] =>
-  entries.map((e) => ({
-    keys: [e.key],
-    item: e.name,
-    detail: [
-      { k: `${e.key}:label`, text: e.label },
-      { k: `${e.key}:sub`, text: e.detail },
-      { text: e.value },
-    ],
-    share: e.share,
-    unit: e.unit,
-  }))
 
 /** A cell is quoted when needed, and one that starts like a formula is made text so a spreadsheet never runs it. */
 export const cell = (v: string | number | undefined) => {
@@ -75,13 +65,13 @@ export function sheetCsv(
       if (r.keys?.some((k) => draft.off[id]?.includes(k))) continue
       lines.push([
         title,
-        said({ k: `${r.keys?.at(-1)}:name`, text: r.item }),
+        said({ k: r.itemKey ?? `${r.keys?.at(-1)}:name`, text: r.item }),
         typeof r.detail === 'object'
           ? r.detail.map(said).filter(Boolean).join(' - ') || undefined
           : r.detail,
         r.share?.count,
         r.share?.total,
-        r.share ? shareText(r.share, r.unit) : undefined,
+        r.share ? xOfN(r.share, r.unit) : undefined,
       ])
     }
   }

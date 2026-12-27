@@ -9,11 +9,11 @@ import { planData } from '@/lib/report/adapters'
 import { dataLine } from '@/lib/report/lines'
 import { unitCount } from '@/lib/text/units'
 import { CREDIT } from '@/lib/text/notices'
-import { CsvButton } from './csv-button'
 import { type Meta, Cover, Paper } from './report'
 import { ReportEditor, Sections } from './report-editor'
 import { championPool, MAP_CHOICES, sheetBoard } from './sheet-model'
-import { BLOCKS } from './sheet-sections'
+import { BLOCKS, LAYOUTS } from './sheet-sections'
+import { SheetActions } from './sheet-actions'
 import { SheetColours } from './sheet-theme'
 
 type SheetProps = {
@@ -54,7 +54,7 @@ export function Sheet({ s, meta, team, opponent, window }: SheetProps) {
       maps={MAP_CHOICES}
     >
       <SheetColours>
-        <CsvButton known={known} team={team} opponent={opponent} />
+        <SheetActions known={known} layouts={LAYOUTS} team={team} opponent={opponent} />
         <Paper meta={meta} credit={CREDIT} app={APP.name} line={dataLine()}>
           <Cover
             team={meta.team}

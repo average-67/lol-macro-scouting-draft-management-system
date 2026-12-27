@@ -4,11 +4,18 @@ import { NeedOpponent } from '@/components/teams/need-opponent'
 
 const state = vi.hoisted(() => ({
   navigate: vi.fn(),
+  from: undefined as string | undefined,
   mine: 'g2' as string | undefined,
   team: 'c9',
 }))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  useMatch: () => ({ fullPath: '/teams/$team/report' }),
+  useNavigate: (options?: { from?: string }) => {
+    state.from = options?.from
+    return state.navigate
+  },
+}))
 vi.mock('@/hooks/use-media', () => ({ useMedia: () => false }))
 vi.mock('@/api/generated', () => ({ useTeams: () => ({ data: undefined }) }))
 vi.mock('@/hooks/use-stuck', () => ({ useStuck: () => false }))
@@ -71,6 +78,11 @@ describe('NeedOpponent', () => {
     expect(screen.queryByRole('button', { name: /C9/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /G2/ }))
     expect(state.navigate).toHaveBeenCalledWith({ to: '.', search: { window: 'all', vs: 'g2' } })
+  })
+
+  it('keeps to its own page when another link was clicked just before', () => {
+    render(<NeedOpponent />)
+    expect(state.from).toBe('/teams/$team/report')
   })
 
   it('preselects Cloud9 as your team when none is remembered', () => {
