@@ -2,6 +2,7 @@ import { Block } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
+import { Table } from '@/components/ui/table'
 import { openComfort, ROLES } from '@/lib/draft/series'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
@@ -135,18 +136,18 @@ export function LaneAnswers({ l, name }: LedgerProps) {
       {l.answers_left.length === 0 ? (
         <p className="text-muted-foreground">Lock in a pick to see its answers.</p>
       ) : (
-        <table className="w-full border-collapse">
+        <Table label="Lane answers">
           <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Pick</th>
-              <th className="py-1.5 font-medium">Open answers</th>
-              <th className="py-1.5 font-medium">Gone</th>
+            <tr>
+              <th className="sm:w-64">Pick</th>
+              <th className="text-left">Open answers</th>
+              <th className="text-left">Gone</th>
             </tr>
           </thead>
           <tbody>
             {l.answers_left.map((a) => (
-              <tr key={a.champion} className="border-b border-border align-top">
-                <td className="py-2">
+              <tr key={a.champion} className="align-top">
+                <td>
                   <span className="flex items-center gap-2.5">
                     <ChampionIcon name={a.champion} />
                     <span>
@@ -158,7 +159,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     </span>
                   </span>
                 </td>
-                <td className="py-2">
+                <td className="text-left">
                   <ul className="flex flex-wrap gap-x-4 gap-y-1">
                     {a.open.map((o) => (
                       <li
@@ -182,11 +183,11 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.length === 0 && <li className="text-faint">none open</li>}
                   </ul>
                 </td>
-                <td className="py-2 text-muted-foreground">{a.gone.join(', ') || '—'}</td>
+                <td className="text-left text-muted-foreground">{a.gone.join(', ') || '—'}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </>
   )

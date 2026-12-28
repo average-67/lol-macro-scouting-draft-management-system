@@ -2,7 +2,7 @@ import type { PlayerItems } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
-import { TableWrap } from '@/components/shared/viz'
+import { Table } from '@/components/ui/table'
 import { xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
@@ -23,12 +23,12 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const at = (seconds: number) => `${(100 * (seconds / MINUTE - from)) / (to - from)}%`
   const minutes = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   return (
-    <TableWrap label="First item times">
-      <table className="w-full min-w-[640px] border-collapse">
+    <>
+      <Table label="First item times" className="min-w-[760px]">
         <thead>
-          <tr className="text-left text-label text-muted-foreground">
-            <th className="w-36 py-1.5 font-medium">Player</th>
-            <th className="py-1.5 font-normal">
+          <tr>
+            <th className="w-36">Player</th>
+            <th className="px-6 font-normal">
               <span className="relative block h-4">
                 {minutes.map((m, i) => (
                   <span
@@ -44,8 +44,8 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                 ))}
               </span>
             </th>
-            <th className="w-48 py-1.5 pl-6 text-right font-medium">Usual time</th>
-            <th className="w-52 py-1.5 pr-0.5 text-right font-medium max-md:pt-2.5 max-md:pr-2.5">
+            <th className="w-48">Usual time</th>
+            <th className="w-52">
               Done by 12:00 <Holds kind="first_item_by_12" />
             </th>
           </tr>
@@ -62,7 +62,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                 `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
                 againstLine(p.first_item_by_12, p.league_first_item_by_12),
               )}
-              className={cn('h-12 border-t border-border row-live', greyClass(p.first_item_games))}
+              className={cn('row-live', greyClass(p.first_item_games))}
             >
               <td>
                 <span className="block font-medium">
@@ -73,7 +73,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                   {p.role}
                 </span>
               </td>
-              <td>
+              <td className="px-6">
                 <span aria-hidden className="relative block h-3 rounded-full bg-track">
                   {p.league_first_item_clock_s !== null && (
                     <span
@@ -87,14 +87,14 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                   />
                 </span>
               </td>
-              <td className="pl-6 text-right">
+              <td>
                 <span className="font-medium">{clock(p.first_item_clock_s)}</span>{' '}
                 <span className="xn">{xOfN(p.first_item_games)}</span>
                 <span className="block text-caption text-muted-foreground">
                   league {clock(p.league_first_item_clock_s)}
                 </span>
               </td>
-              <td className="text-right">
+              <td>
                 <Share share={p.first_item_by_12} unit="games" percent compact />
                 <span className="block text-caption text-muted-foreground">
                   league <Share share={p.league_first_item_by_12} unit="games" percent compact />
@@ -103,7 +103,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
       <p className="mt-2 flex flex-wrap gap-4 text-label text-muted-foreground">
         <span>
           <span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-chart-1" />
@@ -114,6 +114,6 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
           League, same role
         </span>
       </p>
-    </TableWrap>
+    </>
   )
 }

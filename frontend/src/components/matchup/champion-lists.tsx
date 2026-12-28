@@ -2,6 +2,7 @@ import type { ChampionCount } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { usePick } from '@/hooks/use-pick'
 import { Share } from '@/components/shared/share'
+import { Table } from '@/components/ui/table'
 import { shareTip } from '@/lib/stats/tip'
 
 export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }) {
@@ -12,13 +13,13 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Too few games to show in this window.</p>
       ) : (
-        <table className="w-full border-collapse">
+        <Table label={title}>
           <tbody>
             {rows.map((r) => (
               <tr
                 key={r.champion}
                 data-tip={shareTip(r.champion, r.rate, undefined, 'meetings')}
-                className={`row-live h-9 border-b border-border ${pick === r.champion ? 'bg-accent-tint' : ''}`}
+                className={`row-live ${pick === r.champion ? 'bg-accent-tint' : ''}`}
               >
                 <td>
                   <span className="flex items-center gap-2.5">
@@ -26,13 +27,13 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
                     {r.champion}
                   </span>
                 </td>
-                <td className="text-right">
+                <td>
                   <Share share={r.rate} unit="games" percent compact />
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </div>
   )

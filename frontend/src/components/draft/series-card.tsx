@@ -2,7 +2,7 @@ import { Block } from '@/components/shared/layout'
 import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
-import { TableWrap } from '@/components/shared/viz'
+import { Table } from '@/components/ui/table'
 import { gold } from '@/components/economy/gold'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -19,39 +19,37 @@ export const Lanes = ({ lanes }: LanesProps) => (
     lead="Plus: the first team of the series leads the lane."
     sub="Expected gold at 15:00, and the meetings of the two champions in that lane."
   >
-    <TableWrap label="Lanes table">
-      <table className="w-full border-collapse">
-        <tbody>
-          {lanes.map((ln) => (
-            <tr
-              key={ln.role}
-              data-tip={tip(
-                `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
-                `${gold(ln.edge_gold)} gold at 15:00, expected`,
-                `Met: ${gamesLine(ln.met)}`,
-              )}
-              className="row-live h-11 border-b border-border"
-            >
-              <td className="w-24">{ROLES[ln.role]}</td>
-              <td>
-                <span className="flex items-center gap-2">
-                  {Object.values(ln.champions).map((c) => (
-                    <ChampionIcon key={c} name={c} size={28} />
-                  ))}
-                  {ln.rank === 1 && (
-                    <span className="text-label text-muted-foreground">biggest lane edge</span>
-                  )}
-                </span>
-              </td>
-              <td className="text-right font-medium text-gold">{gold(ln.edge_gold)}</td>
-              <td className="text-right">
-                <Share share={ln.met} unit="games" percent />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableWrap>
+    <Table label="Lanes table">
+      <tbody>
+        {lanes.map((ln) => (
+          <tr
+            key={ln.role}
+            data-tip={tip(
+              `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
+              `${gold(ln.edge_gold)} gold at 15:00, expected`,
+              `Met: ${gamesLine(ln.met)}`,
+            )}
+            className="row-live"
+          >
+            <td className="w-24">{ROLES[ln.role]}</td>
+            <td>
+              <span className="flex items-center gap-2">
+                {Object.values(ln.champions).map((c) => (
+                  <ChampionIcon key={c} name={c} size={28} />
+                ))}
+                {ln.rank === 1 && (
+                  <span className="text-label text-muted-foreground">biggest lane edge</span>
+                )}
+              </span>
+            </td>
+            <td className="font-medium text-gold">{gold(ln.edge_gold)}</td>
+            <td>
+              <Share share={ln.met} unit="games" percent />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   </Block>
 )
 
@@ -66,18 +64,18 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
     <>
       <p className="mb-3">{seriesLine(l.state, name)}</p>
       {l.side_by_game.length > 0 && (
-        <table className="w-full border-collapse">
+        <Table label="Side and first pick by game">
           <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Game</th>
-              <th className="py-1.5 font-medium">Blue side</th>
-              <th className="py-1.5 font-medium">First pick</th>
-              <th className="py-1.5 font-medium">First Selection</th>
+            <tr>
+              <th>Game</th>
+              <th>Blue side</th>
+              <th>First pick</th>
+              <th>First Selection</th>
             </tr>
           </thead>
           <tbody>
             {l.side_by_game.map((g) => (
-              <tr key={g.game_number} className="h-9 border-b border-border">
+              <tr key={g.game_number}>
                 <td>{g.game_number}</td>
                 <td>{name(g.blue)}</td>
                 <td>{name(g.first_pick)}</td>
@@ -85,7 +83,7 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       {l.new_on_stage.map((n) => (
         <p key={`${n.game_number}${n.team}`} className="mt-3 text-muted-foreground">

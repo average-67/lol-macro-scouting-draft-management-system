@@ -5,7 +5,6 @@ import { LevelTimes } from '@/components/shared/level-times'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
-import { TableWrap } from '@/components/shared/viz'
 import { Card } from '@/components/ui/card'
 import {
   Table,
@@ -26,54 +25,52 @@ type PoolProps = { player: string; list: PoolChampion[]; open?: boolean; elsewhe
 function Pool({ player, list, open, elsewhere }: PoolProps) {
   const { pick } = usePick()
   return (
-    <TableWrap label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Champion</TableHead>
-            <TableHead className="text-right">Games on it</TableHead>
-            <TableHead className="text-right">Games won</TableHead>
-            {open && <TableHead className="text-right">Picked when open</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.slice(0, 5).map((c) => (
-            <TableRow
-              key={c.champion}
-              data-tip={tip(
-                `${player} on ${c.champion}`,
-                `Played in ${gamesLine(c.games)}`,
-                `Won ${gamesLine(c.won)}`,
-                !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
-              )}
-              className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
-            >
+    <Table label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Champion</TableHead>
+          <TableHead>Games on it</TableHead>
+          <TableHead>Games won</TableHead>
+          {open && <TableHead>Picked when open</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {list.slice(0, 5).map((c) => (
+          <TableRow
+            key={c.champion}
+            data-tip={tip(
+              `${player} on ${c.champion}`,
+              `Played in ${gamesLine(c.games)}`,
+              `Won ${gamesLine(c.won)}`,
+              !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
+            )}
+            className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
+          >
+            <TableCell>
+              <span className="flex items-center gap-2 font-medium">
+                <PickIcon kind="champion" name={c.champion} size={28} />
+                {c.champion}
+              </span>
+            </TableCell>
+            <TableCell>
+              <Share share={c.games} unit="games" percent compact />
+            </TableCell>
+            <TableCell>
+              <Share share={c.won} unit="games" percent compact />
+            </TableCell>
+            {open && (
               <TableCell>
-                <span className="flex items-center gap-2 font-medium">
-                  <PickIcon kind="champion" name={c.champion} size={28} />
-                  {c.champion}
-                </span>
+                {c.open_picked && c.open_picked.total > 0 ? (
+                  <Share share={c.open_picked} unit="games" percent compact />
+                ) : (
+                  '—'
+                )}
               </TableCell>
-              <TableCell className="text-right">
-                <Share share={c.games} unit="games" percent compact />
-              </TableCell>
-              <TableCell className="text-right">
-                <Share share={c.won} unit="games" percent compact />
-              </TableCell>
-              {open && (
-                <TableCell className="text-right">
-                  {c.open_picked && c.open_picked.total > 0 ? (
-                    <Share share={c.open_picked} unit="games" percent compact />
-                  ) : (
-                    '—'
-                  )}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableWrap>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
