@@ -196,3 +196,4 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the picture cards of the calls to plan against | Two findings, both true: the tooltip promised a league line that not every card has, and the league's number has no sample of its own. Wrote no files | The text is fixed; the sample stays open and stands in the pull request | `feat/start-cards` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the bigger player buttons | No findings. Wrote no files | Nothing to change | `feat/player-buttons` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the tooltip fix for phones | No findings. Wrote no files | Merged as it was | `fix/tips-on-touch` |
+| 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared look of all tables | No findings. Wrote no files | Nothing to change | `feat/table-style` |
