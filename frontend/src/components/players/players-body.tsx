@@ -36,14 +36,21 @@ export function Body({ players: p }: { players: PlayersOut }) {
       <VerdictLines lines={verdict(p)} />
       <div className="mt-(--g) grid gap-3">
         <PickTiles
+          beside
           label="Players"
           value={open?.name}
           onPick={setAsked}
           tiles={p.players.map((pl) => ({
             key: pl.name,
             name: pl.name,
-            image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={36} />,
-            note: `${capitalise(pl.role ?? 'player')}, ${xOfN(pl.played)}`,
+            image: pl.champions[0] && <ChampionIcon name={pl.champions[0].champion} size={72} />,
+            note: (
+              <>
+                {capitalise(pl.role ?? 'player')}
+                <br />
+                {xOfN(pl.played)}
+              </>
+            ),
           }))}
         />
         <PickChip />
