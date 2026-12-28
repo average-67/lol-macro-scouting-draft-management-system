@@ -100,6 +100,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **export:** The full export passes the leak scan and takes 50 minutes (#146) (with Claude Code)
 - What the last review of security, speed and design found (#157) (with Claude Code)
 - **deploy:** The server stays inside the memory Railway gives it (#160) (with Claude Code)
+- **tips:** A bubble stays open after a tap (#168) (with Junie (Junie Lite, read-only review))
 
 ### Docs
 
