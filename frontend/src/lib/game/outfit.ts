@@ -405,3 +405,10 @@ export const forChampion = (icon: string, name: string): Outfit =>
 
 export const forItem = (item: string): Outfit =>
   outfit(ITEM.find(([word]) => word.test(item))?.[1] ?? SWORD, `Trying out ${item}`)
+
+/** The outfit for a picture on the page, by its address in Data Dragon. */
+export function forImage(src: string, name: string): Outfit | undefined {
+  const champion = /\/img\/champion\/(?:\w+\/)?([A-Za-z]+)/.exec(src)?.[1]
+  if (champion) return forChampion(champion, name || champion)
+  return name && src.includes('/img/item/') ? forItem(name) : undefined
+}
