@@ -22,13 +22,22 @@ type HistoryListProps = {
   side?: HistoryParams['side']
   game?: number
   title: string
+  record?: boolean
 }
 
 export function HistoryList(props: HistoryListProps) {
   return <FilteredHistory key={`${props.team} ${props.opponent}`} {...props} />
 }
 
-function FilteredHistory({ team, window, opponent, side, game, title }: HistoryListProps) {
+function FilteredHistory({
+  team,
+  window,
+  opponent,
+  side,
+  game,
+  title,
+  record = true,
+}: HistoryListProps) {
   const scope = `${window} ${side} ${game}`
   const [picked, setPicked] = useState({ scope, cut: NO_CUT })
   const cut = picked.scope === scope ? picked.cut : NO_CUT
@@ -55,6 +64,7 @@ function FilteredHistory({ team, window, opponent, side, game, title }: HistoryL
       busy={q.isPlaceholderData}
       title={title}
       aside={
+        record &&
         h &&
         h.matches.length > 0 && (
           <span className="font-label text-caption text-faint">

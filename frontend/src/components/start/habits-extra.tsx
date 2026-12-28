@@ -64,6 +64,7 @@ function SwitchBlock({ after }: { after: After[] }) {
       lead="Their next game after a win and after a loss."
       sub="Out of their games after a win or a loss in the same series."
     >
+      <div id="after_win_red" className="scroll-mt-52" />
       {after.length === 0 ? (
         <p className="text-muted-foreground">No series games after a win or loss in this window.</p>
       ) : (
