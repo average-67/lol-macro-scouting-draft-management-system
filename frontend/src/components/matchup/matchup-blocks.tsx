@@ -5,9 +5,7 @@ import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { HeatCell } from '@/components/shared/heat-cell'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { GamesOf } from '@/hooks/use-history-games'
 import { RankedList } from '@/components/viz/ranked-list'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -139,36 +137,24 @@ export function Meetings({
   win,
   team,
   opponent,
-  slugs,
-  window,
 }: {
   h: NonNullable<MatchupOut['head_to_head']>
   win?: MatchupOut['win']
   team: string
   opponent: string
-  slugs: { team: string; opponent: string }
-  window: string
 }) {
-  const vs = slugs.opponent
-  const side = (rate: ShareValue, on: 'blue' | 'red') => (
-    <HistoryPopover
-      title={`Games won on ${on} side`}
-      extra={{ opponent: vs, side: on, result: 'won' }}
-    >
-      <Share share={rate} unit="games" percent />
-    </HistoryPopover>
-  )
+  const side = (rate: ShareValue) => <Share share={rate} unit="games" percent />
   return (
     <Block
       className="mt-(--g)"
       mark="sword"
       title="How did their meetings go?"
-      lead="Click a count to see the games."
+      lead="Games in this window, from the scouted team's side."
       aside={<Holds kind={h.kind ?? 'head_to_head'} />}
-      sub="Games in this window, from the scouted team's side."
+      sub=""
     >
       <p>
-        {team} won {side(h.blue, 'blue')} on blue and {side(h.red, 'red')} on red.
+        {team} won {side(h.blue)} on blue and {side(h.red)} on red.
         {win && (
           <>
             {` Win chance before the draft: ${win.blue}% on blue, ${win.red}% on red. `}
@@ -177,18 +163,8 @@ export function Meetings({
         )}
       </p>
       <div className="mt-4 grid gap-8 sm:grid-cols-2">
-        <Counts
-          title={`${team} picks against ${opponent}`}
-          rows={h.team_picks}
-          opponent={slugs.opponent}
-        />
-        <GamesOf value={{ team: slugs.opponent, window }}>
-          <Counts
-            title={`${opponent} picks against ${team}`}
-            rows={h.opponent_picks}
-            opponent={slugs.team}
-          />
-        </GamesOf>
+        <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />
+        <Counts title={`${opponent} picks against ${team}`} rows={h.opponent_picks} />
       </div>
     </Block>
   )

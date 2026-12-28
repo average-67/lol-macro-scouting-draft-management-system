@@ -130,14 +130,7 @@ export function MatchupBody(props: BodyProps) {
         <ComfortPools m={m} team={team} opponent={opponent} />
       </Grid2>
       {m.head_to_head && (
-        <Meetings
-          h={m.head_to_head}
-          win={m.win}
-          team={team}
-          opponent={opponent}
-          slugs={slugs}
-          window={window}
-        />
+        <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} />
       )}
     </>
   )

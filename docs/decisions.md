@@ -25,9 +25,9 @@ Every number shows its games. Under 8 it is greyed and gets no verdict. A patch 
 
 A league line beside a team's figure counts the games the team did not play, both sides. Its opponents' rows stay out too: their gold lead in those games is the team's own turned round. A team figure over too few games is empty, never the league's.
 
-## The games behind a number
+## The history filter
 
-A count opens exactly the games it counts. `/history` takes `how` (what the team did with the champion) beside the window, side and game of the page; the VALORANT app has the same filter for agents.
+`/history` takes `how` (what the team did with the champion) beside the window, side and game of the page; the VALORANT app has the same filter for agents.
 
 - A day is a UTC day, set where a DuckDB connection opens, so dates and series keys are the same on every machine.
 - A player listed without a champion sat out: the game is not his. A player spelled two ways has his latest name everywhere. Both are decided in one read, `played()` in `dao/build_reads/units.py`.

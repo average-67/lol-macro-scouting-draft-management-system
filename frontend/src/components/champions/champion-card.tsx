@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TeamChampion } from '@/api/generated'
 import { ChampionIcon, LoadingArt, Spells } from '@/components/shared/champion-icon'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { ItemRow } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share, ShareStack } from '@/components/shared/share'
@@ -68,22 +67,10 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
           </header>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
             {[
-              { label: 'Games picked', rate: c.picked, extra: { how: 'picked' as const } },
-              {
-                label: 'Won',
-                rate: c.won,
-                extra: { how: 'picked' as const, result: 'won' as const },
-              },
-              {
-                label: 'On blue side',
-                rate: c.blue,
-                extra: { how: 'picked' as const, side: 'blue' as const },
-              },
-              {
-                label: 'As their first pick',
-                rate: c.first_pick,
-                extra: { how: 'first_picked' as const },
-              },
+              { label: 'Games picked', rate: c.picked },
+              { label: 'Won', rate: c.won },
+              { label: 'On blue side', rate: c.blue },
+              { label: 'As their first pick', rate: c.first_pick },
             ].map((k) => (
               <div
                 key={k.label}
@@ -92,12 +79,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
               >
                 <dt className="text-label text-muted-foreground">{k.label}</dt>
                 <dd className="mt-1 text-lg font-semibold">
-                  <HistoryPopover
-                    title={`${c.champion}: ${k.label.toLowerCase()}`}
-                    extra={{ champion: c.champion, ...k.extra }}
-                  >
-                    <Share share={k.rate} unit="games" percent compact />
-                  </HistoryPopover>
+                  <Share share={k.rate} unit="games" percent compact />
                 </dd>
               </div>
             ))}
@@ -118,12 +100,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                       <PlayerFlag handle={p.name} />
                       {p.name}
                     </span>
-                    <HistoryPopover
-                      title={`${p.name} on ${c.champion}`}
-                      extra={{ player: p.name, champion: c.champion }}
-                    >
-                      <Share share={p.rate} unit="games" percent compact />
-                    </HistoryPopover>
+                    <Share share={p.rate} unit="games" percent compact />
                   </li>
                 ))}
               </ul>

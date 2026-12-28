@@ -105,7 +105,7 @@ export function TargetBans({ h }: { h: HabitsOut }) {
     <Block
       mark="ban"
       title="What do their opponents ban against them?"
-      lead="Click a champion to follow it, a count to see its games."
+      lead="Click a champion to follow it."
       sub="Games an opponent banned it against them, out of all their games against anyone."
     >
       <IconTiles

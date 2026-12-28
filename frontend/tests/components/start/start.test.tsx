@@ -10,9 +10,6 @@ vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
-vi.mock('@/hooks/use-history-games', () => ({
-  useHistoryGames: () => ({ key: 'k', load: async () => [] }),
-}))
 
 const r = (champion: string, count: number) => ({
   champion,

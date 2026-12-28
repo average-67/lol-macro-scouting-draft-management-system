@@ -1,20 +1,10 @@
 import type { ChampionCount } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { usePick } from '@/hooks/use-pick'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { Share } from '@/components/shared/share'
 import { shareTip } from '@/lib/stats/tip'
 
-export function Counts({
-  title,
-  rows,
-  opponent,
-}: {
-  title: string
-  rows: ChampionCount[]
-  /** The other side of these meetings, by slug: a count opens the games against it. */
-  opponent: string
-}) {
+export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }) {
   const { pick } = usePick()
   return (
     <div>
@@ -37,12 +27,7 @@ export function Counts({
                   </span>
                 </td>
                 <td className="text-right">
-                  <HistoryPopover
-                    title={`Meetings with ${r.champion}`}
-                    extra={{ opponent, champion: r.champion, how: 'picked' }}
-                  >
-                    <Share share={r.rate} unit="games" percent compact />
-                  </HistoryPopover>
+                  <Share share={r.rate} unit="games" percent compact />
                 </td>
               </tr>
             ))}

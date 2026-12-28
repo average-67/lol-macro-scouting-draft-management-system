@@ -1,5 +1,4 @@
-import type { ChampionStat, HabitsOut, HistoryParams, Share as ShareValue } from '@/api/generated'
-import { HistoryPopover } from '@/components/shared/history-popover'
+import type { ChampionStat, HabitsOut, Share as ShareValue } from '@/api/generated'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, Verdict } from '../shared/layout'
@@ -85,7 +84,7 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
       className="mt-(--g)"
       mark="crown"
       title="How deep is their champion pool?"
-      lead="Most picked first. Click a count to see the games."
+      lead="Most picked first."
       sub="Answers lists who leads each lane at 15:00."
     >
       <TableWrap label="Champion pool table">
@@ -156,23 +155,6 @@ export function DraftDetail({ h }: { h: HabitsOut }) {
   )
 }
 
-type PoolCountProps = { c: ChampionStat; share: ShareValue; title: string } & Pick<
-  HistoryParams,
-  'how' | 'result'
->
-
-const PoolCount = ({ c, share, title, how, result }: PoolCountProps) =>
-  share.count === 0 ? (
-    <Share share={share} unit="games" percent />
-  ) : (
-    <HistoryPopover
-      title={`${title} ${c.champion}`}
-      extra={{ champion: c.champion, how, ...(result && { result }) }}
-    >
-      <Share share={share} unit="games" percent />
-    </HistoryPopover>
-  )
-
 function PoolRow({ c }: { c: ChampionStat }) {
   return (
     <tr
@@ -198,18 +180,13 @@ function PoolRow({ c }: { c: ChampionStat }) {
             style={{ width: `${percent(c.picked)}%` }}
           />
         </span>
-        <PoolCount c={c} share={c.picked} title="Games picked" how="picked" />
+        <Share share={c.picked} unit="games" percent />
       </td>
       <td className="text-right">
-        <PoolCount c={c} share={c.won} title="Games won with" how="picked" result="won" />
+        <Share share={c.won} unit="games" percent />
       </td>
       <td className="text-right">
-        <PoolCount
-          c={c}
-          share={c.banned_against}
-          title="Games banned against them:"
-          how="banned_against"
-        />
+        <Share share={c.banned_against} unit="games" percent />
       </td>
       <td className="text-right">
         <LaneLeaders champion={c.champion} label="Answers" />
