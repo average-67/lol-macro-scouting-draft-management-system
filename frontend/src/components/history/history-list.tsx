@@ -2,14 +2,14 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type HistoryParams, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
-import { Select } from '@/components/filters/filter-panel'
+import { ClearAll } from '@/components/filters/filter-panel-parts'
+import { Select } from '@/components/filters/select'
 import { Block } from '@/components/shared/layout'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { historyOptions } from '@/lib/text/history-text'
 import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Button } from '@/components/ui/button'
 
 type Cut = { opponent: string; champion: string }
 const NO_CUT: Cut = { opponent: '', champion: '' }
@@ -110,7 +110,6 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
-          any="Any opponent"
           value={cut.opponent}
           options={options.opponents.map((o) => ({ value: o, label: name(o) }))}
           onChange={(v) => setCut({ ...cut, opponent: v })}
@@ -119,21 +118,12 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
       {options.champions.length > 1 && (
         <Select
           label="They picked"
-          any="Any champion"
           value={cut.champion}
           options={options.champions.map((c) => ({ value: c, label: c }))}
           onChange={(v) => setCut({ ...cut, champion: v })}
         />
       )}
-      {cuts && (
-        <Button
-          onClick={() => setCut(NO_CUT)}
-          variant="link"
-          className="text-label max-md:min-h-11 max-md:px-2"
-        >
-          Clear
-        </Button>
-      )}
+      {cuts && <ClearAll onClear={() => setCut(NO_CUT)} />}
     </div>
   )
 }

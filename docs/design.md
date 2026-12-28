@@ -86,7 +86,8 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - A tile one picks from (`.press`: champions, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
 - Toolbars are 32 px high: chips, toggles (`Seg`) and buttons share `h-8`. Each has the card colour behind it: nothing sits straight on the page background except headings.
-- The filter bar is short: one button for which games count (season, event, patches, game in the series), then the side as an open switch. The button says what is chosen ("Season 2026, Game 2") and opens on All games. Clear all follows the last choice, and the page's own buttons sit at the right end. On a phone it is one button, Filters, with the number of choices made.
+- Every filter is the same button: its name, what is picked ("All" when nothing is), and a cross to take it out. A list of more than six choices has a search field; one choice closes the list. The order is the same on every page: games (season, event, patches, game in the series), then the side. Clear all follows the last one, and the page's own buttons sit at the right end. On a phone one button opens them all in a sheet. A choice inside a block uses the same button (`Select`). An open switch (`Seg`) changes the view, never which games count.
+- Filters stay on their page: another page starts without them. Only the opponent of the sidebar goes along. A link on a number keeps the filters that number was counted with.
 - What the page already lets you pick (a player's card, the opponent in the sidebar) is not a filter too.
 
 ## Champions and the map

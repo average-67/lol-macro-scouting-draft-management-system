@@ -16,7 +16,7 @@ vi.mock('@/api/generated', async (original) => ({
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [] }),
 }))
-vi.mock('@/components/filters/filter-panel', () => ({
+vi.mock('@/components/filters/select', () => ({
   Select: (p: { label: string; value: string; onChange: (v: string) => void }) => (
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),

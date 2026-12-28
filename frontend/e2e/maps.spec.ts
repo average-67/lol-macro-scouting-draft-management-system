@@ -16,15 +16,9 @@ test('loads for Cloud9', async ({ page }) => {
 test('the map controls select a side and event', async ({ page }) => {
   const errors = watch(page)
   await open(page, `${APP.teamPath}/maps`)
-  await page.getByRole('button', { name: 'Blue', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Blue', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(page.getByRole('button', { name: 'Both sides', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
+  await page.getByRole('button', { name: 'Edit side: All' }).click()
+  await page.getByRole('option', { name: 'Blue' }).click()
+  await expect(page.getByRole('button', { name: 'Edit side: Blue' })).toBeVisible()
   await page.getByRole('button', { name: 'Kills', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Kills', exact: true })).toHaveAttribute(
     'aria-pressed',

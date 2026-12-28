@@ -67,7 +67,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **start:** The calls to plan against as picture cards (#166) (with Junie (Junie Lite, read-only review))
 - **players:** Bigger player buttons, the name beside the picture (#167) (with Junie (Junie Lite, read-only review))
 - **start:** Open on the answer, and a page to beat our forecast (#169)
-- **winter:** A small pixel-anime snowman, with penguins
+- **winter:** A small pixel-anime snowman, with penguins (#170)
+- **filters:** One filter button everywhere, and filters stay on their page
 
 ### Fixes
 

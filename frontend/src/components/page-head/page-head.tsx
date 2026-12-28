@@ -2,7 +2,7 @@ import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Answer } from '@/hooks/page-scope'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
-import { useCarriedSearch } from '@/components/app/sidebar-context'
+import { useOpponent } from '@/components/app/sidebar-context'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf } from '@/lib/query/api'
 import { ErrorNotice } from '@/components/errors/error-notice'
@@ -41,7 +41,7 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
   const scouted = !!slug
   const name = team?.name ?? slug
   const uses = USES[tabOf(path) ?? 'economy']
-  const vs = useCarriedSearch(slug, true).vs
+  const vs = useOpponent(slug, true)
   const vsName = useTeamList().name
   return (
     <>

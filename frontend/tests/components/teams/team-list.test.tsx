@@ -35,11 +35,9 @@ Element.prototype.scrollIntoView = () => {}
 describe('TeamList filters', () => {
   it('shows region, league and country as chips and narrows the list', () => {
     render(<TeamList teams={teams} onPick={() => {}} />)
-    expect(screen.getByRole('button', { name: /Edit region: Region: All regions/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Edit league: League: All leagues/ })).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: /Edit country: Country: All countries/ }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit region: All/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit league: All/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit country: All/ })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /games/ })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: /Edit region/ }))
     fireEvent.click(screen.getByRole('option', { name: /Americas/ }))

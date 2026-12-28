@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHistory, useReplay } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { CallDraft } from '@/components/forecast/call-draft'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { Block, Note } from '@/components/shared/layout'

@@ -1,8 +1,7 @@
 import { Settings2 } from 'lucide-react'
 import { Popover } from 'radix-ui'
-import type { ReactNode } from 'react'
 import { Seg } from '@/components/shared/layout'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import type { Series } from '@/hooks/use-series'
 import type { BestOf } from '@/lib/draft/series'
 import type { TeamOption } from '@/lib/teams/team-option'
@@ -19,15 +18,6 @@ export type Sides = {
   onAuto?: (auto: boolean) => void
 }
 
-function Pair({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      {label}
-      {children}
-    </div>
-  )
-}
-
 type TeamFieldsProps = { sides: Sides; locked?: boolean }
 
 export function TeamFields({ sides, locked }: TeamFieldsProps) {
@@ -36,28 +26,24 @@ export function TeamFields({ sides, locked }: TeamFieldsProps) {
     teams.filter((t) => t.slug !== other).map((t) => ({ value: t.slug, label: t.name }))
   return (
     <>
-      <Pair label="Us">
-        <Select
-          label="Us"
-          any="Pick a team"
-          required
-          value={us}
-          options={options(them)}
-          disabled={locked}
-          onChange={sides.onUs}
-        />
-      </Pair>
-      <Pair label="Them">
-        <Select
-          label="Them"
-          any="Pick a team"
-          required
-          value={them}
-          options={options(us)}
-          disabled={locked}
-          onChange={sides.onThem}
-        />
-      </Pair>
+      <Select
+        label="Us"
+        idle="Pick a team"
+        required
+        value={us}
+        options={options(them)}
+        disabled={locked}
+        onChange={sides.onUs}
+      />
+      <Select
+        label="Them"
+        idle="Pick a team"
+        required
+        value={them}
+        options={options(us)}
+        disabled={locked}
+        onChange={sides.onThem}
+      />
     </>
   )
 }

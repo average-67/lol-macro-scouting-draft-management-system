@@ -4,7 +4,7 @@ import { ok } from '@/lib/query/api'
 import { RankedList } from '../viz/ranked-list'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
-import { Select } from '@/components/filters/filter-panel'
+import { Select } from '@/components/filters/select'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
@@ -41,14 +41,12 @@ export function LeaguePresence({ team }: { team: string }) {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Select
           label="League"
-          any="All leagues"
           value={chosen}
           options={leagues.map((l) => ({ value: l, label: l }))}
           onChange={setLeague}
         />
         <Select
           label="Patch"
-          any="All patches"
           value={patch}
           options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
           onChange={setPatch}
