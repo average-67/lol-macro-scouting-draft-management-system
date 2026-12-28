@@ -66,7 +66,8 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **frontend:** A calmer page head, and cards that appear on every page (#165) (with Junie (Junie Lite, read-only review))
 - **start:** The calls to plan against as picture cards (#166) (with Junie (Junie Lite, read-only review))
 - **players:** Bigger player buttons, the name beside the picture (#167) (with Junie (Junie Lite, read-only review))
-- **start:** Open on the answer, and a page to beat our forecast
+- **start:** Open on the answer, and a page to beat our forecast (#169)
+- **winter:** A small pixel-anime snowman, with penguins
 
 ### Fixes
 

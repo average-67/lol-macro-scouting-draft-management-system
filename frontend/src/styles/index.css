@@ -97,16 +97,21 @@
 
 :root, .stage {
   --snow: var(--ink-12);
-  --snow-cap: #f3f7fa;
-  --snow-shade: #b5c5d3;
-  --snow-ink: #23272e;
-  --snow-twig: #8a6a4f;
-  --snow-nose: #e07b3c;
-  --snow-scarf: var(--brand);
-  --snow-pine: #2f7a68;
-  --snow-pine-dark: #1f5a4e;
+  --snow-cap: #fbfaff;
+  --snow-shade: #b9bfec;
+  --snow-ink: #2a1f5c;
+  --snow-iris: #5a49b8;
+  --snow-shine: #6fe3ff;
+  --snow-blush: #ff9cc0;
+  --snow-nose: #ff8a3c;
+  --snow-twig: #8a5f6e;
+  --snow-pine: #1fa08c;
+  --snow-pine-dark: #1c6a83;
+  --snow-navy: #2f3580;
+  --snow-navy-light: #6672d8;
+  --snow-down: #c3c6ea;
   --snow-line: transparent;
-  --real-edge: #7f90a3;
+  --real-edge: #7d78c8;
 
   --badge-1: #e0558f;
   --badge-2: #14a585;
@@ -196,7 +201,7 @@
 html[data-game="lol"][data-theme="light"] {
   --shadow-ink: 15 25 35;
   --snow-line: #a3b4c4;
-  --real-edge: #4a5563;
+  --real-edge: #2a1f5c;
   --snow: #ffffff;
   --stripe: var(--ink-3);
   --ink-1: #c9d6e3;
