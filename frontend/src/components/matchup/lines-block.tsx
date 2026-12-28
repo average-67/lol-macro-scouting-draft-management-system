@@ -1,7 +1,6 @@
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { Holds } from '@/components/shared/holds'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
@@ -14,14 +13,9 @@ import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
-type LineListProps = {
-  lines: Line[]
-  owner: string
-  opponent: string
-  how: 'banned' | 'banned_against'
-}
+type LineListProps = { lines: Line[]; owner: string }
 
-function LineList({ lines, owner, opponent, how }: LineListProps) {
+function LineList({ lines, owner }: LineListProps) {
   const { pick } = usePick()
   return (
     <div className="min-w-0">
@@ -52,12 +46,7 @@ function LineList({ lines, owner, opponent, how }: LineListProps) {
                     style={{ width: `${pct(l.rate)}%` }}
                   />
                 </span>
-                <HistoryPopover
-                  title={`Meetings with ${l.champion} banned`}
-                  extra={{ opponent, champion: l.champion, how }}
-                >
-                  <Share share={l.rate} compact unit="games" percent />
-                </HistoryPopover>
+                <Share share={l.rate} compact unit="games" percent />
                 <span className="w-28 text-right max-sm:w-auto text-muted-foreground">
                   {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
                 </span>
@@ -92,12 +81,12 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
   })
   const l = ok(q.data)
   const sides = [
-    { by: names.opponent, on: names.team, lines: l?.protect, how: 'banned_against' as const },
-    { by: names.team, on: names.opponent, lines: l?.target, how: 'banned' as const },
+    { by: names.opponent, on: names.team, lines: l?.protect },
+    { by: names.team, on: names.opponent, lines: l?.target },
   ]
-  return sides.map(({ by, on, lines, how }) => (
+  return sides.map(({ by, on, lines }) => (
     <Block
-      key={how}
+      key={by}
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
       lead="Left: in their meetings. Right: against everyone else."
@@ -108,7 +97,7 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
       ) : !lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList lines={lines} owner={on} opponent={slugs.opponent} how={how} />
+        <LineList lines={lines} owner={on} />
       )}
     </Block>
   ))

@@ -6,7 +6,6 @@ import { Verdict, Block } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { clearMarks } from '@/components/objectives/clear-marks'
 import { cn } from '@/lib/utils'
@@ -42,20 +41,20 @@ function Jungle() {
       <Status pending={q.isPending} res={q.data} />
       {o &&
         (j ? <Body j={j} /> : <Verdict empty="Too few games to say where their jungler starts." />)}
-      {o && <FirstClears list={o.first_clears} window={o.window.key} />}
+      {o && <FirstClears list={o.first_clears} />}
     </>
   )
 }
 
-type FirstClearsProps = { list: ObjectivesOut['first_clears']; window: string }
+type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 
-function FirstClears({ list, window }: FirstClearsProps) {
+function FirstClears({ list }: FirstClearsProps) {
   return (
     <Block
       className="mt-(--g)"
       mark="camp"
       title="How early does the jungler clear his first camp?"
-      lead="Further left: earlier. Click a count to see the games."
+      lead="Further left: earlier."
       sub="Median game clock of the first scuttle or grub kill, per jungle champion."
     >
       {list.length === 0 ? (
@@ -65,7 +64,7 @@ function FirstClears({ list, window }: FirstClearsProps) {
           <TimelineStrip marks={clearMarks(list)} />
           <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             {list.map((c) => (
-              <ClearTile key={c.champion} c={c} window={window} />
+              <ClearTile key={c.champion} c={c} />
             ))}
           </ul>
         </>
@@ -74,7 +73,7 @@ function FirstClears({ list, window }: FirstClearsProps) {
   )
 }
 
-function ClearTile({ c, window }: { c: FirstClear; window: string }) {
+function ClearTile({ c }: { c: FirstClear }) {
   return (
     <li
       data-tip={tip(
@@ -89,12 +88,7 @@ function ClearTile({ c, window }: { c: FirstClear; window: string }) {
     >
       <ChampionIcon name={c.champion} size={44} quiet={c.median_s === null} />
       <span className="font-label font-bold">{c.median_s === null ? '—' : clock(c.median_s)}</span>
-      <HistoryPopover
-        title={`First clears on ${c.champion}`}
-        extra={{ champion: c.champion, how: 'first_clear', window }}
-      >
-        <span className="xn">{unitCount(c.games)}</span>
-      </HistoryPopover>
+      <span className="xn">{unitCount(c.games)}</span>
     </li>
   )
 }

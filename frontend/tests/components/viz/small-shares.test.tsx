@@ -12,9 +12,6 @@ import { shareText } from '@/lib/stats/shapes'
 vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ FilterBy: () => null }))
-vi.mock('@/hooks/use-history-games', () => ({
-  useHistoryGames: () => ({ key: 'k', load: async () => [] }),
-}))
 
 it('writes no percentage for fewer than 8 games', () => {
   const one = { count: 1, total: 1 }

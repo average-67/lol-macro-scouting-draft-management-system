@@ -49,7 +49,7 @@ export function DraftMore(props: DraftMoreProps) {
   const views: Record<Tab, () => ReactNode> = {
     habits: () => (
       <>
-        {habits ? <ReadDraft h={habits} team={them} name={name(them)} /> : waiting}
+        {habits ? <ReadDraft h={habits} name={name(them)} /> : waiting}
         <EarlyGame team={them} name={name(them)} window={window} />
       </>
     ),

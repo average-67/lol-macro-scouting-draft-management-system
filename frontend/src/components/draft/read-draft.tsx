@@ -1,23 +1,19 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
 import { RepeatsList } from '@/components/start/repeats'
-import { GamesOf } from '@/hooks/use-history-games'
-import { windowKey } from '@/lib/nav/window'
 import { xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameGrid, markFresh } from './game-grid'
 
-type ReadDraftProps = { h: HabitsOut; team: string; name: string }
+type ReadDraftProps = { h: HabitsOut; name: string }
 
-export function ReadDraft({ h, team, name }: ReadDraftProps) {
+export function ReadDraft({ h, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   const rows = h.fearless?.champions ?? []
   return (
     <section aria-label={`How ${name} drafts`} className="mt-(--g) grid gap-(--g)">
-      <GamesOf value={{ team, window: windowKey(h.window) }}>
-        <RepeatsList h={h} title={`How does ${name} draft?`} />
-      </GamesOf>
+      <RepeatsList h={h} title={`How does ${name} draft?`} />
       {games.length > 0 && (
         <Block
           mark="sword"

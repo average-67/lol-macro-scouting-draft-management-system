@@ -1,11 +1,9 @@
 import type { HistoryHow, Share } from '@/api/generated'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { ShareStack } from '@/components/shared/share'
 import { greyClass } from '@/lib/stats/count'
 import { isSmall, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 
 export type Tile = {
@@ -13,15 +11,14 @@ export type Tile = {
   share: Share
   /** The league's share: a tick on the bar and a line in the tooltip. */
   league?: Share
-  /** What the share counts: it names the games popover and picks its games. */
   how: Exclude<HistoryHow, 'first_clear'>
 }
 
 const VERB: Record<Tile['how'], string> = {
-  picked: 'picked',
-  banned: 'banned',
-  first_picked: 'first picked',
-  banned_against: 'banned against them:',
+  picked: 'Picked',
+  banned: 'Banned',
+  first_picked: 'First picked',
+  banned_against: 'Banned against them',
 }
 
 /** The share's own bar: team fill, league tick. Under 8 games it is greyed by the tile. */
@@ -51,7 +48,7 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
     <li
       data-tip={tip(
         t.champion,
-        `${capitalise(VERB[t.how].replace(':', ''))} in ${gamesLine(t.share)}`,
+        `${VERB[t.how]} in ${gamesLine(t.share)}`,
         againstLine(t.share, t.league),
       )}
       data-small={isSmall(t.share) || undefined}
@@ -62,18 +59,13 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
     >
       <PickIcon kind="champion" name={t.champion} size={40} />
       <TileBar share={t.share} league={t.league} tone={tone} />
-      <HistoryPopover
-        title={`Games ${VERB[t.how]} ${t.champion}`}
-        extra={{ champion: t.champion, how: t.how }}
-      >
-        <ShareStack share={t.share} />
-      </HistoryPopover>
+      <ShareStack share={t.share} />
       <span className="max-w-full truncate text-caption text-muted-foreground">{t.champion}</span>
     </li>
   )
 }
 
-/** Champion icon tiles: the icon filters (click sets `pick`), a share bar under it, x/n opens the games. */
+/** Champion icon tiles: the icon filters (click sets `pick`), a share bar under it, x/n below. */
 export function IconTiles({
   items,
   label,

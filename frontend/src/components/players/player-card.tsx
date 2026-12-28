@@ -1,6 +1,5 @@
-import type { HistoryParams, Player, PoolChampion } from '@/api/generated'
+import type { Player, PoolChampion } from '@/api/generated'
 import { LoadingArt } from '@/components/shared/champion-icon'
-import { HistoryPopover } from '@/components/shared/history-popover'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { LevelTimes } from '@/components/shared/level-times'
 import { PickIcon } from '@/components/shared/pick-icon'
@@ -24,25 +23,6 @@ import { TraitList } from './trait-list'
 
 type PoolProps = { player: string; list: PoolChampion[]; open?: boolean; elsewhere?: boolean }
 
-type CountProps = {
-  share: PoolChampion['games']
-  title: string
-  extra: HistoryParams
-  plain?: boolean
-}
-
-function GameCount({ share, title, extra, plain }: CountProps) {
-  const text = <Share share={share} unit="games" percent compact />
-  return plain ? (
-    text
-  ) : (
-    <HistoryPopover title={title} extra={extra}>
-      {text}
-    </HistoryPopover>
-  )
-}
-
-/** `elsewhere`: games for other teams, which this team's history cannot list. */
 function Pool({ player, list, open, elsewhere }: PoolProps) {
   const { pick } = usePick()
   return (
@@ -75,20 +55,10 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
                 </span>
               </TableCell>
               <TableCell className="text-right">
-                <GameCount
-                  share={c.games}
-                  title={`${player} on ${c.champion}`}
-                  extra={{ player, champion: c.champion }}
-                  plain={elsewhere}
-                />
+                <Share share={c.games} unit="games" percent compact />
               </TableCell>
               <TableCell className="text-right">
-                <GameCount
-                  share={c.won}
-                  title={`${player} won on ${c.champion}`}
-                  extra={{ player, champion: c.champion, result: 'won' }}
-                  plain={elsewhere}
-                />
+                <Share share={c.won} unit="games" percent compact />
               </TableCell>
               {open && (
                 <TableCell className="text-right">
