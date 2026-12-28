@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
-import { type HistoryParams, useHistory } from '@/api/generated'
+import { useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
@@ -19,29 +19,17 @@ type HistoryListProps = {
   team: string
   window?: string
   opponent?: string
-  side?: HistoryParams['side']
-  game?: number
   title: string
-  record?: boolean
 }
 
 export function HistoryList(props: HistoryListProps) {
   return <FilteredHistory key={`${props.team} ${props.opponent}`} {...props} />
 }
 
-function FilteredHistory({
-  team,
-  window,
-  opponent,
-  side,
-  game,
-  title,
-  record = true,
-}: HistoryListProps) {
-  const scope = `${window} ${side} ${game}`
-  const [picked, setPicked] = useState({ scope, cut: NO_CUT })
-  const cut = picked.scope === scope ? picked.cut : NO_CUT
-  const base = { window, opponent, side, game_number: game }
+function FilteredHistory({ team, window, opponent, title }: HistoryListProps) {
+  const [picked, setPicked] = useState({ window, cut: NO_CUT })
+  const cut = picked.window === window ? picked.cut : NO_CUT
+  const base = { window, opponent }
   const all = useHistory(team, base, KEEP)
   const q = useHistory(
     team,
@@ -59,25 +47,15 @@ function FilteredHistory({
   const cuts = !!(cut.opponent || cut.champion)
   return (
     <Block
-      className="mt-(--g)"
       mark="sword"
       busy={q.isPlaceholderData}
       title={title}
-      aside={
-        record &&
-        h &&
-        h.matches.length > 0 && (
-          <span className="font-label text-caption text-faint">
-            Won {h.series_record.count} of {h.series_record.total} series
-          </span>
-        )
-      }
       lead="The latest five series. The filters reach older ones."
       sub="Counted from the recorded results. This is history, not a forecast."
     >
       <HistoryFilters
         cut={cut}
-        setCut={(next) => setPicked({ scope, cut: next })}
+        setCut={(next) => setPicked({ window, cut: next })}
         options={opponent ? { ...options, opponents: [] } : options}
       />
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
@@ -85,7 +63,9 @@ function FilteredHistory({
       {h && h.matches.length === 0 && (
         <p className="mt-3 text-muted-foreground">
           {cuts || opponent
-            ? 'No series match this filter in this window.'
+            ? opponent && !cuts
+              ? 'They have not met in this window, so there are no bans against each other to show.'
+              : 'No series match this filter in this window.'
             : 'No series in this window.'}
         </p>
       )}

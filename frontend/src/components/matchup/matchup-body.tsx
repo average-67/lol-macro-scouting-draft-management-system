@@ -1,16 +1,17 @@
 import type { MatchupOut, Share as ShareValue } from '@/api/generated'
-import { useForecastRoute } from '@/api/generated'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { useForecastRoute, useHabits, useLines } from '@/api/generated'
+import { FailedNote } from '@/components/errors/failed-note'
+import { HistoryList } from '@/components/history/history-list'
+import { BanImpact } from '@/components/shared/ban-impact'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block, type Line } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
-import { PickChip } from '@/components/shared/pick-chip'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { WhyText } from '@/components/shared/why-text'
-import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
-import { BanImpact } from './ban-impact'
 import { LinesBlock } from './lines-block'
 import { ComfortPools, Meetings, Options, SideByGame } from './matchup-blocks'
 
@@ -79,25 +80,6 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | '
   }
 }
 
-function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
-  const h = m.head_to_head
-  return (
-    <KpiStrip>
-      {h ? (
-        <>
-          <Kpi label={`${team} won their meetings`} rate={h.games} />
-          <Kpi label={`${team} won a series`} rate={h.series_won} unit="series" />
-          <Kpi label={`${team} picked first`} rate={h.first_pick} />
-        </>
-      ) : (
-        <Card className="col-span-3 shadow-1 p-4 text-muted-foreground">
-          Under 2 meetings in this window: no head-to-head.
-        </Card>
-      )}
-    </KpiStrip>
-  )
-}
-
 export function MatchupBody(props: BodyProps) {
   const { m, team, opponent, slugs, window, gone } = props
   const preview = useForecastRoute(
@@ -106,6 +88,16 @@ export function MatchupBody(props: BodyProps) {
     undefined,
   )
   const pv = ok(preview.data)
+  const habits = useHabits(slugs.opponent, { window })
+  const theirs = ok(habits.data)
+  const against = ok(
+    useLines(slugs.team, {
+      opponent: slugs.opponent,
+      window,
+      gone: gone.length ? gone : undefined,
+    }).data,
+  )
+  const met = !against || against.protect.length + against.target.length > 0
   const first = pv?.bans[0]
   const lines: Line[] = [strengthLine(props)]
   if (first)
@@ -118,38 +110,74 @@ export function MatchupBody(props: BodyProps) {
       <VerdictLines lines={lines}>
         {m.strength.word === 'edge' && <Holds kind="win_gate" />}
       </VerdictLines>
-      <MatchupKpis m={m} team={team} />
       <GonePicker gone={gone} />
-      <div className="mt-3 empty:hidden">
-        <PickChip />
-      </div>
-      <Grid2>
-        <Block
-          mark="ban"
-          title={`What will ${team} ban first?`}
-          aside={<Holds kind="ban_in_list" />}
-          lead="Likeliest first, each with its reasons."
-          sub="Bans at the first step, from their latest drafts, not the chosen window."
-        >
-          <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
-        </Block>
-        <Block
-          mark="crown"
-          title={`What will ${team} pick first?`}
-          aside={<Holds kind="pick_first" />}
-          lead="Likeliest first, each with its reasons."
-          sub="First picks over all five roles, from their latest drafts, not the chosen window."
-        >
-          <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
-        </Block>
-        <LinesBlock slugs={slugs} names={{ team, opponent }} window={window} gone={gone} />
-      </Grid2>
-      <Grid2>
-        <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
-        <SideByGame m={m} opponent={opponent} />
-        <ComfortPools m={m} team={team} opponent={opponent} />
-      </Grid2>
-      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
+      <Bento page="matchup">
+        <Tile id="bans" span={6}>
+          <Block
+            mark="ban"
+            title={`What will ${team} ban first?`}
+            aside={<Holds kind="ban_in_list" />}
+            lead="Likeliest first, each with its reasons."
+            sub="Bans at the first step, from their latest drafts, not the chosen window."
+          >
+            <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
+          </Block>
+        </Tile>
+        <Tile id="picks" span={6}>
+          <Block
+            mark="crown"
+            title={`What will ${team} pick first?`}
+            aside={<Holds kind="pick_first" />}
+            lead="Likeliest first, each with its reasons."
+            sub="First picks over all five roles, from their latest drafts, not the chosen window."
+          >
+            <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
+          </Block>
+        </Tile>
+        {(met ? (['protect', 'target'] as const) : []).map((side) => (
+          <Tile key={side} id={side} span={6}>
+            <LinesBlock
+              side={side}
+              slugs={slugs}
+              names={{ team, opponent }}
+              window={window}
+              gone={gone}
+            />
+          </Tile>
+        ))}
+        <Tile id="impact" span={7}>
+          <BanImpact
+            champions={theirs?.champions}
+            name={opponent}
+            waiting={
+              habits.isPending ? (
+                <Skeleton role="status" className="h-24" aria-label="Loading" />
+              ) : (
+                <FailedNote res={habits.data} />
+              )
+            }
+          />
+        </Tile>
+        <Tile id="sides" span={5}>
+          <SideByGame m={m} opponent={opponent} />
+        </Tile>
+        <Tile id="pools" span={m.head_to_head ? 6 : 12}>
+          <ComfortPools m={m} team={team} opponent={opponent} />
+        </Tile>
+        {m.head_to_head && (
+          <Tile id="meetings" span={6}>
+            <Meetings h={m.head_to_head} team={team} opponent={opponent} />
+          </Tile>
+        )}
+        <Tile id="history" span={12}>
+          <HistoryList
+            team={slugs.team}
+            window={window}
+            opponent={slugs.opponent}
+            title="Past meetings"
+          />
+        </Tile>
+      </Bento>
     </>
   )
 }

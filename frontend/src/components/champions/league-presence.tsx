@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { RankedList } from '../viz/ranked-list'
+import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
 import { Block } from '../shared/layout'
 import { Select } from '@/components/filters/select'
@@ -55,16 +55,21 @@ export function LeaguePresence({ team }: { team: string }) {
       {!p || p.games === 0 ? (
         <p className="text-muted-foreground">{q.isPending ? 'Loading' : NONE}</p>
       ) : (
-        <RankedList
-          label="Picked in the league"
+        <BarList
           hl={pick}
           onPick={toggle}
+          unit="games"
           items={rows.map((c) => ({
             key: c.champion,
             label: c.champion,
-            icon: <ChampionIcon name={c.champion} size={24} />,
+            icon: <ChampionIcon name={c.champion} size={32} />,
             share: games(c.picked),
-            tags: [`banned in ${c.banned}/${unitCount(p.games)}`],
+            hint: `Banned in ${c.banned} of ${unitCount(p.games)}`,
+            note: (
+              <span className="text-caption text-muted-foreground">
+                banned {c.banned}/{p.games}
+              </span>
+            ),
           }))}
         />
       )}

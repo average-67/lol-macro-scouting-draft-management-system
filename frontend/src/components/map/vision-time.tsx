@@ -56,7 +56,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
       <div
         role="img"
         aria-label={`${noun} per minute from minute ${minutes[0].minute} to ${last}; most at minute ${peak.minute}, ${mean(peak.spots)} a game.`}
-        className="flex h-16 items-end gap-px"
+        className="flex h-[calc(100%-1.5rem)] min-h-28 items-end gap-px"
       >
         {minutes.map((x) => (
           <span
@@ -70,7 +70,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
             <span
               className={cn(
                 'w-full rounded-t-[2px] group-hover:bg-foreground',
-                lit(x.minute) ? 'bg-chart-1' : 'bg-track',
+                lit(x.minute) ? 'bg-bar' : 'bg-track',
               )}
               style={{ height: `${Math.max(4, (100 * x.spots) / top)}%` }}
             />

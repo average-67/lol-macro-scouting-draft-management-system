@@ -51,8 +51,8 @@ export function GapList({ items, name = 'league', least, label }: GapListProps) 
             key={it.key}
             data-tip={it.tip}
             className={cn(
-              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 max-sm:grid-cols-[1fr_7.75rem] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:*:first:col-span-2',
-              i === named && 'max-sm:gap-y-3.5',
+              'row-live grid grid-cols-[minmax(0,10rem)_1fr_8.5rem] items-center gap-3 rounded-sm px-1.5 py-1 @max-md:grid-cols-[1fr_7.75rem] @max-md:gap-x-2 @max-md:gap-y-0.5 @max-md:*:first:col-span-2',
+              i === named && '@max-md:gap-y-3.5',
               it.small && 'text-muted-foreground',
             )}
           >

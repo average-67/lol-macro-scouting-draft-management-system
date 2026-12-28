@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block, type Line } from '@/components/shared/layout'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from './map-explorer'
@@ -139,67 +140,74 @@ export function Body({
         lines={areaLines(rows, kind.noun, games)}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
-      <Block
-        className="mt-(--g)"
-        mark="ward"
-        title={`Where are their ${kind.noun}?`}
-        sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
-        lead={note}
-        aside={
-          <>
-            {kind.value === 'wards' && <Holds kind="maps_wards" />}
-            <span className="ml-auto">
-              <MapLegend mode={mode} max={max} noun={kind.noun} />
-            </span>
-          </>
-        }
-      >
-        <When m={m} phase={phase} onPhase={onPhase} />
-        <AreaButtons
-          zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
-          className="mt-4"
-        />
-        <div className="grid items-stretch gap-(--g) xl:grid-cols-2">
-          <MapPanel
-            {...shared}
-            title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
-            cells={mineCells}
-            other={leagueById}
+      <Bento page="maps">
+        <Tile id="map" span={12}>
+          <Block
+            mark="ward"
+            title={`Where are their ${kind.noun}?`}
+            sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
+            lead={note}
+            aside={
+              <>
+                {kind.value === 'wards' && <Holds kind="maps_wards" />}
+                <span className="ml-auto">
+                  <MapLegend mode={mode} max={max} noun={kind.noun} />
+                </span>
+              </>
+            }
+          >
+            <When m={m} phase={phase} onPhase={onPhase} />
+            <AreaButtons
+              zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
+              className="mt-4"
+            />
+            <div className="grid items-stretch gap-(--g) @[54rem]:grid-cols-2">
+              <MapPanel
+                {...shared}
+                title={mode === 'difference' ? 'Their gap to the league' : 'Their ' + kind.noun}
+                cells={mineCells}
+                other={leagueById}
+                games={games}
+                otherLabel="League"
+                mode={mode}
+                max={max}
+                caption={`${perGame(mine.total, games)} a game, ${unitCount(games)}`}
+              />
+              <MapPanel
+                {...shared}
+                title="The league"
+                cells={leagueCells}
+                other={mineById}
+                games={leagueGames}
+                otherLabel="They"
+                mode={mode === 'difference' ? 'density' : mode}
+                max={max}
+                caption={`${perGame(lg.total, leagueGames)} a game, ${unitCount(leagueGames)}`}
+              />
+            </div>
+          </Block>
+        </Tile>
+        <Tile id="areas" span={6}>
+          <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={setArea} />
+        </Tile>
+        <Tile id="minutes" span={6}>
+          <Minutes m={m} noun={kind.noun} phase={phase} />
+        </Tile>
+        <Tile id="cells" span={12}>
+          <BusiestCells
+            cells={listed}
+            league={leagueById}
             games={games}
-            otherLabel="League"
-            mode={mode}
-            max={max}
-            caption={`${perGame(mine.total, games)} a game, ${unitCount(games)}`}
+            grid={grid}
+            noun={kind.noun}
+            area={area}
+            pinned={pinned}
+            hover={hover}
+            onHover={setHover}
+            onPin={pin}
           />
-          <MapPanel
-            {...shared}
-            title="The league"
-            cells={leagueCells}
-            other={mineById}
-            games={leagueGames}
-            otherLabel="They"
-            mode={mode === 'difference' ? 'density' : mode}
-            max={max}
-            caption={`${perGame(lg.total, leagueGames)} a game, ${unitCount(leagueGames)}`}
-          />
-        </div>
-      </Block>
-      <Grid2>
-        <AreaShares rows={rows} noun={kind.noun} games={games} area={area} onArea={setArea} />
-        <Minutes m={m} noun={kind.noun} phase={phase} />
-      </Grid2>
-      <BusiestCells
-        cells={listed}
-        league={leagueById}
-        games={games}
-        grid={grid}
-        noun={kind.noun}
-        area={area}
-        pinned={pinned}
-        hover={hover}
-        onHover={setHover}
-        onPin={pin}
-      />
+        </Tile>
+      </Bento>
     </>
   )
 }

@@ -8,11 +8,12 @@ export type PickIconProps = {
   name: string
   size?: number
   count?: ReactNode
+  banned?: boolean
   className?: string
 }
 
 /** A champion icon that is the filter control: click or Enter picks it, again clears it. LoL draws champions only. */
-export function PickIcon({ name, size = 24, count, className }: PickIconProps) {
+export function PickIcon({ name, size = 24, count, banned, className }: PickIconProps) {
   const { pick, toggle } = usePick()
   const on = pick === name
   return (
@@ -27,7 +28,7 @@ export function PickIcon({ name, size = 24, count, className }: PickIconProps) {
         className,
       )}
     >
-      <ChampionIcon name={name} size={size} />
+      <ChampionIcon name={name} size={size} banned={banned} />
       {count}
     </button>
   )

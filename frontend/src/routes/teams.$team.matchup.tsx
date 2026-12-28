@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMatchup } from '@/api/generated'
-import { HistoryList } from '@/components/history/history-list'
 import { MatchupBody } from '@/components/matchup/matchup-body'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { NeedOpponent } from '@/components/teams/need-opponent'
@@ -55,9 +54,6 @@ function Matchup() {
           window={window}
           gone={gone ? gone.split(',') : []}
         />
-      )}
-      {m && opponent && (
-        <HistoryList team={team} window={window} opponent={opponent} title="Past meetings" />
       )}
     </>
   )

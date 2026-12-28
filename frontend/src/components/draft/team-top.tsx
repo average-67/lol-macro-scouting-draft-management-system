@@ -63,21 +63,21 @@ export function TeamTop({ game, side, team, win, tested, turn }: TeamTopProps) {
   return (
     <div className={cn('min-w-0 space-y-3', red && 'text-right')}>
       <div className={cn('flex items-center gap-3', red && 'flex-row-reverse')}>
-        <TeamBadge slug={slug} tag={team.tag} className="size-9 lg:size-12" />
+        <TeamBadge slug={slug} tag={team.tag} className="size-9 @3xl:size-12" />
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-section font-semibold lg:text-xl', TEXT[side])}>
+          <p className={cn('truncate text-section font-semibold @3xl:text-xl', TEXT[side])}>
             {team.name}
           </p>
           <p className="truncate text-caption text-muted-foreground">
-            {win !== undefined && <span className="lg:hidden">{win}% to win</span>}
-            <span className={cn(win !== undefined && 'max-lg:hidden')}>
+            {win !== undefined && <span className="@3xl:hidden">{win}% to win</span>}
+            <span className={cn(win !== undefined && '@max-3xl:hidden')}>
               {red ? 'Red' : 'Blue'}
               {slug === game.first_pick ? ', picks first' : ' side'}
             </span>
           </p>
         </div>
         {win !== undefined && (
-          <p className="text-caption text-muted-foreground max-lg:hidden">
+          <p className="text-caption text-muted-foreground @max-3xl:hidden">
             <strong className="block text-xl leading-6 text-foreground tabular-nums">{win}%</strong>
             {tested ? <Holds kind="win_draft" /> : 'to win'}
           </p>

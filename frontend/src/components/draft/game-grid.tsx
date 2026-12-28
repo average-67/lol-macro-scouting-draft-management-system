@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { Option, Share } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { TableWrap } from '@/components/shared/viz'
@@ -66,36 +74,39 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
 export function GameGrid({ label, columns, rows }: GameGridProps) {
   return (
     <TableWrap label={label}>
-      <table
+      <Table
         aria-label={label}
-        className="w-full table-fixed border-collapse"
+        className="w-full table-fixed"
         style={{ minWidth: 96 + 132 * columns.length }}
       >
-        <thead>
-          <tr className="border-b border-border text-left text-label">
-            <td className="w-24" />
+        <TableHeader>
+          <TableRow className="border-b border-border text-left text-label">
+            <TableCell className="w-24" />
             {columns.map((c) => (
-              <th key={c.title} scope="col" className="py-1.5 pr-3 font-semibold">
+              <TableHead key={c.title} scope="col" className="py-1.5 pr-3 font-semibold">
                 {c.title} {c.note && <span className="xn">{c.note}</span>}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r) => (
-            <tr key={r.name} className="border-b border-border align-top last:border-0">
-              <th scope="row" className="py-3 text-left text-label font-medium">
+            <TableRow key={r.name} className="border-b border-border align-top last:border-0">
+              <TableHead scope="row" className="py-3 text-left text-label font-medium">
                 {r.name}
-              </th>
+              </TableHead>
               {r.cells.map((cell, i) => (
-                <td key={columns[i].title} className="py-3 pr-3 text-label text-muted-foreground">
+                <TableCell
+                  key={columns[i].title}
+                  className="py-3 pr-3 text-label text-muted-foreground"
+                >
                   {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </TableWrap>
   )
 }

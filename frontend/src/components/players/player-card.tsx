@@ -1,12 +1,11 @@
 import type { Player, PoolChampion } from '@/api/generated'
 import { LoadingArt } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
-import { LevelTimes } from '@/components/shared/level-times'
+import { Block } from '@/components/shared/layout'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { TableWrap } from '@/components/shared/viz'
-import { Card } from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -77,67 +76,63 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
   )
 }
 
-const HEADING = 'mb-2 text-label font-medium text-muted-foreground'
+type PlayerProps = { p: Player }
 
-export function PlayerCard({ p }: { p: Player }) {
+export function PlayerCard({ p }: PlayerProps) {
   const pool = p.champions.filter((c) => c.games.count > 0)
   const main = pool[0]?.champion
   return (
-    <Card asChild className="min-w-0 p-(--g)">
-      <section
-        aria-label={p.name}
-        className="grid gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)]"
-      >
+    <Block
+      mark={p.role ?? 'crown'}
+      title={`What does ${p.name} play?`}
+      lead="Their champions in pro games, the most played first."
+      aside={
+        main && <LaneLeaders champion={main} role={p.role} label={`Who beats ${main} in lane?`} />
+      }
+    >
+      <div className="grid h-full gap-x-8 gap-y-5 @3xl:grid-cols-[auto_minmax(0,1fr)]">
         {main && (
-          <LoadingArt name={main} className="h-80 w-44 rounded-md object-cover max-lg:hidden" />
+          <LoadingArt
+            name={main}
+            className="h-full max-h-96 min-h-72 w-44 rounded-lg object-cover @max-3xl:hidden"
+          />
         )}
-        <div className="min-w-0">
-          <header>
-            <h2 className="flex items-center gap-1 text-section font-semibold">
-              <PlayerFlag handle={p.name} />
-              {p.name}
-              <PlayerRegion handle={p.name} />
-            </h2>
-            <p className="text-caption text-muted-foreground">
-              <span className="capitalize">{p.role ?? 'Role unknown'}</span>
-              {p.rookie && ', new to pro'}. Played <Share share={p.played} unit="games" percent />
-              {isSmall(p.played) && '. Few games: most picks will be outside this pool'}
-            </p>
-          </header>
-          <div className="mt-4 border-t border-border pt-3">
-            <h3 className={HEADING}>Champions, in pro games</h3>
-            <Pool player={p.name} list={pool} open />
-            {main && (
-              <div className="mt-3">
-                <LaneLeaders champion={main} role={p.role} label={`${main} answers`} />
-              </div>
-            )}
-          </div>
-          {!!p.levels?.length && (
-            <div className="mt-4 border-t border-border pt-3">
-              <h3 className={HEADING}>Level times, beside the role in their league</h3>
-              <LevelTimes
-                label={`Level times of ${p.name}`}
-                rows={[{ key: p.name, levels: p.levels }]}
-              />
-            </div>
-          )}
-          {!!p.before?.length && (
-            <div className="mt-4 border-t border-border pt-3">
-              <h3 className={HEADING}>With other teams before this lineup, history only</h3>
-              <Pool player={p.name} list={p.before} elsewhere />
-            </div>
-          )}
+        <div className="grid min-w-0 content-between gap-4">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
+            <PlayerFlag handle={p.name} />
+            <PlayerRegion handle={p.name} />
+            <span className="capitalize">{p.role ?? 'Role unknown'}</span>
+            {p.rookie && ', new to pro'}
+            <span>
+              Played <Share share={p.played} unit="games" percent />
+            </span>
+            {isSmall(p.played) && 'Few games: most picks will be outside this pool'}
+          </p>
+          <Pool player={p.name} list={pool} open />
         </div>
-        {!!p.traits?.length && (
-          <div className="min-w-0 border-t border-border pt-4 lg:col-span-full">
-            <h3 className={HEADING}>
-              How they play, beside the role in their league: further right is higher
-            </h3>
-            <TraitList traits={p.traits} />
-          </div>
-        )}
-      </section>
-    </Card>
+      </div>
+    </Block>
   )
 }
+
+export const BeforeBlock = ({ p }: PlayerProps) => (
+  <Block
+    mark="crown"
+    title="What did they play before?"
+    lead={`${p.name}'s champions with other teams.`}
+    sub="History only: it does not count for the forecasts."
+  >
+    <Pool player={p.name} list={p.before ?? []} elsewhere />
+  </Block>
+)
+
+export const TraitsBlock = ({ p }: PlayerProps) => (
+  <Block
+    mark="level"
+    title={`How does ${p.name} play?`}
+    lead="Further right: higher in the role."
+    sub="Beside the role in their league. The line in the middle is the middle of the role."
+  >
+    <TraitList traits={p.traits ?? []} />
+  </Block>
+)

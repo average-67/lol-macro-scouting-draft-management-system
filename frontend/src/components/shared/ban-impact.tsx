@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react'
+import type { ChampionStat } from '@/api/generated'
+import { banRows, type Gone } from '@/lib/draft/ban-impact'
+import { PairBars } from './bars'
+import { ChampionIcon } from './champion-icon'
+import { Holds } from './holds'
+import { Block, Note } from './layout'
+import { PickIcon } from './pick-icon'
+
+const SHOWN = 6
+
+type BanImpactProps = {
+  champions?: ChampionStat[]
+  name: string
+  gone?: Gone
+  /** in the draft room a click on the icon bans the champion */
+  onBan?: (champion: string) => void
+  waiting?: ReactNode
+}
+
+/** Games they won with a champion of theirs banned, beside when it stayed open. */
+export function BanImpact({ champions, name, gone, onBan, waiting }: BanImpactProps) {
+  const rows = banRows(champions ?? [], gone).slice(0, SHOWN)
+  return (
+    <Block
+      mark="ban"
+      title={`Which ban hurts ${name} most?`}
+      aside={<Holds kind="ban_impact" />}
+      lead={`The bigger the drop from open to banned, the more the ban hurts.${onBan ? ' Click an icon to ban it.' : ''}`}
+      sub="Games won when the champion was banned against them, beside games won when it stayed open. One team's record: across the league a ban changes little."
+    >
+      {!champions ? (
+        waiting
+      ) : rows.length === 0 ? (
+        <Note>No champion of theirs was banned against them in this window.</Note>
+      ) : (
+        <PairBars
+          unit="games"
+          names={['Banned', 'Open']}
+          items={rows.map(({ champion, impact }) => ({
+            key: champion,
+            label: champion,
+            icon: onBan ? (
+              <button
+                type="button"
+                aria-label={`Ban ${champion}`}
+                onClick={() => onBan(champion)}
+                className="press rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <ChampionIcon name={champion} size={36} banned />
+              </button>
+            ) : (
+              <PickIcon kind="champion" name={champion} size={32} />
+            ),
+            a: impact.banned,
+            b: impact.open,
+          }))}
+        />
+      )}
+    </Block>
+  )
+}

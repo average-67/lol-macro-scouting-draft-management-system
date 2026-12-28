@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { BucketRow, ChampionStat } from '@/api/generated'
-import { BanEffect } from '@/components/draft/ban-effect'
+import { BanImpact } from '@/components/shared/ban-impact'
 import { fearlessSentence } from '@/components/draft/draft-calls'
 import { entries, GameGrid, markFresh } from '@/components/draft/game-grid'
 import { banRows } from '@/lib/draft/ban-impact'
@@ -53,12 +53,13 @@ describe('what if we ban it', () => {
   it('shows both records and bans on click', () => {
     const onBan = vi.fn()
     render(
-      <BanEffect champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
+      <BanImpact champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
     )
-    const row = screen.getByRole('button', { name: /Jinx/ })
+    const ban = screen.getByRole('button', { name: /Jinx/ })
+    const row = ban.closest('li')!
     expect(row.textContent).toContain('2/8')
     expect(row.textContent).toContain('6/10')
-    row.click()
+    ban.click()
     expect(onBan).toHaveBeenCalledWith('Jinx')
   })
 })

@@ -75,7 +75,6 @@ function DraftSeries({ sides, habits, window = 'all' }: DraftSeriesProps) {
         habits={ok(q.data)}
         ours={habits}
         waiting={<Status pending={q.isPending} res={q.data} />}
-        window={window}
       />
     </>
   )

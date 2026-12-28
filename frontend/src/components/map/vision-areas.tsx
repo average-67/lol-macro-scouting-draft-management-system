@@ -1,6 +1,6 @@
 import { Block } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
-import { Limited, TableWrap } from '@/components/shared/viz'
+import { TableWrap } from '@/components/shared/viz'
 import {
   Table,
   TableBody,
@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useTop } from '@/hooks/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
 import { isSmall, percent } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
@@ -82,10 +83,10 @@ export function BusiestCells({
   onHover: (id: number | null) => void
   onPin: (id: number) => void
 }) {
+  const shown = useTop(cells, 8)
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
   return (
     <Block
-      className="mt-(--g)"
       mark="ward"
       title="Where exactly?"
       lead={
@@ -109,54 +110,53 @@ export function BusiestCells({
             </TableRow>
           </TableHeader>
           <TableBody>
-            <Limited items={cells} limit={8} cols={4}>
-              {(c, i) => (
-                <TableRow
-                  key={c.id}
-                  data-tip={tip(
-                    name(c),
-                    `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
-                    league.get(c.id) &&
-                      gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
+            {shown.rows.map((c, i) => (
+              <TableRow
+                key={c.id}
+                data-tip={tip(
+                  name(c),
+                  `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
+                  league.get(c.id) &&
+                    gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
+                )}
+                className={cn(
+                  'row-live h-9 cursor-pointer',
+                  (c.id === pinned || c.id === hover) && 'bg-accent',
+                )}
+                onMouseEnter={() => onHover(c.id)}
+                onMouseLeave={() => onHover(null)}
+                onClick={() => onPin(c.id)}
+              >
+                <TableCell>
+                  {i > 0 && name(cells[i - 1]) === name(c) ? (
+                    <span className="sr-only">{name(c)}</span>
+                  ) : (
+                    name(c)
                   )}
-                  className={cn(
-                    'row-live h-9 cursor-pointer',
-                    (c.id === pinned || c.id === hover) && 'bg-accent',
-                  )}
-                  onMouseEnter={() => onHover(c.id)}
-                  onMouseLeave={() => onHover(null)}
-                  onClick={() => onPin(c.id)}
-                >
-                  <TableCell>
-                    {i > 0 && name(cells[i - 1]) === name(c) ? (
-                      <span className="sr-only">{name(c)}</span>
-                    ) : (
-                      name(c)
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                    {/* the click bubbles to the row, which pins */}
-                    <button
-                      type="button"
-                      aria-pressed={c.id === pinned}
-                      onFocus={() => onHover(c.id)}
-                      onBlur={() => onHover(null)}
-                      className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <span className="sr-only">Pin the {name(c)} cell at </span>
-                      {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
-                    </button>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{c.perGame.toFixed(2)}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </Limited>
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
+                  {/* the click bubbles to the row, which pins */}
+                  <button
+                    type="button"
+                    aria-pressed={c.id === pinned}
+                    onFocus={() => onHover(c.id)}
+                    onBlur={() => onHover(null)}
+                    className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <span className="sr-only">Pin the {name(c)} cell at </span>
+                    {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                  </button>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{c.perGame.toFixed(2)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </TableWrap>
+      {shown.toggle}
     </Block>
   )
 }

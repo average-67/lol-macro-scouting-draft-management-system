@@ -38,7 +38,7 @@ describe('player pools', () => {
       bans_on_player: [{ player: 'Faker', rate: { count: 9, total: 12 } }],
     } as unknown as MatchupOut
     render(<ComfortPools m={m} team="Alpha" opponent="Beta" />)
-    expect(screen.getByText(/9\/12 meetings/)).toBeTruthy()
+    expect(screen.getByText(/9\/12/)).toBeTruthy()
     expect(screen.getByText('No player is down to one comfort champion or none.')).toBeTruthy()
   })
 })

@@ -8,6 +8,8 @@ const setPick = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-pick', () => ({ usePick: () => ({ pick: undefined, setPick }) }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/champions/champion-card', () => ({ ChampionCard: () => null }))
+vi.mock('@/components/champions/league-presence', () => ({ LeaguePresence: () => null }))
+vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
 Element.prototype.scrollIntoView = vi.fn()
 
 beforeEach(() => {
@@ -27,7 +29,7 @@ const row = (champion: string, role: string, count: number) =>
   ({ champion, role, picked: { count, total: 69 } }) as TeamChampion
 
 const show = (...champions: TeamChampion[]) =>
-  render(<ChampionsBody c={{ games: 69, champions } as ChampionsOut} />)
+  render(<ChampionsBody team="a" c={{ games: 69, champions } as ChampionsOut} />)
 
 it('shows a champion played in two roles as flex, with the games of each role', () => {
   show(

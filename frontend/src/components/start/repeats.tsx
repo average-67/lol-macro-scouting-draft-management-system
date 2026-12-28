@@ -6,14 +6,14 @@ import { windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
 import { topRepeats } from '@/lib/draft/repeats'
 
-const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
+const HOW = { ban: 'banned', first_pick: 'first_picked' } as const
 
-/** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-type RepeatsListProps = { h: HabitsOut; title?: string }
+type RepeatsListProps = { h: HabitsOut }
 
-export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: RepeatsListProps) {
-  if (h.repeats.length === 0) return null
-  const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
+/** Bans and first picks that repeat, as icon tiles: the bar is the team's share, the tick the league's. What they pick most is in `Champions`. */
+export function RepeatsList({ h }: RepeatsListProps) {
+  if (!h.repeats.some((r) => r.kind !== 'pick')) return null
+  const tiles = (kind: keyof typeof HOW) =>
     topRepeats(h, kind).map((r) => ({
       champion: r.champion,
       share: r.rate,
@@ -21,23 +21,22 @@ export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: Repea
       how: HOW[kind],
     }))
   const groups = [
-    ['Picks', tiles('pick'), 'bg-primary'],
     ['Bans', tiles('ban'), 'bg-chart-2'],
     ['First picks', tiles('first_pick'), 'bg-primary'],
   ] as const
   return (
     <Block
-      mark="crown"
-      title={title}
+      mark="ban"
+      title="What do they ban and pick first?"
       aside={
         <span className="xn">
           {windowLabel(h.window)}, {unitCount(h.games)}
         </span>
       }
       lead="Bar past the line: more often than the league."
-      sub="Picks, bans and first picks in at least 2 games."
+      sub="Bans and first picks in at least 2 games."
     >
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         {groups
           .filter(([, items]) => items.length > 0)
           .map(([name, items, tone]) => (

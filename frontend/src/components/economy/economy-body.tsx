@@ -1,7 +1,8 @@
 import type { EconomyOut } from '@/api/generated'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block, type Line } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
@@ -142,70 +143,80 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
 function EconomyBlocks({ e }: { e: EconomyOut }) {
   const extra = wardsAndPlates(e)
   return (
-    <Grid2>
-      <Block
-        mark="gold"
-        title="Which lane wins gold?"
-        lead="Right of the line: ahead of the lane opponent at 15:00."
-        sub="Mean gold against the opposing laner at 15:00, over the games with a value."
-      >
-        <GapList name="even" least={200} items={laneGaps(e.roles)} />
-      </Block>
-      <Block
-        mark="sword"
-        title="Who farms more than the league?"
-        aside={<Holds kind="cs15" />}
-        lead="Creeps a minute. Right of the line: more than the league in the role."
-        sub="Creep score per minute at 15:00, each role's main player. Roles with under 2 games are left out."
-      >
-        <GapList items={farmGaps(e.players)} />
-      </Block>
-      {e.ladder.length > 0 && (
+    <Bento page="economy">
+      <Tile id="lanes" span={6}>
         <Block
           mark="gold"
-          title="How does their gold lead grow?"
-          aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-          lead="Solid: them. Dashed: the league. Point at a dot for its games."
-          sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
+          title="Which lane wins gold?"
+          lead="Right of the line: ahead of the lane opponent at 15:00."
+          sub="Mean gold against the opposing laner at 15:00, over the games with a value."
         >
-          <Ladder ladder={e.ladder} />
+          <GapList name="even" least={200} items={laneGaps(e.roles)} />
         </Block>
+      </Tile>
+      <Tile id="farm" span={6}>
+        <Block
+          mark="sword"
+          title="Who farms more than the league?"
+          aside={<Holds kind="cs15" />}
+          lead="Creeps a minute. Right of the line: more than the league in the role."
+          sub="Creep score per minute at 15:00, each role's main player. Roles with under 2 games are left out."
+        >
+          <GapList items={farmGaps(e.players)} />
+        </Block>
+      </Tile>
+      {e.ladder.length > 0 && (
+        <Tile id="growth" span={6}>
+          <Block
+            mark="gold"
+            title="How does their gold lead grow?"
+            aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
+            lead="Solid: them. Dashed: the league. Point at a dot for its games."
+            sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
+          >
+            <Ladder ladder={e.ladder} />
+          </Block>
+        </Tile>
       )}
       {extra.length > 0 && (
-        <Block
-          mark="ward"
-          title="Do they buy more wards and take more plates?"
-          lead="Right of the line: more than the league."
-          sub="Averages over the games with a value. Plates are one number for all three lanes."
-        >
-          <GapList items={extra} />
-        </Block>
+        <Tile id="wards" span={6}>
+          <Block
+            mark="ward"
+            title="Do they buy more wards and take more plates?"
+            lead="Right of the line: more than the league."
+            sub="Averages over the games with a value. Plates are one number for all three lanes."
+          >
+            <GapList items={extra} />
+          </Block>
+        </Tile>
       )}
       {e.players.some((p) => p.levels?.length) && (
-        <Block
-          mark="level"
-          title="Who levels early?"
-          lead="Left of the line: earlier than the league in the role."
-          sub="Median time each role's main player reaches the level, over the games they did."
-        >
-          <LevelTimes
-            label="Level times by player"
-            rows={e.players.map((p) => ({
-              key: p.name,
-              name: (
-                <>
-                  <span className="font-medium">{p.name}</span>{' '}
-                  <span className="text-caption text-muted-foreground capitalize sm:block">
-                    {p.role}
-                  </span>
-                </>
-              ),
-              levels: p.levels ?? [],
-            }))}
-          />
-        </Block>
+        <Tile id="levels" span={12}>
+          <Block
+            mark="level"
+            title="Who levels early?"
+            lead="Left of the line: earlier than the league in the role."
+            sub="Median time each role's main player reaches the level, over the games they did."
+          >
+            <LevelTimes
+              label="Level times by player"
+              rows={e.players.map((p) => ({
+                key: p.name,
+                name: (
+                  <>
+                    <span className="font-medium">{p.name}</span>{' '}
+                    <span className="text-caption text-muted-foreground capitalize @md:block">
+                      {p.role}
+                    </span>
+                  </>
+                ),
+                levels: p.levels ?? [],
+              }))}
+            />
+          </Block>
+        </Tile>
       )}
-    </Grid2>
+    </Bento>
   )
 }
 

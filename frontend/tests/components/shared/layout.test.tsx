@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Seg } from '@/components/shared/layout'
 import { VerdictLines } from '@/components/shared/verdict-lines'
-import { KpiStrip } from '@/components/shared/viz'
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -11,15 +10,6 @@ vi.stubGlobal(
     disconnect() {}
   },
 )
-
-describe('KpiStrip', () => {
-  it('takes one column per tile from 1024', () => {
-    const { container } = render(<KpiStrip>tiles</KpiStrip>)
-    expect([...container.firstElementChild!.classList]).toEqual(
-      expect.arrayContaining(['lg:grid-flow-col', 'lg:auto-cols-fr']),
-    )
-  })
-})
 
 describe('Seg', () => {
   it('is locked by a disabled fieldset around it', () => {

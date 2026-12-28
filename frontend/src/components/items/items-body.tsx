@@ -3,7 +3,8 @@ import { Holds } from '@/components/shared/holds'
 import { ItemRow, PickItem } from '@/components/shared/item-icon'
 import { Hint } from '@/components/shared/hint'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block, type Line, Part } from '@/components/shared/layout'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { VerdictLines } from '@/components/shared/verdict-lines'
@@ -56,12 +57,10 @@ const builders = (players: PlayerItems[], item: string): Line[] =>
       rest: `in ${shareText(built!.rate, 'games')}.`,
     }))
 
-const HEADING = 'mb-2 text-label font-medium text-muted-foreground'
-
 function PlayerBuild({ p }: { p: PlayerItems }) {
   return (
     <Block
-      mark="potion"
+      mark={p.role ?? 'potion'}
       title={`What does ${p.name} build?`}
       lead={
         <>
@@ -71,27 +70,24 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
       }
       sub="Each count is out of the games with item detail where they finished that part."
     >
-      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        <section>
-          <h3 className={HEADING}>First finished item</h3>
+      <div className="grid gap-x-8 gap-y-5 @md:grid-cols-2">
+        <Part title="First finished item">
           <ItemRow
             label={`First items of ${p.name}`}
             items={p.first_items}
             what={`${p.name}'s first finished item`}
             pickable
           />
-        </section>
-        <section>
-          <h3 className={HEADING}>First boots</h3>
+        </Part>
+        <Part title="First boots">
           <ItemRow
             label={`Boots of ${p.name}`}
             items={p.boots}
             what={`${p.name}'s first boots`}
             pickable
           />
-        </section>
-        <section>
-          <h3 className={HEADING}>First two items</h3>
+        </Part>
+        <Part title="First two items">
           <ul className="grid gap-2">
             {p.first_two.map((t) => (
               <li
@@ -113,14 +109,15 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Part>
         {p.runes.length > 0 && (
-          <section>
-            <h3 className={HEADING}>
+          <Part
+            title={
               <Hint tip="The data has no rune pages. These three leave an item behind, so their counts are a minimum.">
                 Small runes seen
               </Hint>
-            </h3>
+            }
+          >
             <ul className="grid gap-1 text-label">
               {p.runes.map((r) => (
                 <li
@@ -137,7 +134,7 @@ function PlayerBuild({ p }: { p: PlayerItems }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </Part>
         )}
       </div>
     </Block>
@@ -156,22 +153,24 @@ export function ItemsBody({ i }: { i: ItemsOut }) {
             : "No player's first item comes 30 seconds sooner or later than the league's."
         }
       />
-      <div className="mt-(--g)">
-        <Block
-          mark="potion"
-          title="When is the first item finished?"
-          aside={<Holds kind="first_item_clock" />}
-          lead="Dot left of the line: earlier than the league in the role."
-          sub="Median game clock of the first finished item, 1,500 gold or more."
-        >
-          <FirstItemStrip players={i.players} />
-        </Block>
-      </div>
-      <Grid2>
-        {i.players.map((p) => (
-          <PlayerBuild key={rolePlayer(p)} p={p} />
+      <Bento page="items">
+        <Tile id="first" span={12}>
+          <Block
+            mark="potion"
+            title="When is the first item finished?"
+            aside={<Holds kind="first_item_clock" />}
+            lead="Dot left of the line: earlier than the league in the role."
+            sub="Median game clock of the first finished item, 1,500 gold or more."
+          >
+            <FirstItemStrip players={i.players} />
+          </Block>
+        </Tile>
+        {i.players.map((p, at) => (
+          <Tile key={rolePlayer(p)} id={p.role ?? p.name} span={at === 4 ? 12 : 6}>
+            <PlayerBuild p={p} />
+          </Tile>
         ))}
-      </Grid2>
+      </Bento>
     </>
   )
 }

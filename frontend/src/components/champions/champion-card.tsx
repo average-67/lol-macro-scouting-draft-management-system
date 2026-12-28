@@ -1,28 +1,17 @@
-import type { ReactNode } from 'react'
 import type { TeamChampion } from '@/api/generated'
 import { ChampionIcon, LoadingArt, Spells } from '@/components/shared/champion-icon'
 import { ItemRow } from '@/components/shared/item-icon'
+import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { Block, Part } from '@/components/shared/layout'
+import { StatTile } from '@/components/shared/plots'
 import { PlayerFlag } from '@/components/shared/player-flag'
 import { Share, ShareStack } from '@/components/shared/share'
-import { Card } from '@/components/ui/card'
 import { pct, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-
-function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="min-w-0">
-      <h3 className="mb-2 text-label font-medium text-muted-foreground">
-        {title}
-        {note && <span className="font-normal text-faint">, {note}</span>}
-      </h3>
-      {children}
-    </section>
-  )
-}
 
 function SeriesBars({ games }: { games: TeamChampion['by_game_number'] }) {
   return (
@@ -49,42 +38,34 @@ function SeriesBars({ games }: { games: TeamChampion['by_game_number'] }) {
 
 export function ChampionCard({ c }: { c: TeamChampion }) {
   return (
-    <Card asChild className="mt-(--g) min-w-0 p-(--g)">
-      <section
-        aria-label={c.champion}
-        className="grid gap-x-10 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]"
-      >
-        <LoadingArt name={c.champion} className="h-80 w-44 rounded-md object-cover max-lg:hidden" />
+    <Block
+      mark={c.role ?? 'crown'}
+      title={c.champion}
+      sub="From their own games in this window."
+      aside={
+        <>
+          <span className="text-label text-muted-foreground capitalize">{c.role}</span>
+          <LaneLeaders champion={c.champion} role={c.role} label="Who beats it in lane?" />
+        </>
+      }
+    >
+      <div className="grid h-full gap-x-8 gap-y-6 @3xl:grid-cols-[auto_minmax(0,1fr)]">
+        <LoadingArt
+          name={c.champion}
+          className="h-full max-h-120 min-h-80 w-44 rounded-lg object-cover @max-3xl:hidden"
+        />
         <div className="grid min-w-0 content-start gap-6">
-          <header>
-            <h2 className="flex items-center gap-2 text-section font-semibold">
-              <span className="lg:hidden">
-                <ChampionIcon name={c.champion} size={36} />
-              </span>
-              {c.champion}
-              <span className="font-normal text-muted-foreground capitalize">{c.role}</span>
-            </h2>
-          </header>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4">
             {[
-              { label: 'Games picked', rate: c.picked },
-              { label: 'Won', rate: c.won },
-              { label: 'On blue side', rate: c.blue },
-              { label: 'As their first pick', rate: c.first_pick },
+              { label: 'Games picked', share: c.picked, tone: undefined },
+              { label: 'Won', share: c.won },
+              { label: 'On blue side', share: c.blue, tone: 'border-rift-blue from-rift-blue/20' },
+              { label: 'As their first pick', share: c.first_pick, tone: undefined },
             ].map((k) => (
-              <div
-                key={k.label}
-                data-tip={shareTip(`${c.champion}: ${k.label.toLowerCase()}`, k.rate)}
-                className="row-live -m-1.5 rounded-sm p-1.5"
-              >
-                <dt className="text-label text-muted-foreground">{k.label}</dt>
-                <dd className="mt-1 text-lg font-semibold">
-                  <Share share={k.rate} unit="games" percent compact />
-                </dd>
-              </div>
+              <StatTile key={k.label} {...k} unit="games" />
             ))}
-          </dl>
-          <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+          </ul>
+          <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2">
             <Part title="Picked in which game of a series">
               <SeriesBars games={c.by_game_number} />
             </Part>
@@ -171,7 +152,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
             </p>
           )}
         </div>
-      </section>
-    </Card>
+      </div>
+    </Block>
   )
 }

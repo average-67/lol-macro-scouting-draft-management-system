@@ -71,7 +71,7 @@ export type LevelRow = { key: string; name?: ReactNode; levels: LevelClock[] }
 export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string }) {
   const grid = cn(
     'grid grid-cols-3 gap-x-4 gap-y-1',
-    rows.some((r) => r.name) && 'sm:grid-cols-[5.5rem_repeat(3,minmax(0,1fr))]',
+    rows.some((r) => r.name) && '@md:grid-cols-[5.5rem_repeat(3,minmax(0,1fr))]',
   )
   return (
     <div className="grid gap-3">
@@ -81,7 +81,7 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
             key={level}
             className={cn(
               'flex flex-wrap items-baseline gap-x-2',
-              i === 0 && rows.some((r) => r.name) && 'sm:col-start-2',
+              i === 0 && rows.some((r) => r.name) && '@md:col-start-2',
             )}
           >
             <span className="font-medium">Level {level}</span>
@@ -92,7 +92,7 @@ export function LevelTimes({ rows, label }: { rows: LevelRow[]; label: string })
       <ul aria-label={label} className="grid gap-3">
         {rows.map((r) => (
           <li key={r.key} className={grid}>
-            {r.name && <div className="max-sm:col-span-full">{r.name}</div>}
+            {r.name && <div className="@max-md:col-span-full">{r.name}</div>}
             {LEVELS.map(({ level }) => (
               <Cell
                 key={level}

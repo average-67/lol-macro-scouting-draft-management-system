@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Bento, Tile } from '@/components/shared/bento'
 import { Tip } from '@/components/shared/hint'
-import { Card } from '@/components/ui/card'
+import { Block } from '@/components/shared/layout'
 import { useMedia } from '@/hooks/use-media'
 import { usePick } from '@/hooks/use-pick'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
@@ -11,6 +12,7 @@ import { greyClass } from '@/lib/stats/count'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import { ChampionCard } from './champion-card'
+import { LeaguePresence } from './league-presence'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 
@@ -25,8 +27,8 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
   const [all, setAll] = useState(false)
   const shown = useMedia('(min-width: 1024px)') ? 12 : 8
   return (
-    <section aria-label={role} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
-      <h2 className="pt-2 text-label font-medium text-muted-foreground capitalize">{role}</h2>
+    <section aria-label={role} className="grid gap-2 @md:grid-cols-[5rem_minmax(0,1fr)]">
+      <h3 className="pt-2 text-label font-medium text-muted-foreground capitalize">{role}</h3>
       <ul className="flex flex-wrap gap-1.5">
         {(all ? list : list.slice(0, shown)).map((roles) => {
           const { champion, picked } = roles[0]
@@ -77,7 +79,9 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
   )
 }
 
-export function ChampionsBody({ c }: { c: ChampionsOut }) {
+type ChampionsBodyProps = { c: ChampionsOut; team: string }
+
+export function ChampionsBody({ c, team }: ChampionsBodyProps) {
   const { pick, setPick } = usePick()
   const card = useRef<HTMLDivElement>(null)
   const show = (champion: string) => {
@@ -94,23 +98,34 @@ export function ChampionsBody({ c }: { c: ChampionsOut }) {
     })),
   ].filter((g) => g.list.length > 0)
   return (
-    <>
-      <Card className="mt-(--g) grid gap-4 p-(--g)">
-        <p className="text-label text-faint">
-          Under each icon: how often they pick it, {unitCount(c.games)}
-          {flex.length > 0 && `. Flex: two roles or more, at least ${FLEX_GAMES} games in each.`}
-        </p>
-        {groups.map((g) => (
-          <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={show} />
-        ))}
-      </Card>
-      <div ref={card} className="scroll-mt-4 scroll-mb-4">
-        {c.champions
-          .filter((x) => x.champion === open)
-          .map((x) => (
-            <ChampionCard key={`${x.champion}-${x.role}`} c={x} />
-          ))}
-      </div>
-    </>
+    <Bento page="champions">
+      <Tile id="pool" span={12}>
+        <Block
+          mark="crown"
+          title="What do they play?"
+          lead="Pick a champion to open its card."
+          sub={`Under each icon: how often they pick it.${flex.length > 0 ? ` Flex: two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
+          aside={<span className="xn">{unitCount(c.games)}</span>}
+        >
+          <div className="grid gap-4">
+            {groups.map((g) => (
+              <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={show} />
+            ))}
+          </div>
+        </Block>
+      </Tile>
+      <Tile id="card" span={8}>
+        <div ref={card} className="grid scroll-mt-4 scroll-mb-4 gap-4">
+          {c.champions
+            .filter((x) => x.champion === open)
+            .map((x) => (
+              <ChampionCard key={`${x.champion}-${x.role}`} c={x} />
+            ))}
+        </div>
+      </Tile>
+      <Tile id="league" span={4}>
+        <LeaguePresence key={team} team={team} />
+      </Tile>
+    </Bento>
   )
 }

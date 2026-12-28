@@ -3,18 +3,18 @@ import { unitCount } from '@/lib/text/units'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2 } from '@/components/shared/layout'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block } from '@/components/shared/layout'
+import { StatTile } from '@/components/shared/plots'
 import { Share } from '@/components/shared/share'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
 import { earlyMarks, FIRST, type MacroLine, macroLines, markOf } from './objective-data'
-import { VisionBeforeTable } from './objectives-tables'
+import { VisionBeforeBlock } from './vision-before'
 import { Glyph } from '@/components/shared/glyph'
 import { FirstInhibitor } from './first-inhibitor'
-import { FirstsBySide } from './first-sides'
 import { Timeline } from './timeline'
 import { TurretMap } from './turret-map'
 
@@ -106,70 +106,83 @@ export function Body({ o }: { o: ObjectivesOut }) {
           .map((v) => ({ lead: v.lead, rest: <Share share={v.rate} unit="games" percent /> }))}
         empty="They take the first objectives about as often as the league does."
       />
-      <KpiStrip>
-        {firsts.map(({ name, mark, side }) => (
-          <Kpi
-            mark={mark}
-            key={name}
-            label={name.replace('the first ', 'First ')}
-            rate={side.took}
-            leaguePct={leagueShare(side)}
-            note="League for their side mix"
-          />
-        ))}
-        <Kpi
-          label="Herald, grubs or dragon by 9:00"
-          rate={o.first_epic_by_9.took}
-          league={o.first_epic_by_9.league}
-          note="League, same games"
-        />
-      </KpiStrip>
-      <Grid2>
-        <Block
-          mark="herald"
-          title="How early do they take the first ones?"
-          lead="Left of the line: earlier than the league."
-          sub="Median time, over the games of 10:00 or longer where they took it first."
-        >
-          <GapList label="Median time of each first objective" items={earlyGaps(o)} />
-        </Block>
-        <Block
-          mark="turret"
-          title="Who breaks the first inhibitor?"
-          lead="Red: the enemy inhibitor they take first. Blue: their own, lost first."
-          sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
-        >
-          <FirstInhibitor first={o.first_inhibitor} />
-        </Block>
-      </Grid2>
-
-      <Block
-        className="mt-(--g)"
-        mark="turret"
-        title="What falls, and when?"
-        lead="Red: enemy turrets they take. Blue: their own that fall."
-        sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side. Monsters: how often they take the first one.`}
-      >
-        <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-2">
-          <TurretMap turrets={o.turrets} firsts={o.first_takes} />
-          <div className="min-w-0">
-            <Timeline turrets={o.turrets} />
-          </div>
-        </div>
-      </Block>
-      <div className="mt-(--g)">
-        <Block
-          mark="dragon"
-          title="Where do they differ on dragons and vision?"
-          lead="Right of the line: more than the league."
-          sub="Their average per game against the league's."
-        >
-          <GapList items={macroLines(o).flatMap(macroGap)} />
-        </Block>
-      </div>
-
-      <FirstsBySide firsts={firsts} />
-      <VisionBeforeTable rows={o.vision_before ?? []} />
+      <Bento page="objectives">
+        <Tile id="firsts" span={12}>
+          <Block
+            mark="dragon"
+            title="Which do they take first?"
+            lead="Bar past the line: more often than the league."
+            sub="Games they took it first, out of the games where one fell. The line is the league for their mix of sides."
+          >
+            <ul className="grid h-full auto-rows-fr grid-cols-2 gap-2 @xl:grid-cols-3 @3xl:grid-cols-5">
+              {firsts.map(({ name, mark, side }) => (
+                <StatTile
+                  key={name}
+                  mark={mark}
+                  label={name.replace('the first ', 'First ')}
+                  share={side.took}
+                  league={leagueShare(side)}
+                  unit="games"
+                />
+              ))}
+              <StatTile
+                label="Herald, grubs or dragon by 9:00"
+                share={o.first_epic_by_9.took}
+                league={o.first_epic_by_9.league}
+                unit="games"
+              />
+            </ul>
+          </Block>
+        </Tile>
+        <Tile id="early" span={6}>
+          <Block
+            mark="herald"
+            title="How early do they take the first ones?"
+            lead="Left of the line: earlier than the league."
+            sub="Median time, over the games of 10:00 or longer where they took it first."
+          >
+            <GapList label="Median time of each first objective" items={earlyGaps(o)} />
+          </Block>
+        </Tile>
+        <Tile id="inhibitor" span={6}>
+          <Block
+            mark="inhibitor"
+            title="Who breaks the first inhibitor?"
+            lead="Red: the enemy inhibitor they take first. Blue: their own, lost first."
+            sub="Who took the game's first inhibitor, its median time and lane, over the games where one fell. A record, not a forecast."
+          >
+            <FirstInhibitor first={o.first_inhibitor} />
+          </Block>
+        </Tile>
+        <Tile id="map" span={12}>
+          <Block
+            mark="turret"
+            title="What falls, and when?"
+            lead="Red: enemy turrets they take. Blue: their own that fall."
+            sub={`How often each turret fell in ${unitCount(o.turrets[0]?.took.total ?? 0)}, and its median time. Drawn from their base, on either side. Monsters: how often they take the first one.`}
+          >
+            <div className="grid items-center gap-x-10 gap-y-6 @3xl:grid-cols-2">
+              <TurretMap turrets={o.turrets} firsts={o.first_takes} />
+              <div className="min-w-0">
+                <Timeline turrets={o.turrets} />
+              </div>
+            </div>
+          </Block>
+        </Tile>
+        <Tile id="macro" span={7}>
+          <Block
+            mark="ward"
+            title="Where do they differ on dragons and vision?"
+            lead="Right of the line: more than the league."
+            sub="Their average per game against the league's."
+          >
+            <GapList items={macroLines(o).flatMap(macroGap)} />
+          </Block>
+        </Tile>
+        <Tile id="wards" span={5}>
+          <VisionBeforeBlock rows={o.vision_before ?? []} />
+        </Tile>
+      </Bento>
     </>
   )
 }

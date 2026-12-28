@@ -83,20 +83,20 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
 }
 
 function Leads({ traits }: { traits: Trait[] }) {
-  const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
+  const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 @md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent" className="grid content-start gap-3">
       <h4 className="text-label text-faint">Lead over the lane opponent</h4>
       <div className={cn(grid, 'font-medium')}>
         {MINUTES.map((m, i) => (
-          <span key={m} className={i === 0 ? 'sm:col-start-2' : undefined}>
+          <span key={m} className={i === 0 ? '@md:col-start-2' : undefined}>
             {m}:00
           </span>
         ))}
       </div>
       {LEADS.map(({ of, name, digits }) => (
         <div key={of} className={grid}>
-          <span className="font-medium max-sm:col-span-full">{name}</span>
+          <span className="font-medium @max-md:col-span-full">{name}</span>
           {MINUTES.map((m) => {
             const t = traits.find((x) => x.trait === `${of}_diff_${m}`)
             const label = `${name} lead at ${m}:00`
@@ -118,7 +118,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     return look ? [{ t, look }] : []
   })
   return (
-    <div aria-label="Traits" className="grid gap-x-12 gap-y-6 lg:grid-cols-[3fr_2fr]">
+    <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
       <Leads traits={traits} />
       <section aria-label="Over the game" className="grid content-start gap-3">
         <h4 className="text-label text-faint">Over the game</h4>

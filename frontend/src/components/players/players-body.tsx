@@ -1,9 +1,10 @@
 import type { PlayersOut } from '@/api/generated'
-import { PlayerCard } from '@/components/players/player-card'
+import { BeforeBlock, PlayerCard, TraitsBlock } from '@/components/players/player-card'
+import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import type { Line } from '@/components/shared/layout'
-import { PickChip } from '@/components/shared/pick-chip'
 import { PickTiles } from '@/components/shared/pick-tiles'
+import { Card } from '@/components/ui/card'
 import { VerdictLines } from '@/components/shared/verdict-lines'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
@@ -34,7 +35,7 @@ export function Body({ players: p }: { players: PlayersOut }) {
   return (
     <>
       <VerdictLines lines={verdict(p)} />
-      <div className="mt-(--g) grid gap-3">
+      <Card className="mt-(--g) p-3">
         <PickTiles
           beside
           label="Players"
@@ -53,9 +54,24 @@ export function Body({ players: p }: { players: PlayersOut }) {
             ),
           }))}
         />
-        <PickChip />
-        {open && <PlayerCard key={open.name} p={open} />}
-      </div>
+      </Card>
+      {open && (
+        <Bento page="players">
+          <Tile id="player" span={open.before?.length ? 8 : 12}>
+            <PlayerCard key={open.name} p={open} />
+          </Tile>
+          {!!open.before?.length && (
+            <Tile id="before" span={4}>
+              <BeforeBlock key={open.name} p={open} />
+            </Tile>
+          )}
+          {!!open.traits?.length && (
+            <Tile id="traits" span={12}>
+              <TraitsBlock p={open} />
+            </Tile>
+          )}
+        </Bento>
+      )}
       {p.also_played.length > 0 && (
         <p className="mt-3 text-label text-faint">
           Also played in their last five games: {p.also_played.map((a) => a.name).join(', ')}

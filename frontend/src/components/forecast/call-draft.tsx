@@ -43,7 +43,7 @@ export function CallDraft({ replay, series, teams }: CallDraftProps) {
       <ScoreLine {...calls.score} unit="steps" left={turns.length} />
       <div
         data-game="lol"
-        className="stage relative isolate mt-4 flex min-h-[600px] flex-col gap-4 overflow-clip rounded-lg border border-border p-4 lg:h-[clamp(600px,calc(100dvh-32px),760px)] lg:p-6"
+        className="stage relative isolate mt-4 flex min-h-[600px] flex-col gap-4 overflow-clip rounded-lg border border-border p-4 @3xl:h-[clamp(600px,calc(100dvh-32px),760px)] @3xl:p-6"
       >
         <StageArt
           icon={champions.find((c) => c.name === last?.champion)?.icon}

@@ -4,12 +4,12 @@ import { FailedNote } from '@/components/errors/failed-note'
 import { Holds } from '@/components/shared/holds'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
+import { PickIcon } from '@/components/shared/pick-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
 import { pct } from '@/lib/stats/shapes'
-import { BannedPick } from './banned-pick'
 
 type Slugs = { team: string; opponent: string }
 
@@ -20,7 +20,7 @@ function LineList({ lines, owner }: LineListProps) {
   return (
     <div className="min-w-0">
       {lines.length === 0 ? (
-        <p className="text-muted-foreground">Under 2 meetings in this window: no list.</p>
+        <Note>Under 2 meetings in this window: no list.</Note>
       ) : (
         <ul className="divide-y divide-border">
           {lines.map((l) => (
@@ -35,10 +35,10 @@ function LineList({ lines, owner }: LineListProps) {
               className={`row-live -mx-1.5 rounded-sm px-1.5 py-2 ${pick === l.champion ? 'bg-accent-tint' : ''}`}
             >
               <div className="flex flex-wrap items-center gap-x-2.5">
-                <BannedPick name={l.champion} />
-                <span className="w-20 shrink-0 font-medium max-sm:flex-1">{l.champion}</span>
+                <PickIcon kind="champion" name={l.champion} banned />
+                <span className="w-20 shrink-0 font-medium @max-md:flex-1">{l.champion}</span>
                 <span
-                  className="h-2 min-w-8 flex-1 rounded-full bg-track max-sm:hidden"
+                  className="h-2 min-w-8 flex-1 rounded-full bg-track @max-md:hidden"
                   aria-hidden
                 >
                   <span
@@ -47,7 +47,7 @@ function LineList({ lines, owner }: LineListProps) {
                   />
                 </span>
                 <Share share={l.rate} compact unit="games" percent />
-                <span className="w-28 text-right max-sm:w-auto text-muted-foreground">
+                <span className="w-28 text-right @max-md:w-auto text-muted-foreground">
                   {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
                 </span>
               </div>
@@ -70,23 +70,26 @@ function LineList({ lines, owner }: LineListProps) {
   )
 }
 
-type LinesBlockProps = { slugs: Slugs; names: Slugs; window: string; gone: string[] }
+type LinesBlockProps = {
+  slugs: Slugs
+  names: Slugs
+  window: string
+  gone: string[]
+  /** protect: what they ban against the team; target: what the team bans against them */
+  side: 'protect' | 'target'
+}
 
-/** Protect and target, a card each: every team's most frequent bans against the other; a record, no Holds badge. */
-export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
+/** The most frequent bans of one team against the other: a record, no Holds badge. */
+export function LinesBlock({ slugs, names, window, gone, side }: LinesBlockProps) {
   const q = useLines(slugs.team, {
     opponent: slugs.opponent,
     window,
     gone: gone.length ? gone : undefined,
   })
-  const l = ok(q.data)
-  const sides = [
-    { by: names.opponent, on: names.team, lines: l?.protect },
-    { by: names.team, on: names.opponent, lines: l?.target },
-  ]
-  return sides.map(({ by, on, lines }) => (
+  const lines = ok(q.data)?.[side]
+  const [by, on] = side === 'protect' ? [names.opponent, names.team] : [names.team, names.opponent]
+  return (
     <Block
-      key={by}
       mark="ban"
       title={`What does ${by} ban against ${on}?`}
       lead="Left: in their meetings. Right: against everyone else."
@@ -100,5 +103,5 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
         <LineList lines={lines} owner={on} />
       )}
     </Block>
-  ))
+  )
 }

@@ -30,20 +30,28 @@ vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }
 afterEach(cleanup)
 
 describe('LinesBlock', () => {
-  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+  const show = (side: 'protect' | 'target') =>
     render(
       <LinesBlock
+        side={side}
         slugs={{ team: 'a', opponent: 'b' }}
         names={{ team: 'Alpha', opponent: 'Beta' }}
         window="2026"
         gone={[]}
       />,
     )
+
+  it('shows protect with its counts and pool, badging only the likeliest instead', () => {
+    show('protect')
     expect(screen.getByText('Azir')).toBeTruthy()
     expect(screen.getByText(/3\/4/)).toBeTruthy()
     expect(screen.getByText(/In Faker's pool/)).toBeTruthy()
     expect(screen.getByText(/Likeliest instead: Ahri, Orianna, Syndra/)).toBeTruthy()
-    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
     expect(screen.getAllByText('instead_in_list')).toHaveLength(1)
+  })
+
+  it('says why the other side has no list', () => {
+    show('target')
+    expect(screen.getByText(/Under 2 meetings/)).toBeTruthy()
   })
 })

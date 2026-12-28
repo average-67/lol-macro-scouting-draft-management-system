@@ -2,20 +2,19 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Verdict, Block } from '@/components/shared/layout'
+import { Bento, Tile } from '@/components/shared/bento'
+import { Block, Note } from '@/components/shared/layout'
+import { Ring } from '@/components/shared/plots'
 import { BarList } from '@/components/shared/bars'
-import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { TimelineStrip } from '@/components/viz/timeline-strip'
 import { clearMarks } from '@/components/objectives/clear-marks'
 import { cn } from '@/lib/utils'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { solid, percent } from '@/lib/stats/shapes'
+import { solid } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
@@ -35,9 +34,16 @@ function Jungle() {
         sub={`First clears follow the window; jungle starts are read per season${j ? `, here ${j.split.slice(-4)}` : ''}.`}
       />
       <Status pending={q.isPending} res={q.data} />
-      {o &&
-        (j ? <Body j={j} /> : <Verdict empty="Too few games to say where their jungler starts." />)}
-      {o && <FirstClears list={o.first_clears} />}
+      {o && (
+        <Bento page="jungle">
+          <Tile id="start" span={5}>
+            <Starts j={j} />
+          </Tile>
+          <Tile id="clears" span={7}>
+            <FirstClears list={o.first_clears} />
+          </Tile>
+        </Bento>
+      )}
     </>
   )
 }
@@ -47,14 +53,13 @@ type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 function FirstClears({ list }: FirstClearsProps) {
   return (
     <Block
-      className="mt-(--g)"
-      mark="camp"
-      title="How early does the jungler clear his first camp?"
+      mark="jungle"
+      title="How early is the first camp cleared?"
       lead="Further left: earlier."
       sub="Median game clock of the first scuttle or grub kill, per jungle champion."
     >
       {list.length === 0 ? (
-        <p className="text-muted-foreground">No jungle clears recorded in this window.</p>
+        <Note>No jungle clears recorded in this window.</Note>
       ) : (
         <>
           <TimelineStrip marks={clearMarks(list)} />
@@ -89,46 +94,30 @@ function ClearTile({ c }: { c: FirstClear }) {
   )
 }
 
-function Body({ j }: { j: JungleOut }) {
-  const rows = [
-    { key: 'team', label: 'Them', rate: j.team },
-    { key: 'blue', label: 'League, blue side', rate: j.league.blue },
-    { key: 'red', label: 'League, red side', rate: j.league.red },
-  ]
+function Starts({ j }: { j?: JungleOut }) {
+  const rows = j
+    ? [
+        { key: 'blue', label: 'League, blue side', rate: j.league.blue },
+        { key: 'red', label: 'League, red side', rate: j.league.red },
+      ]
+    : []
   return (
-    <>
-      <VerdictLines
-        lines={
-          solid(j.team)
-            ? [
-                {
-                  lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
-                  rest: (
-                    <>
-                      Top-half starts: <Share share={j.team} unit="games" percent />. Past games did
-                      not reliably predict later ones in our test, so treat it as history.
-                    </>
-                  ),
-                },
-              ]
-            : []
-        }
-        empty="Too few games to say where their jungler starts."
-      />
-      <KpiStrip>
-        <Kpi label="Their jungler starts top half" rate={j.team} />
-        {j.league.blue.total > 0 && <Kpi label="League, blue side" rate={j.league.blue} />}
-        {j.league.red.total > 0 && <Kpi label="League, red side" rate={j.league.red} />}
-      </KpiStrip>
-      <Block
-        className="mt-(--g)"
-        mark="camp"
-        title="Where does the jungler start?"
-        lead="Longer bar: more starts on the top half of the map."
-        sub={`Games the jungler was on the top half at 1:35, out of games with a known start, against ${j.split}.`}
-      >
-        <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
-      </Block>
-    </>
+    <Block
+      mark="camp"
+      title="Where does the jungler start?"
+      lead="The ring: how often they start on the top half of the map. The bars: the league."
+      sub={`Games the jungler was on the top half at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
+    >
+      {j && solid(j.team) ? (
+        <div className="flex h-full flex-wrap items-center justify-center gap-6">
+          <Ring share={j.team} label="Top half first" unit="games" />
+          <div className="min-w-0 flex-1 basis-60">
+            <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />
+          </div>
+        </div>
+      ) : (
+        <Note>Too few games to say where their jungler starts.</Note>
+      )}
+    </Block>
   )
 }
