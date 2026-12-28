@@ -23,8 +23,6 @@ export const Route = createFileRoute('/teams/$team/jungle')({
   component: Jungle,
 })
 
-const seasonOf = (split: string) => split.match(/\d{4}$/)?.[0] ?? 'all'
-
 function Jungle() {
   const { team } = Route.useParams()
   const { window } = Route.useSearch()
@@ -34,9 +32,7 @@ function Jungle() {
   return (
     <>
       <PageHead
-        fixed
-        answer={j && { window: seasonOf(j.split), games: j.team.total }}
-        sub="Jungle starts are read per season; first clears follow the window."
+        sub={`First clears follow the window; jungle starts are read per season${j ? `, here ${j.split.slice(-4)}` : ''}.`}
       />
       <Status pending={q.isPending} res={q.data} />
       {o &&

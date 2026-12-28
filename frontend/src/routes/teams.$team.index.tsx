@@ -29,9 +29,8 @@ function Start() {
       <PageHead
         title={`Scouting ${name}`}
         answer={h}
-        games={side || game ? h?.record.games.total : undefined}
         filters={['window', 'side', 'game']}
-        sub="Start here: what they pick, ban and repeat, and which calls are tested."
+        sub="Start here: what they pick, ban and repeat, and which calls&nbsp;are&nbsp;tested."
       />
       <Status pending={habits.isPending} res={habits.data} />
       {h && (
