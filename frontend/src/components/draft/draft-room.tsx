@@ -139,7 +139,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
       data-settling={s.stale || undefined}
     >
       <StageArt
-        icon={known(shown?.champion)?.icon}
+        icon={known(shown?.champion ?? o?.options[0]?.champion)?.icon}
         banned={shown?.kind === 'ban'}
         turn={team ? sideOf(current, team) : undefined}
       />

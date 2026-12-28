@@ -69,7 +69,7 @@ export function SeriesSetup({ s, sides }: { s: Series; sides: Sides }) {
     <Popover.Root>
       <Popover.Trigger className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-label font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-ring">
         <Settings2 aria-hidden className="size-4 text-faint" />
-        Best of {s.bestOf}, {name(s.current.blue)} on blue
+        Best of {s.bestOf}, sides
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content

@@ -109,7 +109,7 @@ function Starts({ j }: { j?: JungleOut }) {
       sub={`Games the jungler was on the top half at 1:35, out of games with a known start${j ? `, against ${j.split}` : ''}. Past games did not reliably predict later ones in our test: treat it as history.`}
     >
       {j && solid(j.team) ? (
-        <div className="flex h-full flex-wrap items-center justify-center gap-6">
+        <div className="flex h-full flex-wrap content-center items-center justify-center gap-6">
           <Ring share={j.team} label="Top half first" unit="games" />
           <div className="min-w-0 flex-1 basis-60">
             <BarList unit="games" items={rows.filter((r) => r.rate.total > 0)} />

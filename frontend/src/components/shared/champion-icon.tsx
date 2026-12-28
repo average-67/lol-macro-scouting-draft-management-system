@@ -2,6 +2,7 @@ import { once } from '@/lib/query/query'
 import { useQuery } from '@tanstack/react-query'
 import { useChampions } from '@/api/generated'
 import { CDN } from '@/lib/game/ddragon'
+import { tileOf } from '@/lib/game/head-art'
 import { cn } from '@/lib/utils'
 
 export const DDRAGON = `${CDN}/img/champion`
@@ -36,6 +37,7 @@ export function ChampionIcon({
       {icon && (
         <img
           src={`${DDRAGON}/${icon}.png`}
+          srcSet={size > 64 ? `${tileOf(icon)} 2x` : undefined}
           alt={name}
           className={cn('size-full', quiet ? 'opacity-45 grayscale' : banned && 'grayscale-[60%]')}
         />
