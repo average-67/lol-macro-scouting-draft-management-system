@@ -4,7 +4,8 @@ import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share } from '../shared/share'
-import { Limited, TableWrap } from '../shared/viz'
+import { Limited } from '../shared/viz'
+import { Table } from '@/components/ui/table'
 import { IconTiles } from './icon-tiles'
 import { HabitsExtra } from './habits-extra'
 import { topRepeats } from '@/lib/draft/repeats'
@@ -87,24 +88,22 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
       lead="Most picked first."
       sub="Answers lists who leads each lane at 15:00."
     >
-      <TableWrap label="Champion pool table">
-        <table className="w-full min-w-[640px] border-collapse">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">Champion</th>
-              <th className="py-1.5 text-right font-medium">Picked</th>
-              <th className="py-1.5 text-right font-medium">Won</th>
-              <th className="py-1.5 text-right font-medium">Banned against them</th>
-              <th className="py-1.5 text-right font-medium">Lane</th>
-            </tr>
-          </thead>
-          <tbody>
-            <Limited items={pool} cols={5}>
-              {(c) => <PoolRow key={c.champion} c={c} />}
-            </Limited>
-          </tbody>
-        </table>
-      </TableWrap>
+      <Table label="Champion pool table" className="min-w-[640px]">
+        <thead>
+          <tr>
+            <th>Champion</th>
+            <th>Picked</th>
+            <th>Won</th>
+            <th>Banned against them</th>
+            <th>Lane</th>
+          </tr>
+        </thead>
+        <tbody>
+          <Limited items={pool} cols={5}>
+            {(c) => <PoolRow key={c.champion} c={c} />}
+          </Limited>
+        </tbody>
+      </Table>
     </Block>
   )
 }
@@ -165,7 +164,7 @@ function PoolRow({ c }: { c: ChampionStat }) {
         `Won: ${gamesLine(c.won)}`,
         `Banned against them: ${gamesLine(c.banned_against)}`,
       )}
-      className="row-live h-11 border-b border-border"
+      className="row-live"
     >
       <td>
         <span className="flex items-center gap-2.5">
@@ -173,7 +172,7 @@ function PoolRow({ c }: { c: ChampionStat }) {
           <span className="font-medium">{c.champion}</span>
         </span>
       </td>
-      <td className="text-right">
+      <td>
         <span className="mr-3 inline-block h-2 w-32 overflow-hidden rounded-[2px] bg-track align-middle">
           <span
             className="bar-fill block h-full bg-chart-1"
@@ -182,13 +181,13 @@ function PoolRow({ c }: { c: ChampionStat }) {
         </span>
         <Share share={c.picked} unit="games" percent />
       </td>
-      <td className="text-right">
+      <td>
         <Share share={c.won} unit="games" percent />
       </td>
-      <td className="text-right">
+      <td>
         <Share share={c.banned_against} unit="games" percent />
       </td>
-      <td className="text-right">
+      <td>
         <LaneLeaders champion={c.champion} label="Answers" />
       </td>
     </tr>

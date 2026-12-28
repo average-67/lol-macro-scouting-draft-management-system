@@ -9,6 +9,7 @@ import { PickIcon } from '@/components/shared/pick-icon'
 import { RankedList } from '@/components/viz/ranked-list'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Table } from '@/components/ui/table'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
@@ -68,12 +69,12 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
       lead="Stronger colour: more of those games."
       sub="Over every series of theirs in this window."
     >
-      <table className="w-full border-separate border-spacing-0.5">
+      <Table label="Side and first pick by game">
         <thead>
-          <tr className="text-left text-label text-muted-foreground">
-            <th className="py-1.5 font-medium">Game</th>
-            <th className="w-[38%] text-center font-medium">On red side</th>
-            <th className="w-[38%] text-center font-medium">Picked first</th>
+          <tr>
+            <th>Game</th>
+            <th className="w-[38%]">On red side</th>
+            <th className="w-[38%]">Picked first</th>
           </tr>
         </thead>
         <tbody>
@@ -89,7 +90,7 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </Block>
   )
 }

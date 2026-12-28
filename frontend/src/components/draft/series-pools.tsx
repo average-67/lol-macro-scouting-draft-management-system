@@ -1,6 +1,7 @@
 import type { Ledger } from '@/api/generated'
 import { greyClass } from '@/lib/stats/count'
 import { poolTables } from '@/lib/draft/series'
+import { Table } from '@/components/ui/table'
 
 /** Open comfort picks per player at the start of each game of the series, from the ledger. */
 export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => string }) {
@@ -10,20 +11,18 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
   return (
     <div className="grid gap-8 sm:grid-cols-2">
       {tables.map((t) => (
-        <table key={t.team} className="w-full border-collapse">
+        <Table key={t.team} label={`Open picks of ${name(t.team)}`}>
           <thead>
-            <tr className="border-b border-border text-left text-label text-muted-foreground">
-              <th className="py-1.5 font-medium">{name(t.team)}</th>
+            <tr>
+              <th>{name(t.team)}</th>
               {games.map((g) => (
-                <th key={g} className="py-1.5 font-medium">
-                  Game {g}
-                </th>
+                <th key={g}>Game {g}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {t.players.map((p) => (
-              <tr key={p.player} className="h-9 border-b border-border">
+              <tr key={p.player}>
                 <td className="font-medium">{p.player}</td>
                 {games.map((g) => (
                   <td key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>
@@ -39,7 +38,7 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       ))}
     </div>
   )
