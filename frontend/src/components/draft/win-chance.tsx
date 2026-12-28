@@ -2,7 +2,6 @@ import type { Board } from '@/api/generated'
 import { Share } from '@/components/shared/share'
 import { StepLine } from '@/components/viz/step-line'
 import type { Side } from '@/lib/draft/series'
-import { unitCount } from '@/lib/text/units'
 import { FILL } from './sides'
 
 /** The estimate is ours for the side we are on, so theirs is the rest. */
@@ -35,11 +34,6 @@ export function WinSteps({ win, side, name }: WinStepsProps) {
   const points = win.steps.map((s) => ({ label: String(s.step), value: s[side] }))
   return (
     <>
-      <p className="text-label text-muted-foreground">
-        {win.draft_change.used
-          ? `Rating, side and picks; picks move it by a little (tested on ${unitCount(win.draft_change.games)}).`
-          : 'Rating and side only: the picks do not move this.'}
-      </p>
       {points.length > 1 && <StepLine points={points} base={points[0].value} />}
       <ul className="mt-2 text-label text-muted-foreground">
         {Object.entries(win.records).map(([team, record]) => (

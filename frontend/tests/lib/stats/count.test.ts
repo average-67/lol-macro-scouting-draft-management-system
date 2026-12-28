@@ -17,7 +17,7 @@ it('gives no verdict for a small sample', () => {
 
 it('words a held line', () => {
   expect(heldLine({ ours: { count: 68, total: 100 }, guess: { count: 53, total: 100 } })).toBe(
-    'held 68 of 100 on unseen games, guessing: 53',
+    'on later games right in 68% (68/100), a plain guess in 53%',
   )
   expect(heldLine({ ours: null, guess: null })).toBe('')
 })
