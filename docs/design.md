@@ -77,11 +77,11 @@ Layers read as hardware tiles: a 1 px rim of light on top, a 2 px bevel at the b
 
 A clickable card (`.lift`) rises 2 px with `shadow-2` on hover and presses 1 px in on click.
 
-Every button answers the press at once: it shrinks to 97% while held (a full-width row to 99%), and goes straight back. Nothing bounces; with reduced motion the change is instant.
+Every button answers the press at once: it shrinks to 97% while held (a full-width row to 99%, the small test tile to 90%), and goes straight back. Nothing bounces; with reduced motion the change is instant.
 
 ## Hover and chosen
 
-- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the opponent picker, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
+- Every control answers the pointer the same way: on hover its border turns `brand` and it fills with `accent-tint`; text goes to `foreground`. Chips, toggles, toolbar buttons, the test tiles, the opponent picker, nav items (the icon tile's border turns `brand`) and the team card (a `brand` ring) all follow it.
 - Chosen reads the same, held: `brand` border and `accent-tint` fill. The one primary action on a page (Print) is the solid `primary` button.
 - A tile one picks from (`.press`: champions, players) uses the same two states.
 - A segment (`Seg`) is a track with the chosen part raised in `secondary`; its corners follow the track's (8 px outside, 6 px inside).
@@ -102,6 +102,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The page head's art is halftone (`head-mask.ts`): squares grow from nothing on the left to the whole picture, some cells stay empty, and the pattern steps back around the text. It is the same pattern on every visit.
 - Every page opens the same way: the page head, then one plain-sentence answer (`Verdict`), then the details. Nothing is folded away: a block is worth its place or it goes. The team figures strip (`TeamKpis`) sits in the head of every team page, so all heads have one size; only a page that opens with a choice leaves it out.
 - Draft is the one page that opens with something to do, not to read: a draft room that works like the pick phase of the game (`components/draft/draft-room.tsx`), dark in both themes (`.stage`). The splash art of the chosen champion, or of the last one taken, stands behind it, and light comes from the side whose turn it is. Each player has a round portrait: before the pick, in grey, what they like most, with four more comfort picks beside it; after it, the champion and what the pick is called on stage (B1, R2). An arrow marks the seat that picks. In the middle every champion with its name, by role or by search, over them five suggestions with their counts; under them the name of the chosen one, the first reason, and one button. After step 20 the ten stand on the map where they start. The line along the top is the chance of both sides. The look is ours: our own marks for the roles, no frames, fonts, icons or sounds of the game.
+- A call with a row in `/accuracy` has a small button that links to that test (`HoldsUp`): a 24 px tile with an `input` border and a light fill (its tap area on phones is 44 px), in it a badge with a check for tested, a clock turning back for history only, a dashed circle for too few games. Its tooltip says the word and the numbers. Nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
 - The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board; on Players, the champion a chosen player plays most. With nothing chosen it is cut into the team's own champions, the most played on the right; on Players, what each player plays; on a page about two teams, both teams' champions. A slice lights up under the pointer and tells its record (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
 - A block's title may start with a glyph (`mark` on `Block`): a 9 by 9 pixel drawing of our own from `lib/game/glyphs.ts`. Glyphs belong in blocks, never in the background.
@@ -140,7 +141,7 @@ The app is Lookout. The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMa
 
 ## Clear at first look
 
-- Every card is a `Block` and reads in one order: a mark, the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
+- Every card is a `Block` and reads in one order: a mark, the question, the controls, the picture. No explaining line stands under the title: it sits behind the title and its small `i`, first what to do or how to read it (`lead`), then the longer reading (`sub`).
 - Every number answers the pointer and the keyboard: `data-tip` (text from `lib/stats/tip.ts`) names it, says how many games it counts and how far it is from the league. `TipLayer` draws the one bubble for all of them; no native `title`.
 - A share (x/n) is a `BarList`: a bar from zero with the league as a line. Any other measure is a `GapList`: the league in the middle, the bar to the side they lean.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").

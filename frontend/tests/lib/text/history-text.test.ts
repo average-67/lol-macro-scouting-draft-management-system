@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest'
 import type { HistorySeries } from '@/api/generated'
-import { historyOptions, shortDate } from '@/lib/text/history-text'
+import { dateTip, historyOptions, shortDate } from '@/lib/text/history-text'
 
 const series = (opponent: string, event: string, picks: string[]) =>
   ({ opponent, event, games: [{ picks }] }) as unknown as HistorySeries
 
-it('writes a date nobody can read the wrong way round', () => {
-  expect(shortDate('2026-10-03')).toBe('3 Oct 2026')
+it('writes the day first and names the month in the tooltip', () => {
+  expect(shortDate('2026-10-03')).toBe('3/10/2026')
+  expect(dateTip('2026-10-03')).toBe('3 Oct 2026')
 })
 
 it('lists each opponent and picked champion once', () => {

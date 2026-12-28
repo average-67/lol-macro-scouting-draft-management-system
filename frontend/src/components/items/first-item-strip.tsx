@@ -30,12 +30,12 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
             <th className="w-36 py-1.5 font-medium">Player</th>
             <th className="py-1.5 font-normal">
               <span className="relative block h-4">
-                {minutes.map((m) => (
+                {minutes.map((m, i) => (
                   <span
                     key={m}
                     className={cn(
                       'absolute -translate-x-1/2 text-caption text-faint',
-                      m > from && m < to && 'max-md:hidden',
+                      i % (to - from) && 'max-xl:hidden',
                     )}
                     style={{ left: at(m * MINUTE) }}
                   >
@@ -45,7 +45,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
               </span>
             </th>
             <th className="w-48 py-1.5 pl-6 text-right font-medium">Usual time</th>
-            <th className="w-52 py-1.5 text-right font-medium">
+            <th className="w-52 py-1.5 pr-0.5 text-right font-medium max-md:pt-2.5 max-md:pr-2.5">
               Done by 12:00 <Holds kind="first_item_by_12" />
             </th>
           </tr>

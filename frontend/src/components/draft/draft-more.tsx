@@ -6,6 +6,7 @@ import { Holds } from '@/components/shared/holds'
 import { Block, Note, Seg } from '@/components/shared/layout'
 import type { Series } from '@/hooks/use-series'
 import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
+import { unitCount } from '@/lib/text/units'
 import { AllOptions } from './all-options'
 import { BanEffect } from './ban-effect'
 import { DraftReplay } from './draft-replay'
@@ -136,14 +137,19 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
         className="mt-(--g)"
         mark="sword"
         title="What are all the options for this step?"
+        aside={open && <Holds kind={open.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
         lead={
           w
             ? `From each team's latest ${w.team_games} games, each player's latest ${w.player_games} and the league's latest ${w.league_games}.`
             : 'From the latest games.'
         }
-        sub="The same list as in the room, with every reason. A click takes the champion."
+        sub={
+          open
+            ? `Step ${next.step}, ${b.state.next_team === us ? 'our options, best first' : 'a forecast of what they will do, from their counted habits'}. A click takes the champion.`
+            : ''
+        }
       >
-        {open ? <AllOptions b={b} us={us} onAdd={s.add} /> : <Note>This draft is done.</Note>}
+        {open ? <AllOptions b={b} onAdd={s.add} /> : <Note>This draft is done.</Note>}
         {open && b.options && <Replies o={b.options} />}
       </Block>
       {open && habits && next.kind === 'ban' && b.state.next_team === us && (
@@ -160,7 +166,11 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
           mark="crown"
           title="How did the win chance move?"
           lead={`The chance of ${name(us)} after each step.`}
-          sub="An estimate from rating, side and picks, not a promise."
+          sub={
+            b.win.draft_change.used
+              ? `An estimate from rating, side and picks; picks move it by a little (tested on ${unitCount(b.win.draft_change.games)}).`
+              : 'An estimate from rating and side only: the picks do not move it.'
+          }
         >
           <WinSteps win={b.win} side={sideOf(s.current, us)} name={name} />
         </Block>
