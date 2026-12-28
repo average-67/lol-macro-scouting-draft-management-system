@@ -8,6 +8,8 @@ export const APP = {
   /** A team whose games came without detail. */
   resultsOnly: 'Results and drafts only',
   noDetail: 'gold, items or wards',
+  /** The opponent Cloud9 met most: the pair the app opens on. */
+  rival: 'lyon',
   tagline: 'League of Legends scouting for esports coaches.',
   darkPage: { paper: '#0b0b0d', text: '#a3aab4', line: '#3a3f48' },
   sibling: {

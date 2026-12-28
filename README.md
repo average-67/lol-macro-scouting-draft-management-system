@@ -1,10 +1,16 @@
 # Lookout
 
-League of Legends draft preparation for esports coaches. Pick your team and the next opponent, and Lookout shows what they pick and ban, how they play the map, and what each side has left in a Fearless series.
+**Call the opponent's draft before it happens.** Lookout forecasts what the next team will ban and pick in League of Legends, step by step, from that team's own earlier games.
+
+- **It opens on the answer.** Cloud9 against LYON: one sentence, three calls, and the games behind each of them.
+- **You can practise against it.** In the draft room, the opponent can draft itself from our forecast while you draft against it.
+- **You can try to beat it.** Take a past series, call each ban and pick before you see it, and compare your score with ours.
+
+On games it had not seen, the real ban was among our five names in 54% of steps (34,586/64,289). The league's five most banned champions got 37% (23,638/64,289).
+
+![Beat the forecast: your call, our call and what the team took](docs/img/2026-12-28-lookout-forecast.png)
 
 Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for VALORANT is [Vantage](https://github.com/average-67/vantage).
-
-![The report on one opponent](docs/img/2026-12-27-lookout-report.png)
 
 ## What it answers
 
@@ -15,6 +21,8 @@ Built for the Cloud9 x JetBrains Hackathon 2026, Category 2. Its sister app for 
 - **How much can I trust this?** Every number shows the games behind it. The Accuracy page shows how often each call came true on games it had not seen, beside a plain guess.
 
 The last step is a one-page match report to print or share. An AI assistant can ask the same questions over [MCP](docs/architecture.md#mcp-server).
+
+![The report on one opponent](docs/img/2026-12-27-lookout-report.png)
 
 ## Run it
 

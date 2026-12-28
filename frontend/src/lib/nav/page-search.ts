@@ -13,6 +13,10 @@ export type PageSearch = {
   kind?: MapKind
   view?: 'difference'
   phase?: MapPhase
+  /** on Draft: the opponent takes its steps from our lists */
+  auto?: true
+  /** the past series to call */
+  series?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
@@ -30,11 +34,13 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   kind: (v) => (v === MapKind.kills || v === MapKind.deaths ? v : undefined),
   view: (v) => (v === 'difference' ? v : undefined),
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
+  auto: (v) => (v === true || v === 'true' ? true : undefined),
+  series: text,
 }
 
 export const PAGE_KEYS = {
   start: ['window', 'vs', 'side', 'game', 'pick'],
-  draft: ['window', 'vs'],
+  draft: ['window', 'vs', 'auto'],
   players: ['window', 'side', 'game', 'pick', 'player'],
   champions: ['window', 'pick'],
   items: ['window', 'item'],
@@ -43,6 +49,7 @@ export const PAGE_KEYS = {
   maps: ['window', 'kind', 'side', 'view', 'phase'],
   economy: ['window', 'side'],
   matchup: ['window', 'vs', 'gone', 'pick'],
+  forecast: ['vs', 'series'],
   report: ['window', 'vs'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 

@@ -34,28 +34,48 @@ function Rec({ r }: { r?: ShareValue }) {
   return r ? <Share share={r} unit="games" percent /> : null
 }
 
+const EVEN = 5 // percentage points either side of half
+
+const favouriteOf = (chance: number, team: string, opponent: string) =>
+  Math.abs(chance - 50) < EVEN ? undefined : chance > 50 ? team : opponent
+
 function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | 'gone'>): Line {
   const s = m.strength
   const better = s.favourite === slugs.team ? team : opponent
   const won = (slug: string) =>
     s.records[slug] && `${s.records[slug]!.count} of ${s.records[slug]!.total}`
-  const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}.`
+  const recordLine = `In ${s.season}, ${team} won ${won(slugs.team) ?? 'no games'} and ${opponent} ${won(slugs.opponent) ?? 'no games'}`
+  const played = (slug: string) => m.win?.records[slug]?.total ?? 0
+  const record =
+    s.word === 'edge'
+      ? `${better} has the edge on season record`
+      : s.word === 'close'
+        ? 'The two season records are close'
+        : recordLine
+  const favourite = m.win && favouriteOf(m.win.chance, team, opponent)
+  const agrees = !favourite || (s.word === 'edge' && favourite === better)
   return {
-    lead:
-      s.word === 'edge'
-        ? `${better} has the edge on season record.`
-        : s.word === 'close'
-          ? 'The two season records are close.'
-          : recordLine,
-    rest:
-      s.word === 'none' && s.reason ? (
-        `Side by side only: ${REASONS[s.reason]}.`
-      ) : (
-        <>
-          {team} <Rec r={s.records[slugs.team]} />, {opponent} <Rec r={s.records[slugs.opponent]} />{' '}
-          in {s.season}. A gap of 15+ points in win share counts as an edge.
-        </>
-      ),
+    lead: agrees ? `${record}.` : `${record}, but ${favourite} is the favourite.`,
+    rest: (
+      <>
+        {s.word === 'none' && s.reason ? (
+          `Side by side only: ${REASONS[s.reason]}. `
+        ) : (
+          <>
+            {team} <Rec r={s.records[slugs.team]} />, {opponent}{' '}
+            <Rec r={s.records[slugs.opponent]} /> in {s.season}. A gap of 15+ points in win share
+            counts as an edge.{' '}
+          </>
+        )}
+        {m.win && (
+          <>
+            Counting who they played ({played(slugs.team)} and {played(slugs.opponent)} games),{' '}
+            {team} wins a game between them about {m.win.chance}% of the time: {m.win.blue}% on
+            blue, {m.win.red}% on red. <Holds kind={m.win.kind ?? 'win_estimate'} />
+          </>
+        )}
+      </>
+    ),
   }
 }
 
@@ -129,9 +149,7 @@ export function MatchupBody(props: BodyProps) {
         <SideByGame m={m} opponent={opponent} />
         <ComfortPools m={m} team={team} opponent={opponent} />
       </Grid2>
-      {m.head_to_head && (
-        <Meetings h={m.head_to_head} win={m.win} team={team} opponent={opponent} />
-      )}
+      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
     </>
   )
 }

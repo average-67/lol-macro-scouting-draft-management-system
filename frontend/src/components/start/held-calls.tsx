@@ -1,17 +1,13 @@
 import type { AccuracyKind, Flag, Player } from '@/api/generated'
 import { useChampions, useFlags, usePlayers } from '@/api/generated'
-import {
-  type Call,
-  CallCards,
-  type CallPage,
-  type Picture,
-  pictured,
-} from '@/components/shared/call-cards'
+import { type Call, CallCards, type CallPage, pictured } from '@/components/shared/call-cards'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
+import { stripes } from './stripes'
 import { useAccuracyTable } from '@/hooks/use-accuracy'
 import { usePageSearch } from '@/hooks/use-teams'
+import { splashOf } from '@/lib/game/head-art'
 import { type PageName, teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { xOfN } from '@/lib/stats/shapes'
@@ -25,8 +21,6 @@ import {
   type PlayerCall,
   playerCalls,
 } from '@/lib/text/flags'
-
-const ART = 'https://ddragon.leagueoflegends.com/cdn/img/champion'
 
 const GAP = 0.03
 
@@ -43,27 +37,12 @@ const PAGE: Partial<Record<AccuracyKind, PageName>> = {
   wards_cleared: 'objectives',
 }
 
-const lineupPicture = (icons: string[]): Picture => {
-  const strips = icons.map((icon) => (
-    <img
-      key={icon}
-      src={`${ART}/loading/${icon}_0.jpg`}
-      alt=""
-      className="h-full min-w-0 flex-1 object-cover object-[50%_20%]"
-    />
-  ))
-  return {
-    ground: <span className="absolute inset-0 flex scale-150 blur-2xl">{strips}</span>,
-    art: <span className="absolute inset-0 flex">{strips}</span>,
-  }
-}
-
 const teamCall = (f: Flag, icons: string[], page: CallPage): Call => {
   const league = flagLeague(f)
   return {
     id: f.kind,
     page,
-    ...lineupPicture(icons),
+    ...stripes(icons),
     title: flagLabel(f),
     note: NOTE[f.kind],
     value: flagValue(f),
@@ -85,7 +64,7 @@ const playerCall = (
   return {
     id: `${flag.kind}${flag.subject}`,
     page,
-    ...(icon ? pictured(`${ART}/splash/${icon}_0.jpg`) : {}),
+    ...(icon ? pictured(splashOf(icon)) : {}),
     title: flag.subject ?? '',
     note: rank ? `${label}, ${rank} in ${player?.role}` : label,
     value: flagValue(flag),
@@ -155,8 +134,8 @@ export function HeldCalls({ team, window, cut }: HeldCallsProps) {
   return (
     <Block
       mark="sword"
-      title="Plan against these first"
-      lead={`Where they differ from the league, and it kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
+      title="Where do they differ from the league?"
+      lead={`Only what kept coming back in later games.${cut ? ' Both sides, every game of a series.' : ''}`}
       sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
     >
       <CallCards groups={groups} />

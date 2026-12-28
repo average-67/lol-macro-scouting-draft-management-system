@@ -1,9 +1,9 @@
 import { once } from '@/lib/query/query'
-import { RotateCcw, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { type ChampionEntry, useChampions } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import type { Series } from '@/hooks/use-series'
+import { useTheirStep } from '@/hooks/use-their-step'
 import {
   ERRORS,
   type Game,
@@ -17,6 +17,7 @@ import {
   sideOf,
   teamAt,
 } from '@/lib/draft/series'
+import { suggested } from '@/lib/draft/suggested'
 import { ok } from '@/lib/query/api'
 import { cn } from '@/lib/utils'
 import { ChampionGrid } from './champion-grid'
@@ -26,7 +27,8 @@ import { LaneMap } from './lane-map'
 import { LockBar } from './lock-bar'
 import { PhaseTimeline } from './phase-timeline'
 import { Seats, type Turn } from './seats'
-import { type Sides, SeriesSetup } from './series-setup'
+import { RoomControls } from './room-controls'
+import type { Sides } from './series-setup'
 import { TEXT } from './sides'
 import { StageArt } from './stage-art'
 import { Suggestions } from './suggestions'
@@ -58,32 +60,6 @@ function Title({ game, no, seq, name }: TitleProps) {
     </>
   )
 }
-
-const Controls = ({ s, sides }: DraftRoomProps) => (
-  <div className="flex flex-wrap items-center gap-2 text-label max-lg:order-2 max-lg:p-3 max-lg:pt-0 lg:justify-end">
-    <SeriesSetup s={s} sides={sides} />
-    <Button
-      variant="outline"
-      size="touch"
-      aria-label="Undo"
-      data-tip="Undo the last step"
-      disabled={!s.started}
-      onClick={s.undo}
-    >
-      <Undo2 aria-hidden className="size-4" />
-    </Button>
-    <Button
-      variant="outline"
-      size="touch"
-      aria-label="Start over"
-      data-tip="Start the series over"
-      disabled={!s.started}
-      onClick={s.reset}
-    >
-      <RotateCcw aria-hidden className="size-4" />
-    </Button>
-  </div>
-)
 
 type DraftRoomProps = { s: Series; sides: Sides }
 
@@ -119,6 +95,11 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
   const lock = (champion = chosen) => {
     if (team && champion && !gone.has(champion)) s.add({ kind, team, champion }, seatFor(champion))
   }
+  useTheirStep(sides.auto && team === them && o && !s.stale ? at : undefined, () => {
+    const first = o && suggested(o).find((x) => !gone.has(x.champion))?.champion
+    if (first) lock(first)
+    else if (kind === 'ban') s.add({ kind, team: them, champion: null })
+  })
   const game = s.games[s.shown]
   const last = game.actions.findLast((a) => a.champion)
   const shown = chosen ? { champion: chosen, kind } : last
@@ -240,7 +221,7 @@ export function DraftRoom({ s, sides }: DraftRoomProps) {
             />
           )}
         </div>
-        <Controls s={s} sides={sides} />
+        <RoomControls s={s} sides={sides} />
       </div>
     </div>
   )

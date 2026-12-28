@@ -54,9 +54,15 @@ A number is a flag only if it holds on later games and says more than the team's
 - The lists are tested against the league's list and against the team's own last 15 games.
 - The next-game shortlist and "what they pick instead" run the same code in the app and in the test, so the published number is the rule's own.
 
+## Beat the forecast
+
+A coach believes a forecast after testing it. So a past series can be called step by step, against the first name of our list. The list for each step comes from earlier games only (`/replay`), and it was made knowing the role of the next pick, so the page tells you the role too.
+
+The opponent in the draft room plays our likeliest open name, always the first one. A random draw from the list would look more alive and would show something we do not forecast.
+
 ## Win chance
 
-An Elo rating over results plus the side. It shows only when both teams have 10 rated games, and `export` refuses it if the test no longer finds a gain over the side alone.
+An Elo rating over results plus the side. Head to head puts it beside the season records, because the two can disagree: a record does not say who was played. It shows only when both teams have 10 rated games, and `export` refuses it if the test no longer finds a gain over the side alone.
 
 ## Data checks on every ingest
 

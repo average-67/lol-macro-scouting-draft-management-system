@@ -19,6 +19,7 @@ export const APP = {
     `${TEAM}/maps`,
     `${TEAM}/matchup`,
     `${TEAM}/report`,
+    `${TEAM}/forecast`,
     '/accuracy',
     '/about',
   ],

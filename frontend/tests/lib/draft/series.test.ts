@@ -19,6 +19,7 @@ import {
   seatsOf,
   teamAt,
   undo,
+  undoOurs,
 } from '@/lib/draft/series'
 
 const step = (g: Game, seq: number, champion: string | null = `C${seq}`): ActionIn => ({
@@ -54,6 +55,15 @@ describe('series steps', () => {
     expect(back[0].winner).toBeNull()
     expect(back[0].actions).toHaveLength(20)
     expect(undo(back)[0].actions).toHaveLength(19)
+  })
+
+  it('undoOurs takes back our last step and what the other team answered it with', () => {
+    const step = (team: string): ActionIn => ({ kind: 'ban', team, champion: 'Vi' })
+    const game = { ...newGame('us', 'them'), actions: ['us', 'them', 'us', 'them'].map(step) }
+    const [back] = undoOurs([game], 'us')
+    expect(back.actions.map((a) => a.team)).toEqual(['us', 'them'])
+    const theirs = { ...newGame('them', 'us'), actions: [step('them')] }
+    expect(undoOurs([theirs], 'us')[0].actions).toEqual([])
   })
 
   it('undo on an empty first game changes nothing', () => {

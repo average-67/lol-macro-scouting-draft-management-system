@@ -14,9 +14,7 @@ test('an unknown address shows the 404 page', async ({ page }) => {
 test('the Start link leaves the 404 page', async ({ page }) => {
   await smoke(page, '/nope', 'Page not found')
   await page.getByRole('main').getByRole('link', { name: 'Start' }).click()
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Choose the team to scout' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Scouting / })).toBeVisible()
 })
 
 test('an unknown team shows a message', async ({ page }) => {

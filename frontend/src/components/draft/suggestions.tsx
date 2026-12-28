@@ -1,17 +1,9 @@
-import type { ChampionEntry, Option, StepOptions } from '@/api/generated'
+import type { ChampionEntry, StepOptions } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
+import { suggested } from '@/lib/draft/suggested'
 import { ChampionTile } from './champion-tile'
-
-const TILES = 5
-
-/** The best of each open role first, then the next best. */
-function tiles(o: StepOptions): Option[] {
-  const best = (o.role_order ?? []).flatMap((r) => o.options.find((x) => x.role === r) ?? [])
-  const top = o.kind === 'pick' ? best.slice(0, TILES) : []
-  return [...top, ...o.options.filter((x) => !top.includes(x))].slice(0, TILES)
-}
 
 type SuggestionsProps = {
   o?: StepOptions | null
@@ -39,7 +31,7 @@ export function Suggestions(props: SuggestionsProps) {
       </div>
       {o ? (
         <ul className="grid grid-cols-5 gap-2">
-          {tiles(o).map((x, i) => (
+          {suggested(o).map((x, i) => (
             <li key={`${x.champion}${x.role}`}>
               <ChampionTile
                 name={x.champion}

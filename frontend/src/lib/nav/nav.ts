@@ -8,6 +8,7 @@ import {
   House,
   Search,
   Swords,
+  Target,
   Trees,
   UserRound,
   Users,
@@ -26,6 +27,7 @@ const PAGES = [
   'maps',
   'economy',
   'matchup',
+  'forecast',
   'report',
 ] as const
 export type PageName = (typeof PAGES)[number]
@@ -119,6 +121,12 @@ export const NAV = [
         icon: ArrowLeftRight,
       },
       REPORT,
+      {
+        to: '/teams/$team/forecast',
+        label: 'Beat the forecast',
+        brief: 'Call their draft yourself',
+        icon: Target,
+      },
     ],
   },
 ] as const

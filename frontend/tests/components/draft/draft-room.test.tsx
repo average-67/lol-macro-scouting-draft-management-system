@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ActionIn } from '@/api/generated'
 import { DraftRoom } from '@/components/draft/draft-room'
 import type { Series } from '@/hooks/use-series'
@@ -39,7 +39,7 @@ function played(n: number, picks: Record<number, string> = {}): Game {
   return { ...g, actions }
 }
 
-const show = (game: Game, roles: Series['roles'] = {}) =>
+const show = (game: Game, roles: Series['roles'] = {}, more: object = {}, auto?: boolean) =>
   render(
     <DraftRoom
       s={
@@ -51,9 +51,10 @@ const show = (game: Game, roles: Series['roles'] = {}) =>
           bestOf: 3,
           roles,
           add,
+          ...more,
         } as unknown as Series
       }
-      sides={sides}
+      sides={{ ...sides, auto, onAuto: vi.fn() }}
     />,
   )
 const seat = (side: string, role: string) =>
@@ -69,6 +70,8 @@ beforeEach(() => {
     },
   )
 })
+
+afterEach(() => vi.useRealTimers())
 
 it('says whose turn it is and waits for the lock', () => {
   show(played(0))
@@ -103,4 +106,34 @@ it('after step 20 it shows who meets whom and asks who won', () => {
   expect(within(map).getByAltText('Galio')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Who won game 1?' })).toBeTruthy()
   expect(screen.queryByRole('searchbox')).toBeNull()
+})
+
+/** What the server says about step 2, the first one of the other team. */
+const board = (...names: string[]) => ({
+  board: {
+    state: { next: { step: 2 }, game_number: 1, locked: [] },
+    options: {
+      kind: 'ban',
+      options: names.map((champion) => ({ champion, why: [], rate: { count: 1, total: 2 } })),
+    },
+    lineups: {},
+  },
+})
+
+it.each([
+  ['the first open name of our list', ['Zed', 'Jinx'], 'Jinx'],
+  ['no ban when our list has no name left', [], null],
+])('an opponent that drafts itself takes %s', (_, names, champion) => {
+  vi.useFakeTimers()
+  show(played(1, { 1: 'Zed' }), {}, board(...names), true)
+  expect(add).not.toHaveBeenCalled()
+  vi.runAllTimers()
+  expect(add.mock.calls.map(([step]) => step)).toEqual([{ kind: 'ban', team: 'them', champion }])
+})
+
+it('an opponent that does not draft itself waits for you', () => {
+  vi.useFakeTimers()
+  show(played(1), {}, board('Jinx'))
+  vi.runAllTimers()
+  expect(add).not.toHaveBeenCalled()
 })
