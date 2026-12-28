@@ -132,5 +132,5 @@ test('a saved two-page draft draws in its order, with its edits and without what
     'They ban first',
     'They banned against LYON',
   ])
-  expect(screen.getAllByText('12 of 20 games').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('12/20 games').length).toBeGreaterThan(0)
 })

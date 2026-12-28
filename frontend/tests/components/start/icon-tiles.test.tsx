@@ -23,12 +23,12 @@ describe('IconTiles', () => {
       />,
     )
     expect(screen.getByLabelText('Filter by Ahri')).toBeTruthy()
-    expect(screen.getByText('12 of 20')).toBeTruthy()
+    expect(screen.getByText('12/20')).toBeTruthy()
     const [ahri, jax] = screen.getAllByRole('listitem')
     expect(ahri.dataset.tip).toBe(
-      'Ahri\nPicked in 60% (12 of 20 games)\n50 points more than the league (10%, 1000 games)',
+      'Ahri\nPicked in 60% (12/20 games)\n50 points more than the league (10%, 1000 games)',
     )
-    expect(jax.dataset.tip).toBe('Jax\nBanned against them in 2 of 5 games, few games')
+    expect(jax.dataset.tip).toBe('Jax\nBanned against them in 2/5 games, few games')
     expect(jax.className).toContain('text-muted-foreground')
   })
 })

@@ -8,7 +8,7 @@ import { TimelineStrip } from '@/components/viz/timeline-strip'
 
 describe('format, clock', () => {
   it('prints x of n and greys under 8 games', () => {
-    expect(xOfN({ count: 12, total: 20 })).toBe('12 of 20 games')
+    expect(xOfN({ count: 12, total: 20 })).toBe('12/20 games')
     expect(isSmall({ count: 0, total: 7 })).toBe(true)
     expect(isSmall({ count: 0, total: 8 })).toBe(false)
     expect(clock(125)).toBe('2:05')
@@ -27,9 +27,9 @@ describe('StepLine', () => {
       />,
     )
     expect(
-      screen.getByLabelText('Win chance, Bans: 54%, 9 of 12 games').getAttribute('tabindex'),
+      screen.getByLabelText('Win chance, Bans: 54%, 9/12 games').getAttribute('tabindex'),
     ).toBe('0')
-    expect(screen.getByText('Bans: 9 of 12 games')).toBeTruthy()
+    expect(screen.getByText('Bans: 9/12 games')).toBeTruthy()
   })
 })
 
@@ -42,9 +42,9 @@ describe('CheckpointLine', () => {
         league={[{ minute: 5, value: 20 }]}
       />,
     )
-    expect(screen.getByLabelText('Team, 5 min: 120 gold, 4 of 6 games')).toBeTruthy()
+    expect(screen.getByLabelText('Team, 5 min: 120 gold, 4/6 games')).toBeTruthy()
     expect(screen.getByLabelText('League, 5 min: 20 gold')).toBeTruthy()
-    expect(screen.getByText('5 min: 4 of 6 games').className).toContain('text-faint')
+    expect(screen.getByText('5 min: 4/6 games').className).toContain('text-faint')
   })
 })
 
@@ -58,7 +58,7 @@ describe('TimelineStrip', () => {
         ]}
       />,
     )
-    expect(screen.getByLabelText('Grubs: 5:30, 3 of 4 games')).toBeTruthy()
+    expect(screen.getByLabelText('Grubs: 5:30, 3/4 games')).toBeTruthy()
   })
 })
 
@@ -76,8 +76,8 @@ describe('TimelineStrip axis', () => {
     )
     for (const t of ['0 s', '25 s', '50 s', '75 s', '100 s'])
       expect(screen.getByText(t)).toBeTruthy()
-    expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('opacity')).toBe('0.4')
-    expect(screen.getByLabelText('Plant: 2:20, 2 of 5 rounds').getAttribute('cx')).toBe('325')
+    expect(screen.getByLabelText('Plant: 2:20, 2/5 rounds').getAttribute('opacity')).toBe('0.4')
+    expect(screen.getByLabelText('Plant: 2:20, 2/5 rounds').getAttribute('cx')).toBe('325')
   })
 
   it('keeps the game axis ticks by default', () => {

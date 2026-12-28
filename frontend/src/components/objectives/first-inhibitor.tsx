@@ -38,7 +38,7 @@ function Mark({ m, share }: { m: Landmark; share: Share }) {
         className={cn(PLATE, 'absolute text-foreground tabular-nums', PLACE[LABEL_AT[side][lane]])}
       >
         <span className="sr-only">{label}: </span>
-        {capitalise(lane)} {small ? `${share.count} of ${share.total}` : percentText(share)}
+        {capitalise(lane)} {small ? `${share.count}/${share.total}` : percentText(share)}
       </span>
     </li>
   )

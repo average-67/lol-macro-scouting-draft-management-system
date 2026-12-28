@@ -56,7 +56,7 @@ export type Extra = {
 const asShare = (share: Share) => ({ share })
 const habit = (r: Share) => solid(r) && (100 * r.count) / r.total >= 20
 
-/** "12 of 20 games": every number with its sample. */
+/** "12/20 games": every number with its sample. */
 export const shareText = xOfN
 
 type Counted = { champion: string; rate: Share }[]

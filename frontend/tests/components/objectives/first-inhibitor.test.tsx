@@ -18,7 +18,7 @@ it('shows the lanes and gives no comparison for a side with few games', () => {
     />,
   )
   expect(screen.getByText(/Mid 60%/)).toBeTruthy()
-  expect(screen.getByText(/3 of 24 games/)).toBeTruthy()
+  expect(screen.getByText(/3\/24 games/)).toBeTruthy()
   expect(screen.getByText('1:01 earlier')).toBeTruthy()
   expect(screen.queryByText(/later/)).toBeNull()
 })

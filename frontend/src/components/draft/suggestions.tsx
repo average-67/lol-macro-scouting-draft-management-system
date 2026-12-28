@@ -50,7 +50,7 @@ export function Suggestions(props: SuggestionsProps) {
                 onClick={() => (x.champion === chosen ? onLock : onChoose)(x.champion)}
                 note={
                   <span className="text-caption leading-4 text-muted-foreground tabular-nums">
-                    {x.rate.count} of {x.rate.total}
+                    {x.rate.count}/{x.rate.total}
                   </span>
                 }
               />

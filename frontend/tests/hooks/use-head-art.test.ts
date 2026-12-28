@@ -46,8 +46,8 @@ beforeEach(() => {
 
 it('cuts the banner into the champions of the team, the most played on the right', () => {
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'Jinx, won 50% (5 of 10 games)',
-    'Ahri, won 50% (15 of 30 games)',
+    'Jinx, won 50% (5/10 games)',
+    'Ahri, won 50% (15/30 games)',
   ])
   art().onPick?.('Jinx')
   expect(search()).toEqual({ window: 'all', pick: 'Jinx' })
@@ -55,7 +55,7 @@ it('cuts the banner into the champions of the team, the most played on the right
 
 it('shows what each player plays on Players, and picks the player', () => {
   at.page = 'players'
-  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Wukong, won 50% (6 of 12 games)'])
+  expect(art().slices?.map((s) => s.tip)).toEqual(['P: Wukong, won 50% (6/12 games)'])
   art().onPick?.('P')
   expect(search()).toMatchObject({ player: 'P' })
 })
@@ -64,9 +64,9 @@ it('puts both teams side by side where a page is about both', () => {
   at.page = 'matchup'
   at.vs = 'b'
   expect(art().slices?.map((s) => s.tip)).toEqual([
-    'A: Jinx, won 50% (5 of 10 games)',
-    'A: Ahri, won 50% (15 of 30 games)',
-    'B: Wukong, won 50% (4 of 8 games)',
+    'A: Jinx, won 50% (5/10 games)',
+    'A: Ahri, won 50% (15/30 games)',
+    'B: Wukong, won 50% (4/8 games)',
   ])
   at.page = 'champions'
   expect(art().slices).toHaveLength(2)

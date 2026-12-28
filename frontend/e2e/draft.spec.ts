@@ -70,7 +70,7 @@ test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) =
   const effect = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
-  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+ of \d+.*Open/)
+  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+\/\d+.*Open/)
   await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()
@@ -86,7 +86,7 @@ test('replays a past series against our lists', async ({ page }) => {
   const block = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  await expect(block.getByText(/In our list: \d+% \(\d+ of \d+ bans and picks\)/)).toBeVisible()
+  await expect(block.getByText(/In our list: \d+% \(\d+\/\d+ bans and picks\)/)).toBeVisible()
   const miss = block.getByRole('button', { name: /, not in our list/ }).first()
   await miss.click()
   await expect(miss).toHaveAttribute('aria-pressed', 'true')

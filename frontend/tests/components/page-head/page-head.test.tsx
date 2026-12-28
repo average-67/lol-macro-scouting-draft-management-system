@@ -129,7 +129,7 @@ it('notes the fallback window and asks /habits in the window the answer used', (
     ),
   ).toBeTruthy()
   expect(state.habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
-  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12 of 20')
+  expect(screen.getByText('Games won').parentElement?.textContent).toContain('12/20')
 })
 
 it('fixed: reads its own window with no fallback note, and the KPIs follow it', () => {

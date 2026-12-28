@@ -43,7 +43,7 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
     note: `${aGame(o.dragon_share.dragons.count, o.vision.games.total)} of ${aGame(o.dragon_share.dragons.total, o.vision.games.total)} a game`,
     fmt: (v) => `${Math.round(v * 100)}%`,
     teamText: isSmall(o.dragon_share.dragons)
-      ? `${o.dragon_share.dragons.count} of ${o.dragon_share.dragons.total}`
+      ? `${o.dragon_share.dragons.count}/${o.dragon_share.dragons.total}`
       : undefined,
   },
   {

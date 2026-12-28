@@ -56,8 +56,8 @@ describe('what if we ban it', () => {
       <BanEffect champions={[stat('Jinx', [2, 8])]} gone={new Set()} name="T1" onBan={onBan} />,
     )
     const row = screen.getByRole('button', { name: /Jinx/ })
-    expect(row.textContent).toContain('2 of 8')
-    expect(row.textContent).toContain('6 of 10')
+    expect(row.textContent).toContain('2/8')
+    expect(row.textContent).toContain('6/10')
     row.click()
     expect(onBan).toHaveBeenCalledWith('Jinx')
   })

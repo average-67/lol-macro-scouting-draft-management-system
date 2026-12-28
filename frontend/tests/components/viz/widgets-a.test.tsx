@@ -8,7 +8,7 @@ const s = (count: number, total: number) => ({ count, total })
 
 describe('format', () => {
   it('prints x of n and flags small samples', () => {
-    expect(xOfN(s(12, 20))).toBe('12 of 20 games')
+    expect(xOfN(s(12, 20))).toBe('12/20 games')
     expect(isSmall(s(1, GREY_UNDER - 1))).toBe(true)
     expect(isSmall(s(1, GREY_UNDER))).toBe(false)
     expect(pct(s(1, 0))).toBe(0)
@@ -26,7 +26,7 @@ describe('RankedList', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/60% \(12 of 20 games\)/)).toBeTruthy()
+    expect(screen.getByText(/60% \(12\/20 games\)/)).toBeTruthy()
     expect(screen.getByText(/League 30% \(/)).toBeTruthy()
     expect(screen.getByText('mid · flex')).toBeTruthy()
     const items = screen.getAllByRole('listitem')
@@ -43,7 +43,7 @@ describe('PairedBars', () => {
         rows={[{ key: 'a', label: 'Ahri banned', with: s(3, 4), without: s(10, 16) }]}
       />,
     )
-    expect(screen.getByText(/^3 of 4 games$/)).toBeTruthy()
-    expect(screen.getByText(/63% \(10 of 16 games\)/)).toBeTruthy()
+    expect(screen.getByText(/^3\/4 games$/)).toBeTruthy()
+    expect(screen.getByText(/63% \(10\/16 games\)/)).toBeTruthy()
   })
 })

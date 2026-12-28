@@ -32,15 +32,16 @@ it('writes no percentage for fewer than 8 games', () => {
       <FearlessStrip rows={[{ champion: 'Jax', team: [one] } as never]} />
     </>,
   )
-  const titles = [...container.querySelectorAll('[title]')].map((e) => e.getAttribute('title'))
-  expect(container.textContent + titles.join()).not.toContain('%')
-  expect(container.textContent).toContain('1 of 1 game')
-  expect(shareText(one)).toBe('1 of 1 game')
+  const tips = [...container.querySelectorAll<HTMLElement>('[data-tip]')].map((e) => e.dataset.tip)
+  expect(tips.length).toBeGreaterThan(0)
+  expect(container.textContent + tips.join()).not.toContain('%')
+  expect(container.textContent).toContain('1/1 game')
+  expect(shareText(one)).toBe('1/1 game')
   const dragons = { dragons: one, league: { count: 50, total: 100 } }
   const [line] = macroLines({
     dragon_share: dragons,
     vision: { games: one },
     wards_cleared: {},
   } as never)
-  expect(line.teamText).toBe('1 of 1')
+  expect(line.teamText).toBe('1/1')
 })

@@ -55,7 +55,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
               <span className="xn">
                 {unitCount(o.lane_games)} in the role
                 {o.met.total > 0
-                  ? `, ${a.champion} behind in ${o.met.count} of ${o.met.total} meetings`
+                  ? `, ${a.champion} behind in ${o.met.count}/${o.met.total} meetings`
                   : ', never met'}
               </span>
             </li>
@@ -175,9 +175,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         <ChampionIcon name={o.champion} size={20} />
                         {o.champion} <span className="text-gold">+{o.edge_gold}</span>
                         <span className="xn">
-                          {o.met.total > 0
-                            ? `${o.met.count} of ${o.met.total} meetings`
-                            : 'never met'}
+                          {o.met.total > 0 ? `${o.met.count}/${o.met.total} meetings` : 'never met'}
                         </span>
                       </li>
                     ))}
