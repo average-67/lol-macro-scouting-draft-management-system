@@ -43,3 +43,10 @@ it.each([{ team: 'b' }, { opponent: 'c' }])('starts over for another team or opp
   rerender(<HistoryList team="a" title="Recent" {...next} />)
   expect(container.firstChild).not.toBe(card)
 })
+
+it('gives the record, and leaves it out where the page does not want it', () => {
+  const { rerender } = render(<HistoryList team="a" window="all" title="Recent" />)
+  expect(screen.getByText('Won 1 of 2 series')).toBeTruthy()
+  rerender(<HistoryList team="a" window="all" title="Recent" record={false} />)
+  expect(screen.queryByText(/^Won/)).toBeNull()
+})

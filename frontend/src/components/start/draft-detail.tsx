@@ -81,7 +81,7 @@ function BanBars({ bans }: { bans: ChampionStat[] }) {
 function PoolTable({ pool }: { pool: ChampionStat[] }) {
   return (
     <Block
-      className="mt-(--g)"
+      className="mt-(--g) not-print:[contain-intrinsic-block-size:auto_537px]"
       mark="crown"
       title="How deep is their champion pool?"
       lead="Most picked first."

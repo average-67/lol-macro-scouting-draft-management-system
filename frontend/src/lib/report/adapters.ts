@@ -182,7 +182,7 @@ function heldEntries(
   return [...new Map(held.map((x) => [x.subject || x.kind, x])).values()].map((x) => {
     const m = flagMeasure(x)
     const unit = m?.unit && (m.unit === '%' ? '%' : ` ${m.unit}`)
-    const label = flagLabel({ kind: x.kind, subject: null })
+    const label = flagLabel({ ...x, subject: null })
     return {
       key: `held:${x.kind}:${x.subject || ''}`,
       name: x.subject || label,
