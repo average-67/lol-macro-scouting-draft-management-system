@@ -43,11 +43,12 @@ function Start() {
   const teams = useTeamList()
   const name = teams.name(team)
   const series = matches.find((s) => s.key === open)
+  const cut = { window: h?.window.key, side, game_number: game }
   return (
     <>
       <header data-page-head className="flex flex-wrap items-center gap-4">
         <TeamBadge slug={team} tag={own?.tag ?? team.slice(0, 3)} className="size-14" />
-        <div className="min-w-0">
+        <div className="min-w-0 max-sm:flex-1">
           <h1 className="text-[length:calc(35px*var(--fs,1))] leading-none font-bold break-words">
             <Heading key={name} text={`Scouting ${name}`} />
           </h1>
@@ -82,8 +83,8 @@ function Start() {
                 <HeadWinter />
               </div>
             )}
-            <Overview h={h} team={team} className="md:col-span-2 xl:col-span-6" />
-            <GoldAt15 team={team} window={h.window.key} className="md:col-span-2 xl:col-span-3" />
+            <Overview h={h} team={team} side={side} className="md:col-span-2 xl:col-span-6" />
+            <GoldAt15 team={team} cut={cut} className="md:col-span-2 xl:col-span-3" />
             {series && (
               <Panel
                 title={`Against ${teams.name(series.opponent)}`}
@@ -94,7 +95,7 @@ function Start() {
               </Panel>
             )}
             <Champions h={h} team={team} className="md:col-span-2 xl:col-span-6" />
-            <Five team={team} window={h.window.key} className="md:col-span-2 xl:col-span-6" />
+            <Five team={team} cut={cut} className="md:col-span-2 xl:col-span-6" />
           </div>
           <div className="mt-(--g) grid gap-(--g)">
             <PickChip />

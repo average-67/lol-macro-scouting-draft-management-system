@@ -3,6 +3,7 @@ import {
   type ChampionStat,
   type FirstThing,
   type HabitsOut,
+  type PlayersParams,
   useObjectives,
   usePlayers,
 } from '@/api/generated'
@@ -17,11 +18,13 @@ import { BAD, type Bar, Bars, COLUMN, GOOD, Legend, Panel, Ring, StatTile, UNDER
 
 const lost = (s: Share): Share => ({ count: s.total - s.count, total: s.total })
 
+/** The filters of the page, as the endpoints take them. */
+type Cut = PlayersParams
 type OverviewProps = { h: HabitsOut; team: string; className?: string }
 
 /** How often they win: games in the ring, sides and first objectives in the tiles. */
-export function Overview({ h, team, className }: OverviewProps) {
-  const o = ok(useObjectives(team, { window: h.window.key }).data)
+export function Overview({ h, team, side, className }: OverviewProps & Pick<Cut, 'side'>) {
+  const o = ok(useObjectives(team, { window: h.window.key, side }).data)
   const first = (kind: FirstThing) => o?.first_takes.find((t) => t.first === kind)?.took
   const { games, blue, red } = h.record
   const tiles = [
@@ -35,25 +38,29 @@ export function Overview({ h, team, className }: OverviewProps) {
     ['Mid tower', o?.turrets.find((t) => t.turret === 'mid1')?.took, 'games'],
   ] as const
   return (
-    <Panel title="How often they win" aside={`${h.games} games`} className={className}>
+    <Panel title="How often they win" aside={`${games.total} games`} className={className}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 max-sm:justify-center">
         <Ring share={games} label="Games won" unit="games" />
         <dl className="grid min-w-0 flex-1 basis-60 grid-cols-2 gap-2">
           <StatTile label="Won" share={games} unit="games" tone={GOOD} />
           <StatTile label="Lost" share={lost(games)} unit="games" tone={BAD} />
-          <StatTile
-            label="Won on blue"
-            share={blue}
-            league={h.record.league_blue}
-            unit="games"
-            tone="border-rift-blue from-rift-blue/20"
-          />
-          <StatTile
-            label="Won on red"
-            share={red}
-            unit="games"
-            tone="border-rift-red from-rift-red/20"
-          />
+          {live(blue) && (
+            <StatTile
+              label="Won on blue"
+              share={blue}
+              league={h.record.league_blue}
+              unit="games"
+              tone="border-rift-blue from-rift-blue/20"
+            />
+          )}
+          {live(red) && (
+            <StatTile
+              label="Won on red"
+              share={red}
+              unit="games"
+              tone="border-rift-red from-rift-red/20"
+            />
+          )}
         </dl>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -114,11 +121,11 @@ export function Champions({ h, team, className }: OverviewProps) {
   )
 }
 
-type TeamProps = { team: string; window: string; className?: string }
+type TeamProps = { team: string; cut: Cut; className?: string }
 
 /** The five as pictures: each on the champion they play most. */
-export function Five({ team, window, className }: TeamProps) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+export function Five({ team, cut, className }: TeamProps) {
+  const players = ok(usePlayers(team, cut).data)?.players ?? []
   const each = players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
   if (each.length === 0) return null
   return (
@@ -163,11 +170,10 @@ export function Five({ team, window, className }: TeamProps) {
 }
 
 const FULL = 12 // px kept free at the end of a bar
-type LaneProps = TeamProps
 
 /** Gold against the lane opponent at 15 minutes: to the right is ahead. */
-export function GoldAt15({ team, window, className }: LaneProps) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+export function GoldAt15({ team, cut, className }: TeamProps) {
+  const players = ok(usePlayers(team, cut).data)?.players ?? []
   const rows = players.flatMap((p) => {
     const t = p.traits?.find((x) => x.trait === 'gold_diff_15')
     return t ? [{ p, t }] : []
