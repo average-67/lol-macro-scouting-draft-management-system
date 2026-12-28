@@ -66,7 +66,7 @@ export function LeaguePresence({ team }: { team: string }) {
             label: c.champion,
             icon: <ChampionIcon name={c.champion} size={24} />,
             share: games(c.picked),
-            tags: [`banned in ${c.banned} of ${unitCount(p.games)}`],
+            tags: [`banned in ${c.banned}/${unitCount(p.games)}`],
           }))}
         />
       )}

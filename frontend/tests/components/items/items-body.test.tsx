@@ -51,7 +51,7 @@ it('a picked item names its builders, the most often first, and is marked everyw
   state.search = { item: 'Eclipse' }
   render(<ItemsBody i={items} />)
   expect(text()).toMatch(
-    /B builds Eclipse first.*50% \(20 of 40 games\).*A builds Eclipse in the first two.*25% \(10 of 40 games\)/,
+    /B builds Eclipse first.*50% \(20\/40 games\).*A builds Eclipse in the first two.*25% \(10\/40 games\)/,
   )
   for (const b of screen.getAllByRole('button', { name: 'Eclipse' }))
     expect(b.getAttribute('aria-pressed')).toBe('true')

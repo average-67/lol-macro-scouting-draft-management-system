@@ -29,8 +29,7 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
                   <td key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>
                     {p.games[g] ? (
                       <span className="tabular-nums">
-                        {p.games[g].count} of {p.games[g].total}{' '}
-                        <span className="xn">picks open</span>
+                        {p.games[g].count}/{p.games[g].total} <span className="xn">picks open</span>
                       </span>
                     ) : (
                       '–'

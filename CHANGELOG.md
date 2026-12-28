@@ -61,6 +61,7 @@ Generated from the commit history with [git-cliff](https://git-cliff.org): `uvx 
 - **frontend:** A snowman with one look per visit and finer things in his hand (#158) (with Claude Code)
 - **draft:** A draft room that works like the pick phase of the game (#159) (with Claude Code)
 - **frontend:** Counts no longer open a list of games (#162) (with Junie (Junie Lite, read-only review))
+- **frontend:** Counts read 12/20, right behind the percent (#163) (with Junie (Junie Lite, read-only review))
 
 ### Fixes
 

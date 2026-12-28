@@ -22,7 +22,7 @@ describe('Kpi', () => {
 
   it('spells out x of n and keeps the few-games line', () => {
     const { container } = render(<Kpi label="Dragons" rate={rate(2, 5)} />)
-    expect(container.textContent).toContain('2 of 5 games')
+    expect(container.textContent).toContain('2/5 games')
     expect(container.textContent).toContain('Few games: no verdict')
     expect(container.textContent).not.toContain('no verdict.')
   })

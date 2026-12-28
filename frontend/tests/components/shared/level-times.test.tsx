@@ -35,5 +35,5 @@ it('says earlier or later only with enough games and a league clock', () => {
   expect(screen.getByText('0:04 earlier')).toBeTruthy()
   expect(screen.queryByText(/later/)).toBeNull()
   expect(screen.getByText('League —,')).toBeTruthy()
-  expect(screen.getByText('5 of 22 games')).toBeTruthy()
+  expect(screen.getByText('5/22 games')).toBeTruthy()
 })

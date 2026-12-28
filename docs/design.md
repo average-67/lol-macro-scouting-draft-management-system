@@ -49,7 +49,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 
 | Token | Size | Use |
 | -- | -- | -- |
-| `text-caption`, `text-label` | 13 px | labels, the `x of n` sample size |
+| `text-caption`, `text-label` | 13 px | labels, the `x/n` sample size |
 | `text-body` | 14 px | sentences |
 | `text-section` | 16 px | card titles |
 | `text-kpi`, `text-answer` | 28 px | one headline number |
@@ -57,7 +57,7 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 
 The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
 
-Numbers are tabular. Every number shown to coaches carries its sample (`60% (12 of 20 games)`).
+Numbers are tabular. Every number shown to coaches carries its sample (`60% (12/20 games)`).
 
 ## Space, corners, borders
 
@@ -108,7 +108,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Past series are pictures and result bars, never a long list: five cards on Start and Head to head (`SeriesCards`).
 - The match report is tiles with pictures: champion art, items and the map. A picture with a corner sign is a ban. A section with nothing in it is not drawn.
 - The report opens as the full sheet; One page and Draft are ready layouts (`lib/report/layouts.ts`) that keep the coach's own blocks and texts. One page fits one A4 page. The paper is light or dark, and its marks and bars take the app's colour or one of five that read at 4.5 to 1 on both papers.
-- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146 of 310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. Short `x/n` stays only on map badges.
+- One number format: the percent first and the count behind it in the muted small style of `Share` (`47% (146/310 kills)`; in a tile `ShareStack` puts the count under it). Under 8 cases only the count is shown. "x of n" stays only in full sentences and places such as "rank 2 of 20".
 - No bare totals: a page says how often, or how many a game, never how many in the whole season.
 - A row that reacts to the pointer must be clickable; otherwise it does not react.
 - The sidebar holds one match card with the opponent, which opens the chooser. Its groups are Highlighted, Team, On the map and Next opponent. Nav items are one line; only the current item gets its icon tile.
@@ -142,7 +142,7 @@ The app is Lookout. The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMa
 
 - Every card is a `Block` and reads in one order: a mark, the question, one short line on what to do or how to read it (`lead`), the controls, the picture. The longer reading sits behind the title and its small `i`.
 - Every number answers the pointer and the keyboard: `data-tip` (text from `lib/stats/tip.ts`) names it, says how many games it counts and how far it is from the league. `TipLayer` draws the one bubble for all of them; no native `title`.
-- A share (x of n) is a `BarList`: a bar from zero with the league as a line. Any other measure is a `GapList`: the league in the middle, the bar to the side they lean.
+- A share (x/n) is a `BarList`: a bar from zero with the league as a line. Any other measure is a `GapList`: the league in the middle, the bar to the side they lean.
 - A control shows its name: `Seg` prints its label ("Show", "Side", "When").
 - The league is one thin line on the bar, named once, on the first bar that has it. No second bar, ring or colour for it.
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.

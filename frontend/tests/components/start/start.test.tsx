@@ -29,7 +29,7 @@ describe('Start', () => {
     render(<RepeatsList h={h} />)
     const picks = screen.getByRole('list', { name: 'Picks that repeat' })
     expect(within(picks).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(picks).getByText('12 of 20')).toBeTruthy()
+    expect(within(picks).getByText('12/20')).toBeTruthy()
     expect(within(picks).queryByText('Vi')).toBeNull()
   })
   it('leaves what the repeats card says out of the champion cards', () => {

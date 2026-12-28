@@ -26,8 +26,8 @@ it('reads the record of the window it is given as percent and x of n', () => {
   render(<TeamKpis team="cloud9-kia" window="2026" />)
   expect(habits).toHaveBeenCalledWith('cloud9-kia', { window: '2026' })
   const won = screen.getByText('Games won').parentElement!
-  expect(won.querySelector('dd')?.textContent).toBe('60%12 of 20')
-  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7 of 10')
+  expect(won.querySelector('dd')?.textContent).toBe('60%12/20')
+  expect(screen.getByText('Won on blue').parentElement?.textContent).toContain('7/10')
   expect(screen.queryByText('Won on red')).toBeNull()
 })
 
