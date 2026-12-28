@@ -14,6 +14,9 @@ export type Sides = {
   name: (slug: string) => string
   onUs: (slug: string) => void
   onThem: (slug: string) => void
+  /** they take their steps from our lists */
+  auto?: boolean
+  onAuto?: (auto: boolean) => void
 }
 
 function Pair({ label, children }: { label: string; children: ReactNode }) {

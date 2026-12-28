@@ -87,6 +87,17 @@ export function undo(games: Game[]) {
   return games
 }
 
+/** Takes back our last step, with the steps the other team answered it with. */
+export function undoOurs(games: Game[], us: string) {
+  let left = games
+  let last: ActionIn | undefined
+  do {
+    last = left[left.length - 1].actions.at(-1)
+    left = undo(left)
+  } while (last && last.team !== us)
+  return left
+}
+
 export const loserOf = (g: Game) => (g.winner ? (g.winner === g.blue ? g.red : g.blue) : undefined)
 
 export function nextGame(games: Game[]) {

@@ -40,6 +40,13 @@ it('keeps the map controls in the URL, and drops defaults and unknown values', (
   expect(searchFor('maps', { kind: 'gold', view: 1, phase: 'toString' })).toEqual({})
 })
 
+it('keeps an opponent that drafts itself on Draft, and the past series on the forecast page', () => {
+  const all = { vs: 'b', auto: 'true', series: 's1' }
+  expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true })
+  expect(searchFor('draft', { auto: 'no' })).toEqual({})
+  expect(searchFor('forecast', all)).toEqual({ vs: 'b', series: 's1' })
+})
+
 it('drops team from an old query', () => {
   expect(dropTeam({ team: 'a', window: 'all' })).toEqual({ window: 'all' })
 })

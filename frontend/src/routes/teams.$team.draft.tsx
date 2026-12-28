@@ -37,6 +37,9 @@ function DraftHelper() {
       rememberMyTeam(vs)
       navigate({ to: '.', search: { ...search, vs } })
     },
+    auto: search.auto,
+    onAuto: (auto) =>
+      navigate({ to: '.', search: { ...search, auto: auto || undefined }, replace: true }),
   }
   if (!them)
     return (

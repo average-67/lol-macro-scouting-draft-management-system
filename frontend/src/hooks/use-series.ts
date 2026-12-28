@@ -13,6 +13,7 @@ import {
   patchCurrent,
   type Roles,
   undo,
+  undoOurs,
   withLaneRoles,
 } from '@/lib/draft/series'
 
@@ -100,6 +101,10 @@ export function useSeries(us: string, them: string) {
     },
     undo: () => {
       setGames(undo)
+      setView(null)
+    },
+    undoOurs: () => {
+      setGames((g) => undoOurs(g, us))
       setView(null)
     },
     nextGame: () => {
