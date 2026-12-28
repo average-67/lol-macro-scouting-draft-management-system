@@ -1,15 +1,16 @@
 import { type AccuracyRow, useChampions, useForecastRoute, useLines } from '@/api/generated'
+import { Hero, Waiting } from '@/components/dash/hero'
 import type { Call } from '@/components/shared/call-cards'
 import { Holds } from '@/components/shared/holds'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamList } from '@/hooks/use-teams'
 import { planCalls } from '@/lib/draft/plan-calls'
+import { splashOf } from '@/lib/game/head-art'
 import { teamTarget } from '@/lib/nav/nav'
 import { once } from '@/lib/query/query'
 import { ok } from '@/lib/query/api'
 import { percentOf, percentText, xOfN } from '@/lib/stats/shapes'
-import { AnswerBlock } from './answer-block'
 import { stripes } from './stripes'
 import { useUs } from './use-us'
 
@@ -46,7 +47,9 @@ function Plan({ them, us, window }: PlanProps) {
   const champions = ok(useChampions(once).data)
   const list = useAccuracyRow('ban_in_list')
   if (theirs.isPending || ours.isPending || lines.isPending)
-    return <Skeleton role="status" aria-label="Loading" className="h-272 md:h-130" />
+    return (
+      <Skeleton role="status" aria-label="Loading" className="h-120 md:col-span-2 xl:col-span-9" />
+    )
   const { expect, ban, ready } = planCalls(
     ok(theirs.data)?.bans ?? [],
     ok(ours.data)?.bans ?? [],
@@ -108,23 +111,36 @@ function Plan({ them, us, window }: PlanProps) {
         },
       ],
     })
+  const [first] = calls
+  const rest = calls.filter((c) => c !== first && c.calls[0].id !== 'ban')
+  const lead = ban?.champion ?? expect[0]
+  const icon = champions?.find((c) => c.name === lead)?.icon
   return (
-    <AnswerBlock
-      mark="crown"
-      title={`How should ${name(us)} draft against ${name(them)}?`}
-      lead="From both teams' latest drafts."
-      sub="Names to expect and names to have ready, not a promise: the badge on a card opens its test on later games."
-      calls={calls}
-      plan={{
-        label: `Draft against ${name(them)}`,
-        to: teamTarget(us, 'draft', { vs: them, auto: true }),
-      }}
-      forecast={teamTarget(them, 'forecast', { vs: us })}
-    >
-      Expect {name(them)} to ban {listed(expect.slice(0, NAMED))}.{ban && ` Ban ${ban.champion}`}
-      {ready &&
-        `${ban ? ', and have' : ' Have'} ${ready.champion} ready for ${ready.line.in_pool_of}`}
-      {(ban || ready) && '.'}
-    </AnswerBlock>
+    <>
+      <Hero
+        className="md:col-span-2 xl:col-span-6"
+        title={`How should ${name(us)} draft against ${name(them)}?`}
+        name={ban ? `Ban ${lead}` : lead}
+        note={
+          ban
+            ? `${ban.in_pool_of ? `${ban.in_pool_of} plays it` : 'They may leave it open'}: ${percentText(ban.rate)} (${xOfN(ban.rate)})`
+            : 'The name they ban most'
+        }
+        test={<Holds kind="ban_in_list" />}
+        ground={icon ? splashOf(icon) : ''}
+        plan={{ label: 'Try the draft', to: teamTarget(us, 'draft', { vs: them, auto: true }) }}
+        forecast={teamTarget(them, 'forecast', { vs: us })}
+      >
+        Expect {name(them)} to ban {listed(expect.slice(0, NAMED))}.{ban && ` Ban ${ban.champion}`}
+        {ready &&
+          `${ban ? ', and have' : ' Have'} ${ready.champion} ready for ${ready.line.in_pool_of}`}
+        {(ban || ready) && '.'}
+      </Hero>
+      <div className="grid gap-4 md:col-span-2 md:auto-cols-fr md:grid-flow-col xl:col-span-3 xl:grid-flow-row">
+        {[first, ...rest].map((c, i) => (
+          <Waiting key={c.name} name={c.name} call={c.calls[0]} tint={i ? 'gold' : 'violet'} />
+        ))}
+      </div>
+    </>
   )
 }
