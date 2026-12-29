@@ -8,6 +8,7 @@ import { greyClass } from '@/lib/stats/count'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
+import { DotLine } from '@/components/shared/bars'
 
 const MINUTE = 60
 
@@ -20,7 +21,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
     return <p className="text-muted-foreground">Too few games to time a first item.</p>
   const from = Math.floor(Math.min(...clocks) / MINUTE - 0.5)
   const to = Math.ceil(Math.max(...clocks) / MINUTE + 0.5)
-  const at = (seconds: number) => `${(100 * (seconds / MINUTE - from)) / (to - from)}%`
+  const at = (seconds: number) => (100 * (seconds / MINUTE - from)) / (to - from)
   const minutes = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   return (
     <>
@@ -37,7 +38,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                       'absolute -translate-x-1/2 text-caption text-faint',
                       i % (to - from) && '@max-[54rem]:hidden',
                     )}
-                    style={{ left: at(m * MINUTE) }}
+                    style={{ left: `${at(m * MINUTE)}%` }}
                   >
                     {m}:00
                   </span>
@@ -74,18 +75,14 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
                 </span>
               </td>
               <td className="px-6">
-                <span aria-hidden className="relative block h-3 rounded-full bg-track">
-                  {p.league_first_item_clock_s !== null && (
-                    <span
-                      className="absolute -inset-y-1 w-0.5 bg-foreground"
-                      style={{ left: at(p.league_first_item_clock_s) }}
-                    />
-                  )}
-                  <span
-                    className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-1"
-                    style={{ left: at(p.first_item_clock_s!) }}
-                  />
-                </span>
+                <DotLine
+                  at={at(p.first_item_clock_s!)}
+                  line={
+                    p.league_first_item_clock_s === null
+                      ? undefined
+                      : at(p.league_first_item_clock_s)
+                  }
+                />
               </td>
               <td>
                 <span className="font-medium">{clock(p.first_item_clock_s)}</span>{' '}

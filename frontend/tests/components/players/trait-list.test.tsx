@@ -44,9 +44,7 @@ describe('rankPos and groups', () => {
         traits={[trait({ trait: 'xp_diff_10', value: 120, played: { count: 3, total: 5 } })]}
       />,
     )
-    const strip = screen.getByRole('img', {
-      name: 'Experience lead at 10:00: rank 2 of 20 in the role',
-    })
+    const strip = screen.getByText('Experience lead at 10:00: rank 2 of 20 in the role')
     expect(strip.parentElement!.className).toContain('text-muted-foreground')
     expect(strip.parentElement!.textContent).toContain('+120')
   })

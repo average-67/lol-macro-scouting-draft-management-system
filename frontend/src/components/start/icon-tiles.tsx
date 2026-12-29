@@ -1,8 +1,9 @@
 import type { HistoryHow, Share } from '@/api/generated'
+import { Track } from '@/components/shared/bars'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { ShareStack } from '@/components/shared/share'
 import { greyClass } from '@/lib/stats/count'
-import { isSmall, pct } from '@/lib/stats/shapes'
+import { isSmall, live, pct } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
@@ -21,28 +22,6 @@ const VERB: Record<Tile['how'], string> = {
   banned_against: 'Banned against them',
 }
 
-/** The share's own bar: team fill, league tick. Under 8 games it is greyed by the tile. */
-export function TileBar({
-  share,
-  league,
-  tone,
-}: Pick<Tile, 'share' | 'league'> & { tone: string }) {
-  return (
-    <span aria-hidden className="relative block h-1.5 w-full rounded-full bg-track">
-      <span
-        className={cn('absolute inset-y-0 left-0 rounded-full', tone)}
-        style={{ width: `${pct(share)}%` }}
-      />
-      {league && league.total > 0 && (
-        <span
-          className="absolute -inset-y-0.5 w-0.5 bg-foreground"
-          style={{ left: `${pct(league)}%` }}
-        />
-      )}
-    </span>
-  )
-}
-
 function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
   return (
     <li
@@ -58,7 +37,12 @@ function ChampionTile({ t, tone }: { t: Tile; tone: string }) {
       )}
     >
       <PickIcon kind="champion" name={t.champion} size={40} />
-      <TileBar share={t.share} league={t.league} tone={tone} />
+      <Track
+        share={t.share}
+        line={t.league && live(t.league) ? pct(t.league) : undefined}
+        fill={tone}
+        className="h-1.5 w-full"
+      />
       <ShareStack share={t.share} />
       <span className="max-w-full truncate text-caption text-muted-foreground">{t.champion}</span>
     </li>

@@ -9,7 +9,7 @@ import { PickIcon } from '@/components/shared/pick-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePick } from '@/hooks/use-pick'
 import { ok } from '@/lib/query/api'
-import { pct } from '@/lib/stats/shapes'
+import { Track } from '@/components/shared/bars'
 
 type Slugs = { team: string; opponent: string }
 
@@ -37,15 +37,7 @@ function LineList({ lines, owner }: LineListProps) {
               <div className="flex flex-wrap items-center gap-x-2.5">
                 <PickIcon kind="champion" name={l.champion} banned />
                 <span className="w-20 shrink-0 font-medium @max-md:flex-1">{l.champion}</span>
-                <span
-                  className="h-2 min-w-8 flex-1 rounded-full bg-track @max-md:hidden"
-                  aria-hidden
-                >
-                  <span
-                    className={`block h-full rounded-full bg-primary ${l.rate.total < 8 ? 'opacity-45' : ''}`}
-                    style={{ width: `${pct(l.rate)}%` }}
-                  />
-                </span>
+                <Track share={l.rate} className="min-w-8 flex-1 @max-md:hidden" />
                 <Share share={l.rate} compact unit="games" percent />
                 <span className="w-28 text-right @max-md:w-auto text-muted-foreground">
                   {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}

@@ -4,6 +4,7 @@ import { greyClass } from '@/lib/stats/count'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
+import { DotLine } from '@/components/shared/bars'
 
 type Look = { label: string; unit: string; digits: number; scale?: number; signed?: boolean }
 
@@ -48,20 +49,10 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
       className={cn('row-live -m-1 min-w-0 rounded-sm p-1', greyClass(t.played))}
     >
       {label && <span>{label}</span>}
-      <span
-        role="img"
-        aria-label={`${look.label}: rank ${t.rank} of ${t.ranked} in the role`}
-        className="relative mx-1.5 my-2.5 block h-0.5 rounded-full bg-track"
-      >
-        <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
-        <span
-          className={cn(
-            'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full',
-            isSmall(t.played) ? 'bg-faint' : 'bg-primary',
-          )}
-          style={{ left: `${rankPos(t)}%` }}
-        />
+      <span className="sr-only">
+        {look.label}: rank {t.rank} of {t.ranked} in the role
       </span>
+      <DotLine at={rankPos(t)} line={50} faded={isSmall(t.played)} />
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium tabular-nums">{text(t.value)}</span>
         {t.ranked >= 8 && atEdge(t) && <Holds kind={t.kind} />}

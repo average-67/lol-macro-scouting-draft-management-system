@@ -5,6 +5,7 @@ import { tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { Holds } from './holds'
+import { DotLine } from './bars'
 
 const LEVELS = [
   { level: 6, kind: 'level_6' },
@@ -36,26 +37,11 @@ function Cell({ level, at, who }: { level: number; at?: LevelClock; who: string 
       className={cn('row-live -m-1 min-w-0 rounded-sm p-1', small && 'text-muted-foreground')}
     >
       <span className="sr-only">Level {level}: </span>
-      <span aria-hidden className="relative mx-1.5 my-2 block h-0.5 rounded-full bg-track">
-        {at?.league_clock_s != null && (
-          <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
-        )}
-        {both && (
-          <>
-            <span
-              className={cn('absolute inset-y-0', small ? 'bg-faint' : 'bg-primary')}
-              style={{ left: `${Math.min(50, pos)}%`, width: `${Math.abs(pos - 50)}%` }}
-            />
-            <span
-              className={cn(
-                'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full',
-                small ? 'bg-faint' : 'bg-primary',
-              )}
-              style={{ left: `${pos}%` }}
-            />
-          </>
-        )}
-      </span>
+      <DotLine
+        at={both ? pos : undefined}
+        line={at?.league_clock_s == null ? undefined : 50}
+        faded={small}
+      />
       <div className="font-medium tabular-nums">{clock(at?.clock_s)}</div>
       {!small && <div>{clockGap(at.clock_s, at.league_clock_s)}</div>}
       <div className="text-caption text-muted-foreground tabular-nums">
