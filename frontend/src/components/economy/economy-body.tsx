@@ -1,11 +1,10 @@
 import type { EconomyOut } from '@/api/generated'
+import { GapChart } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { Share } from '@/components/shared/share'
-import { VerdictLines } from '@/components/shared/verdict-lines'
-import { CheckpointLine } from '@/components/viz/checkpoint-line'
 import { GREY_UNDER, isSmall, solid, percent, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
@@ -20,31 +19,32 @@ function verdictLines({ gd15 }: EconomyOut) {
       rest: (
         <>
           Mean gold lead at 15:00{' '}
-          <span className="font-medium text-gold">{gold(gd15.gold_at_15)}</span>, against a league
-          mean of 0. <Share share={gd15.ahead_in} unit="games" percent />
+          <span className="font-medium text-foreground">{gold(gd15.gold_at_15)}</span>, the league
+          0. Ahead in <Share share={gd15.ahead_in} unit="games" percent />.
         </>
       ),
     })
   return items
 }
 
-function Ladder({ ladder }: { ladder: EconomyOut['ladder'] }) {
-  const rows = ladder.filter((l) => l.gold_diff !== null && l.league_gold_diff !== null)
-  return (
-    <>
-      <CheckpointLine
-        unit=""
-        team={rows.map((l) => ({
-          minute: l.minute,
-          label: '',
-          value: Math.round(l.gold_diff!),
-          sample: l.games,
-        }))}
-        league={rows.map((l) => ({ minute: l.minute, value: Math.round(l.league_gold_diff!) }))}
-      />
-    </>
-  )
-}
+const goldSteps = (ladder: EconomyOut['ladder']) =>
+  ladder.flatMap((l) => {
+    if (l.gold_diff === null || l.league_gold_diff === null) return []
+    const own = Math.round(l.gold_diff)
+    const league = Math.round(l.league_gold_diff)
+    const amount = String(l.games.count)
+    return [
+      {
+        key: String(l.minute),
+        label: `${l.minute} min`,
+        gap: own - league,
+        text: gold(league === 0 ? own : own - league),
+        amount,
+        few: l.games.count < GREY_UNDER,
+        tip: tip(`${l.minute} min: ${gold(own)} gold`, gapLine(own, league, String), xOfN(l.games)),
+      },
+    ]
+  })
 
 const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
   roles.flatMap((r) =>
@@ -165,10 +165,17 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
           mark="gold"
           title="How does their gold lead grow?"
           aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-          lead="Solid: them. Dashed: the league. Point at a dot for its games."
+          lead="Dot above the line: ahead. Point at a dot for its games."
           sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
         >
-          <Ladder ladder={e.ladder} />
+          <GapChart
+            names={['Them', 'League']}
+            steps={goldSteps(e.ladder)}
+            least={400}
+            caption={`Games with a value, of ${e.ladder[0].games.total}`}
+            axis="Minute of the game"
+            few="games"
+          />
         </Block>
       )}
       {extra.length > 0 && (
@@ -210,12 +217,10 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
 }
 
 export function EconomyBody({ e }: { e: EconomyOut }) {
+  const [line, ...more] = verdictLines(e)
   return (
     <>
-      <VerdictLines
-        lines={verdictLines(e)}
-        empty="Too few games for a verdict on their early gold."
-      />
+      <Verdict line={line} more={more} empty="Too few games for a verdict on their early gold." />
       <EconomyBlocks e={e} />
     </>
   )

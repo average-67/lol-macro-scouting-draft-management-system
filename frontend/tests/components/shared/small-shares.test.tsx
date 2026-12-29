@@ -3,10 +3,10 @@ import { expect, it, vi } from 'vitest'
 import { FearlessStrip } from '@/components/draft/draft-calls'
 import { macroLines } from '@/components/objectives/objective-data'
 import { FirstsBySide } from '@/components/objectives/first-sides'
-import { Kpi } from '@/components/shared/viz'
-import { IconTiles } from '@/components/start/icon-tiles'
-import { PairedBars } from '@/components/viz/paired-bars'
-import { RankedList } from '@/components/viz/ranked-list'
+import { BarList, PairBars } from '@/components/shared/bars'
+import { IconShares } from '@/components/shared/icon-shares'
+import { championShare } from '@/components/start/champion-share'
+import { Stat } from '@/components/shared/stat'
 import { shareText } from '@/lib/stats/shapes'
 
 vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
@@ -17,9 +17,13 @@ it('writes no percentage for fewer than 8 games', () => {
   const one = { count: 1, total: 1 }
   const { container } = render(
     <>
-      <Kpi label="Won" rate={one} />
-      <RankedList label="r" items={[{ key: 'a', label: 'A', share: one, league: one }]} />
-      <PairedBars label="p" rows={[{ key: 'a', label: 'A', with: one, without: one }]} />
+      <Stat label="Won" share={one} league={one} />
+      <BarList unit="games" items={[{ key: 'a', label: 'A', share: one, ref: one }]} />
+      <PairBars
+        names={['Us', 'Them']}
+        unit="games"
+        items={[{ key: 'a', label: 'A', a: one, b: one }]}
+      />
       <FirstsBySide
         firsts={[
           {
@@ -28,7 +32,10 @@ it('writes no percentage for fewer than 8 games', () => {
           },
         ]}
       />
-      <IconTiles label="i" items={[{ champion: 'Jax', share: one, league: one, how: 'picked' }]} />
+      <IconShares
+        label="i"
+        items={[championShare({ champion: 'Jax', share: one, league: one, how: 'picked' })]}
+      />
       <FearlessStrip rows={[{ champion: 'Jax', team: [one] } as never]} />
     </>,
   )

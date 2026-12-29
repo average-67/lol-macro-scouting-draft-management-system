@@ -60,8 +60,8 @@ export const RiftMap = ({ skip, className, children }: RiftMapProps) => (
       className="size-full opacity-60 saturate-50 [[data-theme=light]_&]:opacity-40"
     />
     <Landmarks skip={skip} />
-    <span className={cn(PLATE, 'absolute bottom-1.5 left-1.5', SIDES.blue)}>Their base</span>
-    <span className={cn(PLATE, 'absolute top-1.5 right-1.5', SIDES.red)}>Enemy base</span>
+    <span className={cn(PLATE, 'absolute bottom-0 left-0', SIDES.blue)}>Their base</span>
+    <span className={cn(PLATE, 'absolute top-0 right-0', SIDES.red)}>Enemy base</span>
     {children}
   </div>
 )

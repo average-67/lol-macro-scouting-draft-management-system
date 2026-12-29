@@ -1,6 +1,7 @@
 import type { ChampionCount } from '@/api/generated'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { usePick } from '@/hooks/use-pick'
+import { SubHead } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
 import { shareTip } from '@/lib/stats/tip'
@@ -9,7 +10,7 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
   const { pick } = usePick()
   return (
     <div>
-      <h3 className="mb-1 text-label text-muted-foreground">{title}</h3>
+      <SubHead>{title}</SubHead>
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Too few games to show in this window.</p>
       ) : (

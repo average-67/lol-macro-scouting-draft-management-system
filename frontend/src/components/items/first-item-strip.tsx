@@ -1,119 +1,90 @@
 import type { PlayerItems } from '@/api/generated'
+import { BarList } from '@/components/shared/bars'
 import { Holds } from '@/components/shared/holds'
+import { Note, SubHead } from '@/components/shared/layout'
+import { LEAGUE_DOT } from '@/components/shared/legend'
 import { PlayerFlag } from '@/components/shared/player-flag'
+import { Against } from '@/components/shared/row'
 import { Share } from '@/components/shared/share'
-import { Table } from '@/components/ui/table'
-import { xOfN } from '@/lib/stats/shapes'
-import { greyClass } from '@/lib/stats/count'
+import { TimeDots } from '@/components/shared/time-dots'
+import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
-import { clock, clockGap } from '@/lib/text/format'
-import { cn } from '@/lib/utils'
+import { capitalise, clock, clockGap } from '@/lib/text/format'
 
-const MINUTE = 60
+const MARKS = [
+  { key: 'player', name: 'Player', look: 'bg-bar' },
+  { key: 'league', name: 'League, same role', look: LEAGUE_DOT },
+]
+
+const nameOf = (p: PlayerItems) => (
+  <span className="font-medium">
+    <PlayerFlag handle={p.name} />
+    {p.name}
+  </span>
+)
+
+const rowTip = (p: PlayerItems) =>
+  tip(
+    `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
+    p.league_first_item_clock_s !== null &&
+      `${clockGap(p.first_item_clock_s, p.league_first_item_clock_s)}, league ${clock(p.league_first_item_clock_s)}`,
+    xOfN(p.first_item_games),
+    `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
+    againstLine(p.first_item_by_12, p.league_first_item_by_12),
+  )
 
 export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
   const timed = players.filter((p) => p.first_item_clock_s !== null)
-  const clocks = timed.flatMap((p) =>
-    [p.first_item_clock_s!, p.league_first_item_clock_s ?? []].flat(),
-  )
-  if (clocks.length === 0)
-    return <p className="text-muted-foreground">Too few games to time a first item.</p>
-  const from = Math.floor(Math.min(...clocks) / MINUTE - 0.5)
-  const to = Math.ceil(Math.max(...clocks) / MINUTE + 0.5)
-  const at = (seconds: number) => `${(100 * (seconds / MINUTE - from)) / (to - from)}%`
-  const minutes = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  if (timed.length === 0) return <Note>Too few games to time a first item.</Note>
   return (
-    <>
-      <Table label="First item times" className="min-w-[760px]">
-        <thead>
-          <tr>
-            <th className="w-36">Player</th>
-            <th className="px-6 font-normal">
-              <span className="relative block h-4">
-                {minutes.map((m, i) => (
-                  <span
-                    key={m}
-                    className={cn(
-                      'absolute -translate-x-1/2 text-caption text-faint',
-                      i % (to - from) && 'max-xl:hidden',
-                    )}
-                    style={{ left: at(m * MINUTE) }}
-                  >
-                    {m}:00
-                  </span>
-                ))}
-              </span>
-            </th>
-            <th className="w-48">Usual time</th>
-            <th className="w-52">
-              Done by 12:00 <Holds kind="first_item_by_12" />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {timed.map((p) => (
-            <tr
-              key={`${p.role}-${p.name}`}
-              data-tip={tip(
-                `${p.name}: first item at ${clock(p.first_item_clock_s)}`,
-                p.league_first_item_clock_s !== null &&
-                  `${clockGap(p.first_item_clock_s, p.league_first_item_clock_s)}, league ${clock(p.league_first_item_clock_s)}`,
-                xOfN(p.first_item_games),
-                `Done by 12:00: ${gamesLine(p.first_item_by_12)}`,
-                againstLine(p.first_item_by_12, p.league_first_item_by_12),
-              )}
-              className={cn('row-live', greyClass(p.first_item_games))}
-            >
-              <td>
-                <span className="block font-medium">
-                  <PlayerFlag handle={p.name} />
-                  {p.name}
-                </span>
-                <span className="block text-caption text-muted-foreground capitalize">
-                  {p.role}
-                </span>
-              </td>
-              <td className="px-6">
-                <span aria-hidden className="relative block h-3 rounded-full bg-track">
-                  {p.league_first_item_clock_s !== null && (
-                    <span
-                      className="absolute -inset-y-1 w-0.5 bg-foreground"
-                      style={{ left: at(p.league_first_item_clock_s) }}
-                    />
-                  )}
-                  <span
-                    className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-1"
-                    style={{ left: at(p.first_item_clock_s!) }}
-                  />
-                </span>
-              </td>
-              <td>
-                <span className="font-medium">{clock(p.first_item_clock_s)}</span>{' '}
-                <span className="xn">{xOfN(p.first_item_games)}</span>
-                <span className="block text-caption text-muted-foreground">
-                  league {clock(p.league_first_item_clock_s)}
-                </span>
-              </td>
-              <td>
-                <Share share={p.first_item_by_12} unit="games" percent compact />
-                <span className="block text-caption text-muted-foreground">
-                  league <Share share={p.league_first_item_by_12} unit="games" percent compact />
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-      <p className="mt-2 flex flex-wrap gap-4 text-label text-muted-foreground">
-        <span>
-          <span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-chart-1" />
-          Player
-        </span>
-        <span>
-          <span aria-hidden className="mr-1.5 inline-block h-3 w-0.5 bg-foreground align-middle" />
-          League, same role
-        </span>
-      </p>
-    </>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--g) xl:grid-cols-2">
+      <div className="min-w-0 [--label:6.5rem]">
+        <TimeDots
+          label="First item times"
+          format={clock}
+          few="games"
+          marks={MARKS}
+          rows={timed.map((p) => ({
+            key: `${p.role}-${p.name}`,
+            label: nameOf(p),
+            note: capitalise(p.role),
+            value: (
+              <Against
+                text={<span className="font-medium">{clock(p.first_item_clock_s)}</span>}
+                league={clock(p.league_first_item_clock_s)}
+                sample={xOfN(p.first_item_games)}
+                few={isSmall(p.first_item_games)}
+              />
+            ),
+            dots: [
+              { key: 'league', seconds: p.league_first_item_clock_s },
+              { key: 'player', seconds: p.first_item_clock_s },
+            ],
+            few: isSmall(p.first_item_games),
+            tip: rowTip(p),
+          }))}
+        />
+      </div>
+      <div className="min-w-0">
+        <SubHead>
+          Done by 12:00 <Holds kind="first_item_by_12" />
+        </SubHead>
+        <BarList
+          unit="games"
+          items={timed.map((p) => ({
+            key: `${p.role}-${p.name}`,
+            label: nameOf(p),
+            name: `${p.name}: done by 12:00`,
+            note: (
+              <>
+                league <Share share={p.league_first_item_by_12} unit="games" percent compact />
+              </>
+            ),
+            share: p.first_item_by_12,
+            ref: p.league_first_item_by_12,
+          }))}
+        />
+      </div>
+    </div>
   )
 }

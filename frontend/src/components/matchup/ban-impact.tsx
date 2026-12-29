@@ -1,9 +1,9 @@
 import { useHabits } from '@/api/generated'
+import { PairBars } from '@/components/shared/bars'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { Holds } from '@/components/shared/holds'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PairedBars, type PairedRow } from '@/components/viz/paired-bars'
 import { banRows } from '@/lib/draft/ban-impact'
 import { ok } from '@/lib/query/api'
 
@@ -18,13 +18,15 @@ export function BanImpact({
   window: string
 }) {
   const q = useHabits(opponent, { window })
-  const rows: PairedRow[] = banRows(ok(q.data)?.champions ?? [])
+  const rows = banRows(ok(q.data)?.champions ?? [])
     .slice(0, 6)
     .map(({ champion, impact }) => ({
       key: champion,
-      label: impact.code === 'no_clear_drop' ? `${champion} (no clear drop)` : champion,
-      with: impact.banned,
-      without: impact.open,
+      label: champion,
+      icon: <PickIcon kind="champion" name={champion} size={32} />,
+      a: impact.banned,
+      b: impact.open,
+      note: impact.code === 'no_clear_drop' ? 'No clear drop' : undefined,
     }))
   return (
     <Block
@@ -37,25 +39,14 @@ export function BanImpact({
       {q.isPending ? (
         <Skeleton role="status" className="h-24" aria-label="Loading" />
       ) : rows.length === 0 ? (
-        <p className="text-muted-foreground">
-          No pool champion was banned against them in this window.
-        </p>
+        <Note>No pool champion was banned against them in this window.</Note>
       ) : (
-        <ul aria-label="Games won with the champion banned and open" className="grid gap-4">
-          {rows.map((r) => (
-            <li key={r.key} className="flex items-start gap-3">
-              <PickIcon kind="champion" name={r.key} size={32} />
-              <div className="min-w-0 flex-1">
-                <PairedBars
-                  rows={[r]}
-                  label={`${r.key}: games won banned and open`}
-                  withLabel="Banned"
-                  withoutLabel="Open"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <PairBars
+          label="Games won with the champion banned and open"
+          names={['Banned', 'Open']}
+          unit="games"
+          items={rows}
+        />
       )}
     </Block>
   )

@@ -2,11 +2,11 @@ import type { MatchupOut, Option, Share as ShareValue } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { Holds } from '@/components/shared/holds'
-import { Block } from '@/components/shared/layout'
+import { BarList } from '@/components/shared/bars'
+import { Block, Note, SubHead } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { HeatCell } from '@/components/shared/heat-cell'
 import { PickIcon } from '@/components/shared/pick-icon'
-import { RankedList } from '@/components/viz/ranked-list'
 import { WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table } from '@/components/ui/table'
@@ -117,7 +117,7 @@ export function ComfortPools({ m, team, opponent }: Pair) {
       sub="A player's pool is their recent champions, weighted. Then how often a ban hit the pool in the meetings: a record, not a forecast. Champions marked as gone still count here."
     >
       {m.empty_pools.length === 0 ? (
-        <p className="text-muted-foreground">No player is down to one comfort champion or none.</p>
+        <Note>No player is down to one comfort champion or none.</Note>
       ) : (
         <ul aria-label="Comfort pools by player" className="divide-y divide-border">
           {m.empty_pools.map((p) => (
@@ -127,10 +127,10 @@ export function ComfortPools({ m, team, opponent }: Pair) {
       )}
       {bans.length > 0 && (
         <>
-          <h3 className="mt-4 mb-2 text-label text-muted-foreground">
-            Meetings where {team} banned from the pool
-          </h3>
-          <RankedList
+          <div className="mt-4">
+            <SubHead>Meetings where {team} banned from the pool</SubHead>
+          </div>
+          <BarList
             label="Meetings with a ban on the pool, by player"
             items={bans}
             unit="meetings"

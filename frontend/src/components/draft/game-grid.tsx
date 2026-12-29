@@ -1,8 +1,9 @@
 import type { Option, Share } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { Legend } from '@/components/shared/legend'
 import { Table } from '@/components/ui/table'
 import { greyClass } from '@/lib/stats/count'
-import { solid } from '@/lib/stats/shapes'
+import { fraction, solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
@@ -54,9 +55,7 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
             banned={banned}
             className={cn('rounded-md', e.fresh && 'outline-2 outline-gold')}
           />
-          <span className="text-caption tabular-nums">
-            {e.share.count}/{e.share.total}
-          </span>
+          <span className="text-caption tabular-nums">{fraction(e.share)}</span>
         </li>
       ))}
     </ul>
@@ -64,40 +63,48 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
 }
 
 export function GameGrid({ label, columns, rows }: GameGridProps) {
+  const fresh = rows.some((r) =>
+    r.cells.some((cell) => Array.isArray(cell) && cell.some((e) => e.fresh)),
+  )
   return (
-    <Table
-      label={label}
-      aria-label={label}
-      className="table-fixed"
-      style={{ minWidth: 128 + 132 * columns.length }}
-    >
-      <thead>
-        <tr>
-          <td className="w-32" />
-          {columns.map((c) => (
-            <th key={c.title} scope="col" className="text-left">
-              {c.title} {c.note && <span className="xn">{c.note}</span>}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.name} className="align-top">
-            <th scope="row" className="py-3 font-medium">
-              {r.name}
-            </th>
-            {r.cells.map((cell, i) => (
-              <td
-                key={columns[i].title}
-                className="py-3 text-left text-label text-muted-foreground"
-              >
-                {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
-              </td>
+    <>
+      {fresh && (
+        <Legend items={[{ name: 'Not seen in the earlier games', look: 'border-2 border-gold' }]} />
+      )}
+      <Table
+        label={label}
+        aria-label={label}
+        className="table-fixed"
+        style={{ minWidth: 128 + 132 * columns.length }}
+      >
+        <thead>
+          <tr>
+            <td className="w-32" />
+            {columns.map((c) => (
+              <th key={c.title} scope="col" className="text-left">
+                {c.title} {c.note && <span className="xn">{c.note}</span>}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name} className="align-top">
+              <th scope="row" className="py-3 font-medium">
+                {r.name}
+              </th>
+              {r.cells.map((cell, i) => (
+                <td
+                  key={columns[i].title}
+                  className="py-3 text-left text-label text-muted-foreground"
+                >
+                  {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </>
   )
 }

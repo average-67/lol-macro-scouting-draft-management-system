@@ -1,10 +1,9 @@
 import type { ItemCount } from '@/api/generated'
-import { greyClass } from '@/lib/stats/count'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { usePick } from '@/hooks/use-pick'
 import { itemImage } from '@/lib/game/ddragon'
-import { ShareStack } from './share'
+import { ICON_SIZE, IconShares } from './icon-shares'
 
 /** `quiet`: the row around it already says the name. */
 type ItemIconProps = { item: string; icon: number; size?: number; quiet?: boolean }
@@ -48,24 +47,18 @@ type ItemRowProps = { label: string; items: ItemCount[]; what: string; pickable?
 
 export function ItemRow({ label, items, what, pickable }: ItemRowProps) {
   return (
-    <ul aria-label={label} className="flex flex-wrap gap-x-4 gap-y-3">
-      {items.map((i) => (
-        <li
-          key={i.item}
-          data-tip={tip(i.item, gamesLine(i.rate), what)}
-          className={cn(
-            'row-live -m-1 grid justify-items-center gap-1 rounded-sm p-1 text-caption',
-            greyClass(i.rate),
-          )}
-        >
-          {pickable ? (
-            <PickItem item={i.item} icon={i.icon} size={40} />
-          ) : (
-            <ItemIcon item={i.item} icon={i.icon} size={40} quiet />
-          )}
-          <ShareStack share={i.rate} />
-        </li>
-      ))}
-    </ul>
+    <IconShares
+      label={label}
+      items={items.map((i) => ({
+        key: i.item,
+        icon: pickable ? (
+          <PickItem item={i.item} icon={i.icon} size={ICON_SIZE} />
+        ) : (
+          <ItemIcon item={i.item} icon={i.icon} size={ICON_SIZE} quiet />
+        ),
+        share: i.rate,
+        tip: tip(i.item, gamesLine(i.rate), what),
+      }))}
+    />
   )
 }

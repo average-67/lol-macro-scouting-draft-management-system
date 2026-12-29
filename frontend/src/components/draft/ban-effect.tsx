@@ -1,9 +1,8 @@
 import type { ChampionStat } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { PairBars } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
-import { Share } from '@/components/shared/share'
 import { banRows, type Gone } from '@/lib/draft/ban-impact'
-import { gamesLine, tip } from '@/lib/stats/tip'
 
 type BanEffectProps = {
   champions: ChampionStat[]
@@ -23,31 +22,20 @@ export function BanEffect({ champions, gone, name, onBan }: BanEffectProps) {
       lead={`Games ${name} won with it banned, and with it open.`}
       sub="One team's record: across the league a ban changes little."
     >
-      <ul className="divide-y divide-border border-y border-border">
-        {rows.map(({ champion, impact }) => (
-          <li key={champion}>
-            <button
-              type="button"
-              data-tip={tip(
-                `Ban ${champion}?`,
-                `With it banned they won ${gamesLine(impact.banned)}`,
-                `With it open they won ${gamesLine(impact.open)}`,
-              )}
-              onClick={() => onBan(champion)}
-              className="row-live flex w-full items-center gap-2.5 py-1.5 text-left"
-            >
-              <ChampionIcon name={champion} size={36} banned />
-              <span className="min-w-0 flex-1 truncate font-medium">{champion}</span>
-              <span className="grid grid-cols-[auto_8.5rem] gap-x-2 text-label">
-                <span className="text-muted-foreground">Banned</span>
-                <Share share={impact.banned} unit="games" percent />
-                <span className="text-muted-foreground">Open</span>
-                <Share share={impact.open} unit="games" percent />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <PairBars
+        names={['Banned', 'Open']}
+        unit="games"
+        onPick={onBan}
+        items={rows.map(({ champion, impact }) => ({
+          key: champion,
+          label: champion,
+          name: `Ban ${champion}?`,
+          hint: 'Games they won',
+          icon: <ChampionIcon name={champion} size={32} banned />,
+          a: impact.banned,
+          b: impact.open,
+        }))}
+      />
     </Block>
   )
 }

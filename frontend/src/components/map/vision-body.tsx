@@ -3,8 +3,7 @@ import { useMemo, useState } from 'react'
 import type { MapOut, MapPhase } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
-import { VerdictLines } from '@/components/shared/verdict-lines'
+import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
 import { type Area, AREAS, areaOf } from '@/lib/map/areas'
 import { type Cell, cellsOf, type MapMode, MapLegend, MapPanel, RIFT_AREAS } from './map-explorer'
 import { AreaButtons } from './map-zoom'
@@ -133,10 +132,12 @@ export function Body({
     zoomUi: 'none' as const,
     zoomArea: [zoomArea, setZoomArea] as [string | undefined, (a?: string) => void],
   }
+  const [line, ...more] = areaLines(rows, kind.noun, games)
   return (
     <>
-      <VerdictLines
-        lines={areaLines(rows, kind.noun, games)}
+      <Verdict
+        line={line}
+        more={more}
         empty={`Their ${kind.noun} are spread like the league's: no area stands out.`}
       />
       <Block
@@ -145,20 +146,18 @@ export function Body({
         title={`Where are their ${kind.noun}?`}
         sub={`${mine.total} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Hover a cell for its numbers, click to pin it.`}
         lead={note}
-        aside={
+        aside={kind.value === 'wards' && <Holds kind="maps_wards" />}
+        controls={
           <>
-            {kind.value === 'wards' && <Holds kind="maps_wards" />}
-            <span className="ml-auto">
-              <MapLegend mode={mode} max={max} noun={kind.noun} />
-            </span>
+            <When m={m} phase={phase} onPhase={onPhase} />
+            <AreaButtons
+              zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
+              className="mb-0"
+            />
           </>
         }
       >
-        <When m={m} phase={phase} onPhase={onPhase} />
-        <AreaButtons
-          zoom={{ areas: RIFT_AREAS, area: zoomArea, setArea: setZoomArea }}
-          className="mt-4"
-        />
+        <MapLegend mode={mode} max={max} noun={kind.noun} />
         <div className="grid items-stretch gap-(--g) xl:grid-cols-2">
           <MapPanel
             {...shared}

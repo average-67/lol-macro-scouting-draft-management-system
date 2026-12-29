@@ -132,8 +132,8 @@ export function MapPanel(p: MapProps) {
   return (
     <figure className="flex h-full flex-col">
       <figcaption className="mb-2 flex items-baseline justify-between gap-2">
-        <span className="font-medium">{p.title}</span>
-        <span className="xn">{p.caption}</span>
+        <h3 className="text-section font-semibold">{p.title}</h3>
+        <span className="text-label text-muted-foreground">{p.caption}</span>
       </figcaption>
       <ZoomFrame
         zoom={zoom}

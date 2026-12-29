@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { type HistoryParams, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/filter-panel'
-import { Block } from '@/components/shared/layout'
+import { Block, Note } from '@/components/shared/layout'
 import { useTeamList } from '@/hooks/use-teams'
 import { errorOf, ok } from '@/lib/query/api'
 import { historyOptions } from '@/lib/text/history-text'
@@ -57,6 +57,8 @@ function FilteredHistory({
   const h = ok(q.data)
   const err = errorOf(q.data)
   const cuts = !!(cut.opponent || cut.champion)
+  const offered = opponent ? { ...options, opponents: [] } : options
+  const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
   return (
     <Block
       className="mt-(--g)"
@@ -74,20 +76,24 @@ function FilteredHistory({
       }
       lead="The latest five series. The filters reach older ones."
       sub="Counted from the recorded results. This is history, not a forecast."
+      controls={
+        filtered && (
+          <HistoryFilters
+            cut={cut}
+            setCut={(next) => setPicked({ scope, cut: next })}
+            options={offered}
+          />
+        )
+      }
     >
-      <HistoryFilters
-        cut={cut}
-        setCut={(next) => setPicked({ scope, cut: next })}
-        options={opponent ? { ...options, opponents: [] } : options}
-      />
-      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />}
+      {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {h && h.matches.length === 0 && (
-        <p className="mt-3 text-muted-foreground">
+        <Note>
           {cuts || opponent
             ? 'No series match this filter in this window.'
             : 'No series in this window.'}
-        </p>
+        </Note>
       )}
       {h && h.matches.length > 0 && <SeriesCards matches={h.matches} team={team} />}
     </Block>
@@ -106,7 +112,7 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
   const { name } = useTeamList()
   const cuts = !!(cut.opponent || cut.champion)
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       {options.opponents.length > 1 && (
         <Select
           label="Opponent"
@@ -134,6 +140,6 @@ function HistoryFilters({ cut, setCut, options }: HistoryFiltersProps) {
           Clear
         </Button>
       )}
-    </div>
+    </>
   )
 }

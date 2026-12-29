@@ -1,5 +1,7 @@
 import type { Trait, TraitKey } from '@/api/generated'
+import { GapBar } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
+import { SubHead } from '@/components/shared/layout'
 import { greyClass } from '@/lib/stats/count'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
@@ -34,7 +36,10 @@ const atEdge = (t: Trait) => t.rank <= 3 || t.rank > t.ranked - 3
 export const rankPos = (t: Pick<Trait, 'rank' | 'ranked'>) =>
   t.ranked > 1 ? (100 * (t.ranked - t.rank)) / (t.ranked - 1) : 50
 
-function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
+type StripProps = { t: Trait; look: Look; label?: string; named?: Trait; room?: boolean }
+
+function Strip({ t, look, label, named, room }: StripProps) {
+  const pos = rankPos(t)
   const text = (v: number) =>
     `${shown(v, look)}${look.unit && (look.unit === '%' ? '%' : ` ${look.unit}`)}`
   return (
@@ -51,15 +56,13 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
       <span
         role="img"
         aria-label={`${look.label}: rank ${t.rank} of ${t.ranked} in the role`}
-        className="relative mx-1.5 my-2.5 block h-0.5 rounded-full bg-track"
+        className={cn('my-1.5 block', room && 'pt-3.5')}
       >
-        <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
-        <span
-          className={cn(
-            'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full',
-            isSmall(t.played) ? 'bg-faint' : 'bg-primary',
-          )}
-          style={{ left: `${rankPos(t)}%` }}
+        <GapBar
+          width={Math.abs(pos - 50)}
+          more={pos > 50}
+          small={isSmall(t.played)}
+          name={t === named ? 'role' : undefined}
         />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2">
@@ -82,32 +85,43 @@ function Strip({ t, look, label }: { t: Trait; look: Look; label?: string }) {
   )
 }
 
-function Leads({ traits }: { traits: Trait[] }) {
+const leadOf = (traits: Trait[], of: string, minute: number) =>
+  traits.find((x) => x.trait === `${of}_diff_${minute}`)
+
+function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
   const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
-    <section aria-label="Against the lane opponent" className="grid content-start gap-3">
-      <h4 className="text-label text-faint">Lead over the lane opponent</h4>
-      <div className={cn(grid, 'font-medium')}>
-        {MINUTES.map((m, i) => (
-          <span key={m} className={i === 0 ? 'sm:col-start-2' : undefined}>
-            {m}:00
-          </span>
+    <section aria-label="Against the lane opponent">
+      <SubHead>Lead over the lane opponent</SubHead>
+      <div className="grid gap-3">
+        <div className={cn(grid, 'font-medium')}>
+          {MINUTES.map((m, i) => (
+            <span key={m} className={i === 0 ? 'sm:col-start-2' : undefined}>
+              {m}:00
+            </span>
+          ))}
+        </div>
+        {LEADS.map(({ of, name, digits }) => (
+          <div key={of} className={grid}>
+            <span className="font-medium max-sm:col-span-full">{name}</span>
+            {MINUTES.map((m) => {
+              const t = leadOf(traits, of, m)
+              const label = `${name} lead at ${m}:00`
+              return t ? (
+                <Strip
+                  key={m}
+                  t={t}
+                  look={{ label, unit: '', digits, signed: true }}
+                  named={named}
+                  room={MINUTES.some((other) => named && leadOf(traits, of, other) === named)}
+                />
+              ) : (
+                <span key={m}>—</span>
+              )
+            })}
+          </div>
         ))}
       </div>
-      {LEADS.map(({ of, name, digits }) => (
-        <div key={of} className={grid}>
-          <span className="font-medium max-sm:col-span-full">{name}</span>
-          {MINUTES.map((m) => {
-            const t = traits.find((x) => x.trait === `${of}_diff_${m}`)
-            const label = `${name} lead at ${m}:00`
-            return t ? (
-              <Strip key={m} t={t} look={{ label, unit: '', digits, signed: true }} />
-            ) : (
-              <span key={m}>—</span>
-            )
-          })}
-        </div>
-      ))}
     </section>
   )
 }
@@ -117,14 +131,17 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     const look = RATES[t.trait]
     return look ? [{ t, look }] : []
   })
+  const named =
+    LEADS.flatMap(({ of }) => MINUTES.map((m) => leadOf(traits, of, m))).find(Boolean) ??
+    rates[0]?.t
   return (
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 lg:grid-cols-[3fr_2fr]">
-      <Leads traits={traits} />
-      <section aria-label="Over the game" className="grid content-start gap-3">
-        <h4 className="text-label text-faint">Over the game</h4>
+      <Leads traits={traits} named={named} />
+      <section aria-label="Over the game">
+        <SubHead>Over the game</SubHead>
         <div className="grid grid-cols-2 gap-x-6 gap-y-4">
           {rates.map(({ t, look }) => (
-            <Strip key={t.trait} t={t} look={look} label={look.label} />
+            <Strip key={t.trait} t={t} look={look} label={look.label} named={named} />
           ))}
         </div>
       </section>

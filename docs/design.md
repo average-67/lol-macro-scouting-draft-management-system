@@ -28,9 +28,10 @@ A near-black base, teal as the accent and champagne gold as the second colour. T
 | `chart-1` | `#0be0cf` | `#0397ab` | first series |
 | `chart-2` | `#dfc590` | `#b08d4a` | second series |
 | `chart-3` | `#2ee6c5` | `#086456` | third series |
+| `chart-5` | `#7a8a9e` | `#5f7186` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#11683b` | win |
 | `negative` | `#f59896` | `#a8301f` | loss |
-| `track` | `#151518` | `#e4ebf2` | the empty part of a bar |
+| `track` | `#2a3644` | `#d3dde7` | the empty part of a bar |
 | `ring` | `#dfc590` | `#8a6a2e` | keyboard focus |
 | `hard` | `#000000` | `#b4c4d4` | the pixel shadow |
 
@@ -51,9 +52,10 @@ Two fonts: JetBrains Mono for headings, labels and numbers (`font-heading`, `fon
 | -- | -- | -- |
 | `text-caption`, `text-label` | 13 px | labels, the `x/n` sample size |
 | `text-body` | 14 px | sentences |
-| `text-section` | 16 px | card titles |
+| `text-section` | 16 px | titles of tiles inside a card |
+| `text-lg` | 18 px | card titles |
 | `text-kpi`, `text-answer` | 28 px | one headline number |
-| `text-page` | 40 px | the page title |
+| `text-page` | 40 px | the title of a page without a head; in the head it is 56 px, 35 px on phones |
 
 The bigger the type, the tighter it is set: letter spacing is -4% on the page title, -2% on card titles, none on sentences.
 
@@ -62,7 +64,7 @@ Numbers are tabular. Every number shown to coaches carries its sample (`60% (12/
 ## Space, corners, borders
 
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32 (Tailwind steps 1, 2, 3, 4, 6, 8). The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Blocks sit in one column or two equal ones (`Grid2`); a block left alone on its row takes the whole row, and two on a row end at the same height.
-- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars and dots.
+- Corners: 12 px on cards (`rounded-lg`), 8 px on chips, inputs and buttons (`rounded-md`, `rounded-chip`), 6 px (`rounded-sm`) and 4 px (`rounded-xs`) on small marks; round only for avatars, dots and bars.
 - Borders 1 px, `border` colour.
 
 ## Elevation
@@ -154,6 +156,33 @@ The app is Lookout. The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMa
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - A row says what its number counts: "First dragon in 12 of 20 games", not "They play slow".
 - One fact has one home. Two blocks that count the same thing become one.
+
+## Widgets and graphs
+
+One look per job, the same in both apps: the parts below are the same files in the two repos, and only the colours differ. A new card takes one of them. The page `/design` shows each with sample numbers. Their sizes come from `styles/widgets.css`.
+
+| Job | Part | Look |
+| -- | -- | -- |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right |
+| A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
+| A gap over steps in order | `GapChart` | a zero line with hollow dots for the league, solid dots for the team, a trail between them |
+| Parts of a whole | `Stack` | a 28 px bar with the percent inside where it fits, the league as a thin one under it |
+| An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
+| Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
+| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, half the colour at most |
+| One main number | `Stat` | the number and its sample, the label, the same 8 px bar, the gap in points |
+| Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
+| The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |
+| A long list | `useTop` | "Show all" with the number under it |
+
+- A card reads from the top: title, controls (`controls` on `Block`), legend, graph. A switch never stands in the title row or under the graph.
+- One colour, one meaning: `chart-1` is the scouted team or the first of two parts, `chart-2` the other one, `chart-5` the rest. Won and better than the league are `positive`, lost and worse are `negative`; nothing else takes these two.
+- Few cases look the same everywhere: the mark at half strength, the count without a percent, and a line in the legend that says so.
+- One number format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that is not zero but rounds to it.
+- A row or a tile with a tooltip opens it on hover, touch and keyboard focus.
+- A different size is an option of the part (`sm`, `stacked`), never a second look.
+- A change to one of these files goes into both repos.
 
 ## Phones
 

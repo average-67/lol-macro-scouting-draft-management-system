@@ -16,14 +16,18 @@ export function ScoreLine({ you, us, unit, left }: ScoreLineProps) {
       {rows.map(([who, share, fill]) => (
         <div key={who} className="grid grid-cols-[5rem_1fr_auto] items-center gap-3">
           <span className="font-semibold">{who}</span>
-          <span aria-hidden className="h-2 overflow-hidden rounded-full bg-foreground/15">
+          <span aria-hidden className="h-bar overflow-hidden rounded-full bg-foreground/15">
             <span
               className={cn('block h-full rounded-full', fill)}
               style={{ width: `${pct(share)}%` }}
             />
           </span>
           <span className="font-label tabular-nums">
-            {share.total ? xOfN(share, unit) : `0 of ${left}`}
+            {share.total
+              ? xOfN(share, unit)
+              : left
+                ? xOfN({ count: 0, total: left }, unit)
+                : 'No calls yet'}
           </span>
         </div>
       ))}

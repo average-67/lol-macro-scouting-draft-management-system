@@ -6,6 +6,7 @@ import { Select } from '@/components/filters/filter-panel'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Block, Note } from '@/components/shared/layout'
+import { Legend, Mark } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTeamList } from '@/hooks/use-teams'
@@ -126,14 +127,9 @@ function SeriesReplay({ r, marks }: SeriesReplayProps) {
   const step = r.games.find((g) => g.game_number === at.game)?.steps.find((s) => s.step === at.step)
   return (
     <>
-      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-medium">
           In our list: <Share share={r.hit} unit="bans and picks" percent />
-        </span>
-        <span aria-hidden className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <span className="size-2 rounded-full border border-foreground bg-foreground" /> in our
-          list
-          <span className="ml-2 size-2 rounded-full border border-foreground" /> not in it
         </span>
         <span className="flex gap-3 text-label text-muted-foreground">
           <span>
@@ -144,7 +140,13 @@ function SeriesReplay({ r, marks }: SeriesReplayProps) {
           </span>
         </span>
       </p>
-      <ol className="mt-1 divide-y divide-border">
+      <Legend
+        items={[
+          { name: 'in our list', look: 'border border-foreground bg-foreground', mark: Mark.dot },
+          { name: 'not in it', look: 'border border-foreground', mark: Mark.dot },
+        ]}
+      />
+      <ol className="divide-y divide-border">
         {r.games.map((g) => (
           <GameRow key={g.game_number} g={g} marks={marks} at={at} onStep={setAsked} />
         ))}
@@ -179,23 +181,25 @@ export function DraftReplay({ team, name }: DraftReplayProps) {
       title={`Would our lists have been right about ${name}?`}
       lead="Pick a past series, then a step, to see our list for it."
       sub={SUB}
+      controls={
+        series && (
+          <Select
+            label="Series"
+            value={series}
+            required
+            options={list.map((m) => ({
+              value: m.key,
+              label: `${shortDate(m.date)} vs ${teams.name(m.opponent)}`,
+            }))}
+            onChange={setPicked}
+          />
+        )
+      }
     >
       {index.data && !matches && <FailedNote res={index.data} />}
       {matches && list.length === 0 && <Note>No past series to replay yet.</Note>}
-      {series && (
-        <Select
-          label="Series"
-          value={series}
-          required
-          options={list.map((m) => ({
-            value: m.key,
-            label: `${shortDate(m.date)} vs ${teams.name(m.opponent)}`,
-          }))}
-          onChange={setPicked}
-        />
-      )}
       {(index.isPending || (series && one.isPending)) && (
-        <Skeleton role="status" aria-label="Loading" className="late-in mt-3 h-40" />
+        <Skeleton role="status" aria-label="Loading" className="late-in h-40" />
       )}
       {one.data && !replay && <FailedNote res={one.data} />}
       {matches && replay && (

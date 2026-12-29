@@ -1,6 +1,7 @@
 import type { BucketRow } from '@/api/generated'
 import { ChampionIcon } from '../shared/champion-icon'
-import { solid, isSmall, rankOf, percent } from '@/lib/stats/shapes'
+import { HeatCell } from '../shared/heat-cell'
+import { solid, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 
 /** Their top champion in game 1 and games 3 to 5, over the games where it was still open. Under 8 of those: left out. */
@@ -20,7 +21,7 @@ export function fearlessSentence(rows: BucketRow[]) {
 export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
   return (
     <div className="space-y-1.5">
-      <div className="grid grid-cols-5 gap-1.5 text-center text-caption text-faint sm:grid-cols-[7.5rem_repeat(5,1fr)]">
+      <div className="grid grid-cols-5 gap-1.5 text-center text-label text-muted-foreground sm:grid-cols-[7.5rem_repeat(5,1fr)]">
         <span className="hidden sm:block" />
         {[1, 2, 3, 4, 5].map((g) => (
           <span key={g}>Game {g}</span>
@@ -37,35 +38,18 @@ export function FearlessStrip({ rows }: { rows: BucketRow[] }) {
           </span>
           {row.team.map((r, i) => {
             const empty = r.total === 0
+            const text = tip(
+              `${row.champion}, game ${i + 1}`,
+              empty ? 'Not open in this window' : `Taken in ${gamesLine(r)} where it was open`,
+            )
             return (
-              <span
-                key={i}
-                data-tip={tip(
-                  `${row.champion}, game ${i + 1}`,
-                  empty ? 'Not open in this window' : `Taken in ${gamesLine(r)} where it was open`,
-                )}
-                className="relative grid h-9 place-items-center overflow-hidden rounded-[4px] bg-track text-caption leading-tight tabular-nums"
-              >
-                {!empty && (
-                  <span
-                    className="absolute inset-0 bg-chart-1"
-                    style={{ opacity: isSmall(r) ? 0.12 : 0.1 + 0.35 * (r.count / r.total) }}
-                  />
-                )}
-                <span className="relative text-foreground">
-                  {empty ? (
-                    '—'
-                  ) : (
-                    <>
-                      {!isSmall(r) && (
-                        <>
-                          {percent(r)}%<br />
-                        </>
-                      )}
-                      {r.count}/{r.total}
-                    </>
-                  )}
-                </span>
+              <span key={i} data-tip={empty ? text : undefined} className="grid">
+                <HeatCell
+                  share={r}
+                  depth={empty ? 0 : r.count / r.total}
+                  tip={text}
+                  className="min-w-0"
+                />
               </span>
             )
           })}

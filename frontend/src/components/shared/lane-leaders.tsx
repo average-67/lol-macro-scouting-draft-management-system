@@ -7,6 +7,7 @@ import { ChampionIcon } from './champion-icon'
 import { Share as ShareText } from './share'
 import { Holds } from './holds'
 import { unitCount } from '@/lib/text/units'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /** Popover: champions expected to lead this champion's lane by 250+ gold at 15:00 (GET /api/champions/{champion}/lane-counters). */
 export function LaneLeaders({
@@ -28,7 +29,7 @@ export function LaneLeaders({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="z-20 w-72 rounded-lg border border-border bg-popover p-3 shadow-3"
+          className="z-50 w-72 rounded-lg border border-border bg-popover p-3 shadow-3"
         >
           <Leaders champion={champion} role={role} />
         </Popover.Content>
@@ -40,7 +41,7 @@ export function LaneLeaders({
 function Leaders({ champion, role: start }: { champion: string; role?: Role | null }) {
   const [role, setRole] = useState<Role | undefined>(start ?? undefined)
   const q = useLaneCounters(champion, role ? { role } : undefined, once)
-  if (q.isPending) return <p className="text-label text-faint">Loading</p>
+  if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="h-40" />
   if (q.data?.status !== 200)
     return <p className="text-label text-faint">No lane answers for {champion}.</p>
   const { stronger: leaders, role: r } = q.data.data
@@ -53,7 +54,7 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
             type="button"
             aria-pressed={r === r0}
             onClick={() => setRole(r0)}
-            className={`rounded-[4px] border border-input px-1.5 py-0.5 text-caption capitalize ${r === r0 ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`rounded-sm border px-1.5 py-0.5 text-label capitalize ${r === r0 ? 'border-brand bg-accent-tint text-foreground' : 'border-input text-muted-foreground hover:text-foreground'}`}
           >
             {r0}
           </button>
@@ -71,8 +72,8 @@ function Leaders({ champion, role: start }: { champion: string; role?: Role | nu
             <li key={l.champion} className="flex items-center gap-2">
               <ChampionIcon name={l.champion} size={20} />
               <span className="flex-1">{l.champion}</span>
-              <span className="text-gold">+{l.edge_gold}</span>
-              <span className="xn" title="Meetings where the asked champion was behind at 15:00">
+              <span className="font-medium">+{l.edge_gold}</span>
+              <span className="xn" data-tip="Meetings where the asked champion was behind at 15:00">
                 {l.met.total > 0 ? <ShareText share={l.met} unit="games" compact /> : 'never met'}
               </span>
             </li>

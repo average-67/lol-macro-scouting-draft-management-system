@@ -43,10 +43,8 @@ function Forecast() {
           title={`Can you read ${name(team)} better than our list?`}
           lead={`One name each: yours against the first of our five, from ${name(team)}'s earlier games only.`}
           sub="Both sides know the draft so far and the role of the next pick."
-        >
-          {list.length === 0 && <Note>No past series to call yet.</Note>}
-          {series && (
-            <div className="mb-4">
+          controls={
+            series && (
               <Select
                 label="Series"
                 value={series.key}
@@ -59,8 +57,10 @@ function Forecast() {
                   navigate({ to: '.', search: { ...search, series: key }, replace: true })
                 }
               />
-            </div>
-          )}
+            )
+          }
+        >
+          {list.length === 0 && <Note>No past series to call yet.</Note>}
           {series && one.isPending && (
             <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
           )}

@@ -1,7 +1,6 @@
 import { GLYPHS, type GlyphName } from '@/lib/game/glyphs'
 import { isSmall } from '@/lib/stats/shapes'
 import type { AccuracyKind, ObjectivesOut, Share } from '@/api/generated'
-import type { TimelineMark } from '@/components/viz/timeline-strip'
 
 export const FIRST = {
   tower: 'turret',
@@ -64,7 +63,7 @@ export const macroLines = (o: ObjectivesOut): MacroLine[] => [
   },
 ]
 
-export type EarlyMark = TimelineMark & { league: number | null }
+export type EarlyMark = { label: string; seconds: number; sample: Share; league: number | null }
 
 /** First turret, herald, dragon and grubs with the league's median beside; each needs 2 takes for a clock. */
 export const earlyMarks = (o: ObjectivesOut): EarlyMark[] =>

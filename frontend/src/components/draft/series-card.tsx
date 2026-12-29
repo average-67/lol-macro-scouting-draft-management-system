@@ -42,7 +42,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
                 )}
               </span>
             </td>
-            <td className="font-medium text-gold">{gold(ln.edge_gold)}</td>
+            <td className="font-medium">{gold(ln.edge_gold)}</td>
             <td>
               <Share share={ln.met} unit="games" percent />
             </td>

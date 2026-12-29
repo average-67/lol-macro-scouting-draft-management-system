@@ -1,13 +1,11 @@
 import type { MatchupOut, Share as ShareValue } from '@/api/generated'
 import { useForecastRoute } from '@/api/generated'
-import { Block, Grid2, type Line } from '@/components/shared/layout'
+import { Block, Grid2, type Line, Note, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
 import { PickChip } from '@/components/shared/pick-chip'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
+import { Stat, Stats } from '@/components/shared/stat'
 import { WhyText } from '@/components/shared/why-text'
-import { Card } from '@/components/ui/card'
 import { ok } from '@/lib/query/api'
 import { GonePicker } from './gone-picker'
 import { BanImpact } from './ban-impact'
@@ -82,19 +80,17 @@ function strengthLine({ m, team, opponent, slugs }: Omit<BodyProps, 'window' | '
 function MatchupKpis({ m, team }: Pick<BodyProps, 'm' | 'team'>) {
   const h = m.head_to_head
   return (
-    <KpiStrip>
+    <Block className="mt-(--g)" mark="sword" title="Who won their meetings?" lead="" sub="">
       {h ? (
-        <>
-          <Kpi label={`${team} won their meetings`} rate={h.games} />
-          <Kpi label={`${team} won a series`} rate={h.series_won} unit="series" />
-          <Kpi label={`${team} picked first`} rate={h.first_pick} />
-        </>
+        <Stats label="Meetings">
+          <Stat label={`${team} won their meetings`} share={h.games} />
+          <Stat label={`${team} won a series`} share={h.series_won} unit="series" />
+          <Stat label={`${team} picked first`} share={h.first_pick} />
+        </Stats>
       ) : (
-        <Card className="col-span-3 shadow-1 p-4 text-muted-foreground">
-          Under 2 meetings in this window: no head-to-head.
-        </Card>
+        <Note>Under 2 meetings in this window: no head-to-head.</Note>
       )}
-    </KpiStrip>
+    </Block>
   )
 }
 
@@ -111,13 +107,22 @@ export function MatchupBody(props: BodyProps) {
   if (first)
     lines.push({
       lead: `Expect a first ban on ${first.champion} from ${team}.`,
-      rest: <>{first.why[0] && <WhyText w={first.why[0]} />} From their latest drafts.</>,
+      rest: (
+        <>
+          {first.why[0] && (
+            <>
+              <WhyText w={first.why[0]} />.
+            </>
+          )}{' '}
+          From their latest drafts.
+        </>
+      ),
     })
   return (
     <>
-      <VerdictLines lines={lines}>
+      <Verdict line={lines[0]} more={lines.slice(1)}>
         {m.strength.word === 'edge' && <Holds kind="win_gate" />}
-      </VerdictLines>
+      </Verdict>
       <MatchupKpis m={m} team={team} />
       <GonePicker gone={gone} />
       <div className="mt-3 empty:hidden">

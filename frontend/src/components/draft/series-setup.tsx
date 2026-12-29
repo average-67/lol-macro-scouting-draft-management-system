@@ -91,7 +91,7 @@ export function SeriesSetup({ s, sides }: { s: Series; sides: Sides }) {
           sideOffset={6}
           collisionPadding={12}
           aria-label="Series"
-          className="z-20 grid w-[min(24rem,calc(100vw-24px))] gap-3 rounded-lg border border-border bg-popover p-4 text-label text-muted-foreground shadow-3"
+          className="z-50 grid w-[min(24rem,calc(100vw-24px))] gap-3 rounded-lg border border-border bg-popover p-4 text-label text-muted-foreground shadow-3"
         >
           <TeamFields sides={sides} locked={s.started} />
           <fieldset disabled={s.games.length > 1} aria-describedby="draft-lock">

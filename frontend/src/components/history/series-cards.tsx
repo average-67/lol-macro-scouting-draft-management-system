@@ -18,7 +18,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
   const open = shown.find((s) => s.key === asked)
   return (
     <>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         {shown.map((s) => (
           <li key={s.key}>
             <button
@@ -27,7 +27,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
               onClick={() => setAsked(s === open ? undefined : s.key)}
               className={cn(
                 'press relative grid h-40 w-full content-between justify-items-start overflow-hidden rounded-md bg-[#10161f] p-3 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                s === open && 'outline-2 outline-brand',
+                s === open && 'ring-2 ring-brand',
               )}
             >
               <SeriesArt
@@ -65,7 +65,7 @@ export function SeriesCards({ matches, team }: SeriesCardsProps) {
         ))}
       </ul>
       {open && (
-        <div key={open.key} className="soft-in mt-2 rounded-md bg-raised p-3">
+        <div key={open.key} className="soft-in mt-3">
           <SeriesDetail s={open} team={team} />
         </div>
       )}

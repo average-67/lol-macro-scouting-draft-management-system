@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useFilterValues, usePresence } from '@/api/generated'
 import { ok } from '@/lib/query/api'
-import { RankedList } from '../viz/ranked-list'
+import { BarList } from '../shared/bars'
 import { ChampionIcon } from '../shared/champion-icon'
-import { Block } from '../shared/layout'
+import { Block, Note } from '../shared/layout'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Select } from '@/components/filters/filter-panel'
 import { usePick } from '@/hooks/use-pick'
 import { NONE } from '@/lib/stats/shapes'
@@ -37,38 +38,45 @@ export function LeaguePresence({ team }: { team: string }) {
       title="What does the league pick and ban?"
       lead="The six champions seen most, picked or banned."
       sub="Every game of the league and patch chosen here, not only their own."
+      controls={
+        <>
+          <Select
+            label="League"
+            any="All leagues"
+            value={chosen}
+            options={leagues.map((l) => ({ value: l, label: l }))}
+            onChange={setLeague}
+          />
+          <Select
+            label="Patch"
+            any="All patches"
+            value={patch}
+            options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
+            onChange={setPatch}
+          />
+        </>
+      }
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Select
-          label="League"
-          any="All leagues"
-          value={chosen}
-          options={leagues.map((l) => ({ value: l, label: l }))}
-          onChange={setLeague}
-        />
-        <Select
-          label="Patch"
-          any="All patches"
-          value={patch}
-          options={(f?.patches ?? []).map((v) => ({ value: v.value, label: v.value }))}
-          onChange={setPatch}
-        />
-      </div>
-      {!p || p.games === 0 ? (
-        <p className="text-muted-foreground">{q.isPending ? 'Loading' : NONE}</p>
+      {q.isPending ? (
+        <Skeleton role="status" aria-label="Loading" className="h-60" />
+      ) : !p || p.games === 0 ? (
+        <Note>{NONE}</Note>
       ) : (
-        <RankedList
-          label="Picked in the league"
-          hl={pick}
-          onPick={toggle}
-          items={rows.map((c) => ({
-            key: c.champion,
-            label: c.champion,
-            icon: <ChampionIcon name={c.champion} size={24} />,
-            share: games(c.picked),
-            tags: [`banned in ${c.banned}/${unitCount(p.games)}`],
-          }))}
-        />
+        <div className="[--label:13rem]">
+          <BarList
+            unit="games"
+            label="Picked in the league"
+            hl={pick}
+            onPick={toggle}
+            items={rows.map((c) => ({
+              key: c.champion,
+              label: c.champion,
+              icon: <ChampionIcon name={c.champion} size={24} />,
+              share: games(c.picked),
+              note: `banned in ${c.banned}/${unitCount(p.games)}`,
+            }))}
+          />
+        </div>
       )}
     </Block>
   )

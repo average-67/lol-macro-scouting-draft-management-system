@@ -2,20 +2,18 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { FirstClear, Jungle as JungleOut, ObjectivesOut } from '@/api/generated'
 import { useObjectives } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Verdict, Block } from '@/components/shared/layout'
+import { Verdict, Block, Note } from '@/components/shared/layout'
+import { Against } from '@/components/shared/row'
+import { TimeDots } from '@/components/shared/time-dots'
+import { useTop } from '@/hooks/use-top'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { TimelineStrip } from '@/components/viz/timeline-strip'
-import { clearMarks } from '@/components/objectives/clear-marks'
-import { cn } from '@/lib/utils'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { solid, percent } from '@/lib/stats/shapes'
+import { GREY_UNDER, solid, percent } from '@/lib/stats/shapes'
 import { tip } from '@/lib/stats/tip'
 
 export const Route = createFileRoute('/teams/$team/jungle')({
@@ -44,6 +42,52 @@ function Jungle() {
 
 type FirstClearsProps = { list: ObjectivesOut['first_clears'] }
 
+const MARKS = [{ key: 'team', name: 'Them', look: 'bg-bar' }]
+
+const isFew = (c: FirstClear) => c.games < GREY_UNDER
+
+function clearRow(c: FirstClear) {
+  const time = c.median_s === null ? '—' : clock(c.median_s)
+  return {
+    key: c.champion,
+    label: <span className="font-medium">{c.champion}</span>,
+    icon: <ChampionIcon name={c.champion} size={32} quiet={c.median_s === null} />,
+    value: (
+      <Against
+        text={<span className="font-medium">{time}</span>}
+        sample={unitCount(c.games)}
+        few={isFew(c)}
+      />
+    ),
+    dots: [{ key: 'team', seconds: c.median_s }],
+    few: isFew(c),
+    tip: tip(
+      `First camp on ${c.champion}: ${c.median_s === null ? 'no clock' : time}`,
+      `Median of ${unitCount(c.games)}`,
+      isFew(c) && 'Few games: no verdict',
+    ),
+  }
+}
+
+type ClearsProps = { list: FirstClear[] }
+
+function Clears({ list }: ClearsProps) {
+  const { rows, toggle } = useTop(list)
+  if (list.length === 0) return <Note>No jungle clears recorded in this window.</Note>
+  return (
+    <>
+      <TimeDots
+        label="First camp clear by champion"
+        few="games"
+        format={clock}
+        marks={MARKS}
+        rows={rows.map(clearRow)}
+      />
+      {toggle}
+    </>
+  )
+}
+
 function FirstClears({ list }: FirstClearsProps) {
   return (
     <Block
@@ -53,39 +97,8 @@ function FirstClears({ list }: FirstClearsProps) {
       lead="Further left: earlier."
       sub="Median game clock of the first scuttle or grub kill, per jungle champion."
     >
-      {list.length === 0 ? (
-        <p className="text-muted-foreground">No jungle clears recorded in this window.</p>
-      ) : (
-        <>
-          <TimelineStrip marks={clearMarks(list)} />
-          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
-            {list.map((c) => (
-              <ClearTile key={c.champion} c={c} />
-            ))}
-          </ul>
-        </>
-      )}
+      <Clears list={list} />
     </Block>
-  )
-}
-
-function ClearTile({ c }: { c: FirstClear }) {
-  return (
-    <li
-      data-tip={tip(
-        `First camp on ${c.champion}: ${c.median_s === null ? 'no clock' : clock(c.median_s)}`,
-        `Median of ${unitCount(c.games)}`,
-        c.games < 8 && 'Few games: no verdict',
-      )}
-      className={cn(
-        'row-live grid justify-items-center gap-1 rounded-md bg-raised p-2',
-        c.games < 8 && 'text-faint',
-      )}
-    >
-      <ChampionIcon name={c.champion} size={44} quiet={c.median_s === null} />
-      <span className="font-label font-bold">{c.median_s === null ? '—' : clock(c.median_s)}</span>
-      <span className="xn">{unitCount(c.games)}</span>
-    </li>
   )
 }
 
@@ -97,29 +110,22 @@ function Body({ j }: { j: JungleOut }) {
   ]
   return (
     <>
-      <VerdictLines
-        lines={
+      <Verdict
+        line={
           solid(j.team)
-            ? [
-                {
-                  lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
-                  rest: (
-                    <>
-                      Top-half starts: <Share share={j.team} unit="games" percent />. Past games did
-                      not reliably predict later ones in our test, so treat it as history.
-                    </>
-                  ),
-                },
-              ]
-            : []
+            ? {
+                lead: `Their jungler started on the top half in ${percent(j.team)}% of games.`,
+                rest: (
+                  <>
+                    Top-half starts: <Share share={j.team} unit="games" percent />. Past games did
+                    not reliably predict later ones in our test, so treat it as history.
+                  </>
+                ),
+              }
+            : undefined
         }
         empty="Too few games to say where their jungler starts."
       />
-      <KpiStrip>
-        <Kpi label="Their jungler starts top half" rate={j.team} />
-        {j.league.blue.total > 0 && <Kpi label="League, blue side" rate={j.league.blue} />}
-        {j.league.red.total > 0 && <Kpi label="League, red side" rate={j.league.red} />}
-      </KpiStrip>
       <Block
         className="mt-(--g)"
         mark="camp"

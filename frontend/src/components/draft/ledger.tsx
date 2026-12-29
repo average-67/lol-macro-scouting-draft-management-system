@@ -4,6 +4,7 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Table } from '@/components/ui/table'
 import { openComfort, ROLES } from '@/lib/draft/series'
+import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { unitCount } from '@/lib/text/units'
@@ -44,8 +45,8 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
               <ChampionIcon name={o.champion} size={20} />
               <strong className="font-semibold">{o.champion}</strong>
               <span className="text-muted-foreground">
-                : expected to lead the lane by <span className="text-gold">{o.edge_gold}</span> gold
-                at 15:00
+                : expected to lead the lane by{' '}
+                <span className="font-medium text-foreground">{o.edge_gold}</span> gold at 15:00
                 {a.open.length > 1 &&
                   `; next ${a.open
                     .slice(1, 3)
@@ -82,7 +83,7 @@ export function ComfortLeft({ l, name }: LedgerProps) {
       <div className="grid gap-8 sm:grid-cols-2">
         {Object.entries(l.comfort_left).map(([team, players]) => (
           <div key={team}>
-            <h3 className="mb-1 font-semibold">
+            <h3 className="mb-1 text-section font-semibold">
               {name(team)}
               {l.coverage[team] && (
                 <span className="ml-2 xn">
@@ -174,9 +175,9 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
-                        {o.champion} <span className="text-gold">+{o.edge_gold}</span>
+                        {o.champion} <span className="font-medium">+{o.edge_gold}</span>
                         <span className="xn">
-                          {o.met.total > 0 ? `${o.met.count}/${o.met.total} meetings` : 'never met'}
+                          {o.met.total > 0 ? xOfN(o.met, 'meetings') : 'never met'}
                         </span>
                       </li>
                     ))}

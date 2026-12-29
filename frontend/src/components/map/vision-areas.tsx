@@ -1,6 +1,5 @@
 import { Block } from '@/components/shared/layout'
 import { BarList } from '@/components/shared/bars'
-import { Limited } from '@/components/shared/viz'
 import {
   Table,
   TableBody,
@@ -9,8 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useTop } from '@/hooks/use-top'
 import { type Area, areaOf } from '@/lib/map/areas'
-import { isSmall, percent } from '@/lib/stats/shapes'
+import { isSmall } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
@@ -47,12 +47,9 @@ export function AreaShares({
           label: AREA_LABEL[r.area],
           share: r.rate,
           ref: r.league,
-          text: isSmall(r.rate) ? undefined : (
-            <>
-              {percent(r.rate)}%{' '}
-              <span className="xn">{(r.rate.count / Math.max(games, 1)).toFixed(1)} a game</span>
-            </>
-          ),
+          note: isSmall(r.rate)
+            ? undefined
+            : `${(r.rate.count / Math.max(games, 1)).toFixed(1)} a game`,
         }))}
       />
     </Block>
@@ -83,6 +80,7 @@ export function BusiestCells({
   onPin: (id: number) => void
 }) {
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
+  const { rows, toggle } = useTop(cells, 8)
   return (
     <Block
       className="mt-(--g)"
@@ -96,7 +94,10 @@ export function BusiestCells({
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
-      <Table label="Busiest cells table" className="min-w-[420px]">
+      <Table
+        label="Busiest cells table"
+        className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 sm:min-w-[420px]"
+      >
         <TableHeader>
           <TableRow>
             <TableHead>Area</TableHead>
@@ -108,53 +109,52 @@ export function BusiestCells({
           </TableRow>
         </TableHeader>
         <TableBody>
-          <Limited items={cells} limit={8} cols={4}>
-            {(c, i) => (
-              <TableRow
-                key={c.id}
-                data-tip={tip(
-                  name(c),
-                  `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
-                  league.get(c.id) &&
-                    gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
+          {rows.map((c, i) => (
+            <TableRow
+              key={c.id}
+              data-tip={tip(
+                name(c),
+                `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
+                league.get(c.id) &&
+                  gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
+              )}
+              className={cn(
+                'row-live cursor-pointer',
+                (c.id === pinned || c.id === hover) && 'bg-accent',
+              )}
+              onMouseEnter={() => onHover(c.id)}
+              onMouseLeave={() => onHover(null)}
+              onClick={() => onPin(c.id)}
+            >
+              <TableCell>
+                {i > 0 && name(cells[i - 1]) === name(c) ? (
+                  <span className="sr-only">{name(c)}</span>
+                ) : (
+                  name(c)
                 )}
-                className={cn(
-                  'row-live cursor-pointer',
-                  (c.id === pinned || c.id === hover) && 'bg-accent',
-                )}
-                onMouseEnter={() => onHover(c.id)}
-                onMouseLeave={() => onHover(null)}
-                onClick={() => onPin(c.id)}
-              >
-                <TableCell>
-                  {i > 0 && name(cells[i - 1]) === name(c) ? (
-                    <span className="sr-only">{name(c)}</span>
-                  ) : (
-                    name(c)
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                  {/* the click bubbles to the row, which pins */}
-                  <button
-                    type="button"
-                    aria-pressed={c.id === pinned}
-                    onFocus={() => onHover(c.id)}
-                    onBlur={() => onHover(null)}
-                    className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <span className="sr-only">Pin the {name(c)} cell at </span>
-                    {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
-                  </button>
-                </TableCell>
-                <TableCell className="tabular-nums">{c.perGame.toFixed(2)}</TableCell>
-                <TableCell className="tabular-nums">
-                  {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
-                </TableCell>
-              </TableRow>
-            )}
-          </Limited>
+              </TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
+                {/* the click bubbles to the row, which pins */}
+                <button
+                  type="button"
+                  aria-pressed={c.id === pinned}
+                  onFocus={() => onHover(c.id)}
+                  onBlur={() => onHover(null)}
+                  className="min-h-6 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className="sr-only">Pin the {name(c)} cell at </span>
+                  {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                </button>
+              </TableCell>
+              <TableCell className="tabular-nums">{c.perGame.toFixed(2)}</TableCell>
+              <TableCell className="tabular-nums">
+                {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
+              </TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
+      {toggle}
     </Block>
   )
 }

@@ -1,6 +1,7 @@
 import type { Player, PoolChampion } from '@/api/generated'
 import { LoadingArt } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
+import { SubHead } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
 import { PickIcon } from '@/components/shared/pick-icon'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
@@ -25,7 +26,10 @@ type PoolProps = { player: string; list: PoolChampion[]; open?: boolean; elsewhe
 function Pool({ player, list, open, elsewhere }: PoolProps) {
   const { pick } = usePick()
   return (
-    <Table label={`${player} champions${elsewhere ? ' for other teams' : ''}`}>
+    <Table
+      label={`${player} champions${elsewhere ? ' for other teams' : ''}`}
+      className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5"
+    >
       <TableHeader>
         <TableRow>
           <TableHead>Champion</TableHead>
@@ -53,15 +57,33 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
               </span>
             </TableCell>
             <TableCell>
-              <Share share={c.games} unit="games" percent compact />
+              <Share
+                share={c.games}
+                unit="games"
+                percent
+                compact
+                className="max-sm:whitespace-normal"
+              />
             </TableCell>
             <TableCell>
-              <Share share={c.won} unit="games" percent compact />
+              <Share
+                share={c.won}
+                unit="games"
+                percent
+                compact
+                className="max-sm:whitespace-normal"
+              />
             </TableCell>
             {open && (
               <TableCell>
                 {c.open_picked && c.open_picked.total > 0 ? (
-                  <Share share={c.open_picked} unit="games" percent compact />
+                  <Share
+                    share={c.open_picked}
+                    unit="games"
+                    percent
+                    compact
+                    className="max-sm:whitespace-normal"
+                  />
                 ) : (
                   '—'
                 )}
@@ -73,8 +95,6 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
     </Table>
   )
 }
-
-const HEADING = 'mb-2 text-label font-medium text-muted-foreground'
 
 export function PlayerCard({ p }: { p: Player }) {
   const pool = p.champions.filter((c) => c.games.count > 0)
@@ -102,7 +122,7 @@ export function PlayerCard({ p }: { p: Player }) {
             </p>
           </header>
           <div className="mt-4 border-t border-border pt-3">
-            <h3 className={HEADING}>Champions, in pro games</h3>
+            <SubHead>Champions, in pro games</SubHead>
             <Pool player={p.name} list={pool} open />
             {main && (
               <div className="mt-3">
@@ -112,7 +132,7 @@ export function PlayerCard({ p }: { p: Player }) {
           </div>
           {!!p.levels?.length && (
             <div className="mt-4 border-t border-border pt-3">
-              <h3 className={HEADING}>Level times, beside the role in their league</h3>
+              <SubHead>Level times, beside the role in their league</SubHead>
               <LevelTimes
                 label={`Level times of ${p.name}`}
                 rows={[{ key: p.name, levels: p.levels }]}
@@ -121,16 +141,16 @@ export function PlayerCard({ p }: { p: Player }) {
           )}
           {!!p.before?.length && (
             <div className="mt-4 border-t border-border pt-3">
-              <h3 className={HEADING}>With other teams before this lineup, history only</h3>
+              <SubHead>With other teams before this lineup, history only</SubHead>
               <Pool player={p.name} list={p.before} elsewhere />
             </div>
           )}
         </div>
         {!!p.traits?.length && (
           <div className="min-w-0 border-t border-border pt-4 lg:col-span-full">
-            <h3 className={HEADING}>
+            <SubHead>
               How they play, beside the role in their league: further right is higher
-            </h3>
+            </SubHead>
             <TraitList traits={p.traits} />
           </div>
         )}

@@ -3,10 +3,9 @@ import { unitCount } from '@/lib/text/units'
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { Holds } from '@/components/shared/holds'
-import { Block, Grid2 } from '@/components/shared/layout'
+import { Block, Grid2, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { VerdictLines } from '@/components/shared/verdict-lines'
+import { Stat, Stats } from '@/components/shared/stat'
 import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
 import { clock, clockGap } from '@/lib/text/format'
@@ -19,6 +18,8 @@ import { Timeline } from './timeline'
 import { TurretMap } from './turret-map'
 
 const THRESHOLD = 10
+const SIDE_MIX = 'League for their side mix'
+const SAME_GAMES = 'League, same games'
 
 function verdict(name: string, s: Pick<FirstSide, 'took' | 'league'>) {
   const lg = s.league
@@ -97,33 +98,45 @@ export function Body({ o }: { o: ObjectivesOut }) {
       side: s,
     })),
   ]
-  const verdicts = firsts.flatMap(({ name, side }) => verdict(name, side) ?? [])
+  const [line, ...more] = firsts
+    .flatMap(({ name, side }) => verdict(name, side) ?? [])
+    .slice(0, 3)
+    .map((v) => ({ lead: v.lead, rest: <Share share={v.rate} unit="games" percent /> }))
   return (
     <>
-      <VerdictLines
-        lines={verdicts
-          .slice(0, 3)
-          .map((v) => ({ lead: v.lead, rest: <Share share={v.rate} unit="games" percent /> }))}
+      <Verdict
+        line={line}
+        more={more}
         empty="They take the first objectives about as often as the league does."
       />
-      <KpiStrip>
-        {firsts.map(({ name, mark, side }) => (
-          <Kpi
-            mark={mark}
-            key={name}
-            label={name.replace('the first ', 'First ')}
-            rate={side.took}
-            leaguePct={leagueShare(side)}
-            note="League for their side mix"
+      <Block
+        className="mt-(--g)"
+        mark="turret"
+        title="Which first objectives do they take?"
+        lead=""
+        sub=""
+      >
+        <Stats label="First objectives">
+          {firsts.map(({ name, mark, side }) => (
+            <Stat
+              key={name}
+              label={name.replace('the first ', 'First ')}
+              share={side.took}
+              league={leagueShare(side)}
+              note={SIDE_MIX}
+              hint={SIDE_MIX}
+              art={<Glyph name={mark} className="size-6 shrink-0 text-brand" />}
+            />
+          ))}
+          <Stat
+            label="Herald, grubs or dragon by 9:00"
+            share={o.first_epic_by_9.took}
+            league={o.first_epic_by_9.league}
+            note={SAME_GAMES}
+            hint={SAME_GAMES}
           />
-        ))}
-        <Kpi
-          label="Herald, grubs or dragon by 9:00"
-          rate={o.first_epic_by_9.took}
-          league={o.first_epic_by_9.league}
-          note="League, same games"
-        />
-      </KpiStrip>
+        </Stats>
+      </Block>
       <Grid2>
         <Block
           mark="herald"

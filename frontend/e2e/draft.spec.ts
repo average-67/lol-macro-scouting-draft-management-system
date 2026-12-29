@@ -70,7 +70,9 @@ test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) =
   const effect = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'What if we ban it?' }) })
-  await expect(effect.getByRole('button').nth(1)).toContainText(/Banned.*\d+\/\d+.*Open/)
+  for (const mark of ['Banned', 'Open'])
+    await expect(effect.getByText(mark, { exact: true })).toBeVisible()
+  await expect(effect.getByRole('button').nth(1)).toContainText(/\d+\/\d+.*\d+\/\d+/)
   await tab(page, 'Comfort picks')
   const title = page.getByRole('heading', { name: 'Which comfort picks are left?' })
   const card = await title.elementHandle()

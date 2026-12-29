@@ -2,8 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useObjectives } from '@/api/generated'
 import { Status } from '@/components/page-head/page-head'
 import { FIRST } from '@/components/objectives/objective-data'
-import { Kpi, KpiStrip } from '@/components/shared/viz'
-import { Card } from '@/components/ui/card'
+import { Block } from '@/components/shared/layout'
+import { Stat, Stats } from '@/components/shared/stat'
 import { useDetail } from '@/hooks/use-teams'
 import { ok } from '@/lib/query/api'
 
@@ -25,38 +25,47 @@ function Early({ team, name, window }: EarlyGameProps) {
   if (!o) return <Status pending={q.isPending} res={q.data} />
   const wards = o.vision_before?.find((v) => v.objective === 'dragon')
   return (
-    <section aria-labelledby="early-game">
-      <Card className="mt-(--g) flex flex-wrap items-baseline justify-between gap-x-4 px-(--g) py-3">
-        <h2 id="early-game" className="text-lg leading-6 font-bold">
-          What does {name} do early?
-        </h2>
-        <p className="flex flex-wrap gap-x-4 text-label">
+    <Block
+      className="mt-(--g)"
+      mark="sword"
+      title={`What does ${name} do early?`}
+      lead=""
+      sub=""
+      aside={
+        <p className="ml-auto flex flex-wrap gap-x-4 text-label">
           {PAGES.map(([to, label]) => (
             <Link key={to} to={to} params={{ team }} search={{ window }} className="underline">
               {label}
             </Link>
           ))}
         </p>
-      </Card>
-      <KpiStrip>
+      }
+    >
+      <Stats label={`What ${name} does early`}>
         {o.jungle && (
-          <Kpi label="Jungler starts top side" rate={o.jungle.team} note="This season, a record" />
+          <Stat
+            label="Jungler starts top side"
+            share={o.jungle.team}
+            note="This season, a record"
+          />
         )}
         {o.first_takes.map((s) => (
-          <Kpi
+          <Stat
             key={s.first}
             label={`First ${FIRST[s.first]}`}
-            rate={s.took}
-            leaguePct={s.league ? 100 * s.league.share : undefined}
+            share={s.took}
+            league={s.league ? 100 * s.league.share : undefined}
           />
         ))}
-        <Kpi
+        <Stat
           label="First turret"
-          rate={o.first_turret.took}
-          leaguePct={o.first_turret.league ? 100 * o.first_turret.league.share : undefined}
+          share={o.first_turret.took}
+          league={o.first_turret.league ? 100 * o.first_turret.league.share : undefined}
         />
-        {wards && <Kpi label="Control ward before dragon" rate={wards.with_ward} unit="dragons" />}
-      </KpiStrip>
-    </section>
+        {wards && (
+          <Stat label="Control ward before dragon" share={wards.with_ward} unit="dragons" />
+        )}
+      </Stats>
+    </Block>
   )
 }

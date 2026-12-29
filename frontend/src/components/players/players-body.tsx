@@ -1,10 +1,9 @@
 import type { PlayersOut } from '@/api/generated'
 import { PlayerCard } from '@/components/players/player-card'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import type { Line } from '@/components/shared/layout'
+import { type Line, Verdict } from '@/components/shared/layout'
 import { PickChip } from '@/components/shared/pick-chip'
 import { PickTiles } from '@/components/shared/pick-tiles'
-import { VerdictLines } from '@/components/shared/verdict-lines'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { usePick } from '@/hooks/use-pick'
@@ -31,9 +30,10 @@ function verdict(p: PlayersOut): Line[] {
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')
   const open = p.players.find((x) => x.name === asked) ?? p.players[0]
+  const [line, ...more] = verdict(p)
   return (
     <>
-      <VerdictLines lines={verdict(p)} />
+      <Verdict line={line} more={more} />
       <div className="mt-(--g) grid gap-3">
         <PickTiles
           beside

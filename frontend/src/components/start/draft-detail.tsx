@@ -4,10 +4,12 @@ import { ChampionIcon } from '../shared/champion-icon'
 import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share } from '../shared/share'
-import { Limited } from '../shared/viz'
+import { ShareBar } from '../shared/bars'
+import { IconShares } from '../shared/icon-shares'
 import { Table } from '@/components/ui/table'
-import { IconTiles } from './icon-tiles'
+import { championShare } from './champion-share'
 import { HabitsExtra } from './habits-extra'
+import { useTop } from '@/hooks/use-top'
 import { topRepeats } from '@/lib/draft/repeats'
 import { shareText } from '@/lib/stats/shapes'
 import { solid, percent } from '@/lib/stats/shapes'
@@ -57,29 +59,28 @@ const unrepeated = (h: HabitsOut, kind: 'pick' | 'ban', list: ChampionStat[]) =>
 
 function LeanBars({ pool }: { pool: ChampionStat[] }) {
   return (
-    <IconTiles
+    <IconShares
       label="Champions they pick"
-      items={pool.map((c) => ({
-        champion: c.champion,
-        share: c.picked,
-        league: c.league,
-        how: 'picked',
-      }))}
+      items={pool.map((c) =>
+        championShare({ champion: c.champion, share: c.picked, league: c.league, how: 'picked' }),
+      )}
     />
   )
 }
 
 function BanBars({ bans }: { bans: ChampionStat[] }) {
   return (
-    <IconTiles
+    <IconShares
       label="Champions they ban"
-      tone="bg-chart-2"
-      items={bans.map((c) => ({ champion: c.champion, share: c.banned, how: 'banned' }))}
+      items={bans.map((c) =>
+        championShare({ champion: c.champion, share: c.banned, how: 'banned' }),
+      )}
     />
   )
 }
 
 function PoolTable({ pool }: { pool: ChampionStat[] }) {
+  const { rows, toggle } = useTop(pool)
   return (
     <Block
       className="mt-(--g) not-print:[contain-intrinsic-block-size:auto_537px]"
@@ -99,11 +100,12 @@ function PoolTable({ pool }: { pool: ChampionStat[] }) {
           </tr>
         </thead>
         <tbody>
-          <Limited items={pool} cols={5}>
-            {(c) => <PoolRow key={c.champion} c={c} />}
-          </Limited>
+          {rows.map((c) => (
+            <PoolRow key={c.champion} c={c} />
+          ))}
         </tbody>
       </Table>
+      {toggle}
     </Block>
   )
 }
@@ -173,12 +175,11 @@ function PoolRow({ c }: { c: ChampionStat }) {
         </span>
       </td>
       <td>
-        <span className="mr-3 inline-block h-2 w-32 overflow-hidden rounded-[2px] bg-track align-middle">
-          <span
-            className="bar-fill block h-full bg-chart-1"
-            style={{ width: `${percent(c.picked)}%` }}
-          />
-        </span>
+        <ShareBar
+          share={c.picked}
+          league={c.league}
+          className="mr-3 inline-block w-32 align-middle"
+        />
         <Share share={c.picked} unit="games" percent />
       </td>
       <td>

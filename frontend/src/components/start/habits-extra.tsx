@@ -1,8 +1,9 @@
 import type { HabitsOut } from '@/api/generated'
 import { gamesLine } from '@/lib/stats/tip'
-import { IconTiles } from './icon-tiles'
+import { championShare } from './champion-share'
 import { BarList } from '../shared/bars'
-import { Grid2, Block } from '../shared/layout'
+import { Grid2, Block, Note, SubHead } from '../shared/layout'
+import { IconShares } from '../shared/icon-shares'
 import { Holds } from '../shared/holds'
 import { Share } from '../shared/share'
 
@@ -26,9 +27,9 @@ function StartsBlock({ h }: { h: HabitsOut }) {
           ref: s.league,
           hint: s.won.total > 0 ? `Won ${gamesLine(s.won)}` : undefined,
           note: s.won.total > 0 && (
-            <span className="block text-caption text-muted-foreground">
+            <>
               won <Share share={s.won} compact unit="games" percent />
-            </span>
+            </>
           ),
         }))}
       />
@@ -66,12 +67,12 @@ function SwitchBlock({ after }: { after: After[] }) {
     >
       <div id="after_win_red" className="scroll-mt-52" />
       {after.length === 0 ? (
-        <p className="text-muted-foreground">No series games after a win or loss in this window.</p>
+        <Note>No series games after a win or loss in this window.</Note>
       ) : (
         <div className="grid gap-4">
           {after.map((a) => (
             <div key={a.when}>
-              <h3 className="text-label font-medium text-muted-foreground">After a {a.when}</h3>
+              <SubHead>After a {a.when}</SubHead>
               <BarList unit="games" items={afterItems(a)} />
             </div>
           ))}
@@ -109,14 +110,12 @@ export function TargetBans({ h }: { h: HabitsOut }) {
       lead="Click a champion to follow it."
       sub="Games an opponent banned it against them, out of all their games against anyone."
     >
-      <IconTiles
+      <IconShares
         label="Bans aimed at them"
-        tone="bg-chart-2"
-        items={bans.map((c) => ({
-          champion: c.champion,
-          share: c.banned_against,
-          how: 'banned_against',
-        }))}
+        fill="bg-chart-2"
+        items={bans.map((c) =>
+          championShare({ champion: c.champion, share: c.banned_against, how: 'banned_against' }),
+        )}
       />
     </Block>
   )
