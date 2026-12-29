@@ -104,7 +104,6 @@ it('names the team with its region, then the page from the nav, and does not rep
   const { container } = render(<PageHead answer={{ window: '2026', games: 40 }} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Players')
   expect(container.querySelector('[data-head]')?.textContent).toBe('{ Cloud9 Kia, LCS }Players')
-  expect(document.title).toBe('Players | Cloud9 Kia | Lookout')
   expect(scopeLine()).toBeNull()
 })
 

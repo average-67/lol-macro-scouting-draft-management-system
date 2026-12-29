@@ -1,7 +1,6 @@
 import { useMatch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { Answer } from '@/hooks/page-scope'
-import { APP } from '@/lib/game/app'
 import { TABS, tabOf, USES } from '@/lib/nav/nav'
 import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { useLinks } from '@/hooks/use-links'
@@ -51,11 +50,6 @@ export function PageHead({ answer, detail, children, filters, title, sub, scrim 
   const links = useLinks()
   return (
     <>
-      <title>
-        {[heading, scouted && !heading.includes(name!) && name, APP.name]
-          .filter(Boolean)
-          .join(' | ')}
-      </title>
       <div data-page-head className="relative">
         <Card
           data-head={shownBefore ? 'still' : ''}
