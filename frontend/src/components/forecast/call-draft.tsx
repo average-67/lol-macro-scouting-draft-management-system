@@ -5,6 +5,7 @@ import { StageArt } from '@/components/draft/stage-art'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Note } from '@/components/shared/layout'
+import { ChampionName } from '@/components/shared/names'
 import { useCalls } from '@/hooks/use-calls'
 import { useLinks } from '@/hooks/use-links'
 import { ROLES } from '@/lib/draft/series'
@@ -35,11 +36,12 @@ export function CallDraft({ replay, series, teams }: CallDraftProps) {
   const champions = ok(useChampions(once).data) ?? []
   const links = useLinks()
   const turns = draftTurns(replay, series)
-  const { turn, ...calls } = useCalls(turns)
+  const { turn, ...calls } = useCalls(replay.key, turns)
   if (!turn) return <Note>We made no call on this series.</Note>
   const { open, said, chosen, choose } = calls
   const { step, taken, list } = turn
   const last = open ? turn.before.findLast((s) => s.champion) : step
+  const named = (name: string) => (calls.over ? <ChampionName name={name} /> : name)
   return (
     <>
       <ScoreLine {...calls.score} unit="steps" left={turns.length} />
@@ -76,14 +78,14 @@ export function CallDraft({ replay, series, teams }: CallDraftProps) {
         ) : (
           <Outcome
             said={[
-              { who: 'You said', name: said, art: art(said), right: taken.includes(said) },
+              { who: 'You said', name: named(said), art: art(said), right: taken.includes(said) },
               {
                 who: `${APP.name} said`,
-                name: list[0],
+                name: named(list[0]),
                 art: art(list[0]),
                 right: taken.includes(list[0]),
               },
-              { who: `${teams[0]} took`, name: taken[0], art: art(taken[0]) },
+              { who: `${teams[0]} took`, name: named(taken[0]), art: art(taken[0]) },
             ]}
           >
             <p className="flex flex-wrap items-center justify-center gap-2 text-label text-muted-foreground">

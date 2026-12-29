@@ -1,6 +1,7 @@
 import { useHabits } from '@/api/generated'
 import { PairBars } from '@/components/shared/bars'
-import { PickIcon } from '@/components/shared/pick-icon'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { useLinks } from '@/hooks/use-links'
 import { Holds } from '@/components/shared/holds'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,12 +19,14 @@ export function BanImpact({
   window: string
 }) {
   const q = useHabits(opponent, { window })
+  const links = useLinks(opponent)
   const rows = banRows(ok(q.data)?.champions ?? [])
     .slice(0, 6)
     .map(({ champion, impact }) => ({
       key: champion,
       label: champion,
-      icon: <PickIcon kind="champion" name={champion} size={32} />,
+      icon: <ChampionIcon name={champion} size={32} />,
+      link: links.champion(champion),
       a: impact.banned,
       b: impact.open,
       note: impact.code === 'no_clear_drop' ? 'No clear drop' : undefined,

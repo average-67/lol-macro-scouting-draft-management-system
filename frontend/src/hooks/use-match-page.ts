@@ -17,6 +17,10 @@ export function useMatchPage() {
     s,
     game: game ? s?.games.find((g) => g.game_number === game) : s?.games[0],
     show: (key: string) =>
-      void navigate({ to: '.', replace: true, search: (now) => ({ ...now, game: Number(key) }) }),
+      void navigate({
+        to: '.',
+        replace: true,
+        search: (now) => ({ ...now, game: Number(key), step: undefined }),
+      }),
   }
 }

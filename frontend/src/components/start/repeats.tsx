@@ -2,6 +2,7 @@ import type { HabitsOut } from '@/api/generated'
 import { IconShares } from '../shared/icon-shares'
 import { Block, SubHead } from '../shared/layout'
 import { Holds } from '../shared/holds'
+import { useLinks } from '@/hooks/use-links'
 import { championShare } from './champion-share'
 import { windowLabel } from '@/lib/nav/window'
 import { unitCount } from '@/lib/text/units'
@@ -10,13 +11,20 @@ import { topRepeats } from '@/lib/draft/repeats'
 const HOW = { pick: 'picked', ban: 'banned', first_pick: 'first_picked' } as const
 
 /** Every repeat as an icon tile: the bar is the team's share, the tick the league's. */
-type RepeatsListProps = { h: HabitsOut; title?: string }
+type RepeatsListProps = { h: HabitsOut; title?: string; of?: string }
 
-export function RepeatsList({ h, title = 'Which bans and picks repeat?' }: RepeatsListProps) {
+export function RepeatsList({ h, title = 'Which bans and picks repeat?', of }: RepeatsListProps) {
+  const links = useLinks(of)
   if (h.repeats.length === 0) return null
   const tiles = (kind: HabitsOut['repeats'][number]['kind']) =>
     topRepeats(h, kind).map((r) =>
-      championShare({ champion: r.champion, share: r.rate, league: r.league, how: HOW[kind] }),
+      championShare({
+        champion: r.champion,
+        share: r.rate,
+        league: r.league,
+        how: HOW[kind],
+        link: links.champion(r.champion),
+      }),
     )
   const groups = [
     ['Picks', tiles('pick')],

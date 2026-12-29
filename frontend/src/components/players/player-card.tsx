@@ -1,10 +1,10 @@
 import type { Player, PoolChampion } from '@/api/generated'
-import { LoadingArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
 import { LaneLeaders } from '@/components/shared/lane-leaders'
 import { SubHead } from '@/components/shared/layout'
 import { fewKey } from '@/components/shared/legend'
 import { LevelTimes } from '@/components/shared/level-times'
-import { PickIcon } from '@/components/shared/pick-icon'
+import { ChampionName } from '@/components/shared/names'
 import { PlayerFlag, PlayerRegion } from '@/components/shared/player-flag'
 import { Share } from '@/components/shared/share'
 import { Card } from '@/components/ui/card'
@@ -16,16 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { usePick } from '@/hooks/use-pick'
 import { isSmall } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
-import { cn } from '@/lib/utils'
 import { TraitList } from './trait-list'
 
 type PoolProps = { player: string; list: PoolChampion[]; open?: boolean; elsewhere?: boolean }
 
 function Pool({ player, list, open, elsewhere }: PoolProps) {
-  const { pick } = usePick()
   return (
     <Table
       label={`${player} champions${elsewhere ? ' for other teams' : ''}`}
@@ -49,12 +46,11 @@ function Pool({ player, list, open, elsewhere }: PoolProps) {
               `Won ${gamesLine(c.won)}`,
               !!c.open_picked?.total && `Picked when open: ${gamesLine(c.open_picked)}`,
             )}
-            className={cn('row-live', pick === c.champion && 'bg-accent-tint')}
           >
             <TableCell>
               <span className="flex items-center gap-2 font-medium">
-                <PickIcon kind="champion" name={c.champion} size={28} />
-                {c.champion}
+                <ChampionIcon name={c.champion} size={28} />
+                <ChampionName name={c.champion} />
               </span>
             </TableCell>
             <TableCell>

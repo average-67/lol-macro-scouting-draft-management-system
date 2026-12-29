@@ -3,12 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { IconShares } from '@/components/shared/icon-shares'
 import { championShare } from '@/components/start/champion-share'
 
-vi.mock('@/components/shared/pick-icon', () => ({
-  PickIcon: ({ name }: { name: string }) => <button aria-label={`Filter by ${name}`} />,
-}))
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 describe('championShare', () => {
-  it('shows a pick icon, x/n and the league line per champion; greys under 8 games', () => {
+  it('links the picture to its champion, shows x/n and the league line per champion; greys under 8 games', () => {
     render(
       <IconShares
         label="Picks"
@@ -18,12 +17,15 @@ describe('championShare', () => {
             share: { count: 12, total: 20 },
             league: { count: 100, total: 1000 },
             how: 'picked',
+            link: { to: '/teams/$team/champions' },
           }),
           championShare({ champion: 'Jax', share: { count: 2, total: 5 }, how: 'banned_against' }),
         ]}
       />,
     )
-    expect(screen.getByLabelText('Filter by Ahri')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ahri' }).getAttribute('href')).toBe(
+      '/teams/$team/champions',
+    )
     expect(screen.getByText('12/20')).toBeTruthy()
     const [ahri, jax] = screen.getAllByRole('listitem')
     expect(ahri.dataset.tip).toBe(

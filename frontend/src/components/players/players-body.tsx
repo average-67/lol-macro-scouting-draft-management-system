@@ -2,11 +2,13 @@ import type { PlayersOut } from '@/api/generated'
 import { PlayerCard } from '@/components/players/player-card'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { type Line, Verdict } from '@/components/shared/layout'
-import { PickChip } from '@/components/shared/pick-chip'
 import { PickTiles } from '@/components/shared/pick-tiles'
+import { EmptyState } from '@/components/shared/section'
 import { isSmall, xOfN } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
+import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
+import { useTeamName } from '@/hooks/use-teams'
 
 function verdict(p: PlayersOut): Line[] {
   const rookies = p.players.filter((pl) => pl.rookie)
@@ -29,12 +31,15 @@ function verdict(p: PlayersOut): Line[] {
 
 export function Body({ players: p }: { players: PlayersOut }) {
   const { pick: asked, setPick: setAsked } = usePick('player')
-  const open = p.players.find((x) => x.name === asked) ?? p.players[0]
+  const found = p.players.find((x) => x.name === asked)
+  const open = asked ? found : p.players[0]
+  const team = useTeamName()
+  const at = useArrival<HTMLDivElement>(asked, 'start')
   const [line, ...more] = verdict(p)
   return (
     <>
       <Verdict line={line} more={more} />
-      <div className="mt-(--g) grid gap-3">
+      <div ref={at} className="mt-(--g) grid scroll-mt-36 grid-cols-[minmax(0,1fr)] gap-3">
         <PickTiles
           beside
           label="Players"
@@ -53,8 +58,13 @@ export function Body({ players: p }: { players: PlayersOut }) {
             ),
           }))}
         />
-        <PickChip />
         {open && <PlayerCard key={open.name} p={open} />}
+        {asked && !found && (
+          <EmptyState
+            what={`${asked} is not in this lineup`}
+            why={`This page shows who played the latest game of ${team} with these filters.`}
+          />
+        )}
       </div>
       {p.also_played.length > 0 && (
         <p className="mt-3 text-label text-faint">

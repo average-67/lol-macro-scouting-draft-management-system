@@ -6,6 +6,7 @@ import { Grid2, Block, Note, SubHead } from '../shared/layout'
 import { IconShares } from '../shared/icon-shares'
 import { Holds } from '../shared/holds'
 import { Share } from '../shared/share'
+import { useLinks } from '@/hooks/use-links'
 
 const START = (s: HabitsOut['starts'][number]) =>
   `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`
@@ -98,6 +99,7 @@ export function HabitsExtra({ h }: { h: HabitsOut }) {
 
 /** The bans their opponents aimed at them, from the team's own games. */
 export function TargetBans({ h }: { h: HabitsOut }) {
+  const links = useLinks()
   const bans = h.champions
     .filter((c) => c.banned_against.count > 0)
     .sort((a, b) => b.banned_against.count - a.banned_against.count)
@@ -107,14 +109,19 @@ export function TargetBans({ h }: { h: HabitsOut }) {
     <Block
       mark="ban"
       title="What do their opponents ban against them?"
-      lead="Click a champion to follow it."
+      lead="Most banned first."
       sub="Games an opponent banned it against them, out of all their games against anyone."
     >
       <IconShares
         label="Bans aimed at them"
         fill="bg-chart-2"
         items={bans.map((c) =>
-          championShare({ champion: c.champion, share: c.banned_against, how: 'banned_against' }),
+          championShare({
+            champion: c.champion,
+            share: c.banned_against,
+            how: 'banned_against',
+            link: links.champion(c.champion),
+          }),
         )}
       />
     </Block>

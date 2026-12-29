@@ -6,14 +6,14 @@ import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameGrid, markFresh } from './game-grid'
 
-type ReadDraftProps = { h: HabitsOut; name: string }
+type ReadDraftProps = { h: HabitsOut; team: string; name: string }
 
-export function ReadDraft({ h, name }: ReadDraftProps) {
+export function ReadDraft({ h, team, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   const rows = h.fearless?.champions ?? []
   return (
     <section aria-label={`How ${name} drafts`} className="mt-(--g) grid gap-(--g)">
-      <RepeatsList h={h} title={`How does ${name} draft?`} />
+      <RepeatsList h={h} of={team} title={`How does ${name} draft?`} />
       {games.length > 0 && (
         <Block
           mark="sword"
@@ -23,6 +23,7 @@ export function ReadDraft({ h, name }: ReadDraftProps) {
         >
           <GameGrid
             label={`${name} by game of the series`}
+            of={team}
             columns={games.map((g) => ({
               title: `Game ${g.game_number}`,
               note: unitCount(g.games),
@@ -40,7 +41,7 @@ export function ReadDraft({ h, name }: ReadDraftProps) {
           {rows.length > 0 && (
             <div className="mt-4 border-t border-border pt-4">
               <p className="mb-3 text-muted-foreground">{fearlessSentence(rows)}</p>
-              <FearlessStrip rows={rows.slice(0, 5)} />
+              <FearlessStrip rows={rows.slice(0, 5)} of={team} />
             </div>
           )}
         </Block>

@@ -1,8 +1,10 @@
+import { Fragment } from 'react'
 import type { Line } from '@/api/generated'
 import { useLines } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { gamesLine } from '@/lib/stats/tip'
 import { Share } from '@/components/shared/share'
 import { BarList } from '@/components/shared/bars'
@@ -16,16 +18,16 @@ type Slugs = { team: string; opponent: string }
 
 type LineListProps = {
   lines: Line[]
-  owner: string
   of: string
   fill?: string
   chosen?: string
 }
 
-function LineList({ lines, owner, of, fill, chosen }: LineListProps) {
+function LineList({ lines, of, fill, chosen }: LineListProps) {
   const links = useLinks(of)
   if (lines.length === 0) return <Note>Under 2 meetings in this window: no list.</Note>
-  return (
+  const gone = chosen && !lines.some((l) => l.champion === chosen)
+  const list = (
     <BarList
       stacked
       unit="meetings"
@@ -49,22 +51,40 @@ function LineList({ lines, owner, of, fill, chosen }: LineListProps) {
             {l.elsewhere ? <Share share={l.elsewhere} compact unit="games" percent /> : '—'}
           </>
         ),
-        more: l.in_pool_of && <InPool line={l} owner={owner} />,
+        more: l.in_pool_of && <InPool line={l} of={of} />,
         fill,
       }))}
     />
   )
+  if (!gone) return list
+  return (
+    <>
+      <p role="status" className="mb-2 text-muted-foreground">
+        {chosen} is not in the data: no meeting of these teams with these filters has a ban on it.
+      </p>
+      {list}
+    </>
+  )
 }
 
-type InPoolProps = { line: Line; owner: string }
+type InPoolProps = { line: Line; of: string }
 
-const InPool = ({ line, owner }: InPoolProps) => (
+const InPool = ({ line, of }: InPoolProps) => (
   <>
-    In {line.in_pool_of}&apos;s pool ({owner}).
+    In <PlayerName name={line.in_pool_of!} of={of} />
+    &apos;s pool (<TeamName slug={of} />
+    ).
     {line.instead.length > 0 && (
       <>
         {' '}
-        Likeliest instead: {line.instead.join(', ')}. <Holds kind="instead_in_list" />
+        Likeliest instead:{' '}
+        {line.instead.map((c, i) => (
+          <Fragment key={c}>
+            {i > 0 && ', '}
+            <ChampionName name={c} of={of} />
+          </Fragment>
+        ))}
+        . <Holds kind="instead_in_list" />
       </>
     )}
   </>
@@ -104,7 +124,7 @@ export function LinesBlock({ slugs, names, window, gone }: LinesBlockProps) {
       ) : !list.lines ? (
         <FailedNote res={q.data} />
       ) : (
-        <LineList {...list} lines={list.lines} owner={on} />
+        <LineList {...list} lines={list.lines} />
       )}
     </Block>
   ))

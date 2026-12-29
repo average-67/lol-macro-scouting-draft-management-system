@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ComfortLeft, Role } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Glyph } from '@/components/shared/glyph'
@@ -60,21 +61,40 @@ function Portrait({ role, side, taken, now, likely }: PortraitProps) {
   )
 }
 
+type ComfortProps = {
+  champion: string
+  tip: string
+  onChoose?: (champion: string) => void
+  className: string
+  children: ReactNode
+}
+
+function Comfort({ champion, tip, onChoose, className, children }: ComfortProps) {
+  if (!onChoose)
+    return (
+      <span data-tip={tip} className={className}>
+        {children}
+      </span>
+    )
+  return (
+    <button
+      type="button"
+      aria-label={`Choose ${champion}`}
+      data-tip={tip}
+      onClick={() => onChoose(champion)}
+      className={cn('press focus-visible:outline-2 focus-visible:outline-ring', className)}
+    >
+      {children}
+    </button>
+  )
+}
+
 function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatProps) {
   const red = side === 'red'
   const [likely, ...others] = comfort
   const champion = taken?.champion ?? now?.champion
-  const choose = (c: string) => ({
-    type: 'button' as const,
-    'aria-label': `Choose ${c}`,
-    disabled: !onChoose,
-    'data-tip': tip(
-      c,
-      `Comfort pick of ${player}`,
-      `${comfort.length} left: ${comfort.join(', ')}`,
-    ),
-    onClick: () => onChoose?.(c),
-  })
+  const tipOf = (c: string) =>
+    tip(c, `Comfort pick of ${player}`, `${comfort.length} left: ${comfort.join(', ')}`)
   const face = <Portrait role={role} side={side} taken={taken} now={now} likely={likely} />
   return (
     <li
@@ -92,12 +112,14 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
         />
       )}
       {!champion && likely ? (
-        <button
-          {...choose(likely)}
-          className="rounded-full hover:outline-2 hover:outline-brand focus-visible:outline-2 focus-visible:outline-ring"
+        <Comfort
+          champion={likely}
+          tip={tipOf(likely)}
+          onChoose={onChoose}
+          className="rounded-full p-px lg:p-0"
         >
           {face}
-        </button>
+        </Comfort>
       ) : (
         face
       )}
@@ -132,16 +154,15 @@ function Seat({ role, side, player, taken, now, call, comfort, onChoose }: SeatP
       ) : (
         <span className="hidden shrink-0 gap-1 lg:grid xl:grid-cols-2">
           {others.slice(0, MORE).map((c, i) => (
-            <button
+            <Comfort
               key={c}
-              {...choose(c)}
-              className={cn(
-                'rounded-sm opacity-75 hover:opacity-100 hover:outline-2 hover:outline-brand focus-visible:outline-2 focus-visible:outline-ring',
-                i > 1 && 'max-xl:hidden',
-              )}
+              champion={c}
+              tip={tipOf(c)}
+              onChoose={onChoose}
+              className={cn('rounded-sm', i > 1 && 'max-xl:hidden')}
             >
               <ChampionIcon name={c} size={24} className="block" />
-            </button>
+            </Comfort>
           ))}
         </span>
       )}

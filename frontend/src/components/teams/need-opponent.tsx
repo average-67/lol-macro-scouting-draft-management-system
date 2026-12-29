@@ -1,5 +1,6 @@
 import { useMatch, useNavigate } from '@tanstack/react-router'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { keep, keptHere } from '@/lib/app/kept'
 import { NOT_IN_DATA, rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import type { OffReason } from '@/hooks/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
@@ -11,6 +12,8 @@ import { Button } from '@/components/ui/button'
 
 type NeedOpponentProps = { off?: OffReason; verified?: boolean; missing?: string }
 
+const LIST = 'opponent list'
+
 export function NeedOpponent({ off, verified = true, missing }: NeedOpponentProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
@@ -19,9 +22,12 @@ export function NeedOpponent({ off, verified = true, missing }: NeedOpponentProp
   const navigate = useNavigate({ from })
   const teams = useTeamList().options
   const mine = useMyTeam() ?? CLOUD9
-  const remembered = verified
-    ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
-    : undefined
+  const [cameBack] = useState(() => !!keptHere(LIST))
+  useEffect(() => keep(LIST, true), [])
+  const remembered =
+    verified && !cameBack
+      ? teams.find((t) => t.slug === mine && t.slug !== team && !off?.(t.slug))?.slug
+      : undefined
   const fill = useEffectEvent((vs: string) =>
     navigate({ to: '.', search: { ...search, vs }, replace: true }),
   )

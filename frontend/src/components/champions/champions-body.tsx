@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react'
 import type { ChampionsOut, TeamChampion } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Tip } from '@/components/shared/hint'
 import { Block, SubHead } from '@/components/shared/layout'
+import { EmptyState } from '@/components/shared/section'
 import { Button } from '@/components/ui/button'
+import { useKept } from '@/hooks/use-kept'
 import { useMedia } from '@/hooks/use-media'
+import { useArrival } from '@/hooks/use-arrival'
 import { usePick } from '@/hooks/use-pick'
+import { useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { FLEX_GAMES, flexPicks } from '@/lib/draft/flex'
 import { percentText, xOfN } from '@/lib/stats/shapes'
 import { greyClass } from '@/lib/stats/count'
@@ -18,12 +21,12 @@ const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 type RolePoolProps = {
   role: string
   list: TeamChampion[][]
-  open: string
+  open?: string
   onPick: (champion: string) => void
 }
 
 function RolePool({ role, list, open, onPick }: RolePoolProps) {
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useKept(`all ${role}`, false)
   const shown = useMedia('(min-width: 1024px)') ? 12 : 8
   return (
     <section aria-label={role} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,1fr)]">
@@ -77,12 +80,10 @@ function RolePool({ role, list, open, onPick }: RolePoolProps) {
 
 export function ChampionsBody({ c }: { c: ChampionsOut }) {
   const { pick, setPick } = usePick()
-  const card = useRef<HTMLDivElement>(null)
-  const show = (champion: string) => {
-    setPick(champion)
-    requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest' }))
-  }
-  const open = c.champions.some((x) => x.champion === pick) ? pick! : c.champions[0].champion
+  const card = useArrival<HTMLDivElement>(pick, 'start')
+  const name = useTeamList().name(useRouteTeam() ?? '')
+  const open = pick ?? c.champions[0].champion
+  const missing = !c.champions.some((x) => x.champion === open)
   const flex = flexPicks(c.champions)
   const groups = [
     { role: 'flex', list: flex },
@@ -100,11 +101,17 @@ export function ChampionsBody({ c }: { c: ChampionsOut }) {
             {flex.length > 0 && `. Flex: two roles or more, at least ${FLEX_GAMES} games in each.`}
           </p>
           {groups.map((g) => (
-            <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={show} />
+            <RolePool key={g.role} role={g.role} list={g.list} open={open} onPick={setPick} />
           ))}
         </div>
       </Block>
-      <div ref={card} className="scroll-mt-4 scroll-mb-4">
+      <div ref={card} className="scroll-mt-36">
+        {missing && (
+          <EmptyState
+            what={`${name} did not play ${open}`}
+            why={`Picked in ${xOfN({ count: 0, total: c.games })} with these filters.`}
+          />
+        )}
         {c.champions
           .filter((x) => x.champion === open)
           .map((x) => (

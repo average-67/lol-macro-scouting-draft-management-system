@@ -22,10 +22,8 @@ const Lanes = ({ lane, onLane }: LanesProps) => (
         data-tip={lane === role ? 'Show every role' : ROLES[role]}
         onClick={() => onLane(lane === role ? '' : role)}
         className={cn(
-          'grid size-9 place-items-center rounded-md border-b-2 @lg:size-10 focus-visible:outline-2 focus-visible:outline-ring',
-          lane === role
-            ? 'border-brand bg-white/10 text-foreground'
-            : 'border-transparent text-faint hover:text-foreground',
+          'grid press size-11 place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring sm:size-9 @lg:size-10',
+          lane === role ? 'text-foreground' : 'text-faint hover:text-foreground',
         )}
       >
         <Glyph name={role} className="size-[18px]" />

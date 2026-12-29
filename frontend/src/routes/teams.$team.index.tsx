@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useHabits } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { HistoryList } from '@/components/history/history-list'
-import { PickChip } from '@/components/shared/pick-chip'
 import { Answer } from '@/components/start/answer'
 import { HeldCalls } from '@/components/start/held-calls'
 import { LeaguePresence } from '@/components/start/league-presence'
@@ -37,7 +36,6 @@ function Start() {
       {h && (
         <div className="mt-(--g) grid gap-(--g)">
           <Answer team={team} window={h.window.key} />
-          <PickChip />
           <HeldCalls team={team} window={h.window.key} cut={!!(side || game)} />
           <RepeatsList h={h} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-(--g) xl:grid-cols-[2fr_3fr]">

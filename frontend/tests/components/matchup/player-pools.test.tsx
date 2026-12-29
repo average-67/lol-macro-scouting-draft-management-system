@@ -4,11 +4,11 @@ import type { MatchupOut } from '@/api/generated'
 import { ComfortPools } from '@/components/matchup/matchup-blocks'
 import { EmptyPoolRow } from '@/components/matchup/player-pools'
 
-vi.mock('@/components/shared/pick-icon', () => ({
-  PickIcon: ({ name, className }: { name: string; className?: string }) => (
-    <button className={className}>{name}</button>
-  ),
-}))
+vi.mock('@/hooks/use-lineup', async () => (await import('../lineup-mock')).everyone)
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
+vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 
 afterEach(cleanup)
 
@@ -27,8 +27,9 @@ describe('player pools', () => {
         />
       </ul>,
     )
-    expect(screen.getByText('Ahri').className).toContain('opacity-45')
-    expect(screen.getByText('Azir').className).not.toContain('opacity-45')
+    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+    expect(href('Ahri')).toBe('/own/champions/Ahri')
+    expect(href('Faker')).toBe('/own/players/Faker')
     expect(screen.getByText('1 of 2 open')).toBeTruthy()
   })
 
@@ -37,7 +38,10 @@ describe('player pools', () => {
       empty_pools: [],
       bans_on_player: [{ player: 'Faker', rate: { count: 9, total: 12 } }],
     } as unknown as MatchupOut
-    render(<ComfortPools m={m} team="Alpha" opponent="Beta" />)
+    render(<ComfortPools m={m} team="Alpha" opponent="Beta" slugs={{ team: 'a', opponent: 'b' }} />)
+    expect(screen.getByRole('link', { name: 'Faker' }).getAttribute('href')).toBe(
+      '/b/players/Faker',
+    )
     expect(screen.getByRole('listitem').textContent).toContain('9/12')
     expect(screen.getByText('No player is down to one comfort champion or none.')).toBeTruthy()
   })

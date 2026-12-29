@@ -40,11 +40,17 @@ it('keeps the map controls in the URL, and drops defaults and unknown values', (
   expect(searchFor('maps', { kind: 'gold', view: 1, phase: 'toString' })).toEqual({})
 })
 
-it('keeps an opponent that drafts itself on Draft, and the past series on the forecast page', () => {
-  const all = { vs: 'b', auto: 'true', series: 's1' }
-  expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true })
+it('keeps an opponent that drafts itself and the open view on Draft, and the past series on the forecast page', () => {
+  const all = { vs: 'b', auto: 'true', show: 'lanes', series: 's1' }
+  expect(searchFor('draft', all)).toEqual({ vs: 'b', auto: true, show: 'lanes' })
   expect(searchFor('draft', { auto: 'no' })).toEqual({})
   expect(searchFor('forecast', all)).toEqual({ vs: 'b', series: 's1' })
+})
+
+it('keeps the league card of Start and the opened draft step of a match, numbers too', () => {
+  const all = { league: 'LCS', patch: 26.9, match: 'k', game: 2, step: 12 }
+  expect(searchFor(undefined, all)).toEqual({ league: 'LCS', patch: '26.9', game: 2 })
+  expect(searchFor('match', all)).toEqual({ match: 'k', game: 2, step: '12' })
 })
 
 it('drops team from an old query', () => {

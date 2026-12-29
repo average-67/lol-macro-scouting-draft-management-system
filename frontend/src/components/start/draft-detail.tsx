@@ -1,6 +1,8 @@
 import type { ChampionStat, HabitsOut, Share as ShareValue } from '@/api/generated'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { ChampionIcon } from '../shared/champion-icon'
+import { ChampionName } from '../shared/names'
+import { useLinks } from '@/hooks/use-links'
 import { Block, Grid2, Verdict } from '../shared/layout'
 import { LaneLeaders } from '../shared/lane-leaders'
 import { Share } from '../shared/share'
@@ -58,29 +60,42 @@ const unrepeated = (h: HabitsOut, kind: 'pick' | 'ban', list: ChampionStat[]) =>
 }
 
 function LeanBars({ pool }: { pool: ChampionStat[] }) {
+  const links = useLinks()
   return (
     <IconShares
       label="Champions they pick"
       items={pool.map((c) =>
-        championShare({ champion: c.champion, share: c.picked, league: c.league, how: 'picked' }),
+        championShare({
+          champion: c.champion,
+          share: c.picked,
+          league: c.league,
+          how: 'picked',
+          link: links.champion(c.champion),
+        }),
       )}
     />
   )
 }
 
 function BanBars({ bans }: { bans: ChampionStat[] }) {
+  const links = useLinks()
   return (
     <IconShares
       label="Champions they ban"
       items={bans.map((c) =>
-        championShare({ champion: c.champion, share: c.banned, how: 'banned' }),
+        championShare({
+          champion: c.champion,
+          share: c.banned,
+          how: 'banned',
+          link: links.champion(c.champion),
+        }),
       )}
     />
   )
 }
 
 function PoolTable({ pool }: { pool: ChampionStat[] }) {
-  const { rows, toggle } = useTop(pool)
+  const { rows, toggle } = useTop('pool', pool)
   return (
     <Block
       className="mt-(--g) not-print:[contain-intrinsic-block-size:auto_537px]"
@@ -166,12 +181,13 @@ function PoolRow({ c }: { c: ChampionStat }) {
         `Won: ${gamesLine(c.won)}`,
         `Banned against them: ${gamesLine(c.banned_against)}`,
       )}
-      className="row-live"
     >
       <td>
         <span className="flex items-center gap-2.5">
           <ChampionIcon name={c.champion} size={28} />
-          <span className="font-medium">{c.champion}</span>
+          <span className="font-medium">
+            <ChampionName name={c.champion} />
+          </span>
         </span>
       </td>
       <td>

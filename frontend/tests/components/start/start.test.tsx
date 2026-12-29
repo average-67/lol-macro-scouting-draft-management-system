@@ -9,7 +9,9 @@ vi.mock('@/components/start/habits-extra', () => ({ HabitsExtra: () => null }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
 vi.mock('@/components/shared/lane-leaders', () => ({ LaneLeaders: () => null }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
-vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 
 const r = (champion: string, count: number) => ({
   champion,
@@ -31,6 +33,9 @@ describe('Start', () => {
     expect(within(picks).getAllByRole('listitem')).toHaveLength(4)
     expect(within(picks).getByText('12/20')).toBeTruthy()
     expect(within(picks).queryByText('Vi')).toBeNull()
+    expect(within(picks).getByRole('link', { name: 'Ahri' }).getAttribute('href')).toBe(
+      '/own/champions/Ahri',
+    )
   })
   it('leaves what the repeats card says out of the champion cards', () => {
     const stat = (champion: string) => ({
@@ -54,6 +59,10 @@ describe('Start', () => {
     const leans = screen.getByRole('list', { name: 'Champions they pick' })
     expect(within(leans).getByText('Jax')).toBeTruthy()
     expect(within(leans).queryByText('Ahri')).toBeNull()
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('link', { name: 'Jax' }).getAttribute('href')).toBe(
+      '/own/champions/Jax',
+    )
   })
   it('prefers the team leagues and falls back to event slugs', () => {
     const events = [

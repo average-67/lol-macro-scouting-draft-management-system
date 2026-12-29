@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { type ReplayStep, StepKind, useHistory, useReplay } from '@/api/generated'
 import { FailedNote } from '@/components/errors/failed-note'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -8,6 +7,7 @@ import { Legend, Mark } from '@/components/shared/legend'
 import { Share } from '@/components/shared/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLinks } from '@/hooks/use-links'
+import { usePick } from '@/hooks/use-pick'
 import { firstPicks } from '@/lib/draft/first-picks'
 import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
@@ -114,7 +114,7 @@ function OurList({ s, team, first }: OurListProps) {
 }
 
 function Replayed({ s, game, team }: MatchPartProps) {
-  const [asked, setAsked] = useState<number>()
+  const { pick, setPick } = usePick('step')
   const matches = ok(useHistory(team, { window: WindowKind.all }).data)?.matches
   const q = useReplay(team, s.key)
   if (q.isPending) return <Skeleton role="status" aria-label="Loading" className="late-in h-40" />
@@ -125,7 +125,7 @@ function Replayed({ s, game, team }: MatchPartProps) {
   const marks = firstPicks(matches ?? [], s.key)
   const firstOf = (x: ReplayStep) =>
     x.kind === StepKind.pick ? marks.get(`${game.game_number}|${x.played[0]}`) : undefined
-  const step = steps.find((x) => x.step === asked) ?? steps[0]
+  const step = steps.find((x) => String(x.step) === pick) ?? steps[0]
   return (
     <>
       <p className="mb-3 font-medium">
@@ -139,7 +139,7 @@ function Replayed({ s, game, team }: MatchPartProps) {
             s={x}
             first={!!firstOf(x)}
             on={step.step === x.step}
-            onClick={() => setAsked(x.step)}
+            onClick={() => setPick(String(x.step))}
           />
         ))}
       </div>

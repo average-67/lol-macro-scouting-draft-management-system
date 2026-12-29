@@ -8,10 +8,11 @@ import { championShare } from '@/components/start/champion-share'
 import { Stat } from '@/components/shared/stat'
 import { shareText } from '@/lib/stats/shapes'
 
-vi.mock('@/components/shared/pick-icon', () => ({ PickIcon: () => null }))
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ FilterBy: () => null }))
-vi.mock('@/hooks/use-teams', () => ({ useTeamName: () => 'T1' }))
+vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 
 it('writes no percentage for fewer than 8 games', () => {
   const one = { count: 1, total: 1 }

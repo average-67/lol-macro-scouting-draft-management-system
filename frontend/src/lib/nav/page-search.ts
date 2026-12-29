@@ -19,18 +19,23 @@ export type PageSearch = {
   chosen?: string
   /** on Draft: the opponent takes its steps from our lists */
   auto?: true
+  show?: string
+  league?: string
+  patch?: string
   /** the past series to call */
   series?: string
   match?: string
+  step?: string
   matchVs?: string
   matchPick?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const textOrNumber = (v: unknown) =>
+  (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined
 
 const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
-  window: (v) =>
-    (typeof v === 'string' || typeof v === 'number') && String(v) ? String(v) : undefined,
+  window: textOrNumber,
   vs: text,
   side: (v) => (v === 'blue' || v === 'red' ? v : undefined),
   game: (v) => ([1, 2, 3, 4, 5].includes(Number(v)) ? Number(v) : undefined),
@@ -45,15 +50,19 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   cell: (v) => (/^\d+$/.test(String(v)) ? String(v) : undefined),
   chosen: text,
   auto: (v) => (v === true || v === 'true' ? true : undefined),
+  show: text,
+  league: text,
+  patch: textOrNumber,
   series: text,
   match: text,
+  step: textOrNumber,
   matchVs: text,
   matchPick: text,
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game', 'matchVs', 'matchPick'],
-  draft: ['window', 'vs', 'auto'],
+  start: ['window', 'vs', 'side', 'game', 'league', 'patch', 'matchVs', 'matchPick'],
+  draft: ['window', 'vs', 'auto', 'show'],
   players: ['window', 'side', 'game', 'player'],
   champions: ['window', 'pick'],
   items: ['window', 'item'],
@@ -64,7 +73,7 @@ export const PAGE_KEYS = {
   matchup: ['window', 'vs', 'gone', 'chosen', 'matchPick'],
   forecast: ['vs', 'series'],
   report: ['window', 'vs'],
-  match: ['window', 'match', 'game'],
+  match: ['window', 'match', 'game', 'step'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
 export const pageSearch =

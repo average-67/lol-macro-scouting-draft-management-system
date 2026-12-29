@@ -80,7 +80,7 @@ export function BusiestCells({
   onPin: (id: number) => void
 }) {
   const name = (c: Cell) => AREA_LABEL[areaOf(c.u, c.v, grid)]
-  const { rows, toggle } = useTop(cells, 8)
+  const { rows, toggle } = useTop('cells', cells, 8)
   return (
     <Block
       className="mt-(--g)"
@@ -89,7 +89,7 @@ export function BusiestCells({
       lead={
         pinned !== null
           ? 'Pinned cell only. Click it again to clear.'
-          : 'Point at a row to light its cell on both maps, click to pin it.'
+          : 'Point at a row to light its cell on both maps, click its cell numbers to pin it.'
       }
       aside={<span className="xn ml-auto">{unitCount(games)}</span>}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
@@ -118,13 +118,9 @@ export function BusiestCells({
                 league.get(c.id) &&
                   gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
               )}
-              className={cn(
-                'row-live cursor-pointer',
-                (c.id === pinned || c.id === hover) && 'bg-accent-tint',
-              )}
+              className={cn((c.id === pinned || c.id === hover) && 'bg-accent-tint')}
               onMouseEnter={() => onHover(c.id)}
               onMouseLeave={() => onHover(null)}
-              onClick={() => onPin(c.id)}
             >
               <TableCell>
                 {i > 0 && name(cells[i - 1]) === name(c) ? (
@@ -134,10 +130,10 @@ export function BusiestCells({
                 )}
               </TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                {/* the click bubbles to the row, which pins */}
                 <button
                   type="button"
                   aria-pressed={c.id === pinned}
+                  onClick={() => onPin(c.id)}
                   onFocus={() => onHover(c.id)}
                   onBlur={() => onHover(null)}
                   className="press rounded-sm px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"

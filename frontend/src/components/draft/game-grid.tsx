@@ -1,5 +1,7 @@
+import type { ReactElement } from 'react'
 import type { Option, Share } from '@/api/generated'
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
+import { TeamName } from '@/components/shared/names'
 import { Legend } from '@/components/shared/legend'
 import { Table } from '@/components/ui/table'
 import { greyClass } from '@/lib/stats/count'
@@ -8,10 +10,11 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 
 export type Entry = { champion: string; share: Share; fresh?: boolean }
-type Cell = Entry[] | string | undefined
+type Cell = Entry[] | ReactElement | string | undefined
 type GameGridProps = {
   label: string
-  columns: { title: string; note?: string }[]
+  of?: string
+  columns: { title: string; note?: string; team?: string }[]
   rows: { name: string; banned?: boolean; cells: Cell[] }[]
 }
 
@@ -33,7 +36,9 @@ export function markFresh(cells: Entry[][]): Entry[][] {
   })
 }
 
-function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
+type IconsProps = { list: Entry[]; banned?: boolean; of?: string }
+
+function Icons({ list, banned, of }: IconsProps) {
   return (
     <ul className="flex flex-wrap gap-x-2 gap-y-1.5">
       {list.map((e) => (
@@ -44,12 +49,10 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
             gamesLine(e.share),
             e.fresh && 'New in this game of the series',
           )}
-          className={cn(
-            'row-live grid justify-items-center gap-0.5 rounded-sm',
-            greyClass(e.share),
-          )}
+          className={cn('grid justify-items-center gap-0.5 rounded-sm', greyClass(e.share))}
         >
-          <ChampionIcon
+          <ChampionPicture
+            of={of}
             name={e.champion}
             size={34}
             banned={banned}
@@ -62,7 +65,7 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
   )
 }
 
-export function GameGrid({ label, columns, rows }: GameGridProps) {
+export function GameGrid({ label, of, columns, rows }: GameGridProps) {
   const fresh = rows.some((r) =>
     r.cells.some((cell) => Array.isArray(cell) && cell.some((e) => e.fresh)),
   )
@@ -82,7 +85,8 @@ export function GameGrid({ label, columns, rows }: GameGridProps) {
             <td className="w-32" />
             {columns.map((c) => (
               <th key={c.title} scope="col" className="text-left">
-                {c.title} {c.note && <span className="xn whitespace-nowrap">{c.note}</span>}
+                {c.team ? <TeamName slug={c.team} /> : c.title}{' '}
+                {c.note && <span className="xn whitespace-nowrap">{c.note}</span>}
               </th>
             ))}
           </tr>
@@ -98,7 +102,11 @@ export function GameGrid({ label, columns, rows }: GameGridProps) {
                   key={columns[i].title}
                   className="py-3 text-left text-label text-muted-foreground"
                 >
-                  {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '—'}
+                  {Array.isArray(cell) ? (
+                    <Icons list={cell} banned={r.banned} of={columns[i].team ?? of} />
+                  ) : (
+                    cell || '—'
+                  )}
                 </td>
               ))}
             </tr>

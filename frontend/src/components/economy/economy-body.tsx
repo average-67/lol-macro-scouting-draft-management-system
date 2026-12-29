@@ -1,6 +1,8 @@
 import type { EconomyOut } from '@/api/generated'
+import { useLineup } from '@/hooks/use-lineup'
 import { GapChart } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
+import { GoLink } from '@/components/shared/go'
 import { Holds } from '@/components/shared/holds'
 import { Block, Grid2, type Line, Verdict } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
@@ -50,13 +52,17 @@ const goldSteps = (ladder: EconomyOut['ladder']) =>
     ]
   })
 
-const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
-  roles.flatMap((r) =>
-    r.gold_diff_15 === null
+type Lineup = ReturnType<typeof useLineup>
+
+const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapItem[] =>
+  roles.flatMap((r) => {
+    const laner = lineup.find((p) => p.role === r.role)
+    return r.gold_diff_15 === null
       ? []
       : [
           {
             key: r.role,
+            link: laner && player(laner.name),
             label: <span className="capitalize">{r.role}</span>,
             value: r.gold_diff_15,
             league: 0,
@@ -69,10 +75,10 @@ const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
               `Mean of ${unitCount(r.games)}`,
             ),
           },
-        ],
-  )
+        ]
+  })
 
-const farmGaps = (players: EconomyOut['players']): GapItem[] =>
+const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem[] =>
   players.flatMap((p) => {
     const { cs_per_min_15: own, league_cs_per_min_15: league } = p
     if (own === null || league === null) return []
@@ -80,6 +86,7 @@ const farmGaps = (players: EconomyOut['players']): GapItem[] =>
     return [
       {
         key: p.role,
+        link: to(p.name),
         label: (
           <>
             {p.name} <span className="text-muted-foreground capitalize">{p.role}</span>
@@ -149,6 +156,7 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
 
 function EconomyBlocks({ e }: { e: EconomyOut }) {
   const team = useTeamName()
+  const lineup = useLineup()
   const extra = wardsAndPlates(e)
   return (
     <Grid2>
@@ -158,7 +166,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
         lead="Right of the line: ahead of the lane opponent at 15:00."
         sub="Mean gold against the opposing laner at 15:00, over the games with a value."
       >
-        <GapList name="even" least={200} items={laneGaps(e.roles)} />
+        <GapList name="even" least={200} items={laneGaps(e.roles, lineup)} />
       </Block>
       <Block
         mark="sword"
@@ -167,7 +175,7 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
         lead="Creeps a minute. Right of the line: more than the league in the role."
         sub="Creeps a minute at 15:00, each role's main player. Roles with under 2 games are left out."
       >
-        <GapList items={farmGaps(e.players)} />
+        <GapList items={farmGaps(e.players, lineup.player)} />
       </Block>
       {e.ladder.length > 0 && (
         <Block
@@ -210,7 +218,9 @@ function EconomyBlocks({ e }: { e: EconomyOut }) {
               key: p.name,
               name: (
                 <>
-                  <span className="font-medium">{p.name}</span>{' '}
+                  <span className="font-medium">
+                    <GoLink go={lineup.player(p.name)}>{p.name}</GoLink>
+                  </span>{' '}
                   <span className="text-caption text-muted-foreground capitalize sm:block">
                     {p.role}
                   </span>

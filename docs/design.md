@@ -91,6 +91,27 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - The filter bar is short: one button for which games count (season, event, patches, game in the series), then the side as an open switch. The button says what is chosen ("Season 2026, Game 2") and opens on All games. Clear all follows the last choice, and the page's own buttons sit at the right end. On a phone it is one button, Filters, with the number of choices made.
 - What the page already lets you pick (a player's card, the opponent in the sidebar) is not a filter too.
 
+## What can be clicked
+
+A coach sees what opens something before pointing at it. Each kind of thing has one sign, and a static thing never has it.
+
+| Thing | Sign | Part |
+| -- | -- | -- |
+| A name or a word that opens a page | a line under it, 1 px, 3 px below the text | `GoLink` |
+| A picture with no name beside it | a thin frame, 1 px away from it | `GoPicture` |
+| A card or a tile that opens a page | a chevron after its title | `GoLink whole` with `GoSign` |
+| A row, column or tile of a graph that opens a page | its name has the line, the whole row is the link | `link` on the item |
+| A button, a switch, a filter, a tile one picks from | a box: a border or a fill | `Button`, `Seg`, `.press` |
+| A word with a short note | a dotted line under it, or the small `i` | `Hint`, `Block` |
+
+- Whatever opens a page is a real link: the keyboard, the middle click and "open in new tab" work. The side menu and the top bar are a menu: icon and label are the sign there.
+- The same thing opens the same page everywhere: a champion opens Champions, a player Players, an item Items, a team its Start, a match the match page. The addresses come from `useLinks()` (`hooks/use-links.ts`), the names from `components/shared/names.tsx`.
+- A link takes the window and the opponent along. A link to the page one is on keeps the filters of that page.
+- What is chosen is in the address, so a reload, Back and a shared link show the same view. The chosen row wears `.chosen` and comes into view (`useArrival`). Back returns to the place on the page the coach left (`lib/app/hold-place.ts`).
+- When the chosen thing is not in the data, the page says so and shows no other one in its place.
+- In one row a thing is a link once: its name, or its picture when there is no name. A row that is a link can hold other links; the rest of it opens the page of the row.
+- No page of its own, so plain text: a league, an event, a patch, a country, an objective, a lane, a place on the map, a role, a side, a rune.
+
 ## Champions and the map
 
 - A champion is its square icon with the name beside it, or the name in a tooltip where space is short. Art comes from Data Dragon only, and Riot's legal notice stays in the app.
@@ -106,7 +127,7 @@ Every button answers the press at once: it shrinks to 97% while held (a full-wid
 - Draft opens with something to do, not to read: a draft room that works like the pick phase of the game (`components/draft/draft-room.tsx`), dark in both themes (`.stage`). The splash art of the chosen champion, or of the last one taken, stands behind it, and light comes from the side whose turn it is. Each player has a round portrait: before the pick, in grey, what they like most, with four more comfort picks beside it; after it, the champion and what the pick is called on stage (B1, R2). An arrow marks the seat that picks. In the middle every champion with its name, by role or by search, over them five suggestions with their counts; under them the name of the chosen one, the first reason, and one button. The opponent can draft itself: after a short pause it takes the first open name of our list, and Undo then takes back your last step with its answers. After step 20 the ten stand on the map where they start. The line along the top is the chance of both sides. The look is ours: our own marks for the roles, no frames, fonts, icons or sounds of the game.
 - A call with a row in `/accuracy` has a small button that links to that test (`HoldsUp`): a 24 px tile with an `input` border and a light fill (its tap area on phones is 44 px), in it a badge with a check for tested, a clock turning back for history only, a dashed circle for too few games. Its tooltip says the word and the numbers. Nothing is drawn while the row is missing.
 - A chooser page's head puts a plain scrim behind its text (`scrim`), so it reads over the art.
-- The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board; on Players, the champion a chosen player plays most. With nothing chosen it is cut into the team's own champions, the most played on the right; on Players, what each player plays; on a page about two teams, both teams' champions. A slice lights up under the pointer and tells its record (it does not grow: a zoom there was too much); a click picks it where the page can, and a click on the whole picture goes back. A new picture fades in only when it is loaded, so the head never blinks.
+- The page head's picture follows the choice: the chosen champion's splash; on Draft, the last champion on the board; on Players, the champion a chosen player plays most. With nothing chosen it is cut into the team's own champions, the most played on the right; on Players, what each player plays; on a page about two teams, both teams' champions. A slice lights up under the pointer and tells its record (it does not grow: a zoom there was too much). It is a picture and not a control: tiles, links and filters choose. A new picture fades in only when it is loaded, so the head never blinks.
 - Start opens on what to do about this opponent (`components/start/answer.tsx`): one sentence, three picture cards (they ban, you ban, have ready), then the way to the draft room, to Beat the forecast and to the team list. Your side is the opponent in the sidebar, else your team, else Cloud9. A card there is a call, never a fact that asks for nothing.
 - Beat the forecast (`components/forecast/`) is the second page with something to do: a past series, one step at a time on the same dark stage as Draft. You name one champion, then see your name, ours and theirs side by side. Both sides get one name and know the same draft so far, so the score is fair. It is practice for a coach: no points, streaks or sounds.
 - "Where do they differ from the league?" on Start is a row of up to three picture cards 300 px high, one per category: team, early game, damage and vision (`CallCards`); with fewer categories the fullest one fills the free cards. A click on a card opens the page that shows the same number, or goes down to it on Start. A card with several calls moves on every 8 seconds, always forward; it waits while the pointer or the keyboard focus is on it, stops after an arrow or a swipe, and stays still with reduced motion. Where the league has a number the card shows it, with the gap and a line on the bar; leads have none, because the average lead of the league is zero. The bar fills in the colour of the game. The text stands on a solid `card` panel under the picture, with a hard edge and no fade.
@@ -171,7 +192,7 @@ One look per job, the same in both apps: the parts below are the same files in t
 | Parts of a whole | `Stack` | a 28 px bar with the percent inside where it fits, the league as a thin one under it |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them |
 | Moments on a clock | `TimeDots` | one line per row, 10 px dots, hollow for the league |
-| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, half the colour at most |
+| Shares in a grid | `HeatCell` | how often in `chart-1`, better in `positive`, worse in `negative`, 40% of the colour at most |
 | One main number | `Stat` | the number and its sample, the label, the same 8 px bar, the gap in points |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent over the count |
 | The names of the marks | `Legend`, on a map `HeatLegend` | always above the graph |

@@ -1,4 +1,5 @@
 import type { PlayerItems } from '@/api/generated'
+import { useLineup } from '@/hooks/use-lineup'
 import { BarList } from '@/components/shared/bars'
 import { Holds } from '@/components/shared/holds'
 import { Note, SubHead } from '@/components/shared/layout'
@@ -34,6 +35,7 @@ const rowTip = (p: PlayerItems) =>
   )
 
 export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
+  const { player } = useLineup()
   const timed = players.filter((p) => p.first_item_clock_s !== null)
   if (timed.length === 0) return <Note>Too few games to time a first item.</Note>
   return (
@@ -47,6 +49,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
           rows={timed.map((p) => ({
             key: `${p.role}-${p.name}`,
             label: nameOf(p),
+            link: player(p.name),
             note: capitalise(p.role),
             value: (
               <Against
@@ -74,6 +77,7 @@ export function FirstItemStrip({ players }: { players: PlayerItems[] }) {
           items={timed.map((p) => ({
             key: `${p.role}-${p.name}`,
             label: nameOf(p),
+            link: player(p.name),
             name: `${p.name}: done by 12:00`,
             note: (
               <>

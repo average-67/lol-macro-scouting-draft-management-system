@@ -1,4 +1,5 @@
 import { GoLink } from './go'
+import { useLineup } from '@/hooks/use-lineup'
 import { useLinks } from '@/hooks/use-links'
 import { useTeamList, useTeamOption } from '@/hooks/use-teams'
 
@@ -25,7 +26,7 @@ export function ChampionName({ name, of }: ChampionNameProps) {
 type PlayerNameProps = { name?: string; of?: string }
 
 export function PlayerName({ name, of }: PlayerNameProps) {
-  const links = useLinks(of)
+  const { player } = useLineup(of)
   if (!name) return <span className="text-muted-foreground">—</span>
-  return <GoLink go={links.player(name)}>{name}</GoLink>
+  return <GoLink go={player(name)}>{name}</GoLink>
 }

@@ -5,7 +5,9 @@ import { PageHead, Status } from '@/components/page-head/page-head'
 import { Verdict, Block, Note } from '@/components/shared/layout'
 import { Against } from '@/components/shared/row'
 import { TimeDots } from '@/components/shared/time-dots'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamName } from '@/hooks/use-teams'
+import type { Go } from '@/lib/nav/go'
 import { BarList } from '@/components/shared/bars'
 import { Share } from '@/components/shared/share'
 import { ChampionIcon } from '@/components/shared/champion-icon'
@@ -46,10 +48,11 @@ const MARKS = [{ key: 'team', name: 'First clear', look: 'bg-bar' }]
 
 const isFew = (c: FirstClear) => c.games < GREY_UNDER
 
-function clearRow(c: FirstClear) {
+function clearRow(c: FirstClear, link: Go) {
   const time = c.median_s === null ? '—' : clock(c.median_s)
   return {
     key: c.champion,
+    link,
     label: <span className="font-medium">{c.champion}</span>,
     icon: <ChampionIcon name={c.champion} size={32} quiet={c.median_s === null} />,
     value: (
@@ -72,6 +75,7 @@ function clearRow(c: FirstClear) {
 type ClearsProps = { list: FirstClear[] }
 
 function Clears({ list }: ClearsProps) {
+  const links = useLinks()
   if (list.length === 0) return <Note>No jungle clears recorded in this window.</Note>
   return (
     <TimeDots
@@ -79,7 +83,7 @@ function Clears({ list }: ClearsProps) {
       few="games"
       format={clock}
       marks={MARKS}
-      rows={list.map(clearRow)}
+      rows={list.map((c) => clearRow(c, links.champion(c.champion)))}
     />
   )
 }

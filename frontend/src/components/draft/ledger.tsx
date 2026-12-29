@@ -1,6 +1,9 @@
+import { Fragment } from 'react'
 import { Block } from '@/components/shared/layout'
 import type { Ledger } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionPicture } from '@/components/shared/champion-picture'
+import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Holds } from '@/components/shared/holds'
 import { Table } from '@/components/ui/table'
 import { openComfort, ROLES } from '@/lib/draft/series'
@@ -9,7 +12,19 @@ import { gamesLine, tip } from '@/lib/stats/tip'
 import { cn } from '@/lib/utils'
 import { signedText, unitCount } from '@/lib/text/units'
 
-export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string) => string }) {
+type ChampionsProps = { names: string[]; of: string }
+
+const Champions = ({ names, of }: ChampionsProps) =>
+  names.map((c, i) => (
+    <Fragment key={c}>
+      {i > 0 && ', '}
+      <ChampionName name={c} of={of} />
+    </Fragment>
+  ))
+
+type SidesProps = { l: Ledger; us: string; them: string }
+
+export function Plan({ l, us }: Omit<SidesProps, 'them'>) {
   const rows = l.answers_left.filter((a) => a.team !== us && a.open.length > 0)
   if (rows.length === 0) return null
   return (
@@ -35,23 +50,29 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
                   ? `Met: ${a.champion} behind in ${gamesLine(o.met, 'meetings')}`
                   : 'Never met',
               )}
-              className="row-live -mx-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm px-1.5"
+              className="-mx-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm px-1.5"
             >
               <ChampionIcon name={a.champion} size={20} />
               <span>
-                Answer {name(a.team)}'s <strong className="font-semibold">{a.champion}</strong>
+                Answer <TeamName slug={a.team} />
+                's{' '}
+                <strong className="font-semibold">
+                  <ChampionName name={a.champion} of={a.team} />
+                </strong>
                 {a.role && ` (${ROLES[a.role]})`} with
               </span>
               <ChampionIcon name={o.champion} size={20} />
-              <strong className="font-semibold">{o.champion}</strong>
+              <strong className="font-semibold">
+                <ChampionName name={o.champion} of={us} />
+              </strong>
               <span className="text-muted-foreground">
                 : expected to lead the lane by{' '}
                 <span className="font-medium text-foreground">{o.edge_gold}</span> gold at 15:00
-                {a.open.length > 1 &&
-                  `; next ${a.open
-                    .slice(1, 3)
-                    .map((x) => x.champion)
-                    .join(', ')}`}
+                {a.open.length > 1 && (
+                  <>
+                    ; next <Champions names={a.open.slice(1, 3).map((x) => x.champion)} of={us} />
+                  </>
+                )}
                 .
               </span>
               <span className="xn">
@@ -68,9 +89,7 @@ export function Plan({ l, us, name }: { l: Ledger; us: string; name: (s: string)
   )
 }
 
-type LedgerProps = { l: Ledger; name: (s: string) => string }
-
-export function ComfortLeft({ l, name }: LedgerProps) {
+export function ComfortLeft({ l }: { l: Ledger }) {
   return (
     <Block
       className="mt-(--g)"
@@ -84,7 +103,7 @@ export function ComfortLeft({ l, name }: LedgerProps) {
         {Object.entries(l.comfort_left).map(([team, players]) => (
           <div key={team}>
             <h3 className="mb-1 text-section font-semibold">
-              {name(team)}
+              <TeamName slug={team} />
               {l.coverage[team] && (
                 <span className="ml-2 xn">
                   {l.coverage[team].filled} of {l.coverage[team].total} slots covered
@@ -102,9 +121,11 @@ export function ComfortLeft({ l, name }: LedgerProps) {
                       p.open.length > 0 && `Open: ${p.open.join(', ')}`,
                       p.denied.length > 0 && `Gone: ${p.denied.join(', ')}`,
                     )}
-                    className="row-live flex items-center gap-3 py-1.5"
+                    className="flex items-center gap-3 py-1.5"
                   >
-                    <span className="w-20 shrink-0 truncate font-medium">{p.player}</span>
+                    <span className="w-20 shrink-0 truncate font-medium">
+                      <PlayerName name={p.player} of={team} />
+                    </span>
                     <span
                       className={cn(
                         'w-12 shrink-0 text-label',
@@ -115,10 +136,10 @@ export function ComfortLeft({ l, name }: LedgerProps) {
                     </span>
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {p.open.map((c) => (
-                        <ChampionIcon key={c} name={c} size={26} />
+                        <ChampionPicture key={c} of={team} name={c} size={26} />
                       ))}
                       {p.denied.map((c) => (
-                        <ChampionIcon key={c} name={c} size={26} quiet />
+                        <ChampionPicture key={c} of={team} name={c} size={26} quiet />
                       ))}
                     </span>
                   </li>
@@ -131,7 +152,8 @@ export function ComfortLeft({ l, name }: LedgerProps) {
   )
 }
 
-export function LaneAnswers({ l, name }: LedgerProps) {
+export function LaneAnswers({ l, us, them }: SidesProps) {
+  const other = (team: string) => (team === us ? them : us)
   return (
     <>
       {l.answers_left.length === 0 ? (
@@ -152,9 +174,9 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                   <span className="flex items-center gap-2.5">
                     <ChampionIcon name={a.champion} />
                     <span>
-                      {a.champion}
+                      <ChampionName name={a.champion} of={a.team} />
                       <span className="block text-label text-faint">
-                        {name(a.team)}
+                        <TeamName slug={a.team} />
                         {a.role && `, ${a.role}`}
                       </span>
                     </span>
@@ -165,7 +187,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.map((o) => (
                       <li
                         key={o.champion}
-                        className="row-live flex items-center gap-1.5 rounded-sm"
+                        className="flex items-center gap-1.5 rounded-sm"
                         data-tip={tip(
                           `${o.champion} into ${a.champion}: ${signedText(o.edge_gold)} gold at 15:00`,
                           `${unitCount(o.lane_games)} of ${o.champion} in the role`,
@@ -175,7 +197,8 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                         )}
                       >
                         <ChampionIcon name={o.champion} size={20} />
-                        {o.champion} <span className="font-medium">{signedText(o.edge_gold)}</span>
+                        <ChampionName name={o.champion} of={other(a.team)} />{' '}
+                        <span className="font-medium">{signedText(o.edge_gold)}</span>
                         <span className="xn">
                           {o.met.total > 0 ? xOfN(o.met, 'meetings') : 'never met'}
                         </span>
@@ -184,7 +207,9 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.length === 0 && <li className="text-faint">none open</li>}
                   </ul>
                 </td>
-                <td className="text-left text-muted-foreground">{a.gone.join(', ') || '—'}</td>
+                <td className="text-left text-muted-foreground">
+                  {a.gone.length > 0 ? <Champions names={a.gone} of={other(a.team)} /> : '—'}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-type Said = { who: string; name: string; art: ReactNode; right?: boolean }
+type Said = { who: string; name: ReactNode; art: ReactNode; right?: boolean }
 
 /** What each side named for a step, beside what was taken. */
 export function Outcome({ said, children }: { said: Said[]; children?: ReactNode }) {

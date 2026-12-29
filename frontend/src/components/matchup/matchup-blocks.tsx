@@ -6,24 +6,28 @@ import { BarList } from '@/components/shared/bars'
 import { Block, Note, SubHead } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { HeatCell } from '@/components/shared/heat-cell'
-import { PickIcon } from '@/components/shared/pick-icon'
-import { WhyText, whyTip } from '@/components/shared/why-text'
+import { ChampionIcon } from '@/components/shared/champion-icon'
+import { ChampionName, TeamName } from '@/components/shared/names'
+import { type Teams, WhyText, whyTip } from '@/components/shared/why-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table } from '@/components/ui/table'
+import { useLineup } from '@/hooks/use-lineup'
 import { pct } from '@/lib/stats/shapes'
 import { shareTip } from '@/lib/stats/tip'
 import { Counts } from './champion-lists'
 import { EmptyPoolRow } from './player-pools'
 
-type Pair = { m: MatchupOut; team: string; opponent: string }
+type Pair = { m: MatchupOut; team: string; opponent: string; slugs: Slugs }
+type Slugs = { team: string; opponent: string }
 
 type OptionsProps = {
   options?: Option[]
   pending: boolean
   res?: { status: number; data: unknown }
+  teams: Teams
 }
 
-export function Options({ options, pending, res }: OptionsProps) {
+export function Options({ options, pending, res, teams }: OptionsProps) {
   if (pending) return <Skeleton role="status" className="h-24" aria-label="Loading" />
   if (res?.status === 422)
     return (
@@ -40,18 +44,18 @@ export function Options({ options, pending, res }: OptionsProps) {
         <li
           key={`${o.champion}${o.role}`}
           data-tip={whyTip(o)}
-          className="row-live -mx-1.5 flex items-start gap-3 rounded-sm px-1.5 py-2"
+          className="-mx-1.5 flex items-start gap-3 rounded-sm px-1.5 py-2"
         >
-          <PickIcon kind="champion" name={o.champion} size={32} />
+          <ChampionIcon name={o.champion} size={32} />
           <div className="min-w-0 flex-1">
             <div className="font-medium">
-              {o.champion}{' '}
+              <ChampionName name={o.champion} of={teams.of} />{' '}
               <span className="text-label font-normal text-faint capitalize">{o.role ?? ''}</span>
             </div>
             <ul className="text-label text-muted-foreground">
               {o.why.slice(0, 2).map((w, i) => (
                 <li key={i}>
-                  <WhyText w={w} />
+                  <WhyText w={w} teams={teams} />
                 </li>
               ))}
             </ul>
@@ -63,7 +67,7 @@ export function Options({ options, pending, res }: OptionsProps) {
   )
 }
 
-export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
+export function SideByGame({ m, opponent }: Pick<Pair, 'm' | 'opponent'>) {
   return (
     <Block
       mark="sword"
@@ -103,11 +107,13 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
   )
 }
 
-export function ComfortPools({ m, team, opponent }: Pair) {
+export function ComfortPools({ m, opponent, slugs }: Pair) {
+  const { player } = useLineup(slugs.opponent)
   const bans = m.bans_on_player.map((p) => ({
     key: p.player,
     label: p.player,
     share: p.rate,
+    link: player(p.player),
   }))
   return (
     <Block
@@ -121,14 +127,16 @@ export function ComfortPools({ m, team, opponent }: Pair) {
       ) : (
         <ul aria-label="Comfort pools by player" className="divide-y divide-border">
           {m.empty_pools.map((p) => (
-            <EmptyPoolRow key={p.player} p={p} />
+            <EmptyPoolRow key={p.player} p={p} of={slugs.opponent} />
           ))}
         </ul>
       )}
       {bans.length > 0 && (
         <>
           <div className="mt-4">
-            <SubHead>Meetings where {team} banned from the pool</SubHead>
+            <SubHead>
+              Meetings where <TeamName slug={slugs.team} /> banned from the pool
+            </SubHead>
           </div>
           <BarList
             label="Meetings with a ban on the pool, by player"
@@ -141,15 +149,11 @@ export function ComfortPools({ m, team, opponent }: Pair) {
   )
 }
 
-export function Meetings({
-  h,
-  team,
-  opponent,
-}: {
-  h: NonNullable<MatchupOut['head_to_head']>
-  team: string
-  opponent: string
-}) {
+type MeetingsProps = Omit<Pair, 'm'> & { h: NonNullable<MatchupOut['head_to_head']> }
+
+export function Meetings({ h, team, opponent, slugs }: MeetingsProps) {
+  const us = { slug: slugs.team, name: team }
+  const them = { slug: slugs.opponent, name: opponent }
   const side = (rate: ShareValue) => <Share share={rate} unit="games" percent />
   return (
     <Block
@@ -161,11 +165,11 @@ export function Meetings({
       sub=""
     >
       <p>
-        {team} won {side(h.blue)} on blue and {side(h.red)} on red.
+        <TeamName slug={slugs.team} /> won {side(h.blue)} on blue and {side(h.red)} on red.
       </p>
       <div className="mt-4 grid gap-8 sm:grid-cols-2">
-        <Counts title={`${team} picks against ${opponent}`} rows={h.team_picks} />
-        <Counts title={`${opponent} picks against ${team}`} rows={h.opponent_picks} />
+        <Counts by={us} into={them} rows={h.team_picks} />
+        <Counts by={them} into={us} rows={h.opponent_picks} />
       </div>
     </Block>
   )

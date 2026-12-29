@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TeamChampion } from '@/api/generated'
+import { useLineup } from '@/hooks/use-lineup'
 import { ChampionIcon, LoadingArt, Spells } from '@/components/shared/champion-icon'
 import { ItemRow } from '@/components/shared/item-icon'
 import { PlayerFlag } from '@/components/shared/player-flag'
@@ -9,6 +10,7 @@ import { SubHead } from '@/components/shared/layout'
 import { fewKey } from '@/components/shared/legend'
 import { Figure, Stat, Stats } from '@/components/shared/stat'
 import { Card } from '@/components/ui/card'
+import { useLinks } from '@/hooks/use-links'
 import { xOfN } from '@/lib/stats/shapes'
 import { shareTip, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
@@ -30,6 +32,8 @@ function Part({ title, note, wide, children }: PartProps) {
 }
 
 export function ChampionCard({ c }: { c: TeamChampion }) {
+  const links = useLinks()
+  const { player } = useLineup()
   return (
     <Card asChild className="mt-(--g) min-w-0 p-(--g)">
       <section
@@ -85,6 +89,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                   label: p.name,
                   name: `${p.name} on ${c.champion}`,
                   icon: <PlayerFlag handle={p.name} />,
+                  link: player(p.name),
                   share: p.rate,
                 }))}
               />
@@ -98,6 +103,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                   name: p.champion,
                   share: p.rate,
                   tip: shareTip(`${c.champion} with ${p.champion}`, p.rate),
+                  link: links.champion(p.champion),
                 }))}
               />
             </Part>
@@ -109,7 +115,7 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
                     `Mean of ${unitCount(c.detail_games)} with in-game detail`,
                   )}
                   tabIndex={0}
-                  className="row-live flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Spells name={c.champion} size={40} ultimate />
                   <Figure

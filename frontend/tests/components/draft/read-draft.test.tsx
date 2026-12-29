@@ -8,6 +8,9 @@ import { banRows } from '@/lib/draft/ban-impact'
 
 vi.mock('@/api/generated', () => ({ useChampions: () => ({ data: undefined }) }))
 vi.mock('@/components/shared/holds', () => ({ Holds: () => null }))
+vi.mock('@/hooks/use-links', async () => (await import('../links-mock')).links)
+vi.mock('@tanstack/react-router', async () => (await import('../links-mock')).router)
+vi.mock('@/hooks/use-teams', async () => (await import('../links-mock')).teams)
 
 const rate = (count: number, total: number) => ({ count, total })
 const stat = (champion: string, banned: [number, number] | null) =>
@@ -32,12 +35,16 @@ describe('game grid', () => {
     render(
       <GameGrid
         label="By game"
+        of="them"
         columns={[{ title: 'Game 1', note: '9 games' }, { title: 'Game 2' }]}
         rows={[{ name: 'Picks', cells: [[{ champion: 'Azir', share: rate(5, 9) }], undefined] }]}
       />,
     )
     const cells = within(screen.getByRole('table', { name: 'By game' })).getAllByRole('cell')
     expect(cells.map((c) => c.textContent)).toEqual(['', '5/9', '—'])
+    expect(screen.getByRole('link', { name: 'Azir' }).getAttribute('href')).toBe(
+      '/them/champions/Azir',
+    )
   })
 })
 

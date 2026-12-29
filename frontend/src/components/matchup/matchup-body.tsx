@@ -3,7 +3,6 @@ import { useForecastRoute } from '@/api/generated'
 import { Block, Grid2, type Line, Note, Verdict } from '@/components/shared/layout'
 import { Share } from '@/components/shared/share'
 import { Holds } from '@/components/shared/holds'
-import { PickChip } from '@/components/shared/pick-chip'
 import { Stat, Stats } from '@/components/shared/stat'
 import { WhyText } from '@/components/shared/why-text'
 import { BANS_FIRST } from '@/lib/nav/nav'
@@ -103,6 +102,7 @@ export function MatchupBody(props: BodyProps) {
     undefined,
   )
   const pv = ok(preview.data)
+  const acting = { of: slugs.team, vs: slugs.opponent }
   const first = pv?.bans[0]
   const lines: Line[] = [strengthLine(props)]
   if (first)
@@ -126,9 +126,6 @@ export function MatchupBody(props: BodyProps) {
       </Verdict>
       <MatchupKpis m={m} team={team} />
       <GonePicker gone={gone} />
-      <div className="mt-3 empty:hidden">
-        <PickChip />
-      </div>
       <Grid2>
         <Block
           mark="ban"
@@ -138,7 +135,12 @@ export function MatchupBody(props: BodyProps) {
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
           <div id={BANS_FIRST} className="scroll-mt-52" />
-          <Options options={pv?.bans} pending={preview.isPending} res={preview.data} />
+          <Options
+            options={pv?.bans}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
         <Block
           mark="crown"
@@ -147,16 +149,23 @@ export function MatchupBody(props: BodyProps) {
           lead="Likeliest first, each with its reasons."
           sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >
-          <Options options={pv?.first_picks} pending={preview.isPending} res={preview.data} />
+          <Options
+            options={pv?.first_picks}
+            pending={preview.isPending}
+            res={preview.data}
+            teams={acting}
+          />
         </Block>
         <LinesBlock slugs={slugs} names={{ team, opponent }} window={window} gone={gone} />
       </Grid2>
       <Grid2>
         <BanImpact opponent={slugs.opponent} name={opponent} window={window} />
         <SideByGame m={m} opponent={opponent} />
-        <ComfortPools m={m} team={team} opponent={opponent} />
+        <ComfortPools m={m} team={team} opponent={opponent} slugs={slugs} />
       </Grid2>
-      {m.head_to_head && <Meetings h={m.head_to_head} team={team} opponent={opponent} />}
+      {m.head_to_head && (
+        <Meetings h={m.head_to_head} team={team} opponent={opponent} slugs={slugs} />
+      )}
     </>
   )
 }
