@@ -6,8 +6,8 @@ import { Block, Note } from '@/components/shared/layout'
 import { PhotoTile } from '@/components/shared/photo-tile'
 import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
-import { GREY_UNDER, numberOf, percentOf, solid } from '@/lib/stats/shapes'
-import { fewNote, tip } from '@/lib/stats/tip'
+import { GREY_UNDER, numberOf, percentOf, percentText, solid } from '@/lib/stats/shapes'
+import { fewNote, gamesLine, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { StartArt } from './start-art'
@@ -51,12 +51,18 @@ const unknownLine = (j?: Jungle) =>
     ? `Their jungler has a known start in ${unitCount(j.team.total)}: too few to say which half.`
     : 'No game of theirs has a known jungler start.'
 
+const SIDES = ['blue', 'red'] as const
+
 function StartHero({ j }: { j?: Jungle }) {
   const known = j && solid(j.team) ? j.team : undefined
   const top = known ? percentOf(known) : 50
   const half = top >= 50 ? 'Top half' : 'Bottom half'
   const there = (s: { count: number; total: number }) =>
     top >= 50 ? s : { count: s.total - s.count, total: s.total }
+  const league = SIDES.flatMap((side) => {
+    const share = j && there(j.league[side])
+    return solid(share) ? [{ side, share }] : []
+  })
   return (
     <Hero
       mark="camp"
@@ -67,18 +73,19 @@ function StartHero({ j }: { j?: Jungle }) {
       note={known && 'A record of past games, not a forecast'}
       art={known && <StartArt top={known} />}
       stats={
-        known &&
-        j && [
-          { label: half, ...numberOf(there(known)) },
-          ...(['blue', 'red'] as const)
-            .filter((side) => j.league[side].total > 0)
-            .map((side) => ({
-              label: `League, ${side} side`,
-              ...numberOf(there(j.league[side])),
-            })),
-          ...(j.league.blue.total + j.league.red.total === 0
-            ? [{ label: 'Seen at', value: '1:35', sample: 'game clock' }]
-            : []),
+        known && [
+          {
+            label: half,
+            ...numberOf(there(known)),
+            league: league.length
+              ? `league ${league.map((l) => `${percentText(l.share)}\u00a0${l.side}`).join(', ')}`
+              : undefined,
+            tip: tip(
+              `${half}: ${gamesLine(there(known))}`,
+              ...league.map((l) => `League on ${l.side} side: ${gamesLine(l.share)}`),
+            ),
+          },
+          { label: 'Seen at', value: '1:35', sample: 'game clock' },
         ]
       }
     >

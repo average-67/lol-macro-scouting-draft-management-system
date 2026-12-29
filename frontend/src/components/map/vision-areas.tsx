@@ -112,50 +112,53 @@ export function BusiestCells({
             >
               Cell, % across and down
             </TableHead>
-            <TableHead>They, a game</TableHead>
-            <TableHead>League, a game</TableHead>
+            <TableHead>A game</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((c, i) => (
-            <TableRow
-              key={c.id}
-              data-tip={tip(
-                name(c),
-                `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
-                league.get(c.id) &&
-                  gapLine(c.perGame, league.get(c.id)!.perGame, (v) => v.toFixed(2)),
-              )}
-              className={cn((c.id === pinned || c.id === hover) && 'bg-accent-tint')}
-              onMouseEnter={() => onHover(c.id)}
-              onMouseLeave={() => onHover(null)}
-            >
-              <TableCell>
-                {i > 0 && name(cells[i - 1]) === name(c) ? (
-                  <span className="sr-only">{name(c)}</span>
-                ) : (
-                  name(c)
+          {rows.map((c, i) => {
+            const beside = league.get(c.id)
+            return (
+              <TableRow
+                key={c.id}
+                data-tip={tip(
+                  name(c),
+                  `${c.perGame.toFixed(2)} ${noun} a game, ${unitCount(games)}`,
+                  beside && gapLine(c.perGame, beside.perGame, (v) => v.toFixed(2)),
                 )}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                <button
-                  type="button"
-                  aria-pressed={c.id === pinned}
-                  onClick={() => onPin(c.id)}
-                  onFocus={() => onHover(c.id)}
-                  onBlur={() => onHover(null)}
-                  className="min-h-6 pointer-coarse:min-h-10 cursor-pointer rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <span className="sr-only">Pin the {name(c)} cell at </span>
-                  {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
-                </button>
-              </TableCell>
-              <TableCell className="tabular-nums">{c.perGame.toFixed(2)}</TableCell>
-              <TableCell className="tabular-nums">
-                {league.get(c.id) ? league.get(c.id)!.perGame.toFixed(2) : 'no league spots'}
-              </TableCell>
-            </TableRow>
-          ))}
+                className={cn((c.id === pinned || c.id === hover) && 'bg-accent-tint')}
+                onMouseEnter={() => onHover(c.id)}
+                onMouseLeave={() => onHover(null)}
+              >
+                <TableCell>
+                  {i > 0 && name(cells[i - 1]) === name(c) ? (
+                    <span className="sr-only">{name(c)}</span>
+                  ) : (
+                    name(c)
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
+                  <button
+                    type="button"
+                    aria-pressed={c.id === pinned}
+                    onClick={() => onPin(c.id)}
+                    onFocus={() => onHover(c.id)}
+                    onBlur={() => onHover(null)}
+                    className="press tap min-h-7 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <span className="sr-only">Pin the {name(c)} cell at </span>
+                    {Math.round(c.u * 100)}, {Math.round(c.v * 100)}
+                  </button>
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {c.perGame.toFixed(2)}
+                  <span className="xn block whitespace-nowrap">
+                    {beside ? `league ${beside.perGame.toFixed(2)}` : 'no league spots'}
+                  </span>
+                </TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
       {cells.length === 0 && <Note>None of their {noun} in the chosen place.</Note>}
