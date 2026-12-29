@@ -6,6 +6,7 @@ import { type Teams, WhyText } from '@/components/shared/why-text'
 import { RoleSplit } from './role-split'
 import { SubHead } from '@/components/shared/layout'
 import { ROLES } from '@/lib/draft/series'
+import { capitalise } from '@/lib/text/format'
 
 type AllOptionsProps = {
   b: Board
@@ -40,12 +41,14 @@ export function AllOptions({ b, teams, onAdd }: AllOptionsProps) {
                 <PhotoTile
                   onPick={() => add(x.champion, x.role)}
                   art={<WideArt name={x.champion} />}
-                  above={[
-                    o.kind === 'ban' && x.role ? `Wanted by their ${x.role}` : '',
-                    x.in_pool_of ? `In ${x.in_pool_of}'s pool` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+                  above={capitalise(
+                    [
+                      o.kind === 'ban' && x.role ? `wanted by their ${x.role}` : '',
+                      x.in_pool_of ? `in ${x.in_pool_of}'s pool` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(', '),
+                  )}
                   name={x.champion}
                   share={x.rate}
                   className="h-32"

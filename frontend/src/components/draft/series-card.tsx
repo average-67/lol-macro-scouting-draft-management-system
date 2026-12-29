@@ -6,7 +6,7 @@ import { ChampionPicture } from '@/components/shared/champion-picture'
 import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import { Share } from '@/components/shared/share'
 import { Table } from '@/components/ui/table'
-import { xOfN } from '@/lib/stats/shapes'
+import { shareText, xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { signedText } from '@/lib/text/units'
 import { ROLES, seriesLine } from '@/lib/draft/series'
@@ -57,7 +57,7 @@ export const Lanes = ({ lanes }: LanesProps) => (
 const GOALS = { herald: 'Herald', grubs: 'Grubs', dragon: 'Dragon' } as const
 
 const goalText = (g: PlanGoal) =>
-  `${GOALS[g.first as keyof typeof GOALS] ?? g.first} ${xOfN(g.rate)}`
+  `${GOALS[g.first as keyof typeof GOALS] ?? g.first} ${shareText(g.rate)}`
 
 /** Series state, then side and first pick for each game played, from the ledger. */
 export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => string }) {

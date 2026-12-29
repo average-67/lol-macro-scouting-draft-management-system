@@ -1,6 +1,6 @@
 import type { HabitsOut } from '@/api/generated'
 import { Block } from '@/components/shared/layout'
-import { xOfN } from '@/lib/stats/shapes'
+import { shareText } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { fearlessSentence, FearlessStrip } from './draft-calls'
 import { entries, GameCards, markFresh } from './game-grid'
@@ -31,7 +31,7 @@ export function ReadDraft({ h, team, name }: ReadDraftProps) {
             banned: true,
             cells: markFresh(games.map((g) => entries(g.top_bans))),
           },
-          { name: 'New picks', cells: games.map((g) => xOfN(g.new_picks, 'picks')) },
+          { name: 'New picks', cells: games.map((g) => shareText(g.new_picks, 'picks')) },
         ]}
       />
     </Block>

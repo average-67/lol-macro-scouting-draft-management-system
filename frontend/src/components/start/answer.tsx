@@ -25,7 +25,7 @@ import { useUs } from './use-us'
 const NAMED = 3
 
 export const banLine = ({ champion, elsewhere }: Line) =>
-  `They ban ${champion}${elsewhere ? ` (${rateText(elsewhere)} against others)` : ''}`
+  `They ban ${champion}${elsewhere ? `, against others in ${shareText(elsewhere)}` : ''}`
 
 const listed = (names: string[]) => [names.slice(0, -1).join(', '), names.at(-1)].join(' and ')
 

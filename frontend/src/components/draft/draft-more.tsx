@@ -133,10 +133,10 @@ function LaneView({ s, us, them }: DraftMoreProps) {
   const l = s.ledger
   return (
     <Bento page="draft-lanes">
-      <Tile id="lanes" span={4}>
+      <Tile id="lanes" span={6}>
         {lanes.length > 0 && <Lanes lanes={lanes} />}
       </Tile>
-      <Tile id="answers" span={lanes.length > 0 ? 8 : 12}>
+      <Tile id="answers" span={lanes.length > 0 ? 6 : 12}>
         <Block
           mark="sword"
           title="Who answers each pick?"
