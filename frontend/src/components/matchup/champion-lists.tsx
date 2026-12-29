@@ -13,13 +13,13 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
       {rows.length === 0 ? (
         <Note>Too few games to show in this window.</Note>
       ) : (
-        <Table>
+        <Table label={title}>
           <TableBody>
             {rows.map((r) => (
               <TableRow
                 key={r.champion}
                 data-tip={shareTip(r.champion, r.rate, undefined, 'meetings')}
-                className={`row-live h-9 ${pick === r.champion ? 'bg-accent-tint' : ''}`}
+                className={`row-live ${pick === r.champion ? 'bg-accent-tint' : ''}`}
               >
                 <TableCell>
                   <span className="flex items-center gap-2.5">
@@ -27,7 +27,7 @@ export function Counts({ title, rows }: { title: string; rows: ChampionCount[] }
                     {r.champion}
                   </span>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell>
                   <Share share={r.rate} unit="games" percent compact />
                 </TableCell>
               </TableRow>

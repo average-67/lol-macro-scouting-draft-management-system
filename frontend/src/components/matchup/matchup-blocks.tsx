@@ -64,7 +64,7 @@ export function SideByGame({ m, opponent }: Omit<Pair, 'team'>) {
       lead="Stronger colour: more of those games."
       sub="Over every series of theirs in this window."
     >
-      <Table className="w-full border-separate border-spacing-0.5">
+      <Table label="Side and first pick by game">
         <thead>
           <tr className="text-left text-label text-muted-foreground">
             <th className="py-1.5 font-medium">Game</th>

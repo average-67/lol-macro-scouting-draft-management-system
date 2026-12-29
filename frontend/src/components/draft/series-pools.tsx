@@ -18,20 +18,18 @@ export function SeriesPools({ l, name }: { l: Ledger; name: (s: string) => strin
   return (
     <div className="grid gap-8 @md:grid-cols-2">
       {tables.map((t) => (
-        <Table key={t.team} className="">
+        <Table key={t.team} label={`Open picks of ${name(t.team)}`}>
           <TableHeader>
             <TableRow>
               <TableHead>{name(t.team)}</TableHead>
               {games.map((g) => (
-                <TableHead key={g} className="py-1.5 font-medium">
-                  Game {g}
-                </TableHead>
+                <TableHead key={g}>Game {g}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {t.players.map((p) => (
-              <TableRow key={p.player} className="h-9">
+              <TableRow key={p.player}>
                 <TableCell className="font-medium">{p.player}</TableCell>
                 {games.map((g) => (
                   <TableCell key={g} className={p.games[g] ? greyClass(p.games[g]) : undefined}>

@@ -82,18 +82,18 @@ export function LaneAnswers({ l, name }: LedgerProps) {
       {l.answers_left.length === 0 ? (
         <Note>Lock in a pick to see its answers.</Note>
       ) : (
-        <Table>
+        <Table label="Lane answers">
           <TableHeader>
             <TableRow>
-              <TableHead>Pick</TableHead>
-              <TableHead>Open answers</TableHead>
-              <TableHead>Gone</TableHead>
+              <TableHead className="@md:w-64">Pick</TableHead>
+              <TableHead className="text-left">Open answers</TableHead>
+              <TableHead className="text-left">Gone</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {l.answers_left.map((a) => (
-              <TableRow key={a.champion} className="border-b border-border align-top">
-                <TableCell className="py-2">
+              <TableRow key={a.champion} className="align-top">
+                <TableCell>
                   <span className="flex items-center gap-2.5">
                     <ChampionIcon name={a.champion} />
                     <span>
@@ -105,7 +105,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     </span>
                   </span>
                 </TableCell>
-                <TableCell className="py-2">
+                <TableCell className="text-left">
                   <ul className="flex flex-wrap gap-x-4 gap-y-1">
                     {a.open.map((o) => (
                       <li
@@ -129,7 +129,7 @@ export function LaneAnswers({ l, name }: LedgerProps) {
                     {a.open.length === 0 && <li className="text-faint">none open</li>}
                   </ul>
                 </TableCell>
-                <TableCell className="py-2 text-muted-foreground">
+                <TableCell className="text-left text-muted-foreground">
                   {a.gone.join(', ') || '—'}
                 </TableCell>
               </TableRow>

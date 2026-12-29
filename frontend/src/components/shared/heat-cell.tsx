@@ -11,36 +11,45 @@ type HeatCellProps = {
   percentOnly?: boolean
 }
 
+const TILE = 'grid h-10 min-w-16 place-content-center rounded-xs px-1'
+
 export function HeatCell({ share, top, tip, empty, percentOnly }: HeatCellProps) {
   if (!share || !live(share))
-    return <td className="h-12 rounded-sm bg-track text-muted-foreground">{empty ? '' : '—'}</td>
+    return (
+      <td>
+        <span className={cn(TILE, 'bg-track text-muted-foreground')}>{empty ? '' : '—'}</span>
+      </td>
+    )
   const small = isSmall(share)
   const pct = percentOf(share)
   return (
-    <Tip tip={tip}>
-      <td
-        tabIndex={0}
-        className={cn(
-          'h-12 min-w-16 rounded-sm px-1 whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
-          small && 'bg-track text-muted-foreground',
-        )}
-        style={
-          small
-            ? undefined
-            : {
-                background: `color-mix(in oklab, var(--chart-1) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
-              }
-        }
-      >
-        {!small && (
-          <span className="block font-medium">{pct === 0 && share.count > 0 ? '<1' : pct}%</span>
-        )}
-        {(small || !percentOnly) && (
-          <span className="block text-caption">
-            {share.count}/{share.total}
-          </span>
-        )}
-      </td>
-    </Tip>
+    <td>
+      <Tip tip={tip}>
+        <span
+          tabIndex={0}
+          className={cn(
+            TILE,
+            'whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
+            small && 'bg-track text-muted-foreground',
+          )}
+          style={
+            small
+              ? undefined
+              : {
+                  background: `color-mix(in oklab, var(--tone, var(--brand)) ${Math.round((50 * pct) / Math.max(top, 1))}%, var(--track))`,
+                }
+          }
+        >
+          {!small && (
+            <span className="block font-medium">{pct === 0 && share.count > 0 ? '<1' : pct}%</span>
+          )}
+          {(small || !percentOnly) && (
+            <span className="block text-caption">
+              {share.count}/{share.total}
+            </span>
+          )}
+        </span>
+      </Tip>
+    </td>
   )
 }

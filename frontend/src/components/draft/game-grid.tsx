@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/table'
 import type { Option, Share } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
-import { TableWrap } from '@/components/shared/viz'
 import { greyClass } from '@/lib/stats/count'
 import { solid } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -73,40 +72,39 @@ function Icons({ list, banned }: { list: Entry[]; banned?: boolean }) {
 
 export function GameGrid({ label, columns, rows }: GameGridProps) {
   return (
-    <TableWrap label={label}>
-      <Table
-        aria-label={label}
-        className="w-full table-fixed"
-        style={{ minWidth: 96 + 132 * columns.length }}
-      >
-        <TableHeader>
-          <TableRow className="border-b border-border text-left text-label">
-            <TableCell className="w-24" />
-            {columns.map((c) => (
-              <TableHead key={c.title} scope="col" className="py-1.5 pr-3 font-semibold">
-                {c.title} {c.note && <span className="xn">{c.note}</span>}
-              </TableHead>
+    <Table
+      label={label}
+      aria-label={label}
+      className="table-fixed"
+      style={{ minWidth: 128 + 132 * columns.length }}
+    >
+      <TableHeader>
+        <TableRow>
+          <TableCell className="w-32" />
+          {columns.map((c) => (
+            <TableHead key={c.title} scope="col" className="text-left">
+              {c.title} {c.note && <span className="xn">{c.note}</span>}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => (
+          <TableRow key={r.name} className="align-top">
+            <TableHead scope="row" className="py-3 font-medium">
+              {r.name}
+            </TableHead>
+            {r.cells.map((cell, i) => (
+              <TableCell
+                key={columns[i].title}
+                className="py-3 text-left text-label text-muted-foreground"
+              >
+                {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
+              </TableCell>
             ))}
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r) => (
-            <TableRow key={r.name} className="border-b border-border align-top last:border-0">
-              <TableHead scope="row" className="py-3 text-left text-label font-medium">
-                {r.name}
-              </TableHead>
-              {r.cells.map((cell, i) => (
-                <TableCell
-                  key={columns[i].title}
-                  className="py-3 pr-3 text-label text-muted-foreground"
-                >
-                  {Array.isArray(cell) ? <Icons list={cell} banned={r.banned} /> : cell || '–'}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableWrap>
+        ))}
+      </TableBody>
+    </Table>
   )
 }

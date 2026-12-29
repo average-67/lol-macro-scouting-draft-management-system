@@ -10,7 +10,6 @@ import { Block } from '@/components/shared/layout'
 import type { Board, Ledger, PlanCard, PlanGoal } from '@/api/generated'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Share } from '@/components/shared/share'
-import { TableWrap } from '@/components/shared/viz'
 import { gold } from '@/components/economy/gold'
 import { xOfN } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
@@ -26,41 +25,37 @@ export const Lanes = ({ lanes }: LanesProps) => (
     lead="Plus: the first team of the series leads the lane."
     sub="Expected gold at 15:00, and the meetings of the two champions in that lane."
   >
-    <TableWrap label="Lanes table">
-      <Table>
-        <TableBody>
-          {lanes.map((ln) => (
-            <TableRow
-              key={ln.role}
-              data-tip={tip(
-                `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
-                `${gold(ln.edge_gold)} gold at 15:00, expected`,
-                `Met: ${gamesLine(ln.met)}`,
-              )}
-              className="row-live h-11"
-            >
-              <TableCell className="w-24">{ROLES[ln.role]}</TableCell>
-              <TableCell>
-                <span className="flex items-center gap-2">
-                  {Object.values(ln.champions).map((c) => (
-                    <ChampionIcon key={c} name={c} size={28} />
-                  ))}
-                  {ln.rank === 1 && (
-                    <span className="text-label text-muted-foreground">biggest lane edge</span>
-                  )}
-                </span>
-              </TableCell>
-              <TableCell className="text-right font-medium text-gold">
-                {gold(ln.edge_gold)}
-              </TableCell>
-              <TableCell className="text-right">
-                <Share share={ln.met} unit="games" percent />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableWrap>
+    <Table label="Lanes table">
+      <TableBody>
+        {lanes.map((ln) => (
+          <TableRow
+            key={ln.role}
+            data-tip={tip(
+              `${ROLES[ln.role]}: ${Object.values(ln.champions).join(' against ')}`,
+              `${gold(ln.edge_gold)} gold at 15:00, expected`,
+              `Met: ${gamesLine(ln.met)}`,
+            )}
+            className="row-live"
+          >
+            <TableCell className="w-24">{ROLES[ln.role]}</TableCell>
+            <TableCell>
+              <span className="flex items-center gap-2">
+                {Object.values(ln.champions).map((c) => (
+                  <ChampionIcon key={c} name={c} size={28} />
+                ))}
+                {ln.rank === 1 && (
+                  <span className="text-label text-muted-foreground">biggest lane edge</span>
+                )}
+              </span>
+            </TableCell>
+            <TableCell className="font-medium text-gold">{gold(ln.edge_gold)}</TableCell>
+            <TableCell>
+              <Share share={ln.met} unit="games" percent />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   </Block>
 )
 
@@ -75,7 +70,7 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
     <>
       <p className="mb-3">{seriesLine(l.state, name)}</p>
       {l.side_by_game.length > 0 && (
-        <Table>
+        <Table label="Side and first pick by game">
           <TableHeader>
             <TableRow>
               <TableHead>Game</TableHead>
@@ -86,7 +81,7 @@ export function SeriesStart({ l, name }: { l: Ledger; name: (s: string) => strin
           </TableHeader>
           <TableBody>
             {l.side_by_game.map((g) => (
-              <TableRow key={g.game_number} className="h-9">
+              <TableRow key={g.game_number}>
                 <TableCell>{g.game_number}</TableCell>
                 <TableCell>{name(g.blue)}</TableCell>
                 <TableCell>{name(g.first_pick)}</TableCell>
