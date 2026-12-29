@@ -56,7 +56,7 @@ A number is a flag only if it holds on later games and says more than the team's
 
 ## Beat the forecast
 
-A coach believes a forecast after testing it. So a past series can be called step by step, against the first name of our list. The list for each step comes from earlier games only (`/replay`), and it was made knowing the role of the next pick, so the page tells you the role too.
+A coach believes a forecast after testing it. So a past series can be called step by step, against the first name of our list. Each answer is shown with the count behind it, and it is the only page that replays a past series: "Just show me" gives the steps without a call. The list for each step comes from earlier games only (`/replay`), and it was made knowing the role of the next pick, so the page tells you the role too.
 
 The opponent in the draft room plays our likeliest open name, always the first one. A random draw from the list would look more alive and would show something we do not forecast.
 

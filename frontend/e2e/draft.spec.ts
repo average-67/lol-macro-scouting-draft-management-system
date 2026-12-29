@@ -80,20 +80,6 @@ test('the rest is behind tabs, and a ban keeps the open one', async ({ page }) =
   expect(errors).toEqual([])
 })
 
-test('replays a past series against our lists', async ({ page }) => {
-  const errors = await smoke(page, path, 'Draft')
-  await tab(page, 'Past series')
-  const block = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: /Would our lists have been right/ }) })
-  await expect(block.getByText(/In our list: \d+% \(\d+\/\d+ bans and picks\)/)).toBeVisible()
-  const miss = block.getByRole('button', { name: /, not in our list/ }).first()
-  await miss.click()
-  await expect(miss).toHaveAttribute('aria-pressed', 'true')
-  await expect(block.getByText(/They took .+, not in our list/)).toBeVisible()
-  expect(errors).toEqual([])
-})
-
 test.describe('phone', () => {
   phoneDark()
 

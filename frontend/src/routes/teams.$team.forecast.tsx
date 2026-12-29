@@ -1,15 +1,16 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHistory, useReplay } from '@/api/generated'
+import { LastMatches } from '@/components/dash/last-matches'
 import { FailedNote } from '@/components/errors/failed-note'
-import { Select } from '@/components/filters/select'
 import { CallDraft } from '@/components/forecast/call-draft'
+import { ScoreTile } from '@/components/forecast/score-tile'
 import { PageHead, Status } from '@/components/page-head/page-head'
+import { Bento, Tile } from '@/components/shared/bento'
 import { Block, Note } from '@/components/shared/layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { ok } from '@/lib/query/api'
-import { shortDate } from '@/lib/text/history-text'
 
 export const Route = createFileRoute('/teams/$team/forecast')({
   validateSearch: pageSearch(...PAGE_KEYS.forecast),
@@ -30,6 +31,8 @@ function Forecast() {
     list.at(0)
   const one = useReplay(team, series?.key ?? '', { query: { enabled: !!series } })
   const replay = ok(one.data)
+  const pick = (key?: string) =>
+    key && void navigate({ to: '.', search: { ...search, series: key }, replace: true })
   return (
     <>
       <PageHead
@@ -37,43 +40,50 @@ function Forecast() {
       />
       {!matches && <Status pending={index.isPending} res={index.data} />}
       {matches && (
-        <Block
-          className="mt-(--g)"
-          mark="sword"
-          title={`Can you read ${name(team)} better than our list?`}
-          lead={`One name each: yours against the first of our five, from ${name(team)}'s earlier games only.`}
-          sub="Both sides know the draft so far and the role of the next pick."
-        >
-          {list.length === 0 && <Note>No past series to call yet.</Note>}
-          {series && (
-            <div className="mb-4">
-              <Select
-                label="Series"
-                value={series.key}
-                required
-                options={list.map((m) => ({
-                  value: m.key,
-                  label: `${shortDate(m.date)} vs ${name(m.opponent)}`,
-                }))}
-                onChange={(key) =>
-                  navigate({ to: '.', search: { ...search, series: key }, replace: true })
-                }
-              />
-            </div>
-          )}
-          {series && one.isPending && (
-            <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
-          )}
-          {one.data && !replay && <FailedNote res={one.data} />}
-          {series && replay && replay.key === series.key && (
-            <CallDraft
-              key={replay.key}
-              replay={replay}
-              series={series}
-              teams={[name(team), name(series.opponent)]}
+        <Bento page="forecast">
+          <Tile id="call" span={8} tall>
+            <Block
+              mark="sword"
+              title={
+                series
+                  ? `What did ${name(team)} draft against ${name(series.opponent)}?`
+                  : 'Can you call their draft?'
+              }
+              lead="Name a champion for each step, then see it beside ours."
+              sub={`Our five come from ${name(team)}'s earlier games only. Both sides know the draft so far and the role of the next pick.`}
+            >
+              {!series && <Note>No past series to call yet.</Note>}
+              {series && one.isPending && (
+                <Skeleton role="status" aria-label="Loading" className="late-in h-160" />
+              )}
+              {one.data && !replay && <FailedNote res={one.data} />}
+              {series && replay && replay.key === series.key && (
+                <CallDraft
+                  key={replay.key}
+                  replay={replay}
+                  series={series}
+                  matches={matches}
+                  team={team}
+                  teams={[name(team), name(series.opponent)]}
+                  vs={search.vs}
+                />
+              )}
+            </Block>
+          </Tile>
+          <Tile id="score" span={4}>
+            <ScoreTile team={team} mark="crown" />
+          </Tile>
+          <Tile id="series" span={4}>
+            <LastMatches
+              mark="nexus"
+              title="Which series?"
+              lead="Pick a past series to call."
+              matches={list}
+              open={series?.key}
+              onOpen={pick}
             />
-          )}
-        </Block>
+          </Tile>
+        </Bento>
       )}
     </>
   )

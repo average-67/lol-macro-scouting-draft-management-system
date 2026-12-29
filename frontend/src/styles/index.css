@@ -312,8 +312,6 @@ html[data-pointer] :is(:focus-visible, :focus-within):not(input, textarea, :has(
   }
   /* the draft room is dark in both themes, as on stage: data-game gives it the dark inks */
   .stage { color: var(--foreground); background-color: var(--background); }
-  .stage-in { animation: stage-in 700ms ease-out; }
-  @keyframes stage-in { from { opacity: 0; } }
   .turn-ring { box-shadow: 0 0 0 2px var(--brand), 0 0 18px color-mix(in oklab, var(--brand) 45%, transparent); }
   .seat-banner { animation: seat-banner 420ms ease-out; }
   @keyframes seat-banner { from { opacity: 0; scale: 0.7 1; } }

@@ -10,7 +10,6 @@ import type { Series } from '@/hooks/use-series'
 import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
 import { unitCount } from '@/lib/text/units'
 import { AllOptions } from './all-options'
-import { DraftReplay } from './draft-replay'
 import { ComfortLeft, LaneAnswers } from './ledger'
 import { ReadDraft } from './read-draft'
 import { Replies } from './replies'
@@ -24,7 +23,6 @@ const TABS = [
   ['lanes', 'Lanes'],
   ['options', 'This step'],
   ['series', 'Series plan'],
-  ['past', 'Past series'],
 ] as const
 
 type Tab = (typeof TABS)[number][0]
@@ -97,7 +95,6 @@ export function DraftMore(props: DraftMoreProps) {
           </Tile>
         </Bento>
       ),
-    past: () => <DraftReplay key={them} team={them} name={name(them)} />,
   }
   return (
     <div data-settling={s.stale || s.ledgerStale || undefined}>
