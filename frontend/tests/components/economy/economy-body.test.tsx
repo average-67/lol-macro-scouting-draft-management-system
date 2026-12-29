@@ -29,8 +29,12 @@ const economy = {
   roles: [
     { role: 'mid', gold_diff_15: 200, games: 10 },
     { role: 'top', gold_diff_15: 100, games: 10 },
+    { role: 'bot', gold_diff_15: -300, games: 20 },
   ],
-  players: [{ name: 'Caps', role: 'mid', games: 10, cs_per_min_15: 9, league_cs_per_min_15: 8 }],
+  players: [
+    { name: 'Caps', role: 'mid', games: 10, cs_per_min_15: 9, league_cs_per_min_15: 8 },
+    { name: 'Upset', role: 'bot', games: 12, cs_per_min_15: 9, league_cs_per_min_15: 8 },
+  ],
 } as unknown as EconomyOut
 
 it('a lane and a farm row open the player of the lane, a lane without one stays plain', () => {
@@ -38,4 +42,10 @@ it('a lane and a farm row open the player of the lane, a lane without one stays 
   const links = screen.getAllByRole('link')
   expect(links.map((a) => a.getAttribute('href'))).toEqual(['/players/Caps', '/players/Caps'])
   expect(screen.queryByRole('link', { name: 'top' })).toBeNull()
+})
+
+it('a lane two players shared carries the name of neither', () => {
+  render(<EconomyBody e={economy} />)
+  expect(screen.getAllByText(/^Caps/)).toHaveLength(2)
+  expect(screen.getAllByText(/^Upset/)).toHaveLength(1)
 })

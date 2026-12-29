@@ -111,9 +111,9 @@ const RoleName = ({ name, role }: RoleNameProps) => (
 
 type Lineup = ReturnType<typeof useLineup>
 
-const laneGaps = (roles: EconomyOut['roles'], { lineup, player }: Lineup): GapItem[] =>
+const laneGaps = ({ roles, players }: EconomyOut, player: Lineup['player']): GapItem[] =>
   roles.flatMap((r) => {
-    const laner = lineup.find((p) => p.role === r.role)
+    const laner = players.find((p) => p.role === r.role && p.games >= r.games)
     return r.gold_diff_15 === null
       ? []
       : [
@@ -166,7 +166,7 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
 
 export function EconomyBody({ e }: { e: EconomyOut }) {
   const team = useTeamName()
-  const lineup = useLineup()
+  const { player } = useLineup()
   return (
     <Bento page="economy">
       <Tile id="answer" span={8} tall narrow="row">
@@ -179,7 +179,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           lead="Right of the line: ahead of the lane opponent at 15:00."
           sub="Mean gold against the opposing laner at 15:00, over the games with a value."
         >
-          <GapList name="even" least={200} items={laneGaps(e.roles, lineup)} />
+          <GapList name="even" least={200} items={laneGaps(e, player)} />
         </Block>
       </Tile>
       <Tile id="farm" span={6}>
@@ -190,7 +190,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           lead="Creeps a minute. Right of the line: more than the league in the role."
           sub="Creeps a minute to 15:00, each role's main player. Roles with under 2 games are left out."
         >
-          <GapList items={farmGaps(e.players, lineup.player)} />
+          <GapList items={farmGaps(e.players, player)} />
         </Block>
       </Tile>
       {e.ladder.length > 0 && (
@@ -228,7 +228,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
                 name: (
                   <>
                     <span className="font-medium">
-                      <GoLink go={lineup.player(p.name)}>{p.name}</GoLink>
+                      <GoLink go={player(p.name)}>{p.name}</GoLink>
                     </span>{' '}
                     <span className="text-caption text-muted-foreground capitalize @md:block">
                       {p.role}
