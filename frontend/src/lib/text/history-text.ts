@@ -1,6 +1,6 @@
 import type { HistorySeries } from '@/api/generated'
 
-type HistoryOptions = { opponents: string[]; champions: string[] }
+export type HistoryOptions = { opponents: string[]; champions: string[] }
 
 const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
 

@@ -29,6 +29,7 @@ const PAGES = [
   'matchup',
   'forecast',
   'report',
+  'match',
 ] as const
 export type PageName = (typeof PAGES)[number]
 
@@ -184,4 +185,7 @@ export const pickTarget = (
   team: string,
   page: PageName | undefined,
   { window: _window, vs, ...rest }: Record<string, unknown>,
-) => teamTarget(team, page, searchFor(page, vs === team ? rest : { ...rest, vs }))
+) => {
+  const kept = page === 'match' ? undefined : page
+  return teamTarget(team, kept, searchFor(kept, vs === team ? rest : { ...rest, vs }))
+}

@@ -31,7 +31,7 @@ export function useHeadArt(): HeadPicture | undefined {
     { query: { enabled: !!slug && byPlayer } },
   )
   if (picked) return { id: picked.icon, pictures: picturesOf(picked.icon) }
-  if (!slug) return PLAIN
+  if (!slug || page === 'match') return PLAIN
   if (!names || (byPlayer ? roster : ours).isPending || (rival && theirs.isPending))
     return undefined
 

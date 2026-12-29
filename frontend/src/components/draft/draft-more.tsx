@@ -9,9 +9,9 @@ import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
 import { unitCount } from '@/lib/text/units'
 import { AllOptions } from './all-options'
 import { BanEffect } from './ban-effect'
-import { DraftReplay } from './draft-replay'
 import { EarlyGame } from './early-game'
 import { ComfortLeft, LaneAnswers, Plan } from './ledger'
+import { PastSeries } from './past-series'
 import { ReadDraft } from './read-draft'
 import { Replies } from './replies'
 import { Lanes, SeriesPlan, SeriesStart } from './series-card'
@@ -88,7 +88,7 @@ export function DraftMore(props: DraftMoreProps) {
           </Block>
         </>
       ),
-    past: () => <DraftReplay key={them} team={them} name={name(them)} />,
+    past: () => <PastSeries team={them} name={name(them)} window={window} />,
   }
   return (
     <div data-settling={s.stale || s.ledgerStale || undefined}>

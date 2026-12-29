@@ -6,6 +6,7 @@ import { ChampionIcon } from '@/components/shared/champion-icon'
 import { Holds } from '@/components/shared/holds'
 import { Note } from '@/components/shared/layout'
 import { useCalls } from '@/hooks/use-calls'
+import { useLinks } from '@/hooks/use-links'
 import { ROLES } from '@/lib/draft/series'
 import { type DraftTurn, draftTurns, goneBefore } from '@/lib/draft/turns'
 import { APP } from '@/lib/game/app'
@@ -32,6 +33,7 @@ type CallDraftProps = {
 /** A past series of the team, one step at a time: name what it takes, then see it beside our first name. */
 export function CallDraft({ replay, series, teams }: CallDraftProps) {
   const champions = ok(useChampions(once).data) ?? []
+  const links = useLinks()
   const turns = draftTurns(replay, series)
   const { turn, ...calls } = useCalls(turns)
   if (!turn) return <Note>We made no call on this series.</Note>
@@ -93,7 +95,7 @@ export function CallDraft({ replay, series, teams }: CallDraftProps) {
             </p>
           </Outcome>
         )}
-        <CallBar calls={calls} ask="Choose a champion" />
+        <CallBar calls={calls} ask="Choose a champion" match={links.match(series.key)} />
       </div>
     </>
   )

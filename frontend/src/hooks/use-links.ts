@@ -16,5 +16,6 @@ export function useLinks(of?: string) {
     champion: (pick: string) => to('champions', { pick }),
     player: (player: string) => to('players', { player }),
     item: (item: string) => to('items', { item }),
+    match: (match: string, game?: number) => to('match', { match, game }),
   }
 }

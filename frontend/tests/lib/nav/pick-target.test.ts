@@ -26,6 +26,12 @@ describe('pickTarget', () => {
     })
   })
 
+  it('opens Start from a match, since the picked team did not play it', () => {
+    const { to, search } = pickTarget('lyon', 'match', { match: 'k', vs: 'g2' })
+    expect(to).toBe('/teams/$team')
+    expect(search).not.toHaveProperty('match')
+  })
+
   it('opens the page the team list was asked from, with its filters', () => {
     const asked = chooseTarget('draft', { window: '2026', vs: 'g2' })
     expect(asked).toEqual({ to: '/teams', search: { window: '2026', vs: 'g2', from: '/draft' } })

@@ -1,7 +1,7 @@
 import { isPage, type PageName } from './nav'
 import { pageSearch } from './page-search'
 
-const everyFilter = pageSearch('window', 'vs', 'side', 'game', 'gone')
+const everyFilter = pageSearch('window', 'vs', 'side', 'game', 'gone', 'match')
 
 export const chooseSearch = (raw: Record<string, unknown>) => {
   const from = typeof raw.from === 'string' ? raw.from : undefined

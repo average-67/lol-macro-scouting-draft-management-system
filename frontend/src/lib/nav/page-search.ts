@@ -17,6 +17,9 @@ export type PageSearch = {
   auto?: true
   /** the past series to call */
   series?: string
+  match?: string
+  matchVs?: string
+  matchPick?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
@@ -36,10 +39,13 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   phase: (v) => (typeof v === 'string' && Object.hasOwn(MapPhase, v) ? (v as MapPhase) : undefined),
   auto: (v) => (v === true || v === 'true' ? true : undefined),
   series: text,
+  match: text,
+  matchVs: text,
+  matchPick: text,
 }
 
 export const PAGE_KEYS = {
-  start: ['window', 'vs', 'side', 'game', 'pick'],
+  start: ['window', 'vs', 'side', 'game', 'pick', 'matchVs', 'matchPick'],
   draft: ['window', 'vs', 'auto'],
   players: ['window', 'side', 'game', 'pick', 'player'],
   champions: ['window', 'pick'],
@@ -48,9 +54,10 @@ export const PAGE_KEYS = {
   objectives: ['window', 'side'],
   maps: ['window', 'kind', 'side', 'view', 'phase'],
   economy: ['window', 'side'],
-  matchup: ['window', 'vs', 'gone', 'pick'],
+  matchup: ['window', 'vs', 'gone', 'pick', 'matchPick'],
   forecast: ['vs', 'series'],
   report: ['window', 'vs'],
+  match: ['window', 'match', 'game'],
 } as const satisfies Record<PageName | 'start', readonly (keyof PageSearch)[]>
 
 export const pageSearch =
