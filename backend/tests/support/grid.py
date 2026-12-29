@@ -90,6 +90,7 @@ class FakeGame:
     invade: tuple[str, ...] = ()  # sides whose jungler stands deep in the enemy half until 1:20
     towers: list[tuple[str, str, int]] = field(default_factory=list)  # (taker side, tower, clock)
     plates: list[tuple[str, str, int]] = field(default_factory=list)  # (taker side, lane, clock)
+    player_plates: list[tuple[str, str, int]] = field(default_factory=list)  # with a player named
     swap: tuple[str, ...] = ()  # sides whose bot duo goes top and top laner bot until 2:30
     gid: str = field(default_factory=new_id)
 
@@ -433,12 +434,16 @@ class FeedWriter:
             (side, f"team-completed-destroyTurretPlate{lane.title()}", t, None)
             for side, lane, t in self.g.plates
         ]
+        acts += [
+            (side, f"player-completed-destroyTurretPlate{lane.title()}", t, None)
+            for side, lane, t in self.g.player_plates
+        ]
         acts += [(side, "player-killed-player", t, None) for side, t in self.g.kills] + [
             (side, f"player-completed-slay{kind}", t, None) for side, kind, t in self.g.monsters
         ]
         for side, etype, t, tower in acts:
             taker = self.g.team(side).players[1]
-            if "Plate" in etype:
+            if etype.startswith("team-completed-destroyTurretPlate"):
                 out.append(
                     {
                         "id": new_id(),

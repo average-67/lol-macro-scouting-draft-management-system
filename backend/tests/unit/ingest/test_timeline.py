@@ -30,8 +30,7 @@ def test_takes_name_the_kind_and_credit_the_player() -> None:
             (950, "t1", "red-nexus"),
         ],
         {"blue-turret-mid-2": "p4"},
-        [(400, "t1", "bot"), (400, "t1", "bot")],
-        [(400, "t1", "bot", "p5")],
+        [(400, "t1", "bot", "p5"), (400, "t1", "bot", None)],
     )
     assert found == [
         Take(300, "scuttle", "top", "t1", "p1", None),
