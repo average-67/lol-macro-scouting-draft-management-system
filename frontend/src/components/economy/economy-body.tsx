@@ -130,7 +130,10 @@ const farmGaps = (players: EconomyOut['players'], to: Lineup['player']): GapItem
         link: to(p.name),
         label: (
           <>
-            {p.name} <span className="text-muted-foreground capitalize">{p.role}</span>
+            {p.name}
+            <span className="inline-block whitespace-pre text-muted-foreground capitalize">
+              {` ${p.role}`}
+            </span>
           </>
         ),
         value: own,
