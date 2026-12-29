@@ -239,5 +239,5 @@ export function MapLegend({ mode, max, noun }: { mode: MapMode; max: number; nou
         </span>
       </Legend>
     )
-  return <HeatLegend max={per(max)} unit={`${noun} a game`} />
+  return <HeatLegend most={`${per(max)} ${noun} a game`} />
 }

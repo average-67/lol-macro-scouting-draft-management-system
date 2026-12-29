@@ -33,7 +33,7 @@ it('follows the colour settings at once, uses the heat ramp and the reduce motio
   const { container } = render(
     <div>
       <HeatLayer points={[{ u: 0.5, v: 0.5, w: 1 }]} max={1} />
-      <HeatLegend max="3" unit="wards" />
+      <HeatLegend most="3 wards" />
     </div>,
   )
   expect(animate).not.toHaveBeenCalled()

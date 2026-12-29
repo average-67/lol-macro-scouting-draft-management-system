@@ -67,89 +67,91 @@ export function ChampionCard({ c }: { c: TeamChampion }) {
               />
             ))}
           </Stats>
-          <div data-few={fewKey('games')} className="grid gap-x-10 gap-y-6 md:grid-cols-2">
-            <Part title="Picked in which game of a series">
-              <BarList
-                stacked
-                unit="games"
-                items={c.by_game_number.map((g, i) => ({
-                  key: String(i),
-                  label: `Game ${i + 1}`,
-                  name: `Game ${i + 1} of a series`,
-                  share: g,
-                }))}
-              />
-            </Part>
-            <Part title="Who plays it">
-              <BarList
-                stacked
-                unit="games"
-                items={c.players.map((p) => ({
-                  key: p.name,
-                  label: p.name,
-                  name: `${p.name} on ${c.champion}`,
-                  icon: <PlayerFlag handle={p.name} />,
-                  link: player(p.name),
-                  share: p.rate,
-                }))}
-              />
-            </Part>
-            <Part title="Picked with">
-              <IconShares
-                label={`Picked with ${c.champion}`}
-                items={c.played_with.map((p) => ({
-                  key: p.champion,
-                  icon: <ChampionIcon name={p.champion} size={ICON_SIZE} />,
-                  name: p.champion,
-                  share: p.rate,
-                  tip: shareTip(`${c.champion} with ${p.champion}`, p.rate),
-                  link: links.champion(p.champion),
-                }))}
-              />
-            </Part>
-            {c.ultimates_per_game !== null && (
-              <Part title="Ultimates used">
-                <p
-                  data-tip={tip(
-                    `${c.ultimates_per_game} ultimates a game`,
-                    `Mean of ${unitCount(c.detail_games)} with in-game detail`,
-                  )}
-                  tabIndex={0}
-                  className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+          <div data-few={fewKey('games')}>
+            <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+              <Part title="Picked in which game of a series">
+                <BarList
+                  stacked
+                  unit="games"
+                  items={c.by_game_number.map((g, i) => ({
+                    key: String(i),
+                    label: `Game ${i + 1}`,
+                    name: `Game ${i + 1} of a series`,
+                    share: g,
+                  }))}
+                />
+              </Part>
+              <Part title="Who plays it">
+                <BarList
+                  stacked
+                  unit="games"
+                  items={c.players.map((p) => ({
+                    key: p.name,
+                    label: p.name,
+                    name: `${p.name} on ${c.champion}`,
+                    icon: <PlayerFlag handle={p.name} />,
+                    link: player(p.name),
+                    share: p.rate,
+                  }))}
+                />
+              </Part>
+              <Part title="Picked with">
+                <IconShares
+                  label={`Picked with ${c.champion}`}
+                  items={c.played_with.map((p) => ({
+                    key: p.champion,
+                    icon: <ChampionIcon name={p.champion} size={ICON_SIZE} />,
+                    name: p.champion,
+                    share: p.rate,
+                    tip: shareTip(`${c.champion} with ${p.champion}`, p.rate),
+                    link: links.champion(p.champion),
+                  }))}
+                />
+              </Part>
+              {c.ultimates_per_game !== null && (
+                <Part title="Ultimates used">
+                  <p
+                    data-tip={tip(
+                      `${c.ultimates_per_game} ultimates a game`,
+                      `Mean of ${unitCount(c.detail_games)} with in-game detail`,
+                    )}
+                    tabIndex={0}
+                    className="flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <Spells name={c.champion} size={40} ultimate />
+                    <Figure
+                      value={c.ultimates_per_game}
+                      sample={`a game, ${unitCount(c.detail_games)}`}
+                    />
+                  </p>
+                </Part>
+              )}
+              {c.first_items.length > 0 && (
+                <Part
+                  title="First finished item"
+                  note={
+                    c.first_item_clock_s === null
+                      ? undefined
+                      : `usually at ${clock(c.first_item_clock_s)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
+                  }
                 >
-                  <Spells name={c.champion} size={40} ultimate />
-                  <Figure
-                    value={c.ultimates_per_game}
-                    sample={`a game, ${unitCount(c.detail_games)}`}
+                  <ItemRow
+                    label={`First items on ${c.champion}`}
+                    items={c.first_items}
+                    what={`First finished item on ${c.champion}`}
                   />
-                </p>
-              </Part>
-            )}
-            {c.first_items.length > 0 && (
-              <Part
-                title="First finished item"
-                note={
-                  c.first_item_clock_s === null
-                    ? undefined
-                    : `usually at ${clock(c.first_item_clock_s)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
-                }
-              >
-                <ItemRow
-                  label={`First items on ${c.champion}`}
-                  items={c.first_items}
-                  what={`First finished item on ${c.champion}`}
-                />
-              </Part>
-            )}
-            {c.items.length > 0 && (
-              <Part wide title="Items bought in the game">
-                <ItemRow
-                  label={`Items on ${c.champion}`}
-                  items={c.items}
-                  what={`Bought in the game on ${c.champion}`}
-                />
-              </Part>
-            )}
+                </Part>
+              )}
+              {c.items.length > 0 && (
+                <Part wide title="Items bought in the game">
+                  <ItemRow
+                    label={`Items on ${c.champion}`}
+                    items={c.items}
+                    what={`Bought in the game on ${c.champion}`}
+                  />
+                </Part>
+              )}
+            </div>
           </div>
           {c.detail_games === 0 && (
             <p className="text-label text-faint">

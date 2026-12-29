@@ -2,6 +2,7 @@ import type { AccuracyKind, After, StepOptions } from '@/api/generated'
 import { Holds } from '@/components/shared/holds'
 import { BarList } from '@/components/shared/bars'
 import { SubHead } from '@/components/shared/layout'
+import { fewKey } from '@/components/shared/legend'
 import { ChampionIcon } from '@/components/shared/champion-icon'
 import { useLinks } from '@/hooks/use-links'
 
@@ -39,17 +40,19 @@ export function Replies({ o, of }: { o: StepOptions; of: string }) {
   return (
     <div className="mt-3">
       <SubHead>Usual replies</SubHead>
-      {pick.length > 0 && (
-        <List title="Right after their last pick" rows={pick} kind="pick_reply" of={of} />
-      )}
-      {action.length > 0 && (
-        <List
-          title="Right after the previous draft action"
-          rows={action}
-          kind="ban_shield"
-          of={of}
-        />
-      )}
+      <div data-few={fewKey('games')} className="few-said">
+        {pick.length > 0 && (
+          <List title="Right after their last pick" rows={pick} kind="pick_reply" of={of} />
+        )}
+        {action.length > 0 && (
+          <List
+            title="Right after the previous draft action"
+            rows={action}
+            kind="ban_shield"
+            of={of}
+          />
+        )}
+      </div>
     </div>
   )
 }

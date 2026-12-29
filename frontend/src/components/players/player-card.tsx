@@ -147,7 +147,7 @@ export function PlayerCard({ p }: { p: Player }) {
         </div>
         {!!p.traits?.length && (
           <div
-            data-few={fewKey('games')}
+            data-few={p.levels?.length ? undefined : fewKey('games')}
             className="min-w-0 border-t border-border pt-4 lg:col-span-full"
           >
             <TraitList traits={p.traits} />

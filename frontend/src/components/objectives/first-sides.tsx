@@ -4,7 +4,7 @@ import { BarList } from '@/components/shared/bars'
 import { Block } from '@/components/shared/layout'
 import { Legend, Mark } from '@/components/shared/legend'
 import { useTeamName } from '@/hooks/use-teams'
-import { isSmall, pct, shareText } from '@/lib/stats/shapes'
+import { isFaded, pct, shareText } from '@/lib/stats/shapes'
 import { againstLine } from '@/lib/stats/tip'
 
 type Row = { name: string; side: Pick<FirstSide, 'took' | 'league'> }
@@ -43,7 +43,7 @@ function item({ name, side }: Row) {
 
 export function FirstsBySide({ firsts }: { firsts: Row[] }) {
   const team = useTeamName()
-  const few = firsts.some(({ side }) => side.took.total > 0 && isSmall(side.took))
+  const few = firsts.some(({ side }) => isFaded(side.took))
   return (
     <Block
       className="mt-(--g)"
