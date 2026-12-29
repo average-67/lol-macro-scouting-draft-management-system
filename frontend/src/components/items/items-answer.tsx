@@ -150,7 +150,7 @@ export function UsualItem({ player, first }: UsualProps) {
           <img
             src={itemImage(first.icon)}
             alt=""
-            className="absolute top-1/2 right-8 size-16 -translate-y-1/2 rounded-md"
+            className="turn absolute top-1/2 right-8 size-16 -translate-y-1/2 rounded-md"
           />
         ),
       }}

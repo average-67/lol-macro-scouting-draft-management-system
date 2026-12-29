@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FearlessStrip } from '@/components/draft/draft-calls'
+import { LinePlot } from '@/components/economy/line-plot'
 import { RiftMap } from '@/components/map/rift-marks'
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
@@ -9,6 +10,7 @@ import { Part, Seg } from '@/components/shared/layout'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { pct } from '@/lib/stats/shapes'
+import { signedText } from '@/lib/text/units'
 import { picture, ROWS } from './sample'
 import { Spec, useSample } from './spec'
 
@@ -21,6 +23,12 @@ const PLACES = [
   { name: 'Dragon', x: 66, y: 70, share: [31, 48] },
   { name: 'Baron', x: 34, y: 30, share: [18, 48] },
   { name: 'Mid', x: 50, y: 50, share: [9, 48] },
+] as const
+
+const GOLD = [
+  { label: '10 min', own: 180, league: -20, share: [48, 48] },
+  { label: '15 min', own: 640, league: 40, share: [47, 48] },
+  { label: '20 min', own: 1250, league: 90, share: [41, 48] },
 ] as const
 
 /** The parts only this game has. */
@@ -91,6 +99,21 @@ export function GameKit() {
               )
             })}
           </RiftMap>
+        </Spec>
+      </Tile>
+      <Tile id="line" span={7}>
+        <Spec
+          mark="gold"
+          title="How does it grow?"
+          part="LinePlot"
+          use="One measure at a few moments, against the league."
+        >
+          <LinePlot
+            label="Gold lead by minute"
+            names={['Team', 'League']}
+            points={GOLD.map((g) => ({ ...g, games: of(g.share) }))}
+            format={signedText}
+          />
         </Spec>
       </Tile>
       <Tile id="champions" span={5}>

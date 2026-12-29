@@ -81,7 +81,10 @@ export function LoadingArt({ name, className }: { name: string; className?: stri
 
 /** The picture of a champion in a small tile. */
 export const TileArt = ({ name }: { name: string }) => (
-  <LoadingArt name={name} className="absolute inset-0 size-full object-cover object-[50%_18%]" />
+  <LoadingArt
+    name={name}
+    className="turn absolute inset-0 size-full object-cover object-[50%_18%] [--by:0deg]"
+  />
 )
 
 type Spell = { name: string; image: { full: string } }

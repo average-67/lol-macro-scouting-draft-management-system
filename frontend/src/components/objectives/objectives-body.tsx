@@ -3,7 +3,6 @@ import type { ObjectivesOut } from '@/api/generated'
 import { BarList } from '@/components/shared/bars'
 import { Bento, Tile } from '@/components/shared/bento'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
-import { Glyph } from '@/components/shared/glyph'
 import { Holds } from '@/components/shared/holds'
 import { Block } from '@/components/shared/layout'
 import { LEAGUE_DOT } from '@/components/shared/legend'
@@ -144,7 +143,7 @@ export function Body({ o }: { o: ObjectivesOut }) {
                 label={`First ${name}`}
                 share={side.took}
                 league={side.league ? 100 * side.league.share : undefined}
-                art={<Glyph name={mark} className="size-6 shrink-0 text-brand" />}
+                mark={mark}
               />
             ))}
             <Stat

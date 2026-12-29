@@ -1,5 +1,4 @@
 import type { EconomyOut, Share } from '@/api/generated'
-import { GapChart } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
 import { useSplash } from '@/components/shared/champion-icon'
 import { Hero } from '@/components/shared/hero'
@@ -7,12 +6,13 @@ import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { countText, GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
-import { capitalise, sampleText } from '@/lib/text/format'
+import { capitalise } from '@/lib/text/format'
+import { type LinePoint, LinePlot } from './line-plot'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { useTeamName } from '@/hooks/use-teams'
-import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
+import { signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
 const EVEN = 5 // percentage points either side of half
@@ -78,28 +78,19 @@ function GoldHero({ e }: { e: EconomyOut }) {
   )
 }
 
-const goldSteps = (ladder: EconomyOut['ladder']) =>
-  ladder.flatMap((l) => {
-    if (l.gold_diff === null || l.league_gold_diff === null) return []
-    const own = Math.round(l.gold_diff)
-    const league = Math.round(l.league_gold_diff)
-    const gap = own - league
-    return [
-      {
-        key: String(l.minute),
-        label: `${l.minute} min`,
-        gap,
-        text: gapInThousands(gap),
-        amount: countText(l.games.count),
-        few: l.games.count < GREY_UNDER,
-        tip: tip(
-          `${l.minute} min: ${signedText(own)} gold`,
-          gapLine(own, league, countText),
-          sampleText(l.games),
-        ),
-      },
-    ]
-  })
+const goldPoints = (ladder: EconomyOut['ladder']): LinePoint[] =>
+  ladder.flatMap((l) =>
+    l.gold_diff === null || l.league_gold_diff === null
+      ? []
+      : [
+          {
+            label: `${l.minute} min`,
+            own: Math.round(l.gold_diff),
+            league: Math.round(l.league_gold_diff),
+            games: l.games,
+          },
+        ],
+  )
 
 const laneGaps = (roles: EconomyOut['roles']): GapItem[] =>
   roles.flatMap((r) =>
@@ -170,7 +161,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
       </Tile>
       <Tile id="farm" span={6}>
         <Block
-          mark="sword"
+          mark="camp"
           title="Who farms more than the league?"
           aside={<Holds kind="cs15" />}
           lead="Creeps a minute. Right of the line: more than the league in the role."
@@ -185,16 +176,14 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
             mark="gold"
             title="How does their gold lead grow?"
             aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-            lead="Dot above the line: ahead. Point at a dot for its games."
+            lead="The higher line is ahead. Under each minute: the games counted."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
-            <GapChart
+            <LinePlot
+              label="Gold lead by minute"
               names={[team, 'League']}
-              steps={goldSteps(e.ladder)}
-              least={400}
-              caption={`Games with a value, of ${countText(e.ladder[0].games.total)}`}
-              axis="Minute of the game"
-              few="games"
+              points={goldPoints(e.ladder)}
+              format={signedText}
             />
           </Block>
         </Tile>

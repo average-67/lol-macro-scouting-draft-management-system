@@ -4,6 +4,7 @@ import { Block } from '@/components/shared/layout'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { ok } from '@/lib/query/api'
 import { tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
@@ -56,9 +57,10 @@ export function EarlyGoals() {
               {g.early.map((e) => (
                 <li
                   key={e.first}
+                  data-tone={TONE[e.first as GlyphName]}
                   className={cn(
                     'grid size-11 place-items-center rounded-md',
-                    e.happened ? 'bg-accent-tint text-brand' : 'bg-raised text-foreground/25',
+                    e.happened ? 'bg-tone/20 text-tone' : 'bg-raised text-foreground/25',
                   )}
                 >
                   <Glyph name={e.first as GlyphName} className="size-[27px]" />

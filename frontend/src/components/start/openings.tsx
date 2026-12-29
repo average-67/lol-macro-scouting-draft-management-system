@@ -11,7 +11,7 @@ const START = (s: HabitsOut['starts'][number]) =>
 export function StartsBlock({ h }: { h: HabitsOut }) {
   return (
     <Block
-      mark="sword"
+      mark="turret"
       title="Which start do they take?"
       lead="Bar past the line: more often than the league."
       sub="Side and pick order at the start of each game, out of all their games."
@@ -59,7 +59,7 @@ export function SwitchBlock({ h }: { h: HabitsOut }) {
   if (after.length === 0) return null
   return (
     <Block
-      mark="sword"
+      mark="level"
       title="Do they change sides in a series?"
       lead="Their next game after a win and after a loss."
       sub="Out of their games after a win or a loss in the same series."

@@ -1,5 +1,5 @@
 import type { FirstInhibitor as Inhibitor, Share } from '@/api/generated'
-import { PairBars } from '@/components/shared/bars'
+import { Mirror } from '@/components/shared/plots'
 import { Note } from '@/components/shared/layout'
 import { Stat, Stats } from '@/components/shared/stat'
 import { Share as ShareText } from '@/components/shared/share'
@@ -49,7 +49,7 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
   const { took, lost, lanes } = first
   if (took.total === 0) return <Note>No inhibitor fell in this window.</Note>
   return (
-    <div className="grid gap-5">
+    <div className="grid content-between gap-5 only:h-full">
       <Stats label="First inhibitor">
         <Fact
           name="They take it"
@@ -66,15 +66,16 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
           league={first.league_clock_s}
         />
       </Stats>
-      <PairBars
-        legend={false}
+      <Mirror
+        label="First inhibitor by lane"
         unit="games"
-        names={['They take it here', 'They lose it here']}
-        items={lanes.map((l) => ({
+        names={['They lose it here', 'They take it here']}
+        looks={['bg-chart-2', 'bg-chart-1']}
+        rows={lanes.map((l) => ({
           key: l.lane,
           label: capitalise(l.lane),
-          a: l.took,
-          b: l.lost,
+          left: l.lost,
+          right: l.took,
         }))}
       />
       <p className="text-caption text-muted-foreground">

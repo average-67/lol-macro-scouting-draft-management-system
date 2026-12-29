@@ -16,7 +16,7 @@ Direction: calm and analytical, cool and neutral, retro through pixel ornaments 
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and teal as the accent and champagne gold as the second colour. The light theme is a soft grey, never white, with near-black text and the accent darkened until it passes AA. One accent marks what matters: no colour per topic, no coloured light on the tiles. Components use the role names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), the same in both apps, and teal as the accent and champagne gold as the second colour. The light theme is a soft grey, never white, with near-black text and the accent darkened until it passes AA. One accent marks what matters: bars, buttons and the chosen thing. Beside it each subject has a tone, set by its mark (see Tones). Components use the role names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
@@ -52,6 +52,22 @@ Rules:
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
 - A team badge without a logo takes the team's own colour, else one of `badge-1` to `badge-10`.
 - Text aims at WCAG AA contrast (4.5:1, 3:1 for 18 px and up).
+
+### Tones
+
+A tile takes its tone from its mark (`lib/game/tones.ts`), so one subject has one colour on every page. The tone colours the mark, a faint wash in the tile's corner (`--wash`), the dashes in a table, a ring and heat cells. It never says good or bad, and it never replaces a word. Every tone passes 4.5:1 on a tile in both themes.
+
+| Tone | Dark | Light | Marks |
+| -- | -- | -- | -- |
+| gold | `#f0c95c` | `#7a5600` | gold, nexus |
+| orange | `#ff9f4d` | `#a8450a` | sword, dragon |
+| pink | `#ff7ab8` | `#b0226b` | ban, support |
+| violet | `#b195ff` | `#6a3fc4` | crown, herald, grubs, baron, top, mid, bot |
+| blue | `#74aaff` | `#1f5fc0` | turret, inhibitor, potion |
+| cyan | `#4fd8e8` | `#07677a` | ward |
+| green | `#62db90` | `#1a6b3c` | level, camp, jungle |
+
+Pick the plot by the question: `Rows` for one share a row, `Plot` (upright bars) for two or three counts per name, `Mirror` for two shares that pull against each other, `Ring` for one or two shares alone, `Dashes` under a number in a table, `LinePlot` for a measure over the minutes, `HeatCell`s for a grid. Items and champion art turn a little under the pointer (`.turn` in `widgets.css`), and a soft light follows the pointer along a tile's edge. With reduced motion neither glides.
 
 ## Type
 

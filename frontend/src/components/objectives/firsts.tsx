@@ -4,6 +4,7 @@ import { Glyph } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import { usePageSearch, useRouteTeam } from '@/hooks/use-teams'
 import type { GlyphName } from '@/lib/game/glyphs'
+import { TONE } from '@/lib/game/tones'
 import { teamTarget } from '@/lib/nav/nav'
 import { numberOf, percent, solid } from '@/lib/stats/shapes'
 import { gapPoints } from '@/lib/stats/tip'
@@ -37,9 +38,9 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
 
 /** The mark of an objective, large, over the map. */
 const MarkArt = ({ mark, size }: { mark: GlyphName; size: string }) => (
-  <span className="absolute inset-0 grid place-items-center">
+  <span data-tone={TONE[mark]} className="absolute inset-0 grid place-items-center">
     <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
-    <Glyph name={mark} className={`relative text-brand ${size}`} />
+    <Glyph name={mark} className={`turn relative text-tone [--by:0deg] ${size}`} />
   </span>
 )
 

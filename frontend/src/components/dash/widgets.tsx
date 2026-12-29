@@ -6,18 +6,18 @@ import {
   useObjectives,
   usePlayers,
 } from '@/api/generated'
-import { LoadingArt } from '@/components/shared/champion-icon'
+import { ChampionIcon, LoadingArt } from '@/components/shared/champion-icon'
 import { Block } from '@/components/shared/layout'
 import { GapList } from '@/components/shared/gap-list'
-import { Glyph } from '@/components/shared/glyph'
 import { GoLink } from '@/components/shared/go'
+import { Plot } from '@/components/shared/plots'
 import { Stat, Stats } from '@/components/shared/stat'
 import { useLinks } from '@/hooks/use-links'
 import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { isSmall, live, percentText } from '@/lib/stats/shapes'
-import { gamesLine, tip } from '@/lib/stats/tip'
+import { fraction, isSmall, live, percentText } from '@/lib/stats/shapes'
+import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
 
@@ -56,7 +56,7 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
               title={label}
               share={take.took}
               league={take.league ? 100 * take.league.share : undefined}
-              art={<Glyph name={mark} className="size-6 shrink-0 text-brand" />}
+              mark={mark}
             />
           ))}
       </Stats>
@@ -68,6 +68,55 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
   dragon: { mark: 'dragon', label: 'First dragon' },
   herald: { mark: 'herald', label: 'First herald' },
   grubs: { mark: 'grubs', label: 'First grubs' },
+}
+
+const COUNTS = [
+  { name: 'Picked', look: 'bg-side-1' },
+  { name: 'Won', look: 'bg-positive' },
+  { name: 'Banned by others', look: 'bg-negative' },
+]
+const CHAMPIONS = 8
+
+/** The champions they pick most, in games: picked, won, and banned against them. */
+export function Champions({ h, team }: OverviewProps) {
+  const links = useLinks(team)
+  const top = h.champions
+    .filter((c) => c.picked.count > 0)
+    .toSorted((a, b) => b.picked.count - a.picked.count)
+    .slice(0, CHAMPIONS)
+  if (top.length === 0) return null
+  return (
+    <Block
+      mark="crown"
+      title="Which champions do they pick most?"
+      lead="Pick one to see how they play it."
+    >
+      <Plot
+        label="Champions they pick most"
+        bars={COUNTS}
+        note="Number of games"
+        items={top.map((c) => ({
+          key: c.champion,
+          values: [c.picked, c.won, c.banned_against].map((s) => s.count),
+          go: links.champion(c.champion),
+          tip: tip(
+            c.champion,
+            `Picked: ${gamesLine(c.picked)}`,
+            againstLine(c.picked, c.league),
+            `Won: ${gamesLine(c.won)}`,
+            `Banned against them: ${gamesLine(c.banned_against)}`,
+          ),
+          under: (
+            <>
+              <ChampionIcon name={c.champion} size={40} className="rounded-full" />
+              <span className="max-w-full truncate text-label font-semibold">{c.champion}</span>
+              <span className="xn">{fraction(c.picked)}</span>
+            </>
+          ),
+        }))}
+      />
+    </Block>
+  )
 }
 
 type TeamProps = { team: string; cut: Cut }
@@ -133,7 +182,7 @@ export function GoldAt15({ team, cut }: TeamProps) {
         value: t.value,
         league: 0,
         text,
-        games: sampleText(t.played),
+        games: `${sampleText(t.played)}, rank ${t.rank}/${t.ranked}`,
         small: isSmall(t.played),
         link: links.player(p.name),
         tip: tip(

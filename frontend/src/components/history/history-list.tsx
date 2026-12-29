@@ -49,7 +49,7 @@ function FilteredHistory({ team, window, opponent, title }: HistoryListProps) {
   const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
   return (
     <Block
-      mark="sword"
+      mark="nexus"
       busy={q.isPlaceholderData}
       title={title}
       lead="The latest five series. The filters reach older ones."

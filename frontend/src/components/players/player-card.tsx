@@ -1,5 +1,5 @@
 import type { Player, PoolChampion, Share } from '@/api/generated'
-import { ShareBar } from '@/components/shared/bars'
+import { Dashes } from '@/components/shared/bars'
 import { TileArt, useSplash } from '@/components/shared/champion-icon'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/hero'
 import { Tip } from '@/components/shared/hint'
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { usePick } from '@/hooks/use-pick'
 import { useLinks } from '@/hooks/use-links'
-import { live, numberOf } from '@/lib/stats/shapes'
+import { live, numberOf, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -26,10 +26,16 @@ import { PlayerName } from './player-name'
 import { TraitList } from './trait-list'
 
 const ROWS = 6
-const COLUMNS: { label: string; of: (c: PoolChampion) => Share | null | undefined }[] = [
-  { label: 'Games on it', of: (c) => c.games },
-  { label: 'Games won', of: (c) => c.won },
-  { label: 'Picked when open', of: (c) => c.open_picked },
+const NOTHING: Share = { count: 0, total: 0 }
+const COLUMNS: {
+  label: string
+  /** the colour of its dashes: one for each kind of number */
+  fill: string
+  of: (c: PoolChampion) => Share | null | undefined
+}[] = [
+  { label: 'Games on it', fill: 'bg-gold-tone', of: (c) => c.games },
+  { label: 'Games won', fill: 'bg-green-tone', of: (c) => c.won },
+  { label: 'Picked when open', fill: 'bg-violet-tone', of: (c) => c.open_picked },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
@@ -37,7 +43,10 @@ type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
 function Pool({ player, list, elsewhere }: PoolProps) {
   const { pick } = usePick()
   const rows = list.slice(0, ROWS)
-  const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c))))
+  const columns = COLUMNS.filter(({ of }) => rows.some((c) => live(of(c)))).map((x) => ({
+    ...x,
+    most: Math.max(1, ...rows.map((c) => rankOf(x.of(c) ?? NOTHING))),
+  }))
   return (
     <Table
       label={`${player} champions${elsewhere ? ' for other teams' : ''}`}
@@ -69,17 +78,17 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 {c.champion}
               </span>
             </TableCell>
-            {columns.map(({ label, of }) => {
+            {columns.map(({ label, fill, of, most }) => {
               const share = of(c)
               return (
                 <TableCell key={label}>
                   {live(share) ? (
-                    <span className="inline-grid w-24 gap-1.5 text-left">
+                    <span className="inline-block w-24 text-left">
                       <ShareText share={share} unit="games" percent compact />
-                      <ShareBar share={share} sm />
+                      <Dashes part={Math.max(0, rankOf(share)) / most} fill={fill} />
                     </span>
                   ) : (
-                    'â'
+                    '—'
                   )}
                 </TableCell>
               )
