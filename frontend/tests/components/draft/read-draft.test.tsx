@@ -52,7 +52,7 @@ describe('game grid', () => {
       />,
     )
     const [one, two] = [...screen.getByRole('list', { name: 'By game' }).children]
-    expect(one.textContent).toBe('Game 1 9 gamesAzir56%5/9Other picks1/9')
+    expect(one.textContent).toBe('Game 1 9 gamesAzir\u00a056%5/9Other picks1/9')
     expect(two.textContent).toBe('Game 2 Other picks—')
     expect(
       within(one as HTMLElement)

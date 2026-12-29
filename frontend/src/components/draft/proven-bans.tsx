@@ -13,7 +13,7 @@ export const ProvenBans = ({ p }: ProvenBansProps) =>
       title="Bans of comfort picks"
       lead="Bans on the champions the other lineup plays most."
       sub="Counted from each player's latest games before that day."
-      aside={<Holds kind="proven_bans" />}
+      test={<Holds kind="proven_bans" />}
     >
       <div className="grid h-full place-items-center *:max-w-52!">
         <Ring label="Their bans" share={p.team} unit="bans" league={p.league} />

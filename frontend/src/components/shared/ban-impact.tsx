@@ -28,7 +28,7 @@ export function BanImpact({ champions, name, of, gone, onBan, waiting }: BanImpa
     <Block
       mark="ban"
       title={`Which ban hurts ${name} most?`}
-      aside={<Holds kind="ban_impact" />}
+      test={<Holds kind="ban_impact" />}
       lead={`The bigger the drop from open to banned, the more the ban hurts.${onBan ? ' Click an icon to ban it.' : ''}`}
       sub="Games won when the champion was banned against them, beside games won when it stayed open. One team's record: across the league a ban changes little."
     >

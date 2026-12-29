@@ -1,8 +1,9 @@
 import type { HabitsOut } from '@/api/generated'
+import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { gamesLine } from '@/lib/stats/tip'
 import { BarList } from '../shared/bars'
 import { Block, Part } from '../shared/layout'
-import { Holds } from '../shared/holds'
+import type { TestedCall } from '../shared/holds-up'
 
 const START = (s: HabitsOut['starts'][number]) =>
   `${s.side === 'blue' ? 'Blue' : 'Red'}, ${s.first_pick ? 'first pick' : 'second pick'}`
@@ -32,14 +33,14 @@ export function StartsBlock({ h }: { h: HabitsOut }) {
 
 type After = { when: 'win' | 'loss'; s: NonNullable<HabitsOut['after_win']> }
 
-const afterItems = ({ when, s }: After) => [
+const afterItems = ({ when, s }: After, tested?: TestedCall) => [
   {
     key: `${when} red`,
     name: `Red side after a ${when}`,
     label: 'Play red side',
     share: s.red,
     ref: s.league_red ?? undefined,
-    note: when === 'win' && <Holds kind="after_win_red" />,
+    test: when === 'win' ? { row: tested } : undefined,
   },
   {
     key: `${when} first`,
@@ -52,6 +53,7 @@ const afterItems = ({ when, s }: After) => [
 
 /** Side and pick order in the game after a win, and after a loss. */
 export function SwitchBlock({ h }: { h: HabitsOut }) {
+  const tested = useAccuracyRow('after_win_red')
   const after = [
     { when: 'win' as const, s: h.after_win },
     { when: 'loss' as const, s: h.after_loss },
@@ -67,7 +69,7 @@ export function SwitchBlock({ h }: { h: HabitsOut }) {
       <div className="grid gap-4">
         {after.map((a) => (
           <Part key={a.when} title={`After a ${a.when}`}>
-            <BarList unit="games" items={afterItems(a)} />
+            <BarList unit="games" items={afterItems(a, tested)} />
           </Part>
         ))}
       </div>

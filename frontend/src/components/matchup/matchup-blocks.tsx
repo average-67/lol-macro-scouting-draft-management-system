@@ -155,7 +155,7 @@ export const Meetings = ({ h, team, opponent, slugs }: MeetingsProps) => (
     mark="sword"
     title="How did their meetings go?"
     lead={`Games between the two in this window, from ${team}'s side.`}
-    aside={<Holds kind={h.kind ?? 'head_to_head'} />}
+    test={<Holds kind={h.kind ?? 'head_to_head'} />}
   >
     <Stats label="Meetings">
       <Stat label="Games won" share={h.games} unit="games" />

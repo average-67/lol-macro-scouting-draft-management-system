@@ -10,13 +10,20 @@ import { fewKey } from './legend'
 import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
+export type Line = { lead: string; rest: ReactNode }
+
 type TitleTipProps = { tip?: ReactNode; children: ReactNode }
 
 export const TitleTip = ({ tip, children }: TitleTipProps) =>
   tip ? (
     <Hint side="right" tip={tip} plain>
-      {children}
-      <Info aria-hidden className="ml-2 inline size-3.5 shrink-0 text-faint" />
+      <span>
+        {children}
+        <span className="whitespace-nowrap">
+          &nbsp;
+          <Info aria-hidden className="inline size-3.5 align-[-2px] text-faint" />
+        </span>
+      </span>
     </Hint>
   ) : (
     children
@@ -30,6 +37,9 @@ type BlockProps = {
   sub?: ReactNode
   children: ReactNode
   className?: string
+  /** the tested badge: beside the title, also when that takes two lines */
+  test?: ReactNode
+  /** what it was counted from, at the right end */
   aside?: ReactNode
   controls?: ReactNode
   busy?: boolean
@@ -45,6 +55,7 @@ export function Block({
   lead,
   children,
   className,
+  test,
   aside,
   controls,
   busy,
@@ -84,8 +95,11 @@ export function Block({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:in-data-tile:pr-10 pointer-coarse:in-data-tile:pr-18">
-          {heading}
-          {aside}
+          <div className="flex min-w-0 items-center gap-1">
+            {heading}
+            {test}
+          </div>
+          {aside && <span className="xn ml-auto">{aside}</span>}
           <TileTools title={title} />
         </div>
         {controls && <div className="mt-3.5 flex flex-wrap items-center gap-2">{controls}</div>}
@@ -166,7 +180,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: SegPr
             value={v}
             onClick={() => onChange(v)}
             className={cn(
-              'relative h-7 rounded-sm px-2.5 text-label pointer-coarse:h-10 focus-visible:outline-2 focus-visible:outline-ring',
+              'tap relative h-7 rounded-sm px-2.5 text-label focus-visible:outline-2 focus-visible:outline-ring',
               value === v
                 ? 'font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',

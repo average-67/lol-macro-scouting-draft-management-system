@@ -34,13 +34,9 @@ export function RepeatsList({ h }: RepeatsListProps) {
     <Block
       mark="ban"
       title="First bans and picks"
-      aside={
-        <span className="xn ml-auto">
-          {windowLabel(h.window)}, {unitCount(h.games)}
-        </span>
-      }
+      aside={`${windowLabel(h.window)}, ${unitCount(h.games)}`}
       lead="Bar past the line: more often than the league."
-      sub="In at least 2 games. Pick one to see how they play it."
+      sub="In at least 2 games. Press one to see how they play it."
     >
       <div className="grid gap-4 @3xl:grid-cols-2">
         {groups

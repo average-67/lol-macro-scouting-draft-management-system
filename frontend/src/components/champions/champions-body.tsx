@@ -148,7 +148,7 @@ export function ChampionsBody({ c, team }: ChampionsBodyProps) {
           title="What do they play?"
           lead="Pick a champion to see it above and below."
           sub={`Under each icon: how often they pick it.${flex.length > 0 ? ` Flex: two roles or more, at least ${FLEX_GAMES} games in each.` : ''}`}
-          aside={<span className="xn">{unitCount(c.games)}</span>}
+          aside={unitCount(c.games)}
         >
           <div className="grid gap-4">
             {groups.map((g) => (

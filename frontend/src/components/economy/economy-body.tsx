@@ -1,19 +1,21 @@
 import type { EconomyOut, Share } from '@/api/generated'
+import { GapChart, type GapStep } from '@/components/shared/gap-chart'
 import { GapList, type GapItem } from '@/components/shared/gap-list'
+import { GoLink } from '@/components/shared/go'
 import { useSplash } from '@/components/shared/champion-icon'
 import { Hero } from '@/components/shared/hero'
 import { Holds } from '@/components/shared/holds'
 import { Bento, Tile } from '@/components/shared/bento'
 import { Block } from '@/components/shared/layout'
 import { LevelTimes } from '@/components/shared/level-times'
-import { GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
+import { countText, GREY_UNDER, numberOf, percent, solid, xOfN } from '@/lib/stats/shapes'
 import { fewNote, gapLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
-import { type LinePoint, LinePlot } from './line-plot'
 import { mainOf, useFive } from '@/hooks/use-five'
 import { useLineup } from '@/hooks/use-lineup'
 import { useTeamName } from '@/hooks/use-teams'
-import { signedText, unitCount } from '@/lib/text/units'
+import { gapInThousands, signedText, unitCount } from '@/lib/text/units'
 
 const two = (v: number) => v.toFixed(2)
 const EVEN = 5 // percentage points either side of half
@@ -48,11 +50,8 @@ function GoldHero({ e }: { e: EconomyOut }) {
           ? [
               {
                 label: 'Plates a game',
-                value: (
-                  <>
-                    {two(plates.plates_per_game)} <Holds kind={plates.kind ?? 'outer_plates'} />
-                  </>
-                ),
+                value: two(plates.plates_per_game),
+                test: <Holds kind={plates.kind ?? 'outer_plates'} />,
                 sample: `league ${plates.league_plates_per_game == null ? '—' : two(plates.league_plates_per_game)}`,
                 tip: `Turret plates before 14:00, all three lanes, ${xOfN(plates.games)}`,
               },
@@ -62,11 +61,8 @@ function GoldHero({ e }: { e: EconomyOut }) {
           ? [
               {
                 label: 'Wards a minute',
-                value: (
-                  <>
-                    {two(wards.buys_per_min)} <Holds kind={wards.kind ?? 'control_wards'} />
-                  </>
-                ),
+                value: two(wards.buys_per_min),
+                test: <Holds kind={wards.kind ?? 'control_wards'} />,
                 sample: `league ${wards.league_buys_per_min == null ? '—' : two(wards.league_buys_per_min)}`,
                 tip: `Control wards bought, ${xOfN(wards.games)}`,
               },
@@ -79,19 +75,28 @@ function GoldHero({ e }: { e: EconomyOut }) {
   )
 }
 
-const goldPoints = (ladder: EconomyOut['ladder']): LinePoint[] =>
-  ladder.flatMap((l) =>
-    l.gold_diff === null || l.league_gold_diff === null
-      ? []
-      : [
-          {
-            label: `${l.minute} min`,
-            own: Math.round(l.gold_diff),
-            league: Math.round(l.league_gold_diff),
-            games: l.games,
-          },
-        ],
-  )
+const goldSteps = (ladder: EconomyOut['ladder']): GapStep[] =>
+  ladder.flatMap((l) => {
+    if (l.gold_diff === null || l.league_gold_diff === null) return []
+    const own = Math.round(l.gold_diff)
+    const league = Math.round(l.league_gold_diff)
+    const gap = own - league
+    return [
+      {
+        key: String(l.minute),
+        label: `${l.minute} min`,
+        gap,
+        text: gapInThousands(gap),
+        amount: countText(l.games.count),
+        few: l.games.count < GREY_UNDER,
+        tip: tip(
+          `${l.minute} min: ${signedText(own)} gold`,
+          gapLine(own, league, countText),
+          sampleLine(l.games, l.games.count),
+        ),
+      },
+    ]
+  })
 
 type Lineup = ReturnType<typeof useLineup>
 
@@ -173,7 +178,7 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
         <Block
           mark="camp"
           title="Who farms more than the league?"
-          aside={<Holds kind="cs15" />}
+          test={<Holds kind="cs15" />}
           lead="Creeps a minute. Right of the line: more than the league in the role."
           sub="Creeps a minute to 15:00, each role's main player. Roles with under 2 games are left out."
         >
@@ -185,15 +190,17 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
           <Block
             mark="gold"
             title="How does their gold lead grow?"
-            aside={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
-            lead="The higher line is ahead. Under each minute: the games counted."
+            test={e.gd15 && <Holds kind={e.gd15.kind ?? 'gd15'} />}
+            lead="Dot above the line: ahead. Under each minute: the games counted."
             sub="Mean gold lead at each checkpoint. Checkpoints under 2 games are left out."
           >
-            <LinePlot
-              label="Gold lead by minute"
+            <GapChart
               names={[team, 'League']}
-              points={goldPoints(e.ladder)}
-              format={signedText}
+              steps={goldSteps(e.ladder)}
+              least={400}
+              caption={`Games with a value, of ${countText(e.ladder[0].games.total)}`}
+              axis="Minute of the game"
+              few="games"
             />
           </Block>
         </Tile>
@@ -212,7 +219,9 @@ export function EconomyBody({ e }: { e: EconomyOut }) {
                 key: p.name,
                 name: (
                   <>
-                    <span className="font-medium">{p.name}</span>{' '}
+                    <span className="font-medium">
+                      <GoLink go={lineup.player(p.name)}>{p.name}</GoLink>
+                    </span>{' '}
                     <span className="text-caption text-muted-foreground capitalize @md:block">
                       {p.role}
                     </span>

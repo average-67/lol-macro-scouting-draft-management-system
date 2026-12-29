@@ -70,7 +70,6 @@ export function FirstInhibitor({ first }: { first: Inhibitor }) {
         label="First inhibitor by lane"
         unit="games"
         names={['They lose it here', 'They take it here']}
-        looks={['bg-chart-2', 'bg-chart-1']}
         rows={lanes.map((l) => ({
           key: l.lane,
           label: capitalise(l.lane),

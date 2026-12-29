@@ -69,11 +69,8 @@ export function MatchupHero({ theirs, ...both }: MatchupHeroProps) {
           ? [
               {
                 label: 'Chance a game',
-                value: (
-                  <>
-                    {m.win.chance}% <Holds kind={m.win.kind ?? 'win_estimate'} />
-                  </>
-                ),
+                value: `${m.win.chance}%`,
+                test: <Holds kind={m.win.kind ?? 'win_estimate'} />,
                 sample: `${team}, from ${played(slugs.team)} and ${played(slugs.opponent)} games`,
                 tip: `Chance that ${team} wins one game: ${m.win.blue}% on blue, ${m.win.red}% on red`,
               },

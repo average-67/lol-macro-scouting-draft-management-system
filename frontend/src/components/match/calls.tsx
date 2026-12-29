@@ -153,7 +153,7 @@ export function OurCalls({ s, game, team }: MatchPartProps) {
           title="What did we say before each step?"
           lead="What was taken, and the five names we gave before it."
           sub="A green frame marks the name that was taken. The place is where it stood on our whole list."
-          aside={<span className="xn ml-auto">Game {game.game_number}</span>}
+          aside={`Game ${game.game_number}`}
         >
           <div className={cn('grid gap-x-8 gap-y-6', other && 'xl:grid-cols-2')}>
             {sides.map((x) => (

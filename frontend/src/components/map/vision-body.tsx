@@ -182,7 +182,7 @@ export function Body({
           title={`Where are their ${kind.noun}?`}
           sub={`${countText(mine.total)} ${kind.noun} on a grid of ${grid} by ${grid} cells. Areas are rough bands of the map; a cell across an edge is split between them. Point at a cell for its numbers, press to pin it.`}
           lead={note}
-          aside={kind.value === 'wards' && <Holds kind="maps_wards" />}
+          test={kind.value === 'wards' && <Holds kind="maps_wards" />}
           controls={
             <>
               <When m={m} phase={phase} onPhase={onPhase} />

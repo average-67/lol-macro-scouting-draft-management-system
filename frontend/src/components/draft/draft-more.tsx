@@ -140,7 +140,7 @@ function LaneView({ s, us, them }: DraftMoreProps) {
         <Block
           mark="sword"
           title="Who answers each pick?"
-          aside={<Holds kind="lane_flag" />}
+          test={<Holds kind="lane_flag" />}
           lead="Champions expected to lead that lane by 250 gold or more at 15:00."
           sub="From the lane gold of both champions in the role, and their meetings."
         >
@@ -178,7 +178,7 @@ function StepView({ s, us, them, name, habits }: DraftMoreProps) {
         <Block
           mark="sword"
           title="What are all the options for this step?"
-          aside={open && <Holds kind={open.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
+          test={open && <Holds kind={open.kind === 'pick' ? 'pick_in_list' : 'ban_in_list'} />}
           lead={
             w
               ? `From each team's latest ${w.team_games} games, each player's latest ${w.player_games} and the league's latest ${w.league_games}.`

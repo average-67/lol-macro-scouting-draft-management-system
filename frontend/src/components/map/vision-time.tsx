@@ -47,11 +47,7 @@ export function Minutes({ m, noun, phase }: { m: MapOut; noun: string; phase?: M
       title={`When do their ${noun} come?`}
       lead="One bar per minute of the game. Point at one for its average."
       sub={`${noun[0].toUpperCase()}${noun.slice(1)} in each minute, as an average a game on both sides.`}
-      aside={
-        <span className="xn ml-auto">
-          Most at minute {peak.minute}: {mean(peak.spots)} a game
-        </span>
-      }
+      aside={`Most at minute ${peak.minute}: ${mean(peak.spots)} a game`}
     >
       <Columns
         sm

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { HistoryParams, HistorySeries } from '@/api/generated'
+import type { HistoryParams } from '@/api/generated'
 
 const asked = vi.hoisted(() => [] as HistoryParams[])
 const url = await vi.hoisted(async () => {
@@ -8,10 +8,7 @@ const url = await vi.hoisted(async () => {
   return create<Record<string, unknown>>(() => ({}))
 })
 type Go = { search: (now: object) => Record<string, unknown> }
-type SeriesCardsProps = {
-  matches: HistorySeries[]
-  linkOf: (s: HistorySeries) => (string | number | undefined)[]
-}
+type MatchRowProps = { go: (string | number | undefined)[] }
 const byWindow: Record<string, string[]> = { all: ['b', 'c'], cup: ['c'] }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -45,14 +42,8 @@ vi.mock('@/components/filters/select', () => ({
     <input aria-label={p.label} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
   ),
 }))
-vi.mock('@/components/history/series-cards', () => ({
-  SeriesCards: ({ matches, linkOf }: SeriesCardsProps) => (
-    <ul>
-      {matches.map((s) => (
-        <li key={s.key}>{linkOf(s).filter(Boolean).join(' game ')}</li>
-      ))}
-    </ul>
-  ),
+vi.mock('@/components/history/match-row', () => ({
+  MatchRow: ({ go }: MatchRowProps) => go.filter(Boolean).join(' game '),
 }))
 
 import { HistoryList } from '@/components/history/history-list'

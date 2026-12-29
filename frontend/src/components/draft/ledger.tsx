@@ -34,7 +34,7 @@ export function ComfortLeft({ l }: { l: Ledger }) {
     <Block
       mark="crown"
       title="Which comfort picks are left?"
-      aside={<Holds kind="player_pools" />}
+      test={<Holds kind="player_pools" />}
       lead="Grey: locked, banned or picked."
       sub="Each player's pool champions: recent games, weighted."
     >

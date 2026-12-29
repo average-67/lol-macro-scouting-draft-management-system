@@ -34,7 +34,7 @@ export function AreaShares({
     <Block
       mark="ward"
       title="Share by area"
-      aside={<span className="xn ml-auto">{unitCount(games)}</span>}
+      aside={unitCount(games)}
       lead="Bar past the line: more than the league. Press one to filter the map."
       sub={`Share of their ${noun} by area of the map.`}
     >
@@ -91,7 +91,7 @@ export function BusiestCells({
           ? 'Point at a row to light its cell on both maps, press its cell numbers to pin it.'
           : 'Pinned cell only. Press it again to clear.'
       }
-      aside={<span className="xn ml-auto">{unitCount(games)}</span>}
+      aside={unitCount(games)}
       sub={`The busiest map cells${area ? ' in ' + AREA_LABEL[area].toLowerCase() : ''}, busiest first.`}
     >
       {emptyPin && (

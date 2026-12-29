@@ -67,7 +67,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
         <Block
           mark="ban"
           title={`What will ${team} ban first?`}
-          aside={<Holds kind="ban_in_list" />}
+          test={<Holds kind="ban_in_list" />}
           lead="Likeliest first, each with its reasons."
           sub="Bans at the first step, from their latest drafts, not the chosen window."
         >
@@ -84,7 +84,7 @@ export function MatchupBody({ m, team, opponent, slugs, window, gone }: BodyProp
         <Block
           mark="crown"
           title={`What will ${team} pick first?`}
-          aside={<Holds kind="pick_first" />}
+          test={<Holds kind="pick_first" />}
           lead="Likeliest first, each with its reasons."
           sub="First picks over all five roles, from their latest drafts, not the chosen window."
         >

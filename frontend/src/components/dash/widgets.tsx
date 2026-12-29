@@ -17,6 +17,7 @@ import type { GlyphName } from '@/lib/game/glyphs'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { fraction, isSmall, live } from '@/lib/stats/shapes'
+import { sampleLine } from '@/lib/stats/count'
 import { againstLine, gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise, sampleText } from '@/lib/text/format'
 import { signedText } from '@/lib/text/units'
@@ -30,7 +31,7 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
   const o = ok(useObjectives(team, { window: h.window.key, side }).data)
   if (!o) return null
   const tiles = [
-    { mark: 'turret' as const, label: 'First tower', take: o.first_turret },
+    { mark: 'turret' as const, label: 'First turret', take: o.first_turret },
     ...o.first_takes.flatMap((take) =>
       take.first in FIRST_TILES ? [{ ...FIRST_TILES[take.first]!, take }] : [],
     ),
@@ -39,7 +40,7 @@ export function Firsts({ h, team, side }: OverviewProps & Pick<Cut, 'side'>) {
     <Block
       mark="dragon"
       title="What do they take first?"
-      lead="Bar past the line: more often than the league. Pick one to open Objectives."
+      lead="Bar past the line: more often than the league. Press one to open Objectives."
       sub="Games they took it first, out of the games where one fell."
     >
       <Stats label="First objectives">
@@ -71,9 +72,9 @@ const FIRST_TILES: Partial<Record<FirstThing, { mark: GlyphName; label: string }
 }
 
 const COUNTS = [
-  { name: 'Picked', look: 'bg-side-1' },
+  { name: 'Picked', look: 'bg-chart-1' },
   { name: 'Won', look: 'bg-positive' },
-  { name: 'Banned by others', look: 'bg-negative' },
+  { name: 'Banned against them', look: 'bg-chart-2' },
 ]
 const CHAMPIONS = 8
 
@@ -89,7 +90,7 @@ export function Champions({ h, team }: OverviewProps) {
     <Block
       mark="crown"
       title="Which champions do they pick most?"
-      lead="Pick one to see how they play it."
+      lead="Press one to see how they play it."
     >
       <Plot
         label="Champions they pick most"
@@ -106,13 +107,9 @@ export function Champions({ h, team }: OverviewProps) {
             `Won: ${gamesLine(c.won)}`,
             `Banned against them: ${gamesLine(c.banned_against)}`,
           ),
-          under: (
-            <>
-              <ChampionIcon name={c.champion} size={40} className="rounded-full" />
-              <span className="max-w-full truncate text-label font-semibold">{c.champion}</span>
-              <span className="xn">{fraction(c.picked)}</span>
-            </>
-          ),
+          picture: <ChampionIcon name={c.champion} size={40} className="rounded-full" />,
+          name: c.champion,
+          note: fraction(c.picked),
         }))}
       />
     </Block>
@@ -127,7 +124,7 @@ export function Five({ team, cut }: TeamProps) {
   const each = players.flatMap((p) => p.champions.slice(0, 1).map((top) => ({ p, top })))
   if (each.length === 0) return null
   return (
-    <Block mark="crown" title="Who plays what most" lead="Pick a player to see how they play.">
+    <Block mark="crown" title="Who plays what most" lead="Press a player to see how they play.">
       <ul className="grid h-full grid-cols-2 gap-2 @md:grid-cols-5">
         {each.map(({ p, top: { champion, games, won } }) => {
           const role = p.role ? capitalise(p.role) : 'Player'
@@ -175,14 +172,10 @@ export function GoldAt15({ team, cut }: TeamProps) {
         value: t.value,
         league: 0,
         text,
-        games: `${sampleText(t.played)}, rank ${t.rank}/${t.ranked}`,
+        games: sampleText(t.played),
         small: isSmall(t.played),
         link: links.player(p.name),
-        tip: tip(
-          `${p.name}, gold against their lane at 15:00`,
-          `${text} on average, ${sampleText(t.played)}`,
-          `Rank ${t.rank} of ${t.ranked} in the role`,
-        ),
+        tip: tip(p.name, `Gold lead at 15:00: ${text}`, `Mean of ${sampleLine(t.played)}`),
       },
     ]
   })

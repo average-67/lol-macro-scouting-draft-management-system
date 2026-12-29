@@ -21,16 +21,15 @@ export function NextGame({ l, name }: NextGameProps) {
     <Block
       mark="sword"
       title={`What will they pick in game ${l.state.game_number}?`}
-      aside={
-        banned.length > 0 ? (
+      test={<Holds kind="next_game_in_list" />}
+      controls={
+        banned.length > 0 && (
           <Button variant="outline" size="touch" onClick={() => setBanned([])}>
             Open all again
           </Button>
-        ) : (
-          <Holds kind="next_game_in_list" />
         )
       }
-      lead="Click a champion to ban it. Framed: the three likeliest left."
+      lead="Press a champion to ban it. Framed: the three likeliest left."
       sub="The league's picks in the role and the player's own latest games, without the locked champions."
     >
       <div className="grid gap-8 @3xl:grid-cols-2">

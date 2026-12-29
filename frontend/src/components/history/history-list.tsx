@@ -2,20 +2,23 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type HistoryParams, useHistory } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
+import { FailedNote } from '@/components/errors/failed-note'
 import { ClearAll } from '@/components/filters/filter-panel-parts'
 import { Select } from '@/components/filters/select'
 import { Block, Note } from '@/components/shared/layout'
+import { useTop } from '@/components/shared/use-top'
 import { useLinks } from '@/hooks/use-links'
 import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { errorOf, ok } from '@/lib/query/api'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
-import { SeriesCards } from './series-cards'
 import { Skeleton } from '@/components/ui/skeleton'
+import { MatchRow } from './match-row'
 
 type Cut = Pick<PageSearch, 'matchVs' | 'matchPick'>
 const NO_CUT: Cut = { matchVs: undefined, matchPick: undefined }
 const KEEP = { query: { placeholderData: keepPreviousData } }
+const LATEST = 6
 
 type HistoryListProps = {
   team: string
@@ -73,6 +76,7 @@ export function HistoryList({
   const err = errorOf(q.data)
   const cuts = Object.values(cut).some(Boolean)
   const oneGame = !!(side || game || cut.matchPick)
+  const { rows, toggle } = useTop('matches', h?.matches ?? [], LATEST)
   const offered = opponent ? { ...options, opponents: [] } : options
   const filtered = offered.opponents.length > 1 || offered.champions.length > 1 || cuts
   return (
@@ -83,13 +87,10 @@ export function HistoryList({
       aside={
         record &&
         h &&
-        h.matches.length > 0 && (
-          <span className="xn ml-auto">
-            Won {h.series_record.count} of {h.series_record.total} series
-          </span>
-        )
+        h.matches.length > 0 &&
+        `Won ${h.series_record.count} of ${h.series_record.total} series`
       }
-      lead="The latest five series first. Open one to see the whole match."
+      lead="The latest six series first. Each one opens the whole match."
       sub="Counted from the recorded results. This is history, not a forecast."
       controls={filtered && <HistoryFilters cut={cut} options={offered} />}
     >
@@ -100,19 +101,25 @@ export function HistoryList({
       )}
       {q.isPending && <Skeleton role="status" aria-label="Loading" className="late-in h-40" />}
       {err && <ErrorNotice code={err.code} params={err.params} />}
+      {!h && !err && q.isError && <FailedNote />}
       {h && h.matches.length === 0 && (
         <Note>
-          {cuts || opponent
+          {oneGame || cuts
             ? 'No series match this filter in this window.'
-            : 'No series in this window.'}
+            : `No series${opponent ? ` against ${name(opponent)}` : ''} in this window.`}
         </Note>
       )}
-      {h && h.matches.length > 0 && (
-        <SeriesCards
-          matches={h.matches}
-          linkOf={(s) => links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)}
-        />
-      )}
+      <ul className="grid gap-1.5 @lg:grid-cols-2 @[54rem]:grid-cols-3">
+        {rows.map((s) => (
+          <li key={s.key}>
+            <MatchRow
+              s={s}
+              go={links.match(s.key, oneGame ? s.games[0]?.game_number : undefined)}
+            />
+          </li>
+        ))}
+      </ul>
+      {toggle}
     </Block>
   )
 }

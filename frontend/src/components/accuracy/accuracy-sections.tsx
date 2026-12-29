@@ -14,6 +14,7 @@ import {
 } from '@/components/accuracy/accuracy-data'
 import { FAMILIES, HISTORY, type Test, testOf } from '@/components/accuracy/accuracy-copy'
 import { countText, isFaded } from '@/lib/stats/shapes'
+import { useCarriedSearch } from '@/hooks/use-carried-search'
 import { getSavedTeam } from '@/lib/nav/carry'
 import { CLOUD9 } from '@/lib/teams/team-option'
 import { cn } from '@/lib/utils'
@@ -116,6 +117,7 @@ type TabGroupProps = {
 
 export function TabGroup({ tab, rows }: TabGroupProps) {
   const saved = getSavedTeam() ?? CLOUD9
+  const search = useCarriedSearch(saved, true)
   const { good, total } = tally(rows)
   const groups = grouped(rows)
   const paired = groups.flatMap(([r]) => (r.ours && r.guess ? [r.ours, r.guess] : []))
@@ -127,12 +129,12 @@ export function TabGroup({ tab, rows }: TabGroupProps) {
         lead="Each call beside a plain guess on the same later games."
         sub="Every call was made from earlier games and checked on later ones it had not seen."
         aside={
-          <span className="ml-auto text-label text-muted-foreground">
+          <>
             {total > 0 && `${good} of ${total} better than a guess · `}
-            <Link to={tab.to} params={{ team: saved }} className="go">
+            <Link to={tab.to} params={{ team: saved }} search={search} className="go">
               Open {tab.label}
             </Link>
-          </span>
+          </>
         }
       >
         {paired.length > 0 && (

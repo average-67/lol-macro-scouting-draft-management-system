@@ -27,13 +27,11 @@ const ROWS = 6
 const NOTHING: Share = { count: 0, total: 0 }
 const COLUMNS: {
   label: string
-  /** the colour of its dashes: one for each kind of number */
-  fill: string
   of: (c: PoolChampion) => Share | null | undefined
 }[] = [
-  { label: 'Games on it', fill: 'bg-gold-tone', of: (c) => c.games },
-  { label: 'Games won', fill: 'bg-green-tone', of: (c) => c.won },
-  { label: 'Picked when open', fill: 'bg-violet-tone', of: (c) => c.open_picked },
+  { label: 'Games on it', of: (c) => c.games },
+  { label: 'Games won', of: (c) => c.won },
+  { label: 'Picked when open', of: (c) => c.open_picked },
 ]
 
 type PoolProps = { player: string; list: PoolChampion[]; elsewhere?: boolean }
@@ -74,14 +72,14 @@ function Pool({ player, list, elsewhere }: PoolProps) {
                 <ChampionName name={c.champion} />
               </span>
             </TableCell>
-            {columns.map(({ label, fill, of, most }) => {
+            {columns.map(({ label, of, most }) => {
               const share = of(c)
               return (
                 <TableCell key={label}>
                   {live(share) ? (
                     <span className="inline-block w-24 text-left">
                       <ShareText share={share} unit="games" percent compact />
-                      <Dashes part={Math.max(0, rankOf(share)) / most} fill={fill} />
+                      <Dashes part={Math.max(0, rankOf(share)) / most} />
                     </span>
                   ) : (
                     '—'
