@@ -11,7 +11,9 @@ import { goneOf, isFinished, sideOf } from '@/lib/draft/series'
 import { unitCount } from '@/lib/text/units'
 import { AllOptions } from './all-options'
 import { ComfortLeft, LaneAnswers } from './ledger'
-import { ReadDraft } from './read-draft'
+import { NextGame } from './next-game'
+import { ProvenBans } from './proven-bans'
+import { ReadDraft, TopByGame } from './read-draft'
 import { Replies } from './replies'
 import { Lanes, SeriesPlan, SeriesStart } from './series-card'
 import { SeriesPools } from './series-pools'
@@ -52,12 +54,21 @@ export function DraftMore(props: DraftMoreProps) {
           <Tile id="games" span={12}>
             {habits && <ReadDraft h={habits} name={name(them)} />}
           </Tile>
+          <Tile id="wanted" span={7}>
+            {habits && <TopByGame h={habits} name={name(them)} />}
+          </Tile>
+          <Tile id="proven" span={5}>
+            {habits?.fearless && <ProvenBans p={habits.fearless.proven_bans} name={name(them)} />}
+          </Tile>
         </Bento>
       </>
     ),
     comfort: () =>
       l && (
         <Bento page="draft-comfort">
+          <Tile id="next" span={12}>
+            {Object.keys(l.next_game.teams).length > 0 && <NextGame l={l} name={name} />}
+          </Tile>
           <Tile id="left" span={12}>
             <ComfortLeft l={l} name={name} />
           </Tile>

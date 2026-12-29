@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useHabits, useHistory } from '@/api/generated'
+import { useFilterValues, useHabits, useHistory } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { Champions, Firsts, Five, GoldAt15 } from '@/components/dash/widgets'
 import { SeriesDetail } from '@/components/history/series-row'
@@ -19,6 +19,7 @@ import { useDetail, useRouteTeam, useTeamList } from '@/hooks/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
 import { WindowKind } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
+import { changesByDay } from '@/lib/stats/changes'
 
 export const Route = createFileRoute('/teams/$team/')({
   validateSearch: pageSearch(...PAGE_KEYS.start),
@@ -30,6 +31,7 @@ function Start() {
   const { window = WindowKind.all, side, game } = Route.useSearch()
   const habits = useHabits(team, { window, side, game_number: game })
   const matches = ok(useHistory(team, { window, side }).data)?.matches ?? []
+  const news = changesByDay(ok(useFilterValues(team, { window }).data)?.markers ?? [])
   const [open, setOpen] = useState<string>()
   const h = ok(habits.data)
   const waits = useWaits(team, h?.window.key ?? window)
@@ -63,7 +65,13 @@ function Start() {
             {first}
             {matches.length > 0 && (
               <Tile id="matches" span={3} tall>
-                <LastMatches mark="sword" matches={matches} open={open} onOpen={setOpen} />
+                <LastMatches
+                  mark="sword"
+                  matches={matches}
+                  open={open}
+                  onOpen={setOpen}
+                  news={news}
+                />
               </Tile>
             )}
             {second}

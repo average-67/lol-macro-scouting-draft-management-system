@@ -10,7 +10,6 @@ type ReadDraftProps = { h: HabitsOut; name: string }
 export function ReadDraft({ h, name }: ReadDraftProps) {
   const games = h.by_game_number ?? []
   if (games.length === 0) return null
-  const rows = h.fearless?.champions ?? []
   return (
     <Block
       mark="sword"
@@ -34,12 +33,21 @@ export function ReadDraft({ h, name }: ReadDraftProps) {
           { name: 'New picks', cells: games.map((g) => xOfN(g.new_picks, 'picks')) },
         ]}
       />
-      {rows.length > 0 && (
-        <div className="mt-4 border-t border-border pt-4">
-          <p className="mb-3 text-muted-foreground">{fearlessSentence(rows)}</p>
-          <FearlessStrip rows={rows.slice(0, 5)} />
-        </div>
-      )}
+    </Block>
+  )
+}
+
+export function TopByGame({ h, name }: ReadDraftProps) {
+  const rows = h.fearless?.champions ?? []
+  if (rows.length === 0) return null
+  return (
+    <Block
+      mark="crown"
+      title={`Which champions does ${name} want most?`}
+      lead={fearlessSentence(rows)}
+      sub="Games where the champion was still open. A record, not a forecast."
+    >
+      <FearlessStrip rows={rows.slice(0, 5)} />
     </Block>
   )
 }
