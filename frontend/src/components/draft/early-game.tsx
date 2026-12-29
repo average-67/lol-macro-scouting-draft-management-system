@@ -34,7 +34,7 @@ function Early({ team, name, window }: EarlyGameProps) {
       aside={
         <p className="ml-auto flex flex-wrap gap-x-4 text-label">
           {PAGES.map(([to, label]) => (
-            <Link key={to} to={to} params={{ team }} search={{ window }} className="underline">
+            <Link key={to} to={to} params={{ team }} search={{ window }} className="go">
               {label}
             </Link>
           ))}

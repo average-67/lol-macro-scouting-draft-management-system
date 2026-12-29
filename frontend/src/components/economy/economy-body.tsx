@@ -133,11 +133,8 @@ function wardsAndPlates({ control_wards: wards, outer_plates: plates }: EconomyO
       : [
           {
             key: x.key,
-            label: (
-              <>
-                {x.name} <Holds kind={x.kind} />
-              </>
-            ),
+            label: x.name,
+            badge: <Holds kind={x.kind} />,
             value: x.value,
             league: x.league,
             text: two(x.value),

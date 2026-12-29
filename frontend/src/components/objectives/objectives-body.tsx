@@ -10,6 +10,7 @@ import { Against } from '@/components/shared/row'
 import { Share } from '@/components/shared/share'
 import { Stat, Stats } from '@/components/shared/stat'
 import { TimeDots, type TimeRow } from '@/components/shared/time-dots'
+import { useAccuracyRow } from '@/hooks/use-accuracy'
 import { useTeamName } from '@/hooks/use-teams'
 import { solid, isSmall, percent, xOfN } from '@/lib/stats/shapes'
 import { gapLine, tip } from '@/lib/stats/tip'
@@ -84,11 +85,8 @@ function macroGap(l: MacroLine): GapItem[] {
   return [
     {
       key: l.name,
-      label: (
-        <>
-          {l.name} <Holds kind={l.kind} />
-        </>
-      ),
+      label: l.name,
+      badge: <Holds kind={l.kind} />,
       value: l.team,
       league: l.league,
       text: own,
@@ -107,12 +105,8 @@ function DragonShare({ o }: { o: ObjectivesOut }) {
       items={[
         {
           key: 'dragons',
-          name: 'Dragon share',
-          label: (
-            <>
-              Dragon share <Holds kind="dragon_share" />
-            </>
-          ),
+          label: 'Dragon share',
+          test: { row: useAccuracyRow('dragon_share') },
           note: dragonsAGame(o),
           share: o.dragon_share.dragons,
           ref: o.dragon_share.league,
