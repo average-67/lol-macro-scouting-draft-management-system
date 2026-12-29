@@ -197,3 +197,4 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the bigger player buttons | No findings. Wrote no files | Nothing to change | `feat/player-buttons` |
 | 2026-12-28 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the tooltip fix for phones | No findings. Wrote no files | Merged as it was | `fix/tips-on-touch` |
 | 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared look of all tables | No findings. Wrote no files | Nothing to change | `feat/table-style` |
+| 2026-12-29 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the shared widgets, the links and the match page | One finding: the champion columns print counts, and the games behind bans and wins stand in the tooltip (as meant). Wrote no files | Nothing to change | `style/consistent-widgets` |
