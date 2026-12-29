@@ -32,6 +32,7 @@ vi.mock('@/components/shared/names', () => ({
   TeamName: ({ slug }: { slug: string }): ReactNode => slug,
 }))
 vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/holds', () => ({ Holds: ({ kind }: { kind: string }) => kind }))
 vi.mock('@/hooks/use-links', () => ({ useLinks: () => ({ champion: () => undefined }) }))
 vi.mock('@/hooks/use-pick', () => ({
   usePick: () => ({ pick: url().step, setPick: (step: string) => url.setState({ step }) }),
@@ -69,6 +70,12 @@ it('opens the step of the address, and says when the game did not have it', () =
   expect(screen.getByText('Step 99 is not in the data for this game.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /^Ban Vi/ }))
   expect(screen.queryByText(/is not in the data/)).toBeNull()
+})
+
+it('says how far each list was tested', () => {
+  render(<Calls {...props} />)
+  expect(screen.getByText('Ban list: ban_in_list')).toBeTruthy()
+  expect(screen.getByText('Pick list: pick_in_list')).toBeTruthy()
 })
 
 it('says who picked first, not who had First Selection', () => {

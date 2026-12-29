@@ -51,7 +51,7 @@ test('a suggestion fills the seat of its role, and a second click locks it in', 
   }
   await expect(page.getByRole('heading', { name: 'Cloud9 picks' })).toBeVisible()
   await top.click()
-  const name = await top.locator('span.text-mark').innerText()
+  const name = (await top.getAttribute('data-tip'))!.split('\n')[0]
   const seats = page.getByRole('region', { name: 'Cloud9, blue side' }).locator('[data-seat]')
   await expect(seats.filter({ hasText: name })).toHaveCount(1)
   await top.click()

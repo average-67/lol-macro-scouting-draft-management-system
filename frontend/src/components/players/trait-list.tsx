@@ -67,7 +67,7 @@ function Strip({ t, look, label, named, room }: StripProps) {
           width={Math.abs(pos - 50)}
           more={pos > 50}
           small={isSmall(t.played)}
-          name={t === named ? 'role' : undefined}
+          name={t === named ? 'middle rank' : undefined}
         />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2">
@@ -92,7 +92,7 @@ function Leads({ traits, named }: { traits: Trait[]; named?: Trait }) {
   const grid = 'grid grid-cols-3 gap-x-4 gap-y-1 @md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]'
   return (
     <section aria-label="Against the lane opponent">
-      <SubHead>Lead over the lane opponent, beside the role in their league</SubHead>
+      <SubHead>Lead over the lane opponent, bar: rank in the role in their league</SubHead>
       <div className="grid gap-3">
         <div className={cn(grid, 'font-medium')}>
           {MINUTES.map((m, i) => (
@@ -138,7 +138,7 @@ export function TraitList({ traits }: { traits: Trait[] }) {
     <div aria-label="Traits" className="grid gap-x-12 gap-y-6 @3xl:grid-cols-[3fr_2fr]">
       <Leads traits={traits} named={named} />
       <section aria-label="Over the game">
-        <SubHead>Over the game, beside the role in their league</SubHead>
+        <SubHead>Over the game, bar: rank in the role in their league</SubHead>
         <div className="grid grid-cols-2 gap-x-6 gap-y-4">
           {rates.map(({ t, look }) => (
             <Strip key={t.trait} t={t} look={look} label={look.label} named={named} />

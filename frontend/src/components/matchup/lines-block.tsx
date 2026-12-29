@@ -65,7 +65,7 @@ type InPoolProps = { line: Line; of: string }
 
 const InPool = ({ line, of }: InPoolProps) => (
   <>
-    <span className="relative z-1">
+    <span className="relative z-2">
       In <PlayerName name={line.in_pool_of!} of={of} />
       &apos;s pool (<TeamName slug={of} />
       ).
@@ -83,7 +83,11 @@ const InPool = ({ line, of }: InPoolProps) => (
         </>
       )}
     </span>
-    {line.instead.length > 0 && <Holds kind="instead_in_list" />}
+    {line.instead.length > 0 && (
+      <span className="relative z-1">
+        <Holds kind="instead_in_list" />
+      </span>
+    )}
   </>
 )
 
