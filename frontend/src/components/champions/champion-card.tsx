@@ -17,9 +17,9 @@ import { usePageSearch } from '@/hooks/use-teams'
 import { teamTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { once } from '@/lib/query/query'
-import { numberOf, shareText, xOfN } from '@/lib/stats/shapes'
+import { numberOf, shareText } from '@/lib/stats/shapes'
 import { fewNote, shareTip, tip } from '@/lib/stats/tip'
-import { capitalise, clock } from '@/lib/text/format'
+import { capitalise, clock, sampleText } from '@/lib/text/format'
 import { signedText, unitCount } from '@/lib/text/units'
 
 const laneOf = (c: TeamChampion) => (c.role ? capitalise(c.role) : 'Role unknown')
@@ -82,7 +82,7 @@ export function useBeside(c: TeamChampion, team: string) {
         title: hard.champion,
         value: signedText(hard.edge_gold),
         sample: `gold at 15:00, ${unitCount(hard.own_games)}`,
-        league: hard.met.total ? `When they met: ahead in ${xOfN(hard.met)}` : 'Never met',
+        league: hard.met.total ? `When they met: ahead in ${shareText(hard.met)}` : 'Never met',
         test: <Holds kind="lane_flag" />,
         art: <TileArt name={hard.champion} />,
       },
@@ -192,7 +192,7 @@ export function ChampionCard({ c, shown = 0, other }: ChampionCardProps) {
               note={
                 c.first_item_clock_s === null
                   ? undefined
-                  : `usually at ${clock(c.first_item_clock_s)}, ${xOfN({ count: c.first_items[0].rate.total, total: c.detail_games })}`
+                  : `usually at ${clock(c.first_item_clock_s)}, ${sampleText({ count: c.first_items[0].rate.total, total: c.detail_games })}`
               }
             >
               <ItemRow

@@ -242,7 +242,7 @@ html[data-game="lol"][data-theme="light"] {
   --brand-2: #11161c;
   --side-1: #005a82;
   --side-2: #006a76;
-  --rift-blue: #1c5fb0;
+  --rift-blue: #1a59a6;
   --rift-red: #a8301f;
   --gold: #63491a;
   --chart-1: #007f8e;
@@ -250,8 +250,8 @@ html[data-game="lol"][data-theme="light"] {
   --chart-3: #086456;
   --chart-5: var(--ink-9);
   --ring: #7a5c24;
-  --positive: #0f6037;
-  --negative: #9a2a1b;
+  --positive: #17583a;
+  --negative: #8f2819;
   --scroll: var(--input);
   --scroll-hover: var(--faint);
   --scroll-firefox: var(--input);
@@ -260,7 +260,7 @@ html[data-game="lol"][data-theme="light"] {
 [data-theme="light"] {
   --grain-strength: 0.08;
   --tone-gold: #7a5600;
-  --tone-orange: #a8450a;
+  --tone-orange: #a04208;
   --tone-pink: #b0226b;
   --tone-violet: #6a3fc4;
   --tone-blue: #1f5fc0;

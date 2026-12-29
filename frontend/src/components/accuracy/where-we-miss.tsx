@@ -12,9 +12,9 @@ const FILL = {
   [HIT]: 'bg-chart-1 text-primary-foreground',
   close: 'bg-chart-2 text-background',
   new_to_player: 'bg-chart-5 text-primary-foreground',
-  rare_ban: 'bg-chart-1/40 text-foreground',
-  unseen: 'bg-chart-2/40 text-foreground',
-  other: 'bg-chart-5/40 text-foreground',
+  rare_ban: 'bg-chart-1/35 text-foreground',
+  unseen: 'bg-chart-2/35 text-foreground',
+  other: 'bg-chart-5/35 text-foreground',
 } as const
 const ENDS = [HIT, ...missReasons] as const
 

@@ -79,12 +79,13 @@ const InPool = ({ line, of }: InPoolProps) => (
               <ChampionName name={c} of={of} />
             </Fragment>
           ))}
-          .{' '}
+          .
         </>
       )}
     </span>
     {line.instead.length > 0 && (
-      <span className="relative z-1">
+      <span className="relative z-1 whitespace-nowrap">
+        &nbsp;
         <Holds kind="instead_in_list" />
       </span>
     )}

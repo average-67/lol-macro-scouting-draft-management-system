@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useLinks } from '@/hooks/use-links'
-import { live, numberOf, rankOf } from '@/lib/stats/shapes'
+import { fraction, isSmall, live, numberOf, percentText, rankOf } from '@/lib/stats/shapes'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { capitalise } from '@/lib/text/format'
 import { knownFor } from './known-for'
@@ -150,7 +150,7 @@ export function PlayerHero({ p, main }: PlayerProps & { main?: PoolChampion }) {
   )
 }
 
-const of = (s: Share) => `${s.count}/${s.total}`
+const of = (s: Share) => (isSmall(s) ? fraction(s) : `${percentText(s)} (${fraction(s)})`)
 
 /** Another champion of theirs; it opens the page of that champion. */
 export function AlsoPlays({ c }: { c: PoolChampion }) {

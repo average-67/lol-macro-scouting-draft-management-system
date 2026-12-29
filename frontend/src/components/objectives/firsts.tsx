@@ -1,9 +1,8 @@
 import type { FirstSide, ObjectivesOut } from '@/api/generated'
 import { MAP_IMAGE } from '@/components/shared/champion-icon'
-import { Glyph } from '@/components/shared/glyph'
+import { MarkArt } from '@/components/shared/glyph'
 import { Hero, PictureTile } from '@/components/shared/hero'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE } from '@/lib/game/tones'
 import { isSmall, numberOf, percent, solid, wholePercent } from '@/lib/stats/shapes'
 import { gamesLine, gapPoints, pointsLine, tip } from '@/lib/stats/tip'
 import { clock } from '@/lib/text/format'
@@ -56,11 +55,11 @@ export const firstsOf = (o: ObjectivesOut): First[] =>
   )
 
 /** The mark of an objective, large, over the map. */
-const MarkArt = ({ mark, size }: { mark: GlyphName; size: string }) => (
-  <span data-tone={TONE[mark]} className="absolute inset-0 grid place-items-center">
+const OnMap = ({ mark, size }: { mark: GlyphName; size?: string }) => (
+  <>
     <img src={MAP_IMAGE} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
-    <Glyph name={mark} className={`turn relative text-tone [--by:0deg] ${size}`} />
-  </span>
+    <MarkArt name={mark} size={size} />
+  </>
 )
 
 function lineOf(f: First) {
@@ -80,7 +79,7 @@ export const FirstHero = ({ f }: FirstProps) => (
     lead="The first that is furthest from the league."
     sub="Games they took it first, out of the games where one fell. The league is for their mix of sides. The time is the median of those games."
     name={`First ${f.name}`}
-    art={<MarkArt mark={f.mark} size="size-44" />}
+    art={<OnMap mark={f.mark} size="size-44" />}
     stats={[
       {
         label: 'They take it',
@@ -119,7 +118,7 @@ export const FirstTile = ({ f }: FirstProps) => (
         f.clock_s === null
           ? undefined
           : `at ${clock(f.clock_s)}, league ${clock(f.league_clock_s)}`,
-      art: <MarkArt mark={f.mark} size="size-20" />,
+      art: <OnMap mark={f.mark} />,
     }}
   />
 )

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FearlessStrip } from '@/components/draft/draft-calls'
-import { RiftMap } from '@/components/map/rift-marks'
+import { PLATE, RiftMap } from '@/components/map/rift-marks'
 import { Bento, Tile } from '@/components/shared/bento'
 import { ChampionIcon, Spells } from '@/components/shared/champion-icon'
 import { HeatCell } from '@/components/shared/heat-cell'
@@ -9,6 +9,7 @@ import { Part, Seg } from '@/components/shared/layout'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { gamesLine, tip } from '@/lib/stats/tip'
 import { rateText } from '@/lib/stats/shapes'
+import { cn } from '@/lib/utils'
 import { picture, ROWS } from './sample'
 import { Spec, useSample } from './spec'
 
@@ -83,10 +84,12 @@ export function GameKit() {
                   aria-pressed={p.name === place}
                   data-tip={tip(p.name, gamesLine(share))}
                   onClick={() => setPlace(p.name)}
-                  className="absolute grid size-11 -translate-1/2 place-items-center rounded-full bg-brand/40 text-caption font-bold ring-foreground hover:bg-brand/70 focus-visible:ring-2 aria-pressed:ring-2"
+                  className="absolute grid size-11 -translate-1/2 place-items-center rounded-full bg-brand/40 ring-foreground hover:bg-brand/70 focus-visible:ring-2 aria-pressed:ring-2"
                   style={{ left: `${p.x}%`, top: `${p.y}%` }}
                 >
-                  {rateText(share)}
+                  <span className={cn(PLATE, 'font-semibold text-foreground tabular-nums')}>
+                    {rateText(share)}
+                  </span>
                 </button>
               )
             })}

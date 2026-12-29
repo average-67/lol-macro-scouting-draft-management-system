@@ -11,6 +11,7 @@ import { usePageSearch, useTeamList } from '@/hooks/use-teams'
 import type { PageSearch } from '@/lib/nav/page-search'
 import { WindowKind } from '@/lib/nav/window'
 import { errorOf, ok } from '@/lib/query/api'
+import { shareText } from '@/lib/stats/shapes'
 import { type HistoryOptions, historyOptions } from '@/lib/text/history-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MatchRow } from './match-row'
@@ -94,12 +95,7 @@ export function HistoryList({
       mark="nexus"
       busy={q.isPlaceholderData}
       title={title}
-      aside={
-        record &&
-        h &&
-        h.matches.length > 0 &&
-        `Won ${h.series_record.count} of ${h.series_record.total} series`
-      }
+      aside={record && h && h.matches.length > 0 && `Won ${shareText(h.series_record, 'series')}`}
       lead="The latest six series first. Each one opens the whole match."
       sub="Counted from the recorded results. This is history, not a forecast."
       controls={filtered && <HistoryFilters cut={cut} options={offered} />}

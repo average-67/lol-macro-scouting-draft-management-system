@@ -34,7 +34,7 @@ export function StageArt({ icon, banned, turn }: StageArtProps) {
           )}
         />
       ))}
-      <span className="absolute inset-0 bg-[linear-gradient(color-mix(in_oklab,var(--background)_50%,transparent),color-mix(in_oklab,var(--background)_78%,transparent)_30%)]" />
+      <span className="absolute inset-0 bg-[linear-gradient(color-mix(in_oklab,var(--background)_66%,transparent),color-mix(in_oklab,var(--background)_78%,transparent)_30%)]" />
       {(['blue', 'red'] as const).map((side) => (
         <span
           key={side}
