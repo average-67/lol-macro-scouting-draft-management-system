@@ -1,29 +1,45 @@
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { WideArt } from '@/components/shared/champion-icon'
+import { GoLink } from '@/components/shared/go'
 import { Note } from '@/components/shared/layout'
-import { Table } from '@/components/ui/table'
+import { TeamName } from '@/components/shared/names'
+import { PhotoTile } from '@/components/shared/photo-tile'
+import { TeamBadge } from '@/components/teams/team-badge'
+import { useLineup } from '@/hooks/use-lineup'
+import { useLinks } from '@/hooks/use-links'
 import { useTeamList } from '@/hooks/use-teams'
 import { useTheirMatch } from '@/hooks/use-their-match'
-import { ChampionName, PlayerName, TeamName } from '@/components/shared/names'
 import type { MatchPartProps } from './part'
 
 const ROLES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support']
+const LANE = 'grid grid-cols-2 gap-2 @2xl:row-span-2 @2xl:grid-cols-1 @2xl:grid-rows-subgrid'
 
-type ChampionCellProps = { name?: string; of: string }
+type SeatProps = { champion?: string; player?: string; role?: string; of: string }
 
-function ChampionCell({ name, of }: ChampionCellProps) {
-  if (!name) return <td className="text-left text-muted-foreground">—</td>
+function Seat({ champion, player, role, of }: SeatProps) {
+  const links = useLinks(of)
+  const lineup = useLineup(of)
+  if (!champion) return <Note>No pick in the data.</Note>
+  const go = links.champion(champion)
   return (
-    <td className="text-left">
-      <span className="flex items-center gap-2 whitespace-nowrap">
-        <ChampionIcon name={name} />
-        <ChampionName name={name} of={of} />
-      </span>
-    </td>
+    <PhotoTile
+      art={<WideArt name={champion} />}
+      above={role}
+      name={player ?? champion}
+      note={
+        player && (
+          <GoLink go={go} className="z-2">
+            {champion}
+          </GoLink>
+        )
+      }
+      go={player ? lineup.player(player) : go}
+      className="min-h-36"
+    />
   )
 }
 
 export function Players({ s, game, team }: MatchPartProps) {
-  const { name } = useTeamList()
+  const { name, options } = useTeamList()
   const theirs = useTheirMatch(s, team)
   const other = theirs.s?.games.find((g) => g.game_number === game.game_number)
   const { picks, players, their_picks } = game
@@ -32,39 +48,39 @@ export function Players({ s, game, team }: MatchPartProps) {
   if (seats === 0) return <Note>The picks of this game are not in the data.</Note>
   return (
     <div className="grid gap-3">
-      <Table label="Players by role">
-        <thead>
-          <tr>
-            {roles && <th className="text-left">Role</th>}
-            <th className="text-left">
-              <TeamName slug={team} /> player
-            </th>
-            <th className="text-left">Champion</th>
-            <th className="text-left">Champion</th>
-            <th className="text-left">
-              <TeamName slug={s.opponent} /> player
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: seats }, (_, i) => (
-            <tr key={i}>
-              {roles && <td className="text-left text-muted-foreground">{ROLES[i]}</td>}
-              <td className="text-left">
-                <PlayerName name={players[i]} of={team} />
-              </td>
-              <ChampionCell name={picks[i]} of={team} />
-              <ChampionCell name={their_picks[i]} of={s.opponent} />
-              <td className="text-left">
-                <PlayerName
-                  name={other?.players[other.picks.indexOf(their_picks[i])]}
-                  of={s.opponent}
-                />
-              </td>
-            </tr>
+      <ul className="grid gap-2 @2xl:grid-cols-[auto_repeat(5,minmax(0,1fr))] @2xl:grid-rows-2">
+        <li className={LANE}>
+          {[team, s.opponent].map((slug) => (
+            <span
+              key={slug}
+              className="flex items-center gap-2 text-label font-semibold @2xl:max-w-24 @2xl:flex-col @2xl:justify-center @2xl:pr-2 @2xl:text-center"
+            >
+              <TeamBadge
+                slug={slug}
+                tag={options.find((o) => o.slug === slug)?.tag ?? slug.slice(0, 3)}
+                className="size-6 @2xl:size-9"
+              />
+              <span className="min-w-0">
+                <TeamName slug={slug} />
+              </span>
+            </span>
           ))}
-        </tbody>
-      </Table>
+        </li>
+        {Array.from({ length: seats }, (_, i) => {
+          const role = roles ? ROLES[i] : undefined
+          return (
+            <li key={i} className={LANE}>
+              <Seat champion={picks[i]} player={players[i]} role={role} of={team} />
+              <Seat
+                champion={their_picks[i]}
+                player={other?.players[other.picks.indexOf(their_picks[i])]}
+                role={role}
+                of={s.opponent}
+              />
+            </li>
+          )
+        })}
+      </ul>
       {!theirs.pending && !other && (
         <Note>The players of {name(s.opponent)} are not in the data.</Note>
       )}

@@ -15,7 +15,27 @@ vi.mock('@/components/shared/names', () => {
     TeamName: ({ slug }: { slug: string }): ReactNode => slug,
   }
 })
-vi.mock('@/components/shared/champion-icon', () => ({ ChampionIcon: () => null }))
+vi.mock('@/components/shared/champion-icon', () => ({
+  ChampionIcon: () => null,
+  WideArt: () => null,
+  useSplash: (name?: string) => name && `/splash/${name}`,
+}))
+vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/hooks/use-links', () => ({
+  useLinks: (of?: string) => ({ champion: (name: string) => ({ to: `/${of}/champion/${name}` }) }),
+}))
+vi.mock('@/hooks/use-lineup', () => ({
+  useLineup: (of: string) => ({
+    player: (name: string) => (name === 'sub' ? undefined : { to: `/${of}/player/${name}` }),
+  }),
+}))
 vi.mock('@/hooks/use-their-match', () => ({ useTheirMatch: () => theirs.now }))
 vi.mock('@/hooks/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s, options: [] }),
@@ -27,8 +47,10 @@ vi.mock('@/api/generated', async (load) => ({
 }))
 
 import { OurCalls } from '@/components/match/calls'
+import { GameNames, useGameLook } from '@/components/match/parts'
 import { Players } from '@/components/match/players'
 import { Timeline } from '@/components/match/timeline'
+import { Hero } from '@/components/shared/hero'
 
 const picks = ['Gnar', 'Vi', 'Azir', 'Jinx', 'Lulu']
 const game = {
@@ -48,22 +70,77 @@ it('pairs each of their players with their champion, not with a seat', () => {
     s: { games: [{ game_number: 1, picks: ['Braum', 'Aatrox'], players: ['sup', 'top'] }] },
   }
   render(<Players {...props} />)
-  const rows = screen.getAllByRole('row').map((r) => r.textContent)
-  expect(rows[1]).toBe('TopaGnarAatroxtop')
-  expect(rows[5]).toBe('SupporteLuluBraumsup')
+  const lanes = screen.getAllByRole('listitem').map((r) => r.textContent!.replaceAll('\u00a0', ''))
+  expect(lanes[0]).toBe('c9lyon')
+  expect(lanes[1]).toBe('TopaGnarToptopAatrox')
+  expect(lanes[2]).toBe('JunglebViJungleIvern')
+  expect(lanes[5]).toBe('SupporteLuluSupportsupBraum')
+  const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+  expect(href('Gnar')).toBe('/c9/champion/Gnar')
+  expect(href('a')).toBe('/c9/player/a')
+  expect(href('Ivern')).toBe('/lyon/champion/Ivern')
+  expect(href('top')).toBe('/lyon/player/top')
+  expect(screen.queryByRole('link', { name: 'sub' })).toBeNull()
 })
 
 it('leaves the roles out when a pick is missing, and says when their players are unknown', () => {
   theirs.now = { pending: false }
   render(<Players {...props} game={{ ...props.game, picks: picks.slice(1) }} />)
-  expect(screen.queryByText('Role')).toBeNull()
+  expect(screen.queryByText('Top')).toBeNull()
   expect(screen.getByText('The players of lyon are not in the data.')).toBeTruthy()
 })
 
 it('does not give a missed objective to the other team', () => {
-  render(<Timeline {...props} />)
-  expect(screen.getByText('Did not take it first')).toBeTruthy()
-  expect(screen.queryByText(/lyon/)).toBeNull()
+  theirs.now = { pending: false }
+  const { rerender } = render(<Timeline {...props} />)
+  expect(screen.getByText('First dragon').nextSibling!.textContent).toBe('Not c9')
+  const seen = (happened: boolean) => ({
+    s: { games: [{ game_number: 1, early: [{ first: 'dragon', happened }] }] },
+  })
+  theirs.now = seen(true)
+  rerender(<Timeline {...props} />)
+  expect(screen.getByText('First dragon').nextSibling!.textContent).toBe('lyon')
+  theirs.now = seen(false)
+  rerender(<Timeline {...props} />)
+  expect(screen.getByText('First dragon').nextSibling!.textContent).toBe('Neither team')
+})
+
+function Look() {
+  const chosen = {
+    ...game,
+    won: false,
+    side: 'red',
+    first_pick: true,
+    patch: '16.17',
+    steps: [
+      { who: 'opponent', kind: 'pick', champion: 'Ashe' },
+      { who: 'team', kind: 'ban', champion: 'Olaf' },
+      { who: 'team', kind: 'pick', champion: 'Jinx' },
+    ],
+    early: [
+      { first: 'herald', happened: true },
+      { first: 'dragon', happened: false },
+      { first: 'grubs', happened: true },
+    ],
+  }
+  const look = useGameLook({ ...props, game: chosen } as unknown as MatchPartProps)
+  return <Hero mark="nexus" title="End" name="c9" {...look} />
+}
+
+it('puts the chosen game and the champion picked first in the hero', () => {
+  render(<Look />)
+  const under = (label: string) => screen.getByText(label).nextSibling!.textContent
+  expect(under('Game 1')).toBe('Lostred side, first pick')
+  expect(under('First objectives')).toBe('2/3herald and grubs')
+  expect(under('Patch')).toBe('16.17')
+  expect(screen.getByText('Picked first:').parentElement!.textContent).toBe('Picked first: Jinx')
+  expect(document.querySelector('img')!.getAttribute('src')).toBe('/splash/Jinx')
+})
+
+it('names one game or several', () => {
+  const games = (...n: number[]) => n.map((game_number) => ({ game_number })) as never
+  expect(GameNames({ games: games(1) })).toBe('game 1')
+  expect(GameNames({ games: games(2, 3, 4) })).toBe('games 2, 3 and 4')
 })
 
 it('says when no lists were scored', () => {

@@ -13,7 +13,7 @@ type StepTileProps = { s: HistoryStep; of: string }
 function StepTile({ s, of }: StepTileProps) {
   return (
     <li className="grid content-start justify-items-center gap-1 rounded-md bg-raised px-1 py-2 text-center">
-      <span className="text-caption text-muted-foreground">
+      <span className="text-caption whitespace-nowrap text-muted-foreground">
         {s.step}. {KIND[s.kind]}
       </span>
       {s.champion ? (
@@ -72,7 +72,7 @@ export function Draft({ s, game, team }: MatchPartProps) {
           <TeamSteps key={who} {...t} steps={game.steps.filter((x) => x.who === who)} />
         ))
       )}
-      <Note>{game.patch ? `Played on patch ${game.patch}.` : 'The patch is not in the data.'}</Note>
+      {!game.patch && <Note>The patch is not in the data.</Note>}
     </div>
   )
 }

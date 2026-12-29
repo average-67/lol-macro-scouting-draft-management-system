@@ -1,9 +1,16 @@
-import { ChampionIcon } from '@/components/shared/champion-icon'
+import { StepKind, StepWho } from '@/api/generated'
+import { FIRST } from '@/components/objectives/objective-data'
+import { ChampionIcon, useSplash } from '@/components/shared/champion-icon'
+import { ChampionName } from '@/components/shared/names'
 import type { PickTile } from '@/components/shared/pick-tiles'
+import { numberOf, unitOf } from '@/lib/stats/shapes'
+import { tip } from '@/lib/stats/tip'
 import { Draft } from './draft'
-import type { MatchGame, MatchParts } from './part'
+import type { GameLook, MatchGame, MatchPartProps, MatchParts } from './part'
 import { Players } from './players'
 import { Timeline } from './timeline'
+
+const LIST = new Intl.ListFormat('en-GB')
 
 export const tileOf = (g: MatchGame): PickTile => ({
   key: String(g.game_number),
@@ -11,7 +18,7 @@ export const tileOf = (g: MatchGame): PickTile => ({
   image: (
     <span className="flex gap-0.5">
       {g.picks.map((c) => (
-        <ChampionIcon key={c} name={c} size={20} />
+        <ChampionIcon key={c} name={c} size={18} />
       ))}
     </span>
   ),
@@ -20,9 +27,64 @@ export const tileOf = (g: MatchGame): PickTile => ({
 
 export const RESULT = {
   mark: 'nexus',
-  lead: 'Choose a game: the parts below show that one.',
+  choose: 'sword',
+  lead: 'The score in games. The champion and the numbers are of the chosen game.',
   sub: 'Counted from the recorded result. This is history, not a forecast.',
 } as const
+
+type GameNamesProps = { games: MatchGame[] }
+
+export const GameNames = ({ games }: GameNamesProps) =>
+  `${unitOf(games.length, 'games')} ${LIST.format(games.map((g) => String(g.game_number)))}`
+
+type GameLookProps = Omit<MatchPartProps, 'game'> & { game?: MatchGame }
+
+export function useGameLook({ game, team }: GameLookProps): GameLook {
+  const first = game?.steps.find(
+    (x) => x.who === StepWho.team && x.kind === StepKind.pick,
+  )?.champion
+  const ground = useSplash(first ?? game?.picks[0])
+  if (!game) return {}
+  const taken = game.early.filter((e) => e.happened).map((e) => FIRST[e.first])
+  return {
+    ground,
+    labels: first
+      ? [
+          <>
+            <span className="text-muted-foreground">Picked first:</span>{' '}
+            <ChampionName name={first} of={team} />
+          </>,
+        ]
+      : [],
+    stats: [
+      {
+        label: `Game ${game.game_number}`,
+        value: (
+          <span className={game.won ? 'text-positive' : 'text-negative'}>
+            {game.won ? 'Won' : 'Lost'}
+          </span>
+        ),
+        sample: `${game.side} side${game.first_pick ? ', first pick' : ''}`,
+      },
+      ...(game.early.length > 0
+        ? [
+            {
+              label: 'First objectives',
+              ...numberOf({ count: taken.length, total: game.early.length }),
+              sample: taken.length ? LIST.format(taken) : 'none of them',
+              tip: tip(
+                'First objectives',
+                ...game.early.map(
+                  (e) => `First ${FIRST[e.first]}: ${e.happened ? 'theirs' : 'not theirs'}`,
+                ),
+              ),
+            },
+          ]
+        : []),
+      ...(game.patch ? [{ label: 'Patch', value: game.patch }] : []),
+    ],
+  }
+}
 
 export const PARTS: MatchParts = {
   draft: {
@@ -34,7 +96,7 @@ export const PARTS: MatchParts = {
     Body: Draft,
   },
   players: {
-    mark: 'sword',
+    mark: 'crown',
     span: 12,
     lead: 'Who played which champion, and who played against it.',
     sub: 'From the picks of this game.',
@@ -44,7 +106,7 @@ export const PARTS: MatchParts = {
   timeline: {
     mark: 'dragon',
     span: 12,
-    lead: 'Who took the first herald, dragon and grubs.',
+    lead: 'Who took the first herald, dragon and grubs. A lit mark: the scouted team.',
     sub: 'From the objective record of this game.',
     ofGame: true,
     Body: Timeline,
