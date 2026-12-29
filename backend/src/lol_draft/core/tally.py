@@ -21,7 +21,8 @@ HALF_LIVES: dict[str, tuple[float, float]] = {
     "picks": (20, 8),  # a team's picks in a phase
     "bans": (20, 8),  # a team's bans in a phase
     "against": (20, 8),  # the bans a team faces in a phase
-    "side": (20, 8),  # a team's bans in a phase as first or second to pick
+    "side": (20, 4),  # a team's bans in a phase as first or second to pick
+    "turn": (0.5, 0.5),  # a team's ban at one step: little more than its last one
     "with": (LONG, LONG),  # picks beside a champion
     "foe": (LONG, LONG),  # picks against a champion
 }
@@ -132,6 +133,8 @@ class Tallies:
                 game.pick(a, roles.index(a["role"]))
                 if player := players.get((a["team"], a["champion"])):
                     self._add("own", player, 0, [a["champion"]], game.shut)
+            if a["kind"] == "ban":
+                self._add("turn", a["team"], a["seq"], [a["champion"]] if a["champion"] else [], {})
             if a["champion"]:
                 self._add("step", "", a["seq"], [a["champion"]], game.shut)
                 game.shut[a["champion"]] = 1.0

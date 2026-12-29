@@ -13,7 +13,7 @@ from lol_draft.services.draft.lanes import lane_edges
 from lol_draft.services.draft.pool_mark import pool_owner
 from lol_draft.services.draft.replies import after_list
 from lol_draft.services.draft.scoring import Drafter
-from lol_draft.services.draft.situation import Seat, Situation
+from lol_draft.services.draft.situation import Seat, Situation, took_at
 from lol_draft.services.rating import estimate
 from lol_draft.services.rules import series_state
 
@@ -159,6 +159,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
     opponent = next(x for x in s.teams if x != team)
     gone = set(state.locked) | set(state.banned_now)
     gone |= {c for cs in state.picked_now.values() for c in cs}
+    previous = [(a.team, a.champion) for a in s.games[-2].actions] if len(s.games) > 1 else []
     situation = Situation(
         team=team,
         opponent=opponent,
@@ -169,6 +170,7 @@ def build_board(counts: CounterDao, s: SeriesIn) -> Board:
         picked=picked,
         lineups={x: seats(counts, x) for x in s.teams},
         series_bans=_series_bans(s),
+        same_turn=took_at(previous, s.games[-1].first_pick, step.step),
     )
     drafter = Drafter(counts)
     options = with_pool_marks(counts, situation, drafter.options(situation))
